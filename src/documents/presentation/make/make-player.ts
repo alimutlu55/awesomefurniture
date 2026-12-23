@@ -1,3 +1,5 @@
+import type { FittingKind } from '../../../catalogue/domain/hardware/placed-hardware';
+import type { Vec3 } from '../../../basics/domain/geometry/vec3';
 import { slidingFilm } from '../../../build/domain/sliding-film';
 import { cargoFittedAt } from '../../../build/domain/cargo-installation';
 import { assemblyTargets } from './assembly-targets';
@@ -6,8 +8,7 @@ import { matArea, posePoint } from '../../../build/domain/drawer-film';
 import type { MakePiece } from '../../../build/domain/make-parts';
 import { adjustingNow, arrivalAt, assemblyTimeline, doorNudge, drillAt, drilled, fittedAt, fixingNow, lyingAt, type Playhead, playhead, seenAt, stepStart, type Timeline, tipPoint } from '../../../build/domain/make-timeline';
 import { doorGaps, entryOf, WAIT } from '../../../build/domain/make-fixing';
-import type { FittingKind } from '../../../build/domain/make-joints';
-import type { Measure, Vec3 } from '../../../build/domain/make-measures';
+import type { Measure } from '../../../build/domain/make-measures';
 import { lyingPoint, type Staged, stagingLayout } from '../../../build/domain/make-staging';
 import type { MakeFilm } from './make-play-3d';
 

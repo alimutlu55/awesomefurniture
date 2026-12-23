@@ -1,7 +1,7 @@
+import type { SlidingFronts } from '../../design/domain/wardrobe/front-settings';
 import type { FixAction, PlacedAt } from '../domain/rules/engine-rules';
 import type { Construction } from '../../design/domain/make/make-construction';
-import type { SlidingFronts } from '../../furniture/domain/wardrobe/front-styles';
-import type { createDesignCommands } from '../../furniture/application/commands/design-commands';
+import type { PieceDesignCommands } from '../../furniture/application/commands/piece-design-commands';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
 
 /**
@@ -27,7 +27,7 @@ export interface FixPorts {
   readonly resize?: (axis: 'w' | 'h' | 'd', value: number) => boolean;
   /** On the active piece: what the Comfort check's buttons run (comfort-commands.ts, bay-floor-commands.ts), and how high it
    * hangs over the floor. */
-  readonly comfort?: Pick<ReturnType<typeof createDesignCommands>, 'lowerFittings' | 'toPullDownRail' | 'setBayFloor'> & { readonly hangAt: (y: number) => boolean };
+  readonly comfort?: Pick<PieceDesignCommands, 'lowerFittings' | 'toPullDownRail' | 'setBayFloor'> & { readonly hangAt: (y: number) => boolean };
   /** Puts a filler strip on the active piece (wall-strip-commands.ts); false, with the reason said, where it cannot go on. */
   readonly setWallStrip?: (side: 'left' | 'right', width: number) => boolean;
   /** Makes the piece, or the whole kitchen it is part of, `to` cm high (height-fit.ts). */

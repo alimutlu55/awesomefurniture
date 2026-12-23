@@ -1,6 +1,9 @@
+import type { FrontStyleDef } from '../../../catalogue/domain/wardrobe/front-style-items';
+import type { ConfiguredMaterialsState } from '../../../design/domain/wardrobe/material-choices';
+import type { DesignFronts } from '../../../design/domain/wardrobe/front-settings';
 import { decorCode, getDecor, type BoardDecorSKU } from '../../../catalogue/domain/materials/decor-catalog';
-import { accessoryDescription, hardwareDescription, resolveMaterials, type ConfiguredMaterialsState, type LegacyFinish } from '../../../catalogue/domain/materials/configured-materials';
-import { frontOverlay, madeStyle, resolveFronts, styleGrips, type DesignFronts, type FrontStyleDef } from '../../../furniture/domain/wardrobe/front-styles';
+import { accessoryDescription, hardwareDescription, resolveMaterials, type LegacyFinish } from '../../../catalogue/domain/materials/configured-materials';
+import { frontOverlay, madeStyle, resolveFronts, styleGrips } from '../../../furniture/domain/wardrobe/front-styles';
 import { frontGeometry } from '../../../furniture/domain/wardrobe/front-geometries';
 import { finishWords, handleFinishDef, resolveHandle } from '../../../catalogue/domain/wardrobe/handles';
 import { materialSurfaceRule } from './material-surface-rules';

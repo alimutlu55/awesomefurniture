@@ -1,10 +1,10 @@
 import { createSceneMeasurements, type SceneMeasurement } from './scene-measurements';
-import type { createEditorModel } from '../../../editing/application/projects/editor-model';
+import type { EditorModel } from '../../../editing/application/projects/editor-model';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 
 /** One transaction for every non-cabinet badge, independent of presentation. */
 export function createMeasurementPreview({ model, checkpoint, studioCtx }: {
-    model: Pick<ReturnType<typeof createEditorModel>, 'scene' | 'snapshot' | 'restore'>; checkpoint(before: string): void;
+    model: Pick<EditorModel, 'scene' | 'snapshot' | 'restore'>; checkpoint(before: string): void;
     /** The studio's catalog: the commands the measurements run keep to it (B68). */
     studioCtx: StudioContext;
 }) {

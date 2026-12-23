@@ -1,3 +1,4 @@
+import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -19,7 +20,7 @@ test('a studio adds sets and rooms of its own: its pieces in them, its own sets 
   assert.ok(set && set.layer === 'own', 'the own set is offered');
   assert.deepEqual(setPieces(set.item).map(({ piece }) => 'storage' in piece && piece.storage.piece), ['b:joinery:oak-chest', 'bookcase', 'b:joinery:oak-chest']);
   assert.equal(set.item.shape, 'straight', 'what it does not say is its base\'s');
-  const room = offer.roomTemplates.find(entry => entry.id === 'b:joinery:oak-living');
+  const room = readyMadeOffer(offer.studioCtx).roomTemplates.find(entry => entry.id === 'b:joinery:oak-living');
   assert.ok(room, 'the own room is offered');
   assert.equal(room.item.room, 'living');
   assert.deepEqual(room.item.spec.sets, [{ set: 'b:joinery:oak-chest-wall', against: 1, from: 0, fill: true }]);

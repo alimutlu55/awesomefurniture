@@ -1,4 +1,4 @@
-import type { FurnitureOffer } from '../../../furniture/domain/furniture-offer';
+import type { ReadyMadeOffer } from '../ready-made-offer';
 
 export const STARTER_WARDROBE_WIDTH = { min: 140, max: 320, step: 5, initial: 240 } as const;
 export const STARTER_WARDROBE_SHAPES = ['regular', 'alcove', 'under-stairs'] as const;
@@ -19,7 +19,7 @@ export type StarterDesign =
  * editor will not open (one Auto design would plan where it is off: `plannedRefused`, set-requirements.ts); passed in, so
  * a page that only reads links (the marketing site) loads no registry for it. */
 export function starterDesignFromUrl(
-  url: URL, offer: Pick<FurnitureOffer, 'offersKind' | 'offersShape' | 'offersPreset' | 'offersSet' | 'offersRoomTemplate'>,
+  url: URL, offer: Pick<ReadyMadeOffer, 'offersKind' | 'offersShape' | 'offersPreset' | 'offersSet' | 'offersRoomTemplate'>,
   link: (key: 'set' | 'room') => boolean = () => true, refused: (kind: 'set' | 'room', id: string) => boolean = () => false,
 ): StarterDesign | null {
   const starter = requestedStarter(url);

@@ -1,3 +1,4 @@
+import type { FrontStyle, FrontTypeKey, LeafHandleOverride } from '../../../design/domain/wardrobe/front-settings';
 import { leafRect, type FrontEdge, type FrontEdges } from './front-rect';
 import { HINGE_LEAST_EDGE } from './hinge-rules';
 import { doorFit } from './door-fit';
@@ -6,8 +7,7 @@ import { resolveMaterials } from '../../../catalogue/domain/materials/configured
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { dividerBoardRect, interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness, type PanelStockDesign } from './carcass';
 import { ceilingMin, ceilingPieces, resolveShape } from './shape/wardrobe-shape';
-import { leafKey, resolveFronts, type FrontStyle, type LeafHandleOverride } from './front-styles';
-import type { FrontTypeKey } from './front-types';
+import { leafKey, resolveFronts } from './front-styles';
 import { handleOnEdge, resolveLeafHandle } from '../../../catalogue/domain/wardrobe/handles';
 import { groupOpenings, type OpeningGroup } from './door-groups';
 import { uprightsOf, type Clear, type DoorColumns } from './door-columns';

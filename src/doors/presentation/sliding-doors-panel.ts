@@ -1,3 +1,4 @@
+import { SLIDING_TRACKS, type SlidingFronts } from '../../design/domain/wardrobe/front-settings';
 import { takesSlidingDoors } from '../../design/domain/furniture/furniture-traits';
 import { SLIDING_CARRIAGES, slides, slidingLeafCounts, slidingLeafWidth, slidingLeaves, slidingPull, slidingSetup, slidingSpan,
   type SlidingLeaf } from '../../furniture/domain/wardrobe/sliding-doors';
@@ -5,15 +6,14 @@ import { pulloutNotice, slidingAccess, slidingRemedies, type PulloutAccess } fro
 import { getDecor } from '../../catalogue/domain/materials/decor-catalog';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { handleFinishDef, handleLabel } from '../../catalogue/domain/wardrobe/handles';
-import { SLIDING_TRACKS, type SlidingFronts } from '../../furniture/domain/wardrobe/front-styles';
 import { remedyButton } from '../../furniture/application/commands/sliding-commands';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
-import type { createDesignCommands } from '../../furniture/application/commands/design-commands';
+import type { PieceDesignCommands } from '../../furniture/application/commands/piece-design-commands';
 import { type StudioContext, requireStudioCtx } from '../../catalogue/domain/studio-context';
 import { createSlidingDoorsChoices, type SlidingChoice } from './sliding-doors-choices';
 import { typeCard } from '../../furniture/presentation/front-style-cards';
 
-export type SlidingPanelCommands = Pick<ReturnType<typeof createDesignCommands>,
+export type SlidingPanelCommands = Pick<PieceDesignCommands,
   'setSlidingDoors' | 'setSlidingLeafDecor' | 'setSlidingPanels' | 'setSlidingPanelDecor' | 'applyRemedy'>;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));

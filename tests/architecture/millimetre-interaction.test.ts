@@ -6,11 +6,10 @@ import * as THREE from 'three';
 import { millimetreTranslation } from '../../src/basics/domain/geometry/millimetres';
 import { createTactileEdits } from '../../src/layout/application/commands/tactile-edits';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createSceneHistory } from '../../src/editing/application/history/scene-history';
 import { createCabinetDrag } from '../../src/editor/presentation/cabinet-drag.js';
-import { placeDrawn } from '../../src/view-3d/presentation/cabinet-accents';
 import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry.js';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -53,7 +52,7 @@ test('pointer movement snaps a 1 mm gap while preserving larger gaps', () => {
       groundPoint: (e: { clientX: number }) => ({ x: e.clientX / 100, z: 0 }), cast: () => null },
     sceneCommands: { ...commands, alignSnap() { forced++; throw new Error('Unexpected magnetic move'); },
       wallSnap: () => null }, cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes),
-    callbacks: { cancelMovement() {}, wallGuide() {}, assist() {}, placeDrawn } } as never);
+    callbacks: { cancelMovement() {}, wallGuide() {}, assist() {} } } as never);
   const pointer = (x: number) => ({ clientX: x, clientY: 0, pointerType: 'mouse', shiftKey: false });
   drag.beginWardrobeDrag(pointer(0), 'floor');
   for (const gap of [5, 4, 3, 2, 1, 0, 1, 5, 10, 5]) {

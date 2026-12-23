@@ -12,25 +12,8 @@ export interface PlannerMetrics {
   utilization: number; highStorageLitres: number; unassignedLitres: number; maxDailyAccess: number; liftCount: number;
   seasonal: { targetBoxes: number; allocatedBoxes: number; coverage: number; zoneCount: number; fill: boolean };
 }
-export interface PlannerProposal {
-  inventory?: {complete:boolean;coverage:number;weakest:number;served?:number;missing:{key:string;missing:number}[]};
-  familyVariant?: boolean;
-  archetype?: string;
-  dna?: import('../../../planner/domain/layout-dna').LayoutDNA;
-  heroes?: Record<import('../../../planner/domain/design-archetypes').Hero,number>;
-  comparison?: {hero:import('../../../planner/domain/design-archetypes').Hero;baseline:number;value:number;margin:number;gainPoints:number;giveUp:string};
-  variations?: {archetype:string;score:number}[];
-  selectionNote?: string;
-  boards?: import('../../../planner/domain/board-schedule').PlanBoard[];
-  dividers?: import('../../../design/domain/wardrobe/editor-design').EditorDivider[];
-  complete?: boolean;
-  breakdown?: {criteria:import('../../../planner/domain/selection-config').Criteria;weights:import('../../../planner/domain/selection-config').Criteria};
-  placements?: import('../../../planner/domain/layout-score').PlacementReason[];
-  structureKey?: string;
-  partCount?: number;
-  positionSum?: number;
-  composition?: {upperTopSpread?:number;dailyQuality?:{fillerHeight:number;lowFoldedHeight:number;drawerGroups:number;penalty:number};
-    upperAligned:boolean;upperBayCount:number;upperShelfHeight:number|null;alignmentSpread:number;balance:number;score:number};
+/** A plan as the numerical engine gives it; Auto design adds what it weighed (planner-proposal.ts). */
+export interface EnginePlan {
   id: string; title: string; summary: string; sections: PlannerSection[];
   /** For each shelf possession asked for (handbags...): how many were asked for and how many the plan holds. */
   held?: Record<string,{requested:number;placed:number}> | undefined;

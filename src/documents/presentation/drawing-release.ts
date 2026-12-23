@@ -1,6 +1,6 @@
+import type { DrawingInput } from '../../furniture/domain/placed-piece';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
 import type { Sheet } from '../../basics/domain/drawings/drawing';
-import type { DrawingInput } from '../../layout/domain/room-pieces';
 import { drawingInputOf } from '../../layout/application/scene-input';
 import { derivingOnce } from '../../kit/domain/drawings/derive-once';
 import { technicalDrawings } from '../domain/technical-drawings';

@@ -1,13 +1,14 @@
+import { frontCapabilities, frontLeafCount, type PartCapabilities } from '../../doors/domain/front-capabilities';
+import type { FrontTypeKey } from '../../design/domain/wardrobe/front-settings';
 import { leafKey, parseLeafKey } from '../../furniture/domain/wardrobe/front-styles';
 import type { DoorSide } from '../../furniture/domain/wardrobe/door-groups';
-import type { FrontTypeKey } from '../../furniture/domain/wardrobe/front-types';
 import { hungFrontAt, itemFrontTools, opensAFront } from '../../furniture/domain/drawings/fronts';
 import { slidingLeaves, slidingOpener } from '../../furniture/domain/wardrobe/sliding-doors';
 import { fittingHingeSide } from '../../furniture/domain/kitchen/fitting-fronts';
 import type { EditorItem } from '../../design/domain/wardrobe/editor-design';
 import { chosenLeaf, type createSelectionState } from '../../editing/presentation/selection-state.js';
-import type { createEditorModel } from '../../editing/application/projects/editor-model.js';
-import type { createDesignCommands } from '../../furniture/application/commands/design-commands';
+import type { EditorModel } from '../../editing/application/projects/editor-model.js';
+import type { createDesignCommands } from '../../planner/application/commands/design-commands';
 import { doorFacts } from '../../checks/domain/drawings/door-facts';
 import { doorFactsHtml } from '../../checks/presentation/door-facts';
 import { createFrontPanels } from '../../doors/presentation/front-panel';
@@ -15,12 +16,12 @@ import { createLeafPopovers } from '../../doors/presentation/leaf-popovers';
 import { doorFrontKey, type FrontMotionState } from '../../view-3d/presentation/front-motion-state';
 import { drawingInputOf } from '../../layout/application/scene-input';
 import { type StudioContext, requireStudioCtx } from '../../catalogue/domain/studio-context';
-import { boardCapabilities, fittingCapabilities, frontCapabilities, frontLeafCount, pieceCapabilities, type PartCapabilities } from '../../furniture/domain/part-capabilities';
+import { boardCapabilities, fittingCapabilities, pieceCapabilities } from '../../furniture/domain/part-capabilities';
 import { furnitureContexts } from '../../layout/domain/pieces/contextual-actions.js';
 import type { ShelfHold } from '../../furniture/domain/interior/shelf-hold';
 import { pinsRefusal } from '../../furniture/domain/interior/shelf-hold';
 
-type Model = Pick<ReturnType<typeof createEditorModel>, 'scene' | 'activeCabinet'>;
+type Model = Pick<EditorModel, 'scene' | 'activeCabinet'>;
 type SelectionState = ReturnType<typeof createSelectionState>;
 export interface LeafActionPorts {
     readonly selectionState: SelectionState;

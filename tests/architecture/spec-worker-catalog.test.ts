@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { BACKGROUND_WORK } from '../../src/app/background-work';
 import { createSpecOffer } from '../../src/spec/application/spec-offer';
 import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import type { SpecBuild } from '../../src/spec/application/build-from-spec';
 import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/spec/domain/design-spec';
 import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
-import { buildInBackground } from '../../src/spec/presentation/spec-worker-client';
 import { PLATFORM_OFFER } from './platform-offer';
+
+const { buildInBackground } = BACKGROUND_WORK;
 
 test('the spec worker refuses jobs before it has a source and builds with the catalog it resolves from the page’s', async t => {
   const replies: { id: number; result: SpecBuild | null }[] = [];
@@ -20,7 +22,7 @@ test('the spec worker refuses jobs before it has a source and builds with the ca
   const oldMessage = globals.onmessage, oldPost = globals.postMessage;
   t.after(() => { globals.onmessage = oldMessage; globals.postMessage = oldPost; });
   Object.assign(globals, scope);
-  await import('../../src/spec/presentation/spec-worker');
+  await import('../../src/app/spec-worker');
   const spec = { specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 120 }] } satisfies DesignSpec;
   const send = (data: unknown) => globals.onmessage({ data });
   send({ id: 1, spec });
@@ -30,7 +32,7 @@ test('the spec worker refuses jobs before it has a source and builds with the ca
   const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/minimal.json', import.meta.url), 'utf8'));
   // A business that offers wardrobes (B23: kitchen-studio's spec builds no wardrobe).
   const catalog = { business: 'minimal', profile };
-  send({ catalog });
+  send({ origin: catalog });
   send({ id: 2, spec });
   const result = replies[1]?.result;
   assert.ok(result?.ok);
@@ -57,7 +59,7 @@ test('the spec worker refuses jobs before it has a source and builds with the ca
   // The page's side: the worker is started with the source of the page's catalog, which the offer's port carries.
   const page = createSpecOffer(studioContext(catalogFromSource(catalog), catalog));
   assert.strictEqual(await buildInBackground(spec, page), result);
-  assert.deepEqual(messages, [{ catalog }, { id: 1, spec }]);
+  assert.deepEqual(messages, [{ origin: catalog }, { id: 1, spec }]);
 });
 
 test('a spec built in the background for one studio is never the answer for another', async () => {

@@ -1,3 +1,4 @@
+import { sketchGeometry } from './sketch-layout';
 import { fitting, type FittingKind } from '../../../design/domain/wardrobe/fittings';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { wardrobeShelfThickness } from '../wardrobe/carcass';
@@ -5,7 +6,7 @@ import { railFacing } from '../wardrobe/interior-values';
 import { frontStacks, sizeFronts } from '../wardrobe/drawer-stacks';
 import { suitedKinds } from '../fitting-fit';
 import type { EditorDesign, EditorDivider, EditorItem } from '../../../design/domain/wardrobe/editor-design';
-import { mm, sketchGeometry, type SketchBoard, type SketchCell, type SketchItem, type SketchRect } from '../../../design/domain/sketch/sketch';
+import { mm, type SketchBoard, type SketchCell, type SketchItem, type SketchRect } from '../../../design/domain/sketch/sketch';
 import { FILL_KIND, railKind } from './sketch-rules';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
@@ -22,7 +23,7 @@ const own = (size: { readonly w: number; readonly h: number }): SketchRect => ({
 
 /** A space's fittings in its bay's coordinates (`local`): shelves and drawers spread evenly, a rail the space's full
  * height, or the fittings it keeps, each where it is placed. `rect` is the space in the sketch, for the rail's size.
- * Under a rounded corner both are the space's room (sketch.ts fillRoom) and `top` the space's own top: the room over
+ * Under a rounded corner both are the space's room (sketch-layout.ts fillRoom) and `top` the space's own top: the room over
  * the highest shelf runs up to it, so no board is added where the room ends. */
 export function spaceItems(studioCtx: StudioContext, design: EditorDesign, rules: Rules, cell: SketchCell, rect: SketchRect, local: SketchRect, offersFitting: OffersFitting, top = local.y1): EditorItem[] {
   const h = mm(local.y1 - local.y0), place = { x: local.x0, w: mm(local.x1 - local.x0) };

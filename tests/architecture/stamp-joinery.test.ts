@@ -7,7 +7,7 @@ import { specOffer } from '../../src/spec/application/spec-offer';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createSketchCommands } from '../../src/ideas/application/commands/sketch-commands';
 import { buildStarterDesign } from '../../src/ideas/application/projects/build-starter-design';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { param } from '../../src/furniture/domain/construction/parameters';
 import { makePiece } from '../../src/build/domain/make-parts';

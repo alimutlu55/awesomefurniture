@@ -5,6 +5,7 @@ import { createKitchenDesign } from '../src/furniture/domain/kitchen/kitchen-des
 import { defaultMaterials } from '../src/catalogue/domain/materials/configured-materials';
 import { studioContext } from '../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../src/setup/domain/platform-catalog';
+import { BACKGROUND_WORK } from '../src/app/background-work';
 import { readBusinessCatalogSource } from '../src/app/business-entry';
 import { specOffer } from '../src/spec/application/spec-offer';
 import { featuresPort } from '../src/setup/domain/features/feature-on';
@@ -17,7 +18,7 @@ const state = kitchen ? { ...createEditorState(platform), ...createKitchenDesign
     secs: [[{ k: 'drawer' as const, h: 30 }, { k: 'drawer' as const, h: 30 }, { k: 'drawer' as const, h: 30 }, { k: 'shelf' as const, h: 70 }]] };
 
 /** Isolated mobile QA fixture. No cloud session, account, persistence or changes to the user's design. */
-const editor = mountEditor({ features: featuresPort(platformCatalog(), 'clients'), specOffer: specOffer(platformCatalog()), studio: studioSettings(readBusinessCatalogSource(document).profile.studio!), root: document.querySelector<HTMLElement>('#editor')!, initialScene: {
+const editor = mountEditor({ features: featuresPort(platformCatalog(), 'clients'), specOffer: specOffer(platformCatalog()), backgroundWork: BACKGROUND_WORK, studio: studioSettings(readBusinessCatalogSource(document).profile.studio!), root: document.querySelector<HTMLElement>('#editor')!, initialScene: {
   activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{
     id: 1, name: 'Drawer camera review', x: 0, y: 0, z: 0, angle: 0,
     state,

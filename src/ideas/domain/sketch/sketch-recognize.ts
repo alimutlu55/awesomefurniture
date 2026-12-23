@@ -1,7 +1,8 @@
+import { fillRoom, footCells, layoutSketch, sketchInterior } from '../../../furniture/domain/sketch/sketch-layout';
+import type { FrontOverlay, FrontStyle } from '../../../design/domain/wardrobe/front-settings';
 import { MIN_WARDROBE_WIDTH } from '../../../design/domain/wardrobe/cabinet-limits';
 import { horizontalDividerUnderside } from '../../../furniture/domain/wardrobe/carcass';
-import type { FrontOverlay, FrontStyle } from '../../../furniture/domain/wardrobe/front-styles';
-import { EMPTY_CELL, SKETCH_VERSION, fillRoom, footCells, isSplit, layoutSketch, mm, sketchInterior, type Sketch, type SketchBoard, type SketchCell, type SketchNode, type SketchPath, type SketchRect, type SketchRoom } from '../../../design/domain/sketch/sketch';
+import { EMPTY_CELL, SKETCH_VERSION, isSplit, mm, type Sketch, type SketchBoard, type SketchCell, type SketchNode, type SketchPath, type SketchRect, type SketchRoom } from '../../../design/domain/sketch/sketch';
 import { cellOf, frontOf, roomFor } from './sketch-marks';
 import { needsFloorBoard } from '../../../furniture/domain/wardrobe/open-floor';
 import { T, baseLine, boardOf, panelId, plinthOfDrawing, type FloorGap, type SketchDrawing, type SketchMark, type SketchPanel } from './sketch-panels';
@@ -24,7 +25,7 @@ export interface RecognizedCell {
   readonly leafRect?: SketchRect | undefined;
   readonly cell: SketchCell;
   readonly rect: SketchRect;
-  /** The room its fills are set out in (sketch.ts fillRoom): the space, less what a rounded corner over it takes. */
+  /** The room its fills are set out in (sketch-layout.ts fillRoom): the space, less what a rounded corner over it takes. */
   readonly room: SketchRect;
 }
 export interface Recognition {

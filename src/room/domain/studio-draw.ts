@@ -8,7 +8,6 @@ import { STUDIO_DEFAULTS, STUDIO_LIMITS, cornerDegree, nextId, wallLine } from '
 import type { Studio, StudioCorner, StudioWall } from '../../design/domain/studio/studio';
 import { mergeCorners, moveCorner, splitWall } from './studio-edit';
 import { insideFloor, planRooms, type PlanRoom } from './room-polygons';
-import type { StudioContext } from '../../catalogue/domain/studio-context';
 
 export interface PlanPoint { readonly x: number; readonly z: number }
 
@@ -26,21 +25,21 @@ function wallsUnder(studio: Studio, point: PlanPoint, skip?: string) {
 
 /** The corner a drawn wall's end is: the nearest corner within `tolerance`, else a new corner that splits the wall the
  * point lies on, else a new corner of its own. */
-export function attachPoint(studioCtx: StudioContext, studio: Studio, point: PlanPoint, tolerance: number): { room: Studio; corner: StudioCorner } {
+export function attachPoint(studio: Studio, point: PlanPoint, tolerance: number): { room: Studio; corner: StudioCorner } {
   const corner = studio.corners.map(c => ({ c, distance: Math.hypot(c.x - point.x, c.z - point.z) }))
     .filter(h => h.distance <= tolerance).sort((a, b) => a.distance - b.distance)[0]?.c;
   if (corner) return { room: studio, corner };
   const hit = wallsUnder(studio, point).filter(h => h.across <= tolerance).sort((a, b) => a.across - b.across)[0];
-  const split = hit && splitWall(studioCtx, studio, hit.w.id, hit.at);
+  const split = hit && splitWall(studio, hit.w.id, hit.at);
   if (split) return { room: split, corner: split.corners.at(-1)! };
   const added = { id: nextId('c', studio.corners), x: point.x, z: point.z };
   return { room: { ...studio, corners: [...studio.corners, added] }, corner: added };
 }
 
 /** A wall drawn from one point to another, each end attached as `attachPoint` says; null when both ends are one corner. */
-export function drawWall(studioCtx: StudioContext, studio: Studio, from: PlanPoint, to: PlanPoint, tolerance: number,
+export function drawWall(studio: Studio, from: PlanPoint, to: PlanPoint, tolerance: number,
   size: Pick<StudioWall, 'thickness' | 'height'> = { thickness: STUDIO_DEFAULTS.thickness, height: STUDIO_DEFAULTS.height }): Studio | null {
-  const first = attachPoint(studioCtx, studio, from, tolerance), second = attachPoint(studioCtx, first.room, to, tolerance);
+  const first = attachPoint(studio, from, tolerance), second = attachPoint(first.room, to, tolerance);
   if (first.corner.id === second.corner.id) return null;
   const added: StudioWall = { id: nextId('w', second.room.walls), a: first.corner.id, b: second.corner.id, thickness: size.thickness, height: size.height };
   return { ...second.room, walls: [...second.room.walls, added] };
@@ -48,17 +47,17 @@ export function drawWall(studioCtx: StudioContext, studio: Studio, from: PlanPoi
 
 /** A free wall end moved to where it joins: onto the corner within `tolerance` (not its own wall's other end), else
  * onto the wall it lands on, split there. Null when the corner is not a free end or lands on neither. */
-export function joinFreeEnd(studioCtx: StudioContext, studio: Studio, id: string, point: PlanPoint, tolerance: number): { room: Studio | null; at: PlanPoint } | null {
+export function joinFreeEnd(studio: Studio, id: string, point: PlanPoint, tolerance: number): { room: Studio | null; at: PlanPoint } | null {
   if (cornerDegree(studio, id) !== 1) return null;
   const neighbours = new Set(studio.walls.flatMap(w => w.a === id ? [w.b] : w.b === id ? [w.a] : []));
   const end = studio.corners.filter(c => c.id !== id && !neighbours.has(c.id))
     .map(c => ({ c, distance: Math.hypot(c.x - point.x, c.z - point.z) }))
     .filter(hit => hit.distance <= tolerance).sort((a, b) => a.distance - b.distance)[0]?.c;
-  if (end) return { room: mergeCorners(studioCtx, moveCorner(studioCtx, studio, id, end.x, end.z)!, id, end.id), at: end };
+  if (end) return { room: mergeCorners(moveCorner(studio, id, end.x, end.z)!, id, end.id), at: end };
   const hit = wallsUnder(studio, point, id).filter(h => h.distance <= tolerance).sort((a, b) => a.distance - b.distance)[0];
-  const split = hit && splitWall(studioCtx, studio, hit.w.id, hit.at);
+  const split = hit && splitWall(studio, hit.w.id, hit.at);
   if (!hit || !split) return null;
-  return { room: mergeCorners(studioCtx, moveCorner(studioCtx, split, id, hit.on.x, hit.on.z)!, id, split.corners.at(-1)!.id), at: hit.on };
+  return { room: mergeCorners(moveCorner(split, id, hit.on.x, hit.on.z)!, id, split.corners.at(-1)!.id), at: hit.on };
 }
 
 /** Where a point given by its measurements is in the plan: the corner within a centimetre of it; on a wall's face or
@@ -113,14 +112,14 @@ export interface PlanWall { readonly from: PlanPoint; readonly to: PlanPoint; re
  * a wall another ends on is split there, its second part numbered after the others. `check` says why a wall cannot
  * stand as drawn (the room's own rules); the first one refused stops the plan, named by its place in the outline or
  * in `walls`. */
-export function drawPlan(studioCtx: StudioContext, outline: readonly PlanPoint[] | undefined, walls: readonly PlanWall[], size: Pick<StudioWall, 'thickness' | 'height'>,
+export function drawPlan(outline: readonly PlanPoint[] | undefined, walls: readonly PlanWall[], size: Pick<StudioWall, 'thickness' | 'height'>,
   check: (next: Studio) => string | null): { readonly studio: Studio; readonly refused?: { readonly list: 'outline' | 'walls'; readonly index: number; readonly reason: string } } {
   const round: PlanWall[] = outline?.length ? outline.map((from, i) => ({ from, to: outline[(i + 1) % outline.length]! })) : [];
   let studio: Studio = { template: 'custom', corners: [], walls: [], openings: [] };
   const given: string[] = [];
   for (const [k, w] of [...round, ...walls].entries()) {
     const at = k < round.length ? { list: 'outline' as const, index: k } : { list: 'walls' as const, index: k - round.length };
-    const drawn = drawWall(studioCtx, studio, planPoint(studio, w.from), planPoint(studio, w.to), 1, { thickness: w.thickness ?? size.thickness, height: w.height ?? size.height });
+    const drawn = drawWall(studio, planPoint(studio, w.from), planPoint(studio, w.to), 1, { thickness: w.thickness ?? size.thickness, height: w.height ?? size.height });
     const reason = drawn ? check(drawn) : 'A wall needs two ends apart: both points are the same corner.';
     if (!drawn || reason) return { studio, refused: { ...at, reason: reason! } };
     studio = drawn;

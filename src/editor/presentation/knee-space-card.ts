@@ -1,5 +1,5 @@
-import type { createDesignCommands } from '../../furniture/application/commands/design-commands';
-import type { createEditorModel } from '../../editing/application/projects/editor-model';
+import type { createDesignCommands } from '../../planner/application/commands/design-commands';
+import type { EditorModel } from '../../editing/application/projects/editor-model';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { openFloorsOf } from '../../furniture/domain/wardrobe/open-floor';
@@ -12,7 +12,7 @@ import { pickerPreview } from '../../room/presentation/picker-preview';
 type Section = EditorDesign & { readonly sel: number };
 interface BindKneeSpacePorts {
   readonly dom: ReturnType<typeof createEditorDom>;
-  readonly model: Pick<ReturnType<typeof createEditorModel>, 'activeCabinet'>;
+  readonly model: Pick<EditorModel, 'activeCabinet'>;
   readonly commands: Pick<ReturnType<typeof createDesignCommands>, 'setBayFloor'>;
   readonly inspector: Pick<ReturnType<typeof createInspectorPresenter>, 'update'>;
   readonly lifetime: Pick<ReturnType<typeof createEditorLifetime>, 'listen'>;

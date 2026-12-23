@@ -1,3 +1,5 @@
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
+import type { SlidingFronts } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,14 +8,12 @@ import type { EditorState } from '../../src/editing/application/projects/editor-
 import { slidingFilm } from '../../src/build/domain/sliding-film';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
-import { JOINT_SYSTEMS } from '../../src/design/domain/make/make-construction';
 import { boreMeetsGroove } from '../../src/furniture/domain/boards/bore-clearance';
 import { SLIDING_TRACK_ENTRY } from '../../src/catalogue/domain/hardware/sliding-hardware';
 import { PANEL } from '../fixtures/platform-carcass';
 import { interiorFloorOf } from '../../src/furniture/domain/wardrobe/carcass';
 import { PANEL_LAYOUTS, SLIDING_SYSTEMS, offeredSlidingGear, panelHeights, panelLayoutOf, panelLayoutProblems, slidingStart, slidingHeights, slidingLeaves, slidingOpener, slidingOpenShift, slidingProblem, slidingSetup, trackGrooves } from '../../src/furniture/domain/wardrobe/sliding-doors';
 import { slidingAccess, slidingRemedies, type SlidingRemedy } from '../../src/furniture/domain/geometry/wardrobe-rules/sliding-access';
-import type { SlidingFronts } from '../../src/furniture/domain/wardrobe/front-styles';
 import { alone } from './rule-fixtures';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';

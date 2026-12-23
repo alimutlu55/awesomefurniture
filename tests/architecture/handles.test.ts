@@ -1,12 +1,12 @@
+import type { HandleSize } from '../../src/design/domain/wardrobe/material-choices';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { Box3, MeshStandardMaterial, Vector3 } from 'three';
 import { handleMesh } from '../../src/view-3d/presentation/hardware';
 import assert from 'node:assert/strict';
-import { DEFAULT_HANDLE, HANDLES, HANDLE_FINISH_DEFS, HANDLE_KINDS, HANDLE_SOURCE, handleCentres, handleExtent, handleKind, handleLabel, handleSizeFits,
-  resolveHandle, type HandleDef, type HandleSize } from '../../src/catalogue/domain/wardrobe/handles';
+import { DEFAULT_HANDLE, HANDLES, HANDLE_FINISH_DEFS, HANDLE_KINDS, HANDLE_SOURCE, handleCentres, handleExtent, handleKind, handleLabel, handleSizeFits, resolveHandle, type HandleDef } from '../../src/catalogue/domain/wardrobe/handles';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProject } from '../../src/design/domain/project/project';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
@@ -17,7 +17,8 @@ import { makePiece } from '../../src/build/domain/make-parts';
 import { designerPalettes } from '../../src/catalogue/domain/materials/designer-palettes';
 import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());

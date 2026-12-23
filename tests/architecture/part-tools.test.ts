@@ -1,3 +1,5 @@
+import { frontCapabilities, frontLeafCount } from '../../src/doors/domain/front-capabilities';
+import type { FrontTypeKey } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
@@ -11,9 +13,9 @@ import { furnitureModule } from '../../src/furniture/domain/furniture';
 import { furnitureKind } from '../../src/design/domain/furniture/furniture-traits';
 import { pieceForm } from '../../src/design/domain/kitchen/kitchen-units';
 import { carriesFront, piecefronts } from '../../src/furniture/domain/drawings/fronts';
-import { FRONT_TYPES, fittingFrontType, type FrontTypeKey } from '../../src/furniture/domain/wardrobe/front-types';
+import { FRONT_TYPES, fittingFrontType } from '../../src/furniture/domain/wardrobe/front-types';
 import { hangsItsFront } from '../../src/furniture/domain/kitchen/fitting-fronts';
-import { boardCapabilities, fittingCapabilities, frontCapabilities, frontLeafCount, pieceCapabilities } from '../../src/furniture/domain/part-capabilities';
+import { boardCapabilities, fittingCapabilities, pieceCapabilities } from '../../src/furniture/domain/part-capabilities';
 import { blockedReason, contextualActions, furnitureMoreFor, hasOwnMore, moreActionsFor, overflowActions, removeTool } from '../../src/layout/domain/pieces/contextual-actions.js';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { studioContext } from '../../src/catalogue/domain/studio-context';

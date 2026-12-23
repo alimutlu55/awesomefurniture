@@ -1,6 +1,7 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import { hasLevelTop } from '../../../catalogue/domain/construction/carcass-methods';
 import { carcassThicknessMm, isCabinetPiece, type PanelStockDesign } from '../../../catalogue/domain/make/board-values';
-import { constructionOf, type Construction } from '../../../design/domain/make/make-construction';
+import { type Construction } from '../../../design/domain/make/make-construction';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';

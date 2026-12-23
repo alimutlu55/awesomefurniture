@@ -1,7 +1,8 @@
+import type { DesignFronts } from '../../../design/domain/wardrobe/front-settings';
 import type { ConfigurationForImage } from './configuration-summary';
 import { getDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
-import { parseLeafKey, type DesignFronts } from '../../../furniture/domain/wardrobe/front-styles';
+import { parseLeafKey } from '../../../furniture/domain/wardrobe/front-styles';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { requireStudioCtx } from '../../../catalogue/domain/studio-context';
 

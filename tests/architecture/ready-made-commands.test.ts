@@ -1,3 +1,4 @@
+import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
 import type { ProjectDocument } from '../../src/design/domain/project/project';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
@@ -81,7 +82,7 @@ test('every set and room card has a plan with pieces, a room with its outline', 
     assert.ok(plan && plan.pieces.length, id);
     assert.equal(plan.outline, null);
   }
-  for (const { id } of PLATFORM_OFFER.roomTemplates) {
+  for (const { id } of readyMadeOffer(PLATFORM_OFFER.studioCtx).roomTemplates) {
     const plan = roomPlan(id, PLATFORM_OFFER);
     assert.ok(plan && plan.pieces.length && plan.outline && plan.outline.length >= 3, id);
   }

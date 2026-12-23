@@ -1,16 +1,15 @@
+import { FRONT_STYLES, type FrontStyleDef } from '../../../catalogue/domain/wardrobe/front-style-items';
+import { FRONT_OVERLAYS } from '../../../design/domain/wardrobe/front-settings';
+import type { ItemOf } from '../../../catalogue/domain/collection-items';
 import { defineCollection, everyKind } from '../../../catalogue/domain/collection-registry';
-import { HANDLE_ENTRY } from '../../../catalogue/domain/hardware/handles-hardware';
 import { HINGE_ENTRY } from '../../../catalogue/domain/hardware/hinges-hardware';
 import { ownProductItem } from '../../../catalogue/domain/hardware/hardware-collections';
-import { resolveMaterials, withHandle } from '../../../catalogue/domain/materials/configured-materials';
 import { FITTINGS, type FittingDef } from '../../../design/domain/wardrobe/fittings';
-import { FRONT_OVERLAYS, FRONT_STYLES, resolveFronts, withFrontHinge, withFrontOverlay, withFrontStyle, type FrontStyleDef } from './front-styles';
+import { resolveFronts, withFrontHinge, withFrontOverlay, withFrontStyle } from './front-styles';
 import { buildFrontStyle, frontStyleProblems, ownFrontStyleFields } from './front-style-items';
-import { HANDLES, handleFromVariant, resolveHandle, variantFromHandle, type HandleDef } from '../../../catalogue/domain/wardrobe/handles';
 import { HINGES, HINGE_RULES, hingeFromVariant, variantFromHinge, type HingeDef } from './hinge-rules';
 import { PANEL_LAYOUTS, SLIDING_LEAF_BUILDS, SLIDING_SYSTEMS, panelLayoutProblems, type PanelLayoutDef } from './sliding-doors';
 
-import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 /** The libraries of a piece's fronts and fittings, each reading the registry that owns it. */
 export const FRONT_STYLES_COLLECTION = defineCollection<FrontStyleDef, 'front-styles'>({
@@ -28,16 +27,6 @@ export const FRONT_OVERLAYS_COLLECTION = defineCollection({
   items: () => FRONT_OVERLAYS,
   idOf: overlay => overlay.key, labelOf: overlay => overlay.name,
   slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: (design, studioCtx) => resolveFronts(studioCtx, design).overlay, assign: (design, id, studioCtx) => withFrontOverlay(studioCtx, design, id) }],
-});
-
-export const HANDLES_COLLECTION = defineCollection<HandleDef, 'handles'>({
-  key: 'handles', label: 'Handles',
-  items: () => HANDLES,
-  idOf: handle => handle.key, labelOf: handle => handle.name,
-  pictureOf: handle => handle.picture ? { image: handle.picture } : undefined,
-  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: (design, studioCtx) => resolveHandle(studioCtx, resolveMaterials(design)).kind.key,
-    assign: (design, id, studioCtx: StudioContext) => resolveHandle(studioCtx, resolveMaterials(design)).kind.key === id ? design : withHandle(studioCtx, design, id) ?? design }],
-  ownItem: ownProductItem(HANDLE_ENTRY, handleFromVariant, variantFromHandle),
 });
 
 export const HINGES_COLLECTION = defineCollection<HingeDef, 'hinges'>({
@@ -100,3 +89,14 @@ export const PANEL_LAYOUTS_COLLECTION = defineCollection<PanelLayoutDef, 'panel-
     check: panelLayoutProblems,
   },
 });
+
+declare module '../../../catalogue/domain/collection-items' {
+  interface CollectionItems {
+    'front-overlays': ItemOf<typeof FRONT_OVERLAYS_COLLECTION>;
+    hinges: HingeDef;
+    'sliding-systems': ItemOf<typeof SLIDING_SYSTEMS_COLLECTION>;
+    'fittings': ItemOf<typeof FITTINGS_COLLECTION>;
+    'sliding-leaf-builds': ItemOf<typeof SLIDING_LEAF_BUILDS_COLLECTION>;
+    'panel-layouts': PanelLayoutDef;
+  }
+}

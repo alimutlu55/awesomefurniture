@@ -9,7 +9,7 @@ import { createMakeReport } from '../../src/spec/application/make-report';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { CREDIT_FEATURES } from '../../src/catalogue/domain/credits/credit-catalog';
 import { createDesignSpecJsonSchema, createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { agentGuide } from '../../src/assistants/app/agent-design';
 import { readFileSync } from 'node:fs';

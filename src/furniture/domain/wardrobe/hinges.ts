@@ -2,10 +2,11 @@
  * Hinges: which concealed hinge a door leaf hangs on, and where along its edge the hinges go. What the hinges are, the
  * rules that pick a role and how many a leaf takes are in hinge-rules.ts.
  */
+import type { HingeKind } from '../../../design/domain/wardrobe/front-settings';
 import { HINGE_ENTRY } from '../../../catalogue/domain/hardware/hinges-hardware';
 import { wallStopsSquare } from './door-room';
 import { HINGE_KINDS, DEFAULT_HINGE, findHinge, hinge, thickDoorFromMm, HINGE_RULES, EDGE_INSET_CM, hingesFor, MIN_HINGE_GAP, MIN_INSET_CM } from './hinge-rules';
-import type { SideRoom, HingeDef, HingeKind, HingeLeaf, HingeDesign } from './hinge-rules';
+import type { SideRoom, HingeDef, HingeLeaf, HingeDesign } from './hinge-rules';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 
 export const STOP_90 = '90° opening stop';

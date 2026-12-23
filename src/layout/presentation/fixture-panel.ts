@@ -4,7 +4,7 @@ import type { FinishGroup } from '../../design/domain/studio/fixtures/fixture-ki
 import { currentSetup } from '../domain/studio/fixtures/fixture-setup';
 import { fixturePiece } from '../domain/pieces/pieces';
 import { setFixtureLook } from '../domain/studio/fixtures/fixture-edit';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import { basinArt, fixtureTypeArt, setupArt } from './fixture-art';
 import { esc } from '../../kit/presentation/editor-format.js';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';

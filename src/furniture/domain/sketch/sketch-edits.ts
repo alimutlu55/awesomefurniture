@@ -1,4 +1,5 @@
-import { SKETCH_BOARD, isSplit, layoutSketch, mm, sketchInterior, type Sketch, type SketchBoard, type SketchCell, type SketchNode, type SketchRect, type SketchRoom } from '../../../design/domain/sketch/sketch';
+import { layoutSketch, sketchInterior } from './sketch-layout';
+import { SKETCH_BOARD, isSplit, mm, type Sketch, type SketchBoard, type SketchCell, type SketchNode, type SketchRect, type SketchRoom } from '../../../design/domain/sketch/sketch';
 import { DEFAULT_PLINTH_CM } from '../wardrobe/plinth-values';
 import { horizontalDividerOrdinate, horizontalDividerUnderside } from '../wardrobe/carcass';
 import { SKETCH_FRAME, SKETCH_MIN_GAP, fillRange } from './sketch-rules';

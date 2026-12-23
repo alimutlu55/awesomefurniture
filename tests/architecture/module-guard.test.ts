@@ -1,9 +1,11 @@
-// The guard of the module order: a module uses only the modules below it, and the connections that still go against the
-// order are on a list that only gets shorter.
+// The guard of the module order: a module uses only the modules below it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { connections, leaks, moduleIssues, moduleOf } from '../../scripts/architecture/module-guard.mjs';
-import knownLeaks from '../../scripts/architecture/known-leaks.json';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { connections, moduleIssues, moduleOf } from '../../scripts/architecture/module-guard.mjs';
+import { hiddenTypeIssues } from '../../scripts/architecture/module-types.mjs';
 import modules from '../../scripts/architecture/modules.json';
 
 const three = [
@@ -18,29 +20,19 @@ test('a file belongs to the module whose folder it is in', () => {
   assert.equal(moduleOf('furniture/domain/door.ts'), 'furniture');
 });
 
-test('a leak is a connection to a module that stands above', () => {
-  assert.deepEqual(leaks([down, up, ['furniture/domain/door.ts', 'basics/domain/box.ts'], ['build/domain/boards.ts', 'build/domain/joints.ts']], three), ['furniture/domain/door.ts -> build/domain/boards.ts']);
-});
-
-test('a new leak is refused, and says which module stands above which', () => {
-  const issues = moduleIssues({ modules: three, files, connections: [down, up], known: [] });
+test('a connection to a module that stands above is refused, and says which stands above which', () => {
+  const issues = moduleIssues({ modules: three, files, connections: [down, up] });
   assert.equal(issues.length, 1);
   assert.match(issues[0]!, /furniture\/domain\/door\.ts uses build\/domain\/boards\.ts: .* build stands above furniture/);
 });
 
-test('a known leak passes, and must leave the list once it is closed', () => {
-  assert.deepEqual(moduleIssues({ modules: three, files, connections: [down, up], known: ['furniture/domain/door.ts -> build/domain/boards.ts'] }), []);
-  assert.match(moduleIssues({ modules: three, files, connections: [down], known: ['furniture/domain/door.ts -> build/domain/boards.ts'] })[0]!, /is closed/);
-});
-
-test('the list of known leaks only gets shorter', () => {
-  const most = 183;
-  assert.ok(knownLeaks.length <= most, `${knownLeaks.length} known leaks, at most ${most}: a new connection to a module above is mended, not listed`);
+test('a connection to a module below, or inside a module, is fine', () => {
+  assert.deepEqual(moduleIssues({ modules: three, files, connections: [down, ['furniture/domain/door.ts', 'basics/domain/box.ts'], ['build/domain/boards.ts', 'build/domain/joints.ts']] }), []);
 });
 
 test('every folder of src/ is a module, and every module has its folder', () => {
-  assert.match(moduleIssues({ modules: three, files: [...files, 'paint/domain/red.ts'], connections: [], known: [] })[0]!, /src\/paint is no module/);
-  assert.match(moduleIssues({ modules: three, files: files.slice(0, 2), connections: [], known: [] })[0]!, /build has no folder/);
+  assert.match(moduleIssues({ modules: three, files: [...files, 'paint/domain/red.ts'], connections: [] })[0]!, /src\/paint is no module/);
+  assert.match(moduleIssues({ modules: three, files: files.slice(0, 2), connections: [] })[0]!, /build has no folder/);
 });
 
 test('an import is followed to its file: with and without its ending, a .js that is a .ts, and one with a query', () => {
@@ -60,6 +52,27 @@ test('a type that only a comment of a .js file takes is a connection too', () =>
     'build/domain/boards.ts': '',
   };
   assert.deepEqual(connections(Object.keys(texts), file => texts[file]!), [['furniture/domain/state.js', 'build/domain/boards.ts']]);
+});
+
+test('a type line that a module above adds may not be used below it, though no import tells', t => {
+  const root = mkdtempSync(join(tmpdir(), 'module-types-'));
+  t.after(() => { rmSync(root, { recursive: true }); });
+  const write = (path: string, text: string) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text); };
+  write('tsconfig.json', '{ "compilerOptions": { "strict": true, "types": [], "module": "ESNext", "moduleResolution": "Bundler" } }');
+  write('src/basics/domain/lists.ts', "export interface Lists { boards: string }\nexport const list = <K extends keyof Lists>(key: K): K => key;\nexport const mine = list('boards');\n");
+  write('src/furniture/domain/door.ts', "import { list } from '../../basics/domain/lists';\ndeclare module '../../basics/domain/lists' { interface Lists { doors: number } }\nexport const doors = list('doors');\n");
+  const paths = ['basics/domain/lists.ts', 'furniture/domain/door.ts'];
+  assert.deepEqual(hiddenTypeIssues(three.slice(0, 2), paths, root), []);
+  write('src/basics/domain/lists.ts', "export interface Lists { boards: string }\nexport const list = <K extends keyof Lists>(key: K): K => key;\nexport const mine = list('doors');\n");
+  const issues = hiddenTypeIssues(three.slice(0, 2), paths, root);
+  assert.equal(issues.length, 1);
+  assert.match(issues[0]!, /basics\/domain\/lists\.ts:3 needs a type line that furniture/);
+  // However the line is named, and a name declared for every file too.
+  for (const used of ["Lists['doors']", 'Lists["doors"]', 'typeof LEVEL']) {
+    write('src/basics/domain/lists.ts', `export interface Lists { boards: string }\nexport type Mine = ${used};\n`);
+    write('src/furniture/domain/level.d.ts', 'declare const LEVEL: string;\n');
+    assert.match(hiddenTypeIssues(three.slice(0, 2), [...paths, 'furniture/domain/level.d.ts'], root)[0] ?? '', /basics\/domain\/lists\.ts:2 needs a type line that furniture/, used);
+  }
 });
 
 test('each module has one job, said in one short line', () => {

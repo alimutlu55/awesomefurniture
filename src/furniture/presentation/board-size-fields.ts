@@ -1,5 +1,4 @@
-import { mountResizeFields } from '../../layout/presentation/resize-fields.js';
-import { bindSizeNumber, syncResizeFields } from '../../kit/presentation/size-control';
+import { bindSizeNumber, syncResizeFields, mountSizeControls } from '../../kit/presentation/size-control';
 import type { createEditorDom } from '../../kit/presentation/editor-dom';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 
@@ -37,7 +36,7 @@ export function mountBoardSizeFields({ dom, lifetime, model, history, geometry, 
   dom.setId(width, 'dwidth');
   const board = () => model.activeCabinet().state.divider, openEnd = () => commands.shelfOpenEnd(board()) ?? 'right';
 
-  mountResizeFields({ dom, lifetime, model, history, refresh, fields: [{ input: dom.$('#dheight'), axis: 'height' }, { input: width, axis: 'width' }],
+  mountSizeControls({ dom, lifetime, model, history, refresh, fields: [{ input: dom.$('#dheight'), axis: 'height' }, { input: width, axis: 'width' }],
     preview: (input: HTMLInputElement, value: number) => {
       if (input === width) commands.setShelfWidth(board(), value, openEnd(), { preview: true });
       else commands.setDividerHeight(board(), value, { preview: true });

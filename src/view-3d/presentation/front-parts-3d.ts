@@ -1,6 +1,6 @@
+import type { FrontNumbers } from '../../catalogue/domain/wardrobe/front-style-items';
 import * as THREE from 'three';
 import { insetPolygon } from '../../basics/domain/geometry/polygon-offset';
-import type { FrontNumbers } from '../../furniture/domain/wardrobe/front-geometries';
 import type { Point2 } from './frame-geometry';
 
 /** The shapes a front geometry's 3D is built from (front-style-geometry.ts): shared by every geometry's builder. */

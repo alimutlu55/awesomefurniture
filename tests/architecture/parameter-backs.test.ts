@@ -24,7 +24,7 @@ import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProject } from '../../src/design/domain/project/project';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { alone } from './rule-fixtures';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /** B12: the back's thickness, the groove lip and the two setbacks are the piece's own (back-values.ts), saved in mm. */

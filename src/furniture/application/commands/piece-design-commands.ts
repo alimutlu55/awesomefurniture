@@ -1,30 +1,24 @@
+import type { CollectionKey } from '../../../catalogue/domain/collection-items';
 import { createKeepFronts } from './keep-fronts';
 import { createDividerCommands } from './divider-commands';
 import { createDividerAlign } from './divider-align';
 import { createSizingCommands } from './sizing-commands';
 import { createItemCommands } from './item-commands';
-import { createLayoutCommands } from '../../../planner/application/commands/layout-commands';
 import { createAppearanceCommands } from './appearance-commands';
-import { createFrontCommands } from '../../../doors/application/commands/front-commands';
 import { createSlidingCommands } from './sliding-commands';
 import { createDrawerSizingCommands } from './drawer-sizing-commands';
 import { createEqualDoorsCommands } from './equal-doors-commands';
 import { createBaySplitCommands } from './bay-split-commands';
 import { createBayFloorCommands } from './bay-floor-commands';
 import { createComfortCommands } from './comfort-commands';
-import { createOpeningBoardCommands } from '../../../doors/application/commands/opening-boards';
 import { createCommandWorkflow } from '../../../editing/application/commands/command-workflow';
 import { createKitchenFitCommands } from './kitchen-fit-commands';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
+import type { BoardDecorSKU } from '../../../catalogue/domain/materials/decor-types';
 import type { EditorState } from '../../../editing/application/projects/editor-scene';
 import type { CommandEffects } from '../../../editing/application/commands/command-effects';
 import type { ItemEdit } from './command-types';
-import type { CollectionKey } from '../../../setup/domain/collections-section';
-import { isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { MODS } from '../../domain/wardrobe/catalog.js';
-import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { topThickness } from '../../domain/wardrobe/top-values';
-import { furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
 import { fittingFit } from '../../domain/fitting-fit';
 import type { ItemKind } from '../../../design/domain/wardrobe/wardrobe';
 import type { FittingKind } from '../../../design/domain/wardrobe/fittings';
@@ -34,7 +28,7 @@ import { offeredItem, type ItemOffer } from '../../../catalogue/domain/offered-i
 import type { ParameterLimits } from '../../../catalogue/domain/parameter-limits-port';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /** What a business offers that the commands read (B23, B68). */
-export interface DesignCommandOptions {
+export interface PieceCommandOptions {
     /** The fitting kinds Auto design may place, and a fitting may be added as (`FurnitureOffer.fittingLimit`): always
      * given (B78). A business that offers every fitting passes `undefined` through its offer's `fittingLimit`, never by
      * leaving the key out. */
@@ -46,15 +40,34 @@ export interface DesignCommandOptions {
      * choice or a new drawer that changes a stock thickness (B77). Required, as `items` is. */
     readonly limits: ParameterLimits;
 }
-/** Compatibility facade: compose independent command families around one workflow. */
-export function createDesignCommands(studioCtx: StudioContext, getDesign: () => EditorState, supplied: CommandEffects, options: DesignCommandOptions) {
-    const { items: offered, limits } = options;
+/** What every family of a piece's commands works with, the ones of the modules above furniture too (its doors, the planner):
+ * the one design, what an edit does around it, its geometry and what the business offers. */
+export interface PieceWorkbench {
+    readonly studioCtx: StudioContext;
+    readonly getDesign: () => EditorState;
+    readonly effects: ReturnType<typeof createCommandWorkflow>['effects'];
+    readonly rules: ReturnType<typeof createWardrobeGeometry>;
+    /** One undo step, after which the doors are put back over the openings they closed. */
+    readonly run: (mutate: () => void) => void;
+    /** One undo step that leaves the doors as the command hung them. */
+    readonly step: (mutate: () => void) => void;
+    /** Several commands published as one change. */
+    readonly batchChanges: (mutate: () => void) => void;
+    readonly keepFronts: ReturnType<typeof createKeepFronts>;
+    readonly options: PieceCommandOptions;
+    /** The materials the business offers, for a drawer's stock (B78). */
+    readonly materials: () => readonly BoardDecorSKU[];
+}
+export function createPieceWorkbench(studioCtx: StudioContext, getDesign: () => EditorState, supplied: CommandEffects, options: PieceCommandOptions): PieceWorkbench {
     const { effects, run: step, batchChanges } = createCommandWorkflow(getDesign, supplied);
     const keepFronts = createKeepFronts({ studioCtx, getDesign });
-    const run = (mutate: () => void) => step(() => keepFronts(mutate));
-    /** The materials the business offers, for a drawer's stock (B78). */
-    const materials = () => offered.offered('materials').map(entry => entry.item);
-    const rules = createWardrobeGeometry(studioCtx, getDesign, effects.getBudget, { fittings: options.fittings });
+    return { studioCtx, getDesign, effects, step, batchChanges, keepFronts, options, run: mutate => step(() => keepFronts(mutate)),
+        rules: createWardrobeGeometry(studioCtx, getDesign, effects.getBudget, { fittings: options.fittings }),
+        materials: () => options.items.offered('materials').map(entry => entry.item) };
+}
+/** Every command a piece answers by itself: its size, boards, fittings and finish. */
+export function createPieceDesignCommands({ studioCtx, getDesign, effects, rules, run, step, batchChanges, keepFronts, options, materials }: PieceWorkbench) {
+    const { items: offered, limits } = options;
     const dividers = createDividerCommands({ studioCtx, getDesign, effects, rules, run, keepFronts });
     const dividerAlign = createDividerAlign({ studioCtx, getDesign, rules, moveDividerTo: dividers.moveDividerTo });
     const setDividerClearance: typeof dividers.setDividerClearance = (index, side, value) => {
@@ -75,33 +88,13 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
     // A fitting added, moved or resized behind sliding doors: say if the doors now stand in front of a drawer.
     const items = createItemCommands({ studioCtx, getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard }, limits, materials });
     const comfort = createComfortCommands({ studioCtx, getDesign, effects, run: fn => sliding.watching(() => run(fn)) });
-    const layouts = createLayoutCommands({ studioCtx, getDesign, effects, rules, limits, materials, keepFronts });
     const appearance = createAppearanceCommands({ studioCtx, getDesign, effects, run, items: offered, limits });
-    const fronts = createFrontCommands({ studioCtx, getDesign, widths: () => rules.widths(), run, report: message => effects.report(message), items: offered, limits });
     const drawerSizing = createDrawerSizingCommands({ studioCtx, getDesign, run, effects });
     // Its rule hangs the doors itself: a set count may change with the bays (equal-doors.ts), so theirs are not put back.
     const equalDoors = createEqualDoorsCommands({ studioCtx, getDesign, run: step, effects });
     const baySplit = createBaySplitCommands({ studioCtx, getDesign, effects });
     const bayFloor = createBayFloorCommands({ studioCtx, getDesign, effects });
-    const openingBoards = createOpeningBoardCommands({ studioCtx, getDesign, effects });
     const kitchenFit = createKitchenFitCommands({ studioCtx, getDesign, rules, report: effects.report });
-    const shaped = () => !isRegularShape(getDesign().shape);
-    /** Outer height a bay planner should assume: the lowest clear point across the bay. */
-    const bayHeight = (i: number) => Math.floor(rules.ceilingIn(i, 0, rules.widths()[i]!) + plinthOf(getDesign()) + (wardrobePanelThickness(studioCtx, getDesign()) + topThickness(studioCtx, getDesign())));
-    /** Auto design plans under the wardrobe's top (see planner/bay-ceilings.ts) and keeps bays that
-     * steps are anchored to, so the chosen idea is applied as it is. The fit is a safety net: it says
-     * so if anything still had to change. */
-    const applyProposal: typeof layouts.applyProposal = (p, selected) => {
-        if (!planned()) return;
-        layouts.applyProposal(p, selected);
-        if (shaped()) sizing.fitToShape();
-    };
-    const autofill: typeof layouts.autofill = i => {
-        if (!planned()) return;
-        if (!shaped()) return layouts.autofill(i);
-        layouts.autofill(i, bayHeight(i));
-        sizing.fitToShape();
-    };
     /** A fitting goes in only where it fits (fitting-fit.ts, D4: a sink needs a worktop over it, an oven its depth), and
      * only when the business offers it; a fitting keeps its own kind (`current`), offered or not, so a saved design edits. */
     const refused = (k: ItemKind, current?: string) => {
@@ -149,16 +142,8 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
         ? false : items.editItem(i, j, edit);
     /** A possession's shelf is a shelf. */
     const addPossessionShelf: typeof items.addPossessionShelf = key => { if (!notOffered('shelf')) items.addPossessionShelf(key); };
-    /** Only furniture that Auto design plans can have a bay filled for it. */
-    const planned = () => {
-        if (furnitureTraits(getDesign()).autoDesign) return true;
-        effects.report('Select a cabinet, then choose Add fitting.');
-        return false;
-    };
-    // Section changes validate detached geometry before committing; a shape refit
-    // afterward could compact or remove the very fittings the command preserves.
-    const changeSections: typeof layouts.changeSections = delta => layouts.changeSections(delta);
     return { run, ...dividers, addShelfBoard, ...dividerAlign, setDividerClearance, ...sizing, ...items, addMod, editItem, addPossessionShelf,
-        ...layouts, applyProposal, autofill, changeSections, ...appearance, ...fronts, ...sliding, ...drawerSizing, ...equalDoors,
-        ...baySplit, ...openingBoards, ...bayFloor, ...comfort, refitAfterSize, limitWidth: kitchenFit.limitWidth };
+        ...appearance, ...sliding, ...drawerSizing, ...equalDoors,
+        ...baySplit, ...bayFloor, ...comfort, refitAfterSize, limitWidth: kitchenFit.limitWidth };
 }
+export type PieceDesignCommands = ReturnType<typeof createPieceDesignCommands>;

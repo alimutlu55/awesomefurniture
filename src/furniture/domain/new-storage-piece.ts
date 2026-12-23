@@ -1,9 +1,10 @@
+import { sketchInterior } from './sketch/sketch-layout';
 import { hangingHeight } from './catalog/starting-values';
 import type { FieldProblem } from '../../catalogue/domain/construction/field-descriptors';
 import { withStrongTop } from './strength/thicker-top';
 import { withHandle } from '../../catalogue/domain/materials/configured-materials';
 import type { BoardDecorSKU } from '../../catalogue/domain/materials/decor-types';
-import { isSplit, mm, SKETCH_BOARD, sketchInterior, type SketchNode, type SketchSplit } from '../../design/domain/sketch/sketch';
+import { isSplit, mm, SKETCH_BOARD, type SketchNode, type SketchSplit } from '../../design/domain/sketch/sketch';
 import { FILL_KIND } from './sketch/sketch-rules';
 import { wardrobePanelThickness, wardrobeShelfThickness } from './wardrobe/carcass';
 import { presetDesign } from './wardrobe/default-design';
@@ -35,7 +36,7 @@ export function buildStoragePiece(studioCtx: StudioContext, preset: PiecePreset,
   return { ...built, design: preset.layout && !built.problems.length ? withStrongTop(studioCtx, design, newHeight(studioCtx, design)) : design };
 }
 /** How high a new piece's underside is over the floor (cm): where its kind hangs, else on the floor. */
-const newHeight = (studioCtx: StudioContext, design: EditorDesign) => hangsOnWall(design) ? hangingHeight(design, studioCtx.stamp.parameters, studioCtx) ?? 0 : 0;
+const newHeight = (studioCtx: StudioContext, design: EditorDesign) => hangsOnWall(design) ? hangingHeight(studioCtx, design, studioCtx.stamp.parameters) ?? 0 : 0;
 
 /** The same under a top as thick as its sides. */
 function underPlainTop(studioCtx: StudioContext, preset: PiecePreset, base: EditorDesign, takes: PresetTakes): ReturnType<typeof buildStoragePiece> {

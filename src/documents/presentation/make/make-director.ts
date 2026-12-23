@@ -1,3 +1,4 @@
+import type { Vec3 } from '../../../basics/domain/geometry/vec3';
 import { cargoFittedAt } from '../../../build/domain/cargo-installation';
 import * as THREE from 'three';
 import { isSlidingStage, slidingFilm, type SlidingStage } from '../../../build/domain/sliding-film';
@@ -7,7 +8,6 @@ import { drawerBoardOffset, drawerPose, drawerRunnerForBoard, runnerTravel } fro
 import { drawerBoards, installWindow, poseDir, posePoint, shifted } from '../../../build/domain/drawer-film';
 import { INTRO, lyingAt, OUTRO, playhead, type Timeline, tipDir, tipPoint } from '../../../build/domain/make-timeline';
 import { entryOf, WAIT } from '../../../build/domain/make-fixing';
-import type { Vec3 } from '../../../build/domain/make-measures';
 
 /** A drawer filmed while it is built has this much room round it, so a part going on is never cut off at the edge. */
 const BOX_ROOM = 1.35;

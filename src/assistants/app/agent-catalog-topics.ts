@@ -1,3 +1,4 @@
+import { type FrontStyleDef, madeIn } from '../../catalogue/domain/wardrobe/front-style-items';
 import type { Catalog } from '../../setup/domain/resolve-catalog';
 import { studioContext, type StudioContext } from '../../catalogue/domain/studio-context';
 import type { CollectionEntry } from '../../catalogue/domain/collection-registry';
@@ -10,7 +11,7 @@ import { setExtent } from '../../spec/application/build-spec-sets';
 import { STUDIO_TEMPLATES } from '../../design/domain/studio/studio-templates';
 import { furnitureModule } from '../../furniture/domain/furniture';
 import { frontGeometry } from '../../furniture/domain/wardrobe/front-geometries';
-import { madeIn, styleOverlays, type FrontStyleDef } from '../../furniture/domain/wardrobe/front-styles';
+import { styleOverlays } from '../../furniture/domain/wardrobe/front-styles';
 import type { BoardDecorSKU } from '../../catalogue/domain/materials/decor-types';
 import { boardChoices } from '../../catalogue/domain/materials/material-stocks';
 import { METHODS } from '../../furniture/domain/construction/methods';

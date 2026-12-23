@@ -1,9 +1,10 @@
+import { sketchInterior } from '../../../furniture/domain/sketch/sketch-layout';
 import { PIECE_PRESETS, platformPreset, type PiecePreset } from '../../../furniture/domain/piece-presets';
 import { presetLayoutSketch } from '../../../furniture/domain/preset-layout';
 import { presetLayoutAt } from '../../../furniture/domain/preset-builder';
 import type { SketchDrawing } from './sketch-panels';
 import { drawingFromSketch } from './sketch-recognize';
-import { SKETCH_BOARD, SKETCH_VERSION, sketchInterior, mm, type Sketch, type SketchCell, type SketchNode } from '../../../design/domain/sketch/sketch';
+import { SKETCH_BOARD, SKETCH_VERSION, mm, type Sketch, type SketchCell, type SketchNode } from '../../../design/domain/sketch/sketch';
 
 /**
  * Ready pieces to start from: dropped on the sheet, then redrawn by hand. Each is a

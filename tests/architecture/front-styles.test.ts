@@ -1,8 +1,9 @@
+import { FRONT_STYLES, type FrontStyleDef } from '../../src/catalogue/domain/wardrobe/front-style-items';
+import { FRONT_OVERLAYS, type FrontOverlayDef } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_FRONT, FRONT_OVERLAYS, FRONT_STYLES, frontOverlay, frontStyle, styleOverlays,
-  type FrontOverlayDef, type FrontStyleDef } from '../../src/furniture/domain/wardrobe/front-styles';
+import { DEFAULT_FRONT, frontOverlay, frontStyle, styleOverlays } from '../../src/furniture/domain/wardrobe/front-styles';
 import { frontGeometry } from '../../src/furniture/domain/wardrobe/front-geometries';
 import { checkField } from '../../src/catalogue/domain/construction/field-descriptors';
 import { FRONT_REVEAL_MM, frontRevealMmOf, frontRevealSteps, isFrontRevealIn } from '../../src/furniture/domain/wardrobe/front-values';
@@ -94,7 +95,7 @@ test('front styles · the default is slab, full overlay, 2 mm on a wardrobe: equ
 test('front styles · the legacy frontProfile is read from the platform styles\' materialProfile', async () => {
   const { createMaterialsSchema } = await import('../../src/saving/infrastructure/serialization/materials-schema');
   const { defaultMaterials } = await import('../../src/catalogue/domain/materials/configured-materials');
-  const { platformStudio } = await import('../../src/catalogue/domain/studio-context');
+  const { platformStudio } = await import('../../src/setup/domain/platform-catalog');
   const schema = createMaterialsSchema(platformStudio()), materials = defaultMaterials();
   for (const frontProfile of styles.flatMap(s => s.materialProfile ? [s.materialProfile] : [])) {
     assert.ok(schema.safeParse({ ...materials, frontProfile }).success, frontProfile);

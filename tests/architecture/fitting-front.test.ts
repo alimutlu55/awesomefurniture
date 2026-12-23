@@ -5,7 +5,7 @@ import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProject } from '../../src/design/domain/project/project';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';

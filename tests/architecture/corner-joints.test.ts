@@ -1,3 +1,5 @@
+import { cornerJointFindings } from '../../src/checks/domain/drawings/corner-joint-findings';
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,8 +13,6 @@ import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { planInstallationLayout } from '../../src/layout/domain/kitchen/installation-layout';
 import { placePieces } from '../../src/layout/domain/room-pieces';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
-import { cornerJointFindings } from '../../src/build/domain/drawings/corner-joints';
 import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
 import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
 import { sheetPresentation } from '../../src/documents/presentation/sheet-marks';

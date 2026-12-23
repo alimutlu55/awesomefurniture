@@ -11,7 +11,7 @@ const findingLink=()=>execFileSync(process.execPath,['--import','tsx','--input-t
  import { platformCatalog } from './src/setup/domain/platform-catalog.ts';
  import { createEditorMapper } from './src/saving/application/editor-mapper.ts';
  import { designLink } from './src/assistants/app/design-link.ts';
- import { platformStudio } from './src/catalogue/domain/studio-context.ts';
+ import { platformStudio } from './src/setup/domain/platform-catalog.ts';
  const built = buildFromSpec({ specVersion: 1, wardrobes: [{ width: 154, height: 230, depth: 56, autoDesign: false }] }, 'drilling', { offer: specOffer(platformCatalog()) });
  const scene = createEditorMapper({ studioCtx: platformStudio() }).projectToScene(built.project), w = scene.wardrobes[0];
  Object.assign(w.state, { n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'none', construction: { joints: 'dowel', back: 'grooved' },

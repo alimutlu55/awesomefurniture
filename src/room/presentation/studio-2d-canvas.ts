@@ -4,7 +4,7 @@ import { cornerDegree, wallLine } from '../../design/domain/studio/studio';
 import { detectRooms, door2DPlan, wall2DPlan, window2DPlan, type Point2D } from '../domain/studio-plan';
 export type { Point2D };
 import { isWallUtility, openingNoun } from '../../design/domain/studio/wall-utilities';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import { esc } from '../../kit/presentation/editor-format.js';
 
 export interface ViewportTransform {

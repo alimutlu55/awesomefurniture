@@ -1,4 +1,5 @@
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomEdits } from '../application/room-edits.ports';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 type Point = { x: number; y: number; z: number };
 
@@ -31,8 +32,8 @@ export interface RoomMeasure {
 export interface StudioEditorPorts {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
-    readonly model: Pick<ReturnType<typeof import('../../editing/application/projects/editor-model.js').createEditorModel>, 'scene' | 'snapshot' | 'restore'>;
-    readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../layout/application/commands/scene-commands').createSceneCommands>, 'editStudio' | 'studioProblem' | 'addStudioWall' | 'addStudioOpening' | 'followCeilings' | 'standingAgainst' | 'carryWardrobes'>>;
+    readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'scene' | 'snapshot' | 'restore'>;
+    readonly sceneCommands: RoomEdits;
     readonly history: { checkpoint(snapshot: string): void };
     readonly picking: {
         groundPoint(e: PointerEvent, height?: number): { x: number; z: number } | null;

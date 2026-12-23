@@ -1,3 +1,4 @@
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
 import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -18,7 +19,6 @@ import { SIZE_LIMIT_PARAMETERS, sizeLimitKeys, sizeLimitParameters } from '../..
 import { narrowSizes, savedSizeLimitMm } from '../../src/furniture/domain/size-limit-values';
 import { createKitchenCover, createKitchenDesign, KITCHEN_PRESETS } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { KITCHEN_UNITS, KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitDef, isCoverUnit } from '../../src/design/domain/kitchen/kitchen-units';
-import { constructionOf } from '../../src/design/domain/make/make-construction';
 import { createProject } from '../../src/design/domain/project/project';
 import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../../src/design/domain/wardrobe/cabinet-limits';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
@@ -26,7 +26,8 @@ import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-desig
 import { MAX_OUTER_HEIGHT } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { editorState } from '../fixtures/parameter-designs';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { completeProfile } from '../helpers/complete-profile';
 const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });

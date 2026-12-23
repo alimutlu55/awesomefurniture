@@ -1,7 +1,7 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { EXAMPLE_SPEC, LINK_EXAMPLE, LINK_EXAMPLE_PATH, agentGuide, checkSpec, createAgentApi, fromBase64Url, registerWebMcpTools, specFromLink } from '../../src/assistants/app/agent-api';

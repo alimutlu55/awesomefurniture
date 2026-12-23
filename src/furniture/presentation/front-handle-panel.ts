@@ -1,6 +1,7 @@
-import { PUSH_TO_OPEN, handleFinishDef, handleSizeFits, DEFAULT_HANDLE, resolveLeafHandle, type HandleDef, type HandleKind, type HandleSize } from '../../catalogue/domain/wardrobe/handles';
-import { resolveMaterials, type HandleFinish } from '../../catalogue/domain/materials/configured-materials';
-import type { LeafHandleOverride } from '../domain/wardrobe/front-styles';
+import type { HandleFinish, HandleKind, HandleSize } from '../../design/domain/wardrobe/material-choices';
+import type { LeafHandleOverride } from '../../design/domain/wardrobe/front-settings';
+import { PUSH_TO_OPEN, handleFinishDef, handleSizeFits, DEFAULT_HANDLE, resolveLeafHandle, type HandleDef } from '../../catalogue/domain/wardrobe/handles';
+import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 import { esc, scopeBar } from './leaf-popover-cards';

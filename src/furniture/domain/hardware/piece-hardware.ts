@@ -1,9 +1,10 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
+import { FITTING_HARDWARE_KEYS } from '../../../catalogue/domain/hardware/fitting-hardware';
 import { hangsOnWall } from '../../../design/domain/furniture/piece-stand';
 import { piecefronts, type PiecefrontsResult } from '../drawings/fronts';
 import { installationKind, kitchenUnit } from '../../../design/domain/kitchen/kitchen-units';
 import { ventilationGrille } from '../kitchen/ventilation';
 import { hasRunnerBoxes } from '../../../catalogue/domain/make/board-values';
-import { constructionOf } from '../../../design/domain/make/make-construction';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import { getDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import { isPane } from '../../../catalogue/domain/materials/substrate';
@@ -12,7 +13,7 @@ import { DRAWER_BOX, drawerBoxMakingOf } from '../../../catalogue/domain/constru
 import { methodHardware, pieceMethods } from '../construction/piece-methods';
 import { METHODS } from '../construction/methods';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
-import { fitting, FITTING_HARDWARE_KEYS } from '../../../design/domain/wardrobe/fittings';
+import { fitting } from '../../../design/domain/wardrobe/fittings';
 import { resolveLeafHandle } from '../../../catalogue/domain/wardrobe/handles';
 import { frontThicknessOf } from '../wardrobe/front-values';
 import { hingesByThickness } from '../wardrobe/hinges';

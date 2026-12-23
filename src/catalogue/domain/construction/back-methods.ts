@@ -1,3 +1,4 @@
+import type { BackFixing } from '../../../design/domain/make/make-construction';
 import { defineMethodFamily, methodsWithMaking } from './method-registry';
 
 /**
@@ -37,3 +38,5 @@ export function backMaking(key: string): BackMaking {
   if (!making) throw new Error(`Unknown back method ${key}`);
   return making;
 }
+
+export const BACK_FIXINGS = BACK_METHODS.map(method => method.key) as unknown as readonly [BackFixing, ...BackFixing[]];

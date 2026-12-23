@@ -1,3 +1,4 @@
+import type { JointSystem } from '../../../design/domain/make/make-construction';
 import { defineMethodFamily, methodsWithMaking } from './method-registry';
 import { BOLT_ENTRY, CAM_ENTRY, CONFIRMAT_ENTRY, DOWEL_ENTRY } from '../hardware/connectors-hardware';
 import { BISCUIT_ENTRY, DOMINO_ENTRY } from '../hardware/joiner-hardware';
@@ -64,3 +65,5 @@ export function jointMaking(key: string): JointMaking {
   if (!making) throw new Error(`Unknown joint method ${key}`);
   return making;
 }
+
+export const JOINT_SYSTEMS = JOINT_METHODS.map(method => method.key) as unknown as readonly [JointSystem, ...JointSystem[]];

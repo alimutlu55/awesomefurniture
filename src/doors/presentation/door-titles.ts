@@ -1,10 +1,10 @@
+import { frontLeafCount } from '../domain/front-capabilities';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 import { DOOR_LIMITS } from '../../furniture/domain/wardrobe/door-leaf';
 import { doorFace, hungFrontAt } from '../../furniture/domain/drawings/fronts';
 import { doorAt } from '../../furniture/domain/wardrobe/door-shaping';
 import { doorFault } from '../domain/door-offers';
-import { frontLeafCount } from '../../furniture/domain/part-capabilities';
 import { lengthText, lengthWithUnit, unitSuffix } from '../../kit/presentation/length-unit-state';
 import type { PlacingBoard } from './door-mode.ports';
 import type { ToolbarTitle } from '../../kit/presentation/toolbar-head';

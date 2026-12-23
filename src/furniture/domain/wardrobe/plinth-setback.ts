@@ -1,5 +1,4 @@
-import { furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
-import type { FurnitureDesign } from '../furniture-module';
+import { type FurnitureDesign, furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
 import { methodDeclares, type MethodDesign } from '../construction/piece-methods';
 import { DEFAULT_PLINTH_SETBACK_CM, hasPlinth, type PlinthDesign } from './plinth-values';
 

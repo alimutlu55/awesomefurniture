@@ -1,7 +1,7 @@
+import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
 import { ventilationGrille } from '../../../furniture/domain/kitchen/ventilation';
 import { plinthOf } from '../../../furniture/domain/wardrobe/carcass';
 import { type Item, type Sheet, mm, rect, stops } from '../../../basics/domain/drawings/drawing';
-import type { PlacedPiece } from '../../../layout/domain/room-pieces';
 
 /** Position and purchased envelope only. Never substitute the grille's outer size for its supplier cut-out or free area. */
 export function ventilationDetails(pieces: readonly PlacedPiece[]): Sheet[] {

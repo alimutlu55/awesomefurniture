@@ -1,8 +1,9 @@
+import { unitAxes } from '../../basics/domain/geometry/turned';
 import type { EditorCabinet } from '../../editing/application/projects/editor-scene';
 import type { SpecPlace } from '../domain/design-spec';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
-import { type KitchenSpan, unitAxes, type Pose } from '../../furniture/domain/kitchen/kitchen-runs';
+import { type KitchenSpan, type Pose } from '../../furniture/domain/kitchen/kitchen-runs';
 import { kitchenUnit } from '../../design/domain/kitchen/kitchen-units';
 import { nearestPlace, turnOn, worktopStand, worktopsOf } from '../../layout/domain/kitchen/on-worktop';
 import { newPlaces } from '../../layout/domain/kitchen/worktop-places';

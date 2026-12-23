@@ -7,7 +7,7 @@ const wardrobe = 'src/furniture/domain/wardrobe/';
 const constructionFiles = new Set([
   wardrobe + 'carcass.ts', wardrobe + 'catalog.js', wardrobe + 'front-styles.ts', wardrobe + 'plinth-values.ts',
   wardrobe + 'back-values.ts', wardrobe + 'front-values.ts', wardrobe + 'drawer-stacks.ts',
-  wardrobe + 'plinth-setback.ts', wardrobe + 'open-floor.ts', wardrobe + 'wall-strips.ts', 'src/spec/domain/keep-in.ts',
+  wardrobe + 'plinth-setback.ts', wardrobe + 'open-floor.ts', wardrobe + 'wall-strips.ts', 'src/design/domain/wardrobe/front-settings.ts', 'src/spec/domain/keep-in.ts',
 ]);
 /** The rules of furniture itself and of building it, and the folders of the same subjects in the other modules. */
 const constructionDirectories = ['src/furniture/domain', 'src/furniture/domain/construction', 'src/build/domain', 'src/planner/domain'];
@@ -76,9 +76,11 @@ export function numericExports(source: ts.SourceFile): string[] {
 }
 
 const namedDomainLists = new Map([
-  ['src/catalogue/domain/materials/decor-types.ts', new Set(['DecorCategory', 'TargetZone'])],
+  ['src/catalogue/domain/materials/decor-types.ts', new Set(['DecorCategory'])],
+  ['src/design/domain/wardrobe/material-choices.ts', new Set(['TargetZone'])],
   ['src/catalogue/domain/materials/configured-materials.ts', new Set(['LegacyFinish'])],
-  ['src/design/domain/make/make-construction.ts', new Set(['JOINT_SYSTEMS', 'BACK_FIXINGS'])],
+  ['src/catalogue/domain/construction/joint-methods.ts', new Set(['JOINT_SYSTEMS'])],
+  ['src/catalogue/domain/construction/back-methods.ts', new Set(['BACK_FIXINGS'])],
   ['src/catalogue/domain/wardrobe/handles.ts', new Set(['HANDLE_KINDS'])],
 ]);
 

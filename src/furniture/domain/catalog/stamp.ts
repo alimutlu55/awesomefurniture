@@ -19,18 +19,18 @@ export function stampNewPiece(studioCtx: StudioContext, design: EditorDesign, ow
  * (B73) starts at the type's own size. */
 export function kitchenUnitStart(studioCtx: StudioContext, preset: CabinetPreset) {
   const { parameters } = studioCtx.stamp;
-  const own = isOwnUnitPreset(preset) ? unitTypeStartingValues(preset) : presetStartingValues(preset, parameters, studioCtx);
-  return { own, elevation: startingElevation(preset.unit, parameters, studioCtx) };
+  const own = isOwnUnitPreset(preset) ? unitTypeStartingValues(preset) : presetStartingValues(studioCtx, preset, parameters);
+  return { own, elevation: startingElevation(studioCtx, preset.unit, parameters) };
 }
 
 /** What a new storage piece of `preset` starts with under the catalog (B53): its starting size for the stamp's `own`, so
  * it starts at its own size (the business's, else the preset's) whatever plinth the stamp gives it. */
 export function storagePieceStart(studioCtx: StudioContext, preset: string): OwnStartingValues {
-  return storageStartingValues(preset, studioCtx.stamp.parameters, studioCtx);
+  return storageStartingValues(studioCtx, preset, studioCtx.stamp.parameters);
 }
 
 /** The outer size (cm) a new storage piece of `preset` starts at under the catalog: the size `storagePieceStart` stamps
  * (B23: Sketch's storage templates start at it). */
 export function storagePieceSize(studioCtx: StudioContext, preset: string) {
-  return storageStartingSize(preset, studioCtx.stamp.parameters, studioCtx);
+  return storageStartingSize(studioCtx, preset, studioCtx.stamp.parameters);
 }

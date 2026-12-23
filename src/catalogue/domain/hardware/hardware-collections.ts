@@ -65,3 +65,7 @@ function hardwareCollection(entry: CollectedEntry): Collection<HardwareVariantSp
 export const HARDWARE_COLLECTIONS: readonly Collection<HardwareVariantSpec, HardwareCollectionKey>[] = HARDWARE
   .filter((entry): entry is CollectedEntry => entry.collection !== undefined)
   .map(hardwareCollection);
+
+declare module '../collection-items' {
+  interface CollectionItems extends Record<HardwareCollectionKey, HardwareVariantSpec> {}
+}

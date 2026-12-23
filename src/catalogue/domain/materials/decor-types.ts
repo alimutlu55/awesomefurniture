@@ -1,10 +1,11 @@
+import type { TargetZone } from '../../../design/domain/wardrobe/material-choices';
+
 /**
  * The physical family a material is made as: its physics, zones and glass behaviour. A business's own family is based on
  * one (`material-families`, B82); a material keeps the platform family here as its `category`.
  */
 export type DecorCategory = 'wood_melamine' | 'natural_veneer' | 'unicolor_matte' | 'high_gloss'
   | 'textile_leather' | 'stone_mineral' | 'metallic_brushed' | 'glass_mirror';
-export type TargetZone = 'carcass' | 'fronts' | 'worktop' | 'backing' | 'drawers' | 'backsplash';
 
 export const CONSTRUCTIONS = [
   { value: 'melamine', label: 'Melamine on chipboard' },

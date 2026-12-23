@@ -1,8 +1,8 @@
+import { FRONT_STYLES } from '../../src/catalogue/domain/wardrobe/front-style-items';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { frontStyleIssues, frontStyleKeys } from '../../scripts/architecture/front-styles.mjs';
 import { parseSource } from '../../scripts/architecture/source.mjs';
-import { FRONT_STYLES } from '../../src/furniture/domain/wardrobe/front-styles';
 import { FRONT_GEOMETRIES } from '../../src/furniture/domain/wardrobe/front-geometries';
 
 /** B20: check:architecture rule 10. A planted style key or a style's number read by name fails outside the registry. */

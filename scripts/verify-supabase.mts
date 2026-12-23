@@ -14,7 +14,7 @@ import { createProject } from '../src/design/domain/project/project';
 import { PUBLIC_BUSINESS, platformCatalog } from '../src/setup/domain/platform-catalog';
 import { studioContext, platformStudio } from '../src/catalogue/domain/studio-context';
 import { createEditorMapper } from '../src/saving/application/editor-mapper';
-import { createEditorModel } from '../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../src/ideas/application/projects/session-start';
 import { ProjectConflictError } from '../src/saving/application/ports/project-repository';
 
 const ref = process.argv[2];

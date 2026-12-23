@@ -1,3 +1,4 @@
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
@@ -13,13 +14,13 @@ import { frontsProblems, resolveFronts, withFrontStyle } from '../../src/furnitu
 import { doorFit } from '../../src/furniture/domain/wardrobe/door-fit';
 import { constructionDetails } from '../../src/documents/domain/construction-details';
 import { placePieces } from '../../src/layout/domain/room-pieces';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { createFrontCommands } from '../../src/doors/application/commands/front-commands';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';
 import { createFittingRenderer } from '../../src/view-3d/presentation/fitting-renderer';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());

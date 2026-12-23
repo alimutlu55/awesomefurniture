@@ -1,3 +1,4 @@
+import { layoutSketch } from '../../src/furniture/domain/sketch/sketch-layout';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -6,7 +7,7 @@ import { addPanel, emptyDrawing, endsNear, markSpace, movePanel, panelEndNear, p
 import { drawingFromSketch, recognize, tidyFrame } from '../../src/ideas/domain/sketch/sketch-recognize';
 import { sketchToDesign } from '../../src/furniture/domain/sketch/sketch-design';
 import { sketchProblems } from '../../src/furniture/domain/sketch/sketch-rules';
-import { layoutSketch, newSketch, type Sketch } from '../../src/design/domain/sketch/sketch';
+import { newSketch, type Sketch } from '../../src/design/domain/sketch/sketch';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
 import { cabinetDoorLeaves } from '../../src/furniture/domain/wardrobe/door-layout';

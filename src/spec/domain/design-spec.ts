@@ -157,11 +157,11 @@ export interface SpecWardrobe {
   /** Its filler strips to the walls beside it and the ceiling (wall-strips.ts): each as wide as the gap it closes (cm), or
    * true for the gap there is, else the usual width, or 0 for none. Where the gap is another one, the carcass gives way on
    * that side. A wardrobe that fills its stretch of wall has one at each wall it comes to, unless this says otherwise. */
-  readonly strips?: Readonly<Partial<Record<import('../../furniture/domain/wardrobe/wall-strips').StripSide, number | true | undefined>>> | undefined;
+  readonly strips?: Readonly<Partial<Record<import('../../design/domain/wardrobe/wall-strips').StripSide, number | true | undefined>>> | undefined;
   /** Its doors: none (open, the default), hinged, or glass. */
   readonly doors?: 'none' | 'hinged' | 'glass' | undefined;
   /** Its fronts: style, overlay, reveal and per-opening settings (FRONT_STYLES, FRONT_OVERLAYS, the frontReveal parameter's range). */
-  readonly fronts?: import('../../furniture/domain/wardrobe/front-styles').DesignFronts | undefined;
+  readonly fronts?: import('../../design/domain/wardrobe/front-settings').DesignFronts | undefined;
   /** Its handles (HANDLES, HANDLE_FINISHES): kind, centre-to-centre size in mm (or "full"), finish. */
   readonly handle?: { readonly kind?: string | undefined; readonly size?: number | 'full' | undefined; readonly finish?: string | undefined } | undefined;
   /** What is done to it after everything above is built, one action each, in order (SPEC_STEPS): add, change or take

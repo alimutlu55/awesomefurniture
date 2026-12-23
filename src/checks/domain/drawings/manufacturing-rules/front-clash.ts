@@ -1,6 +1,6 @@
+import { pieceBoards } from '../../../../furniture/domain/boards/piece-boards';
 import { frontHardware } from '../../../../build/domain/make-hardware';
 import { mm } from '../../../../basics/domain/drawings/drawing';
-import { pieceBoards } from '../../../../documents/domain/unit-detail';
 import type { Board } from '../../../../furniture/domain/boards/cabinet-boards';
 import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';

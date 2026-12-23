@@ -2,7 +2,7 @@ import { createBoardFinishes } from '../../../furniture/application/commands/boa
 import type { ParameterLimits } from '../../../catalogue/domain/parameter-limits-port';
 import { createSectionChangePlan } from './section-change-plan';
 import type { SectionChangePlan } from './section-change-plan';
-import type { PlannerProposal } from '../../../furniture/domain/planner/planner-types';
+import type { PlannerProposal } from '../../domain/planner-proposal';
 import { selectStorageLayouts } from '../../domain/selection-planner';
 import { buildDemand } from '../../domain/selection-config';
 import { withStrongShelves } from '../../../furniture/domain/strength/thicker-shelves';

@@ -1,43 +1,15 @@
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
+import { obstacles } from '../../layout/domain/drawings/obstacles';
+import { roomDoorOperation } from '../../room/domain/door-operation';
+import { intersects } from '../../basics/domain/drawings/overlap';
+import { plan } from '../../basics/domain/drawings/plan-point';
 import type { Studio } from '../../design/domain/studio/studio';
-import { type DrawingIssue, type Item, type P, note } from '../../basics/domain/drawings/drawing';
-import { plan } from './plan-symbols';
-import { pieceOperations, quarterArc, type Operation } from './plan-operations';
-import { clearanceRule, obstacles, tightestPerPair, workedBetween, type ClearanceProfile } from '../../checks/domain/drawings/walking-space';
-import { wallGeometry, type PlacedPiece } from '../../layout/domain/room-pieces';
+import { type DrawingIssue, type Item, note } from '../../basics/domain/drawings/drawing';
+import { pieceOperations } from './plan-operations';
+import { clearanceRule, tightestPerPair, workedBetween, type ClearanceProfile } from '../../checks/domain/drawings/walking-space';
+import { wallGeometry } from '../../layout/domain/room-pieces';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';
-export { obstacles, type Obstacle } from '../../checks/domain/drawings/walking-space';
-
-/** Separating-axis penetration in drawing millimetres. Zero means separated or touching. */
-export function overlapDepth(a: readonly P[], b: readonly P[], padding = 0): number {
-  let depth = Infinity;
-  for (const polygon of [a, b]) for (let i = 0; i < polygon.length; i++) {
-    const p = polygon[i]!, q = polygon[(i + 1) % polygon.length]!, x = q.y - p.y, y = p.x - q.x;
-    const length = Math.hypot(x, y);
-    if (length < .01) continue;
-    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
-    for (const v of a) { const at = v.x * x + v.y * y; a0 = Math.min(a0, at); a1 = Math.max(a1, at); }
-    for (const v of b) { const at = v.x * x + v.y * y; b0 = Math.min(b0, at); b1 = Math.max(b1, at); }
-    const overlap = (Math.min(a1, b1) - Math.max(a0, b0)) / length + padding;
-    if (overlap <= 0) return 0;
-    depth = Math.min(depth, overlap);
-  }
-  return depth;
-}
-
-/** Convex swept sectors and rectangles; a touch at the closed face is not a collision. */
-export function intersects(a: readonly P[], b: readonly P[]): boolean {
-  return overlapDepth(a, b) > 1;
-}
-
-/** Confirmed room-door operation, viewed from inside the room; callers omit unconfirmed doors. */
-export function roomDoorOperation(at: (s: number, t: number) => P, left: number, face: number, width: number, height = 205, hinge: 'left' | 'right' = 'left', swing: 'in' | 'out' = 'in'): Operation {
-  const place = (s: number, t: number) => at(s, swing === 'in' ? t : 2 * face - t);
-  const h = hinge === 'left' ? left : left + width;
-  const pivot = place(h, face), arc = quarterArc(place, h, face, width, hinge === 'left' ? 1 : -1);
-  return { points: [pivot, ...arc], bottom: 0, top: height, items: [{ kind: 'line', stroke: 'swing', points: arc },
-    { kind: 'line', stroke: 'swing', points: [pivot, arc.at(-1)!] }] };
-}
 
 export function planClearances(studioCtx: StudioContext, studio: Studio | undefined, pieces: readonly PlacedPiece[], profile: ClearanceProfile = 'project'): { items: Item[]; checks: string[]; issues: DrawingIssue[] } {
   const rule = clearanceRule(profile), issues: DrawingIssue[] = [];

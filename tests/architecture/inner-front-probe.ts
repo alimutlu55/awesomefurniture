@@ -1,8 +1,8 @@
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
 import type { StudioContext } from '../../src/catalogue/domain/studio-context';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import * as THREE from 'three';
 import type { EditorState } from '../../src/editing/application/projects/editor-scene';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { makePiece } from '../../src/build/domain/make-parts';

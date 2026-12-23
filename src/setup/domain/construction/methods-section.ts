@@ -1,8 +1,8 @@
+import type { ResolvedMethods } from '../../../catalogue/domain/resolved-catalog';
 import type { FieldProblem } from '../../../catalogue/domain/construction/field-descriptors';
 import type { ProfileSectionContext, SectionResult } from '../profile-sections';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from '../profile-shape';
-import type { Method, MethodFamily, MethodRegistry } from '../../../catalogue/domain/construction/method-registry';
-import { pieceMethods, withMethod, type MethodDesign } from '../../../furniture/domain/construction/piece-methods';
+import type { MethodFamily, MethodRegistry } from '../../../catalogue/domain/construction/method-registry';
 
 /** A business's choice in one method family: the methods it allows and those it declines (B91: with `allow`, every method
  * of the family once), and its default per kind. */
@@ -13,15 +13,6 @@ export interface MethodChoice {
 }
 
 export type MethodChoices = Readonly<Record<string, MethodChoice>>;
-
-/** The `methods` section resolved: what a business offers in each family and what a new piece of a kind starts with. */
-export interface ResolvedMethods {
-  readonly registry: MethodRegistry;
-  /** The methods offered in `family`, in registry order. */
-  offered(family: string): readonly Method[];
-  /** The method a new piece of `kind` gets in `family`: the business's default (B91: never the family's by omission). */
-  defaultFor(family: string, kind: string): string | undefined;
-}
 
 /** Checks the section: known families and methods, each listed once across allow and declined, and defaults for kinds the
  * family applies to and among the allowed. A family, list or default left out is a gap (profile-completeness.ts). */
@@ -101,13 +92,3 @@ export function resolveMethods(
   };
 }
 
-/** The stamp's part (D3): each family's default method for `kind`, written only where the piece would not already read
- * it, so a piece that already reads the stated method saves nothing new. */
-export function stampMethods<Design extends MethodDesign>(design: Design, methods: ResolvedMethods, kind: string): Design {
-  let stamped = design;
-  for (const family of methods.registry.families) {
-    const method = methods.defaultFor(family.key, kind);
-    if (method !== undefined && pieceMethods(stamped, methods.registry)[family.key] !== method) stamped = withMethod(stamped, family.key, method, methods.registry);
-  }
-  return stamped;
-}

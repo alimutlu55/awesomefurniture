@@ -1,7 +1,7 @@
 // Fixtures execute imported production modules. VM scripts below only describe inputs.
 const { PLATFORM_STUDIO } = require('./platform-catalog.cjs');
 const {createWardrobeGeometry}=require('../../src/furniture/domain/geometry/wardrobe-geometry.js');
-const {createDesignCommands}=require('../../src/furniture/application/commands/design-commands.js');
+const {createDesignCommands}=require('../../src/planner/application/commands/design-commands.js');
 const {createEditorGestures}=require('../../src/editor/presentation/editor-gestures.js');
 const { studioContext } = require('../../src/catalogue/domain/studio-context.ts');
 const { platformCatalog } = require('../../src/setup/domain/platform-catalog.ts');

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createShapeInspector } from '../../src/furniture/presentation/shape-inspector';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';

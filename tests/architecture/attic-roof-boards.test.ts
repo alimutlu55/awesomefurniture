@@ -1,9 +1,9 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
-import type { DrawingInput } from '../../src/layout/domain/room-pieces';
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
 import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
 import { makePiece } from '../../src/build/domain/make-parts';

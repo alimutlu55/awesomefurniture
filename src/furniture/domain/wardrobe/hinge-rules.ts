@@ -7,13 +7,13 @@
  * The hardware list, Make (cups, plates, the buy list) and the drawings ask it; never copy its kinds or sizes into
  * another file.
  */
-import { fittingsShowFronts } from '../../../design/domain/furniture/furniture-traits';
+import type { HingeKind, HingeRole } from '../../../design/domain/wardrobe/front-settings';
+import { fittingsShowFronts, type FurnitureKind } from '../../../design/domain/furniture/furniture-traits';
 import { HINGE_ENTRY, PLATE_ENTRY } from '../../../catalogue/domain/hardware/hinges-hardware';
 import { getDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import { hasTrait, ownsFront } from '../../../design/domain/wardrobe/fittings';
 import { frontThicknessOf } from './front-values';
 import type { HardwareVariantSpec } from '../../../catalogue/domain/hardware/hardware-types';
-import type { FurnitureKind } from '../furniture-module';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import type { FrontOwn } from './made-fronts';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
@@ -69,9 +69,6 @@ const PLATE: HingePlate = {
   line: PLATE_HOLE.lineMm,
   screw: { d: PLATE_HOLE.dMm, depth: PLATE_HOLE.depthMm },
 };
-
-export type HingeKind = 'standard' | 'wide' | 'widest' | 'zero' | 'thick' | 'glass' | 'corner';
-export type HingeRole = HingeKind;
 
 export function hingeFromVariant(v: HardwareVariantSpec): HingeDef {
   return {

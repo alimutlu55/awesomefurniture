@@ -1,4 +1,5 @@
-import type {PlannerConfig,PlannerProposal} from '../../furniture/domain/planner/planner-types';
+import type { PlannerConfig } from '../../furniture/domain/planner/planner-types';
+import type { PlannerProposal } from '../domain/planner-proposal';
 import { generateDesignedLayouts } from '../domain/wardrobe-composer';
 import { WardrobePlanner } from '../../furniture/domain/planner/wardrobe-planner.js';
 import type { StudioContext } from '../../catalogue/domain/studio-context';

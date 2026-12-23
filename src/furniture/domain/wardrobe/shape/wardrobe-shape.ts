@@ -1,41 +1,19 @@
+import { SHAPE_TEMPLATE_IDS, type ShapePoint, type WardrobeShape } from '../../../../design/domain/wardrobe/shape/outline';
 import { valueAt } from './ceiling-polyline';
 export { ceilingPolyline } from './ceiling-polyline';
 import { installationKind } from '../../../../design/domain/kitchen/kitchen-units';
 import { DEFAULT_BOARD_MM } from '../../../../design/domain/make/board-stock';
 import { DEFAULT_PLINTH_CM } from '../plinth-values';
 import { wardrobePanelThickness, type PanelStockDesign } from '../carcass';
-import { toppedShape, type ShapeTop } from './own-top';
+import { toppedShape } from './own-top';
 import { rearShape, withRear } from './depth-shape';
 import { shareMillimetres, toMm } from '../../../../basics/domain/geometry/millimetres';
 import { cornerCeiling, withCornerBoards, withCornerOutline } from './corner-boards';
-import { shapeCornersOf, type CornerSide, type PieceCorners, type ShapeCorners } from '../../../../design/domain/wardrobe/shape/piece-corners';
+import { shapeCornersOf, type CornerSide, type PieceCorners } from '../../../../design/domain/wardrobe/shape/piece-corners';
 import type { ShapeCorner } from '../../../../basics/domain/geometry/corners';
 
 import type { StudioContext } from '../../../../catalogue/domain/studio-context';
 const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
-
-/** Built-in wardrobe skeletons share one model: an x-monotone outer top profile
- * over the full cabinet width. Every template, sloped or stepped, is data in this
- * model; geometry, validation and rendering never branch on the template name.
- * Centimetres; x is measured from the left outer face, y is outer height from the floor. */
-/** 'room': fitted under a room's ceiling by the editor (studio-fit.ts), never chosen from the templates. */
-export const SHAPE_TEMPLATE_IDS = ['regular', 'sloped', 'stepped', 'under-stairs', 'alcove', 'attic', 'window', 'custom', 'room'] as const;
-export type ShapeTemplateId = typeof SHAPE_TEMPLATE_IDS[number];
-
-export interface ShapePoint {
-  x: number;
-  y: number;
-  /** A step pair (two points sharing x) can follow a section partition. */
-  partition?: number | undefined;
-}
-export interface WardrobeShape extends ShapeTop {
-  template: ShapeTemplateId;
-  top: ShapePoint[];
-  /** Rear heights at the same profile points; omitted when front and rear match. */
-  back?: number[] | undefined;
-  /** The corners the design rounds (piece-corners.ts), set by `resolveShape`, never saved in the shape; absent: square. */
-  corners?: ShapeCorners | undefined;
-}
 
 /** Lowest outer height of any part of the cabinet. */
 export const MIN_OUTER_HEIGHT = 40;

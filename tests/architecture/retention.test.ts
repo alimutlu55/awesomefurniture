@@ -6,7 +6,7 @@ import { openVisit, readVisitRecord, daysAway, VISIT_GAP_MS } from '../../src/us
 import { nextStep, emptyPieceIndex, returnPrompt, keepWorkDue, RETURN_AFTER_MS, KEEP_SAFE_SNOOZE_MS, KEEP_WORK_AFTER_MS, KEEP_WORK_PAUSE_MS } from '../../src/design/domain/project/next-step';
 import { openVisitHistory } from '../../src/usage/infrastructure/visit-history';
 import { keepWorkFor, returnVisitFor } from '../../src/app/return-visit';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createProject } from '../../src/design/domain/project/project';
 import { ANALYTICS_EVENTS } from '../../src/usage/domain/analytics-events';
 import { studioContext } from '../../src/catalogue/domain/studio-context';

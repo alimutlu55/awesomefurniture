@@ -1,7 +1,8 @@
+import type { DrawingInput } from '../../../furniture/domain/placed-piece';
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
-import { type DrawingInput, placedOnce } from '../../../layout/domain/room-pieces';
+import { placedOnce } from '../../../layout/domain/room-pieces';
 import { pieceKind } from '../../../furniture/domain/piece-kind';
-import { unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { footprintsOverlap, gapsAround, type GapSide, type PlacedBox } from '../../../room/domain/scene-gaps';
 import { type Studio, wallFace, wallLine } from '../../../design/domain/studio/studio';
 import { reachedBox } from './read-room';

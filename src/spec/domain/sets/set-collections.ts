@@ -1,5 +1,6 @@
 import { defineCollection } from '../../../catalogue/domain/collection-registry';
 import type { FieldDescriptor, FieldProblem } from '../../../catalogue/domain/construction/field-descriptors';
+import { SET_PIECE_COLLECTIONS, setLegsShapeProblems } from './set-shape';
 import type { FurnitureCategoryId, RoomKey } from '../../../design/domain/furniture/furniture-taxonomy';
 import { FURNITURE_SETS } from './furniture-sets';
 import { SET_SHAPES, setPieces, type FurnitureSet, type SetLeg, type SetShape } from './furniture-set';
@@ -19,7 +20,7 @@ const OWN_SET_FIELDS: readonly FieldDescriptor[] = [
   { kind: 'choice', key: 'category', label: 'Category', optional: true, from: { collection: 'furniture-categories' }, help: 'Absent: its base\'s.' },
   { kind: 'choice', key: 'rooms', label: 'Rooms', multiple: true, optional: true, from: { collection: 'rooms' }, help: 'The room types it suits. Absent: its base\'s.' },
   { kind: 'choice', key: 'shape', label: 'Outline', optional: true, from: { options: SET_SHAPES.map(({ key, label }) => ({ value: key, label })) }, help: 'For its card and filters. Absent: its base\'s.' },
-  { kind: 'set-legs', key: 'legs', label: 'Legs', optional: true, help: 'Its rows of pieces, as a set\'s legs are written. Absent: its base\'s.' },
+  { kind: 'shaped', problems: setLegsShapeProblems, collections: SET_PIECE_COLLECTIONS, key: 'legs', label: 'Legs', optional: true, help: 'Its rows of pieces, as a set\'s legs are written. Absent: its base\'s.' },
 ];
 
 const baseSet = (id: unknown) => FURNITURE_SETS.find(set => set.id === id)!;
@@ -41,7 +42,7 @@ function checkOwnSet(set: FurnitureSet): FieldProblem[] {
 }
 
 /** The furniture sets a business offers in Add furniture's Ready-made row, and that its room templates may place. A
- * set is shown only where every piece of it is offered too (`furnitureOffer`). Renamable: a business names them its way. */
+ * set is shown only where every piece of it is offered too (`setOffer`). Renamable: a business names them its way. */
 export const FURNITURE_SETS_COLLECTION = defineCollection<FurnitureSet, 'furniture-sets'>({
   key: 'furniture-sets', label: 'Furniture sets',
   items: () => FURNITURE_SETS,
@@ -49,3 +50,9 @@ export const FURNITURE_SETS_COLLECTION = defineCollection<FurnitureSet, 'furnitu
   renamable: true,
   ownItem: { fields: OWN_SET_FIELDS, build: buildOwnSet, check: checkOwnSet },
 });
+
+declare module '../../../catalogue/domain/collection-items' {
+  interface CollectionItems {
+    'furniture-sets': FurnitureSet;
+  }
+}

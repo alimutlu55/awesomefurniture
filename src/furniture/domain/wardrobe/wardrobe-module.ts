@@ -1,5 +1,5 @@
-import { startingChanges, type FurnitureDesign, type FurnitureModule } from '../furniture-module';
-import { FURNITURE_TRAITS } from '../../../design/domain/furniture/furniture-traits';
+import { startingChanges, type FurnitureModule } from '../furniture-module';
+import { FURNITURE_TRAITS, type FurnitureDesign } from '../../../design/domain/furniture/furniture-traits';
 import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../../../design/domain/wardrobe/cabinet-limits';
 import { resizeHeightMinimum } from './cabinet-size-limits';
 import { MAX_OUTER_HEIGHT } from './shape/wardrobe-shape';

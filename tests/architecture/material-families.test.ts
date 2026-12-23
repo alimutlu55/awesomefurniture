@@ -1,3 +1,4 @@
+import { FRONT_STYLES, type FrontStyleDef, madeIn } from '../../src/catalogue/domain/wardrobe/front-style-items';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { collection } from '../../src/setup/domain/collections';
@@ -8,7 +9,6 @@ import { CATEGORY_PHYSICS } from '../../src/catalogue/domain/materials/decor-fac
 import { MATERIAL_FAMILIES, type BoardDecorSKU } from '../../src/catalogue/domain/materials/decor-types';
 import { matchesMaterialFilter } from '../../src/catalogue/domain/materials/material-browser';
 import { MATERIAL_FAMILIES_COLLECTION } from '../../src/catalogue/domain/materials/material-collections';
-import { FRONT_STYLES, madeIn, type FrontStyleDef } from '../../src/furniture/domain/wardrobe/front-styles';
 import { completeProfile } from '../helpers/complete-profile';
 
 // B82: material families are a collection. A business adds its own family based on a platform one; its materials are

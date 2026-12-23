@@ -1,3 +1,6 @@
+import type { Fitting, Joint } from '../../furniture/domain/boards/joinery';
+import type { Axis, Hole } from '../../catalogue/domain/hardware/placed-hardware';
+import type { Vec3 } from '../../basics/domain/geometry/vec3';
 import { BOLT_ENTRY, CAM_ENTRY, CONFIRMAT_ENTRY, DOWEL_ENTRY, SCREW_ENTRY } from '../../catalogue/domain/hardware/hardware-registry';
 import {
   BISCUIT_DEPTH_MM, BISCUIT_ENTRY, BISCUIT_LEAST_WIDTH_MM, BISCUIT_MOUTH_MM, BISCUIT_WIDTH_MM,
@@ -8,8 +11,6 @@ import {
   CLAMEX_ACCESS, CLAMEX_ENTRY, CLAMEX_GROOVE, CLAMEX_LEAST_BUTT_MM, CLAMEX_MOUTH_MM,
 } from '../../catalogue/domain/hardware/knockdown-hardware';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
-import type { Axis, Fitting, Hole, Joint } from './make-joints';
-import type { Vec3 } from './make-measures';
 
 /**
  * The connectors a joint is made with, each set out at one place on its joint: the holes, slots or pockets it needs in

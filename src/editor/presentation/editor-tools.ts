@@ -1,9 +1,10 @@
+import { madeIn } from '../../catalogue/domain/wardrobe/front-style-items';
 import { type StudioContext, requireStudioCtx } from '../../catalogue/domain/studio-context';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
 import type { PickLoad } from '../../furniture/presentation/piece-picker.ports';
 import { createSeveralCommands, type SeveralResult } from '../application/commands/several-commands';
 import { TOOL_ACTIONS } from '../../layout/domain/pieces/contextual-actions.js';
-import { frontStyle, madeIn } from '../../furniture/domain/wardrobe/front-styles';
+import { frontStyle } from '../../furniture/domain/wardrobe/front-styles';
 import { slides } from '../../furniture/domain/wardrobe/sliding-doors';
 import { getDecor } from '../../catalogue/domain/materials/decor-catalog';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';

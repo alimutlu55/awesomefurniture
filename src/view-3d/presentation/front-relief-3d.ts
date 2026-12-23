@@ -1,5 +1,5 @@
+import type { FrontStyleDef } from '../../catalogue/domain/wardrobe/front-style-items';
 import * as THREE from 'three';
-import type { FrontStyleDef } from '../../furniture/domain/wardrobe/front-styles';
 import { inset, shape } from './front-parts-3d';
 
 export function mountingDepth(style: FrontStyleDef | undefined) {

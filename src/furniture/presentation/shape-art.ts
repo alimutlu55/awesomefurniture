@@ -1,5 +1,6 @@
+import type { ShapeTemplateId, WardrobeShape } from '../../design/domain/wardrobe/shape/outline';
 import { SHAPE_TEMPLATES, createFromTemplate } from '../domain/wardrobe/shape/shape-templates';
-import { outerPolyline, partitionPositions, resolveShape, type ShapeTemplateId, type WardrobeShape } from '../domain/wardrobe/shape/wardrobe-shape';
+import { outerPolyline, partitionPositions, resolveShape } from '../domain/wardrobe/shape/wardrobe-shape';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 const NOMINAL = { w: 200, h: 230, maxN: 6 };

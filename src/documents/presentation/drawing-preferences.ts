@@ -1,4 +1,4 @@
-import type { DrawingInput } from '../../layout/domain/room-pieces';
+import type { DrawingInput } from '../../furniture/domain/placed-piece';
 import type { AnnotationOffset } from './annotation-layout';
 
 /** Positions belong to this geometry snapshot, so another design or moved geometry cannot inherit stale leaders. */

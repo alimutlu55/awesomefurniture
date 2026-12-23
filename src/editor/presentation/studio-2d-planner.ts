@@ -10,7 +10,7 @@ import { STUDIO_LIMITS, studioBounds, wallLine, type Studio } from '../../design
 import { splitWall } from '../../room/domain/studio-edit';
 import { stepStudioWall } from '../../room/domain/studio-plan';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import { buildDefsSvg, createTransform, renderHandles, renderOpenings, renderOverlays, renderRooms, renderWalls, type ViewportTransform } from '../../room/presentation/studio-2d-canvas';
 import { createStudio2DGestures, type WallDraft } from '../../layout/presentation/studio-2d-gestures';
 import type { Guide } from '../../room/presentation/studio-drag';
@@ -301,7 +301,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
         const line = w && wallLine(s, w);
         if (!line) return null;
         if (act === 'step') return stepStudioWall(s, wallId, 50, at / line.length);
-        if (act === 'point') return splitWall(studioCtx, s, wallId, at);
+        if (act === 'point') return splitWall(s, wallId, at);
         return null;
       }, true);
       if (changed) {

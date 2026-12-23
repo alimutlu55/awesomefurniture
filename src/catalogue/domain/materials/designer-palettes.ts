@@ -1,4 +1,4 @@
-import type { ConfiguredMaterialsState } from './configured-materials';
+import type { ConfiguredMaterialsState } from '../../../design/domain/wardrobe/material-choices';
 import type { BoardDecorSKU } from './decor-types';
 
 export interface DesignerPalette {

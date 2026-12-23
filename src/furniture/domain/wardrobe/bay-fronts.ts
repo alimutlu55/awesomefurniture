@@ -1,3 +1,4 @@
+import { type DoorJoin, type LeafSettings, MAX_LEAVES } from '../../../design/domain/wardrobe/front-settings';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { wardrobePanelThickness } from './carcass';
 import { coverProblem } from './door-contents';
@@ -6,7 +7,7 @@ import { cabinetDoors, type CabinetDoor } from './door-layout';
 import { DOOR_LIMITS, autoLeafCount } from './door-leaf';
 import { doorFit } from './door-fit';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
-import { MAX_LEAVES, leafKey, parseLeafKey, resolveFronts, type DoorJoin, type LeafSettings } from './front-styles';
+import { leafKey, parseLeafKey, resolveFronts } from './front-styles';
 import { frontsKept, leavesOfSplitBay } from './fronts-kept';
 import { sectionWidths } from './shape/wardrobe-shape';
 

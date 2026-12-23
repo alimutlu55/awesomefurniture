@@ -15,3 +15,8 @@ export function bandBox(points: readonly P[]) {
   const xs = points.map(p => p.x), ys = points.map(p => p.y);
   return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
 }
+
+/** The platform's least radius a contour edgebander tapes, millimetres, for tape up to 1 mm thick; for thicker tape it
+ * grows with the tape (2 mm tape: 20 mm; 3 mm: 30 mm). From used Biesse Rover A Edge listings (2026-12-13); a client
+ * states its own in its profile (`contourLeastRadius`). */
+export const CONTOUR_LEAST_RADIUS_MM = 10;

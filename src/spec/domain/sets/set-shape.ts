@@ -5,7 +5,7 @@ import type { LegTurn } from './furniture-set';
 import type { SpecWardrobe } from '../design-spec';
 
 /**
- * The shape of a set's legs as a business profile writes them (an own set's `legs`, `set-legs` field), checked without
+ * The shape of a set's legs as a business profile writes them (an own set's `legs`, a `shaped` field), checked without
  * any package, so a profile can hold a set of its own and say where it is wrong. Each piece is written as a set's own are
  * (furniture-set.ts `SetPiece`): its item by id, looked up in the business's catalog (`lookup`: its own storage pieces and
  * kitchen units included), and its sizes and steps. What a piece's steps do is checked when it is built, step by step, as

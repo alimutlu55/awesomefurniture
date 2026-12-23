@@ -1,12 +1,12 @@
+import type { AccessoryFinish, ConfiguredMaterialsState, HandleFinish, HandleSize, TargetZone } from '../../../design/domain/wardrobe/material-choices';
 import { isSingleBoardUnit, isWorktopFixture, kitchenUnit, singleBoardStock, WORKTOP } from '../../../design/domain/kitchen/kitchen-units';
-import { findDecor, getDecor, knownDecors, type BoardDecorSKU, type TargetZone } from './decor-catalog';
+import { findDecor, getDecor, knownDecors, type BoardDecorSKU } from './decor-catalog';
 import { withBacking } from '../make/backing-stock';
 
 import type { MetalFinishDef } from '../hardware/handles-hardware';
-import { DEFAULT_HANDLE, PUSH_TO_OPEN, findHandleFinish, findHandleKind, finishWords, handleSizeFits, type HandleFinish, type HandleSize } from '../wardrobe/handles';
+import { DEFAULT_HANDLE, PUSH_TO_OPEN, findHandleFinish, findHandleKind, finishWords, handleSizeFits } from '../wardrobe/handles';
 import type { StudioContext } from '../studio-context';
 // Handle finishes, kinds and sizes are the handle registry's (catalogue/domain/wardrobe/handles.ts).
-export type { HandleFinish };
 /**
  * The platform's metals of the interior fittings (rails, brackets), and how their swatch and the 3D view draw each. All
  * three are satin: the 3D view has always drawn the fittings inside at one sheen.
@@ -16,8 +16,6 @@ export const ACCESSORY_FINISH_CATALOG: readonly MetalFinishDef[] = [
   { key: 'brushed_steel', name: 'Steel', colour: '#b9bdc2', sheen: 'satin' },
   { key: 'anodized_champagne', name: 'Champagne', colour: '#c2b69c', sheen: 'satin' },
 ];
-/** An accessory finish's id: a platform key or a business's own (`b:<business>:<id>`, B82). */
-export type AccessoryFinish = string;
 /** An accessory finish by its id: `known`'s when given (a server request's catalog, B90), else the installed catalog's
  * (own finishes too); undefined when unknown. */
 export const findAccessoryFinish = (studioCtx: StudioContext, key: string | undefined): MetalFinishDef | undefined =>
@@ -25,26 +23,6 @@ export const findAccessoryFinish = (studioCtx: StudioContext, key: string | unde
 /** An accessory finish to draw: an id the catalog does not know draws as the platform's first finish. */
 export const accessoryFinishDef = (studioCtx: StudioContext, key: string | undefined): MetalFinishDef =>
   findAccessoryFinish(studioCtx, key) ?? ACCESSORY_FINISH_CATALOG[0]!;
-export interface ConfiguredMaterialsState {
-  carcassDecorId: string;
-  frontDecorId: string;
-  handleFinish: HandleFinish;
-  /** The handle's kind and size (handles.ts); absent: a 128 mm bar, as every design saved before handles had a kind. */
-  handleKind?: string | undefined;
-  handleSize?: HandleSize | undefined;
-  internalAccessoryFinish: AccessoryFinish;
-  worktopDecorId?: string | undefined;
-  backingDecorId?: string | undefined;
-  /** The drawers' bottom stock: the backing family's 6 mm stock (the backing itself where the family has none), saved with
-   * the backing (`withBacking`, B72). Absent on designs saved before, which keep the read-time pick (`legacyDrawerBottomStock`). */
-  drawerBottomDecorId?: string | undefined;
-  drawerDecorId?: string | undefined;
-  shelfDecorId?: string | undefined;
-  backsplashDecorId?: string | undefined;
-  frontProfile?: 'slab' | 'micro_shaker' | undefined;
-  integratedLed?: boolean | undefined;
-  linkedDecors?: boolean | undefined;
-}
 
 export const materialZoneFields = {
   carcass: 'carcassDecorId', fronts: 'frontDecorId', worktop: 'worktopDecorId', backing: 'backingDecorId',

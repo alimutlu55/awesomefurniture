@@ -1,7 +1,7 @@
+import type { FittingKind } from '../../../catalogue/domain/hardware/placed-hardware';
 import { CARGO_MECHANISM_ENTRY, hardware } from '../../../catalogue/domain/hardware/hardware-registry';
 import { BISCUIT_ENTRY, DOMINO_ENTRY } from '../../../catalogue/domain/hardware/joiner-hardware';
 import { CABINEO_ENTRY, CLAMEX_ENTRY } from '../../../catalogue/domain/hardware/knockdown-hardware';
-import type { FittingKind } from '../../../build/domain/make-joints';
 import type { CutLayout } from '../../../build/domain/make-cut-layout';
 import type { StockSheetSize } from '../../../furniture/domain/make/stock-sheet';
 import { METHODS } from '../../../furniture/domain/construction/methods';

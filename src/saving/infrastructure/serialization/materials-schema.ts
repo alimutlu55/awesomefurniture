@@ -1,11 +1,10 @@
+import { FRONT_STYLES, type FrontStyleDef } from '../../../catalogue/domain/wardrobe/front-style-items';
+import type { AccessoryFinish, ConfiguredMaterialsState, HandleFinish, TargetZone } from '../../../design/domain/wardrobe/material-choices';
 import { z } from 'zod';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
-import type { TargetZone } from '../../../catalogue/domain/materials/decor-types';
-import type { AccessoryFinish, ConfiguredMaterialsState } from '../../../catalogue/domain/materials/configured-materials';
 import { sameBoardStock } from '../../../catalogue/domain/materials/material-stocks';
-import { handleSizeFits, type HandleFinish } from '../../../catalogue/domain/wardrobe/handles';
+import { handleSizeFits } from '../../../catalogue/domain/wardrobe/handles';
 import { createCollectionIds } from './collection-id';
-import { FRONT_STYLES, type FrontStyleDef } from '../../../furniture/domain/wardrobe/front-styles';
 
 const cache = new WeakMap<StudioContext, z.ZodType<ConfiguredMaterialsState>>();
 

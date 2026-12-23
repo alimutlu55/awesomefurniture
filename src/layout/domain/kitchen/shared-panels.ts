@@ -1,5 +1,5 @@
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import type { PanelPose } from './end-panels';
-import { unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
 
 const EPS = 1e-5;
 const along = (a: PanelPose, b: PanelPose) => {

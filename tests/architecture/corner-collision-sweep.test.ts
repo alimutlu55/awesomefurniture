@@ -1,3 +1,4 @@
+import { cornerJointFindings } from '../../src/checks/domain/drawings/corner-joint-findings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -5,7 +6,6 @@ import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { handleless } from '../helpers/handleless';
 import { cornerReturnJoints } from '../../src/furniture/domain/kitchen/corner-widths';
-import { cornerJointFindings } from '../../src/build/domain/drawings/corner-joints';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';

@@ -23,7 +23,7 @@ test('cabinet collision rules use explicit scene inputs and stop tunnelling',asy
 });
 test('application resize command rejects overlaps without touching the design',async()=>{
  await platformLoaded;
- const {createDesignCommands}=await import('../src/furniture/application/commands/design-commands.js');
+ const {createDesignCommands}=await import('../src/planner/application/commands/design-commands.js');
  const design=state();design.n=1;design.w=103.6;design.secs=[[{k:'drawer',h:22,w:50,x:0,y:0},{k:'drawer',h:22,w:50,x:50,y:0}]];
  const commands=createDesignCommands(PLATFORM_STUDIO, ()=>design, {}, { fittings: undefined, items: platform, limits: platform.limits }),before=structuredClone(design);
  const geometry=(await import('../src/furniture/domain/geometry/wardrobe-geometry.js')).createWardrobeGeometry(PLATFORM_STUDIO, ()=>design);
@@ -33,7 +33,7 @@ test('application resize command rejects overlaps without touching the design',a
 });
 test('application commands add shelves and fittings in free spaces without a DOM',async()=>{
  await platformLoaded;
- const {createDesignCommands}=await import('../src/furniture/application/commands/design-commands.js');
+ const {createDesignCommands}=await import('../src/planner/application/commands/design-commands.js');
  const design=state();design.n=1;design.secs=[[],[],[],[],[],[]];design.item=-1;
  const events=[],commands=createDesignCommands(PLATFORM_STUDIO,()=>design, {report:m=>events.push(m)}, { fittings: undefined, items: platform, limits: platform.limits });
  commands.addSpaceDivider();assert.equal(design.dividers.length,1);
@@ -45,7 +45,7 @@ test('application commands add shelves and fittings in free spaces without a DOM
 });
 test('application commands clamp reachable height and keep accessibility rules',async()=>{
  await platformLoaded;
- const {createDesignCommands}=await import('../src/furniture/application/commands/design-commands.js');
+ const {createDesignCommands}=await import('../src/planner/application/commands/design-commands.js');
  const design=state(),commands=createDesignCommands(PLATFORM_STUDIO, ()=>design, {}, { fittings: undefined, items: platform, limits: platform.limits });
  assert.equal(commands.setWardrobeReach(999),true);assert.equal(design.profile.reach,210);
  design.profile.accessible=true;
@@ -79,7 +79,7 @@ test('scene commands duplicate independent cabinets and reject collision on resi
 });
 test('item property commands refuse overlap and restore every layout property',async()=>{
  await platformLoaded;
- const {createDesignCommands}=await import('../src/furniture/application/commands/design-commands.js');
+ const {createDesignCommands}=await import('../src/planner/application/commands/design-commands.js');
  const design=state();design.n=1;design.w=103.6;design.secs=[[{k:'drawer',h:22,w:50,x:0,y:0},{k:'drawer',h:22,w:50,x:50,y:0}]];
  const commands=createDesignCommands(PLATFORM_STUDIO, ()=>design, {}, { fittings: undefined, items: platform, limits: platform.limits }),before=structuredClone(design.secs);
  assert.equal(commands.editItem(0,0,{fullWidth:true}),false);assert.deepEqual(design.secs,before);
@@ -126,13 +126,13 @@ test('opening the planner schedules uncached ideas through its application servi
  global.document={activeElement:null,querySelector:key=>elements[key]??(elements[key]={hidden:true,classList:{remove(){}},setAttribute(){},getRootNode:()=>({querySelectorAll:()=>[]})}),querySelectorAll:()=>[]};
  try{
   const ports={closeDD(){},hidePop(){},syncPreferences(){},$:key=>elements[key],plannerConfig:()=>({}),plannerService:{has:()=>false},lifetime:{cancelFrame(){},cancelTimeout(){},frame(){scheduled++;return 1}},openRaf:0,openTimer:null,ideasTimer:null};
-  const presenter=createPlannerPresenter({studioCtx: PLATFORM_STUDIO, dom:require('./helpers/dom-fixture.cjs').domFixture(), shell:ports,inspector:ports,geometry:ports,plannerState:ports,plannerService:ports.plannerService,lifetime:ports.lifetime,model:{activeCabinet:()=>({state:{profile:{needs:{},growth:15}}})}});presenter.openWizard();assert.equal(classes.has('auto-design-open'),true);assert.equal(sheet.dataset.sheetPosition,'full');assert.equal(elements['#wizard'].hidden,false);assert.equal(elements['#app'].inert,true);assert.equal(scheduled,1);assert.equal(focused,1);presenter.closeWizard();assert.equal(classes.has('auto-design-open'),false);assert.equal(elements['#wizard'].hidden,true);assert.equal(elements['#app'].inert,false);
+  const presenter=createPlannerPresenter({studioCtx: PLATFORM_STUDIO, planInBackground: () => null, dom:require('./helpers/dom-fixture.cjs').domFixture(), shell:ports,inspector:ports,geometry:ports,plannerState:ports,plannerService:ports.plannerService,lifetime:ports.lifetime,model:{activeCabinet:()=>({state:{profile:{needs:{},growth:15}}})}});presenter.openWizard();assert.equal(classes.has('auto-design-open'),true);assert.equal(sheet.dataset.sheetPosition,'full');assert.equal(elements['#wizard'].hidden,false);assert.equal(elements['#app'].inert,true);assert.equal(scheduled,1);assert.equal(focused,1);presenter.closeWizard();assert.equal(classes.has('auto-design-open'),false);assert.equal(elements['#wizard'].hidden,true);assert.equal(elements['#app'].inert,false);
  }finally{global.document=originalDocument}
 });
 test('cabinet reset clears the interior and keeps sideboard dimensions, position and the reach-line toggle',async()=>{
  await platformLoaded;
  const {createSceneCommands}=await import('../src/layout/application/commands/scene-commands.js');
- const {createEditorModel}=await import('../src/editing/application/projects/editor-model.js');
+ const {createEditorModel}=await import('../src/ideas/application/projects/session-start.js');
  const model=createEditorModel(platform),cabinet=model.activeCabinet(),state=cabinet.state;
  Object.assign(cabinet,{name:'Sideboard',x:50,y:10,z:25,angle:90});
  Object.assign(state,{w:180,h:75,d:45,reachLine:true,open:true});
@@ -150,7 +150,7 @@ test('cabinet reset clears the interior and keeps sideboard dimensions, position
 test('cabinet reset keeps an edited partition and the step it positions in the fitted top',async()=>{
  await platformLoaded;
  const {createSceneCommands}=await import('../src/layout/application/commands/scene-commands.js');
- const {createEditorModel}=await import('../src/editing/application/projects/editor-model.js');
+ const {createEditorModel}=await import('../src/ideas/application/projects/session-start.js');
  const {resolveShape}=await import('../src/furniture/domain/wardrobe/shape/wardrobe-shape.ts');
  const model=createEditorModel(platform),state=model.activeCabinet().state,commands=createSceneCommands(()=>model.scene, { studioCtx: platform });
  assert.equal(commands.applyShapeTemplate('stepped'),true);

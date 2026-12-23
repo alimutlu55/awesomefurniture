@@ -1,5 +1,5 @@
+import { heightsAt } from '../../../../furniture/domain/boards/board-measures';
 import { uprightLine } from '../../../../furniture/domain/boards/door-hinges';
-import { heightsAt } from '../../../../build/domain/make-measures';
 import { makePlacedPiece } from '../../../../build/domain/make-parts';
 import { HINGE_LEAST_EDGE } from '../../../../furniture/domain/wardrobe/hinge-rules';
 import { mm } from '../../../../basics/domain/drawings/drawing';

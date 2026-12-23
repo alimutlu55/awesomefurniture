@@ -1,3 +1,4 @@
+import type { ItemOf } from '../../catalogue/domain/collection-items';
 import { decorCatalog } from '../../catalogue/domain/materials/decor-catalog';
 import type { OffersFitting } from './wardrobe/fitting-offer';
 import { defineCollection } from '../../catalogue/domain/collection-registry';
@@ -7,6 +8,7 @@ import { PIECE_PRESETS, type PiecePreset } from './piece-presets';
 import { FURNITURE_CATEGORIES, ROOMS, type FurnitureCategoryId } from '../../design/domain/furniture/furniture-taxonomy';
 import { SIZE_AXES, STORAGE_PLATFORM, storageKindOf, type SizeAxis } from './size-kinds';
 import type { SketchNode } from '../../design/domain/sketch/sketch';
+import { sketchNodeShapeProblems } from '../../design/domain/sketch/sketch-shape';
 import { presetLayoutProblems } from './preset-layout';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';
@@ -26,7 +28,7 @@ const OWN_PRESET_FIELDS: readonly FieldDescriptor[] = [
     min: STORAGE_PLATFORM[axis][0], max: STORAGE_PLATFORM[axis][1], help: 'The size a new one starts at. Absent: the starting size of the piece it is based on.',
   })),
   // B74: what a new one opens with, in the design spec's `layout` form, held to the piece it would make (checkOwnPreset).
-  { kind: 'sketch', key: 'layout', label: 'Layout', optional: true, help: 'The boards, fills and fronts a new one opens with. Absent: the layout of the piece it is based on (a dressing unit has one, B81), else it starts empty.' },
+  { kind: 'shaped', problems: sketchNodeShapeProblems, key: 'layout', label: 'Layout', optional: true, help: 'The boards, fills and fronts a new one opens with. Absent: the layout of the piece it is based on (a dressing unit has one, B81), else it starts empty.' },
   { kind: 'choice', key: 'frontStyle', label: 'Front style', optional: true, from: { collection: 'front-styles' }, help: 'Absent: the business\'s own default.' },
   { kind: 'choice', key: 'handle', label: 'Handle', optional: true, from: { collection: 'handles' }, help: 'Absent: the business\'s own default.' },
 ];
@@ -96,3 +98,12 @@ export const ROOMS_COLLECTION = defineCollection({
   idOf: room => room.key, labelOf: room => room.label,
   renamable: true,
 });
+
+declare module '../../catalogue/domain/collection-items' {
+  interface CollectionItems {
+    'piece-presets': PiecePreset;
+    'furniture-kinds': ItemOf<typeof FURNITURE_KINDS_COLLECTION>;
+    'furniture-categories': ItemOf<typeof FURNITURE_CATEGORIES_COLLECTION>;
+    'rooms': ItemOf<typeof ROOMS_COLLECTION>;
+  }
+}

@@ -4,6 +4,7 @@
  * Whether it all still stands in the room is kitchen-construction-fit.ts; the order of the steps, what is said and what is
  * recorded is the command's (kitchen-construction.ts).
  */
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import type { EditorCabinet, EditorScene, EditorState } from '../../../editing/application/projects/editor-scene';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 import type { LimitRefusal } from '../../../catalogue/domain/parameter-limits-port';
@@ -13,7 +14,6 @@ import { cornerCabinetWidths, cornerLeastAt, cornerReturnJoints, cornerStrips } 
 import { automaticEndPanels, rememberEndPanels } from '../../domain/kitchen/end-panels';
 import { fullHeightFridgeHousing, kitchenFrontRect } from '../../../furniture/domain/kitchen/kitchen-fronts';
 import type { KitchenConstructionKey } from '../../../furniture/domain/construction/kitchen-parameters';
-import { unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { isWorktopFixture } from '../../../design/domain/kitchen/kitchen-units';
 import { sidePanelThickness } from '../../../furniture/domain/kitchen/panel-values';
 import { sharedEndPanels } from '../../domain/kitchen/shared-panels';

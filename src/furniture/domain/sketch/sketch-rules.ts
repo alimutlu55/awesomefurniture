@@ -1,3 +1,4 @@
+import { fillRoom, footCells, keptReach, layoutSketch, sketchBays, sketchGeometry } from './sketch-layout';
 import { FITTINGS, fitting, hasTrait, type FittingDef, type FittingKind } from '../../../design/domain/wardrobe/fittings';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../../../design/domain/wardrobe/cabinet-limits';
@@ -10,7 +11,7 @@ import { interiorOf } from '../interior/interior';
 import { plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { narrowSizes } from '../size-limit-values';
-import { SKETCH_BOARD, fillRoom, footCells, keptReach, sketchGeometry, layoutSketch, sketchBays, type Sketch, type SketchCell, type SketchFill, type SketchPath, type SketchRect } from '../../../design/domain/sketch/sketch';
+import { SKETCH_BOARD, type Sketch, type SketchCell, type SketchFill, type SketchPath, type SketchRect } from '../../../design/domain/sketch/sketch';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /**

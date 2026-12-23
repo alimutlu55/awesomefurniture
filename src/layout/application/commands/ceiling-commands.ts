@@ -1,13 +1,14 @@
+import type { WardrobeShape } from '../../../design/domain/wardrobe/shape/outline';
 import { carcassBox } from '../../domain/pieces/pieces';
 import type { EditorCabinet, EditorScene } from '../../../editing/application/projects/editor-scene';
-import { createDesignCommands } from '../../../furniture/application/commands/design-commands';
+import { createPieceDesignCommands, createPieceWorkbench } from '../../../furniture/application/commands/piece-design-commands';
 import { createKeepFronts } from '../../../furniture/application/commands/keep-fronts';
 import type { ItemOffer } from '../../../catalogue/domain/offered-item';
 import type { ParameterLimits } from '../../../catalogue/domain/parameter-limits-port';
 import { ceilingTop } from '../../domain/studio/studio-fit';
 import { ceilingClearance } from '../../domain/studio/studio-clearance';
 import { plinthOf, wardrobePanelThickness } from '../../../furniture/domain/wardrobe/carcass';
-import { maxHeight, regularShape, resolveShape, type WardrobeShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
+import { maxHeight, regularShape, resolveShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 
 type Top = readonly { x: number; y: number }[];
@@ -60,7 +61,7 @@ export function createCeilingCommands(studioCtx: StudioContext, getScene: () => 
       state.proposal = null;
     }
     // A commit after live previews refits what the previews reshaped (a no-op when everything fits).
-    if (refit && (changed || state.shape?.template === 'room')) createDesignCommands(studioCtx, () => cabinet.state, { report }, { fittings, items, limits }).fitToShape();
+    if (refit && (changed || state.shape?.template === 'room')) createPieceDesignCommands(createPieceWorkbench(studioCtx, () => cabinet.state, { report }, { fittings, items, limits })).fitToShape();
     return null;
   }
   /** Every wardrobe in the room, after the room or its ceilings changed. */

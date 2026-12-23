@@ -1,19 +1,21 @@
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
+import { unitAxes } from '../../basics/domain/geometry/turned';
+import { pieceBoards } from '../../furniture/domain/boards/piece-boards';
 import { cabinetLighting } from '../../furniture/domain/kitchen/cabinet-lighting';
 import { roomHeight, type Studio } from '../../design/domain/studio/studio';
 import { elevationDimensions } from './elevation-dimensions';
 import { elevationShell } from '../../build/domain/drawings/shell-boundaries';
-import { kitchenSpans, unitAxes } from '../../furniture/domain/kitchen/kitchen-runs';
+import { kitchenSpans } from '../../furniture/domain/kitchen/kitchen-runs';
 import { plinthOf } from '../../furniture/domain/wardrobe/carcass';
 import { legsFromSide, outlineFrom } from './leg-drawing';
 import { type Dimensions, type Item, line, mm, rect, stops } from '../../basics/domain/drawings/drawing';
-import { type PlacedPiece, wallGeometry } from '../../layout/domain/room-pieces';
+import { wallGeometry } from '../../layout/domain/room-pieces';
 import { pieceFront, pieceHeights } from './piece-front';
 import { elevationOpeningItems } from './opening-notes';
 import { cornerFaceWidths, cornerWidthStops, installationWidthStops, withStripStops } from '../../furniture/domain/boards/corner-widths';
 import { cornerChainLabels, cornerElevationSetout } from './corner-setout';
 import { installedCorners } from '../../build/domain/drawings/corner-joints';
 import { stripFronts } from './strip-marks';
-import { pieceBoards } from './unit-detail';
 import { wallStripsOf } from '../../furniture/domain/wardrobe/wall-strips';
 
 import { acrossTop } from './top-drawing';

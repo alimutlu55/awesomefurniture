@@ -3,13 +3,13 @@
  * line (what the plumber sets the waste and supply out from), and each boxing or pillar standing on the floor, hatched
  * where the plan's cut passes through it, outlined where it is lower. Whole millimetres, as the rest of the plan.
  */
+import { plan } from '../../basics/domain/drawings/plan-point';
 import type { Studio } from '../../design/domain/studio/studio';
 import { wall, wallLine } from '../../design/domain/studio/studio';
 import { fixtureKind } from '../../design/domain/studio/fixtures/fixture-kinds';
 import { fixturePlace } from '../../room/domain/fixtures/fixture-place';
 import { standsOnFloor } from '../../layout/domain/studio/fixtures/fixture-boxing';
 import { type Item, line, note } from '../../basics/domain/drawings/drawing';
-import { plan } from './plan-symbols';
 
 /** The height a plan is cut at: a boxing taller than this is cut through, as the walls are. Centimetres. */
 const CUT = 100;

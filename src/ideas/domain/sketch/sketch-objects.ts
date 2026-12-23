@@ -1,9 +1,10 @@
+import { sketchGeometry } from '../../../furniture/domain/sketch/sketch-layout';
 import { hasTrait } from '../../../design/domain/wardrobe/fittings';
 import type { OffersFitting } from '../../../furniture/domain/wardrobe/fitting-offer';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { horizontalDividerUnderside, wardrobePanelThickness } from '../../../furniture/domain/wardrobe/carcass';
 import { overlaysDrawers } from '../../../furniture/domain/wardrobe/drawer-fronts';
-import { mm, sketchGeometry, type SketchBoard, type SketchItem, type SketchPath, type SketchRect } from '../../../design/domain/sketch/sketch';
+import { mm, type SketchBoard, type SketchItem, type SketchPath, type SketchRect } from '../../../design/domain/sketch/sketch';
 import { boardOf, markSpace, panelId, type SketchDrawing, type SketchPanel } from './sketch-panels';
 import type { Recognition, RecognizedCell } from './sketch-recognize';
 import { FILL_KIND } from '../../../furniture/domain/sketch/sketch-rules';

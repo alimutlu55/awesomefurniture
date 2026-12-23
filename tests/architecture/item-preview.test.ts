@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type * as THREE from 'three';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import type { ItemKind } from '../../src/design/domain/wardrobe/wardrobe';
 import { createEditorGestures } from '../../src/editor/presentation/editor-gestures.js';

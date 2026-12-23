@@ -1,3 +1,5 @@
+import type { HandleSize } from '../../../design/domain/wardrobe/material-choices';
+import { MAX_SLIDING_LEAVES, type SlidingFronts, type SlidingTracks } from '../../../design/domain/wardrobe/front-settings';
 import { takesSlidingDoors } from '../../../design/domain/furniture/furniture-traits';
 /**
  * Sliding doors: leaves that run across a wardrobe's whole front on a track, instead of hinged doors over its openings.
@@ -23,8 +25,7 @@ import { resolveMaterials } from '../../../catalogue/domain/materials/configured
 import { hasLegacyWholePieceStock } from '../../../catalogue/domain/make/board-values';
 import { interiorFloorOf, wardrobePanelThickness, type PanelStockDesign } from './carcass';
 import { topThickness } from './top-values';
-import { HANDLE_FINISH_DEFS, HANDLES, resolveHandle, type HandleSize } from '../../../catalogue/domain/wardrobe/handles';
-import { MAX_SLIDING_LEAVES, type SlidingFronts, type SlidingTracks } from './front-styles';
+import { HANDLE_FINISH_DEFS, HANDLES, resolveHandle } from '../../../catalogue/domain/wardrobe/handles';
 import { isRegularShape } from './shape/wardrobe-shape';
 import { type CorneredDesign, hasRoundedCorner } from '../../../design/domain/wardrobe/shape/piece-corners';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';

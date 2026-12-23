@@ -1,3 +1,4 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import { defineParameter, type ParameterAssignContext } from './parameter-registry';
 import { isKitchen } from '../../../design/domain/furniture/furniture-traits';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
@@ -9,7 +10,7 @@ import { withBackStock } from '../boards/board-stock-selection';
 import { resolveBoardStock } from '../make/stock-match';
 import { hasCarcass, hasLegacyWholePieceStock } from '../../../catalogue/domain/make/board-values';
 import { saveField, savedField } from './construction-fields';
-import { BACK_CONSTRUCTION_MM, constructionOf } from '../../../design/domain/make/make-construction';
+import { BACK_CONSTRUCTION_MM } from '../../../design/domain/make/make-construction';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /**

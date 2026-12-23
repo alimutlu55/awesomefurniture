@@ -1,3 +1,4 @@
+import { tiltOf } from '../../src/furniture/domain/boards/board-measures';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,9 +8,7 @@ import { makePiece } from '../../src/build/domain/make-parts';
 import { adjustingNow, arrivalAt, assemblyTimeline, CLIPPED_ON, doorNudge, drillAt, drilled, FITTED_FIRST, fittedAt, HANG_OUT, INTRO, OUTRO, playhead, seeThrough, stepStart } from '../../src/build/domain/make-timeline';
 import { lyingDir, lyingFlat, lyingPoint, stagingLayout } from '../../src/build/domain/make-staging';
 import { doorGaps, entryOf } from '../../src/build/domain/make-fixing';
-import { tiltOf } from '../../src/build/domain/make-measures';
-import { JOINT_SYSTEMS } from '../../src/design/domain/make/make-construction';
-import { jointMaking } from '../../src/catalogue/domain/construction/joint-methods';
+import { JOINT_SYSTEMS, jointMaking } from '../../src/catalogue/domain/construction/joint-methods';
 import { hardware } from '../../src/catalogue/domain/hardware/hardware-registry';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 

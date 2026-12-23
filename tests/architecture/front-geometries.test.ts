@@ -1,8 +1,8 @@
+import { FRONT_OVERLAYS } from '../../src/design/domain/wardrobe/front-settings';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FRONT_GEOMETRIES, divideRun, fittedStyle, frontGeometry, frontLeafOf, styleFits, type FrontGeometryDef,
   type GeometricStyle } from '../../src/furniture/domain/wardrobe/front-geometries';
-import { FRONT_OVERLAYS } from '../../src/furniture/domain/wardrobe/front-styles';
 import { checkField } from '../../src/catalogue/domain/construction/field-descriptors';
 
 /** Every geometry walked through every field; the fit thresholds, the overlay rule and the division rule. */

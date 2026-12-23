@@ -1,8 +1,9 @@
+import type { FrontStyleDef } from '../../catalogue/domain/wardrobe/front-style-items';
+import type { HandleKind } from '../../design/domain/wardrobe/material-choices';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { EDGE_LIP_CM, handleCentres, handleExtent, type HandleKind, type resolveHandle } from '../../catalogue/domain/wardrobe/handles';
-import type { FrontStyleDef } from '../../furniture/domain/wardrobe/front-styles';
+import { EDGE_LIP_CM, handleCentres, handleExtent, type resolveHandle } from '../../catalogue/domain/wardrobe/handles';
 import { mountingDepth } from './front-relief-3d';
 import { HANDLE_ENTRY } from '../../catalogue/domain/hardware/handles-hardware';
 

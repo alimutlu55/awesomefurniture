@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { buildModel } from '../../src/checks/domain/build-model';
 import { clearanceFindings } from '../../src/checks/domain/rules/clearance-pack';

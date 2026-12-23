@@ -2,13 +2,14 @@
  * The steps of an installation plan: which pieces stand in one run and move together, and how far a run moves for its
  * boards, corner strips and walls. The plan itself, with the order of the steps, is installation-layout.ts.
  */
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import type { InstallationPose, PanelPose } from './end-panels';
 import { automaticInstallationParts } from './automatic-installation';
 import { resolvePanelJoints } from './panel-joints';
 import { sidePanelThickness } from '../../../furniture/domain/kitchen/panel-values';
 import { matchingPanelLine, samePanelBack, flatPanel } from './shared-panels';
 import { installationSolid, localSolid } from '../../../furniture/domain/kitchen/installation-parts';
-import { unitAxes, RUN_TOLERANCE } from '../../../furniture/domain/kitchen/kitchen-runs';
+import { RUN_TOLERANCE } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { installationKind, isFixture, isWorktopFixture } from '../../../design/domain/kitchen/kitchen-units';
 import { cabinetBoards } from '../../../furniture/domain/boards/cabinet-boards';
 import { cornerCabinetWidths } from '../../../furniture/domain/kitchen/corner-widths';

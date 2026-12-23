@@ -7,13 +7,14 @@ import { createSceneHistory } from '../../src/editing/application/history/scene-
 import { checkSpec } from '../../src/assistants/app/agent-api';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { type Misfit, createMisfit } from '../../src/build/application/projects/misfit';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { specOffer } from '../../src/spec/application/spec-offer';
-import { studioContext, platformStudio } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
 import { createFitNotices } from '../../src/editor/presentation/fit-notices';

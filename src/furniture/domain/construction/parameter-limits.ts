@@ -1,3 +1,4 @@
+import { numberField, type NumberFieldDescriptor } from '../../../catalogue/domain/construction/field-descriptors';
 import { piecefronts, type PiecefrontsResult } from '../drawings/fronts';
 import { isKitchen } from '../../../design/domain/furniture/furniture-traits';
 import { installationKind } from '../../../design/domain/kitchen/kitchen-units';
@@ -6,9 +7,9 @@ import { DRAWER_LOCK_ENTRY, NAIL_ENTRY, SCREW_ENTRY } from '../../../catalogue/d
 import { carcassThicknessMm } from '../../../catalogue/domain/make/board-values';
 import { pieceHardwareLimits, hasGlassFronts, type HardwareThicknessRecord } from '../hardware/piece-hardware';
 import type { HardwareEntry, MountTarget } from '../../../catalogue/domain/hardware/hardware-types';
-import type { ParameterDefinition, ParameterDesign, ParameterRange } from '../../../catalogue/domain/construction/parameter-types';
+import type { LimitedParameterRange, Parameter, ParameterDefinition, ParameterDesign, ParameterRange } from '../../../catalogue/domain/construction/parameter-types';
 import { fromMillimetres } from '../../../basics/domain/construction/parameter-units';
-import { allows, limitEnds, limitText } from '../../../catalogue/domain/construction/parameter-limit';
+import { allows, isOff, limitEnds, limitText } from '../../../catalogue/domain/construction/parameter-limit';
 import type { MethodRegistry } from '../../../catalogue/domain/construction/method-registry';
 import { methodLimitsFor, type VariantOf } from './piece-methods';
 import { pieceVariant } from '../../../catalogue/domain/hardware/piece-variants';
@@ -21,10 +22,6 @@ type HardwareFor = (studioCtx: StudioContext, design: ParameterDesign, layout?: 
  * (a stock selection) is limited by the hardware alone. */
 type RangeDefinition = Pick<ParameterDefinition, 'boards' | 'platform' | 'range' | 'unit'> & { readonly key?: string };
 interface ThicknessLimit extends ParameterRange { readonly key: string; readonly sizeLabel?: string }
-
-export interface LimitedParameterRange extends ParameterRange {
-  readonly limitedBy?: { readonly min?: string; readonly max?: string };
-}
 
 export function thicknessLimitText({ min, max }: ThicknessLimit): string {
   return Number.isFinite(max) ? `${min}–${max} mm` : `at least ${min} mm`;
@@ -104,13 +101,6 @@ export function rangeForParameter(
   };
 }
 
-/** Whether `value` is the parameter's `off` (the part left out), which every piece it applies to can be built with when
- * the platform range holds it. */
-export function isOff(parameter: Pick<ParameterDefinition, 'off' | 'platform'>, value: number): boolean {
-  const { off, platform } = parameter;
-  return off !== undefined && Math.abs(value - off) <= 1e-9 && off >= platform.min && off <= platform.max;
-}
-
 /** A value a piece's methods or hardware cannot build (B32): what sets the limit, and the value against it. */
 export interface MethodLimitBreach {
   /** What sets the limit: a method's label (`Plinth frame`) or a hardware variant's name (`Sockel 120`). */
@@ -138,3 +128,6 @@ export function methodLimitBreach(
   const none = parameter.off === undefined ? '' : `; ${parameter.off} for none`;
   return { label: found.label, text: `${value} ${unit} cannot be built on ${found.label} (${ends}${none})` };
 }
+
+export const pieceNumberField = (studioCtx: StudioContext, parameter: Parameter, design: ParameterDesign): NumberFieldDescriptor =>
+  numberField(parameter, rangeForParameter(studioCtx, parameter, design));

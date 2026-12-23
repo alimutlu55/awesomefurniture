@@ -1,3 +1,5 @@
+import type { DrawingInput, PlacedPiece } from '../../../furniture/domain/placed-piece';
+import { pieceBoards } from '../../../furniture/domain/boards/piece-boards';
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry.js';
 import { cabinetDoorLeaves } from '../../../furniture/domain/wardrobe/door-layout';
 import { leafHingeCount } from '../../../furniture/domain/wardrobe/door-leaf';
@@ -12,9 +14,8 @@ import { decorBadge, getDecor } from '../../../catalogue/domain/materials/decor-
 import { mm } from '../../../basics/domain/drawings/drawing';
 import { isFrontBoard, piecefronts } from '../../../furniture/domain/drawings/fronts';
 import { cornerFaceWidths } from '../../../furniture/domain/boards/corner-widths';
-import { pieceBoards } from '../../../documents/domain/unit-detail';
 import { derivedOf, derivingOnce } from '../../../kit/domain/drawings/derive-once';
-import { placedOnce, type DrawingInput, type PlacedPiece } from '../../../layout/domain/room-pieces';
+import { placedOnce } from '../../../layout/domain/room-pieces';
 import { makePlacedPiece } from '../../../build/domain/make-parts';
 import { analyzeFrontClearance } from '../../../build/domain/wardrobe/front-clearance';
 import { RULES } from './manufacturing-rules/index';

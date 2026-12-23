@@ -2,7 +2,7 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createEngineService } from '../../src/checks/application/engine-service';
 import { applyFix } from '../../src/checks/application/engine-fixes';

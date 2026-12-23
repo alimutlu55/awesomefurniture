@@ -25,7 +25,7 @@ const SCENE_CATEGORIES = ['room', 'wall', 'utilities', 'openings', 'ceilings', '
  * catalogue with its categories. Cards only render here; their clicks are bound in bindings/add-menu.js.
  * @param {{ studioCtx: import('../../catalogue/domain/studio-context').StudioContext;
  *   $: ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>['$'];
- *   model: Pick<ReturnType<typeof import('../../editing/application/projects/editor-model.js').createEditorModel>, 'activeCabinet'>;
+ *   model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet'>;
  *   selectionState: { addKey: number | null };
  *   geometry: Parameters<typeof createAddSuggestions>[2];
  *   addCabinet: (copy?: boolean, template?: string, wall?: string, size?: ReturnType<typeof presetChoice>) => unknown;

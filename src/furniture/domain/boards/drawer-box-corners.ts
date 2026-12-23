@@ -1,9 +1,10 @@
+import type { Fitting } from './joinery';
+import type { Hole } from '../../../catalogue/domain/hardware/placed-hardware';
+import type { Vec3 } from '../../../basics/domain/geometry/vec3';
 import { DRAWER_BOX } from '../../../catalogue/domain/construction/drawer-box-methods';
 import { pieceMethods, type MethodDesign } from '../construction/piece-methods';
 import type { Board } from './cabinet-boards';
 import { BOLT_ENTRY, CAM_ENTRY, DOWEL_ENTRY } from '../../../catalogue/domain/hardware/hardware-registry';
-import type { Fitting, Hole } from '../../../build/domain/make-joints';
-import type { Vec3 } from '../../../build/domain/make-measures';
 
 /**
  * One side of a drawer's box joined to its front and to its back, for each way of building one

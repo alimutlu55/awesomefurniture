@@ -1,3 +1,4 @@
+import type { TargetZone } from '../../src/design/domain/wardrobe/material-choices';
 import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -11,7 +12,6 @@ import { decorCatalog, decorCode, getDecor } from '../../src/catalogue/domain/ma
 import { designerPalettes, offeredPalettes } from '../../src/catalogue/domain/materials/designer-palettes';
 import { browseMaterials, materialFilters } from '../../src/catalogue/domain/materials/material-browser';
 import { stocksOf } from '../../src/catalogue/domain/materials/material-stocks';
-import type { TargetZone } from '../../src/catalogue/domain/materials/decor-types';
 import { substrateOf } from '../../src/catalogue/domain/materials/substrate';
 import { glassDecor } from '../../src/furniture/domain/sketch/sketch-design';
 import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';

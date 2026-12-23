@@ -1,3 +1,4 @@
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import type { EditorCabinet, EditorScene } from '../../../editing/application/projects/editor-scene';
 import { sceneKey } from '../../../editing/application/projects/scene-key';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
@@ -5,7 +6,7 @@ import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardr
 import { furnitureModule } from '../../../furniture/domain/furniture';
 import { standsInRuns } from '../../../design/domain/furniture/furniture-traits';
 import { installationKind, isFixture, kitchenUnit } from '../../../design/domain/kitchen/kitchen-units';
-import { MAX_ARRAY_COPIES, kitchenAlong, runOf, unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
+import { MAX_ARRAY_COPIES, kitchenAlong, runOf } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { fitRun, type RunFitPiece } from '../../domain/kitchen/run-fit';
 import { rememberEndPanels } from '../../domain/kitchen/end-panels';
 import { sidePanelClearance } from '../../domain/kitchen/panel-clearance';

@@ -2,7 +2,7 @@ import type { Studio, StudioFurnishing } from '../../design/domain/studio/studio
 import { FURNISHING_FINISH_NAMES, furnishingKind } from '../../design/domain/studio/furnishings/furnishing-kinds';
 import type { FurnishingFinishGroup } from '../../design/domain/studio/furnishings/furnishing-kinds';
 import { furnishingPiece } from '../domain/pieces/pieces';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import { furnishingTypeArt } from './furnishing-art';
 import { esc } from '../../kit/presentation/editor-format.js';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';

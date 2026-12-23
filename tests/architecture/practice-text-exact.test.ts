@@ -1,7 +1,8 @@
+import type { PlacedPiece } from '../../src/furniture/domain/placed-piece';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { MountedBoard } from '../../src/furniture/domain/boards/cabinet-boards';
-import { placePieces, type PlacedPiece } from '../../src/layout/domain/room-pieces';
+import { placePieces } from '../../src/layout/domain/room-pieces';
 import { pieceSolids, type PieceSolid } from '../../src/build/domain/fit/piece-solids';
 import { makePlacedPiece } from '../../src/build/domain/make-parts';
 import { type Extent, type PieceReading, readPiece } from '../../src/checks/domain/practice/read-piece';

@@ -4,8 +4,6 @@ import { createAlignTargets } from '../../layout/application/commands/align-comm
 import type { EditorCabinet, EditorScene } from '../../editing/application/projects/editor-scene';
 import { measureNumber, unitSuffix } from '../../kit/presentation/editor-format.js';
 import { piecePoint } from '../../kit/domain/pieces/piece-motion';
-import { drawingInputOf } from '../../layout/application/scene-input';
-import { tightInFront } from '../../checks/domain/drawings/walking-space';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 type Lab = { p: THREE.Vector3; el: HTMLElement; owner?: THREE.Object3D; visible?: boolean;
@@ -20,6 +18,8 @@ interface AssistOverlayPorts {
   readonly scene: THREE.Scene;
   readonly renderState: { labs: Lab[] };
 }
+/** Whether the floor in front of a piece is too narrow to walk past, as Design check judges it: the view shows it and decides nothing. */
+export type TightInFront = (scene: EditorScene, cabinetId: number) => boolean;
 /** A hinged door needs this much room in front to open; less is shown as tight. */
 const DOOR_ROOM = 60;
 const colour = (hex: string) => new THREE.Color(hex).convertSRGBToLinear();
@@ -171,7 +171,7 @@ const SIZE_ALIGN: Record<Size, Alignment['kind'][]> = { w: ['centred', 'flush'],
 
 /** The assistant for the selected wardrobe: measures it in the scene and draws what matters for what is
  * being done (`mode` 'move' or 'size'). While it shows, the label layer is marked so other handles hide. */
-export function createWardrobeAssist(studioCtx: StudioContext, ports: AssistOverlayPorts) {
+export function createWardrobeAssist(studioCtx: StudioContext, ports: AssistOverlayPorts & { readonly tightInFront: TightInFront }) {
   requireStudioCtx(studioCtx, 'createWardrobeAssist');
   const { measureAround } = createAlignTargets({ studioCtx });
   const overlay = createAssistOverlay(ports);
@@ -182,7 +182,7 @@ export function createWardrobeAssist(studioCtx: StudioContext, ports: AssistOver
     const m = measureAround(scene, cabinet, sides, { wallEnds: true }), sideways = sides.includes('left'), keep = mode === 'size' && editing ? SIZE_ALIGN[editing] : null;
     // Moved sideways, the room in front matters only when it is getting tight.
     const gaps = m.gaps.filter(g => !(sideways && g.side === 'front' && g.distance > 120));
-    const tight = mode === 'move' && gaps.some(g => g.side === 'front') && tightInFront(studioCtx, drawingInputOf(scene), cabinet.id);
+    const tight = mode === 'move' && gaps.some(g => g.side === 'front') && ports.tightInFront(scene, cabinet.id);
     overlay.draw(gaps, m.aligned.filter(a => !keep || keep.includes(a.kind)), cabinet.angle, tight ? cornersOf(cabinet) : undefined);
     if (host) host.dataset.assist = mode;
   }

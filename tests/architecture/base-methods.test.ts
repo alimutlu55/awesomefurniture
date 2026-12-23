@@ -1,3 +1,4 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { cuttingList } from '../../src/build/domain/drawings/cutting-list';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
-import { placePieces, type DrawingInput } from '../../src/layout/domain/room-pieces';
+import { placePieces } from '../../src/layout/domain/room-pieces';
 import { inspect } from '../../src/checks/domain/inspect';
 import { PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
 import { createPresetDesign } from '../../src/furniture/domain/wardrobe/default-design';

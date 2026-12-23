@@ -1,9 +1,12 @@
+import { decorOf } from '../../src/furniture/domain/boards/board-decor';
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
 import { planBaySplit } from '../../src/furniture/domain/geometry/wardrobe-rules/bay-split';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
 import { maxHeight } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
@@ -16,11 +19,9 @@ import { CABINET_HANGER_ENTRY } from '../../src/catalogue/domain/hardware/legs-b
 import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import type { KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
-import { placePieces, type DrawingInput } from '../../src/layout/domain/room-pieces';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
+import { placePieces } from '../../src/layout/domain/room-pieces';
 import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
 import { pieceCutLayout } from '../../src/build/domain/make-cut-layout';
-import { decorOf } from '../../src/build/domain/make-parts';
 import { buildModel } from '../../src/checks/domain/build-model';
 import { derivingOnce, derivedOf } from '../../src/kit/domain/drawings/derive-once';
 import { passport } from '../../src/checks/domain/passport';

@@ -9,12 +9,12 @@ import { fixtureCardArt } from './fixture-art';
 import { FURNISHINGS } from '../../design/domain/studio/furnishings/furnishing-kinds';
 import { furnishingCardArt } from './furnishing-art';
 import { esc } from '../../kit/presentation/editor-format.js';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 
 interface StudioPanelPorts {
   readonly dom: ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>;
-  readonly model: Pick<ReturnType<typeof import('../../editing/application/projects/editor-model.js').createEditorModel>, 'scene'>;
-  readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../application/commands/scene-commands').createSceneCommands>, 'addStudioRoom' | 'addStudioWall' | 'addStudioOpening'>>;
+  readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'scene'>;
+  readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../application/commands/studio-commands').createStudioCommands>, 'addStudioRoom' | 'addStudioWall' | 'addStudioOpening'>>;
   readonly getSelection: () => RoomSelection;
   readonly callbacks: {
     /** A built-in room was placed (or removed): show it whole. */

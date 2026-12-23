@@ -1,6 +1,7 @@
+import type { Fitting } from '../../furniture/domain/boards/joinery';
+import type { Axis, Hole } from '../../catalogue/domain/hardware/placed-hardware';
 import { DOWEL_ENTRY } from '../../catalogue/domain/hardware/hardware-registry';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
-import type { Axis, Fitting, Hole } from './make-joints';
 import { boreIsClear } from '../../furniture/domain/boards/bore-clearance';
 
 /**

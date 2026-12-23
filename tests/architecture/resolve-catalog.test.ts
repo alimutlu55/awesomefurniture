@@ -5,7 +5,7 @@ import { registryDefault } from '../../src/setup/domain/registry-profile';
 import { withRegistryItems } from '../../src/setup/domain/registry-items';
 import { profileRegistries } from '../../src/setup/domain/profile-sections';
 import test from 'node:test';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import type { BusinessProfile } from '../../src/setup/domain/business-profile';
 import { defineCollection, platformEntries } from '../../src/catalogue/domain/collection-registry';
 import { COLLECTIONS, collection } from '../../src/setup/domain/collections';

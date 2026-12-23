@@ -1,5 +1,6 @@
+import { FITTING_HARDWARE_KEYS } from '../../../catalogue/domain/hardware/fitting-hardware';
 import { hardware } from '../../../catalogue/domain/hardware/hardware-registry';
-import { FITTING_HARDWARE_KEYS, fitting, type FittingKind } from '../../../design/domain/wardrobe/fittings';
+import { fitting, type FittingKind } from '../../../design/domain/wardrobe/fittings';
 
 /** Whether a fitting kind is offered: asked by every place that creates a fitting (B23). */
 export type OffersFitting = (kind: string) => boolean;

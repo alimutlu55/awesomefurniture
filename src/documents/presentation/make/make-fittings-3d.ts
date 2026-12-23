@@ -1,6 +1,7 @@
+import type { Fitting } from '../../../furniture/domain/boards/joinery';
+import type { Hole } from '../../../catalogue/domain/hardware/placed-hardware';
 import { cargoRunnerMeshes } from './cargo-runners-3d';
 import * as THREE from 'three';
-import type { Fitting, Hole } from '../../../build/domain/make-joints';
 import type { MakePiece } from '../../../build/domain/make-parts';
 import { WAIT } from '../../../build/domain/make-fixing';
 import { drawerHoldMesh, drawerRunnerMeshes } from './drawer-runner-3d';

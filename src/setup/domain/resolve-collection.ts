@@ -1,8 +1,9 @@
+import type { FurnitureKind } from '../../design/domain/furniture/furniture-traits';
+import type { ResolvedCollection } from '../../catalogue/domain/resolved-catalog';
 import {
   checkField, checkFieldValues, type CodeFieldDescriptor, type TextFieldDescriptor, type CollectionLookup, type FieldDescriptor, type FieldProblem,
 } from '../../catalogue/domain/construction/field-descriptors';
 import { FURNITURE, type FurnitureModule } from '../../furniture/domain/furniture';
-import type { FurnitureKind } from '../../furniture/domain/furniture-module';
 import { chosenCollections, platformEntries, type Collection, type CollectionEntry, type OwnItemBuildContext, type OwnItemDefinition, type OwnItemExpansion } from '../../catalogue/domain/collection-registry';
 import { resolvingItems, type ResolvedLookup } from './resolving-items';
 import { resolveAssetRef } from './resolve-asset';
@@ -54,23 +55,6 @@ export interface ResolveOptions {
 
 /** An item of an already resolved collection by its id, or undefined. */
 export type ItemLookup = (collection: string, id: string) => unknown;
-
-export interface ResolvedCollection<T> {
-  readonly key: string;
-  /** Every platform item whatever `allow` says (so saved designs keep opening), and the business's own items. */
-  readonly known: readonly CollectionEntry<T>[];
-  /** The allowed platform items, then the business's own, minus the retired. Registry order, then own order. */
-  readonly offered: readonly CollectionEntry<T>[];
-  /** Known items retired from `offered`. They stay known so saved designs keep opening. */
-  readonly retired: readonly CollectionEntry<T>[];
-  /** An item by id, offered or not. */
-  get(id: string): CollectionEntry<T> | undefined;
-  isKnown(id: string): boolean;
-  isOffered(id: string): boolean;
-  isRetired(id: string): boolean;
-  /** The id a new piece of this kind starts with in a slot, as the profile states it; undefined where the slot has none. */
-  defaultFor(slot: string, kind: string): string | undefined;
-}
 
 export type ResolveResult<T> =
   | { readonly ok: true; readonly collection: ResolvedCollection<T> }
@@ -356,7 +340,7 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
   return {
     ok: true,
     collection: Object.freeze({
-      key: collection.key,
+      key: collection.key, slots: collection.slots,
       known: Object.freeze(entries),
       offered: Object.freeze(offered),
       retired: Object.freeze(retiredEntries),

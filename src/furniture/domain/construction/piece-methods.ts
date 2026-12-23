@@ -1,9 +1,10 @@
-import { furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
+import type { ResolvedMethods } from '../../../catalogue/domain/resolved-catalog';
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
+import { type FurnitureDesign, furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
 import { hardware } from '../../../catalogue/domain/hardware/hardware-registry';
 import type { HardwareEntry, HardwareVariantSpec } from '../../../catalogue/domain/hardware/hardware-types';
 import { pieceVariant, type HardwareChoiceDesign } from '../../../catalogue/domain/hardware/piece-variants';
-import type { FurnitureDesign } from '../furniture-module';
-import { constructionOf, type Construction } from '../../../design/domain/make/make-construction';
+import { type Construction } from '../../../design/domain/make/make-construction';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import type { ParameterLimit } from '../../../catalogue/domain/construction/parameter-limit';
 import { familyBuilds, familyDefault, type Method, type MethodFamily, type MethodRegistry } from '../../../catalogue/domain/construction/method-registry';
@@ -152,4 +153,15 @@ function hardwareEntry(key: string): HardwareEntry {
   const entry = hardware(key);
   if (!entry) throw new Error(`Unknown hardware entry "${key}"`);
   return entry;
+}
+
+/** The stamp's part (D3): each family's default method for `kind`, written only where the piece would not already read
+ * it, so a piece that already reads the stated method saves nothing new. */
+export function stampMethods<Design extends MethodDesign>(design: Design, methods: ResolvedMethods, kind: string): Design {
+  let stamped = design;
+  for (const family of methods.registry.families) {
+    const method = methods.defaultFor(family.key, kind);
+    if (method !== undefined && pieceMethods(stamped, methods.registry)[family.key] !== method) stamped = withMethod(stamped, family.key, method, methods.registry);
+  }
+  return stamped;
 }

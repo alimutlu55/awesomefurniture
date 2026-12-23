@@ -8,7 +8,7 @@ import { createProject, type ProjectDocument } from '../../design/domain/project
 import type { DesignSpec, SpecProblem } from '../domain/design-spec';
 import { wallFace } from '../../design/domain/studio/studio';
 import { addCeiling, flipCeiling, setCeilingDepth } from '../../room/domain/studio-ceiling';
-import { studioProblems } from '../../room/domain/studio-validation';
+import { studioProblems } from '../../layout/domain/studio/studio-validation';
 import { laidOutEqual } from '../../furniture/domain/wardrobe/equal-doors';
 import type { PieceCorners } from '../../design/domain/wardrobe/shape/piece-corners';
 import { createCornerChanges } from '../../furniture/application/commands/corner-commands';

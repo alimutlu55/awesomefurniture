@@ -1,4 +1,5 @@
-import { derivedFor } from '../../kit/domain/drawings/derive-once';
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
+import { pieceBoards } from '../../furniture/domain/boards/piece-boards';
 import { installationKind } from '../../design/domain/kitchen/kitchen-units';
 import { worktopThickness } from '../../catalogue/domain/materials/configured-materials';
 import { backFaceOf, backLipOf, isGroovedBack, plinthOf, wardrobeBackThickness, wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
@@ -13,10 +14,9 @@ import { worktopOverhangOf } from '../../furniture/domain/kitchen/worktop-values
 import { isKitchen } from '../../design/domain/furniture/furniture-traits';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { type Item, type P, type View, line, mm, note, rect, stops } from '../../basics/domain/drawings/drawing';
-import { type Board, type MountedBoard, cabinetBoards } from '../../furniture/domain/boards/cabinet-boards';
+import { type Board, type MountedBoard } from '../../furniture/domain/boards/cabinet-boards';
 import { piecefronts } from '../../furniture/domain/drawings/fronts';
 import { pieceFront } from './piece-front';
-import type { PlacedPiece } from '../../layout/domain/room-pieces';
 import { cornerFaceWidths, cornerWidthStops, withStripStops } from '../../furniture/domain/boards/corner-widths';
 import { stripFronts } from './strip-marks';
 import { stripOverOf, wallStripsOf } from '../../furniture/domain/wardrobe/wall-strips';
@@ -76,14 +76,6 @@ function clearSpaces(boards: readonly (readonly [number, number])[], lo: number,
   }
   if (mm(hi) - mm(at) > 0) spans.push([at, hi]);
   return spans;
-}
-
-/** The boards of a piece, as cut: a cabinet's carcass, shelves and fronts; a wall shelf's one board; nothing for a sink
- * or hob (they are bought). Centimetres, from the piece's left face, bottom and back. */
-export function pieceBoards(studioCtx: StudioContext, p: PlacedPiece, pieces?: readonly PlacedPiece[]): MountedBoard[] {
-  if (p.fixture === 'sink' || p.fixture === 'hob') return [];
-  // Once in a pass over the scene (derive-once.ts): the list is shared there, so it is never changed in place.
-  return pieces ? derivedFor('boards', p, pieces, () => cabinetBoards(studioCtx, p.design, cornerFaceWidths(studioCtx, p, pieces))) : cabinetBoards(studioCtx, p.design, cornerFaceWidths(studioCtx, p, [p]));
 }
 
 /** The heights a board's outline reaches at `x` (a sloped top, a side cut to the slope), or its box's. */

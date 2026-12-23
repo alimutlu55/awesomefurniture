@@ -95,7 +95,6 @@ export type SizedPose = Size & Pose & { readonly y: number };
 export interface PieceType { readonly id: string; readonly name: string; readonly size: Size; readonly limits: SizeLimits }
 export interface PieceFinish { readonly id: string; readonly name: string }
 export interface PieceFinishGroup { readonly id: string; readonly choices: readonly PieceFinish[] }
-export type WallChange = { readonly wall: string; readonly second: string; readonly at: number };
 export interface WallPlacement extends Pose { readonly wall: string; readonly offset: number }
 
 export interface Placeable { body(studio: Studio | undefined): Body; place(room: Room, hint?: PlaceHint): Placement | null }
@@ -118,7 +117,6 @@ export interface Turnable { turn(room: Room, angle: number, free: boolean): Pose
 export interface Alignable { targets(room: Room, wallId: string): PieceTarget[] }
 export interface Typed<D> { types(): readonly PieceType[]; withType(id: string): D | null }
 export interface Finishable<D> { finishGroups(): readonly PieceFinishGroup[]; withFinish(group: string, id: string): D | null }
-export interface FollowsRoom { followRoom(before: Studio, after: Studio, split?: WallChange): WallPlacement | null }
 
 /** What a piece can do, for building its tools (toolbar, handles, keys) without knowing its kind. */
 export interface Capabilities {

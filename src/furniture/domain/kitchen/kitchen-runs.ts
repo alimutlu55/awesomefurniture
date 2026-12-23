@@ -1,6 +1,8 @@
+import { unitAxes } from '../../../basics/domain/geometry/turned';
+import type { ConfiguredMaterialsState } from '../../../design/domain/wardrobe/material-choices';
 import { plinthOf, type PanelStockDesign } from '../wardrobe/carcass';
 import { plinthSetbackOf, sharesRunPlinth } from '../wardrobe/plinth-setback';
-import { worktopThickness, type ConfiguredMaterialsState } from '../../../catalogue/domain/materials/configured-materials';
+import { worktopThickness } from '../../../catalogue/domain/materials/configured-materials';
 import { getDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import { kitchenUnit, installationKind, isWorktopFixture } from '../../../design/domain/kitchen/kitchen-units';
 import { worktopOverhangOf } from './worktop-values';
@@ -40,12 +42,6 @@ export interface KitchenSpan {
 /** Units this close (or overlapping this little) count as touching. */
 export const RUN_TOLERANCE = 1;
 
-const rad = (angle: number) => angle * Math.PI / 180;
-/** Width direction (to the unit's right) and front direction of a unit at `angle`. */
-export function unitAxes(angle: number) {
-  const a = rad(angle);
-  return { u: { x: Math.cos(a), z: -Math.sin(a) }, v: { x: Math.sin(a), z: Math.cos(a) } };
-}
 const along = (p: { x: number; z: number }, angle: number) => { const { u } = unitAxes(angle); return p.x * u.x + p.z * u.z; };
 const across = (p: { x: number; z: number }, angle: number) => { const { v } = unitAxes(angle); return p.x * v.x + p.z * v.z; };
 const toScene = (s: number, t: number, angle: number) => { const { u, v } = unitAxes(angle); return { x: u.x * s + v.x * t, z: u.z * s + v.z * t }; };

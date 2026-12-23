@@ -1,5 +1,5 @@
 import { limitValues, type ParameterLimit } from './parameter-limit';
-import type { ParameterDesign } from '../../../furniture/domain/construction/parameter-registry';
+import type { ParameterDesign } from './parameter-types';
 import type { StudioContext } from '../studio-context';
 
 /** What answers a setting's limit on a piece: a catalog's `ParameterLimits` (catalog/parameter-limits-port.ts). */

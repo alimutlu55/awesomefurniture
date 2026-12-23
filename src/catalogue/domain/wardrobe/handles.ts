@@ -5,6 +5,7 @@
  * Saved materials, the Fronts panel, the 3D view, the hardware list and Make ask it; never copy its keys or sizes into
  * another file.
  */
+import type { HandleFinish, HandleKind, HandleSize } from '../../../design/domain/wardrobe/material-choices';
 import { HANDLE_ENTRY, HANDLE_FINISH_CATALOG, type HandleFinishDef } from '../hardware/handles-hardware';
 import type { HardwareVariantSpec } from '../hardware/hardware-types';
 import type { StudioContext } from '../studio-context';
@@ -13,8 +14,6 @@ export const HANDLE_SOURCE = HANDLE_ENTRY.source;
 
 /** The platform's handle finishes, and how the 3D view draws each. Push-to-open has no handle at all: a latch opens the front. */
 export const HANDLE_FINISH_DEFS = HANDLE_FINISH_CATALOG;
-/** A handle finish's id: a platform key or a business's own (`b:<business>:<id>`, B82). */
-export type HandleFinish = string;
 /** The finish with no handle: fronts open on a push latch. */
 export const PUSH_TO_OPEN: HandleFinish = 'handleless_tip_on';
 /** A handle finish by its id: `known`'s when given (a server request's catalog, B90), else the installed catalog's (own
@@ -25,7 +24,6 @@ export const findHandleFinish = (studioCtx: StudioContext, key: string | undefin
 export const handleFinishDef = (studioCtx: StudioContext, key: string | undefined): HandleFinishDef =>
   findHandleFinish(studioCtx, key) ?? HANDLE_FINISH_DEFS[0]!;
 
-export type HandleSize = number | 'full';
 /** How a handle is fixed: two screws through the front, one, two into the back of the front near its edge, or none (a
  * pocket routed into the front, or a profile set into its edge). */
 export type HandleFixing = 'through' | 'single' | 'back' | 'none';
@@ -45,8 +43,6 @@ export interface HandleDef {
   /** How far it stands proud of the front's face, mm. */
   readonly projectionMm: number;
 }
-
-export type HandleKind = 'bar' | 'knob' | 'edge' | 'recessed' | 'profile' | 'full' | 'bridge' | 'bow' | 'tbar';
 
 export function handleFromVariant(v: HardwareVariantSpec): HandleDef {
   return {

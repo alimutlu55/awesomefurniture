@@ -1,5 +1,6 @@
+import { sketchGeometry } from '../../../furniture/domain/sketch/sketch-layout';
 import { fitting } from '../../../design/domain/wardrobe/fittings';
-import { mm, sketchGeometry, type SketchCell, type SketchItem, type SketchPath, type SketchRect } from '../../../design/domain/sketch/sketch';
+import { mm, type SketchCell, type SketchItem, type SketchPath, type SketchRect } from '../../../design/domain/sketch/sketch';
 import { boardOf, panelId, type SketchDoor, type SketchDrawing, type SketchMark } from './sketch-panels';
 import { recognize, tidyFrame, type Recognition, type RecognizedCell } from './sketch-recognize';
 import { byPlace } from '../../../furniture/domain/sketch/sketch-fittings';

@@ -12,12 +12,11 @@ import { WardrobePlanner } from '../../furniture/domain/planner/wardrobe-planner
 import { noPlanExplanation } from '../../planner/domain/selection-planner';
 import { POSSESSION_KEYS, possession } from '../../design/domain/wardrobe/possessions';
 import { piecePreset, presetNeeds } from '../../furniture/domain/piece-presets';
-import { planInBackground } from '../../planner/presentation/planner-worker-client';
 import { createLoadingState, createLoadingPlaceholder } from '../../kit/presentation/components/loading-state';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** wizard presentation behavior; the view ports provide transient UI state and application commands. */
 /** @param {import('./planner-presenter.ports').CreatePlannerPresenterPorts} ports */
-export function createPlannerPresenter({ studioCtx, catalogSource, dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track = () => {}, allowAutoDesign = piece => furnitureTraits(piece).autoDesign }) {
+export function createPlannerPresenter({ studioCtx, catalogSource, planInBackground, dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track = () => {}, allowAutoDesign = piece => furnitureTraits(piece).autoDesign }) {
     requireStudioCtx(studioCtx, 'createPlannerPresenter');
     const kitchenPlan = createKitchenPlan({ studioCtx, $: dom.$, model });
     const { $, document } = dom;

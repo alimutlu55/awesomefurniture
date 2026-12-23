@@ -1,14 +1,15 @@
+import type { ShapeTemplateId } from '../../src/design/domain/wardrobe/shape/outline';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import { CORE_KITCHEN_PRESETS } from './construction-cases';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-composer';
 import { createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
-import { maxHeight, type ShapeTemplateId } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { maxHeight } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { cabinetBoards, type Board } from '../../src/furniture/domain/boards/cabinet-boards';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { KITCHEN_UNITS } from '../../src/design/domain/kitchen/kitchen-units';

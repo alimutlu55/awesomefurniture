@@ -6,7 +6,7 @@ import { dimensionSvg, fixtureBoxes, createStudio2dDimensions } from './studio-2
 import type { EditorCabinet } from '../../editing/application/projects/editor-scene';
 import type { Studio } from '../../design/domain/studio/studio';
 import { detectRooms, door2DPlan, wall2DPlan } from '../../room/domain/studio-plan';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import { wallExtensionHandles, createTransform, type Point2D, type ViewportTransform } from '../../room/presentation/studio-2d-canvas';
 import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
 import type { StudioContext } from '../../catalogue/domain/studio-context';

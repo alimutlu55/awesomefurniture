@@ -5,6 +5,7 @@
  * choice is the whole piece's fronts as they become, every other door as it was hung; one that cannot be built is not
  * offered. Reading changes nothing.
  */
+import { type DesignFronts, type LeafSettings, MAX_LEAVES } from '../../design/domain/wardrobe/front-settings';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import { interiorOf } from '../../furniture/domain/interior/interior';
@@ -16,7 +17,7 @@ import { coverProblem } from '../../furniture/domain/wardrobe/door-contents';
 import { leafWidthProblem, tooWideForDoors } from './door-offers';
 import { areaOf, chunks, columns, halves, hang, keptDoor, type Block } from './door-plans';
 import type { DoorShapeResult } from '../../furniture/domain/wardrobe/door-shaping';
-import { MAX_LEAVES, leafKey, resolveFronts, type DesignFronts, type LeafSettings } from '../../furniture/domain/wardrobe/front-styles';
+import { leafKey, resolveFronts } from '../../furniture/domain/wardrobe/front-styles';
 import { slides } from '../../furniture/domain/wardrobe/sliding-doors';
 import { outerPolyline, resolveShape } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';

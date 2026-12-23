@@ -1,9 +1,9 @@
+import type { DrawingInput, PlacedPiece } from '../../../furniture/domain/placed-piece';
 import { flatHoles, type FlatHole } from '../make-assembly';
 import { makePiece, type MakePart } from '../make-parts';
 import { bandingFromCode } from '../../../furniture/domain/boards/part-edges';
 import { HINGE_SOURCE } from '../../../furniture/domain/wardrobe/hinge-rules';
 import { type Item, type P, type Sheet, line, mm, note, rect } from '../../../basics/domain/drawings/drawing';
-import type { DrawingInput, PlacedPiece } from '../../../layout/domain/room-pieces';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /** A hole drawn as a circle: a closed polygon, `d` across, round its centre. Drawing millimetres. */

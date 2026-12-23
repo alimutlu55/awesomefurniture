@@ -1,9 +1,9 @@
+import type { Fitting } from '../../furniture/domain/boards/joinery';
 import { HINGE_ENTRY, hardware } from '../../catalogue/domain/hardware/hardware-registry';
 import { FRONT_TYPES, FRONT_TYPE_KEYS, type FrontMotionKind } from '../../furniture/domain/wardrobe/front-types';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
 import type { DrawerBox } from '../../furniture/domain/boards/drawer-box';
 import type { Motion } from './front-motions';
-import type { Fitting } from './make-joints';
 
 /**
  * A front opens only on its mechanism, as in a workshop: a door swings on hinges screwed to an upright (or, an appliance's

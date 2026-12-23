@@ -1,8 +1,9 @@
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import { expandedEndPanels } from './explicit-panel-fit';
 import { sharedEndPanels } from './shared-panels';
 import { automaticEndPanels, endPanelDesign, type PanelPose } from './end-panels';
 import { cornerReturnJoints } from '../../../furniture/domain/kitchen/corner-widths';
-import { besidePose, unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
+import { besidePose } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { installationKind } from '../../../design/domain/kitchen/kitchen-units';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';

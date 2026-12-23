@@ -1,9 +1,10 @@
+import { STRIP_SIDES, type StripSide } from '../../design/domain/wardrobe/wall-strips';
 import { createSceneCommands } from '../../layout/application/commands/scene-commands';
 import { createWallFit, type FitAsked } from '../../layout/application/commands/wall-fit';
 import { createStripsFollow, stripsGoneText } from '../../layout/application/projects/strips-follow';
 import type { EditorCabinet, EditorScene } from '../../editing/application/projects/editor-scene';
 import type { SpecProblem, SpecWardrobe } from '../domain/design-spec';
-import { STRIP_SIDES, setWallStrips, type StripSide } from '../../furniture/domain/wardrobe/wall-strips';
+import { setWallStrips } from '../../furniture/domain/wardrobe/wall-strips';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 import type { PieceNote } from './build-spec-room';

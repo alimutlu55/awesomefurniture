@@ -20,7 +20,7 @@ import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-desig
 const S = PLATFORM_STUDIO;
 /** A room `wide` between its side walls' faces, middle at 0, its back wall's face at z 0. */
 const room = (wide: number): Studio => {
-  const x = wide / 2 + 5, plan = drawPlan(S, [{ x: -x, z: -5 }, { x, z: -5 }, { x, z: 395 }, { x: -x, z: 395 }], [], { thickness: 10, height: 240 }, () => null);
+  const x = wide / 2 + 5, plan = drawPlan([{ x: -x, z: -5 }, { x, z: -5 }, { x, z: 395 }, { x: -x, z: 395 }], [], { thickness: 10, height: 240 }, () => null);
   assert.equal(plan.refused, undefined);
   return plan.studio;
 };

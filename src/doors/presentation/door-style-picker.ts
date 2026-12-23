@@ -1,6 +1,7 @@
+import type { FrontOverlay } from '../../design/domain/wardrobe/front-settings';
 import { furnitureTraits } from '../../design/domain/furniture/furniture-traits';
 import { frontsMeetCarcass, shownFronts } from '../../furniture/domain/drawings/drawer-fronts';
-import { frontStyle, madeStyle, resolveFronts, styleOverlays, type FrontOverlay } from '../../furniture/domain/wardrobe/front-styles';
+import { frontStyle, madeStyle, resolveFronts, styleOverlays } from '../../furniture/domain/wardrobe/front-styles';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 import { styleBlockReason, styleCard } from '../../furniture/presentation/front-style-cards';
 import { madeFrontLeaf } from '../../furniture/domain/wardrobe/made-fronts';
@@ -13,10 +14,10 @@ import { resolveMaterials } from '../../catalogue/domain/materials/configured-ma
 import { getDecor } from '../../catalogue/domain/materials/decor-catalog';
 import { slides } from '../../furniture/domain/wardrobe/sliding-doors';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
-import type { createDesignCommands } from '../../furniture/application/commands/design-commands';
+import type { DoorCommands } from '../application/commands/door-commands';
 import type { ParameterLimits } from '../../catalogue/domain/parameter-limits-port';
 
-type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'>;
+type Commands = Pick<DoorCommands, 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'>;
 
 /** The gap's choices: one button for each reveal the piece's range offers. Mm. */
 const revealChoices = (reveals: readonly number[]) => reveals.map(mm => ({ value: String(mm), text: mm + ' mm', title: 'The gap round each front' }));

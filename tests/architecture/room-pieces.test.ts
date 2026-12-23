@@ -1,7 +1,7 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { FURNITURE } from '../../src/furniture/domain/furniture';
@@ -88,12 +88,12 @@ test('piece commands edit, preview, copy and remove by ID across all three piece
 test('wall placements follow splits and disappear when their supporting wall is removed', () => {
   const studio = rectangleStudio(500, 500), fixture = newFixturePiece(PLATFORM_STUDIO, 'basin')!;
   const f = { ...fixture.data, id: 'f1', wall: 'w1', offset: 370 };
-  const before = { ...studio, fixtures: [f] }, next = splitWall(PLATFORM_STUDIO, before, 'w1', 250)!;
+  const before = { ...studio, fixtures: [f] }, next = splitWall(before, 'w1', 250)!;
   assert.ok(next);
   const moved = next.fixtures![0]!;
   assert.notEqual(moved.wall, f.wall);
   assert.equal(moved.offset, 120);
-  assert.equal(removeWall(PLATFORM_STUDIO, next, moved.wall)?.fixtures?.length, 0);
+  assert.equal(removeWall(next, moved.wall)?.fixtures?.length, 0);
 });
 
 test('a cabinet can be committed by key with another cabinet selected', () => {

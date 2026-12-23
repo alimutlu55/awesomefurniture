@@ -25,7 +25,7 @@ const KEY = /key: '([a-z][a-z-]*)', name: '/g;
 export function frontStyleKeys() {
   const keys = (text) => [...text.matchAll(KEY)].map(m => m[1]);
   // FRONT_STYLES' entries only: the same file defines the overlays (full, half, inset), which are not style keys.
-  const text = readFileSync(`${WARDROBE}front-styles.ts`, 'utf8'), from = text.indexOf('export const FRONT_STYLES = [');
+  const text = readFileSync('src/catalogue/domain/wardrobe/front-style-items.ts', 'utf8'), from = text.indexOf('export const FRONT_STYLES = [');
   const styles = from < 0 ? [] : keys(text.slice(from, text.indexOf('] as const', from)));
   const geometries = readdirSync(WARDROBE).filter(f => /^front-geometries[\w-]*\.ts$/.test(f)).flatMap(f => keys(readFileSync(WARDROBE + f, 'utf8')));
   if (styles.length < 4 || geometries.length < 3) throw new Error('Could not read the front styles and geometries; update the patterns in front-styles.mjs.');

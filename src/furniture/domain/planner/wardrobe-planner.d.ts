@@ -1,7 +1,7 @@
 import type { EditorItem } from '../../../design/domain/wardrobe/editor-design';
-import type { LayoutPosition, PlannerConfig, PlannerMetrics, PlannerProposal, PlannerSection } from './planner-types';
+import type { EnginePlan, LayoutPosition, PlannerConfig, PlannerMetrics, PlannerSection } from './planner-types';
 export const WardrobePlanner: {
-  generate(config: PlannerConfig): PlannerProposal[];
+  generate(config: PlannerConfig): EnginePlan[];
   analyze(sections: readonly PlannerSection[] | { sections: readonly PlannerSection[] }, config: PlannerConfig): PlannerMetrics;
   fitSection(width: number, config: PlannerConfig, index?: number): PlannerSection | null;
   layoutSection(items: readonly EditorItem[], width: number): LayoutPosition[];

@@ -1,3 +1,4 @@
+import type { ResolvedCollections, ResolvedMethods, ResolvedParameter, ResolvedParameters } from '../../catalogue/domain/resolved-catalog';
 import type { FieldProblem } from '../../catalogue/domain/construction/field-descriptors';
 import type { FurnitureModule } from '../../furniture/domain/furniture';
 import { furnitureTraits } from '../../design/domain/furniture/furniture-traits';
@@ -13,12 +14,9 @@ import { kitchenPresetOffered } from '../../furniture/domain/kitchen/kitchen-pre
 import { kitchenUnit } from '../../design/domain/kitchen/kitchen-units';
 import type { KitchenUnitType } from '../../furniture/domain/kitchen/kitchen-unit-types';
 import type { ProfileRegistries } from './profile-sections';
-import type { ResolvedCollections } from './collections-section';
-import type { ResolvedParameter, ResolvedParameters } from './parameters-section';
 import { presetStartingSize, presetStorageStartingSize, presetStorageStartingValues } from '../../furniture/domain/catalog/starting-values';
 import { applyDefaults, type StampCatalog } from '../../furniture/domain/catalog/stamp-defaults';
-import { stampMethods, type ResolvedMethods } from './construction/methods-section';
-import { pieceMethods, type VariantOf } from '../../furniture/domain/construction/piece-methods';
+import { pieceMethods, stampMethods, type VariantOf } from '../../furniture/domain/construction/piece-methods';
 import { HARDWARE_PIECES_SLOT, hardwareCollectionKey } from '../../catalogue/domain/hardware/hardware-collections';
 import { hardware } from '../../catalogue/domain/hardware/hardware-registry';
 import type { HardwareVariantSpec } from '../../catalogue/domain/hardware/hardware-types';
@@ -117,7 +115,7 @@ export const offeredPresetsFitSizeLimits: CatalogCheck = ({ parameters, collecti
   return offered.flatMap(preset => {
     const unit = kitchenUnit(preset.unit), kind = SIZE_KINDS.find(kind => kind.unit === unit.key);
     if (!kind) return [];
-    const furniture = furnitureTraits(createKitchenDesign(resolvingContext(known), preset.unit)).key, size = presetStartingSize(preset, params, known);
+    const furniture = furnitureTraits(createKitchenDesign(resolvingContext(known), preset.unit)).key, size = presetStartingSize(resolvingContext(known), preset, params);
     return SIZE_AXES.flatMap(axis => {
       const unitStart = params.get(startingSizeKeyOf(kind.key, axis)).defaultFor(furniture) ?? Math.round(unit[axis] * 10);
       const mm = Math.round(size[axis] * 10);

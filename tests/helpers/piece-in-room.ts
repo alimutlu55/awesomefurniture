@@ -1,7 +1,7 @@
 // The editor's scene, commands and history with one piece in a plain room, as the filler strip and wall fit tests use it.
 import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model.js';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start.js';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
 import type { Misfit } from '../../src/build/application/projects/misfit';
@@ -14,7 +14,7 @@ const S = PLATFORM_STUDIO;
 export const r = (n: number) => Math.round(n * 1000) / 1000;
 /** A room `wide` between its side walls' faces, middle at 0, its back wall's face at z 0, 240 cm high. */
 export const room = (wide: number, high = 240): Studio => {
-  const x = wide / 2 + 5, plan = drawPlan(S, [{ x: -x, z: -5 }, { x, z: -5 }, { x, z: 395 }, { x: -x, z: 395 }], [], { thickness: 10, height: high }, () => null);
+  const x = wide / 2 + 5, plan = drawPlan([{ x: -x, z: -5 }, { x, z: -5 }, { x, z: 395 }, { x: -x, z: 395 }], [], { thickness: 10, height: high }, () => null);
   assert.equal(plan.refused, undefined);
   return plan.studio;
 };

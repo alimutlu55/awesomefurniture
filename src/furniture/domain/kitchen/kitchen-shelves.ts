@@ -1,4 +1,4 @@
-import { constructionOf } from '../../../design/domain/make/make-construction';
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import { backFaceOf, type BackDesign } from '../wardrobe/back-values';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';

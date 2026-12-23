@@ -1,3 +1,4 @@
+import type { RoomSelection } from '../../editing/application/room-selection';
 import { pieceWall, selectedPiece } from '../../layout/domain/pieces/pieces';
 import * as THREE from 'three';
 import { twoViewGeometry } from './two-view-geometry';
@@ -23,8 +24,6 @@ type TakenOff = Pick<SkirtingStretch, 'wall' | 'from' | 'to'>;
 /** Where a wardrobe stands: its centre, turn (degrees) and size. Centimetres. */
 export interface Footprint { x: number; z: number; angle: number; w: number; d: number }
 
-/** What is selected in the room: drawn with its outline at full height, even while its wall is lowered. */
-export type RoomSelection = { readonly kind: 'wall' | 'opening' | 'ceiling' | 'fixture' | 'furnishing'; readonly id: string } | null;
 interface WallView { id: string; group: THREE.Group; body: THREE.Group; details: THREE.Group; cap: THREE.Mesh; height: number; lift: number }
 
 /** Draws the studio around the wardrobes. Walls between the camera and the room lower to a short cut

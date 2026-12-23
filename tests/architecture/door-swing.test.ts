@@ -1,3 +1,4 @@
+import { overlapDepth } from '../../src/basics/domain/drawings/overlap';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { createFrontMotionState, doorFrontKey } from '../../src/view-3d/presentation/front-motion-state';
 import { test } from 'node:test';
@@ -5,7 +6,6 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
-import { overlapDepth } from '../../src/documents/domain/plan-clearances';
 import { frontSolids, type MovingFront, solveFrontTravel } from '../../src/build/domain/wardrobe/front-travel';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { createMake3d } from '../../src/documents/presentation/make/make-3d';

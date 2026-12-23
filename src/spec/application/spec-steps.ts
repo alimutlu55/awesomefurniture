@@ -1,10 +1,10 @@
-import { createDesignCommands } from '../../furniture/application/commands/design-commands';
+import type { TargetZone } from '../../design/domain/wardrobe/material-choices';
+import { createDesignCommands } from '../../planner/application/commands/design-commands';
 import type { EditorState } from '../../editing/application/projects/editor-scene';
 import type { SpecProblem, SpecStep } from '../domain/design-spec';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import { boardFinishZones, FINISH_ZONE_MEANS } from '../../catalogue/domain/materials/configured-materials';
 import { drawerBoards } from '../../furniture/domain/make/drawer-stock';
-import type { TargetZone } from '../../catalogue/domain/materials/decor-types';
 import { boardChoices, forBoxesAlone } from '../../catalogue/domain/materials/material-stocks';
 import { doorsReadAnew, frontsKept } from '../../furniture/domain/wardrobe/fronts-kept';
 import { DOOR_LAYOUT_MEANS, doorLayout, doorLayoutRefusals, doorLayouts, takesNoDoors } from '../../doors/domain/door-plans';

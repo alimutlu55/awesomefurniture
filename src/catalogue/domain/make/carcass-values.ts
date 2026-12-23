@@ -1,4 +1,5 @@
-import { constructionOf, type Construction } from '../../../design/domain/make/make-construction';
+import { constructionOf } from './saved-construction';
+import { type Construction } from '../../../design/domain/make/make-construction';
 
 /**
  * The carcass methods' own values as the boards read them, kept apart from their parameter entries

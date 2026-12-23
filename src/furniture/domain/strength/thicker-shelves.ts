@@ -1,10 +1,10 @@
+import { NEAR } from './shelf-sag';
 import { type Board, cabinetBoards } from '../boards/cabinet-boards';
 import { shelfStocks, withBayShelves } from '../boards/bay-shelves';
 import { shelfSpanFor } from '../wardrobe/carcass';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { bayAt, bayExtents, piecesContents } from './contents';
 import { type ShelfLoad, shelfLoads } from './shelf-loads';
-import { NEAR } from '../../../checks/domain/physics/structure';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /**

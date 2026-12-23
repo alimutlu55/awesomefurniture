@@ -1,3 +1,4 @@
+import { studioContext, type StudioContext } from '../../catalogue/domain/studio-context';
 import { registryProfile } from './registry-profile';
 import { resolveCatalog, type Catalog } from './resolve-catalog';
 
@@ -17,3 +18,6 @@ export function platformCatalog(): Catalog {
   cached = result.catalog;
   return cached;
 }
+
+/** The public catalog's context (one object: the catalog and its context are memoized). */
+export const platformStudio = (): StudioContext => studioContext(platformCatalog());

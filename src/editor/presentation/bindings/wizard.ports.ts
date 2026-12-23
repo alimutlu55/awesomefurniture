@@ -31,7 +31,7 @@ readonly planner: Readonly<Pick<ReturnType<typeof import('../planner-presenter.j
 readonly shell: Readonly<Pick<ReturnType<typeof import('../editor-shell.js').createEditorShell>, 'toast'>>;
 readonly plannerState: Pick<ReturnType<typeof import('../../../editing/presentation/planner-state.js').createPlannerState>, 'ideas' | 'ideasConfig'>;
 readonly geometry: Readonly<Pick<ReturnType<typeof import('../../../furniture/domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'plannerConfig'>>;
-readonly commands: Readonly<Pick<ReturnType<typeof import('../../../furniture/application/commands/design-commands.js').createDesignCommands>, 'applyProposal'>>;
+readonly commands: Readonly<Pick<ReturnType<typeof import('../../../planner/application/commands/design-commands.js').createDesignCommands>, 'applyProposal'>>;
 }
 
 export interface BindWizardBackdropClosePorts {

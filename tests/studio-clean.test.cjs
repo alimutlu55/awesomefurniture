@@ -5,11 +5,11 @@ const { rectangleStudio } = require('../src/design/domain/studio/studio-template
 const { addCeiling } = require('../src/room/domain/studio-ceiling.ts');
 const { setWallSize, splitWall, setInsideLength } = require('../src/room/domain/studio-edit.ts');
 const { cleanStudio } = require('../src/room/domain/studio-clean.ts');
-const { studioProblems } = require('../src/room/domain/studio-validation.ts');
+const { studioProblems } = require('../src/layout/domain/studio/studio-validation.ts');
 const { lowerBoundary, COINCIDENT } = require('../src/basics/domain/geometry/boundary.ts');
 const { createProject } = require('../src/design/domain/project/project.ts');
 const { createProjectCodec } = require('../src/saving/infrastructure/serialization/project-codec.ts');
-const { platformStudio } = require('../src/catalogue/domain/studio-context.ts');
+const { platformStudio } = require('../src/setup/domain/platform-catalog.ts');
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≈ ${b}`);
 const meets = list => list.some((p, i) => Math.hypot(p.t - list[(i + 1) % list.length].t, p.y - list[(i + 1) % list.length].y) <= COINCIDENT);
@@ -35,11 +35,11 @@ test('a room that was already valid comes back from cleaning unchanged', () => {
 
 test('a shape with nothing left over its wall is dropped when the wall changes length, not kept empty', () => {
   const s = addCeiling(rectangleStudio(400, 300), 'w1', 'stepped');
-  const shrunk = setInsideLength(PLATFORM_STUDIO, s, 'w1', 40, 'a') ?? setInsideLength(PLATFORM_STUDIO, s, 'w1', 40);
+  const shrunk = setInsideLength(s, 'w1', 40, 'a') ?? setInsideLength(s, 'w1', 40);
   if (shrunk) for (const c of shrunk.ceilings ?? []) assert.ok(c.profile.length >= 2, 'no empty shape');
-  const cut = splitWall(PLATFORM_STUDIO, s, 'w1', 3);
+  const cut = splitWall(s, 'w1', 3);
   assert.equal(cut, null, 'a split too close to the shape is refused, not crashed on');
-  const split = splitWall(PLATFORM_STUDIO, s, 'w1', 200);
+  const split = splitWall(s, 'w1', 200);
   assert.ok(split, 'the split works');
   assert.deepEqual(studioProblems(PLATFORM_STUDIO, split), []);
 });

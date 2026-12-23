@@ -1,13 +1,15 @@
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
+import { unitAxes } from '../../basics/domain/geometry/turned';
+import { local, plan } from '../../basics/domain/drawings/plan-point';
 import type { Studio } from '../../design/domain/studio/studio';
-import { kitchenSpans, unitAxes, type KitchenSpan } from '../../furniture/domain/kitchen/kitchen-runs';
+import { kitchenSpans, type KitchenSpan } from '../../furniture/domain/kitchen/kitchen-runs';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import { fitting, hasTrait } from '../../design/domain/wardrobe/fittings';
 import { interiorDepth, interiorFloorOf, wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
 import { seatHeight } from '../../furniture/domain/kitchen/kitchen-seats';
 import { isKitchen } from '../../design/domain/furniture/furniture-traits';
 import { mm, type DrawingIssue, type Item, type Table, note } from '../../basics/domain/drawings/drawing';
-import { local, plan } from './plan-symbols';
-import { pieceName, wallGeometry, type PlacedPiece } from '../../layout/domain/room-pieces';
+import { pieceName, wallGeometry } from '../../layout/domain/room-pieces';
 import { applianceReference, cutoutWords, TEMPLATE_DECIDES, worktopHoles } from '../../build/domain/drawings/worktop-holes';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';

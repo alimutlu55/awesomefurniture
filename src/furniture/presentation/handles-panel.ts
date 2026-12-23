@@ -1,7 +1,8 @@
+import type { AccessoryFinish, HandleFinish, HandleSize } from '../../design/domain/wardrobe/material-choices';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
-import { accessoryFinishDef, resolveMaterials, type AccessoryFinish, type HandleFinish } from '../../catalogue/domain/materials/configured-materials';
+import { accessoryFinishDef, resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import type { MetalFinishDef } from '../../catalogue/domain/hardware/handles-hardware';
-import { PUSH_TO_OPEN, handleFinishDef, resolveHandle, handleSizeFits, type HandleSize } from '../../catalogue/domain/wardrobe/handles';
+import { PUSH_TO_OPEN, handleFinishDef, resolveHandle, handleSizeFits } from '../../catalogue/domain/wardrobe/handles';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { slides, slidingPull } from '../domain/wardrobe/sliding-doors';
 import { showsFronts } from '../domain/drawings/drawer-fronts';

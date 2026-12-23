@@ -1,3 +1,5 @@
+import type { ParameterDefinition } from './parameter-types';
+
 /**
  * What a setting may be set to: a range (its ends and step) or a list of allowed values (B69). The business's choice in
  * its profile (`{ min, max }` or `{ values }`), narrowed to a piece by the entry's rule and the hardware, comes out as
@@ -42,4 +44,11 @@ export function limitText(limit: ParameterLimit, unit: string): string {
   const values = limit.values.map(String);
   if (values.length <= 1) return `${values[0] ?? 'no value'} ${unit}`;
   return `${values.slice(0, -1).join(', ')} or ${values.at(-1)} ${unit}`;
+}
+
+/** Whether `value` is the parameter's `off` (the part left out), which every piece it applies to can be built with when
+ * the platform range holds it. */
+export function isOff(parameter: Pick<ParameterDefinition, 'off' | 'platform'>, value: number): boolean {
+  const { off, platform } = parameter;
+  return off !== undefined && Math.abs(value - off) <= 1e-9 && off >= platform.min && off <= platform.max;
 }

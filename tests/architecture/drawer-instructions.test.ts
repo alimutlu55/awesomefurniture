@@ -1,9 +1,9 @@
+import { pulloutSpans } from '../../src/furniture/domain/boards/door-hinges';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 import { makePiece } from '../../src/build/domain/make-parts';
-import { pulloutSpans } from '../../src/build/domain/make-hardware';
 import { HINGE_PULLOUT_CLEAR, hingeClashes, hingeStations, hingeStationsClear } from '../../src/furniture/domain/wardrobe/hinges';
 import { hingeDrawer } from '../../src/checks/domain/drawings/manufacturing-rules/hinge-drawer';
 import { placePieces } from '../../src/layout/domain/room-pieces';

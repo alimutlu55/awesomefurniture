@@ -1,3 +1,5 @@
+import type { Fitting } from '../../furniture/domain/boards/joinery';
+import type { FittingKind, Hole } from '../../catalogue/domain/hardware/placed-hardware';
 import { drawerBoxMakingOf, isBoxStage, type BoxStepWords, type DrawerBoxMaking } from '../../catalogue/domain/construction/drawer-box-methods';
 import { assemblyStageSpec, fittingTools } from '../../catalogue/domain/hardware/hardware-registry';
 import { runnerGeometry } from '../../catalogue/domain/hardware/piece-runner';
@@ -5,7 +7,6 @@ import { isRunnerStage, mountingOf, type RunnerInstructions } from '../../catalo
 import { TOOL_ORDER, type ToolKey } from '../../catalogue/domain/hardware/tools';
 import { BOTTOM_SEATS, type BottomScrews } from '../../catalogue/domain/make/drawer-bottom';
 import { drawerBoxMethod } from '../../furniture/domain/boards/drawer-box-corners';
-import type { Fitting, FittingKind, Hole } from './make-joints';
 import type { MakePart, MakePiece } from './make-parts';
 import type { Stage } from './make-sequence';
 

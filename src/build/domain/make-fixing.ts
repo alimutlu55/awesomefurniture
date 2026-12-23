@@ -1,8 +1,9 @@
+import type { FittingKind, Hole } from '../../catalogue/domain/hardware/placed-hardware';
+import type { Vec3 } from '../../basics/domain/geometry/vec3';
 import { onPulloutFrame } from '../../furniture/domain/kitchen/cargo-pullout';
 import { DOWEL_ENTRY, HARDWARE } from '../../catalogue/domain/hardware/hardware-registry';
-import type { FittingKind, Hole } from './make-joints';
 import type { MakePiece } from './make-parts';
-import type { Measure, Vec3 } from './make-measures';
+import type { Measure } from './make-measures';
 
 /** How far from its hole a fastener waits (centimetres) before it goes in, along the dashed line it goes in by. */
 export const WAIT = 10;

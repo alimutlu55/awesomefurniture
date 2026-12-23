@@ -1,9 +1,9 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import type { EditorCabinet } from '../../../editing/application/projects/editor-scene';
 import { CORNER_MAKING } from '../../../catalogue/domain/construction/corner-methods';
 import { pieceMethods, withMethod } from '../../domain/construction/piece-methods';
 import { createMethodChoices } from './method-commands';
 import { furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
-import { constructionOf } from '../../../design/domain/make/make-construction';
 import { cornerBlocked, cornerProblem } from '../../domain/geometry/wardrobe-rules/corner-fit';
 import { fieldChoices, type FieldChoices } from '../../../catalogue/domain/construction/field-choices';
 import { CORNER_CURVES, cornerCurve } from '../../../basics/domain/geometry/corners';

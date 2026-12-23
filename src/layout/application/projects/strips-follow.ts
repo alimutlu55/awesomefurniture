@@ -1,8 +1,9 @@
+import { STRIP_SIDES, type StripSide } from '../../../design/domain/wardrobe/wall-strips';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 import { stripWidthKeyOf } from '../../../furniture/domain/construction/strip-parameters';
 import { cabinetBox, carcassBox } from '../../domain/pieces/pieces';
 import { stripGap } from '../../domain/strip-gap';
-import { STRIP_SIDES, setWallStrips, stripCloses, stripProblem, withStrip, type StripSide } from '../../../furniture/domain/wardrobe/wall-strips';
+import { setWallStrips, stripCloses, stripProblem, withStrip } from '../../../furniture/domain/wardrobe/wall-strips';
 import type { EditorCabinet, EditorScene } from '../../../editing/application/projects/editor-scene';
 
 /** What each strip closes the gap to, as the app names it. */

@@ -5,7 +5,7 @@ import { wallFace, wallLine, type Studio } from '../../design/domain/studio/stud
 import { fixtureObstacles } from '../../room/domain/fixtures/fixture-place';
 import { gapsAround, type PlacedBox } from '../../room/domain/scene-gaps';
 import { furnishingBoxes, isFlat, steadyGap } from '../../room/domain/furnishings/furnishing-place';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import type { Point2D } from '../../room/presentation/studio-2d-canvas';
 import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';

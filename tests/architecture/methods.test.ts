@@ -16,7 +16,8 @@ import { pieceConstruction } from '../../src/setup/domain/construction/piece-con
 import { resolveCatalog, type Catalog } from '../../src/setup/domain/resolve-catalog';
 import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
-import { studioContext, platformStudio, type StudioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext, type StudioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
@@ -26,8 +27,8 @@ import { deserializeBusinessProfile } from '../../src/setup/infrastructure/seria
 import type { BusinessProfile } from '../../src/setup/domain/business-profile';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { createProject } from '../../src/design/domain/project/project';
-import { createEditorMapper, startingScene } from '../../src/saving/application/editor-mapper';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { goldenWardrobes } from './rule-fixtures';
 import { walkMethodFamily, type WalkProfile } from './method-walk';
 import { completeProfile } from '../helpers/complete-profile';

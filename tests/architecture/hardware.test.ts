@@ -1,3 +1,5 @@
+import type { FittingKind } from '../../src/catalogue/domain/hardware/placed-hardware';
+import { FITTING_HARDWARE_KEYS } from '../../src/catalogue/domain/hardware/fitting-hardware';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,7 +19,7 @@ import type { AssemblyStage } from '../../src/catalogue/domain/hardware/hardware
 import { minHangingDepthOf, railDropOf, railRadius } from '../../src/furniture/domain/wardrobe/interior-values';
 import { doorStandoff } from '../../src/furniture/domain/wardrobe/front-values';
 import { DOOR_LIMITS } from '../../src/furniture/domain/wardrobe/door-leaf';
-import { FITTINGS, FITTING_HARDWARE_KEYS, type FittingDef } from '../../src/design/domain/wardrobe/fittings';
+import { FITTINGS, type FittingDef } from '../../src/design/domain/wardrobe/fittings';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { HANDLES, handleCentres } from '../../src/catalogue/domain/wardrobe/handles';
 import { hingeFor } from '../../src/furniture/domain/wardrobe/hinges';
@@ -26,7 +28,6 @@ import { CARGO_MOVIX_SPECS } from '../../src/furniture/domain/kitchen/cargo-pull
 import { SELECTION_RULES } from '../../src/planner/domain/selection-config';
 import { FIXTURES } from '../../src/design/domain/studio/fixtures/fixture-kinds';
 import { STAGES } from '../../src/build/domain/make-assembly';
-import type { FittingKind } from '../../src/build/domain/make-joints';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
 import { placePieces } from '../../src/layout/domain/room-pieces';
@@ -40,7 +41,8 @@ import { createEditorState } from '../../src/furniture/application/projects/edit
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProject } from '../../src/design/domain/project/project';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { hardwareDisplay } = createMakePanelTabs({ studioCtx: PLATFORM_STUDIO });
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });

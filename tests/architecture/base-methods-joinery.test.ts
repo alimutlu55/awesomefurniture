@@ -1,3 +1,4 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import test from 'node:test';
@@ -8,7 +9,7 @@ import type { EditorScene } from '../../src/editing/application/projects/editor-
 import { pieceMethods } from '../../src/furniture/domain/construction/piece-methods';
 import { cuttingList } from '../../src/build/domain/drawings/cutting-list';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
-import { placePieces, type DrawingInput } from '../../src/layout/domain/room-pieces';
+import { placePieces } from '../../src/layout/domain/room-pieces';
 import { inspect } from '../../src/checks/domain/inspect';
 import { kitchenSpans } from '../../src/furniture/domain/kitchen/kitchen-runs';
 import { makePiece } from '../../src/build/domain/make-parts';

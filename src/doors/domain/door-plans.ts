@@ -3,6 +3,7 @@
  * one per space), or one door dragged over a rectangle of spaces. Each returns the fronts as they become, every space
  * left open unless a door is planned over it (`openByDefault`), or why the change cannot be made.
  */
+import type { LeafSettings } from '../../design/domain/wardrobe/front-settings';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { doorSpaces, cabinetDoors, doorJoinAcross, type CabinetDoor, type DoorOpening } from '../../furniture/domain/wardrobe/door-layout';
 import { autoLeafCount, type DoorArea } from '../../furniture/domain/wardrobe/door-leaf';
@@ -10,7 +11,7 @@ import { doorFit } from '../../furniture/domain/wardrobe/door-fit';
 import { groupOf, groupOpenings, joinsWithin, neighbourOpening } from '../../furniture/domain/wardrobe/door-groups';
 import { coverProblem } from '../../furniture/domain/wardrobe/door-contents';
 import { doorsHung, look, noDoorProblem, sagProblem, shortProblem, sizeProblem, type DoorShapeResult } from '../../furniture/domain/wardrobe/door-shaping';
-import { leafKey, parseLeafKey, resolveFronts, type LeafSettings } from '../../furniture/domain/wardrobe/front-styles';
+import { leafKey, parseLeafKey, resolveFronts } from '../../furniture/domain/wardrobe/front-styles';
 import { doorBuildProblem } from './door-build';
 import { interiorOf } from '../../furniture/domain/interior/interior';
 import { hasTrait } from '../../design/domain/wardrobe/fittings';

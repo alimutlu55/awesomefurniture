@@ -1,7 +1,8 @@
-import type { ConfiguredMaterialsState } from './materials/configured-materials';
+import { FRONT_STYLES, type FrontStyleDef } from './wardrobe/front-style-items';
+import type { ConfiguredMaterialsState } from '../../design/domain/wardrobe/material-choices';
+import type { DesignFronts } from '../../design/domain/wardrobe/front-settings';
+import type { CollectionKey } from './collection-items';
 import type { DesignerPalette } from './materials/designer-palettes';
-import { FRONT_STYLES, type DesignFronts, type FrontStyleDef } from '../../furniture/domain/wardrobe/front-styles';
-import type { CollectionKey } from '../../setup/domain/collections-section';
 
 /** One item id a choice would write, and the collection it belongs to. */
 export type ItemId = readonly [collection: CollectionKey, id: string];

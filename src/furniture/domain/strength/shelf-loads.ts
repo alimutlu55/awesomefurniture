@@ -1,7 +1,7 @@
+import { clearSpan } from './clear-span';
+import { decorOf } from '../boards/board-decor';
 import type { Board } from '../boards/cabinet-boards';
-import { clearSpan } from '../../../checks/domain/drawings/manufacturing-rules/shelf-span';
 import { seenThrough } from '../boards/front-weight';
-import { decorOf } from '../../../build/domain/make-parts';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import type { Content } from './contents';
 import { SAG_LIMIT, shelfSag } from './shelf-sag';

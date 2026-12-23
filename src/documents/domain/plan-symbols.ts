@@ -1,24 +1,17 @@
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
+import { local, plan } from '../../basics/domain/drawings/plan-point';
 import { cornerFaceWidths } from '../../furniture/domain/boards/corner-widths';
 import type { Studio } from '../../design/domain/studio/studio';
 import { gapsAround, type PlacedBox } from '../../room/domain/scene-gaps';
-import { unitAxes } from '../../furniture/domain/kitchen/kitchen-runs';
 import { kitchenUnit } from '../../design/domain/kitchen/kitchen-units';
 import { fitting, hasTrait, kitchenFrontOpening } from '../../design/domain/wardrobe/fittings';
 import { isKitchen, fittingsShowFronts } from '../../design/domain/furniture/furniture-traits';
 import { type Item, type P, line, mm } from '../../basics/domain/drawings/drawing';
 import { piecefronts } from '../../furniture/domain/drawings/fronts';
 import { legsFromAbove } from './leg-drawing';
-import type { PlacedPiece } from '../../layout/domain/room-pieces';
 
 import { outerWidthOf } from '../../furniture/domain/wardrobe/top-reach';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
-/** A point of the room seen from above, in millimetres: x to the right, the room's back (−z) up the sheet. */
-export const plan = (x: number, z: number): P => ({ x: mm(x), y: -mm(z) });
-/** A point of a piece seen from above: `s` from its middle to its right, `t` from its middle to its front. */
-export function local(p: Pick<PlacedPiece, 'x' | 'z' | 'angle'>, s: number, t: number): P {
-  const { u, v } = unitAxes(p.angle);
-  return plan(p.x + u.x * s + v.x * t, p.z + u.z * s + v.z * t);
-}
 export const box = (studioCtx: StudioContext, p: PlacedPiece): PlacedBox => ({ id: p.id, x: p.x, z: p.z, y: p.y, angle: p.angle, w: outerWidthOf(studioCtx, p.design), d: p.design.d, h: p.design.h });
 
 /** A kitchen unit standing floor to top with no worktop: a tall unit. */

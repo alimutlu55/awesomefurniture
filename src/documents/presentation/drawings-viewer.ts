@@ -9,7 +9,6 @@ import { PAPER } from './sheet-layout';
 import { paginateDrawingSheets } from './table-marks';
 import { drawingGestures } from './drawing-gestures';
 import type { AnnotationOffsets } from './annotation-layout';
-import type { CreditWalletApi } from '../../account/presentation/credits/credit-wallet';
 import type { CreditFeatureKey } from '../../catalogue/domain/credits/credit-catalog';
 import { createLoadingPlaceholder, createLoadingState, paintLoading } from '../../kit/presentation/components/loading-state';
 import { saveFile } from '../../kit/presentation/components/save-file';
@@ -27,7 +26,7 @@ interface Ports {
   scene(): EditorScene;
   closeMenu(): void;
   /** Pays for a drawing set (the first is free; a design stays open for its pass). Absent: drawings are free. */
-  credits?: CreditWalletApi | null;
+  credits?: { badge(target: HTMLElement, feature: CreditFeatureKey): void; charge(feature: CreditFeatureKey): Promise<boolean> } | null;
   track?: TrackEvent | undefined;
   /** PDF Producer metadata (studio name). */
   producer: string;

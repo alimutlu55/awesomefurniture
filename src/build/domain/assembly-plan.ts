@@ -1,19 +1,21 @@
+import { thinAxis } from '../../furniture/domain/boards/board-measures';
+import type { Fitting } from '../../furniture/domain/boards/joinery';
+import type { FittingKind } from '../../catalogue/domain/hardware/placed-hardware';
+import type { StripSide } from '../../design/domain/wardrobe/wall-strips';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
 import { BOARD_MINUTES, fitMinutes } from '../../catalogue/domain/hardware/fit-time';
 import { assemblyStageSpec, hardware } from '../../catalogue/domain/hardware/hardware-registry';
 import type { Step } from './make-assembly';
 import { doorGaps } from './make-fixing';
-import { type Fitting, type FittingKind, isTilted } from './make-joints';
+import { isTilted } from './make-joints';
 import { overallOf } from './overall-of';
 import type { MakePiece } from './make-parts';
 import { boxMaking, drawerStepWords, runnerInstructions } from './make-instructions';
-import { thinAxis } from './make-measures';
 import { isStructural, type JointChoice, type Stage } from './make-sequence';
 import { standUpHeight } from '../../furniture/domain/make/stand-up';
 import { backMaking } from '../../catalogue/domain/construction/back-methods';
 import { jointMaking } from '../../catalogue/domain/construction/joint-methods';
 import { METHODS } from '../../furniture/domain/construction/methods';
-import type { StripSide } from '../../furniture/domain/wardrobe/wall-strips';
 import type { SkirtingStretch } from '../../room/domain/skirting';
 import { skirtingOff, type PlanBefore } from './skirting-off';
 

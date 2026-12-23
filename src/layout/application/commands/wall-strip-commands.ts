@@ -1,7 +1,8 @@
+import { STRIP_SIDES, type StripSide } from '../../../design/domain/wardrobe/wall-strips';
 import { startingStrip } from '../../../furniture/domain/catalog/starting-values';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { stripWidthKeyOf } from '../../../furniture/domain/construction/strip-parameters';
-import { STRIP_SIDES, setWallStrips, stripProblem, withStrip, type StripSide } from '../../../furniture/domain/wardrobe/wall-strips';
+import { setWallStrips, stripProblem, withStrip } from '../../../furniture/domain/wardrobe/wall-strips';
 import type { EditorCabinet, EditorScene, EditorState } from '../../../editing/application/projects/editor-scene';
 import { createStripsFollow } from '../projects/strips-follow';
 

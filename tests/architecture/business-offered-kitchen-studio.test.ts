@@ -6,7 +6,8 @@ import test from 'node:test';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
-import { studioContext, platformStudio } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
 import { createProject } from '../../src/design/domain/project/project';
 import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
@@ -14,7 +15,7 @@ import { createProjectCodec } from '../../src/saving/infrastructure/serializatio
 import { createKitchenPanel } from '../../src/furniture/presentation/kitchen-panel';
 import { KITCHEN_PRESETS } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';

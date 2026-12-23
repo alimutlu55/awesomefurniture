@@ -29,7 +29,7 @@ readonly interactionState: Pick<ReturnType<typeof import('../../../editing/prese
 readonly renderState: Pick<ReturnType<typeof import('../../../view-3d/presentation/render-state.js').createRenderState>, 'allHits' | 'ihits' | 'buildStamp' | 'itemEdgeHandles'>;
 readonly selectionState: Pick<ReturnType<typeof import('../../../editing/presentation/selection-state.js').createSelectionState>, 'board' | 'deep' | 'focusOn' | 'pillOn' | 'shapeEditing'>;
 readonly resources: Pick<ReturnType<typeof import('../../../view-3d/presentation/viewport-resources.js').createViewportResources>, 'cv'>;
-readonly model: Pick<ReturnType<typeof import('../../../editing/application/projects/editor-model.js').createEditorModel>, 'activeCabinet' | 'scene'>;
+readonly model: Pick<import('../../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet' | 'scene'>;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>>;
 readonly room?: RoomSurface;
 readonly kitchenArray?: KitchenArray;

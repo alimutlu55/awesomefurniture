@@ -1,3 +1,4 @@
+import type { ShapeTemplateId, WardrobeShape } from '../../../design/domain/wardrobe/shape/outline';
 import { createInstallationReconciliation } from '../projects/installation-reconciliation';
 import type { EditorCabinet, EditorScene, EditorState } from '../../../editing/application/projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry';
@@ -11,7 +12,7 @@ import { pieceMobility } from '../../domain/pieces/piece-kinds';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { studioObstacles } from '../../../room/domain/studio-obstacles';
 import { applyMaxReach } from '../../../furniture/domain/wardrobe/max-reach';
-import { friendlyProblem, type ShapeTemplateId, type WardrobeShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
+import { friendlyProblem } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { createPiecePresetCommands } from '../../../furniture/application/commands/piece-preset-commands';
 import { createBoardFinishes } from '../../../furniture/application/commands/board-finish-command';
 import type { ItemOffer } from '../../../catalogue/domain/offered-item';
@@ -20,7 +21,7 @@ import { askedSize, createCabinetResize, slopeNote, takeBackSize } from './cabin
 import { createCreatedCabinets, creationAsked, startingHeight } from './created-cabinet';
 import { createCabinetPlacement, type CreationSize } from './place-created-cabinet';
 import type { createCeilingCommands } from './ceiling-commands';
-import { createDesignCommands } from '../../../furniture/application/commands/design-commands';
+import { createPieceDesignCommands, createPieceWorkbench, type PieceDesignCommands } from '../../../furniture/application/commands/piece-design-commands';
 import { createKeepFronts } from '../../../furniture/application/commands/keep-fronts';
 import { IN_THE_WAY } from '../../../furniture/application/commands/sizing-commands';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
@@ -34,7 +35,7 @@ interface CabinetCommandOptions {
   collision: ReturnType<typeof createCabinetGeometry>;
   ceilings: ReturnType<typeof createCeilingCommands>;
   geometry: ReturnType<typeof createWardrobeGeometry>;
-  design: ReturnType<typeof createDesignCommands>;
+  design: PieceDesignCommands;
   blockedMessage(change: string, candidate: EditorCabinet): string;
   growFrontShape(cabinet: EditorCabinet, shape: WardrobeShape, original: WardrobeShape, frame: { w: number; x: number; z: number }): WardrobeShape;
   duplicateKitchenUnit(id?: number): EditorCabinet | null;
@@ -90,7 +91,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
   function resize(key: string, value: number, recordHistory: boolean, cabinet: EditorCabinet, onBlocked?: (bay: number) => void): boolean {
         const state = cabinet.state, selected = cabinet.id === getScene().activeWardrobe;
         const geometry = selected ? options.geometry : createWardrobeGeometry(studioCtx, () => state);
-        const design = selected ? options.design : createDesignCommands(studioCtx, () => state, { report }, { fittings, items, limits });
+        const design = selected ? options.design : createPieceDesignCommands(createPieceWorkbench(studioCtx, () => state, { report }, { fittings, items, limits }));
         const piece = pieceOf(studioCtx, cabinet), size = askedSize(key, value, piece.limits(), design, geometry);
         if (!size) return false;
         const { requested } = size;
@@ -147,7 +148,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             return null;
         }
         if (!copy) settleBays(placed.state, built, wall);
-        fitInside(placed.state, built, copy, createDesignCommands(studioCtx, () => placed.state, { report }, { fittings, items, limits }).fitToShape);
+        fitInside(placed.state, built, copy, createPieceDesignCommands(createPieceWorkbench(studioCtx, () => placed.state, { report }, { fittings, items, limits })).fitToShape);
         if (!copy && size.preset) namePiece(placed, size.preset);
         checkpoint();
         applyMaxReach(placed.state, scene.maxReach);

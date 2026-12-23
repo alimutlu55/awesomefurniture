@@ -1,3 +1,4 @@
+import { MAX_LEAVES } from '../../../design/domain/wardrobe/front-settings';
 import { shareMillimetres, toMm } from '../../../basics/domain/geometry/millimetres';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { recutToFaces } from '../make/panel-thickness';
@@ -8,7 +9,7 @@ import { autoLeafCount, DOOR_LIMITS } from './door-leaf';
 import { doorFit } from './door-fit';
 import type { EditorDesign, EditorDivider } from '../../../design/domain/wardrobe/editor-design';
 import { fitting, hasTrait } from '../../../design/domain/wardrobe/fittings';
-import { leafKey, MAX_LEAVES, resolveFronts } from './front-styles';
+import { leafKey, resolveFronts } from './front-styles';
 import { itemWidthIn, railFacing } from './interior-values';
 import { MIN_CUT_BOARD } from './shape/angle-cut';
 import { sectionOrigins, sectionWidths } from './shape/wardrobe-shape';

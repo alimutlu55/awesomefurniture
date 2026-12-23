@@ -1,5 +1,7 @@
 // Filler strips (furniture/domain/wardrobe/wall-strips.ts): the narrow boards that close the gap between a piece and the walls
 // beside it or the ceiling. Their boards, how they are held, and that a piece with them is built, stands shut and opens.
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
+import type { WallStrips } from '../../src/design/domain/wardrobe/wall-strips';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +12,6 @@ import { cabinetBoards, type MountedBoard } from '../../src/furniture/domain/boa
 import { frontRevealOf } from '../../src/furniture/domain/wardrobe/front-values';
 import type { EditorDesign, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
 import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
-import type { WallStrips } from '../../src/furniture/domain/wardrobe/wall-strips';
 import { startingStrip } from '../../src/furniture/domain/catalog/starting-values';
 import { parameter } from '../../src/furniture/domain/construction/parameters';
 import { METHODS } from '../../src/furniture/domain/construction/methods';
@@ -23,7 +24,6 @@ import { cutOnSite } from '../../src/build/domain/make-parts';
 import { buildModel } from '../../src/checks/domain/build-model';
 import type { Dimensions, Item, Line } from '../../src/basics/domain/drawings/drawing';
 import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
-import type { DrawingInput } from '../../src/layout/domain/room-pieces';
 import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
 import { drawPlan } from '../../src/room/domain/studio-draw';
 import { HINGE_ENTRY } from '../../src/catalogue/domain/hardware/hinges-hardware';
@@ -249,7 +249,7 @@ test('strips · saved with the piece and read back; a design saved before has no
 
 /** The wardrobe between two walls 220 cm apart, under a ceiling 15 cm over it, its back against the wall behind it. */
 const alcove = (wallStrips?: WallStrips): DrawingInput => {
-  const x = 115, plan = drawPlan(S, [{ x: -x, z: -5 }, { x, z: -5 }, { x, z: 395 }, { x: -x, z: 395 }], [], { thickness: 10, height: 245 }, () => null);
+  const x = 115, plan = drawPlan([{ x: -x, z: -5 }, { x, z: -5 }, { x, z: 395 }, { x: -x, z: 395 }], [], { thickness: 10, height: 245 }, () => null);
   return { studio: plan.studio, pieces: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 30, angle: 0, design: wardrobe(wallStrips ? { wallStrips } : {}) }] };
 };
 const sheetOf = (input: DrawingInput, title: string, preset: 'installation' | 'layout' = 'installation') => technicalDrawings(S, input, { preset }).find(s => s.title === title)!;

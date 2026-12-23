@@ -1,7 +1,8 @@
+import type { WardrobeShape } from '../../design/domain/wardrobe/shape/outline';
 import type { EditorCabinet } from '../../editing/application/projects/editor-scene';
-import type { createSceneCommands, ShapeFrame } from '../../layout/application/commands/scene-commands';
+import type { ShapeEdits, ShapeFrame } from '../application/shape-edits';
 import { plinthOf, wardrobePanelThickness } from '../domain/wardrobe/carcass';
-import { friendlyProblem, partitionPositions, resolveShape, shapeProblems, type WardrobeShape } from '../domain/wardrobe/shape/wardrobe-shape';
+import { friendlyProblem, partitionPositions, resolveShape, shapeProblems } from '../domain/wardrobe/shape/wardrobe-shape';
 import { moveShapeHandle, profileAt, type ShapeSide } from '../domain/wardrobe/shape/shape-handle-edit';
 import { AUTO_ALIGN_CM, alignTo, type Align } from '../../basics/domain/geometry/alignment';
 import { lengthText, unitSuffix } from '../../kit/presentation/length-unit-state';
@@ -12,7 +13,7 @@ export interface ShapeHandlePorts {
   readonly studioCtx: StudioContext;
     model: { activeCabinet(): EditorCabinet; snapshot(): string; restore(raw: string): void;
         scene?: import('../../editing/application/projects/editor-scene').EditorScene };
-    sceneCommands: Pick<ReturnType<typeof createSceneCommands>, 'setShape' | 'shapeEditProblem' | 'growFrontShape'>;
+    sceneCommands: Pick<ShapeEdits, 'setShape' | 'shapeEditProblem' | 'growFrontShape'>;
     picking: { frontPoint(e: PointerEvent, side?: ShapeSide): { x: number; y: number } | null };
     callbacks: { refresh(): void; rebuild(): void; histUI(): void; frame?(): void };
 }

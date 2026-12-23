@@ -1,8 +1,10 @@
+import { fillRoom, layoutSketch, sketchGeometry, sketchInterior } from './sketch-layout';
+import type { LeafSettings } from '../../../design/domain/wardrobe/front-settings';
 import { dividerBoardRect, plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { cabinetOpenings, doorJoinAcross, doorLeafCount } from '../wardrobe/door-layout';
 import { groupOpenings } from '../wardrobe/door-groups';
-import { leafKey, resolveFronts, type LeafSettings } from '../wardrobe/front-styles';
+import { leafKey, resolveFronts } from '../wardrobe/front-styles';
 import { hasTrait } from '../../../design/domain/wardrobe/fittings';
 import { openFloorsOf } from '../wardrobe/open-floor';
 import { isRegularShape, sectionWidths } from '../wardrobe/shape/wardrobe-shape';
@@ -10,7 +12,7 @@ import type { EditorDesign, EditorDivider, EditorItem } from '../../../design/do
 import { FILL_KIND } from './sketch-rules';
 import { glassKind } from './sketch-design';
 import { byPlace, evenFills, keptBoard, keptItem, sameItems, spaceItems, standsIn } from './sketch-fittings';
-import { SKETCH_VERSION, sketchGeometry, fillRoom, isSplit, layoutSketch, mm, replaceAt, sketchInterior, type Sketch, type SketchCell, type SketchNode, type SketchRect } from '../../../design/domain/sketch/sketch';
+import { SKETCH_VERSION, isSplit, mm, replaceAt, type Sketch, type SketchCell, type SketchNode, type SketchRect } from '../../../design/domain/sketch/sketch';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /**

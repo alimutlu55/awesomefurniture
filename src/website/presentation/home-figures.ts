@@ -1,8 +1,9 @@
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
 import { buildFromSpec } from '../../spec/application/build-from-spec';
 import type { SpecOffer } from '../../spec/application/spec-offer';
 import { createEditorMapper } from '../../saving/application/editor-mapper';
 import { drawingInputOf } from '../../layout/application/scene-input';
-import { placePieces, type PlacedPiece } from '../../layout/domain/room-pieces';
+import { placePieces } from '../../layout/domain/room-pieces';
 import { pieceFront } from '../../documents/domain/piece-front';
 import type { Line, P } from '../../basics/domain/drawings/drawing';
 import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../spec/domain/design-spec';

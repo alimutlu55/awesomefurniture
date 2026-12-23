@@ -1,7 +1,8 @@
+import { frontCapabilities } from '../domain/front-capabilities';
+import type { FrontTypeKey } from '../../design/domain/wardrobe/front-settings';
 import { panelPhoto } from '../../furniture/presentation/front-style-cards';
-import { frontCapabilities } from '../../furniture/domain/part-capabilities';
 import { hungFrontAt } from '../../furniture/domain/drawings/fronts';
-import { FRONT_TYPES, frontHangsOn, type FrontTypeKey } from '../../furniture/domain/wardrobe/front-types';
+import { FRONT_TYPES, frontHangsOn } from '../../furniture/domain/wardrobe/front-types';
 import { HUNG_FRONT_TYPES } from '../../furniture/domain/wardrobe/front-type-fit';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { esc } from '../../furniture/presentation/leaf-popover-cards';

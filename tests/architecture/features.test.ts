@@ -4,7 +4,7 @@ import { PLATFORM_OFFER } from './platform-offer';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createAgentApi, registerWebMcpTools } from '../../src/assistants/app/agent-api';
-import { sessionAudience } from '../../src/app/audience';
+import { sessionAudience } from '../../src/setup/domain/features/session-audience';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -18,8 +18,9 @@ import {
 import { FURNITURE } from '../../src/furniture/domain/furniture';
 import { PIECE_PRESET_IDS } from '../../src/furniture/domain/piece-presets';
 import { nextStep } from '../../src/design/domain/project/next-step';
-import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
-import { studioContext, platformStudio } from '../../src/catalogue/domain/studio-context';
+import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { starterDesignFromUrl, starterDesignHref, STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH } from '../../src/ideas/domain/project/starter-design';
 import { designToSketch } from '../../src/furniture/domain/sketch/sketch-read';
 import {
@@ -72,7 +73,7 @@ test('public catalog surfaces match the recorded public-surfaces fixture', () =>
   ];
   assert.deepEqual(starterSpecs.map(spec => {
     const href = starterDesignHref('en', spec);
-    return { href, parsed: starterDesignFromUrl(new URL(href, 'https://example.test'), furnitureOffer(platformPort)) };
+    return { href, parsed: starterDesignFromUrl(new URL(href, 'https://example.test'), readyMadeOffer(platformPort)) };
   }), publicSurfaces.starterLinks);
 });
 

@@ -1,3 +1,4 @@
+import type { TargetZone } from '../../src/design/domain/wardrobe/material-choices';
 import { PLATFORM_CATALOG, PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { createBoardFinishes } from '../../src/furniture/application/commands/board-finish-command';
@@ -6,7 +7,6 @@ import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { param } from '../../src/furniture/domain/construction/parameters';
 import { FURNITURE } from '../../src/furniture/domain/furniture';
 import { boardFinishZones, decorAllowedOnPiece, materialZoneFields } from '../../src/catalogue/domain/materials/configured-materials';
-import type { TargetZone } from '../../src/catalogue/domain/materials/decor-types';
 const { resolveCabinetBoardDecor } = createBoardFinishes({ studioCtx: PLATFORM_STUDIO });
 
 /**

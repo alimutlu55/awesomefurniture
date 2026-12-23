@@ -1,4 +1,5 @@
-import type { BoardDecorSKU, TargetZone } from './decor-catalog';
+import type { TargetZone } from '../../../design/domain/wardrobe/material-choices';
+import type { BoardDecorSKU } from './decor-catalog';
 import { boardChoices } from './material-stocks';
 
 export const materialFilters = [

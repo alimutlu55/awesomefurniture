@@ -1,5 +1,5 @@
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import type { KitchenSpan, UnitPose } from '../../../furniture/domain/kitchen/kitchen-runs';
-import { unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { isWorktopFixture } from '../../../design/domain/kitchen/kitchen-units';
 import { footprintOn, worktopStand } from './on-worktop';
 

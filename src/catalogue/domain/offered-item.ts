@@ -1,14 +1,14 @@
+import type { CollectionItems, CollectionKey } from './collection-items';
 import type { KnownItems } from './known-items';
 import type { ItemId } from './material-items';
 import type { CollectionEntry } from './collection-registry';
-import type { CollectionItem, CollectionKey } from '../../setup/domain/collections-section';
 
 /** The rule every command that sets an item id keeps (D3: reading a saved id never uses it): a studio context fits, and
  * names a known item that is not offered by its label. */
 export type ItemOffer = Pick<KnownItems, 'offered' | 'get'>;
 
 export type OfferedItem<K extends CollectionKey> =
-  | { readonly ok: true; readonly entry: CollectionEntry<CollectionItem<K>> }
+  | { readonly ok: true; readonly entry: CollectionEntry<CollectionItems[K]> }
   | { readonly ok: false; readonly message: string };
 
 /** Offers nothing: for a caller whose commands set no item id (placing a piece fits its shape and nothing else). */

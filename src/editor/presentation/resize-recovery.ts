@@ -11,10 +11,11 @@ import type { WardrobeSizeBackendPorts } from '../../layout/presentation/wardrob
 import type { SurfaceShapeEditorPorts } from '../../room/presentation/surface-shape-editor.ports';
 import { fitSummary } from '../../website/presentation/experience/reveal';
 import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
-import { planInBackground } from '../../planner/presentation/planner-worker-client';
+import type { BackgroundWork } from './background-work.ports';
 
 interface RecoveryPorts extends Pick<WardrobeSizeBackendPorts,'model'|'history'>, Pick<SurfaceShapeEditorPorts,'listen'|'callbacks'> {
   offer: SpecOffer;
+  planInBackground: BackgroundWork['planInBackground'];
   allowed(state: EditorState): boolean;
 }
 
@@ -39,7 +40,7 @@ function diagram(offer: Pick<RecoveryPorts['offer'], 'studioCtx'>, state: Editor
 
 /** A refused width stays visible beside the drawing. Only Apply can replace
  * the interior, and only while this is still the exact scene that was planned. */
-export function resizeRecovery(root: HTMLElement, { model, history, callbacks, listen, offer, allowed }: RecoveryPorts) {
+export function resizeRecovery(root: HTMLElement, { model, history, callbacks, listen, offer, planInBackground, allowed }: RecoveryPorts) {
   const panel = root.ownerDocument.createElement('div');
   panel.className = 'resize-recovery';
   panel.hidden = true;

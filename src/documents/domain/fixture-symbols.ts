@@ -1,6 +1,6 @@
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
+import { local } from '../../basics/domain/drawings/plan-point';
 import { type Item, type P, line } from '../../basics/domain/drawings/drawing';
-import { local } from './plan-symbols';
-import type { PlacedPiece } from '../../layout/domain/room-pieces';
 
 /** Recognisable overall appliance symbols within the true footprint. These describe the model, never a cut-out template. */
 export function fixtureSymbols(p: PlacedPiece): Item[] {

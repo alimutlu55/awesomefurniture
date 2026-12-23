@@ -23,14 +23,14 @@ export function createSelectionState() {
         /** Wardrobe skeleton handles and panel list are open. */
         shapeEditing: false,
         /** The selected wall or opening of the room, when a room part is selected instead of a wardrobe.
-         * @type {import('../../view-3d/presentation/studio-renderer').RoomSelection} */
+         * @type {import('../application/room-selection').RoomSelection} */
         room: null,
         /** The door leaf chosen by a tap on it ('bay.row.leaf'), with its wardrobe and bay. Not saved, not an undo step;
          * read it through chosenLeaf. @type {{ wardrobe: number, bay: number, key: string } | null} */
         leaf: null,
         /** The shelf board chosen by a tap on it: the opening it belongs to (its wardrobe, bay and fitting) and the edge it
          * lies on. Not saved, not an undo step; read it through chosenBoard (board-focus.ts).
-         * @type {import('../../furniture/presentation/board-focus').ChosenBoard | null} */
+         * @type {import('../application/board-selection').ChosenBoard | null} */
         board: null,
         /** Fronts on the chosen piece (door-mode.ts): its columns show, and a tap chooses one. Not saved. */
         placingDoors: false,

@@ -84,7 +84,7 @@ readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../kit/presentatio
 export interface BindResponsiveInspectorsPorts {
 readonly dom: ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>;
 readonly inspector: Readonly<Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'goUp' | 'hidePop' | 'syncResponsive'>>;
-readonly model: ReturnType<typeof import('../../editing/application/projects/editor-model.js').createEditorModel>;
+readonly model: import('../../editing/application/projects/editor-model.js').EditorModel;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>, 'listen' | 'cleanup'>>;
 readonly elements: Pick<ReturnType<typeof import('../../kit/presentation/editor-dom.js').getEditorElements>, 'app' | 'propsButton'>;
 }
@@ -96,13 +96,13 @@ readonly inspector: Readonly<Pick<ReturnType<typeof import('./inspector-presente
 readonly shell: Readonly<Pick<ReturnType<typeof import('./editor-shell.js').createEditorShell>, 'toast'>>;
 readonly interactionState: Pick<ReturnType<typeof import('../../editing/presentation/interaction-state.js').createInteractionState>, 'rotationGesture' | 'wardrobeGesture'>;
 readonly selectionState: Pick<ReturnType<typeof import('../../editing/presentation/selection-state.js').createSelectionState>, 'deep' | 'pillOn' | 'shapeEditing'>;
-readonly model: Pick<ReturnType<typeof import('../../editing/application/projects/editor-model.js').createEditorModel>, 'scene'>;
+readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'scene'>;
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../layout/application/commands/scene-commands.js').createSceneCommands>, 'removeCabinet'>>;
 }
 
 export interface BindDividerDupPorts {
 readonly dom: ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>;
-readonly commands: Readonly<Pick<ReturnType<typeof import('../../furniture/application/commands/design-commands.js').createDesignCommands>, 'duplicateDivider'>>;
+readonly commands: Readonly<Pick<ReturnType<typeof import('../../planner/application/commands/design-commands.js').createDesignCommands>, 'duplicateDivider'>>;
 }
 
 export interface BindCanvasHintDismissPorts {

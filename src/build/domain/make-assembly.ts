@@ -1,3 +1,6 @@
+import { depthTiltOf, thinAxis, tiltOf } from '../../furniture/domain/boards/board-measures';
+import type { Fitting, Groove } from '../../furniture/domain/boards/joinery';
+import type { Axis, Hole, HoleKind } from '../../catalogue/domain/hardware/placed-hardware';
 import { boreMeetsGroove, boresClash, meantToMeet, MIN_BEHIND } from '../../furniture/domain/boards/bore-clearance';
 import { boreMaterial } from './bore-material';
 import type { DrawerBox } from '../../furniture/domain/boards/drawer-box';
@@ -6,8 +9,7 @@ import { asCut } from '../../furniture/domain/boards/strip-boards';
 import { bandingFromCode } from '../../furniture/domain/boards/part-edges';
 import { hardware } from '../../catalogue/domain/hardware/hardware-registry';
 import type { LegFinishKey } from '../../design/domain/hardware/leg-finishes';
-import { type Axis, type Fitting, type Groove, type Hole, type HoleKind, hi, lo } from './make-joints';
-import { depthTiltOf, thinAxis, tiltOf } from './make-measures';
+import { hi, lo } from './make-joints';
 import { type BuildSequence, STAGES, type Stage } from './make-sequence';
 
 /** A hole as it is marked on its board lying flat: millimetres along the board's length (u) and across it (v) from its

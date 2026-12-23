@@ -1,3 +1,4 @@
+import { type DesignFronts, type DoorJoin, type LeafSettings, MAX_LEAVES } from '../../../design/domain/wardrobe/front-settings';
 import { fittingsShowFronts } from '../../../design/domain/furniture/furniture-traits';
 /**
  * Shaping a cabinet's doors one by one: a door joined with its neighbour over a fixed shelf or a partition, separated
@@ -15,7 +16,7 @@ import { groupOf, openingsBeside, type DoorSide } from './door-groups';
 import { fitting, hasTrait, ownsFront } from '../../../design/domain/wardrobe/fittings';
 import { kitchenItemFrontRects } from '../kitchen/owned-fronts';
 import { coverProblem } from './door-contents';
-import { MAX_LEAVES, leafKey, parseLeafKey, resolveFronts, type DesignFronts, type DoorJoin, type LeafSettings } from './front-styles';
+import { leafKey, parseLeafKey, resolveFronts } from './front-styles';
 import { HINGE_LEAST_EDGE } from './hinge-rules';
 import { interiorOf, type InteriorBay } from '../interior/interior';
 

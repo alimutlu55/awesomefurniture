@@ -8,7 +8,7 @@ import { createKitchenDesign, kitchenInside, KITCHEN_PRESETS } from '../../src/f
 import { kitchenUnit, type KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
 import { kitchenFitHeight, smallestFront, takesWholeFront } from '../../src/furniture/domain/kitchen/kitchen-fit';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createAddSuggestions } from '../../src/editor/presentation/add-suggestions.js';
 import { PANEL } from '../fixtures/platform-carcass';

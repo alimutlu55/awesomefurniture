@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createProject } from '../../src/design/domain/project/project';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { planInstallationLayout } from '../../src/layout/domain/kitchen/installation-layout';

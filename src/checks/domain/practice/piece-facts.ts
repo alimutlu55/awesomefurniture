@@ -1,7 +1,7 @@
+import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { cornerFaceWidths } from '../../../furniture/domain/boards/corner-widths';
 import { piecefronts } from '../../../furniture/domain/drawings/fronts';
-import type { PlacedPiece } from '../../../layout/domain/room-pieces';
 import { bayExtents } from '../../../furniture/domain/strength/contents';
 import { furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
 import { pieceKind } from '../../../furniture/domain/piece-kind';

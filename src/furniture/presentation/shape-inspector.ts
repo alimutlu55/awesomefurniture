@@ -1,9 +1,7 @@
-import type { createSceneCommands } from '../../layout/application/commands/scene-commands';
+import type { ShapeTemplateId, WardrobeShape } from '../../design/domain/wardrobe/shape/outline';
+import type { ShapeEdits } from '../application/shape-edits';
 import { wardrobePanelThickness } from '../domain/wardrobe/carcass';
-import {
-    addStep, MIN_SEGMENT, removePoint, resolveShape, setPanelAngle, setStepRise, shapePanels, splitPanel,
-    type ShapeTemplateId, type WardrobeShape,
-} from '../domain/wardrobe/shape/wardrobe-shape';
+import { addStep, MIN_SEGMENT, removePoint, resolveShape, setPanelAngle, setStepRise, shapePanels, splitPanel } from '../domain/wardrobe/shape/wardrobe-shape';
 import { shapeTemplates, createShapeArt } from './shape-art';
 import type { FurnitureOffer } from '../domain/furniture-offer';
 import { measureNumber, esc, unitSuffix } from '../../kit/presentation/editor-format.js';
@@ -21,7 +19,7 @@ interface ShapeInspectorPorts {
         document: { createElement<K extends keyof HTMLElementTagNameMap>(tag: K): HTMLElementTagNameMap[K] };
     };
     model: ShapeHandlePorts['model'];
-    sceneCommands: Pick<ReturnType<typeof createSceneCommands>, 'applyShapeTemplate' | 'setShape' | 'shapeEditProblem' | 'frontShape' | 'growFrontShape'>;
+    sceneCommands: ShapeEdits;
     picking: ShapeHandlePorts['picking'];
     selectionState: { shapeEditing?: boolean; focusOn: boolean };
     callbacks: { refresh(): void; rebuild(): void; histUI(): void; report?(message: string): void };

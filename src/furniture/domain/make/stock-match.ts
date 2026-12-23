@@ -1,5 +1,6 @@
+import type { TargetZone } from '../../../design/domain/wardrobe/material-choices';
 import type { ParameterAssignRejectReason } from '../../../catalogue/domain/construction/parameter-types';
-import type { BoardDecorSKU, TargetZone } from '../../../catalogue/domain/materials/decor-types';
+import type { BoardDecorSKU } from '../../../catalogue/domain/materials/decor-types';
 import { stocksOf } from '../../../catalogue/domain/materials/material-stocks';
 
 export type BoardStockResult<T> =

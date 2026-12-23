@@ -1,3 +1,4 @@
+import { frontCapabilities } from '../../src/doors/domain/front-capabilities';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +8,6 @@ import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
 import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { fitDefects } from '../../src/build/domain/fit/fit-proof';
-import { frontCapabilities } from '../../src/furniture/domain/part-capabilities';
 import { cargoPulloutGeometry } from '../../src/furniture/domain/kitchen/cargo-pullout';
 import { cornerLeast, cornerStripWidth } from '../../src/furniture/domain/kitchen/corner-widths';
 import { createKitchenDesign, KITCHEN_PRESETS } from '../../src/furniture/domain/kitchen/kitchen-design';

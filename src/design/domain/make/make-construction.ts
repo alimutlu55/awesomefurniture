@@ -1,21 +1,16 @@
-import { BOARD_MM, DEFAULT_BOARD_MM, validBoardMillimetres, validDrawerWallMillimetres } from './board-stock';
+import type { TargetZone } from '../wardrobe/material-choices';
+import { BOARD_MM, validBoardMillimetres } from './board-stock';
 import { HEIGHT_SET_KINDS, fittingHeightPlatformMm, type FittingKind } from '../wardrobe/fittings';
-import { VENT_GRILLE_ENTRY } from '../../../catalogue/domain/hardware/kitchen-hardware';
-import { DEFAULT_LEG_FINISH, isLegFinish, type LegFinishKey } from '../hardware/leg-finishes';
+import { type LegFinishKey } from '../hardware/leg-finishes';
 import { onStep } from '../../../basics/domain/construction/step-grid';
-import type { TargetZone } from '../../../catalogue/domain/materials/decor-types';
-import { JOINT_METHODS } from '../../../catalogue/domain/construction/joint-methods';
-import { BACK_METHODS } from '../../../catalogue/domain/construction/back-methods';
 
 /**
  * How a piece is put together, chosen per piece in Make and saved with the design. Outside size stays fixed;
  * back joinery changes the back position, internal board depths and machining.
  */
 /** The joint and back methods' keys (construction/joint-methods.ts, back-methods.ts): what `joints` and `back` save. */
-export type JointSystem = typeof JOINT_METHODS[number]['key'];
-export const JOINT_SYSTEMS = JOINT_METHODS.map(method => method.key) as unknown as readonly [JointSystem, ...JointSystem[]];
-export type BackFixing = typeof BACK_METHODS[number]['key'];
-export const BACK_FIXINGS = BACK_METHODS.map(method => method.key) as unknown as readonly [BackFixing, ...BackFixing[]];
+export type JointSystem = string;
+export type BackFixing = string;
 export const BOARD_STOCK_ROLES = ['carcass', 'shelf', 'drawer', 'back', 'front'] as const;
 export type BoardStockRole = typeof BOARD_STOCK_ROLES[number];
 /** The material zone each stock role is cut from: the zone `resolveBoardStock` is asked for (a shelf is cut from the
@@ -221,9 +216,9 @@ export const TOP_CONSTRUCTION_MM = {
   topEdgeRadiusMm: { min: 2, max: 20, step: 1 },
   topSlantEdgeMm: { min: 6, max: 30, step: 1 },
 } as const;
-/** A vent grille's width when it is switched on, in whole millimetres: the grille entry's sizes (D5), read from the entry. */
-const grilleSizesMm = VENT_GRILLE_ENTRY.sizesMm ?? [];
-export const VENT_GRILLE_WIDTH_MM = { min: Math.min(...grilleSizesMm), max: Math.max(...grilleSizesMm), step: 1 } as const;
+/** A vent grille's width when it is switched on, in whole millimetres: from the narrowest to the widest it is sold in (D5);
+ * the grille entry's sizes are read from here (kitchen-hardware.ts). */
+export const VENT_GRILLE_WIDTH_MM = { min: 450, max: 600, step: 1 } as const;
 const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM, ...INTERIOR_CONSTRUCTION_MM, ...KITCHEN_CONSTRUCTION_MM,
   ventGrilleWidthMm: VENT_GRILLE_WIDTH_MM, ...STOCK_CONSTRUCTION_MM, ...EDGE_CONSTRUCTION_MM, ...CORNER_CONSTRUCTION_MM,
   ...CARCASS_CONSTRUCTION_MM, ...STRIP_CONSTRUCTION_MM, ...TOP_CONSTRUCTION_MM } as const;
@@ -233,6 +228,10 @@ const validMmField = (field: MmConstructionField, mm: unknown): mm is number => 
   const { min, max, step } = MM_RANGES[field];
   return typeof mm === 'number' && Number.isFinite(mm) && mm >= min && mm <= max && onStep(mm, min, step);
 };
+
+/** The sizes in millimetres a piece saved for itself that the saved format accepts, in the ranges' order. */
+export const validMillimetres = (saved: Partial<Construction>): Partial<Record<MmConstructionField, number>> =>
+  Object.fromEntries(MM_FIELDS.flatMap(field => validMmField(field, saved[field]) ? [[field, saved[field]]] : []));
 
 /** A saved height on its kind's platform: whole millimetres, on the step, inside the entry's heights. */
 const validHeightMm = (kind: FittingKind, mm: unknown): mm is number => {
@@ -291,62 +290,6 @@ export function normalizeStockBacked(roles: readonly BoardStockRole[] | undefine
 /** Add one board role to a piece's stock-backed role list. */
 export function withStockBackedRole(roles: readonly BoardStockRole[] | undefined, role: BoardStockRole): readonly BoardStockRole[] {
   return normalizeStockBacked([...(roles ?? []), role])!;
-}
-
-/** A saved record of text keys to text keys (a piece's methods, its hardware choices), in its saved order; nothing when
- * none is left. Whether the registries know them is the codec's, `pieceMethods`'s and `pieceVariant`'s question. */
-function validKeyRecord(saved: unknown): Readonly<Record<string, string>> | undefined {
-  if (typeof saved !== 'object' || saved === null || Array.isArray(saved)) return undefined;
-  const entries = Object.entries(saved).filter(([family, method]) => family && typeof method === 'string' && method);
-  return entries.length ? Object.freeze(Object.fromEntries(entries)) : undefined;
-}
-
-/** The answers `constructionOf` has given, each by the saved record it was read from. A saved record is never changed in
- * place: every writer puts a new one on the piece (its type is readonly), so an answer is good for as long as its record
- * is. One answer goes to many readers, so it is frozen through and through. */
-const readings = new WeakMap<object, Construction>();
-const NOTHING_SAVED = Object.freeze({});
-
-/** A piece's construction, its saved choices over the defaults: one frozen answer per saved record. */
-export function constructionOf(design: { construction?: Partial<Construction> | undefined }): Construction {
-  const saved = typeof design.construction === 'object' && design.construction ? design.construction : NOTHING_SAVED;
-  let known = readings.get(saved);
-  if (!known) readings.set(saved, known = frozen(readConstruction(saved)));
-  return known;
-}
-
-/** `value` and the records and lists in it, frozen. */
-function frozen<T extends object>(value: T): T {
-  for (const inner of Object.values(value)) if (typeof inner === 'object' && inner !== null) frozen(inner);
-  return Object.freeze(value);
-}
-
-/** A saved construction read against what the saved format accepts, over the defaults. */
-function readConstruction(saved: Partial<Construction>): Construction {
-  const shelf = saved.shelfThicknessMm;
-  const panel = validBoardMillimetres(saved.panelThicknessMm) ? saved.panelThicknessMm : undefined;
-  const drawer = validDrawerWallMillimetres(saved.drawerThicknessMm) ? saved.drawerThicknessMm : undefined;
-  const stockBacked = normalizeStockBacked(saved.stockBacked);
-  const fittingHeightsMm = validFittingHeightsMm(saved.fittingHeightsMm);
-  const sizeLimitsMm = validSizeLimitsMm(saved.sizeLimitsMm);
-  const methods = validKeyRecord(saved.methods);
-  const hardware = validKeyRecord(saved.hardware);
-  const keepMatchingShelf = stockBacked?.includes('shelf') ?? false;
-  return {
-    joints: JOINT_SYSTEMS.includes(saved.joints as JointSystem) ? saved.joints as JointSystem : DEFAULT_CONSTRUCTION.joints,
-    back: BACK_FIXINGS.includes(saved.back as BackFixing) ? saved.back as BackFixing : DEFAULT_CONSTRUCTION.back,
-    ...(shelf !== undefined && validShelfThickness(shelf) && (keepMatchingShelf || shelf !== (panel ?? DEFAULT_BOARD_MM))
-      ? { shelfThicknessMm: shelf } : {}),
-    ...(panel !== undefined ? { panelThicknessMm: panel } : {}),
-    ...(drawer !== undefined ? { drawerThicknessMm: drawer } : {}),
-    ...(stockBacked ? { stockBacked } : {}),
-    ...Object.fromEntries(MM_FIELDS.flatMap(field => validMmField(field, saved[field]) ? [[field, saved[field]]] : [])),
-    ...(fittingHeightsMm ? { fittingHeightsMm } : {}),
-    ...(sizeLimitsMm ? { sizeLimitsMm } : {}),
-    ...(isLegFinish(saved.legFinish) && saved.legFinish !== DEFAULT_LEG_FINISH ? { legFinish: saved.legFinish } : {}),
-    ...(methods ? { methods } : {}),
-    ...(hardware ? { hardware } : {}),
-  };
 }
 
 /** Whether a construction saves nothing beyond the defaults, so a piece need not keep it. Every saved field counts, so a

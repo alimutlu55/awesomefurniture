@@ -8,7 +8,7 @@ import { createCabinetSizeRange } from '../../src/layout/application/commands/ca
 import { createRunFit } from '../../src/layout/application/commands/run-fit';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createTactileEdits } from '../../src/layout/application/commands/tactile-edits';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import type { EditorCabinet, EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';

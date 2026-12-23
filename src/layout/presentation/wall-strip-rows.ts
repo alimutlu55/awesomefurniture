@@ -1,10 +1,11 @@
+import { STRIP_SIDES, type StripSide } from '../../design/domain/wardrobe/wall-strips';
 import type { WallStripOffer } from '../application/commands/wall-strip-commands';
 import { STRIP_WALLS } from '../application/projects/strips-follow';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 import { fieldChoices } from '../../catalogue/domain/construction/field-choices';
 import { stripWidthKeyOf } from '../../furniture/domain/construction/strip-parameters';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
-import { STRIP_SIDES, WALL_STRIP_MM, stripProblem, type StripSide } from '../../furniture/domain/wardrobe/wall-strips';
+import { WALL_STRIP_MM, stripProblem } from '../../furniture/domain/wardrobe/wall-strips';
 import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
 import { bindSizeNumber } from '../../kit/presentation/size-control';
 import { syncValueButtons } from '../../kit/presentation/value-buttons';

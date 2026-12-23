@@ -1,7 +1,8 @@
+import type { TargetZone } from '../../design/domain/wardrobe/material-choices';
 import { finishLibrary } from './finish-library';
 import { overlaysFronts, piecefronts } from '../domain/drawings/fronts';
 import { hasDrawers } from '../../catalogue/domain/make/board-values';
-import { getDecor, type BoardDecorSKU, type TargetZone } from '../../catalogue/domain/materials/decor-catalog';
+import { getDecor, type BoardDecorSKU } from '../../catalogue/domain/materials/decor-catalog';
 import { browseMaterials, materialFilters, type MaterialFilter } from '../../catalogue/domain/materials/material-browser';
 import { chosenBoard } from '../../catalogue/domain/materials/material-stocks';
 import { boardFinishZones, decorAllowedOnPiece, resolveMaterials } from '../../catalogue/domain/materials/configured-materials';

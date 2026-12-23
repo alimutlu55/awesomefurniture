@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
 import { addOpening, moveOpening, moveOpening2D, setWallSize } from '../../src/room/domain/studio-edit';
-import { studioProblems } from '../../src/room/domain/studio-validation';
+import { studioProblems } from '../../src/layout/domain/studio/studio-validation';
 import { surfaceProfile, withSurfaceProfile } from '../../src/room/domain/surface-profile';
 import { fitOpenings, openingTopLimit, wallTopOver } from '../../src/room/domain/opening-fit';
 import { wallFaceShape } from '../../src/room/domain/wall-face';
@@ -13,7 +13,7 @@ import { signedArea } from '../../src/basics/domain/geometry/profile-polygon';
 import { wallExtent, wallLine, type Studio, type StudioOpening } from '../../src/design/domain/studio/studio';
 import { cleanStudio } from '../../src/room/domain/studio-clean';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 
 const WALL = { kind: 'wall' as const, id: 'w1' };
 const door = (offset: number, extra: Partial<StudioOpening> = {}): StudioOpening => ({ id: 'o1', wall: 'w1', kind: 'door', offset, width: 80, height: 208, sill: 0, ...extra });
@@ -62,11 +62,11 @@ test('the gate refuses every edit that would push an opening out of its wall\'s 
   const cut = withSurfaceProfile(fine, WALL, [{ x: at(0), y: 0 }, { x: at(350), y: 0 }, { x: at(60), y: 150 }, { x: at(0), y: 260 }])!;
   assert.ok(studioProblems(PLATFORM_STUDIO, cut).length, 'a slope through a door is refused');
   // Sliding the door along under the slope, or lowering the wall over it.
-  assert.ok(studioProblems(PLATFORM_STUDIO, moveOpening(PLATFORM_STUDIO, fine, 'o1', offsetOf(fine, 250))!).length);
-  assert.ok(studioProblems(PLATFORM_STUDIO, setWallSize(PLATFORM_STUDIO, fine, 'w1', { height: 180 })!).length);
+  assert.ok(studioProblems(PLATFORM_STUDIO, moveOpening(fine, 'o1', offsetOf(fine, 250))!).length);
+  assert.ok(studioProblems(PLATFORM_STUDIO, setWallSize(fine, 'w1', { height: 180 })!).length);
   // A window lifted into the slope stops under it.
   const win = slopedRoom([{ id: 'o2', wall: 'w1', kind: 'window', offset: 100, width: 60, height: 60, sill: 50 }]);
-  const lifted = moveOpening2D(PLATFORM_STUDIO, win, 'o2', win.openings[0]!.offset, 500)!, o = lifted.openings[0]!;
+  const lifted = moveOpening2D(win, 'o2', win.openings[0]!.offset, 500)!, o = lifted.openings[0]!;
   assert.deepEqual(studioProblems(PLATFORM_STUDIO, lifted), []);
   const limit = openingTopLimit(lifted.walls[0]!, o);
   assert.ok(o.sill + o.height <= limit && o.sill + o.height > limit - .1, 'as high as it goes, to the millimetre below');
@@ -77,11 +77,11 @@ test('a door added to a shaped wall goes where it fits', () => {
   const room = rectangleStudio(350, 300, 260), s = surfaceProfile(room, WALL)!, at = (x: number) => s.bounds.minX + x;
   const stepped = withSurfaceProfile(room, WALL, [{ x: at(0), y: 0 }, { x: at(350), y: 0 }, { x: at(350), y: 150 }, { x: at(200), y: 150 },
     { x: at(200), y: 260 }, { x: at(0), y: 260 }])!;
-  const next = addOpening(PLATFORM_STUDIO, stepped, 'w1', 'door')!, o = next.openings[0]!;
+  const next = addOpening(stepped, 'w1', 'door')!, o = next.openings[0]!;
   assert.deepEqual(studioProblems(PLATFORM_STUDIO, next), []);
   assert.ok(o.offset + o.width / 2 + 7 <= at(200) + .01, 'clear of the step by its trim, as near the middle as it can be');
   assert.ok(o.offset + o.width / 2 + 7 > at(200) - 1.01);
-  assert.equal(addOpening(PLATFORM_STUDIO, slopedRoom(), 'w1', 'door'), null, 'under the reported slope a door fits nowhere');
+  assert.equal(addOpening(slopedRoom(), 'w1', 'door'), null, 'under the reported slope a door fits nowhere');
 });
 
 test('the face of a shaped wall is notched for its doors, never cut by a hole outside it', () => {

@@ -1,3 +1,4 @@
+import type { HandleSize } from '../../../design/domain/wardrobe/material-choices';
 import { cornersSchema } from '../../../saving/infrastructure/serialization/corner-schema';
 import { specStripsSchema } from '../../../saving/infrastructure/serialization/strip-schema';
 import { METHODS } from '../../../furniture/domain/construction/methods';
@@ -15,7 +16,7 @@ import { POSSESSIONS, POSSESSION_KEYS } from '../../../design/domain/wardrobe/po
 import { frontsProblems } from '../../../furniture/domain/wardrobe/front-styles';
 import { createFrontsSchema } from '../../../saving/infrastructure/serialization/fronts-schema';
 import { sketchNodeSchema } from '../../../saving/infrastructure/serialization/sketch-schema';
-import { handleSizeFits, type HandleDef, type HandleSize } from '../../../catalogue/domain/wardrobe/handles';
+import { handleSizeFits, type HandleDef } from '../../../catalogue/domain/wardrobe/handles';
 import { createCollectionIds } from '../../../saving/infrastructure/serialization/collection-id';
 import { AGENT_STEPS, MAX_SPEC_STEPS, SPEC_STEPS } from '../../application/spec-steps';
 import { ROOM_STEPS } from '../../application/room-steps';

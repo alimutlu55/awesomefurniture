@@ -1,3 +1,4 @@
+import { thinAxis } from '../../../furniture/domain/boards/board-measures';
 import { type AssemblyPlan, assemblyPlan } from '../../../build/domain/assembly-plan';
 import { METHODS } from '../../../furniture/domain/construction/methods';
 import { partOperations } from '../../../build/domain/part-operations';
@@ -7,7 +8,6 @@ import { flatOutline } from '../../../build/domain/make-assembly';
 import type { CutLayout } from '../../../build/domain/make-cut-layout';
 import { overallOf } from '../../../build/domain/overall-of';
 import { cutOnSite, cutWithBand, type MakePart, type MakePiece } from '../../../build/domain/make-parts';
-import { thinAxis } from '../../../build/domain/make-measures';
 import { box, type Mark, type Pt, shape, words } from '../paper-marks';
 import { marksToPdf, type PdfImage } from '../pdf-writer';
 import { PAPER } from '../sheet-layout';

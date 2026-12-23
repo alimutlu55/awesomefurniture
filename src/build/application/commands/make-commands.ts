@@ -1,5 +1,6 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import { isKitchen } from '../../../design/domain/furniture/furniture-traits';
-import { type Construction, constructionOf, isDefaultConstruction, validShelfThickness } from '../../../design/domain/make/make-construction';
+import { type Construction, isDefaultConstruction, validShelfThickness } from '../../../design/domain/make/make-construction';
 import type { ParameterLimits } from '../../../catalogue/domain/parameter-limits-port';
 import { CARCASS_THICKNESS, DRAWER_THICKNESS, SHELF_THICKNESS } from '../../../furniture/domain/boards/board-parameters';
 import { resolveBoardStock } from '../../../furniture/domain/make/stock-match';

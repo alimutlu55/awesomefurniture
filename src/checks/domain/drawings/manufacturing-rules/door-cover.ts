@@ -1,3 +1,4 @@
+import { pieceBoards } from '../../../../furniture/domain/boards/piece-boards';
 import { fittingsShowFronts } from '../../../../design/domain/furniture/furniture-traits';
 
 import { closedByOwnFront, doorContents } from '../../../../furniture/domain/wardrobe/door-contents';
@@ -5,7 +6,6 @@ import { cabinetDoorLeaves, cabinetDoors } from '../../../../furniture/domain/wa
 import { sectionWidths } from '../../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { interiorOf } from '../../../../furniture/domain/interior/interior';
 import { isFrontBoard } from '../../../../furniture/domain/drawings/fronts';
-import { pieceBoards } from '../../../../documents/domain/unit-detail';
 import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';
 
