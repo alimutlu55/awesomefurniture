@@ -361,3 +361,12 @@ test('an assistant is offered what can be done under a sink, with an example tha
   assert.ok(spec({ edit: [{ piece, steps: [{ do: step, ...values }] }] } as object, { onto: scene }).ok, 'a partition beside the bowl: ' + JSON.stringify(partition.example));
   assert.equal(notNow.find(one => one.do === 'split-bay')?.why, "It would not work that way: partition stands 18 mm into the sink's bowl.");
 });
+
+test('a cabinet is kept empty for the sink exactly where the bowl hangs in it, not beside it', () => {
+  // The sink's rim lies 1.5 cm over the next cabinet; its bowl hangs in the first alone.
+  const scene = sceneOf(spec({ room: { width: 400, depth: 300 }, kitchen: [{ unit: 'base', against: 1, from: 0, width: 80 }, { unit: 'base', width: 80 }, { unit: 'sink-top', width: 50, against: 1, from: 31.5 }] }));
+  const fill = (piece: number) => spec({ edit: [{ piece, steps: [{ do: 'fill', bay: 1, purpose: 'food' }] }] }, { onto: scene });
+  const [under, beside] = [fill(1), fill(2)];
+  assert.match(under.ok ? '' : under.problems[0]!.message, /^It stands under the sink: it stays empty for the bowl and the pipes\./);
+  assert.ok(beside.ok, JSON.stringify(beside));
+});
