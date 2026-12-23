@@ -490,6 +490,16 @@
       "note": "How deep the batten behind a filler strip is, front to back: room for its screws and a glue face behind the strip in every joint system. Fixed so every strip offered is proven with it; to confirm with a workshop."
     }
   },
-  "src/build/domain/make-joints.ts": {
+  "src/furniture/domain/boards/door-hinges.ts": {
+    "PAST_HINGES_CM": {
+      "reason": "platform-proven-limit",
+      "note": "How near a pull-out may pass the hinges on an upright: the reach of the hinges the platform mounts; an inset door's reach further and say so themselves."
+    }
+  },
+  "src/furniture/domain/boards/hinge-spacers.ts": {
+    "HINGE_SPACER_CM": {
+      "reason": "platform-proven-limit",
+      "note": "The packer strip that clears a hinge, read from the hinge's own hardware entry."
+    }
   }
 }
