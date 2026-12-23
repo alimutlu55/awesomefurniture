@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { designReferenceCameras, referenceSubjectCorners } from '../../src/pictures/presentation/viewport/design-reference-camera';
+import { createStudio } from '../../src/design/domain/studio/studio-templates';
+import { createLightShell } from '../../src/view-3d/presentation/room-light-shell';
 import { neutralReferenceMaterials } from '../../src/pictures/presentation/viewport/design-reference-materials';
 
 interface Piece { x: number; z: number; y?: number; angle?: number; w: number; h: number; d: number }
@@ -47,6 +49,17 @@ for (const [name, pieces] of Object.entries(layouts)) {
     subject.children.forEach(mesh => (mesh as THREE.Mesh).geometry.dispose()); material.dispose();
   });
 }
+
+test('a neutral capture leaves out what only the sun sees: the shell round a room with windows would hide the design', () => {
+  const scene = new THREE.Scene();
+  scene.add(createLightShell(createStudio('bedroom'), [[{ x: -200, z: 0 }, { x: 200, z: 0 }, { x: 200, z: 350 }, { x: -200, z: 350 }]], () => new THREE.BoxGeometry()));
+  const board = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()), drawn: THREE.Object3D[] = [];
+  scene.add(board);
+  const capture = neutralReferenceMaterials(scene);
+  scene.traverseVisible(object => { if (object instanceof THREE.Mesh) drawn.push(object); });
+  assert.deepEqual(drawn.map(mesh => mesh.uuid), [board.uuid]);
+  capture.dispose();
+});
 
 test('neutral captures remove light, reflections, AO and painted shadows while preserving finish colors and textures', () => {
   const scene = new THREE.Scene(), texture = new THREE.Texture(), environment = new THREE.Texture();

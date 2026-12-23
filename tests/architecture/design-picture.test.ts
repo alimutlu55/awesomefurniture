@@ -28,7 +28,7 @@ function setting() {
     render(drawing: THREE.Scene, camera: THREE.PerspectiveCamera) {
       drawing.updateMatrixWorld();
       const lights: THREE.Light[] = [], walls: number[] = []; let mirrors = 0;
-      drawing.traverseVisible(object => { if (object instanceof THREE.Light) lights.push(object); if (object.userData.planarMirror) mirrors++;
+      drawing.traverseVisible(object => { if (object instanceof THREE.Light) lights.push(object); if ((object as THREE.Mesh).material === mirror.material) mirrors++;
         if (object.userData.studioWall) walls.push(object.parent!.scale.y); });
       drawn.push({ scene: drawing, camera, size: size.toArray(), lights, mirrors, walls });
     },

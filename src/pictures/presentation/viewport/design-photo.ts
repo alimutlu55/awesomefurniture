@@ -30,7 +30,8 @@ export function photoGeometry(source: THREE.Object3D, settling?: ReadonlySet<THR
   if (source instanceof THREE.Line || source instanceof THREE.Sprite) clone.visible = false;
   if (typeof metadata.t === 'number' && metadata.state) clone.rotation.y = 0; // Close doors, independent of their animation.
   if (settling?.has(source)) clone.position.set(0, 0, 0); // Fitting move animations offset the resolved geometry temporarily.
-  for (const child of source.children) clone.add(photoGeometry(child, settling));
+  // A mirror is drawn for the camera that looks into it: its copy would show what the editor saw last. The glass under it stays.
+  for (const child of source.children) if (!child.userData.planarMirror) clone.add(photoGeometry(child, settling));
   return clone;
 }
 

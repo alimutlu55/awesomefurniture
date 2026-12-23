@@ -32,8 +32,6 @@ export function createCaptureDesignPicture({ studioCtx }: { readonly studioCtx: 
       camera.near = Math.max(1, distance * .005); camera.far = distance + 5000;
       camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
       frame(camera);
-      // A mirror is drawn for the camera that looks into it: here it would show what the editor saw last.
-      photo.traverse(object => { if (object.userData.planarMirror) object.visible = false; });
       renderer.shadowMap.needsUpdate = true;
       return drawPicture(renderer, photo, camera, document, { width: WIDTH, height: HEIGHT, quality: QUALITY });
     } catch { return null; } // An image can be ordered without it.

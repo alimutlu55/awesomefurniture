@@ -365,6 +365,23 @@ test('an image that is ready before its lost order is answered is said to be rea
   }
 });
 
+test('a second press that comes with the first orders nothing more', async t => {
+  const on = await visit(t);
+  await on.open();
+  const button = on.$('.ai-create'); button.click(); button.click(); await drawn();
+  await page.pause(200);
+  assert.deepEqual([on.server.orders, on.window], [1, false]);
+});
+
+test('while another window stands over this one, the keyboard is left to that', async t => {
+  const on = await visit(t);
+  await on.open();
+  const wallet = page.window.document.createElement('div'); wallet.setAttribute('role', 'dialog'); wallet.innerHTML = '<button>First</button><button>Last</button>';
+  on.$('#app').append(wallet); wallet.querySelector<HTMLElement>('button:last-child')!.focus();
+  for (const key of ['Tab', 'Escape']) wallet.querySelector('button:last-child')!.dispatchEvent(new page.window.KeyboardEvent('keydown', { key, bubbles: true, composed: true, cancelable: true }));
+  assert.deepEqual([on.window, page.window.document.activeElement?.textContent], [true, 'Last']);
+});
+
 test('one press orders one image: none for a press before the design is ready, and none once the window was closed', async t => {
   const on = await visit(t, [], { design: () => OAK_WARDROBE }), slow: (() => void)[] = [];
   on.server.texture = () => new Promise(resolve => { slow.push(() => resolve(texture())); });

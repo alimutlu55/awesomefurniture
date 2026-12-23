@@ -103,6 +103,8 @@ export function createImageSheet({ studioCtx, page, lifetime, capture, create, t
   }
 
   async function order() {
+    // One press, one image: the first of two closed the sheet.
+    if (overlay.hidden) return;
     if (!prepared && !await prepare() || !prepared) return;
     // Each look has its own prompt on the server; the staging level only shapes the realistic photo.
     create({ ...prepared, renderConfig: { category: renderCategory(prepared.specification), style: chosen, stagingLevel: 2 } });
@@ -141,7 +143,9 @@ export function createImageSheet({ studioCtx, page, lifetime, capture, create, t
   lifetime.listen($('.ai-close'), 'click', close);
   lifetime.listen(overlay, 'mousedown', (event: MouseEvent) => { if (event.target === overlay) close(); });
   lifetime.listen(page, 'keydown', (event: KeyboardEvent) => {
-    if (overlay.hidden) return;
+    const inside = (event.composedPath()[0] as Element | undefined)?.closest?.('[role="dialog"]');
+    // The wallet or the sign-in stands over the sheet: the keyboard is theirs.
+    if (overlay.hidden || (inside && inside !== sheet)) return;
     if (event.key === 'Escape') { event.stopPropagation(); close(); } else trapDialogFocus(sheet, event);
   });
   lifetime.cleanup(close);

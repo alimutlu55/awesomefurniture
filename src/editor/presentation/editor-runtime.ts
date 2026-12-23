@@ -268,7 +268,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             currency, setCurrency: next => { currency = next; }, priceEstimates: priceEstimatesOn,
             fix: createInsightFixes({ model, studioCtx: catalog, commands, sceneCommands, makeCommands, selectionState, history, shell }) }) : null;
         const { imageDesignSpecification } = createImageSpecifications({ studioCtx: specOffered.studioCtx });
-        if (features.on('ai-images') && images) bindDesignImages({ studioCtx: specOffered.studioCtx, dom, lifetime, images, credits, track,
+        if (images) bindDesignImages({ studioCtx: specOffered.studioCtx, dom, lifetime, images, credits, track,
             summary: () => sceneSummary(model.scene), addFurniture: () => dom.$('#add-furniture-btn').click(), capture: () => experience.daylight(() => {
                 const design = structuredClone(model.scene);
                 if (!design.wardrobes.length) throw new DesignImageUserError('EMPTY_DESIGN');
