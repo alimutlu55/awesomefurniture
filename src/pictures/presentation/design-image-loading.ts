@@ -1,6 +1,6 @@
 import type { createEditorLifetime } from '../../kit/presentation/viewport/editor-lifetime.js';
 
-export type OrbitPhase = 'generating' | 'cancelled' | 'complete';
+type OrbitPhase = 'generating' | 'complete';
 
 export const DEMO_STATUSES = [
   'Understanding your design…',
@@ -96,20 +96,23 @@ const art = `<div class="light-orbit-art" aria-hidden="true">
 
 export interface DesignImageLoadingOptions {
   isDebug?: boolean;
-  onCancel?: () => void;
+  /** What it says under the statuses. */
+  caption: string;
+  /** The person closes it; the image is made all the same. */
+  onClose: () => void;
   onRestart?: () => void;
 }
 
 /**
  * Exact implementation of light-orbit-react's LightOrbitLoader component:
  * full-screen borderless loader with animated orbit paths, pointer parallax,
- * rotating statuses (3.6s), phase support ('generating' | 'cancelled' | 'complete'),
+ * rotating statuses (3.6s), phase support ('generating' | 'complete'),
  * and interactive demo controls in debug mode.
  */
 export function createDesignImageLoading(
   page: Document,
   lifetime: ReturnType<typeof createEditorLifetime>,
-  options: DesignImageLoadingOptions = {},
+  options: DesignImageLoadingOptions,
 ) {
   const element = page.createElement('div');
   element.className = 'light-orbit-screen ai-magic';
@@ -117,7 +120,7 @@ export function createDesignImageLoading(
   element.dataset.phase = 'generating';
   element.setAttribute('role', 'dialog');
   element.setAttribute('aria-modal', 'true');
-  element.setAttribute('aria-label', 'Image creation');
+  element.setAttribute('aria-label', 'Creating your image');
 
   element.innerHTML = `<div class="light-orbit-backdrop" aria-hidden="true"></div>
     <section class="light-orbit-content">
@@ -125,10 +128,10 @@ export function createDesignImageLoading(
       <div class="light-orbit-copy" aria-live="polite" aria-atomic="true">
         <h1 class="light-orbit-heading">Creating your image</h1>
         <p class="light-orbit-status ai-magic-caption">Balancing natural light…</p>
-        <p class="light-orbit-caption ai-magic-wait">Usually about a minute.</p>
+        <p class="light-orbit-caption ai-magic-wait">${options.caption}</p>
       </div>
       <div class="light-orbit-controls">
-        <button type="button" class="light-orbit-action ai-cancel">Cancel</button>
+        <button type="button" class="light-orbit-action">Close</button>
       </div>
     </section>
     <div class="demo-preview-actions" aria-label="Preview controls"${options.isDebug ? '' : ' hidden'}>
@@ -141,7 +144,6 @@ export function createDesignImageLoading(
   const statusEl = element.querySelector<HTMLElement>('.light-orbit-status')!;
   const captionEl = element.querySelector<HTMLElement>('.light-orbit-caption')!;
   const actionBtn = element.querySelector<HTMLButtonElement>('.light-orbit-action')!;
-  const cancel = actionBtn; // alias for existing callers/tests
 
   let currentPhase: OrbitPhase = 'generating';
   let statusIndex = 1; // starts at 1 ("Balancing natural light…") exactly as in light-orbit-react App.tsx
@@ -155,21 +157,11 @@ export function createDesignImageLoading(
     if (phase === 'generating') {
       heading.textContent = 'Creating your image';
       statusEl.textContent = DEMO_STATUSES[statusIndex] ?? 'Balancing natural light…';
-      captionEl.textContent = 'Usually about a minute.';
       captionEl.hidden = false;
-      actionBtn.textContent = 'Cancel';
+      actionBtn.textContent = 'Close';
       actionBtn.disabled = false;
       trackPointer();
       startStatusCycle();
-    } else if (phase === 'cancelled') {
-      stopStatusCycle();
-      heading.textContent = 'Creation paused';
-      statusEl.textContent = 'Your design is exactly as you left it.';
-      captionEl.hidden = true;
-      actionBtn.textContent = 'Try again';
-      actionBtn.disabled = false;
-      parallax?.();
-      parallax = undefined;
     } else if (phase === 'complete') {
       stopStatusCycle();
       heading.textContent = 'Your image is ready';
@@ -245,10 +237,10 @@ export function createDesignImageLoading(
     element.classList.remove('is-rendering');
   }
 
-  // Action button clicks: Cancel during generating, Restart/Try Again otherwise
+  // The button closes it while the image is made, and starts another once it is done.
   lifetime.listen(actionBtn, 'click', () => {
     if (currentPhase === 'generating') {
-      options.onCancel?.();
+      options.onClose();
     } else {
       options.onRestart?.();
     }
@@ -274,12 +266,10 @@ export function createDesignImageLoading(
 
   return {
     element,
-    cancel,
+    /** The button that closes it. */
+    close: actionBtn,
     start,
     rendering,
     stop,
-    setPhase,
-    setStatus: (text: string) => { statusEl.textContent = text; },
-    getPhase: () => currentPhase,
   };
 }

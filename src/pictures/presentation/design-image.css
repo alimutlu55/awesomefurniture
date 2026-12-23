@@ -3,7 +3,7 @@
 /* Product UI component. Scoped to ai- selectors. No external UI libraries. */
 .ai-overlay { 
   position: fixed; inset: 0; z-index: 1000;
-  display: grid; place-items: center; padding: 22px;
+  display: grid; grid-template: minmax(0,1fr) / minmax(0,1fr); place-items: center; padding: 22px;
   background: rgba(40, 37, 35, 0.46); 
   -webkit-backdrop-filter: blur(15px) saturate(.84);
   backdrop-filter: blur(15px) saturate(.84);
@@ -15,7 +15,7 @@
   --ai-ink: #252422; --ai-muted: #777574;
   color: var(--ai-ink);
   position: relative;
-  width: min(100%, 600px);
+  width: min(100%, 600px); max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
   padding: 70px 36px 34px;
   border-radius: 24px;
   border: 1px solid rgba(255,255,255,.52);
@@ -108,7 +108,7 @@
 
 @media(max-width: 600px) {
   .ai-overlay { padding: 14px; place-items: center; align-items: center; }
-  .ai-dialog { border-radius: 25px; padding: 64px 19px 24px; margin: 0 auto; max-height: calc(100% - 28px); overflow-y: auto; }
+  .ai-dialog { border-radius: 25px; padding: 64px 19px 24px; margin: 0 auto; }
   .ai-close { top: 13px; right: 13px; }
   .ai-header { padding: 0 6px; margin-bottom: 20px; }
   .ai-header h2 { font-size: 29px; }
@@ -143,12 +143,12 @@
   margin: 0 0 18px; border-radius: 18px; overflow: hidden; background: #e8e5dd;
   box-shadow: 0 16px 40px rgba(35,29,24,.18); display: flex; justify-content: center; align-items: center;
 }
-.ai-result-figure img { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; }
+.ai-result-figure img { display: block; width: 100%; height: auto; max-height: 50vh; object-fit: contain; }
 .ai-dialog--result.is-revealing .ai-result-figure { animation: ai-reveal .55s cubic-bezier(.22,1,.36,1); }
 .ai-result-copy { text-align: center; margin-bottom: 20px; }
 .ai-result-copy h2 { font-size: 24px; font-weight: 580; letter-spacing: -.03em; margin: 0 0 6px; }
 .ai-result-copy p { font-size: 14px; color: #767370; margin: 0; }
-.ai-result-copy .ai-model-text { display: none !important; }
+.ai-result-copy p + p { margin-top: 4px; }
 .ai-result-actions { display: flex; gap: 12px; justify-content: center; align-items: center; }
 .ai-result-actions .ai-generate-button {
   margin-top: 0; width: auto; min-height: 52px; padding: 0 24px;
@@ -169,9 +169,46 @@
 
 @media(max-width: 600px) {
   .ai-dialog--result { padding: 48px 18px 22px; }
-  .ai-result-actions { flex-direction: column; width: 100%; }
-  .ai-result-actions .ai-generate-button, .ai-result-secondary { width: 100%; min-height: 48px; }
+  .ai-result-actions { flex-wrap: wrap; width: 100%; }
+  .ai-result-actions .ai-generate-button, .ai-confirm p { width: 100%; min-height: 48px; }
+  .ai-result-secondary { flex: 1 1 30%; min-height: 48px; padding: 0 12px; }
+  .ai-again { flex: 2 1 55%; }
+  .ai-confirm p { min-height: 0; text-align: center; }
 }
+
+.ai-result-figure.ui-loading-surface { aspect-ratio: 4/3; max-height: 50vh; width: 100%; }
+.ai-result-actions[hidden] { display: none; }
+.ai-confirm p { margin: 0; font-size: 15px; }
+.ai-download:not([href]) { opacity: .5; pointer-events: none; }
+.ai-delete, .ai-delete-now { color: #a02a22; }
+
+/* The way to "Your images", under the choice of a look and under a finished image */
+.ai-to-images {
+  appearance: none; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 10px;
+  border: 0; border-radius: 22px; background: none; color: #55524f; cursor: pointer; font-family: inherit; font-size: 15px; font-weight: 530; letter-spacing: -.015em;
+}
+.ai-to-images[hidden], .ai-to-images b[hidden] { display: none; }
+.ai-to-images:hover { background: rgba(255,255,255,.5); color: #252422; }
+.ai-to-images b { min-width: 22px; padding: 2px 7px; border-radius: 11px; background: #252422; color: #fff; font-size: 12px; line-height: 18px; text-align: center; }
+.ai-to-images:focus-visible, .ai-card button:focus-visible, .ai-retry:focus-visible { outline: 3px solid #83817c; outline-offset: 2px; }
+
+/* "Your images" */
+.ai-cards { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; max-height: min(56vh, 520px); overflow-y: auto; overscroll-behavior: contain; }
+.ai-cards:empty { display: none; }
+.ai-card { border-radius: 18px; background: rgba(255,255,255,.55); overflow: hidden; }
+.ai-card-open { appearance: none; display: block; width: 100%; padding: 0; border: 0; border-radius: 18px; background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
+.ai-card-open:hover { background: rgba(255,255,255,.6); }
+.ai-card-open:disabled { cursor: default; background: none; opacity: 1; }
+.ai-card-picture { display: block; aspect-ratio: 4/3; background: #e8e5dd; }
+.ai-card-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ai-card-picture img[hidden] { display: none; }
+.ai-card-copy { display: flex; flex-direction: column; gap: 3px; padding: 10px 13px 12px; }
+.ai-card-copy b { font-size: 14px; font-weight: 600; letter-spacing: -.02em; }
+.ai-card-copy small { color: #6b6866; font-size: 12.5px; line-height: 1.35; }
+.ai-card-remove, .ai-retry { appearance: none; min-height: 44px; padding: 0 13px; border: 0; background: none; color: inherit; font: inherit; font-size: 13.5px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.ai-images-empty { margin: 0 9px 18px; color: #6b6866; font-size: 15px; }
+.ai-images-view .ai-error { margin: 0 0 18px; }
+.ai-back { width: 100%; }
 
 /* Debug preview when ?debug is active */
 .ai-reference-preview { text-align: left; margin: 18px 0; padding: 16px; border: 1px solid rgba(0,0,0,.1); border-radius: 16px; background: rgba(255,255,255,.6); }

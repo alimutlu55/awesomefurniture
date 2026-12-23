@@ -120,10 +120,10 @@ test('nobody has an image whose credits could not be kept: it is ready and paid 
   const job = await order();
   credits.keep = async () => { throw new Error('ledger down'); };
   await assert.rejects(jobs.run(job.id), /ledger down/);
-  assert.deepEqual([(await jobs.find(OWNER, job.id))!.status, await jobs.open(OWNER, job.id)], ['making', null]);
+  assert.deepEqual([(await jobs.list(OWNER))[0]!.status, await jobs.open(OWNER, job.id)], ['making', null]);
   pass(13 * MINUTE);
   await jobs.endOverdue();
-  assert.deepEqual([(await jobs.find(OWNER, job.id))!.failure, journal], ['TIMEOUT', ['give back hold-1 TIMEOUT']]);
+  assert.deepEqual([(await jobs.list(OWNER))[0]!.failure, journal], ['TIMEOUT', ['give back hold-1 TIMEOUT']]);
 });
 
 test('one failed try at storing does not lose an image the provider is paid for', async t => {
@@ -171,9 +171,9 @@ test('only its owner, on the business\'s own pages, sees, opens or deletes an im
   const job = await order();
   await jobs.run(job.id);
   for (const other of [{ ...OWNER, userId: 'someone else' }, { ...OWNER, business: 'joinery' }]) {
-    assert.deepEqual([await jobs.list(other), await jobs.find(other, job.id), await jobs.open(other, job.id), await jobs.remove(other, job.id)], [[], null, null, false]);
+    assert.deepEqual([await jobs.list(other), await jobs.open(other, job.id), await jobs.remove(other, job.id)], [[], null, false]);
   }
-  assert.equal((await jobs.find(OWNER, job.id))!.id, job.id);
+  assert.equal((await jobs.list(OWNER))[0]!.id, job.id);
   assert.equal(await jobs.remove(OWNER, job.id), true);
   assert.deepEqual([await jobs.list(OWNER), files.size()], [[], 0], 'deleted early, the file goes with it');
   assert.equal(await jobs.remove(OWNER, job.id), false);

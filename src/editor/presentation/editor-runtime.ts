@@ -269,7 +269,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             fix: createInsightFixes({ model, studioCtx: catalog, commands, sceneCommands, makeCommands, inspector, history, shell }) }) : null;
         const { imageDesignSpecification } = createImageSpecifications({ studioCtx: specOffered.studioCtx });
         if (features.on('ai-images')) bindDesignImageViewer({ studioCtx: specOffered.studioCtx, dom, lifetime, credits,
-            analytics: { track, summary: () => sceneSummary(model.scene) }, addFurniture: () => dom.$('#add-furniture-btn').click(), capture: () => experience.neutral(() => {
+            analytics: { track, summary: () => sceneSummary(model.scene) }, addFurniture: () => dom.$('#add-furniture-btn').click(), toast: message => shell.toast(message, undefined, 8000), capture: () => experience.neutral(() => {
             const design = structuredClone(model.scene);
             if (!design.wardrobes.length) throw new DesignImageUserError('EMPTY_DESIGN');
             const specification = imageDesignSpecification(design);

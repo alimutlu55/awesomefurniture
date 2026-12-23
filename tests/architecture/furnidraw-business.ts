@@ -47,7 +47,7 @@ export async function handleFurnidrawImage(request: Request, env: ImageDeskSet['
   const ordered = await handleDesignImages(request, desk);
   if (ordered.status !== 202) return ordered;
   await desk.settled();
-  const { image: { id } } = await ordered.json() as DesignImageOrdered, ask = (path: string) => handleDesignImages(new Request(new URL('/api/design-images/' + path, request.url)), desk);
-  const { image } = await (await ask(id)).json() as { image: DesignImageView };
-  return image.status === 'ready' ? ask(id + '/file') : Response.json(image, { status: 502 });
+  const { image: { id } } = await ordered.json() as DesignImageOrdered, ask = (path = '') => handleDesignImages(new Request(new URL('/api/design-images' + path, request.url)), desk);
+  const image = (await (await ask()).json() as { images: DesignImageView[] }).images.find(one => one.id === id)!;
+  return image.status === 'ready' ? ask(`/${id}/file`) : Response.json(image, { status: 502 });
 }

@@ -80,7 +80,7 @@ function site(t: TestContext, { without = [] as (keyof WorkerEnvironment)[] } = 
     { ...init, headers: { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json', origin: 'https://furnidraw.com', ...init.headers } });
   const ask = (path?: string, init?: RequestInit) => worker.fetch(request(path, init), env);
   const order = async () => { const response = await ask('', { method: 'POST', body: DESIGN }); return { response, id: response.status === 202 ? (await response.json() as DesignImageOrdered).image.id : '' }; };
-  const image = async (id: string) => (await (await ask('/' + id)).json() as { image: DesignImageView }).image;
+  const image = async (id: string) => (await (await ask()).json() as { images: DesignImageView[] }).images.find(image => image.id === id)!;
   const schedule = async () => { const work: Promise<unknown>[] = []; await worker.scheduled(null, env, { waitUntil: promise => { work.push(promise); } }); await Promise.all(work); };
   return { env, journal, rows, started, bucket, request, ask, order, image, schedule };
 }

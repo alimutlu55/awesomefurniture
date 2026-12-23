@@ -57,7 +57,7 @@
 .light-orbit-copy { margin-top: -8px; position:relative; z-index:2; }
 .light-orbit-heading { margin: 0; color: #fff7f6; font-family: Iowan Old Style, 'Baskerville', 'Palatino Linotype', Georgia, serif; font-size: clamp(30px, 3vw, 42px); line-height:1.17; letter-spacing:-1.6px; font-weight: 500; text-wrap: balance; text-shadow: 0 2px 25px rgba(0,0,0,.3); }
 .light-orbit-status { min-height: 22px; margin: 12px 0 0; font-size: clamp(14px,1.5vw,17px); color:rgba(255,247,255,.78); font-weight:350; letter-spacing:.01em; }
-.light-orbit-caption { margin: 13px 0 0; color: rgba(255,246,253,.48); font-size:13px; letter-spacing:.005em; }
+.light-orbit-caption { margin: 13px auto 0; max-width: 40ch; color: rgba(255,246,253,.82); font-size:14px; line-height:1.45; letter-spacing:.005em; text-wrap: balance; }
 .light-orbit-controls { min-height: 48px; margin-top: 25px; }
 .light-orbit-action { color: #fff9ff; cursor:pointer; min-width:116px; min-height:42px; padding:10px 24px; border:1px solid rgba(255,255,255,.19); background:rgba(255,255,255,.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 8px 30px rgba(0,0,0,.1); border-radius:999px; font-size:14px; font-weight:500; font-family:inherit; transition: background .18s ease, border-color .18s ease, transform .18s ease; backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
 .light-orbit-action:hover { background:rgba(255,255,255,.15); border-color:rgba(255,255,255,.34); transform:translateY(-1px); }
@@ -66,7 +66,6 @@
 .light-orbit-action:disabled { opacity:.4; cursor:default; }
 .light-orbit-screen:not([data-phase="generating"]) .light-orbit-spinner { animation-play-state: paused; }
 .light-orbit-screen[data-phase="complete"] .light-orbit-ambient-one { background:rgba(175,139,225,.31); }
-.light-orbit-screen[data-phase="cancelled"] .light-orbit-svg { opacity:.54; filter:grayscale(.4); }
 @keyframes orbit-spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
 @keyframes orbit-spin-reverse { from{transform:rotate(0deg)} to{transform:rotate(-360deg)} }
 @keyframes orbit-twinkle { from{opacity:.22;transform:scale(.7)} to{opacity:1;transform:scale(1.22)} }

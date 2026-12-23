@@ -93,7 +93,7 @@ export function createImageJobs({ records, files, make, start, now = () => new D
   }
 
   return {
-    order, run, find,
+    order, run,
     list: (owner: ImageOwner): Promise<ImageJob[]> => records.of(owner),
     async open(owner: ImageOwner, id: string): Promise<ImageFile | null> {
       const job = await find(owner, id);

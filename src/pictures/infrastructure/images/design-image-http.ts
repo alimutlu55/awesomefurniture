@@ -66,15 +66,11 @@ async function order(request: Request, { jobs, ordering, charge, limiter, busine
   return json({ image: view(job), credits: { balance, cost } } satisfies DesignImageOrdered, 202);
 }
 
-/** One image of the person's: how it is doing, the picture itself (`file`), or its deletion. */
-async function one(request: Request, jobs: ImageJobs, owner: ImageOwner, id: string, file: boolean): Promise<Response> {
-  if (request.method === 'DELETE') return await jobs.remove(owner, id) ? new Response(null, { status: 204 }) : notFound();
-  if (file) {
-    const picture = await jobs.open(owner, id);
-    return picture ? new Response(picture.body, { headers: { 'Content-Type': picture.mimeType, 'Cache-Control': 'private, no-store' } }) : notFound();
-  }
-  const job = await jobs.find(owner, id);
-  return job ? json({ image: view(job) }) : notFound();
+/** One image of the person's: the picture itself (`file`), or its deletion. */
+async function one(jobs: ImageJobs, owner: ImageOwner, id: string, file: boolean): Promise<Response> {
+  if (!file) return await jobs.remove(owner, id) ? new Response(null, { status: 204 }) : notFound();
+  const picture = await jobs.open(owner, id);
+  return picture ? new Response(picture.body, { headers: { 'Content-Type': picture.mimeType, 'Cache-Control': 'private, no-store' } }) : notFound();
 }
 
 /** What a request that failed is answered: a refusal as it is, any other fault with a reference to its log. */
@@ -89,18 +85,18 @@ function failedRequest(error: unknown): Response {
 
 const IMAGE_PATH = /^\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(\/file)?$/;
 
-/** `/api/design-images`: order one (POST) or list the person's (GET). `/<id>`: how it is doing (GET), or delete it (DELETE).
+/** `/api/design-images`: order one (POST), or list the person's and how each is doing (GET). `/<id>`: delete it (DELETE).
  * `/<id>/file`: the picture. */
 export async function handleDesignImages(request: Request, desk: DesignImageDesk): Promise<Response> {
   const { method } = request, path = new URL(request.url).pathname.slice(DESIGN_IMAGES.length);
   const [, id, file] = IMAGE_PATH.exec(path) ?? [];
   if (path && !id) return notFound();
-  const allowed = !id ? ['GET', 'POST'] : file ? ['GET'] : ['GET', 'DELETE'];
+  const allowed = !id ? ['GET', 'POST'] : file ? ['GET'] : ['DELETE'];
   if (!allowed.includes(method)) return wrongMethod(allowed.join(', '));
   if (fromElsewhere(request)) return failure(403, 'ORIGIN_REJECTED', 'Generate images from the design editor.');
   try {
     if (method === 'POST') return await order(request, desk);
     const owner: ImageOwner = { userId: await desk.charge.authorize(request), business: desk.business };
-    return id ? await one(request, desk.jobs, owner, id, !!file) : json({ images: (await desk.jobs.list(owner)).map(view) });
+    return id ? await one(desk.jobs, owner, id, !!file) : json({ images: (await desk.jobs.list(owner)).map(view) });
   } catch (error) { return failedRequest(error); }
 }

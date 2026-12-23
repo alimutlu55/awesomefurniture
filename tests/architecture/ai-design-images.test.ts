@@ -387,7 +387,7 @@ test('only approved customer errors reach the status message; unexpected excepti
   }
   assert.equal(designImageErrorMessage(new DesignImageUserError('EMPTY_DESIGN')), 'Add furniture to your design before creating an image.');
   assert.equal(designImageErrorMessage(new DesignImageUserError('RATE_LIMITED')), 'Please wait a minute before creating another image.');
-  assert.equal(designImageErrorMessage(new DOMException('Internal timeout details', 'TimeoutError')),
+  assert.equal(designImageErrorMessage(new DesignImageUserError('TIMEOUT')),
     'Creating your image is taking longer than expected. Please try again.');
 });
 

@@ -30,6 +30,8 @@ export function bindImageCredits({ credits, dialog, lifetime, reopen }: Ports) {
   }
   const need = (cost: number, balance: number) => credits?.open({ need: { feature: FEATURE, cost, balance } });
   return {
+    /** True for a guest, who is then asked to sign in: images belong to an account. */
+    guest: () => credits?.needsAccount() ?? false,
     /** True when it cannot run now: a guest is asked to sign in, and a short wallet opens on the packs. */
     short() {
       if (credits?.needsAccount()) return true;

@@ -41,7 +41,7 @@ function service(t: TestContext, at: At = {}, mocked = false) {
     const answer = await response.json() as Partial<DesignImageOrdered> & { error?: { code: string; message: string } };
     return { status: response.status, headers: response.headers, answer, code: answer.error?.code, id: answer.image?.id ?? '' };
   };
-  const image = async (id: string) => (await (await ask('/' + id)).json() as { image: DesignImageView }).image;
+  const image = async (id: string) => (await (await ask()).json() as { images: DesignImageView[] }).images.find(image => image.id === id)!;
   return { ask, order, image, journal, logs, settled: desk.settled };
 }
 const fails = (error: unknown) => () => { throw error; };
@@ -133,7 +133,7 @@ test('people list, open and delete their own images only, from the app\'s own pa
   await settled();
   const listed = async (person: string) => (await (await ask('', { headers: { 'x-person': person } })).json() as { images: DesignImageView[] }).images.map(image => image.id);
   assert.deepEqual([await listed('person'), await listed('someone-else')], [[id], []]);
-  for (const [method, path] of [['GET', `/${id}`], ['GET', `/${id}/file`], ['DELETE', `/${id}`]] as const) {
+  for (const [method, path] of [['GET', `/${id}/file`], ['DELETE', `/${id}`]] as const) {
     const other = await ask(path, { method, headers: { 'x-person': 'someone-else' } });
     assert.deepEqual([other.status, (await other.json() as { error: { code: string } }).error.code], [404, 'NOT_FOUND'], `${method} ${path}`);
   }
@@ -146,7 +146,7 @@ test('an address that is no image\'s is not looked up, and a wrong method is tol
   const { ask } = service(t);
   const id = 'a0000000-0000-4000-8000-000000000001';
   for (const path of ['/1', `/${id}/other`, `/${id}/file/more`, "/a' or 1=1"]) assert.equal((await ask(path)).status, 404, path);
-  for (const [method, path, allow] of [['PUT', '', 'GET, POST'], ['POST', `/${id}`, 'GET, DELETE'], ['DELETE', `/${id}/file`, 'GET']] as const) {
+  for (const [method, path, allow] of [['PUT', '', 'GET, POST'], ['GET', `/${id}`, 'DELETE'], ['DELETE', `/${id}/file`, 'GET']] as const) {
     const answer = await ask(path, { method });
     assert.deepEqual([answer.status, answer.headers.get('Allow')], [405, allow]);
   }

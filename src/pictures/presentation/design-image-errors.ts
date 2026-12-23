@@ -31,6 +31,5 @@ export class DesignImageUserError extends Error {
 
 export function designImageErrorMessage(error: unknown): string {
   if (error instanceof DesignImageUserError) return error.message;
-  if (error instanceof Error && error.name === 'TimeoutError') return customerMessage('TIMEOUT');
   return unavailable;
 }

@@ -10,23 +10,27 @@ export interface DesignImageAnalytics {
 
 /** The AI image funnel: opened, started, completed or failed (and how long it took), saved. */
 export function imageFunnel(analytics: DesignImageAnalytics | null | undefined) {
-  let started = 0, style: ImageStyle = 'realistic', category: 'wardrobe' | 'kitchen' = 'wardrobe', runs = 0;
+  let runs = 0;
   const track: TrackEvent = analytics?.track ?? (() => {});
   return {
     opened(hasResult: boolean) {
       const s = analytics?.summary();
       if (s) track('ai_image_dialog_opened', { category: s.product, piece_count: s.pieces, has_previous_result: hasResult });
     },
-    started(next: ImageStyle, nextCategory: 'wardrobe' | 'kitchen') {
-      style = next; category = nextCategory; started = Date.now();
+    /** An image was asked for; what is answered notes how it ended. */
+    started(style: ImageStyle, category: 'wardrobe' | 'kitchen') {
+      const at = Date.now();
       track('ai_image_generation_started', { style, category, is_retry: runs++ > 0 });
+      return {
+        completed() { track('ai_image_generation_completed', { style, category, latency_ms: Date.now() - at }); },
+        failed(error: unknown) {
+          track('ai_image_generation_failed', { style, outcome: error instanceof DesignImageUserError && error.code ? error.code.toLowerCase() : 'unknown', elapsed_ms: Date.now() - at });
+        },
+      };
     },
-    completed() { track('ai_image_generation_completed', { style, category, latency_ms: Date.now() - started }); },
-    failed(error: unknown) {
-      const outcome = error === 'cancelled' ? 'cancelled_by_user'
-        : error instanceof DesignImageUserError && error.code ? error.code.toLowerCase() : 'unknown';
-      track('ai_image_generation_failed', { style, outcome, elapsed_ms: Date.now() - started });
+    downloaded(style: ImageStyle) {
+      const s = analytics?.summary();
+      if (s) track('ai_image_downloaded', { style, category: s.product });
     },
-    downloaded() { track('ai_image_downloaded', { style, category }); },
   };
 }
