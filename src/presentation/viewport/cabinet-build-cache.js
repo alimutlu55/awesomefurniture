@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { collectRenderAssets, disposeCabinetGroup } from './render-disposal';
+import { drawnSettings } from '../../domain/design/design-settings';
 
 /** Structural fingerprint of all wardrobes in the scene including active selection scope. Excludes floor pose. */
 export function sceneGeometryFingerprint(scene, selectionState, interactionState) {
@@ -14,14 +15,9 @@ export function sceneGeometryFingerprint(scene, selectionState, interactionState
         scene.wardrobes.map(w => {
             const s = w.state, isAct = w.id === active;
             return [
-                w.id, s.w, s.h, s.d, s.n, s.wt, s.openFloors,
-                s.shape, s.corners, s.fin, s.materials, s.plinthHeight, s.plinthSetback, s.stands, s.drawerFronts, s.wallStrips, s.cornerStrip, s.construction,
-                s.leftPanelThickness, s.rightPanelThickness, s.endPanelThickness, s.endPanelSides,
-                s.fridgeSplit, s.frontThickness, s.worktopThickness, s.hobKind, s.ventilationWidth, s.ventilationHeight, s.doors, s.doorHang, s.unit, s.product, s.fronts,
+                w.id, drawnSettings(s),
                 isAct ? [focus, shape, dims, move, selectionState?.deep, selectionState?.pillOn, s.sel, s.item, s.divider, s.space, selectionState?.leaf?.key, selectionState?.board,
-                    selectionState?.placingDoors] : null,
-                s.dividers,
-                s.secs
+                    selectionState?.placingDoors] : null
             ];
         })
     ]);
@@ -41,12 +37,7 @@ export function wardrobeDesignFingerprint(w, activeId, selectionState, interacti
             interactionState?.moveMode ? 'm' : '',
             selectionState?.deep, selectionState?.pillOn, s.sel, s.item, s.divider, s.space, selectionState?.leaf?.key, selectionState?.board, selectionState?.placingDoors
         ] : null,
-        s.w, s.h, s.d, s.n, s.wt, s.openFloors,
-        s.shape, s.corners, s.fin, s.materials, s.plinthHeight, s.plinthSetback, s.stands, s.drawerFronts, s.wallStrips, s.cornerStrip, s.construction,
-        s.leftPanelThickness, s.rightPanelThickness, s.endPanelThickness, s.endPanelSides,
-        s.fridgeSplit, s.frontThickness, s.worktopThickness, s.hobKind, s.ventilationWidth, s.ventilationHeight, s.doors, s.doorHang, s.unit, s.product, s.fronts,
-        s.dividers,
-        s.secs
+        drawnSettings(s)
     ]);
 }
 

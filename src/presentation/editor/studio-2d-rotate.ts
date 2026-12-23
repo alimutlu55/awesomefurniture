@@ -1,6 +1,7 @@
 import { quarterTurnCabinet } from '../../application/commands/cabinet-turn';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
 import { createTransform, type Point2D, type ViewportTransform } from './studio-2d-canvas';
+import { esc } from './editor-format.js';
 import { snapTurn } from '../../domain/pieces/piece-motion';
 
 /** What turns: a wardrobe, or anything shaped like one for the handle (a bed). */
@@ -18,7 +19,7 @@ interface RotationPorts {
 export function rotationHandle(c: Turning, t: ViewportTransform, turning = false): string {
   const a = c.angle * Math.PI / 180, distance = c.state.d / 2 + 36 / t.zoom;
   const p = createTransform(t).toScreen({ x: c.x - Math.sin(a) * distance, z: c.z - Math.cos(a) * distance });
-  return `<g class="sp2d-rotate" data-rotate-id="${c.id}" role="button" tabindex="0" aria-label="Turn furniture. Drag or press R">
+  return `<g class="sp2d-rotate" data-rotate-id="${esc(c.id)}" role="button" tabindex="0" aria-label="Turn furniture. Drag or press R">
     <circle cx="${p.x}" cy="${p.z}" r="22" fill="transparent" pointer-events="all"/>
     <circle cx="${p.x}" cy="${p.z}" r="12" class="sp2d-rotate-disc"/>
     <text x="${p.x}" y="${p.z + 5}" text-anchor="middle">↻</text>

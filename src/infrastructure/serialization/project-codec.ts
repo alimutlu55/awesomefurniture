@@ -11,6 +11,7 @@ import type { MethodRegistry } from '../../domain/construction/method-registry';
 import { fixtureSchema, furnishingSchema } from './fixture-schema';
 import { createMergedFittings } from './merged-fittings';
 import type { ProjectDocument } from '../../domain/project/project';
+import type { SavedAsIs } from '../../domain/design/design-settings';
 import type { StoredProject } from '../../application/ports/project-repository';
 import { PIECE_ENVELOPE } from '../../domain/furniture/piece-envelope';
 import { BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/make/make-construction';
@@ -141,7 +142,8 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
         .refine(isPlatformUnit, { error: 'A kitchen cabinet\'s unit is a platform unit.' }).optional(),
       unitType: collectionId('kitchen-units').optional(),
       preferences,
-    }).superRefine((cabinet, context) => {
+    // Every setting saved as it is has its place above, or this does not compile (domain/design/design-settings.ts).
+    } satisfies Readonly<Record<SavedAsIs, z.ZodType>> & Readonly<Record<string, z.ZodType>>).superRefine((cabinet, context) => {
       for (const issue of cabinetIssues(cabinet)) context.addIssue({ code: 'custom', ...issue });
     });
   }
