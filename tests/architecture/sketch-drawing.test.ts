@@ -248,3 +248,22 @@ test('a shelf added under a top that stops a little short of a side is a shelf: 
   const above: SketchDrawing = { ...before, panels: [...before.panels.filter(p => p.id !== 't'), { id: 't', axis: 'h', at: 150, from: -1, to: 86 }, { id: 'x', axis: 'h', at: 200, from: 60, to: 84 }] };
   assert.ok(tidyFrame(above).panels.find(p => p.id === 'r')!.to >= 200, 'the right side still holds the board above');
 });
+
+test('of an upright and a shelf that both go right across, the upright parts the piece, whichever was drawn first', () => {
+  const empty = drawingFromSketch(newSketch(100, 200, 60)), shelf = { id: 'shelf', axis: 'h', at: 100, from: 1.8, to: 98.2 } as const, upright = { id: 'upright', axis: 'v', at: 50, from: 9.8, to: 198.2 } as const;
+  for (const boards of [[shelf, upright], [upright, shelf]]) {
+    const { sketch, cells, roles, problems } = recognize({ ...empty, panels: [...empty.panels, ...boards] });
+    assert.deepEqual([(sketch!.root as { axis?: string }).axis, cells.map(c => c.path)], ['v', ['aa', 'ab', 'ba', 'bb']]);
+    assert.deepEqual([roles.get('shelf'), roles.get('upright'), problems], ['inner', 'inner', []]);
+  }
+  const stops = recognize({ ...empty, panels: [...empty.panels, upright, { ...shelf, to: 55 }] });
+  assert.deepEqual([stops.roles.get('shelf'), stops.problems.length, stops.problems[0]?.panel], ['loose', 1, 'shelf'], 'right across one section and a stub in the next: it does not stand');
+});
+
+test('round a short shelf each room is open to the floor where the section is, and drawing it again says the same', () => {
+  const open = drawingFromSketch({ ...newSketch(100, 200, 60), root: { fill: 'empty', front: 'open', floor: 'open' } });
+  assert.deepEqual(open.floorGaps, [{ from: 1.8, to: 98.2 }]);
+  const { sketch, cells } = recognize({ ...open, panels: [...open.panels, { id: 'shelf', axis: 'h', at: 100, from: 1.8, to: 50 }] });
+  assert.deepEqual(cells.map(c => [c.path, c.parent, c.cell.floor]), [['#0', '', 'open'], ['#1', '', 'open'], ['#2', '', 'open']]);
+  assert.deepEqual(recognize(drawingFromSketch(sketch!)).sketch, sketch);
+});
