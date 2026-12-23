@@ -166,5 +166,5 @@ export function resolveCollections(
     return collection;
   };
   // Each collection was resolved from its own definition, which is what `CollectionItems` says of its key.
-  return { ok: true, value: Object.freeze({ keys: Object.freeze([...resolved.keys()]), list: Object.freeze(registries.collections.map(({ key }) => get(key))), get }) as ResolvedCollections };
+  return { ok: true, value: Object.freeze({ keys: Object.freeze([...resolved.keys()]), list: Object.freeze(registries.collections.flatMap(({ key }) => resolved.get(key) ?? [])), get }) as ResolvedCollections };
 }
