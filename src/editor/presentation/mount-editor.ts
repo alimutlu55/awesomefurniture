@@ -27,7 +27,7 @@ import measurementStylesheet from '../../kit/presentation/components/measurement
 import smartGuideStylesheet from '../../kit/presentation/smart-guides.css?raw';
 import drawingsStylesheet from '../../documents/presentation/drawings.css?raw';
 import designImageStylesheet from '../../pictures/presentation/design-image.css?raw';
-import designImageLoadingStylesheet from '../../pictures/presentation/design-image-loading.css?raw';
+import type { ImagesPage } from '../../pictures/presentation/design-images';
 import creditsStylesheet from '../../account/presentation/credits/credits.css?raw';
 import type { CreditsPlatform } from '../../account/presentation/credits/credits.ports';
 import accountStylesheet from '../../account/presentation/account.css?raw';
@@ -62,6 +62,8 @@ export interface MountEditorOptions {
     onBack?: (() => void) | undefined;
     /** Given, the toolbar shows the credit balance and paid features charge credits (src/app/credit-platform.ts). */
     credits?: CreditsPlatform | undefined;
+    /** Given, the toolbar offers AI images of the design (src/app/image-platform.ts). */
+    images?: ImagesPage | undefined;
     /** Given, the menu offers signing in and creating an account (src/app/account-platform.ts). */
     account?: AccountPlatform | undefined;
     /** Product analytics (src/app/analytics-platform.ts); without it nothing is measured. */
@@ -94,7 +96,7 @@ const markup = withPossessionFields(rawMarkup);
 const mounted = new WeakSet<HTMLElement>();
 /** Each editor owns a separate DOM tree, controls, focus, working scene and lifetime. */
 export function mountEditor({
-    root, initialScene, shareLink, onBack, credits, account, analytics = noopAnalytics,
+    root, initialScene, shareLink, onBack, credits, images, account, analytics = noopAnalytics,
     designId, onDesignEdit, returnVisit, keepWork, usageConsent, cameraPerspective, backdrop = 'paper', features, specOffer, backgroundWork, studio, legalPages,
 }: MountEditorOptions) {
     if (mounted.has(root))
@@ -108,7 +110,7 @@ export function mountEditor({
     const controlIds = new Set([...markup.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]!).concat(['item-bar', 'item-type-menu', 'ctx-menu', 'studio-2d-planner']));
     const styles = scopeEditorStyles([stylesheet, mobileStylesheet, mobileSheetStylesheet,
         shapeStylesheet, studioStylesheet, studio2DStylesheet, fixturesStylesheet, surfaceShapeStylesheet, toolbarLayoutStylesheet, doorMarksStylesheet, furnitureStylesheet, legsTopStylesheet, focusedEditingStylesheet, tactileStylesheet,
-        measurementStylesheet, smartGuideStylesheet, drawingsStylesheet, designImageStylesheet, designImageLoadingStylesheet,
+        measurementStylesheet, smartGuideStylesheet, drawingsStylesheet, designImageStylesheet,
         creditsStylesheet, accountStylesheet, decorStylesheet, experienceStylesheet, welcomeStylesheet, firstVisitStyles, wardrobeStepsStyles, loadingStylesheet, languageStylesheet,
         makeStylesheet, sketchStylesheet, sketchPhoneStylesheet, introCardStylesheet, backdropStylesheet, insightStylesheet, returnCardStylesheet, usageConsentStylesheet].join('\n'), controlIds);
     style.textContent = ':host{display:block;position:relative;container-type:size;overflow:hidden;height:100%;width:100%}\n' + styles;
@@ -127,7 +129,7 @@ export function mountEditor({
     });
     let editor:ReturnType<typeof startEditor>|undefined;
     try {
-        editor = startEditor(initialScene, dom, shareLink, credits, account, cameraPerspective, analytics.track, onDesignEdit,
+        editor = startEditor(initialScene, dom, shareLink, credits, images, account, cameraPerspective, analytics.track, onDesignEdit,
             { returnVisit, keepWork, usageConsent }, features, studio, specOffer, backgroundWork, designId, legalPages);
         if (onBack) {
             dom.$('#view-modes').setAttribute('aria-label', 'Design navigation and editing mode');

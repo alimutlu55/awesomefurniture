@@ -35,6 +35,16 @@ h1:focus{outline:none}
 @media(max-width:700px){.preview-frame{width:86px;height:82px}.selecting .preview-frame{width:67px;height:70px}}
 @media(max-width:350px){.preview-frame{width:72px;height:74px}.selecting .preview-frame{width:54px;height:62px}}
 
+/* With a second page beside the designs: the way back to the design, the tabs of the two, and each page under them. */
+.back{display:flex;align-items:center;gap:7px;max-width:100%;margin:-6px 0 6px -8px;padding:0 10px 0 6px}.back span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.back::before{content:"";width:8px;height:8px;flex:none;border:solid currentColor;border-width:0 0 1.7px 1.7px;transform:rotate(45deg);margin:0 4px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;max-width:420px;padding:5px;border-radius:27px;background:#fffdf8;box-shadow:0 6px 22px rgba(69,57,35,.08)}
+.tabs button{padding:0 10px;border-radius:22px;color:var(--mute);font-size:15px;font-weight:550;line-height:1.1}.tabs button:hover{background:none}
+.tabs [aria-selected="true"],.tabs [aria-selected="true"]:hover{background:#31322c;color:#fff}
+.tabs i{display:inline-block;width:8px;height:8px;margin-left:3px;border-radius:50%;background:#c4623a;overflow:hidden;text-indent:20px;vertical-align:middle}
+:host([data-theme="dark"]) .tabs{background:#2d2a25}:host([data-theme="dark"]) .tabs [aria-selected="true"]{background:var(--ink);color:var(--panel)}
+.tabs+div header{justify-content:flex-end;min-height:56px;gap:8px;margin:0}.tabs+div .sort{flex:1;margin:0}
+
 /* The studio entrance uses the same drafting paper as its workspace. */
 :host { --draft-paper:#f3f0e8; --draft-rule:rgba(87,69,43,.035); }
 :host([data-theme="dark"]) { --draft-paper:#16140f; --draft-rule:rgba(221,207,179,.035); }

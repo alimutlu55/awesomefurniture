@@ -1,4 +1,5 @@
 import type { Guide } from './guides';
+import { IMAGE_DAYS } from '../../pictures/application/projects/design-image';
 import { creditPackList, creditUseLines } from './credit-prices';
 
 /** The business that runs FurniDraw, named wherever the law asks who the seller and the data controller is. */
@@ -81,7 +82,8 @@ export const informationPages: readonly Guide[] = [
       {
         title: 'Secure payments.',
         body: 'Payments are processed by Stripe; FurniDraw never sees or stores your card number. An AI image is '
-          + 'charged only when it arrives: if it fails, its credits go back to your balance.',
+          + `charged when you order it. It is made even if you leave the page, and waits for you for ${IMAGE_DAYS} days. If it `
+          + 'cannot be made, its credits go back to your balance.',
       },
     ],
   },
@@ -153,7 +155,9 @@ export const informationPages: readonly Guide[] = [
       {
         title: 'AI images.',
         body: 'When you ask for an AI image, we send pictures of your design and a description of it to Google, whose Gemini '
-          + 'model makes the image. We do not send your name or email. The image is made by AI and can differ from your design.',
+          + 'model makes the image. We do not send your name or email. The image is made by AI and can differ from your design. '
+          + `The image is kept on our server for ${IMAGE_DAYS} days, so that you can fetch it even if you left the page, and is then `
+          + 'deleted. No other user can open it. The pictures of your design are deleted once the image is made.',
       },
       {
         title: 'Usage counts, without knowing who you are.',
@@ -180,14 +184,15 @@ export const informationPages: readonly Guide[] = [
       },
       {
         title: 'Who receives data.',
-        body: 'These companies process data for us: Supabase (accounts and database), Cloudflare (hosting, security and '
-          + 'server logs), Stripe (payments) and Google (AI images, and sign-in where you choose it). Some of them may process data outside the European Economic '
+        body: 'These companies process data for us: Supabase (accounts and database), Cloudflare (hosting, security, '
+          + 'server logs and the AI images we keep for you), Stripe (payments) and Google (AI images, and sign-in where you choose it). Some of them may process data outside the European Economic '
           + 'Area. We do not sell your data.',
       },
       {
         title: 'How long we keep it.',
         body: 'Designs and account data are kept until you ask us to erase them. A design you delete leaves your library at '
-          + 'once, but a copy stays in our database until you ask us to erase it. Guest designs are not erased automatically.',
+          + 'once, but a copy stays in our database until you ask us to erase it. Guest designs are not erased automatically. '
+          + `An AI image is deleted after ${IMAGE_DAYS} days.`,
       },
       {
         title: 'Your rights.',
@@ -230,8 +235,9 @@ export const informationPages: readonly Guide[] = [
       {
         title: 'Credit purchases & digital downloads.',
         body: 'Credit packs provide access to computational features including AI photorealistic rendering '
-          + 'and CAD technical drawing generation. Credits are non-transferable and non-expiring. Downloaded '
-          + 'drawings and cut lists are licensed for unlimited fabrication of the specified project.',
+          + 'and CAD technical drawing generation. Credits are non-transferable and non-expiring. An AI '
+          + `image is charged when you order it and stays available to you for ${IMAGE_DAYS} days; if it cannot be made, its credits `
+          + 'are returned. Downloaded drawings and cut lists are licensed for unlimited fabrication of the specified project.',
       },
       {
         title: 'Service modifications & warranty.',

@@ -18,6 +18,8 @@ import { siteAssets } from './site-assets';
 
 const allowed = { async limit() { return { success: true }; } };
 const imageEnv = { GEMINI_API_KEY: 'configured', AI_RATE_LIMITER: allowed };
+/** Credits that must not be touched. */
+const untouched = { begin: async () => { throw new Error('must not reserve'); }, keep: async () => { throw new Error('must not keep'); }, giveBack: async () => { throw new Error('must not give back'); } };
 function streamed(body: string, headers: HeadersInit = {}) {
   let reads = 0, cancelled = false;
   const stream = new ReadableStream<Uint8Array>({
@@ -58,8 +60,7 @@ test('AI refuses rate-limited and unauthenticated callers before reading images 
   assert.equal(rate.status, 429); assert.equal(blocked.reads(), 0);
   const unauth = streamed('{}');
   const charge: FeatureCharge = {
-    async authorize() { throw new CreditError('SIGN_IN_REQUIRED', 'Sign in.'); },
-    async begin() { throw new Error('must not reserve'); },
+    ...untouched, async authorize() { throw new CreditError('SIGN_IN_REQUIRED', 'Sign in.'); },
   };
   assert.equal((await handleDesignImage(unauth.request, imageEnv, fetch, charge)).status, 401);
   assert.equal(unauth.reads(), 0);
@@ -68,7 +69,7 @@ test('AI refuses rate-limited and unauthenticated callers before reading images 
 test('AI account quota survives IP changes and refuses before parsing the request', async () => {
   const keys: string[] = [];
   const charge: FeatureCharge = {
-    async authorize() { return 'verified-account'; }, async begin() { throw new Error('must not reserve'); },
+    ...untouched, async authorize() { return 'verified-account'; },
   };
   for (const ip of ['192.0.2.1', '192.0.2.2']) {
     const input = streamed('{}', { 'CF-Connecting-IP': ip });

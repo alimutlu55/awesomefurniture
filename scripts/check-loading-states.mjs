@@ -1,4 +1,4 @@
-// Deliberately held requests exercise loading, refresh, failure, retry and image readiness without a database.
+// Deliberately held requests exercise loading, refresh, failure and retry without a database.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
@@ -14,11 +14,8 @@ try {
     <script type="module">
       import { mountDesignLibrary } from '/src/saving/presentation/designs/design-library.ts';
       import { createLoadingState } from '/src/kit/presentation/components/loading-state.ts';
-      import { createDesignImageLoading } from '/src/pictures/presentation/design-image-loading.ts';
-      import { createEditorLifetime } from '/src/kit/presentation/viewport/editor-lifetime.js';
       import css from '/src/kit/presentation/components/loading-state.css?raw';
-      import imageCss from '/src/pictures/presentation/design-image-loading.css?raw';
-      const style = document.createElement('style'); style.textContent = css + imageCss; document.head.append(style);
+      const style = document.createElement('style'); style.textContent = css; document.head.append(style);
       const pending = new Map(); let openCount = 0, rejectOpen;
       const items = ['Bedroom storage', 'Kitchen ideas'].map((name,i) => ({id:String(i),name,revision:1,updatedAt:'2026-10-25'}));
       const library = mountDesignLibrary(document, {
@@ -30,9 +27,7 @@ try {
       library.show(); library.loading(true);
       window.review = { library, items, pending, get openCount(){return openCount;}, failOpen:()=>rejectOpen(new Error('Try opening this design again.')),
         populate: () => { library.update({items,currentId:'0',localOnly:true,warning:null}); library.loading(false); },
-        createLoadingState,
-        loader: createDesignImageLoading(document,createEditorLifetime(),{onCancel:()=>window.review.loader.stop()}) };
-      document.body.append(review.loader.element);
+        createLoadingState };
     </script></body></html>` }));
   await page.goto(base + '/loading-review');
   const library = page.locator('#design-library');
@@ -75,20 +70,13 @@ try {
   assert.equal(await library.locator('.empty').isVisible(), false, 'failure never looks like an empty library');
   assert.equal(await library.locator('.ui-placeholder--design-list').isVisible(), false);
   assert.equal(await library.getByRole('button', { name: 'Retry', exact: true }).isEnabled(), true);
-  await page.evaluate(() => { review.library.hide(); review.loader.start(); review.loader.rendering(); });
-  await page.locator('.ai-magic').waitFor();
+  await page.evaluate(() => { document.documentElement.dataset.theme='dark'; review.library.show(); review.library.loading(true); });
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'loading fits at ' + width);
   }
-  await page.screenshot({ path: output + '/desktop-image-loading.png' });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  assert.equal(await page.locator('.ai-magic').evaluate(el => el.getAnimations({ subtree: true }).length), 0);
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-  assert.equal(await page.locator('.ai-magic').isVisible(), false, 'cancel removes the loading surface');
-  await page.evaluate(() => { document.documentElement.dataset.theme='dark'; review.library.show(); review.library.loading(true); });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: output + '/mobile-designs-loading-dark.png' });
   assert.deepEqual(errors, []);
-  console.log('PASS loading states: first fetch, retained refresh, stable previews, repeated clicks, errors, retry, empty results, cancel, reduced motion, and 320–1440px.');
+  console.log('PASS loading states: first fetch, retained refresh, stable previews, repeated clicks, errors, retry, empty results, and 320–1440px.');
 } finally { await browser.close(); }

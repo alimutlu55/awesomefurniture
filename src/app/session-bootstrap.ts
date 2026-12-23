@@ -30,6 +30,11 @@ interface Opening {
 }
 const NOTHING: Opening = { draft: null, saved: false, warning: null, sharedSession: null };
 
+/** What tells the server who asks, in each request: it is fresh each time. Null without accounts. */
+export async function accountToken(client: Client | null): Promise<string | null> {
+  return (await client?.auth.getSession())?.data.session?.access_token ?? null;
+}
+
 /** The person this browser knows already, or a new guest: no account is required to design. */
 async function identity(client: Client | null) {
   if (!client) return null;
