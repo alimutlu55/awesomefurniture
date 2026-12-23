@@ -127,6 +127,14 @@ The engineering audit found that no test loads `mount-editor.ts`, `editor-runtim
 - [ ] A second case opens a kitchen, a third the workspace (`design-workspace.ts`): open, rename or switch, save, delete, with the in-memory repositories the project has.
 - [ ] It runs in under 20 seconds and in `npm test` like every other file.
 
+### Task 12: The port type files are checked like any other
+
+**Files:** the 38 `*.ports.d.ts` in `src` become `*.ports.ts` (`git mv`), and the two other hand-written `.d.ts` where they can. `skipLibCheck` skips every `.d.ts`, so a type that cannot be found there silently becomes `any`.
+
+- [ ] `npx tsc --noEmit --skipLibCheck false` names the faults first: `mount-editor-bindings.ports.d.ts:43` imports a file that is gone, `inspector-presenter.ports.d.ts` declares `studioCtx` twice (lines 5 and 33).
+- [ ] Rename, then mend what the type check now finds, in types only: no line that runs changes. Importers keep their path (`./x.ports`).
+- [ ] A test in `tests/architecture` says that no `.d.ts` under `src` declares the project's own types: only shims for what has none (Vite's suffixes, untyped packages) are left.
+
 ### Task 7: The editor's keys, suggestions, guides and drags
 
 **Files:** modify `add-suggestions.js` (75), `bindings/keyboard.js` (66), `room-smart-guides.ts` (64), `studio-editor.ts` (`move`, 61), all in `src/presentation/editor/`. Create `suggestion-scores.ts`, `studio-drag.ts`, `room-guide-points.ts`, `bindings/cabinet-keys.js`. Test: `tests/architecture/suggestion-scores.test.ts`, `tests/architecture/editor-keys.test.ts`.
