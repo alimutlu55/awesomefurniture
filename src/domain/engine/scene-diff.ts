@@ -4,6 +4,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { hobKindOf } from '../kitchen/hob-kinds';
 import { openFloorsOf } from '../wardrobe/open-floor';
 import { wallStripsOf } from '../wardrobe/wall-strips';
+import { toldChanges } from '../design/design-settings';
 
 /**
  * What changed between two versions of a scene, in a carpenter's words: pieces added, removed, moved or resized, bays
@@ -62,6 +63,8 @@ function pieceChanges(a: DrawingPiece, b: DrawingPiece): SceneChange[] {
   if (!same(d0.construction, d1.construction)) out.push({ kind: 'construction', ...at, text: b.name + ': construction changed' });
   if (!same(wallStripsOf(d0), wallStripsOf(d1))) out.push({ kind: 'construction', ...at, text: b.name + ': filler strips changed' });
   if (!same(d0.shape, d1.shape)) out.push({ kind: 'shape', ...at, text: b.name + ': shape changed' });
+  // The settings with no words of their own above are told in the words their entry gives them.
+  for (const { kind, words } of toldChanges(d0, d1)) out.push({ kind, ...at, text: b.name + ': ' + words + ' changed' });
   return out;
 }
 
