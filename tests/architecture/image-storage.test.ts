@@ -60,18 +60,16 @@ test('a record goes in and comes back whole, its times written the one way the f
   assert.deepEqual(bodies, [{ ...row, created_at: job.createdAt, expires_at: job.expiresAt }]);
 });
 
-test('a job is ended only while it is still being made, in one statement; otherwise the record says how it had ended', async () => {
+test('a job is ended and its credits are settled in one call of the database, which says how the job then is', async () => {
   const ready = { ...row, status: 'ready', mime_type: 'image/jpeg' };
-  const first = database(() => [ready]);
-  assert.equal((await first.records.end(job.id, { status: 'ready', mimeType: 'image/jpeg', expiresAt: job.expiresAt }))!.status, 'ready');
-  assert.deepEqual(first.asked, [`PATCH design_images id=eq.${job.id} status=eq.making`]);
-  assert.deepEqual(first.bodies, [{ status: 'ready', mime_type: 'image/jpeg', expires_at: job.expiresAt }]);
-
-  const late = database(request => request.method === 'PATCH' ? [] : [ready]);
-  assert.equal((await late.records.end(job.id, { status: 'failed', failure: 'TIMEOUT' }))!.status, 'ready');
-  assert.deepEqual(late.bodies, [{ status: 'failed', failure: 'TIMEOUT' }]);
-  const gone = database();
-  assert.equal(await gone.records.end(job.id, { status: 'failed', failure: 'TIMEOUT' }), null);
+  const { records, asked, bodies } = database(() => [ready]);
+  assert.equal((await records.end(job.id, { status: 'ready', mimeType: 'image/jpeg', expiresAt: job.expiresAt, usage: { total_input_tokens: 7 } }))!.status, 'ready');
+  assert.equal((await records.end(job.id, { status: 'failed', failure: 'TIMEOUT' }))!.status, 'ready', 'it had already ended');
+  assert.deepEqual(asked, ['POST rpc/design_image_end', 'POST rpc/design_image_end']);
+  assert.deepEqual(bodies, [
+    { p_image: job.id, p_failure: null, p_mime_type: 'image/jpeg', p_expires_at: job.expiresAt, p_usage: { total_input_tokens: 7 } },
+    { p_image: job.id, p_failure: 'TIMEOUT', p_mime_type: null, p_expires_at: null, p_usage: {} }]);
+  assert.equal(await database().records.end(job.id, { status: 'failed', failure: 'TIMEOUT' }), null, 'there is no such job any more');
 });
 
 test('the schedule finds the jobs that never ended and removes the records whose time has come', async () => {
@@ -80,7 +78,7 @@ test('the schedule finds the jobs that never ended and removes the records whose
   assert.deepEqual(await records.unfinished(now), [job]);
   assert.equal(await records.removeExpired(now), 2);
   await records.remove(job.id);
-  assert.deepEqual(asked, ['GET design_images status=eq.making created_at=lt.2026-12-30T12:00:00.000Z limit=100',
+  assert.deepEqual(asked, ['GET design_images status=eq.making created_at=lt.2026-12-30T12:00:00.000Z order=created_at.asc',
     'DELETE design_images expires_at=lt.2026-12-30T12:00:00.000Z', `DELETE design_images id=eq.${job.id}`]);
 });
 

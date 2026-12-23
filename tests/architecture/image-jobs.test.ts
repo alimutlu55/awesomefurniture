@@ -19,11 +19,12 @@ function desk(t: TestContext, { make = async () => PICTURE, start }: Set = {}) {
   const logs: Record<string, unknown>[] = [], journal: string[] = [], waiting: string[] = [];
   for (const kind of ['info', 'error'] as const) t.mock.method(console, kind, (line: string) => { logs.push(JSON.parse(line) as Record<string, unknown>); });
   let clock = Date.parse('2026-12-23T12:00:00.000Z');
-  const now = () => new Date(clock), records = createMemoryImageRecords(), files = createMemoryImageFiles();
+  const now = () => new Date(clock), files = createMemoryImageFiles();
   const credits = {
     keep: async (spendId: string, usage: Readonly<Record<string, number>>) => { journal.push(`keep ${spendId} ${JSON.stringify(usage)}`); },
     giveBack: async (spendId: string, reason: string) => { journal.push(`give back ${spendId} ${reason}`); },
   };
+  const records = createMemoryImageRecords(credits);
   const jobs = createImageJobs({ records, files, credits, make, now, start: start ?? (async id => { waiting.push(id); }) });
   const order = (spendId = 'hold-1', owner = OWNER) => jobs.order({ owner, spendId, style: 'realistic', order: '{"a":"design"}' });
   return { jobs, order, records, files, credits, journal, waiting, logs, pass: (ms: number) => { clock += ms; }, now };
@@ -112,6 +113,35 @@ test('the credits go back even while the file storage is down', async t => {
   files.remove = async () => { throw new Error('storage down'); };
   await assert.rejects(jobs.run(job.id), /storage down/);
   assert.deepEqual(journal, ['give back hold-1 NO_IMAGE']);
+});
+
+test('nobody has an image whose credits could not be kept: it is ready and paid for, or neither', async t => {
+  const { jobs, order, credits, pass, journal } = desk(t);
+  const job = await order();
+  credits.keep = async () => { throw new Error('ledger down'); };
+  await assert.rejects(jobs.run(job.id), /ledger down/);
+  assert.deepEqual([(await jobs.find(OWNER, job.id))!.status, await jobs.open(OWNER, job.id)], ['making', null]);
+  pass(13 * MINUTE);
+  await jobs.endOverdue();
+  assert.deepEqual([(await jobs.find(OWNER, job.id))!.failure, journal], ['TIMEOUT', ['give back hold-1 TIMEOUT']]);
+});
+
+test('one failed try at storing does not lose an image the provider is paid for', async t => {
+  const { jobs, order, files, journal } = desk(t), job = await order(), { put } = files;
+  let tries = 0;
+  files.put = async (...file) => { if (++tries === 1) throw new Error('storage hiccup'); await put(...file); };
+  await jobs.run(job.id);
+  assert.deepEqual([tries, journal], [2, ['keep hold-1 {"total_output_tokens":1700}']]);
+  assert.ok(await jobs.open(OWNER, job.id));
+});
+
+test('one job the schedule cannot give up on does not keep the others waiting', async t => {
+  const { jobs, order, records, journal, pass } = desk(t), { end } = records;
+  const stuck = await order('hold-1'); await order('hold-2');
+  records.end = async (id, ending) => { if (id === stuck.id) throw new Error('database down'); return end(id, ending); };
+  pass(13 * MINUTE);
+  await assert.rejects(jobs.endOverdue(), /database down/);
+  assert.deepEqual(journal, ['give back hold-2 TIMEOUT']);
 });
 
 test('a job that never ends is given up on: its credits go back, and an image that arrives after all is thrown away, not charged', async t => {

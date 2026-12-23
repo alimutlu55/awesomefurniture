@@ -1,9 +1,8 @@
-import type { ImageJob, ImageRecords } from '../../application/images/image-ports';
+import type { ImageCredits, ImageJob, ImageRecords } from '../../application/images/image-ports';
 
-/** The image records in memory, with the rules of supabase/migrations/*_design_images.sql, for tests and local
- * development. JavaScript runs one call at a time, so each method is as undivided as the statement it mirrors. */
-export function createMemoryImageRecords(): ImageRecords {
-  const jobs = new Map<string, ImageJob>();
+/** The image records in memory (`jobs`), with the rules of supabase/migrations/*_design_images.sql, for tests and local
+ * development. */
+export function createMemoryImageRecords(credits: ImageCredits, jobs = new Map<string, ImageJob>()): ImageRecords {
   return {
     async add(job) { jobs.set(job.id, job); },
     async read(id) { return jobs.get(id) ?? null; },
@@ -13,7 +12,12 @@ export function createMemoryImageRecords(): ImageRecords {
     },
     async end(id, ending) {
       const job = jobs.get(id);
-      if (job?.status === 'making') jobs.set(id, { ...job, ...ending });
+      if (job?.status !== 'making') return job ?? null;
+      const ready = ending.status === 'ready';
+      jobs.set(id, ready ? { ...job, status: 'ready', mimeType: ending.mimeType, expiresAt: ending.expiresAt } : { ...job, status: 'failed', failure: ending.failure });
+      try {
+        await (ready ? credits.keep(job.spendId, ending.usage) : credits.giveBack(job.spendId, ending.failure));
+      } catch (error) { jobs.set(id, job); throw error; }
       return jobs.get(id) ?? null;
     },
     async unfinished(orderedBefore) {

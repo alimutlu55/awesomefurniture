@@ -16,9 +16,9 @@ export function isDebugMode(): boolean {
 }
 
 /** The headers of one request: who asks (a token that is fresh each time), and what else it says. */
-export type RequestHeaders = (more?: Record<string, string>) => Promise<Record<string, string>>;
+type RequestHeaders = (more?: Record<string, string>) => Promise<Record<string, string>>;
 
-/** How often the server is asked whether an image is ready. It answers a person 60 times a minute, whatever they ask. */
+/** How often the server is asked whether an image is ready. It answers one address 60 times a minute, all requests together. */
 const ASK_EVERY = 4_000;
 const pause = (signal: AbortSignal) => new Promise<void>((resolve, reject) => {
   const stop = () => { clearTimeout(timer); reject(signal.reason as Error); };

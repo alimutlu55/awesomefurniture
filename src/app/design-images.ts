@@ -6,7 +6,7 @@ import type { RequestLimiter } from '../kit/infrastructure/http/request-security
 import { safeError } from '../kit/infrastructure/http/safe-error';
 import { serverSupabase } from '../kit/infrastructure/supabase/server-client';
 import { createImageJobs, inOneGo, type ImageJobs, type Step } from '../pictures/application/images/image-jobs';
-import type { ImageCredits } from '../pictures/application/images/image-ports';
+import type { ImageCredits, ImageJob } from '../pictures/application/images/image-ports';
 import { createDesignImageOrders } from '../pictures/infrastructure/gemini/design-image-order';
 import { asksForMock, createImageMaker, type ImageMakerEnvironment } from '../pictures/infrastructure/gemini/image-maker';
 import { handleDesignImages, imagesUnavailable } from '../pictures/infrastructure/images/design-image-http';
@@ -26,14 +26,14 @@ export interface DesignImagesEnvironment extends ImageMakerEnvironment, CreditEn
 }
 
 /** Local development keeps the images in memory, for as long as its server runs. */
-const LOCAL = { records: createMemoryImageRecords(), files: createMemoryImageFiles() };
+const LOCAL = { jobs: new Map<string, ImageJob>(), files: createMemoryImageFiles() };
 
 interface Making { readonly mocked?: boolean; readonly local?: boolean }
 /** The images of this environment, and whether it can make new ones; null where there is nowhere to keep them. */
 export function designImageJobs(env: DesignImagesEnvironment, credits: ImageCredits, { mocked = false, local = false }: Making = {}): { jobs: ImageJobs; ready: boolean } | null {
   const { make, ready } = createImageMaker(env, { mocked });
   if (local) {
-    const jobs = createImageJobs({ ...LOCAL, credits, make, start: async id => {
+    const jobs = createImageJobs({ records: createMemoryImageRecords(credits, LOCAL.jobs), files: LOCAL.files, credits, make, start: async id => {
       void jobs.run(id).catch((error: unknown) => console.error(JSON.stringify({ event: 'design_image_unsettled', imageId: id, error: safeError(error) })));
     } });
     return { jobs, ready };
@@ -49,14 +49,18 @@ export const imageCharge = (credits: CreditRuntime | null) => featureCharge(cred
 const mockCharge = (charge: FeatureCharge, credits: CreditRuntime | null): FeatureCharge =>
   credits?.mode === 'live' ? { ...charge, keep: spendId => charge.giveBack(spendId, 'mock') } : charge;
 
-/** `/api/design-images` and the paths under it. An image is always paid for: without a credit runtime the charge refuses. */
-export function answerDesignImages(request: Request, env: DesignImagesEnvironment, { credits, business, allowTest }:
-  { credits: CreditRuntime | null; business: RequestBusiness; allowTest: boolean }): Promise<Response> | Response {
+/** `/api/design-images` and the paths under it. An image is always paid for: without a credit runtime the charge refuses.
+ * `waitUntil` has the Worker finish the answer when the person leaves in the middle of an order: its credits may be held. */
+export function answerDesignImages(request: Request, env: DesignImagesEnvironment, { credits, business, allowTest, waitUntil }:
+  { credits: CreditRuntime | null; business: RequestBusiness; allowTest: boolean; waitUntil?: ((promise: Promise<unknown>) => void) | undefined }): Promise<Response> | Response {
   const mocked = allowTest && asksForMock(request, env), charge = mocked ? mockCharge(imageCharge(credits), credits) : imageCharge(credits);
   const images = designImageJobs(env, charge, { mocked, local: allowTest });
-  return images ? handleDesignImages(request, { jobs: images.jobs, ordering: images.ready, charge, limiter: env.AI_RATE_LIMITER, business: business.entry.id,
+  if (!images) return imagesUnavailable();
+  const answer = handleDesignImages(request, { jobs: images.jobs, ordering: images.ready, charge, limiter: env.AI_RATE_LIMITER, business: business.entry.id,
     // The design is read with the request business's items (B90), never the platform's.
-    orderFrom: sent => createDesignImageOrders({ studioCtx: studioContext(business.catalog) }).orderFrom(sent) }) : imagesUnavailable();
+    orderFrom: sent => createDesignImageOrders({ studioCtx: studioContext(business.catalog) }).orderFrom(sent) });
+  waitUntil?.(answer);
+  return answer;
 }
 
 /** What is used of a Cloudflare Workflow's step: it runs the work, again when it fails, and remembers what it answered. */

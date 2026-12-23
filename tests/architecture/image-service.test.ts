@@ -38,7 +38,6 @@ function tableAnswer(rows: Row[], method: string, url: URL, body: string) {
   });
   const found = rows.filter(matches);
   if (method === 'POST') rows.push(JSON.parse(body) as Row);
-  if (method === 'PATCH') found.forEach(row => Object.assign(row, JSON.parse(body)));
   if (method === 'DELETE') found.forEach(row => rows.splice(rows.indexOf(row), 1));
   return found;
 }
@@ -46,6 +45,15 @@ function tableAnswer(rows: Row[], method: string, url: URL, body: string) {
 function site(t: TestContext, { without = [] as (keyof WorkerEnvironment)[] } = {}) {
   const journal: string[] = [], rows: Row[] = [], started: unknown[] = [], limiter = { limit: async () => ({ success: true }) };
   const answers: Record<string, unknown> = { credits_spend: { status: 'reserved', spend_id: 'hold', charge: 'paid', cost: 10, balance: 30, replay: false }, credits_release_stale: 0, analytics_prune: 0 };
+  /** `design_image_end` as supabase/tests/design_images.sql holds the real one to. */
+  const endAnswer = ({ p_image, p_failure, p_mime_type, p_expires_at, p_usage }: Record<string, unknown>) => {
+    const row = rows.find(({ id }) => id === p_image);
+    if (row?.status === 'making') {
+      journal.push(p_failure ? `give back ${String(p_failure)}` : `keep ${JSON.stringify(p_usage)}`);
+      Object.assign(row, { status: p_failure ? 'failed' : 'ready', failure: p_failure, mime_type: p_mime_type, expires_at: p_expires_at ?? row.expires_at });
+    }
+    return row ? [row] : [];
+  };
   t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init), url = new URL(request.url), body = await request.text(), name = url.pathname.split('/').at(-1)!;
     if (url.hostname === 'generativelanguage.googleapis.com') {
@@ -55,8 +63,9 @@ function site(t: TestContext, { without = [] as (keyof WorkerEnvironment)[] } = 
     assert.equal(url.hostname, 'supabase.test');
     if (url.pathname.startsWith('/auth/')) return Response.json({ id: 'person', email: 'person@example.test', role: 'authenticated' });
     if (name === 'design_images') { if (request.method !== 'GET') journal.push(`${request.method} image`); return Response.json(tableAnswer(rows, request.method, url, body)); }
-    const { p_outcome, p_metadata } = JSON.parse(body || '{}') as { p_outcome?: string; p_metadata?: unknown };
-    if (name.startsWith('credits_')) journal.push(p_outcome ? `${name} ${p_outcome} ${JSON.stringify(p_metadata)}` : name);
+    const said = JSON.parse(body || '{}') as Record<string, unknown>;
+    if (name === 'design_image_end') return Response.json(endAnswer(said));
+    if (name.startsWith('credits_')) journal.push([name, said.p_outcome, said.p_older_than_minutes, said.p_metadata && said.p_outcome ? JSON.stringify(said.p_metadata) : null].filter(Boolean).join(' '));
     return Response.json(answers[name] ?? []);
   });
   for (const kind of ['info', 'error'] as const) t.mock.method(console, kind, () => {});
@@ -90,13 +99,23 @@ test('the Worker hands an order to the Workflow by its id alone; the Workflow ma
   assert.deepEqual(journal, ['credits_spend', 'POST image'], 'nothing is made while the person waits for the answer');
   const { step, taken } = steps();
   await makeDesignImage(env, id, workflowSteps(step));
-  assert.deepEqual(journal.slice(2), ['google', 'PATCH image', 'credits_settle captured {"total_input_tokens":7}']);
+  assert.deepEqual(journal.slice(2), ['google', 'keep {"total_input_tokens":7}']);
   assert.deepEqual([(await image(id)).status, rows[0]!.user_id, rows[0]!.business_id], ['ready', 'person', 'furnidraw']);
   const file = await ask(`/${id}/file`);
   assert.deepEqual([file.status, file.headers.get('Content-Type'), Buffer.from(await file.arrayBuffer()).toString('base64')], [200, 'image/jpeg', '/9j/2Q==']);
   assert.deepEqual([...bucket.objects.keys()], [`${rows[0]!.expires_at}/image/${id}`], 'the design it was made from is gone');
-  // Google is paid each time, so that part is never repeated; the others are, a little later each time.
+  // Google is paid each time, so a try at that part that fails is not repeated; the others are, a little later each time.
   assert.deepEqual(taken.map(([name, { retries, timeout }]) => [name, retries.limit, timeout]), [['read', 3, MINUTE], ['make', 0, 6 * MINUTE], ['hand over', 4, MINUTE]]);
+});
+
+test('an order is seen through to its start even when the person leaves in the middle of it', async t => {
+  const { env, journal, started, request } = site(t), work: Promise<unknown>[] = [];
+  let before: string[] | null = null;
+  void worker.fetch(request('', { method: 'POST', body: DESIGN }), env, { waitUntil: promise => { work.push(promise); before ??= [...journal]; } });
+  while (!work.length) await new Promise(setImmediate);
+  assert.deepEqual(before, [], 'Cloudflare is told before any credits are held');
+  await work[0];
+  assert.deepEqual([journal, started.length], [['credits_spend', 'POST image'], 1]);
 });
 
 test('where images are not set up nobody is charged and nothing is asked of Google; the rest of the schedule still runs', async t => {
@@ -105,7 +124,7 @@ test('where images are not set up nobody is charged and nothing is asked of Goog
     const { response } = await order();
     assert.deepEqual([response.status, (await response.json() as { error: { code: string } }).error.code, journal], [503, 'NOT_CONFIGURED', []], missing);
     await schedule();
-    if (missing !== 'SUPABASE_SECRET_KEY') assert.ok(journal.includes('credits_release_stale'), missing);
+    if (missing !== 'SUPABASE_SECRET_KEY') assert.ok(journal.includes('credits_release_stale 15'), missing);
     t.mock.restoreAll();
   }
 });
@@ -120,7 +139,7 @@ test('the schedule gives an image up before the ledger forgets its hold, and cle
   rows[1]!.created_at = new Date(Date.now() - 13 * MINUTE).toISOString();
   journal.length = 0;
   await schedule();
-  assert.deepEqual(journal, ['PATCH image', 'credits_settle released {"reason":"TIMEOUT"}', 'credits_release_stale', 'DELETE image']);
+  assert.deepEqual(journal, ['give back TIMEOUT', 'credits_release_stale 15', 'DELETE image']);
   assert.deepEqual([rows.map(row => row.id), (await image(stuck)).failure], [[stuck], 'TIMEOUT']);
   assert.ok(![...bucket.objects.keys()].some(name => name.includes(old)));
 });

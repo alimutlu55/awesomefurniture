@@ -2,7 +2,7 @@ import { CreditError } from '../../application/credits/credit-service';
 import type { CreditRuntime } from './credit-environment';
 
 /** Credits held for one result: settled later, by its id in the ledger, wherever the result is made. */
-export interface ChargeHold {
+interface ChargeHold {
   readonly spendId: string;
   readonly balance: number;
   readonly cost: number;

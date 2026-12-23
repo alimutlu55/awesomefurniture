@@ -31,7 +31,7 @@ interface Ports {
   addFurniture?: () => void;
 }
 
-/** How long the window waits for an image, usually about a minute: longer than the server may take to make one. */
+/** How long the window waits for an image. It usually takes about a minute, and the server stops making one after five. */
 const LONGEST_WAIT = 10 * 60_000;
 
 type Phase = 'select' | 'closed' | 'generating' | 'result';

@@ -35,7 +35,7 @@ interface ImageDeskSet { env: ImageMakerEnvironment & { AI_RATE_LIMITER: Request
 /** What `/api/design-images` is served with on furnidraw.com, kept in memory; `settled` waits for the images being made. */
 export function imageDesk({ env, fetcher = fetch, charge = FREE, mocked = false, studioCtx = FURNIDRAW_KNOWN }: ImageDeskSet): DesignImageDesk & { settled(): Promise<unknown> } {
   const { orderFrom } = createDesignImageOrders({ studioCtx }), { make, ready } = createImageMaker(env, { mocked, fetcher }), running: Promise<void>[] = [];
-  const jobs = createImageJobs({ records: createMemoryImageRecords(), files: createMemoryImageFiles(), credits: charge, make, start: async id => { running.push(jobs.run(id)); } });
+  const jobs = createImageJobs({ records: createMemoryImageRecords(charge), files: createMemoryImageFiles(), credits: charge, make, start: async id => { running.push(jobs.run(id)); } });
   return { jobs, ordering: ready, charge, limiter: env.AI_RATE_LIMITER, business: 'furnidraw', orderFrom, settled: () => Promise.all(running) };
 }
 

@@ -16,7 +16,7 @@ export interface ApiOptions {
    * the platform's. */
   business: RequestBusiness;
   allowTest?: boolean;
-  /** The Worker's `context.waitUntil`: analytics written after the response is sent. */
+  /** The Worker's `context.waitUntil`: work that goes on when the response is sent, or the person has left. */
   waitUntil?: ((promise: Promise<unknown>) => void) | undefined;
 }
 
@@ -30,14 +30,14 @@ export async function handleApi(request: Request, env: ApiEnvironment, { busines
   if (url.pathname.startsWith('/api/account/')) return handleAccount(request, createAccountRuntime(env));
   if (url.pathname === '/api/analytics') return handleAnalytics(request, createAnalyticsRuntime(env, { allowTest }), business.entry.id);
   const analytics = serverAnalyticsFor(env, { allowTest });
-  try { return await handleRest(request, env, url, analytics, allowTest, business); }
+  try { return await handleRest(request, env, url, analytics, { allowTest, business, waitUntil }); }
   finally { waitUntil?.(analytics.drain()); }
 }
 
-async function handleRest(request: Request, env: ApiEnvironment, url: URL, analytics: ReturnType<typeof serverAnalyticsFor>, allowTest: boolean,
-  business: RequestBusiness) {
+async function handleRest(request: Request, env: ApiEnvironment, url: URL, analytics: ReturnType<typeof serverAnalyticsFor>,
+  { allowTest, business, waitUntil }: ApiOptions & { allowTest: boolean }) {
   const credits = createCreditRuntime(env, url.origin, { allowTest, analytics });
-  if (url.pathname === DESIGN_IMAGES || url.pathname.startsWith(DESIGN_IMAGES + '/')) return answerDesignImages(request, env, { credits, business, allowTest });
+  if (url.pathname === DESIGN_IMAGES || url.pathname.startsWith(DESIGN_IMAGES + '/')) return answerDesignImages(request, env, { credits, business, allowTest, waitUntil });
   return await handleCredits(request, credits, business.entry.id)
     ?? Response.json({ error: { code: 'NOT_FOUND', message: 'Unknown API endpoint.' } }, { status: 404 });
 }
@@ -59,7 +59,7 @@ export async function runSchedule(env: ApiEnvironment) {
       console.error(JSON.stringify({ event: event + '_failed', error: safeError(error) }));
     }
   };
-  // Before the forgotten holds go back: an image given up on is no longer made, or paid for, when it comes after all.
+  // Before the forgotten holds go back, so an image given up on says so instead of being made for ever.
   if (images) await run('design_images_given_up', images.endOverdue);
   if (service) {
     await run('credits_released_stale', service.releaseStale);

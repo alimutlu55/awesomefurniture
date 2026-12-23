@@ -3,8 +3,8 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** Workers Builds provides the branch and deploys the top of wrangler.jsonc, which is the live site's. A build of develop
- * puts the development site's settings (`env.dev`) there, as `wrangler deploy --env dev` would, in its disposable
- * checkout. Every other build keeps the file: main, local ones, and the branches Cloudflare only previews. */
+ * puts the development site's settings (`env.dev`) there, in its disposable checkout; `env.dev` names every binding of
+ * its own (tests/cloudflare-build.test.cjs), as `wrangler deploy --env dev` needs it to. Every other build keeps the file: main, local ones, and the branches Cloudflare only previews. */
 export async function prepareCloudflareBuild(branch, configPath = resolve('wrangler.jsonc')) {
   if (branch !== 'develop') return;
   const config = JSON.parse((await readFile(configPath, 'utf8')).replace(/^\s*\/\/.*$/gm, ''));
