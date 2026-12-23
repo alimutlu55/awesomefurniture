@@ -11,6 +11,7 @@ import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { newSketch, type SketchCell, type SketchNode } from '../../src/domain/sketch/sketch';
 import { emptyDrawing, type SketchDrawing } from '../../src/domain/sketch/sketch-panels';
 import { drawingFromSketch, recognize } from '../../src/domain/sketch/sketch-recognize';
+import { stillThere, type Picked } from '../../src/presentation/sketch/sketch-desk';
 import { createSketchSheet } from '../../src/presentation/sketch/sketch-sheet';
 import { sketchStatus, type SketchMoment } from '../../src/presentation/sketch/sketch-status';
 import { createEditorLifetime } from '../../src/presentation/viewport/editor-lifetime.js';
@@ -236,7 +237,10 @@ test('the keys are not the sheet\'s while its introduction is shown, nor once it
 test('of all there is to say the status line says one thing: what was tried, then what is wrong, then what is in hand, then what to do', () => {
   const sketch = newSketch(100, 200, 60), wrong = [{ path: 'frame' as const, message: 'Too deep.' }], none: SketchMoment['reading'] = { seen: { sketch: null, problems: [] }, problems: [] };
   const whole: SketchMoment['reading'] = { seen: { sketch, problems: [] }, problems: [] }, bad = { ...whole, problems: wrong }, open = { seen: { sketch: null, problems: wrong }, problems: [] };
-  const says = (reading: SketchMoment['reading'], more: Partial<SketchMoment> = {}) => { const s = sketchStatus({ reading, begun: true, said: null, inHand: null, tool: 'erase', ...more }); return [s.text, s.bad ? 'wrong' : s.hint ? 'hint' : 'plain', s.ready]; };
+  const says = (reading: SketchMoment['reading'], more: Partial<SketchMoment> = {}) => {
+    const { text, bad, hint, ready } = sketchStatus({ reading, begun: true, said: null, inHand: null, tool: 'erase', ...more });
+    return [text, bad ? 'wrong' : hint ? 'hint' : 'plain', ready];
+  };
   const said = { message: 'Taken out.', bad: false }, inHand = { name: 'Rail' };
   assert.deepEqual(says(bad, { said, inHand }), ['Taken out.', 'plain', false]);
   assert.deepEqual(says(whole, { said: { message: 'No room.', bad: true }, inHand }), ['No room.', 'wrong', true]);
@@ -245,4 +249,11 @@ test('of all there is to say the status line says one thing: what was tried, the
   assert.deepEqual(says(whole), ['Tap what should go, or rub over it.', 'hint', true]);
   assert.deepEqual(says(open), ['Keep going: two sides and a top make the piece.', 'hint', false], 'before there is a piece nothing is wrong');
   assert.deepEqual(says(none, { begun: false }), ['Draw the outline of the piece, or its sides and top.', 'hint', false]);
+});
+
+test('a space, a board or a fitting picked stays picked only while it is there', () => {
+  const drawing = piece({ axis: 'h', at: 60, a: drawers(0), b: OPEN }), { seen, id } = { seen: recognize(drawing), id: drawing.panels.at(-1)!.id }, item: Picked['item'] = { cell: 'a', ref: 'i0' };
+  const kept = (picked: Picked, there = true) => stillThere(picked, drawing, seen, () => there) === picked;
+  assert.deepEqual([kept({ cell: 'a' }), kept({ panel: id }), kept({ item }), kept({})], [true, true, true, true]);
+  for (const [gone, there] of [[{ cell: 'aa' }, true], [{ cell: '' }, true], [{ panel: 'gone' }, true], [{ item }, false]] as const) assert.deepEqual(stillThere(gone, drawing, seen, () => there), {});
 });

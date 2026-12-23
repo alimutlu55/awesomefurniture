@@ -6,7 +6,7 @@ import { builtBoards } from '../../domain/sketch/sketch-built';
 import { resizeFrame } from '../../domain/sketch/sketch-edits';
 import { keepStroke, setDoor, topAt } from '../../domain/sketch/sketch-carry';
 import { withoutFitting } from '../../domain/sketch/sketch-place';
-import { findObject, objectAt, type ObjectRef } from '../../domain/sketch/sketch-objects';
+import { findObject, objectAt } from '../../domain/sketch/sketch-objects';
 import { sketchCatalog, sketchTemplate, templateDrawing, type SketchCatalogGroup, type SketchTemplate } from '../../domain/sketch/sketch-catalog';
 import { offeredSketchTemplates } from '../../domain/sketch/sketch-catalog-offer';
 import { sketchCanvasMarkup, type SketchScene } from './sketch-canvas';
@@ -16,7 +16,7 @@ import { createSketchHands } from './sketch-hands';
 import { createSketchBar } from './sketch-bar';
 import { createSketchKit } from './sketch-kit';
 import { createSketchPicked } from './sketch-picked';
-import { isLeafProblem, newProblem, type Picked, type SketchDesk, type SketchReading, type SketchTool } from './sketch-desk';
+import { isLeafProblem, newProblem, stillThere, type Picked, type SketchDesk, type SketchReading, type SketchTool } from './sketch-desk';
 import { catalogMarkup } from './sketch-catalog-bar';
 import { aboveKeyboard } from './sketch-keyboard';
 import { createSketchView, placeBeside } from './sketch-view';
@@ -285,14 +285,6 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   }
   function close() { kit.putBack(); hands.reset(); live = null; preview = undefined; root.hidden = true; shown?.(false); }
   return { open, close, get active() { return !root.hidden; }, get drawing() { return drawing; }, root };
-}
-
-/** What is picked as the drawing now stands: nothing, once the space, board or fitting it was is gone. `found`: whether a
- * fitting is still there. */
-function stillThere(picked: Picked, drawing: SketchDrawing, seen: SketchReading['seen'], found: (ref: ObjectRef) => boolean): Picked {
-  if (picked.cell !== undefined && !seen.cells.some(c => c.path === picked.cell)) return {};
-  if (picked.panel && !drawing.panels.some(p => p.id === picked.panel)) return {};
-  return picked.item && !found(picked.item) ? {} : picked;
 }
 
 /** The buttons beside the drawing: the tool taken, what can be undone and done again, and whether one sees inside. */
