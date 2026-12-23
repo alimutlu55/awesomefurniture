@@ -57,6 +57,8 @@ export type StepField =
     /** What this piece takes, where it is narrower than min–max: a range, or a list of the values allowed (B76). */
     readonly range?: (design: EditorState, offer: StepOffer) => FieldChoices }
   | Explained & { readonly is: 'choice'; readonly what: string; readonly of: (design: EditorState, offer: StepOffer, bay: number, given: GivenFields) => readonly string[];
+    /** Whether one name is among `of`, where asking that of one is quicker than naming them all: `of` is asked where it is not. */
+    readonly takes?: (name: string, design: EditorState, offer: StepOffer) => boolean;
     /** Also accept numeric catalog values for choices that mix numbers and names, such as handle centres and "full". */
     readonly acceptNumber?: true;
     /** The names it takes on every piece, for the guide; left out where they depend on the piece (answered when wrong). */

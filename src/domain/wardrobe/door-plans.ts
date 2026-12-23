@@ -186,17 +186,30 @@ export function hangDoorsProblem(studioCtx: StudioContext, design: Design, width
 }
 export const canHangDoors = (studioCtx: StudioContext, design: Design, widths: readonly number[], doors: 'glass' | 'hinged'): boolean => !hangDoorsProblem(studioCtx, design, widths, doors);
 
+const doorsNow = (studioCtx: StudioContext, design: Design, widths: readonly number[]) =>
+    signature(cabinetDoors(studioCtx, design, widths).filter(d => d.of > 0).map(d => [...d.openings]));
+const option = (design: Design, layout: typeof LAYOUTS[number], blocks: readonly DoorOpening[][], current: boolean): DoorLayoutOption =>
+    ({ id: layout.id, name: layout.name, doors: blocks.map(b => areaOf(design, b)), current });
+
 /** The layouts that give this cabinet different doors, in order, each listed once (the first of any that match). */
 export function doorLayouts(studioCtx: StudioContext, design: Design, widths: readonly number[]): DoorLayoutOption[] {
-    const seen = new Set<string>();
-    const now = signature(cabinetDoors(studioCtx, design, widths).filter(d => d.of > 0).map(d => [...d.openings]));
+    const seen = new Set<string>(), now = doorsNow(studioCtx, design, widths);
     return LAYOUTS.flatMap(layout => {
         const blocks = planned(studioCtx, design, widths, layout), sig = signature(blocks);
         if (seen.has(sig)) return [];
         if ('reason' in trial(studioCtx, design, widths, blocks)) return [];
         seen.add(sig);
-        return [{ id: layout.id, name: layout.name, doors: blocks.map(b => areaOf(design, b)), current: sig === now }];
+        return [option(design, layout, blocks, sig === now)];
     });
+}
+/** The one of `doorLayouts` with this id, if it is among them. Only it is proved, and those before it that give the same
+ * doors: a proof takes the whole of Make, and whoever asks for one layout has no use for the others'. */
+export function doorLayout(studioCtx: StudioContext, design: Design, widths: readonly number[], id: string): DoorLayoutOption | undefined {
+    const at = LAYOUTS.findIndex(l => l.id === id);
+    if (at < 0) return undefined;
+    const plans = LAYOUTS.slice(0, at + 1).map(layout => planned(studioCtx, design, widths, layout)), blocks = plans[at]!, sig = signature(blocks);
+    const offered = plans.find(plan => signature(plan) === sig && !('reason' in trial(studioCtx, design, widths, plan)));
+    return offered === blocks ? option(design, LAYOUTS[at]!, blocks, sig === doorsNow(studioCtx, design, widths)) : undefined;
 }
 
 /** Why each layout `doorLayouts` does not offer is not offered: what stops its doors (the first space's own reason where

@@ -17,12 +17,14 @@ import type { StudioContext } from '../catalog/studio-context';
 /** The last pieces proved, by all that is in them: the same doors are asked about over and over (each layout as it is
  * offered, drawn and chosen), and proving a piece takes all of Make. Kept by content, so an edit is never answered from before it. */
 const PROVED = 24;
+/** What is picked in the editor is on its design too, and builds nothing: the same piece is the same whatever is picked. */
+const NOTHING_PICKED = { sel: undefined, item: undefined, divider: undefined, space: undefined };
 const proved = new WeakMap<StudioContext, Map<string, string | undefined>>();
 
 /** Prove the proposed piece with its actual boards, hinges and pull-outs. Room
  * clearances and independent issues like shelf span belong to Design check. */
 export function doorBuildProblem(studioCtx: StudioContext, design: EditorDesign): string | undefined {
-    const known = proved.get(studioCtx) ?? new Map<string, string | undefined>(), key = JSON.stringify(design);
+    const known = proved.get(studioCtx) ?? new Map<string, string | undefined>(), key = JSON.stringify({ ...design, ...NOTHING_PICKED });
     proved.set(studioCtx, known);
     if (!known.has(key)) {
         known.set(key, prove(studioCtx, design));
