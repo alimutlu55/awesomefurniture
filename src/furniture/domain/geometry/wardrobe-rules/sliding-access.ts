@@ -87,14 +87,13 @@ export interface SlidingAccess {
   readonly widest: number;
 }
 
-const editing = (design: EditorDesign) => ({ ...design, sel: 0, item: -1, divider: -1, space: null });
 
 /** What is reached behind a design's sliding doors; null when its doors do not slide. */
 export function slidingAccess(studioCtx: StudioContext, design: EditorDesign): SlidingAccess | null {
   if (!slides(design)) return null;
   const stock = wardrobePanelThickness(studioCtx, design);
   const leaves = slidingLeaves(studioCtx, design), span = slidingSpan(studioCtx, design), inner = { x0: stock, x1: design.w - stock }, gaps = clearGaps(leaves, span, inner);
-  const geometry = createWardrobeGeometry(studioCtx, () => editing(design)), widths = geometry.widths(), setup = slidingSetup(studioCtx, design);
+  const geometry = createWardrobeGeometry(studioCtx, () => design), widths = geometry.widths(), setup = slidingSetup(studioCtx, design);
   // A track let in flush (floor 0) has nothing a front could catch on; one standing on the base does.
   const trackTop = setup.system.floor > 0 ? interiorFloorOf(studioCtx, design) + setup.system.floor : -Infinity;
   const bays: BayAccess[] = [], pullouts: PulloutAccess[] = [], fit = innerFrontFit(design);
@@ -150,7 +149,7 @@ export function slidingRemedies(studioCtx: StudioContext, design: EditorDesign, 
     const after = slidingAccess(studioCtx, next), q = after?.pullouts.find(r => r.bay === p.bay && r.item === p.item);
     return !!q && q.blocked < .05 && stuck(after) < now;
   };
-  const out: SlidingRemedy[] = [], widths = createWardrobeGeometry(studioCtx, () => editing(design)).widths(), n = widths.length;
+  const out: SlidingRemedy[] = [], widths = createWardrobeGeometry(studioCtx, () => design).widths(), n = widths.length;
   if (p.blocked >= .05) {
     const tryWidths = (raw: number[], label: string) => {
       const next = raw.map(v => Math.round(v * 100) / 100);
@@ -187,7 +186,7 @@ export function slidingRemedies(studioCtx: StudioContext, design: EditorDesign, 
   }
   if (p.overTrack >= .05) {
     const by = Math.ceil(p.overTrack * 2 - 1e-6) / 2, next = structuredClone(design), it = next.secs[p.bay]![p.item]!;
-    const geometry = createWardrobeGeometry(studioCtx, () => editing(next)), pos = geometry.computeLayout(p.bay)[p.item];
+    const geometry = createWardrobeGeometry(studioCtx, () => next), pos = geometry.computeLayout(p.bay)[p.item];
     if (pos) {
       it.y = pos.relY0 + by;
       if (geometry.sectionLayoutValid(p.bay)) out.push({ kind: 'raise', bay: p.bay, item: p.item, by, label: `Raise it ${mmText(by)} over the track` });

@@ -61,7 +61,7 @@ export function createCeilingCommands(studioCtx: StudioContext, getScene: () => 
       state.proposal = null;
     }
     // A commit after live previews refits what the previews reshaped (a no-op when everything fits).
-    if (refit && (changed || state.shape?.template === 'room')) createPieceDesignCommands(createPieceWorkbench(studioCtx, () => cabinet.state, { report }, { fittings, items, limits })).fitToShape();
+    if (refit && (changed || state.shape?.template === 'room')) createPieceDesignCommands(createPieceWorkbench(studioCtx, () => cabinet, { report }, { fittings, items, limits })).fitToShape();
     return null;
   }
   /** Every wardrobe in the room, after the room or its ceilings changed. */

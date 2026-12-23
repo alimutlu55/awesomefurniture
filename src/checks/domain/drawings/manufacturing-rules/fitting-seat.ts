@@ -23,7 +23,7 @@ export const fittingSeat: Rule = (studioCtx: StudioContext, _input, pieces) => {
   for (const p of pieces) {
     if (p.fixture || !isKitchen(p.design) || !p.design.secs?.length) continue;
     const boards = pieceBoards(studioCtx, p, pieces), stock = wardrobePanelThickness(studioCtx, p.design), floor = interiorFloorOf(studioCtx, p.design);
-    const geometry = createWardrobeGeometry(studioCtx, () => ({ ...p.design, sel: 0, item: -1, divider: -1, space: null })), widths: number[] = geometry.widths();
+    const geometry = createWardrobeGeometry(studioCtx, () => p.design), widths: number[] = geometry.widths();
     let left = stock;
     widths.forEach((width, bay) => {
       geometry.computeLayout(bay).forEach((pos: { y0: number; y1: number; off: number; w: number }, j: number) => {

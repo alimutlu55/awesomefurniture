@@ -46,10 +46,10 @@ export function createEditorGestures({ studioCtx, dom, camera, rendering, inspec
         return [.25, .75].some(offset => picking.frontBlocks(cabinet, x + offset * item.w, y));
     }
     function armMovement(mode) {
-        if (model.activeCabinet().state.item < 0) {
+        if (model.activeCabinet().chosen.item < 0) {
             return;
         }
-        if (itemBehindDoor(model.activeCabinet().state.sel, model.activeCabinet().state.item)) {
+        if (itemBehindDoor(model.activeCabinet().chosen.bay, model.activeCabinet().chosen.item)) {
             shell.toast('Open the doors before moving items.');
             return;
         }
@@ -76,8 +76,8 @@ export function createEditorGestures({ studioCtx, dom, camera, rendering, inspec
             camera.camRelease();
         }
         interactionState.lastMoveEvent = e;
-        const { drag } = interactionState, { state } = model.activeCabinet();
-        const from = drag?.from || { i: state.sel, j: state.item }, it = state.secs[from.i]?.[from.j], p = picking.frontPoint(e), ws = geometry.widths();
+        const { drag } = interactionState, { state, chosen } = model.activeCabinet();
+        const from = drag?.from || { i: chosen.bay, j: chosen.item }, it = state.secs[from.i]?.[from.j], p = picking.frontPoint(e), ws = geometry.widths();
         if (!it) {
             return;
         }
@@ -153,17 +153,17 @@ export function createEditorGestures({ studioCtx, dom, camera, rendering, inspec
         return commitItemMove(plan);
     }
     function keyboardMove(key) {
-        const from = { i: model.activeCabinet().state.sel, j: model.activeCabinet().state.item };
+        const from = { i: model.activeCabinet().chosen.bay, j: model.activeCabinet().chosen.item };
         if (key === 'ArrowUp' || key === 'ArrowDown') {
-            const slot = geometry.verticalNeighbor(model.activeCabinet().state.sel, model.activeCabinet().state.item, key === 'ArrowUp' ? 1 : -1);
+            const slot = geometry.verticalNeighbor(model.activeCabinet().chosen.bay, model.activeCabinet().chosen.item, key === 'ArrowUp' ? 1 : -1);
             if (slot < 0) {
                 shell.toast('No item ' + (key === 'ArrowUp' ? 'above' : 'below') + ' in this stack.');
                 return;
             }
-            performMove(geometry.planItemMove(from, model.activeCabinet().state.sel, slot, true));
+            performMove(geometry.planItemMove(from, model.activeCabinet().chosen.bay, slot, true));
         }
         else {
-            const to = model.activeCabinet().state.sel + (key === 'ArrowRight' ? 1 : -1);
+            const to = model.activeCabinet().chosen.bay + (key === 'ArrowRight' ? 1 : -1);
             performMove(geometry.planItemMove(from, to, model.activeCabinet().state.secs[to]?.length || 0));
         }
     }

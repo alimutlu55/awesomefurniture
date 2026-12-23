@@ -5,6 +5,7 @@ const {readFileSync}=require('node:fs');
 const vm=require('node:vm');
 const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
+const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 const platform = studioContext(platformCatalog());
 function fixture(){
  const {createEditorModel}=require('../src/ideas/application/projects/session-start.js');
@@ -12,7 +13,7 @@ function fixture(){
  const {createCabinetGeometry}=require('../src/layout/domain/geometry/cabinet-geometry.js');
 const platformPort = studioContext(platformCatalog());
  const initial={w:200,h:230,d:60,n:1,wt:[100,100,100,100,100,100],dividers:[],secs:[[{k:'drawer',h:22}],[],[],[],[],[]],profile:{reach:185}};
- const model=createEditorModel(platform, {wardrobes:[{id:1,name:'Wardrobe 1',x:0,y:0,z:0,angle:0,state:initial}],activeWardrobe:1,nextWardrobeId:2});
+ const model=createEditorModel(platform, {wardrobes:[{id:1,name:'Wardrobe 1',x:0,y:0,z:0,angle:0,state:initial, chosen: nothingChosen()}],activeWardrobe:1,nextWardrobeId:2});
  const commands=createSceneCommands(()=>model.scene,{ studioCtx: platformPort, initialDesign:()=>structuredClone(initial)});
  const context=vm.createContext({...createCabinetGeometry(PLATFORM_STUDIO, ()=>model.scene.wardrobes),addCabinet:commands.addCabinet,activeCabinet:()=>model.activeCabinet(),sceneSnapshot:()=>model.snapshot(),restoreScene:raw=>model.restore(raw)});
  Object.defineProperties(context,{S:{get:()=>model.activeCabinet().state},wardrobes:{get:()=>model.scene.wardrobes},activeWardrobe:{get:()=>model.scene.activeWardrobe},nextWardrobeId:{get:()=>model.scene.nextWardrobeId}});

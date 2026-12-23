@@ -1,20 +1,25 @@
 import { PARTITION_LEAST, removeShelfBoard as shelfBoardOut, roomForPartition, roomForShelf, type ShelfBoardRef } from '../../domain/interior/shelf-boards';
 import { pinsRefusal, type ShelfHold } from '../../domain/interior/shelf-hold';
 import { horizontalDividerOrdinate, horizontalDividerUnderside, interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
+import type { ChosenInside } from '../../../editing/application/projects/editor-scene';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 type Ports = {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
-    getDesign(): import('../../../editing/application/projects/editor-scene').EditorState;
+    getDesign(): EditorDesign;
+    /** What is chosen in the piece: a new board goes there, and is chosen itself. */
+    chosen(): ChosenInside;
+    choose(change: Partial<ChosenInside>): void;
     effects: Pick<Required<import('../../../editing/application/commands/command-effects').CommandEffects>, 'report' | 'selectionChanged' | 'milestone' | 'closeInspector' | 'requestUndo'>;
     rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'dividerBounds' | 'dividerValid' | 'dividerMeasurements' |
         'sectionSpaceMeasurements' | 'boardCopy' | 'clampDivider' | 'ceilingIn' | 'sectionSpaces'
-        | 'moveWithAttachments' | 'sectionLayoutValid' | 'ceilingTop' | 'chosenSpace' | 'widths' | 'boardRun' | 'shelfCutRefusal'>;
+        | 'moveWithAttachments' | 'sectionLayoutValid' | 'ceilingTop' | 'spaceAt' | 'widths' | 'boardRun' | 'shelfCutRefusal'>;
     run(fn: () => void): void;
     /** Makes a change of boards that takes no undo step of its own (a slider's step, a drag), the doors staying as they are. */
     keepFronts(fn: () => void): void;
 };
-export function createDividerCommands({ getDesign, effects, rules, run, keepFronts, studioCtx }: Ports) {
+export function createDividerCommands({ getDesign, chosen, choose, effects, rules, run, keepFronts, studioCtx }: Ports) {
     /** The design with a board moved to `v` and what is attached to it (`moveWithAttachments`), when
      * everything in its section still fits; else null. Nothing is changed. */
     function planMove(index: number, v: number) {
@@ -73,7 +78,8 @@ export function createDividerCommands({ getDesign, effects, rules, run, keepFron
             return false;
         }
         const { dividers, secs, moved } = plan;
-        keepFronts(() => Object.assign(getDesign(), { dividers, secs: getDesign().secs.map((bay, k) => k === d.i ? secs : bay), space: null, proposal: null }));
+        choose({ space: null });
+        keepFronts(() => Object.assign(getDesign(), { dividers, secs: getDesign().secs.map((bay, k) => k === d.i ? secs : bay), proposal: null }));
         return moved ? 'all' : true;
     }
     /** Height of a vertical divider, from its base. Limited by the slope above it and by
@@ -103,7 +109,7 @@ export function createDividerCommands({ getDesign, effects, rules, run, keepFron
             getDesign().dividers[index]!.roofFit = false;
             getDesign().dividers[index]!.want = wanted;
             getDesign().dividers[index]!.y1 = top;
-            getDesign().space = null;
+            choose({ space: null });
         };
         if (preview) keepFronts(apply); else run(apply);
         return true;
@@ -132,7 +138,7 @@ export function createDividerCommands({ getDesign, effects, rules, run, keepFron
         if (refusal) return say(refusal);
         const next = { ...d, x0, x1, area: { ...(d.area ?? { y0: 0, y1: rules.ceilingTop(d.i, 0, rules.widths()[d.i]!) }), x0, x1 } };
         if (!rules.dividerValid(next, index)) return say('The shelf cannot be that wide here');
-        const apply = () => { getDesign().dividers[index] = next; getDesign().space = null; };
+        const apply = () => { getDesign().dividers[index] = next; choose({ space: null }); };
         if (preview) keepFronts(apply); else run(apply);
         return true;
     }
@@ -148,10 +154,10 @@ export function createDividerCommands({ getDesign, effects, rules, run, keepFron
         return !!moveDividerTo(index, side === 'before' ? m.low + value + beforeOffset : m.high - value - afterOffset);
     }
     function addSpaceDivider() {
-        const i = getDesign().sel, need = roomForPartition(studioCtx, getDesign()), takes = (q: { w: number; h: number }) => q.w >= need.w - 1e-9 && q.h >= need.h - 1e-9;
-        let space = rules.sectionSpaceMeasurements(i);
+        const i = chosen().bay, need = roomForPartition(studioCtx, getDesign()), takes = (q: { w: number; h: number }) => q.w >= need.w - 1e-9 && q.h >= need.h - 1e-9;
+        let space = rules.sectionSpaceMeasurements(i, chosen().space);
         // No space is chosen: it stands in the highest one with room for it.
-        if (!takes(space) && !rules.chosenSpace(i)) space = rules.sectionSpaces(i).filter(takes).sort((a, b) => b.h - a.h || b.w - a.w)[0] ?? space;
+        if (!takes(space) && !rules.spaceAt(i, chosen().space)) space = rules.sectionSpaces(i).filter(takes).sort((a, b) => b.h - a.h || b.w - a.w)[0] ?? space;
         if (space.x0 === undefined || space.x1 === undefined)
             return;
         if (!takes(space)) {
@@ -166,21 +172,19 @@ export function createDividerCommands({ getDesign, effects, rules, run, keepFron
             // Under a sloped or stepped top it reaches up to the top where it stands, not only the section's lowest point.
             const fitted = planMove(getDesign().dividers.length - 1, d.x);
             if (fitted) { getDesign().dividers = fitted.dividers; getDesign().secs[fitted.i] = fitted.secs; }
-            getDesign().space = { i, x: (space.x0! + d.x - stock / 2) / 2, y: (space.y0 + space.y1) / 2 };
-            getDesign().item = -1;
-            getDesign().divider = getDesign().dividers.length - 1;
+            choose({ space: { i, x: (space.x0! + d.x - stock / 2) / 2, y: (space.y0 + space.y1) / 2 }, item: -1, divider: getDesign().dividers.length - 1 });
             effects.selectionChanged({ deep: true, pillOn: false });
             effects.milestone('cut');
         });
     }
     const shelfFits = (q: { w: number; h: number }) => { const need = roomForShelf(studioCtx, getDesign()); return q.h >= need.h - 1e-9 && q.w >= need.w; };
     function addShelfBoard() {
-        const i = getDesign().sel;
-        let space = rules.sectionSpaceMeasurements(i);
+        const i = chosen().bay;
+        let space = rules.sectionSpaceMeasurements(i, chosen().space);
         if (!shelfFits(space)) {
             // The selected space is too small. Use the open space nearest the selection that fits a shelf,
             // so shelves fill the area being worked on before they move elsewhere in the section.
-            const point = getDesign().space;
+            const point = chosen().space;
             const distance = (q: { x0?: number | undefined; x1?: number | undefined; y0?: number | undefined; y1?: number | undefined }) => {
                 if (!point) return 0;
                 const dx = Math.max((q.x0 ?? 0) - point.x, 0, point.x - (q.x1 ?? 0));
@@ -193,7 +197,7 @@ export function createDividerCommands({ getDesign, effects, rules, run, keepFron
                 return;
             }
             space = fitting;
-            getDesign().space = { i, x: (fitting.x0! + fitting.x1!) / 2, y: (fitting.y0! + fitting.y1!) / 2 };
+            choose({ space: { i, x: (fitting.x0! + fitting.x1!) / 2, y: (fitting.y0! + fitting.y1!) / 2 } });
         }
         if (space.x0 === undefined || space.x1 === undefined)
             return;
@@ -202,17 +206,15 @@ export function createDividerCommands({ getDesign, effects, rules, run, keepFron
             area: { x0: space.x0, x1: space.x1, y0: space.y0 - floor, y1: space.y1 - floor } };
         run(() => {
             getDesign().dividers = (getDesign().dividers || []).concat(d);
-            getDesign().item = -1;
-            getDesign().divider = -1;
+            choose({ item: -1, divider: -1 });
             getDesign().proposal = null;
-            getDesign().space = { i, x: (space.x0! + space.x1!) / 2, y: (space.y0 + horizontalDividerUnderside(y) + interiorFloorOf(studioCtx, getDesign())) / 2 };
+            choose({ space: { i, x: (space.x0! + space.x1!) / 2, y: (space.y0 + horizontalDividerUnderside(y) + interiorFloorOf(studioCtx, getDesign())) / 2 } });
         });
     }
     function removeDivider() {
         run(() => {
-            getDesign().dividers.splice(getDesign().divider, 1);
-            getDesign().divider = -1;
-            getDesign().item = -1;
+            getDesign().dividers.splice(chosen().divider, 1);
+            choose({ divider: -1, item: -1 });
         });
         effects.selectionChanged({ pillOn: true });
         effects.closeInspector();
@@ -226,8 +228,8 @@ export function createDividerCommands({ getDesign, effects, rules, run, keepFron
             return false;
         }
         run(() => {
-            Object.assign(getDesign(), { dividers: plan.dividers, sel: ref.bay, item: plan.item, divider: -1, proposal: null,
-                space: plan.item < 0 ? { i: ref.bay, ...plan.at } : null });
+            Object.assign(getDesign(), { dividers: plan.dividers, proposal: null });
+            choose({ bay: ref.bay, item: plan.item, divider: -1, space: plan.item < 0 ? { i: ref.bay, ...plan.at } : null });
             getDesign().secs[ref.bay] = plan.secs;
             effects.selectionChanged({ pillOn: plan.item < 0, deep: true });
         });
@@ -238,7 +240,7 @@ export function createDividerCommands({ getDesign, effects, rules, run, keepFron
     /** A copy that stands as its original does (board-copy.ts): as far over it as it is from what is under it, or at the
      * same height in the next space or bay. */
     function duplicateDivider() {
-        const index = getDesign().divider, d = getDesign().dividers?.[index], copy = rules.boardCopy(index);
+        const index = chosen().divider, d = getDesign().dividers?.[index], copy = rules.boardCopy(index);
         if (!d) return false;
         if (!copy) {
             effects.report('No room for another ' + (d.orientation === 'horizontal' ? 'shelf' : 'divider') + ' in this piece');
@@ -249,7 +251,7 @@ export function createDividerCommands({ getDesign, effects, rules, run, keepFron
             design.dividers.push(structuredClone(copy));
             // Where its pins have nothing to rest in, the copy is fixed.
             if (copy.held === 'pins' && pinsRefusal(studioCtx, design, at)) delete design.dividers[at]!.held;
-            Object.assign(design, { sel: copy.i, divider: at, item: -1, space: null });
+            choose({ bay: copy.i, divider: at, item: -1, space: null });
             effects.selectionChanged({ pillOn: false, deep: true });
         });
         return true;

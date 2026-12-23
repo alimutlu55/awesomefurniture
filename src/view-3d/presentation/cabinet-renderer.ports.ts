@@ -14,10 +14,10 @@ readonly picking: Readonly<Pick<ReturnType<typeof import('./scene-picking.js').c
 readonly cameraState: Pick<ReturnType<typeof import('./camera-state.js').createCameraState>, 'az' | 'camGoal' | 'dist' | 'el' | 'fitDist' | 'tgt' | 'vs' | 'vsT' | 'vy' | 'vz' | 'vzT'>;
 readonly interactionState: Pick<ReturnType<typeof import('../../editing/presentation/interaction-state.js').createInteractionState>, 'dividerGesture' | 'drag' | 'itemEdgeGesture' | 'lastMoveEvent' | 'moveMode' | 'previewPlan' | 'rotationGesture' | 'wardrobeGesture'>;
 readonly renderState: Pick<ReturnType<typeof import('./render-state.js').createRenderState>, 'Gr' | 'frontScene' | 'sharedGroups' | 'allHits' | 'allItemHits' | 'buildStamp' | 'dividerVisuals' | 'hits' | 'ihits' | 'itemEdgeHandles' | 'itemGroups' | 'labs' | 'lastFrameTime' | 'moveIcons' | 'outs' | 'overlayHeld' | 'pivots' | 'prevLab' | 'previewGroup' | 'pv' | 'renderActive' | 'renderCabinet' | 'selMarks' | 'settling' | 'wardrobeGroups' | 'garments' | 'frontMotion'>;
-readonly selectionState: Pick<ReturnType<typeof import('../../editing/presentation/selection-state.js').createSelectionState>, 'board' | 'deep' | 'editingSize' | 'focusOn' | 'pillOn' | 'room' | 'showDimensions' | 'shapeEditing' | 'placingDoors' | 'studioView'>;
+readonly selectionState: Pick<ReturnType<typeof import('../../editing/presentation/selection-state.js').createSelectionState>, 'board' | 'deep' | 'leaf' | 'editingSize' | 'focusOn' | 'pillOn' | 'room' | 'showDimensions' | 'shapeEditing' | 'placingDoors' | 'studioView'>;
 readonly shellState: Pick<ReturnType<typeof import('../../editing/presentation/shell-state.js').createShellState>, 't0'>;
 readonly resources: Pick<ReturnType<typeof import('./viewport-resources.js').createViewportResources>, 'HM' | 'M' | 'R' | 'aoTexture' | 'cam' | 'contact' | 'cv' | 'scene' | 'shade' | 'softArea' | 'wood' | 'fabric' | 'lighting' | 'ground' | 'stage' | 'frameHooks' | 'draw'>;
-readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet' | 'scene'>;
+readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'choose' | 'activeCabinet' | 'scene'>;
 readonly commands: Readonly<Pick<PieceDesignCommands, 'moveDividerTo' | 'run'>>;
 readonly settings: Pick<{ budget: number }, 'budget'>;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>, 'frame' | 'cleanup'>>;

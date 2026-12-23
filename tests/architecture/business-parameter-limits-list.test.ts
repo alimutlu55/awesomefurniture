@@ -1,10 +1,11 @@
 import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { agentGuide } from '../../src/assistants/app/agent-api';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { specOffer } from '../../src/spec/application/spec-offer';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
@@ -60,8 +61,8 @@ test('list · the base unit\'s fronts are 1.8 or 2.5 cm: 2.2 is refused with the
 
 test('list · a saved kitchen unit at 2.0 cm opens with 2.0 and keeps it through save and reload', () => {
   // Saved before the limit: a unit with its own 2.0 cm fronts, not cut from a stock.
-  const state = { ...createKitchenDesign(testStudio, 'base'), frontThickness: 2.0 } as EditorState;
-  const scene: EditorScene = { wardrobes: [{ id: 1, name: 'Base unit', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
+  const state = { ...createKitchenDesign(testStudio, 'base'), frontThickness: 2.0 } as EditorDesign;
+  const scene: EditorScene = { wardrobes: [{ id: 1, name: 'Base unit', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 };
   const known = studioContext(testCatalog), save = (s: EditorScene) => serializeProject(sceneToProject(createProject('saved', 'Saved'), s));
   const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: known });
   const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: known });

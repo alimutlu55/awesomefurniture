@@ -1,6 +1,5 @@
-import type { EditorState } from '../../editing/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
-import type { EditorDivider, EditorItem } from '../../design/domain/wardrobe/editor-design';
+import type { EditorDesign, EditorDivider, EditorItem } from '../../design/domain/wardrobe/editor-design';
 import { POSSESSION_KEYS } from '../../design/domain/wardrobe/possessions';
 import { doorLayoutRefusals } from '../../doors/domain/door-plans';
 import { cabinetDoors } from '../../furniture/domain/wardrobe/door-layout';
@@ -21,20 +20,20 @@ import type { StepOffer, StepRun } from './spec-step-types';
 const LOWEST = .6, CLEAR = 15, SAME = .2;
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const refuse = (message: string): never => { throw new Error(message); };
-const rulesOf = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorState) => createWardrobeGeometry(offer.studioCtx, () => design);
+const rulesOf = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorDesign) => createWardrobeGeometry(offer.studioCtx, () => design);
 
 /** A piece whose one door from top to bottom would be too tall to hang. */
-export const tallerThanADoor = (design: EditorState): boolean => design.h > DOOR_LIMITS.height;
+export const tallerThanADoor = (design: EditorDesign): boolean => design.h > DOOR_LIMITS.height;
 /** Whether doors hang on it now. */
-export const hasDoors = (design: EditorState, offer: Pick<StepOffer, 'studioCtx'>): boolean => cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).some(d => d.of > 0);
+export const hasDoors = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>): boolean => cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).some(d => d.of > 0);
 
 /** Whether a door hangs on it that is too tall to hang. */
-export const doorTooTall = (design: EditorState, offer: Pick<StepOffer, 'studioCtx'>): boolean =>
+export const doorTooTall = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>): boolean =>
   cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).some(d => d.of > 0 && Math.min(d.y1, design.h) - d.y0 > DOOR_LIMITS.height + .01);
 
 /** The loose boards of a bay a shelf board with its underside at `under` meets: one already there, those that are part of
  * it (across one side of an upright), the uprights it cuts, one too near it to build. */
-function boardsAt(design: EditorState, offer: Pick<StepOffer, 'studioCtx'>, bay: number, under: number, board: number) {
+function boardsAt(design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>, bay: number, under: number, board: number) {
   const width = rulesOf(offer, design).widths()[bay]!, off = (d: EditorDivider) => Math.abs((d.y ?? 0) - under - board / 2), boards = design.dividers.filter(d => d.i === bay);
   const there = boards.some(d => d.orientation === 'horizontal' && off(d) < SAME && (d.x0 ?? 0) < SAME && (d.x1 ?? width) > width - SAME);
   return { there, near: boards.some(d => d.orientation === 'horizontal' && off(d) >= SAME && off(d) < CLEAR), part: there ? [] : boards.filter(d => d.orientation === 'horizontal' && off(d) < SAME),
@@ -43,7 +42,7 @@ function boardsAt(design: EditorState, offer: Pick<StepOffer, 'studioCtx'>, bay:
 
 interface Line { readonly under: number; readonly blocked: readonly string[] }
 /** The heights the line could stand at, its underside above the inside floor, the highest first, each with what is in its way. */
-function lines(design: EditorState, offer: Pick<StepOffer, 'studioCtx'>, board: number): { readonly found: readonly Line[]; readonly from: number; readonly to: number } {
+function lines(design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>, board: number): { readonly found: readonly Line[]; readonly from: number; readonly to: number } {
   const rules = rulesOf(offer, design), floor = interiorFloorOf(offer.studioCtx, design), bays = Array.from({ length: design.n }, (_, i) => i);
   const inside = Math.min(...bays.map(i => rules.ih(i))), layouts = bays.map(i => rules.computeLayout(i)), boards = design.dividers ?? [];
   // A door reaches from under the inside floor to the middle of the board; the one over it is long enough for two hinges.
@@ -97,7 +96,7 @@ function doorPerHalf({ design, commands, offer }: StepRun, line: number): void {
 
 /** Where each bay could take the line, in words ("Bay 1 takes it at 180, bay 2 at 170 or 220 to 226.6."); undefined when a
  * bay takes it nowhere, whose fitting is said instead. */
-function takenAt(design: EditorState, offer: Pick<StepOffer, 'studioCtx'>, from: number, to: number, board: number): string | undefined {
+function takenAt(design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>, from: number, to: number, board: number): string | undefined {
   const rules = rulesOf(offer, design), bays = Array.from({ length: design.n }, (_, i) => {
     const layout = rules.computeLayout(i), free = (v: number) => !layout.some(q => q.relY0 < v - SAME && q.relY1 > v + board + SAME), spans: [number, number][] = [];
     for (const v of [...new Set([from, to, ...layout.flatMap(q => [r1(q.relY0), r1(q.relY1)])])].filter(v => v >= from && v <= to && free(v)).sort((a, b) => a - b)) {
@@ -126,8 +125,8 @@ function hungAt(step: StepRun, under: number, board: number): string | undefined
 export function hangInRows(step: StepRun): void {
   const { design, offer } = step, { studioCtx } = offer, board = wardrobePanelThickness(studioCtx, design), { found, from, to } = lines(design, offer, board);
   const { countRoom } = createRoomCounter({ studioCtx }), before = structuredClone(design), held = countRoom(before).roomFor ?? {};
-  const put = (state: EditorState) => { for (const key of Object.keys(design)) delete (design as unknown as Record<string, unknown>)[key]; Object.assign(design, structuredClone(state)); };
-  let best: { state: EditorState; short: number } | undefined, why: string | undefined;
+  const put = (state: EditorDesign) => { for (const key of Object.keys(design)) delete (design as unknown as Record<string, unknown>)[key]; Object.assign(design, structuredClone(state)); };
+  let best: { state: EditorDesign; short: number } | undefined, why: string | undefined;
   for (const { under } of found.filter(l => !l.blocked.length)) {
     put(before);
     const refused = hungAt(step, under, board);

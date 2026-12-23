@@ -1,4 +1,5 @@
 import { pageCatalogOf } from '../helpers/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,7 +7,7 @@ import test from 'node:test';
 import { appCatalog } from '../../src/app/audience';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createSketchCommands } from '../../src/ideas/application/commands/sketch-commands';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { storagePieceSize } from '../../src/furniture/domain/catalog/stamp';
 import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
 import { presetChoice } from '../../src/furniture/domain/piece-presets';
@@ -32,7 +33,7 @@ const shown = () => {
   const offer = readyMadeOffer(appCatalog(testPage));
   return offeredSketchTemplates(testStudio, offer, sketchCatalog(preset => storagePieceSize(testStudio, preset), offer.storagePresets));
 };
-const fittingsOf = (state: EditorState) => state.secs.slice(0, state.n).flat().map(item => item.k);
+const fittingsOf = (state: EditorDesign) => state.secs.slice(0, state.n).flat().map(item => item.k);
 
 test('joinery own presets in Sketch · the Oak chest is a storage template after the platform chest, 100 × 90 × 45', () => {
   const templates = shown(), ids = templates.map(t => t.id);

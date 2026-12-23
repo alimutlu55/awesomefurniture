@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { startingScene } from '../../src/editing/application/projects/editor-scene';
 import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
@@ -60,12 +60,12 @@ const n = (key: string) => SHEET[key] as number;
 const OWN = 'b:joinery:test-runner';
 const onOwn = <D extends EditorDesign>(design: D): D => withHardwareVariant(JOINERY, design, RUNNER_ENTRY.key, OWN);
 const room = () => createSceneCommands(() => scene, { studioCtx: JOINERY, report: () => {} }), scene = startingScene();
-const storage = (id: string) => structuredClone(room().addCabinet(false, 'regular', undefined, presetChoice(JOINERY, id))!.state) as EditorState;
+const storage = (id: string) => structuredClone(room().addCabinet(false, 'regular', undefined, presetChoice(JOINERY, id))!.state) as EditorDesign;
 const wardrobeWith = (...items: { k: string; h: number }[]): EditorDesign => {
-  const design = structuredClone(room().addCabinet(false, 'regular')!.state) as EditorState;
+  const design = structuredClone(room().addCabinet(false, 'regular')!.state) as EditorDesign;
   return { ...design, w: 60, h: 220, n: 1, wt: [1], doors: 'none', secs: [items] as EditorDesign['secs'] };
 };
-const kitchen = () => structuredClone(room().addKitchenUnit('drawers')!.state) as EditorState;
+const kitchen = () => structuredClone(room().addKitchenUnit('drawers')!.state) as EditorDesign;
 const PIECES: readonly (readonly [string, () => EditorDesign])[] = [
   ['a chest of drawers', () => storage('chest')],
   ['a wardrobe\'s drawers', () => wardrobeWith({ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'long', h: 150 })],

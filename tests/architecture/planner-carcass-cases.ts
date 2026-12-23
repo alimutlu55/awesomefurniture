@@ -15,6 +15,7 @@ import { maxHeight } from '../../src/furniture/domain/wardrobe/shape/wardrobe-sh
 import { alone } from './rule-fixtures';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 export const platformPort = studioContext(platformCatalog());
 
 /** What the planner-carcass tests share (planner-carcass*.test.ts). */
@@ -41,7 +42,7 @@ export function firstProposal(make: () => Blank): { design: Blank; count: number
   const proposals = generateDesignedLayouts(PLATFORM_STUDIO, config(make()));
   if (!proposals.length) return undefined;
   const design = make();
-  createDesignCommands(PLATFORM_STUDIO, () => design, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }).applyProposal(proposals[0] as never);
+  createDesignCommands(PLATFORM_STUDIO, worked(() => design), {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }).applyProposal(proposals[0] as never);
   return { design, count: proposals.length };
 }
 

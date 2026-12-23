@@ -1,4 +1,5 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addPanel, markSpace, movePanel, readDrag, removePanel, setPanelGap, stretchPanel, type SketchDrawing } from '../../src/ideas/domain/sketch/sketch-panels';
@@ -9,7 +10,7 @@ import { drawingFromSketch } from '../../src/ideas/domain/sketch/sketch-recogniz
 import type { Sketch } from '../../src/design/domain/sketch/sketch';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createSketchCommands } from '../../src/ideas/application/commands/sketch-commands';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { piecePreset, presetChoice } from '../../src/furniture/domain/piece-presets';
 import { furnitureKind } from '../../src/design/domain/furniture/furniture-traits';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
@@ -20,7 +21,7 @@ const platformPort = studioContext(platformCatalog());
  * or the last board goes. */
 
 const chest = sketchTemplate('chest')!;
-const fittingsOf = (state: EditorState) => state.secs.slice(0, state.n).flat().map(item => item.k);
+const fittingsOf = (state: EditorDesign) => state.secs.slice(0, state.n).flat().map(item => item.k);
 const presetOf = (d: SketchDrawing) => recognize(d).sketch?.preset;
 
 test('a dropped storage template is a piece of its preset; a wardrobe template is not', () => {

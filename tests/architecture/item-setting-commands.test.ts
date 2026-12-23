@@ -1,11 +1,12 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext, type StudioContext } from '../../src/catalogue/domain/studio-context';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import type { BusinessProfile } from '../../src/setup/domain/business-profile';
@@ -57,7 +58,7 @@ const framed = (() => {
 })();
 
 interface World {
-  readonly state: EditorState;
+  readonly state: EditorDesign;
   readonly scene: EditorScene;
   readonly design: ReturnType<typeof createDesignCommands>;
   readonly sceneCommands: ReturnType<typeof createSceneCommands>;
@@ -72,7 +73,7 @@ function world(items: StudioContext): World {
   const report = (message: string) => { said.push(message); };
   return {
     state, scene: model.scene, said,
-    design: createDesignCommands(PLATFORM_STUDIO, () => model.activeCabinet().state, { report }, { fittings: undefined, items, limits: items.limits }),
+    design: createDesignCommands(PLATFORM_STUDIO, () => model.activeCabinet(), { report }, { fittings: undefined, items, limits: items.limits }),
     sceneCommands: createSceneCommands(() => model.scene, { report, studioCtx: items }),
   };
 }

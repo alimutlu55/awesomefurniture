@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import assert from 'node:assert/strict';
 import { cupboard, savedPiece, savedProject, type SavedItem, type SavedKitchen } from '../helpers/production-kitchens';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
@@ -7,7 +8,7 @@ import { createProjectMigrations } from '../../src/saving/infrastructure/seriali
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { createProject, type ProjectDocument } from '../../src/design/domain/project/project';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { type EditorScene, type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { makePlacedPiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
@@ -121,7 +122,7 @@ test('develop\'s Shelves · saved shelves become boards where they were, a fixed
 test('read as now · a design with no cupboard, and a unit in develop\'s form, are not touched', () => {
   const scene = startingScene(), unit = { ...createKitchenDesign(known, 'base'), doors: 'hinged' as const };
   unit.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: 56.4, y: 37.2, held: 'pins' }];
-  scene.wardrobes = [{ id: 1, name: 'K1', x: 0, y: 0, z: 0, angle: 0, state: { ...unit, sel: 0, item: -1, divider: -1, space: null, open: false } as EditorState }];
+  scene.wardrobes = [{ id: 1, name: 'K1', x: 0, y: 0, z: 0, angle: 0, state: { ...unit } as EditorDesign, chosen: nothingChosen() }];
   scene.activeWardrobe = 1; scene.nextWardrobeId = 2;
   const doc = sceneToProject(createProject('k', 'K'), scene as EditorScene), read = readCupboards(doc);
   assert.equal(read.document, doc, 'the document as it was');

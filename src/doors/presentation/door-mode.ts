@@ -80,8 +80,7 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
   }
   /** What is chosen inside the piece lets go: its front as a whole is what is worked on. */
   function whole() {
-    const piece = ports.piece();
-    if (piece) Object.assign(piece, { item: -1, divider: -1, space: null });
+    if (ports.piece()) ports.chooseInside({ item: -1, divider: -1, space: null });
     Object.assign(selectionState, { leaf: null, board: null, deep: false });
   }
   function start() {
@@ -106,10 +105,9 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     if (leaf) { selectionState.placingDoors = false; render(); choose(leaf); } else { whole(); ports.openPanel(); ports.redraw(); }
   }
   function choose(leaf: NonNullable<DoorModePorts['selectionState']['leaf']>) {
-    const piece = ports.piece();
-    if (!piece) return;
+    if (!ports.piece()) return;
     whole();
-    Object.assign(piece, { sel: leaf.bay });
+    ports.chooseInside({ bay: leaf.bay });
     Object.assign(selectionState, { leaf, deep: true });
     ports.redraw();
   }

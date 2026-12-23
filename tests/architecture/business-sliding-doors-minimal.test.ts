@@ -46,7 +46,7 @@ function piece(items: StudioContext, sliding?: SlidingFronts) {
   const model = createEditorModel(items), said: string[] = [], state = model.activeCabinet().state;
   Object.assign(state, { w: 200, h: 224, d: 64, doors: 'hinged' });
   if (sliding) state.fronts = { ...state.fronts, sliding };
-  const design = createDesignCommands(testStudio, () => model.activeCabinet().state, { report: (m: string) => { said.push(m); } }, { fittings: undefined, items, limits: items.limits });
+  const design = createDesignCommands(testStudio, () => model.activeCabinet(), { report: (m: string) => { said.push(m); } }, { fittings: undefined, items, limits: items.limits });
   return { model, state: () => model.activeCabinet().state, design, said };
 }
 

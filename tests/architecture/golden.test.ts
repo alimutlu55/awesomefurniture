@@ -13,6 +13,7 @@ import { maxHeight } from '../../src/furniture/domain/wardrobe/shape/wardrobe-sh
 import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-composer';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 const platformPort = studioContext(platformCatalog());
 
 /**
@@ -82,7 +83,7 @@ for (const [name, c] of Object.entries(CASES)) {
   });
 
   test(`golden · applied design: layout, cost, stats, Add item suggestions · ${name}`, () => {
-    const state = design(c), geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state), commands = createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
+    const state = design(c), geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state), commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state), {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
     const best = generateDesignedLayouts(PLATFORM_STUDIO, geometry.plannerConfig())[0];
     if (best) commands.applyProposal(best as never);
     const sections = Array.from({ length: state.n }, (_, i) => i);
@@ -90,7 +91,7 @@ for (const [name, c] of Object.entries(CASES)) {
       n: state.n, wt: state.wt, secs: state.secs, dividers: state.dividers,
       layout: sections.map(i => geometry.computeLayout(i)),
       cost: geometry.cost(), stats: geometry.stats(),
-      suggestions: sections.map(i => { state.sel = i; state.space = null; return createAddSuggestions(PLATFORM_STUDIO, () => state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions(); }),
+      suggestions: sections.map(bay => createAddSuggestions(PLATFORM_STUDIO, worked(() => state, { bay }), geometry, PLATFORM_OFFER.offersFitting).addSuggestions()),
     });
   });
 }

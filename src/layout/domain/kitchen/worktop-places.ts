@@ -30,7 +30,7 @@ type OnWorktop = 'sink' | 'hob';
  * a cabinet with something under the worktop that it should not stand over. */
 const WANTS: Readonly<Record<OnWorktop, { readonly apart: OnWorktop; readonly beside: number; unsuited(studioCtx: StudioContext, state: WorktopUnit['state']): boolean }>> = {
   sink: { apart: 'hob', beside: 0, unsuited(studioCtx, state) {
-    const geometry = createWardrobeGeometry(studioCtx, () => ({ ...state, sel: 0, item: -1, divider: -1, space: null }));
+    const geometry = createWardrobeGeometry(studioCtx, () => state);
     return state.secs.slice(0, state.n).some((items, bay) => geometry.computeLayout(bay).some((at, i) => {
       const it = items[i]!, def = fitting(it.k)!, set = setIn(studioCtx, state, it, at.x1 - at.x0, it.h)?.set;
       // Bins on a frame stand no higher than their set, whatever their front closes: a low set leaves the bowl its room.

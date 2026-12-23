@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createFrontCommands } from '../../src/doors/application/commands/front-commands';
-import { type EditorCabinet, type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { bayAlone, type EditorCabinet, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { PIECE_PRESETS, presetChoice } from '../../src/furniture/domain/piece-presets';
@@ -31,9 +31,10 @@ import { verifyPiece } from '../../src/build/domain/make-verify';
 import { buildModel } from '../../src/checks/domain/build-model';
 import { evaluate, RULE_PACKS } from '../../src/checks/domain/rules/rule-packs';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { pieceOf } from '../helpers/worked';
 
 const platform = studioContext(platformCatalog());
-const widths = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null }) as never).widths() as number[];
+const widths = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => d).widths() as number[];
 
 /** One of each kind of piece in Add furniture: a kitchen preset for each kind of kitchen fitting, each empty kitchen carcass,
  * a storage preset as it comes and empty. */
@@ -64,7 +65,7 @@ function shutFronts(design: EditorDesign): string[] {
 
 /** The spaces a door closes with nothing in them: every opening has an interior or is open on purpose. */
 function emptyBehindDoors(design: EditorDesign): string[] {
-  const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }) as never);
+  const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => design);
   return cabinetDoorLeaves(PLATFORM_STUDIO, design, widths(design)).filter(leaf => {
     const lay = geometry.computeLayout(leaf.bay) as { y0: number; y1: number }[], floor = geometry.interiorFloor() as number;
     const items = lay.some(pos => floor + pos.y1 > leaf.y0 + .5 && floor + pos.y0 < leaf.y1 - .5);
@@ -79,7 +80,7 @@ test('cabinet standard · every catalogue piece walks through: added, opened, a 
     const commands = createSceneCommands(() => scene, { studioCtx: platform, report: m => said.push(m) });
     const cabinet = piece.add(commands);
     assert.ok(cabinet, `${piece.name}: added (${said.join('; ')})`);
-    const state = cabinet.state as EditorState;
+    const state = cabinet.state as EditorDesign;
     if (kitchenUnit(state.unit).installation || kitchenUnit(state.unit).fixture) continue;
     assert.deepEqual(shutFronts(state), [], `${piece.name}: every front opens`);
     if (!piece.name.startsWith('empty')) assert.deepEqual(emptyBehindDoors(state), [], `${piece.name}: no door closes an empty space`);
@@ -91,15 +92,14 @@ test('cabinet standard · every catalogue piece walks through: added, opened, a 
       const shelfCount = () => cabinetBoards(PLATFORM_STUDIO, state).filter(b => b.name === 'Shelf').length;
       let before = shelfCount();
       {
-        const design = createDesignCommands(PLATFORM_STUDIO, () => state, { report: m => said.push(m) }, { fittings: undefined, items: platform, limits: platform.limits });
-        Object.assign(state, { sel: bay, item: -1, divider: -1, space: null });
+        const on = pieceOf(state, { bay }), design = createDesignCommands(PLATFORM_STUDIO, () => on, { report: m => said.push(m) }, { fittings: undefined, items: platform, limits: platform.limits });
         design.addMod('shelf');
         // A low piece's bay with its shelf has no room 15 cm clear either side of another (a sideboard's): its shelf taken
         // out, the shelf goes in the empty opening.
         if (shelfCount() === before) {
           state.secs[bay] = [];
           before = shelfCount();
-          Object.assign(state, { sel: bay, item: -1, divider: -1, space: null });
+          on.chosen = bayAlone({ bay });
           design.addMod('shelf');
         }
       }
@@ -125,9 +125,9 @@ test('cabinet standard · every preset each way it can stand and with both drawe
     };
     const { cabinet: first } = fresh(), stands = furnitureModule(first.state).stands(first.state, PLATFORM_STUDIO), forms = drawerFrontChoices(first.state);
     for (const stand of stands) for (const form of forms.length ? forms : [undefined]) {
-      const { cabinet, commands, said } = fresh(), at = `${piece.name} ${stand} ${form ?? ''}`, state = cabinet.state as EditorState;
+      const { cabinet, commands, said } = fresh(), at = `${piece.name} ${stand} ${form ?? ''}`, state = cabinet.state as EditorDesign;
       if (standOf(state) !== stand) assert.ok(commands.setPieceStand(stand), `${at}: stood that way (${said.join('; ')})`);
-      if (form) createDesignCommands(PLATFORM_STUDIO, () => cabinet.state as EditorState, {}, { fittings: undefined, items: platform, limits: platform.limits }).setDrawerFronts(form);
+      if (form) createDesignCommands(PLATFORM_STUDIO, () => cabinet, {}, { fittings: undefined, items: platform, limits: platform.limits }).setDrawerFronts(form);
       assert.equal(standOf(state), stand);
       assert.equal(state.drawerFronts ?? (forms.length ? 'inner' : undefined), form);
       if (stand !== 'plinth') assert.equal(plinthOf(state), 0, `${at}: no plinth`);

@@ -56,7 +56,7 @@ try {
       const { createEditorMapper } = await import('/src/saving/application/editor-mapper.ts');
       const { automaticInstallationParts } = await import('/src/layout/domain/kitchen/automatic-installation.ts');
       const unit = (id, x, kind) => ({ id, name: kind, x, y: 0, z: 0, angle: 0,
-        state: { ...createKitchenDesign(studioCtx, kind), sel: 0, item: -1, divider: -1, space: null, open: false } });
+        state: createKitchenDesign(studioCtx, kind) });
       const scene = { wardrobes: [unit(1, 0, 'base'), unit(2, 30.9, 'end-panel'), unit(3, 30.9, 'end-panel'), unit(4, 61.8, 'base')], activeWardrobe: 1, nextWardrobeId: 5 };
       window.clearanceEditor.replaceDesign(sceneToProject({ schemaVersion: 1, id: 'separator-qa', name: 'Separator', units: 'cm', wardrobes: [] }, scene));
       const current = window.clearanceEditor.scene();

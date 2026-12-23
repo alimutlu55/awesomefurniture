@@ -10142,12 +10142,7 @@
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
       "frontThickness": 1.8,
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:sideboard": {
       "w": 180,
@@ -10241,12 +10236,7 @@
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
       "frontThickness": 1.8,
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:tv-unit": {
       "w": 200,
@@ -10332,12 +10322,7 @@
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
       "frontThickness": 1.8,
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:shoe-cabinet": {
       "w": 80,
@@ -10425,12 +10410,7 @@
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
       "frontThickness": 1.8,
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:dressing-hanging": {
       "w": 100,
@@ -10524,12 +10504,7 @@
       "construction.methods.base": "legs",
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
-      "frontThickness": 1.8,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "frontThickness": 1.8
     },
     "piece:dressing-double": {
       "w": 100,
@@ -10622,12 +10597,7 @@
       "construction.methods.base": "legs",
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
-      "frontThickness": 1.8,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "frontThickness": 1.8
     },
     "piece:dressing-drawers": {
       "w": 60,
@@ -10739,12 +10709,7 @@
       "construction.methods.base": "legs",
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
-      "frontThickness": 1.8,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "frontThickness": 1.8
     },
     "piece:dressing-shoes": {
       "w": 60,
@@ -10868,12 +10833,7 @@
       "construction.methods.base": "legs",
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
-      "frontThickness": 1.8,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "frontThickness": 1.8
     },
     "piece:bookcase": {
       "w": 80,
@@ -10965,12 +10925,7 @@
       "construction.methods.base": "legs",
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
-      "frontThickness": 1.8,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "frontThickness": 1.8
     },
     "piece:bookcase-cupboard": {
       "w": 80,
@@ -11066,12 +11021,7 @@
       "construction.methods.base": "legs",
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
-      "frontThickness": 1.8,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "frontThickness": 1.8
     },
     "piece:wall-shelves": {
       "w": 80,
@@ -11140,12 +11090,7 @@
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
       "frontThickness": 1.8,
-      "stands": "wall",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "stands": "wall"
     },
     "piece:wall-cupboard": {
       "w": 80,
@@ -11215,12 +11160,7 @@
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
       "frontThickness": 1.8,
-      "stands": "wall",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "stands": "wall"
     },
     "piece:display-cabinet": {
       "w": 80,
@@ -11307,12 +11247,7 @@
       "construction.methods.base": "legs",
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
-      "frontThickness": 1.8,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "frontThickness": 1.8
     },
     "piece:drinks-cabinet": {
       "w": 100,
@@ -11445,12 +11380,7 @@
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
       "frontThickness": 1.8,
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:desk": {
       "w": 140,
@@ -11550,12 +11480,7 @@
       "frontThickness": 1.8,
       "stands": "floor",
       "drawerFronts": "overlay",
-      "openFloors[0]": 1,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "openFloors[0]": 1
     },
     "piece:storage-bench": {
       "w": 120,
@@ -11619,12 +11544,7 @@
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
       "frontThickness": 1.8,
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:window-seat": {
       "w": 160,
@@ -11721,12 +11641,7 @@
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
       "frontThickness": 1.8,
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:lockers": {
       "w": 120,
@@ -11813,12 +11728,7 @@
       "construction.methods.base": "legs",
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
-      "frontThickness": 1.8,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "frontThickness": 1.8
     },
     "piece:tall-cupboard": {
       "w": 60,
@@ -11911,12 +11821,7 @@
       "construction.methods.base": "legs",
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
-      "frontThickness": 1.8,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "frontThickness": 1.8
     },
     "piece:toy-storage": {
       "w": 120,
@@ -11994,12 +11899,7 @@
       "construction.methods.base": "legs",
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
-      "frontThickness": 1.8,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "frontThickness": 1.8
     },
     "piece:changing-unit": {
       "w": 80,
@@ -12086,12 +11986,7 @@
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
       "frontThickness": 1.8,
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:bathroom-tall": {
       "w": 40,
@@ -12179,12 +12074,7 @@
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
       "frontThickness": 1.8,
-      "stands": "wall",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "stands": "wall"
     },
     "piece:mirror-cabinet": {
       "w": 60,
@@ -12260,12 +12150,7 @@
       "construction.hardware.leg": "b:joinery:sockel-120",
       "plinthHeight": 12,
       "frontThickness": 1.8,
-      "stands": "wall",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "stands": "wall"
     }
   }
 }

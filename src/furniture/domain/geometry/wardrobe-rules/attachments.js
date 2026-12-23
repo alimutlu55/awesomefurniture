@@ -159,11 +159,11 @@ export function createAttachmentRules(ctx, deps) {
             design.dividers = was.dividers;
         }
     }
-    /** A fitting moved within its section (an item move `plan`) takes what stands on it along: fittings
+    /** Fitting `j` of section `i`, moved within its section (an item move `plan`), takes what stands on it along: fittings
      * placed on its top and dividers standing on it move by as much as it did, when they still fit there.
      * Returns the design's new fittings and boards. */
-    function carryOnMove(plan) {
-        const design = getDesign(), i = design.sel, j = design.item, plain = { secs: plan.secs, dividers: design.dividers };
+    function carryOnMove(i, j, plan) {
+        const design = getDesign(), plain = { secs: plan.secs, dividers: design.dividers };
         if (!plan?.valid || plan.to !== i || j < 0) return plain;
         const before = computeLayout(i)[j], after = computeLayout(i, plan.secs[i])[plan.index];
         if (!before || !after) return plain;

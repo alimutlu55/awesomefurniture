@@ -155,7 +155,7 @@ function assemblyFindings(studioCtx: StudioContext, pieces: readonly PlacedPiece
           message: p.mark + ': the specified corner strip cannot be reserved beside a perpendicular return', rule: 'Installation allowances fit their actual geometry' });
     }
     if (installationKind(p.design)) continue;
-    const rules = createWardrobeGeometry(studioCtx, () => ({ sel: 0, item: -1, divider: -1, space: null, ...p.design })), widths = rules.widths();
+    const rules = createWardrobeGeometry(studioCtx, () => p.design), widths = rules.widths();
     const total = widths.reduce((s, x) => s + x, 0) + (widths.length + 1) * wardrobePanelThickness(studioCtx, p.design);
     if (Math.abs(total - w) > EXACT)
       out.push({ id: 'bays:' + p.mark, severity: 'critical', area: 'assembly', marks: [p.mark],

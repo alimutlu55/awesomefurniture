@@ -28,7 +28,7 @@ type FittingShape = { key: string; kitchen?: object; fits: { maxWidth?: number; 
 function holding(kind: string, unit: KitchenUnitKey): EditorDesign {
   const def = fitting(kind) as unknown as FittingShape, base = closedKitchen(unit, PLATFORM_STUDIO);
   const w = Math.min(def.fits.maxWidth ?? 60, Math.max(60, def.fits.minWidth ?? 0));
-  return { ...base, w, item: -1, dividers: [], secs: [[{ k: kind, h: kitchenInside(base.h, unit) }]] } as unknown as EditorDesign;
+  return { ...base, w, dividers: [], secs: [[{ k: kind, h: kitchenInside(base.h, unit) }]] } as unknown as EditorDesign;
 }
 
 /** The cut fronts of a piece (doors and fronts the cutting list cuts), each with the front it is and its motion. */

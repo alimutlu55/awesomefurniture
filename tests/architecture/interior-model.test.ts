@@ -14,7 +14,7 @@ import { isKitchen } from '../../src/design/domain/furniture/furniture-traits';
 /** The interior model (furniture/domain/interior/interior.ts): a piece read as boards, products and the openings between them.
  * It must see exactly what is cut, leave no room unaccounted for, and give every opening fitting its opening. */
 
-const rules = (design: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
+const rules = (design: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => design);
 const key = (r: Rect) => [r.x0, r.x1, r.y0, r.y1].map(v => Math.round(v * 100) / 100).join(' ');
 const area = (r: Rect) => Math.max(0, r.x1 - r.x0) * Math.max(0, r.y1 - r.y0);
 const cross = (a: Rect, b: Rect) => area({ x0: Math.max(a.x0, b.x0), x1: Math.min(a.x1, b.x1), y0: Math.max(a.y0, b.y0), y1: Math.min(a.y1, b.y1) });

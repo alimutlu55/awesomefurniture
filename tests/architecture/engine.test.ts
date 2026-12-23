@@ -42,6 +42,7 @@ import { FITTINGS, applianceKg, hasTrait } from '../../src/design/domain/wardrob
 import { POSSESSIONS } from '../../src/design/domain/wardrobe/possessions';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 const platform = studioContext(platformCatalog());
 
 /** A planned wardrobe as Auto design leaves it (as the golden tests make it), regular or shaped. */
@@ -52,7 +53,7 @@ function planned(template?: 'sloped' | 'stepped'): EditorDesign {
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
   }
   const best = generateDesignedLayouts(PLATFORM_STUDIO, createWardrobeGeometry(PLATFORM_STUDIO, () => state).plannerConfig())[0];
-  if (best) createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(best as never);
+  if (best) createDesignCommands(PLATFORM_STUDIO, worked(() => state), {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(best as never);
   return state as unknown as EditorDesign;
 }
 const one = (design: EditorDesign): DrawingInput => ({ pieces: [{ id: 4, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] });
@@ -326,7 +327,7 @@ test('engineering · a part overloaded by what is certain blocks the piece; by w
 test('engineering · a chest of drawers that would tip standing free is told to be fixed to the wall; a wardrobe is not', () => {
   const chest = { ...createEditorState(platform), ...createPresetDesign(PLATFORM_STUDIO, 'chest')! };
   const best = generateDesignedLayouts(PLATFORM_STUDIO, createWardrobeGeometry(PLATFORM_STUDIO, () => chest).plannerConfig())[0];
-  createDesignCommands(PLATFORM_STUDIO, () => chest, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(best as never);
+  createDesignCommands(PLATFORM_STUDIO, worked(() => chest), {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(best as never);
   const model = buildModel(PLATFORM_STUDIO, one(chest as unknown as EditorDesign)), tip = model.pieces[0]!.loads.find(l => l.kind === 'tip-over')!;
   assert.ok(tip.utilisation > 1 && tip.wallFixed === true && tip.kg > CLIMB_KG);
   const said = evaluate(PLATFORM_STUDIO, model).findings.find(f => f.id.startsWith('engineering:tip-over'))!;

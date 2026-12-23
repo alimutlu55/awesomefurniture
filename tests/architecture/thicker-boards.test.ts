@@ -5,7 +5,6 @@ import { createEditorModel } from '../../src/ideas/application/projects/session-
 import type { CommandEffects } from '../../src/editing/application/commands/command-effects';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createPieceDescriber } from '../../src/spec/application/describe-piece';
 import { SPEC_STEPS } from '../../src/spec/application/spec-steps';
@@ -26,6 +25,7 @@ import { browseMaterials } from '../../src/catalogue/domain/materials/material-b
 import { stockAt } from '../../src/catalogue/domain/materials/material-stocks';
 import type { BoardDecorSKU } from '../../src/catalogue/domain/materials/decor-types';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { worked } from '../helpers/worked';
 
 /** A bookcase whose shelves are 25 mm on 18 mm sides, as a new one of this width is. */
 const bookcase = (carcassDecorId: string): EditorDesign => {
@@ -123,8 +123,8 @@ test('25 mm boards · a finish not listed that thick is taken and told once; one
   assert.deepEqual(said, []);
   // One piece, from its own Finish panel; where only `report` listens (an agent), it is told there.
   const single = (effects: CommandEffects) => {
-    const design = bookcase('egger-h1318-st10') as EditorState;
-    return createDesignCommands(PLATFORM_STUDIO, () => design, effects, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
+    const design = bookcase('egger-h1318-st10') as EditorDesign;
+    return createDesignCommands(PLATFORM_STUDIO, worked(() => design), effects, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
   };
   const noticed: string[] = [], reported: string[] = [];
   assert.ok(single({ announce: m => { noticed.push(m); }, report: m => { reported.push(m); } }).setOwnDecor('carcass', lacquer.id));

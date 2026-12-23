@@ -16,7 +16,7 @@ import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProject } from '../../src/design/domain/project/project';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry.js';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -25,7 +25,7 @@ const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
 const unit = (id: number, x = 0, z = 0, angle = 0, preset = 'cargo') => ({ id, name: 'Cabinet', x, y: 0, z, angle,
-  state: { ...createEditorState(platform), ...handleless(createKitchenDesign(PLATFORM_STUDIO, 'base', preset)) } });
+  state: { ...createEditorState(platform), ...handleless(createKitchenDesign(PLATFORM_STUDIO, 'base', preset)) }, chosen: nothingChosen() });
 const layout = (preset: string) => [
   { ...unit(1, 0, 0, 0, 'corner'), state: { ...unit(1).state, ...handleless(createKitchenDesign(PLATFORM_STUDIO, 'base', 'corner')), w: 102 } },
   unit(2, 22, 48, 270, preset),
@@ -112,7 +112,7 @@ test('two ordinary cabinet fronts meeting at an inside corner receive separate s
 
 test('moving an assembly stops its actual end panel at the wall, and joining a run removes facing panels', () => {
   const a = unit(1, 0, 0, 0, 'base'); a.state.rightPanelThickness = 1.8;
-  const wall = { id: 'wall:test', x: 60, z: 0, y: 0, angle: 0, state: { w: 10, h: 270, d: 200 } };
+  const wall = { id: 'wall:test', x: 60, z: 0, y: 0, angle: 0, state: { w: 10, h: 270, d: 200 }, chosen: nothingChosen() };
   const collision = createCabinetGeometry(PLATFORM_STUDIO, () => [a], () => [wall]);
   assert.ok(Math.abs(collision.safeCabinetTranslation(a, { x: 100, y: 0, z: 0 }).x - 23.2) < .001);
   a.state.rightPanelThickness = 0;
@@ -135,7 +135,7 @@ test('a roomless plan dimensions both 18 mm ends and the full corner allocation 
 
 test('a side panel beside a lower unit covers only the free part of the side: from the worktop up, under a wall unit', () => {
   const kind = (id: number, x: number, key: 'base' | 'tall' | 'upper', y = 0) => ({ id, name: 'Cabinet', x, y, z: 0, angle: 0,
-    state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, key) } });
+    state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, key) }, chosen: nothingChosen() });
   const base = kind(1, 0, 'base'), tall = kind(2, 60, 'tall'), wall = { ...kind(3, 0, 'upper', 142), z: -11.5 };
   const scene: EditorScene = { wardrobes: [base, tall], activeWardrobe: 2, nextWardrobeId: 4 };
   assert.equal(createSceneCommands(() => scene, { studioCtx: platformPort }).setKitchenConstruction('leftPanelThickness', 1.8), true);

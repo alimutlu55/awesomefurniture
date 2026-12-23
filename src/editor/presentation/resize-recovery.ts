@@ -1,4 +1,5 @@
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { esc, zoneColor, zoneText } from '../../kit/presentation/editor-format';
 import { previewRefit } from '../../ideas/application/commands/preview-refit';
 import { createSceneDescriber } from '../../spec/application/describe-scene';
@@ -7,7 +8,7 @@ import { generateDesignedLayouts } from '../../planner/domain/wardrobe-composer'
 import { isRegularShape } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { furnitureTraits } from '../../design/domain/furniture/furniture-traits';
 import type { DesignHistory } from '../../editing/application/history/design-edits';
-import type { EditorScene, EditorState } from '../../editing/application/projects/editor-scene';
+import type { EditorScene } from '../../editing/application/projects/editor-scene';
 import type { WardrobeSizeBackendPorts } from '../../layout/presentation/wardrobe-size-backend';
 import type { SurfaceShapeEditorPorts } from '../../room/presentation/surface-shape-editor.ports';
 import { fitSummary } from '../../website/presentation/experience/reveal';
@@ -18,7 +19,7 @@ interface RecoveryPorts extends Pick<WardrobeSizeBackendPorts,'model'>, Pick<Sur
   history: Pick<DesignHistory, 'replaceWith'>;
   offer: SpecOffer;
   planInBackground: BackgroundWork['planInBackground'];
-  allowed(state: EditorState): boolean;
+  allowed(state: EditorDesign): boolean;
 }
 
 function capacity(offer: Pick<RecoveryPorts['offer'], 'studioCtx'>, scene: EditorScene) {
@@ -27,7 +28,7 @@ function capacity(offer: Pick<RecoveryPorts['offer'], 'studioCtx'>, scene: Edito
   return fitSummary({ wardrobes: [describeScene(scene).wardrobes[index]!] });
 }
 
-function diagram(offer: Pick<RecoveryPorts['offer'], 'studioCtx'>, state: EditorState) {
+function diagram(offer: Pick<RecoveryPorts['offer'], 'studioCtx'>, state: EditorDesign) {
   const geometry = createWardrobeGeometry(offer.studioCtx, () => state);
   const height = geometry.ih();
   return geometry.widths().map((width,i) => {

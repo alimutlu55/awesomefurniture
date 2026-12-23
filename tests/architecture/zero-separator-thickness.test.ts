@@ -12,7 +12,7 @@ import { createProjectCodec } from '../../src/saving/infrastructure/serializatio
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
 import { createStudio } from '../../src/design/domain/studio/studio-templates';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -21,7 +21,7 @@ const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
 const unit = (id: number, x = 0) => ({ id, name: 'Cabinet', x, y: 0, z: 0, angle: 0,
-  state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'base') } });
+  state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'base') }, chosen: nothingChosen() });
 const modelOf = (wardrobes = [unit(1)]) => createEditorModel(platform, { wardrobes, activeWardrobe: 1, nextWardrobeId: 10 } satisfies EditorScene);
 const positions = (s: EditorScene) => s.wardrobes.map(p => [p.id, p.x, p.y, p.z, p.angle]);
 
@@ -70,9 +70,9 @@ test('an explicitly requested new pane still uses actual stock when automatic pa
 
 test('an elevated wall cabinet above room ceiling height can resize and zero its right panel', () => {
   const upper = { id: 1, name: 'Wall cabinet', x: 0, y: 221.2, z: -11.5, angle: 0,
-    state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'upper'), w: 61, h: 117.4, d: 35, endPanelSides: [1] as (-1 | 1)[] } };
+    state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'upper'), w: 61, h: 117.4, d: 35, endPanelSides: [1] as (-1 | 1)[] }, chosen: nothingChosen() };
   const tall = { id: 2, name: 'Tall cabinet', x: 62.3, y: 0, z: 0, angle: 0,
-    state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'tall'), w: 60, h: 270, d: 58, endPanelSides: [-1] as (-1 | 1)[] } };
+    state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'tall'), w: 60, h: 270, d: 58, endPanelSides: [-1] as (-1 | 1)[] }, chosen: nothingChosen() };
   const model = createEditorModel(platform, { studio: createStudio('bedroom'), wardrobes: [upper, tall], activeWardrobe: 1, nextWardrobeId: 3 });
   const command = createSceneCommands(() => model.scene, { studioCtx: platformPort });
   assert.equal(command.setKitchenConstruction('rightPanelThickness', 0), true);

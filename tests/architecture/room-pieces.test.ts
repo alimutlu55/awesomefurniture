@@ -15,6 +15,7 @@ import { removeWall, splitWall } from '../../src/room/domain/studio-edit';
 import { PIECE_KINDS, newFixturePiece, newFurnishingPiece, pieceOf, roomOf, roomPiece } from '../../src/layout/domain/pieces/pieces';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -97,7 +98,7 @@ test('wall placements follow splits and disappear when their supporting wall is 
 });
 
 test('a cabinet can be committed by key with another cabinet selected', () => {
-  const make = (id: number, x: number) => ({ id, name: `Cabinet ${id}`, x, y: 0, z: 0, angle: 0, state: createEditorState(platform) });
+  const make = (id: number, x: number) => ({ id, name: `Cabinet ${id}`, x, y: 0, z: 0, angle: 0, state: createEditorState(platform), chosen: nothingChosen() });
   const model = createEditorModel(platform, { wardrobes: [make(1, -300), make(2, 300)], activeWardrobe: 2, nextWardrobeId: 3 });
   let checkpoints = 0;
   const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => { checkpoints++; } });

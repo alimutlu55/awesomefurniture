@@ -20,7 +20,7 @@ export function createItemResize({ studioCtx, dom, geometry, model, picking, cam
         }
         e.preventDefault();
         e.stopPropagation();
-        const g = geometry.itemGeom(model.activeCabinet().state.sel, model.activeCabinet().state.item), it = model.activeCabinet().state.secs[model.activeCabinet().state.sel]?.[model.activeCabinet().state.item], p = picking.frontPoint(e);
+        const g = geometry.itemGeom(model.activeCabinet().chosen.bay, model.activeCabinet().chosen.item), it = model.activeCabinet().state.secs[model.activeCabinet().chosen.bay]?.[model.activeCabinet().chosen.item], p = picking.frontPoint(e);
         if (!g || !it || !p || picking.frontBlocks(model.activeCabinet(), p.x, p.y)) {
             return;
         }
@@ -29,7 +29,7 @@ export function createItemResize({ studioCtx, dom, geometry, model, picking, cam
         cameraState.tgtY = cameraState.tgt.y;
         cameraState.vsT = cameraState.vs;
         cameraState.vzT = cameraState.vz;
-        interactionState.itemEdgeGesture = { edge, handle, pointer: e.pointerId, lastX: e.clientX, lastY: e.clientY, pressX: e.clientX, pressY: e.clientY, delta: 0, moved: false, g, section: model.activeCabinet().state.sel, index: model.activeCabinet().state.item, wardrobe: model.scene.activeWardrobe, layout: geometry.resizeObstacles(model.activeCabinet().state.sel), original: JSON.parse(JSON.stringify(model.activeCabinet().state.secs[model.activeCabinet().state.sel])), snapshot: model.snapshot(), minW: geometry.itemMinW(it), minH: geometry.effectiveMin(it.k), maxH: geometry.effectiveMax(it.k) };
+        interactionState.itemEdgeGesture = { edge, handle, pointer: e.pointerId, lastX: e.clientX, lastY: e.clientY, pressX: e.clientX, pressY: e.clientY, delta: 0, moved: false, g, section: model.activeCabinet().chosen.bay, index: model.activeCabinet().chosen.item, wardrobe: model.scene.activeWardrobe, layout: geometry.resizeObstacles(model.activeCabinet().chosen.bay), original: JSON.parse(JSON.stringify(model.activeCabinet().state.secs[model.activeCabinet().chosen.bay])), snapshot: model.snapshot(), minW: geometry.itemMinW(it), minH: geometry.effectiveMin(it.k), maxH: geometry.effectiveMax(it.k) };
         interactionState.itemEdgeGesture.snap = buildSnapContext(interactionState.itemEdgeGesture);
         interactionState.itemEdgeGesture.guide = null;
         // A few screen pixels on the fitting's face, so an edge catches what its guide shows and holds through the release.
@@ -182,7 +182,7 @@ export function createItemResize({ studioCtx, dom, geometry, model, picking, cam
         return { target, guide: { orient: top || bottom ? 'h' : 'v', pos: top || bottom ? pos : g.bayL + pos, kind: best.kind, label: best.label, src: best.src } };
     }
     function setManualItemSize(edge, value, recordHistory = true) {
-        const g = geometry.itemGeom(model.activeCabinet().state.sel, model.activeCabinet().state.item), it = model.activeCabinet().state.secs[model.activeCabinet().state.sel]?.[model.activeCabinet().state.item];
+        const g = geometry.itemGeom(model.activeCabinet().chosen.bay, model.activeCabinet().chosen.item), it = model.activeCabinet().state.secs[model.activeCabinet().chosen.bay]?.[model.activeCabinet().chosen.item];
         if (!g || !it || !Number.isFinite(value)) {
             inspector.itemUI();
             return;
@@ -192,7 +192,7 @@ export function createItemResize({ studioCtx, dom, geometry, model, picking, cam
         }
         const vertical = edge === 'top' || edge === 'bottom';
         const delta = edge === 'top' ? value - g.h : edge === 'bottom' ? g.h - value : edge === 'left' ? g.w - value : value - g.w;
-        const before = model.snapshot(), section = model.activeCabinet().state.sel, index = model.activeCabinet().state.item;
+        const before = model.snapshot(), section = model.activeCabinet().chosen.bay, index = model.activeCabinet().chosen.item;
         const a = { edge, g, section, index, delta, layout: geometry.resizeObstacles(section), original: model.activeCabinet().state.secs[section],
             minW: geometry.itemMinW(it), minH: geometry.effectiveMin(it.k), maxH: geometry.effectiveMax(it.k) };
         const free = geometry.itemEdgeSize(g, edge, delta, a.layout, index, a.minW, a.minH, a.maxH);
@@ -202,7 +202,7 @@ export function createItemResize({ studioCtx, dom, geometry, model, picking, cam
             inspector.itemUI();
             return;
         }
-        const applied = commands.applyItemEdgeSize({ edge, g, index: model.activeCabinet().state.item, section: model.activeCabinet().state.sel, layout: geometry.resizeObstacles(model.activeCabinet().state.sel), original: model.activeCabinet().state.secs[model.activeCabinet().state.sel] }, target);
+        const applied = commands.applyItemEdgeSize({ edge, g, index: model.activeCabinet().chosen.item, section: model.activeCabinet().chosen.bay, layout: geometry.resizeObstacles(model.activeCabinet().chosen.bay), original: model.activeCabinet().state.secs[model.activeCabinet().chosen.bay] }, target);
         if (applied && model.snapshot() !== before) {
             if (recordHistory) history.checkpoint(before);
             shellState.G.tune = 1;

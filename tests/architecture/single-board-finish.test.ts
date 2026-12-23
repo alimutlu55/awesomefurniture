@@ -17,7 +17,7 @@ import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-m
 import { createKitchenCommands } from '../../src/layout/application/commands/kitchen-commands';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 
 const catalog = studioContext(platformCatalog());
 
@@ -100,7 +100,7 @@ test('adding a wall shelf to an existing walnut kitchen inherits the kitchen mat
   const walnutBase = withBoardFinish(PLATFORM_STUDIO, base, 'fronts', 'egger-h3734-st9')!;
   const scene: EditorScene = {
     wardrobes: [{ id: 1, name: 'Base 1', x: 0, y: 0, z: 0, angle: 0,
-      state: { ...walnutBase, sel: 0, item: -1, divider: -1, space: null, open: false } }],
+      state: { ...walnutBase }, chosen: nothingChosen() }],
     activeWardrobe: 1, nextWardrobeId: 2,
   };
   const commands = createKitchenCommands(() => scene, {

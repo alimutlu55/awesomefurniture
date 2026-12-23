@@ -69,12 +69,12 @@ export function pressedOn({ picking, renderState, selectionState, model }: Pick<
     e: PointerEvent): { readonly part: Volume | null; readonly piece?: number | undefined } {
   const opening = picking.cast(e, renderState.allHits), fitting = selectionState.focusOn && !selectionState.shapeEditing ? picking.cast(e, renderState.ihits) : null;
   const volume = fittingAtOpening(opening, fitting) ? fitting!.object.userData as Volume : null;
-  if (volume && volume.wardrobe === model.scene.activeWardrobe && isChosen(volume, model.activeCabinet().state)) return { part: volume };
+  if (volume && volume.wardrobe === model.scene.activeWardrobe && isChosen(volume, model.activeCabinet().chosen)) return { part: volume };
   // The piece moves once the pointer moves, so a tap on it still chooses what is under it. Its frame counts as the piece.
   return { part: null, piece: selectionState.shapeEditing ? undefined : opening?.object.userData.wardrobe ?? picking.pieceAt(e) };
 }
-const isChosen = (volume: Volume, state: ReturnType<Ports['model']['activeCabinet']>['state']) =>
-  volume.divider !== undefined ? state.divider === volume.divider : state.divider < 0 && state.sel === volume.i && state.item === volume.j;
+const isChosen = (volume: Volume, chosen: ReturnType<Ports['model']['activeCabinet']>['chosen']) =>
+  volume.divider !== undefined ? chosen.divider === volume.divider : chosen.divider < 0 && chosen.bay === volume.i && chosen.item === volume.j;
 
 type HoldPorts = Pick<Ports, 'picking' | 'geometry' | 'renderState' | 'selectionState' | 'model' | 'resources' | 'interactions'>
   & { readonly interactionState: Pick<Interaction, 'ptrs' | 'drag'>; readonly boards: ReturnType<typeof import('../../../furniture/presentation/board-focus').createBoardFocus> };
@@ -99,8 +99,8 @@ export function holdPart(ports: HoldPorts, e: PointerEvent, part: Volume) {
 /** A chosen shelf board is dragged as the edge it lies on (board-focus.ts); the room under it is not moved. Answers whether
  * the press was on it. */
 function holdBoard({ boards, selectionState, model, renderState, interactionState, resources, interactions }: HoldPorts, e: PointerEvent, bay: number, point: { x: number; y: number } | null): boolean {
-  const { state } = model.activeCabinet(), board: BoardFocus | null = boards.chosenBoard(selectionState, model.scene.activeWardrobe, state, renderState.buildStamp);
-  if (!board || !point || boards.boardUnder(state, bay, point)?.edge !== board.edge) return false;
+  const piece = model.activeCabinet(), board: BoardFocus | null = boards.chosenBoard(selectionState, model.scene.activeWardrobe, piece, renderState.buildStamp);
+  if (!board || !point || boards.boardUnder(piece.state, bay, point)?.edge !== board.edge) return false;
   const grip = renderState.itemEdgeHandles.find((h: HTMLElement) => h.dataset.edge === board.edge);
   if (!grip) return false;
   // The handle owns the press from here, as when it is pressed itself: the canvas lets the pointer go.

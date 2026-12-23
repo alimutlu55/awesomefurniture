@@ -15,6 +15,7 @@ import { layoutPlanLabels, polygonOverlapsRect } from '../../src/layout/presenta
 import { createTransform } from '../../src/room/presentation/studio-2d-canvas';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 const { selectedDimensions } = createStudio2dDimensions({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());
 
@@ -23,7 +24,7 @@ const setup = () => {
   studio = moveOpening(studio, studio.openings[0]!.id, 300)!;
   studio = addFixture(studio, 'w1', FIXTURES[0]!.key, 400)!;
   const cabinet = { id: 1, name: 'Wardrobe', x: -136, y: 0, z: 30, angle: 0,
-    state: { ...createEditorState(platform), w: 100, d: 60, h: 180 } };
+    state: { ...createEditorState(platform), w: 100, d: 60, h: 180 }, chosen: nothingChosen() };
   return { studio, cabinet };
 };
 

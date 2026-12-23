@@ -8,7 +8,7 @@ import { listFindings } from '../../src/checks/domain/drawings/manufacturing-val
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { cuttingList } from '../../src/build/domain/drawings/cutting-list';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import type { Mark } from '../../src/documents/presentation/paper-marks';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -18,8 +18,8 @@ const platform = studioContext(platformCatalog());
 /** Fail-closed export: the drawing set says whether it may be used for manufacture, on every sheet. */
 
 const scene = (x2: number): EditorScene => ({ activeWardrobe: 1, nextWardrobeId: 3, wardrobes: [
-  { id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platform) },
-  { id: 2, name: 'W2', x: x2, y: 0, z: 0, angle: 0, state: createEditorState(platform) }] });
+  { id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platform), chosen: nothingChosen() },
+  { id: 2, name: 'W2', x: x2, y: 0, z: 0, angle: 0, state: createEditorState(platform), chosen: nothingChosen() }] });
 const texts = (marks: readonly Mark[]) => marks.flatMap(m => m.kind === 'text' ? [m.text] : []);
 
 test('a set with a clash is NOT FOR MANUFACTURE on every sheet, ends with the Manufacturing check, and its PDF says so', () => {

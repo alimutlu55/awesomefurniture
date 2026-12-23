@@ -9,6 +9,7 @@ import { createStudio } from '../../src/design/domain/studio/studio-templates';
 import { translateStudio } from '../../src/room/domain/studio-edit';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 const { sizeTargets } = createAlignTargets({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
@@ -20,8 +21,8 @@ function fixture() {
   // A bedroom: the back wall's room face at z = -30, side walls at x = -200 and x = 200 inside, ceiling 260.
   model.scene.studio = translateStudio(createStudio('bedroom'), 0, -30);
   model.scene.wardrobes = [
-    { id: 1, name: 'W1', x: -80, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), w: 200, h: 200, d: 60 } },
-    { id: 2, name: 'W2', x: 90, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), w: 120, h: 230, d: 60, n: 1 } }];
+    { id: 1, name: 'W1', x: -80, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), w: 200, h: 200, d: 60 }, chosen: nothingChosen() },
+    { id: 2, name: 'W2', x: 90, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), w: 120, h: 230, d: 60, n: 1 }, chosen: nothingChosen() }];
   model.scene.activeWardrobe = 1;
   return { model, edits: createTactileEdits({ studioCtx: platformPort, model, checkpoint() {} }) };
 }

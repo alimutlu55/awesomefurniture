@@ -1,12 +1,11 @@
 import type { WallStrips } from '../../design/domain/wardrobe/wall-strips';
 import type { LeafSettings } from '../../design/domain/wardrobe/front-settings';
-import type { EditorState } from '../../editing/application/projects/editor-scene';
 import { boardFinishZones, materialZoneFields, resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { chosenBoard } from '../../catalogue/domain/materials/material-stocks';
 import { resolveHandle } from '../../catalogue/domain/wardrobe/handles';
 import { DEFAULT_FRONT, madeStyle } from '../../furniture/domain/wardrobe/front-styles';
 import { carriesFront } from '../../furniture/domain/drawings/fronts';
-import type { EditorItem } from '../../design/domain/wardrobe/editor-design';
+import type { EditorDesign, EditorItem } from '../../design/domain/wardrobe/editor-design';
 import { standsInRuns } from '../../design/domain/furniture/furniture-traits';
 import { pieceCapabilities } from '../../furniture/domain/part-capabilities';
 import { type StandChoice, standChoiceOf } from '../../furniture/domain/stand-choice';
@@ -81,12 +80,12 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
   requireStudioCtx(studioCtx, 'createPieceDescriber');
 
   /** What a front is made as, read as the 3D view and Make read it: the style set, or the plain one its finish falls back to. */
-  const madeAs = (state: EditorState, style: string, decor?: string) => {
+  const madeAs = (state: EditorDesign, style: string, decor?: string) => {
     const made = madeStyle(studioCtx, { ...state, materials: resolveMaterials(state) }, decor, style).key;
     return made === style ? {} : { madeAs: made };
   };
   /** What one front (a door's settings, a fitting) has of its own on this piece. */
-  function ownDress(state: EditorState) {
+  function ownDress(state: EditorDesign) {
     const handle = resolveHandle(studioCtx, resolveMaterials(state)), set = state.fronts?.style ?? DEFAULT_FRONT.style;
     return ({ style, decor, handle: pull }: Pick<LeafSettings, 'style' | 'decor' | 'handle'>): FrontOwnDress => {
       const kind = pull?.kind ?? (pull?.size !== undefined ? handle.kind.key : undefined);
@@ -96,13 +95,13 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
     };
   }
   /** What a fitting has of its own, each by the name the step that sets it takes; nothing where it follows the piece. */
-  function ownSettings(state: EditorState, it: EditorItem): FittingOwn {
+  function ownSettings(state: EditorDesign, it: EditorItem): FittingOwn {
     const front = carriesFront(state, it) ? ownDress(state)(it) : {};
     return { ...(Object.keys(front).length ? { front } : {}), ...(it.hinge ? { hinge: it.hinge } : {}), ...(it.tiers ? { tiers: it.tiers } : {}), ...(it.tray ? { tray: it.tray } : {}), ...(it.thicknessMm ? { mm: it.thicknessMm } : {}) };
   }
 
   /** `hung`: whether a door hangs in any of its door spaces (the report's `doors`). */
-  function describeDress(state: EditorState, hung: boolean): PieceDress {
+  function describeDress(state: EditorDesign, hung: boolean): PieceDress {
     const materials = resolveMaterials(state), zones = boardFinishZones(state);
     // The back and the drawers follow the carcass until they are given their own.
     const follows = (zone: string) => zone === 'backing' || zone === 'drawers' ? materials.carcassDecorId : null;
@@ -118,7 +117,7 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
       const entry = ownOf(leaf);
       if (Object.keys(entry).length) own[key] = entry;
     }
-    const boxes = (of: EditorState) => { const made = drawerBoxesOf(studioCtx, of); return { ...made, board: chosenBoard(studioCtx, made.board) }; };
+    const boxes = (of: EditorDesign) => { const made = drawerBoxesOf(studioCtx, of); return { ...made, board: chosenBoard(studioCtx, made.board) }; };
     const kitchen = standsInRuns(state) && !isFixture(state);
     return {
       finishes,

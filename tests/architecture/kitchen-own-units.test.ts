@@ -1,4 +1,5 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -12,13 +13,13 @@ import { unitTypeName, unitTypeOf } from '../../src/furniture/domain/kitchen/kit
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { createProject, type ProjectDocument } from '../../src/design/domain/project/project';
 import { studioContext, type StudioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { pieceName, placePieces } from '../../src/layout/domain/room-pieces';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
@@ -123,10 +124,10 @@ const knownWith = (units: Record<string, unknown>): StudioContext => {
   assert.ok(result.ok, JSON.stringify(result.ok || result.problems));
   return studioContext(result.catalog);
 };
-const kitchenState = (unit: string, more: Partial<EditorState> = {}) =>
-  Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_STUDIO, unit as never), more) as EditorState;
-const projectOf = (state: EditorState): ProjectDocument =>
-  sceneToProject(createProject('p', 'Own unit'), { wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
+const kitchenState = (unit: string, more: Partial<EditorDesign> = {}) =>
+  Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_STUDIO, unit as never), more) as EditorDesign;
+const projectOf = (state: EditorDesign): ProjectDocument =>
+  sceneToProject(createProject('p', 'Own unit'), { wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 });
 const issuePaths = (fn: () => unknown): string[] => {
   try { fn(); } catch (error) {
     const issues = (error as { issues?: { path: (string | number)[]; message: string }[] }).issues;

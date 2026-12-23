@@ -6,17 +6,19 @@ import { doorFace } from '../../src/furniture/domain/drawings/fronts';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { pieceOf } from '../helpers/worked';
+import type { EditorCabinet } from '../../src/editing/application/projects/editor-scene';
 
 type Drawn = { text: string; length: number };
 const chosenDoor = (doors: 'hinged' | 'sliding', key: string, shut = true) => {
-  const design = { ...createInitialDesign(), doors: 'hinged', sel: 0, item: -1, divider: -1, ...(doors === 'sliding' ? { fronts: { sliding: {} } } : {}) } as unknown as EditorDesign, drawn: Drawn[] = [], labs: { visible?: boolean }[] = [];
+  const design = { ...createInitialDesign(), doors: 'hinged', ...(doors === 'sliding' ? { fronts: { sliding: {} } } : {}) } as unknown as EditorDesign, drawn: Drawn[] = [], labs: { visible?: boolean }[] = [];
   const dimLine = (a: Vector3, b: Vector3, text: string) => {
     drawn.push({ text, length: a.distanceTo(b) }); labs.push({});
     return { classList: { add() {} }, dataset: {}, setAttribute() {} } as unknown as HTMLElement;
   };
   const selectionState = { focusOn: true, deep: true, leaf: { wardrobe: 1, bay: 0, key } } as never;
   const marked = createDoorDimensions({ studioCtx: PLATFORM_STUDIO, dimLine, selectionState,
-    renderState: { labs, frontMotion: { label: () => shut ? 'Open' : 'Close' } as never } })(design, 1);
+    renderState: { labs, frontMotion: { label: () => shut ? 'Open' : 'Close' } as never } })({ id: 1, ...pieceOf(design) } as EditorCabinet);
   return { design, drawn, labs, marked };
 };
 

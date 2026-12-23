@@ -1,9 +1,9 @@
 import { test } from 'node:test';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import assert from 'node:assert/strict';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { columnChoices, columnDoors, doorColumns, topAt, type ColumnDoors } from '../../src/doors/domain/door-choices';
@@ -11,24 +11,24 @@ import { cabinetDoorLeaves, cabinetDoors } from '../../src/furniture/domain/ward
 import { doorFit } from '../../src/furniture/domain/wardrobe/door-fit';
 import { tooWideForDoors } from '../../src/doors/domain/door-offers';
 import { constructionCases } from './construction-cases';
+import { worked } from '../helpers/worked';
 
 /** Doors chosen column by column (door-choices.ts): what each column takes, and that a choice changes that column alone. */
 const S = PLATFORM_STUDIO;
-const widths = (s: EditorState): number[] => createWardrobeGeometry(S, () => s).widths();
-const inside = (s: EditorState) => createDesignCommands(S, () => s, {}, { fittings: undefined, items: S, limits: S.limits });
-const wardrobe = (w: number, more: Partial<EditorState> = {}): EditorState => ({ ...createEditorState(S), w, h: 230, d: 60, n: 1, doors: 'none', secs: [[], [], [], [], [], []], dividers: [], ...more });
-const at = (s: EditorState, x: number, y: number) => Object.assign(s, { sel: 0, item: -1, divider: -1, space: { i: 0, x, y } });
-const shelf = (s: EditorState, x: number, y: number) => { at(s, x, y); inside(s).addShelfBoard(); return s; };
-const divider = (s: EditorState, x: number, y = 150) => { at(s, x, y); inside(s).addSpaceDivider(); return s; };
-const keys = (s: EditorState) => doorColumns(S, s, widths(s)).map(c => c.key);
-const ways = (s: EditorState, key: string) => columnChoices(S, s, widths(s), key).map(c => c.id + (c.current ? '*' : ''));
-const close = (s: EditorState, key: string, id: ColumnDoors): EditorState => {
+const widths = (s: EditorDesign): number[] => createWardrobeGeometry(S, () => s).widths();
+const inside = (s: EditorDesign, x: number, y: number) => createDesignCommands(S, worked(() => s, { space: { i: 0, x, y } }), {}, { fittings: undefined, items: S, limits: S.limits });
+const wardrobe = (w: number, more: Partial<EditorDesign> = {}): EditorDesign => ({ ...createEditorState(S), w, h: 230, d: 60, n: 1, doors: 'none', secs: [[], [], [], [], [], []], dividers: [], ...more });
+const shelf = (s: EditorDesign, x: number, y: number) => { inside(s, x, y).addShelfBoard(); return s; };
+const divider = (s: EditorDesign, x: number, y = 150) => { inside(s, x, y).addSpaceDivider(); return s; };
+const keys = (s: EditorDesign) => doorColumns(S, s, widths(s)).map(c => c.key);
+const ways = (s: EditorDesign, key: string) => columnChoices(S, s, widths(s), key).map(c => c.id + (c.current ? '*' : ''));
+const close = (s: EditorDesign, key: string, id: ColumnDoors): EditorDesign => {
   const made = columnDoors(S, s, widths(s), key, id);
   assert.ok(!('reason' in made), 'reason' in made ? made.reason : '');
   return { ...structuredClone(s), doors: made.doors, fronts: structuredClone(made.fronts) };
 };
-const hung = (s: EditorState) => cabinetDoors(S, s, widths(s)).filter(d => d.of > 0).map(d => `${d.of}@${Math.round(d.x0)}-${Math.round(d.x1)},${Math.round(d.y0)}-${Math.round(Math.min(d.y1, s.h))}`);
-const sides = (s: EditorState) => cabinetDoorLeaves(S, s, widths(s)).map(l => l.hinge);
+const hung = (s: EditorDesign) => cabinetDoors(S, s, widths(s)).filter(d => d.of > 0).map(d => `${d.of}@${Math.round(d.x0)}-${Math.round(d.x1)},${Math.round(d.y0)}-${Math.round(Math.min(d.y1, s.h))}`);
+const sides = (s: EditorDesign) => cabinetDoorLeaves(S, s, widths(s)).map(l => l.hinge);
 
 test('a narrow column takes one door, opening left or right; a wide one a pair; one too wide for a pair none', () => {
   assert.deepEqual(ways(wardrobe(55), '0.0'), ['none*', 'left', 'right']);
@@ -62,19 +62,19 @@ test('a divider on a shelf makes columns of its own, and each is closed alone', 
 });
 
 test('a door keeps its look when it is hung another way', () => {
-  const s = close(wardrobe(55), '0.0', 'left'), styled = { ...s, fronts: { ...s.fronts, leaves: { ...s.fronts!.leaves, '0.0.0': { ...s.fronts!.leaves!['0.0.0'], handle: { finish: 'black' } } } } } as EditorState;
+  const s = close(wardrobe(55), '0.0', 'left'), styled = { ...s, fronts: { ...s.fronts, leaves: { ...s.fronts!.leaves, '0.0.0': { ...s.fronts!.leaves!['0.0.0'], handle: { finish: 'black' } } } } } as EditorDesign;
   const right = close(styled, '0.0', 'right');
   assert.ok(JSON.stringify(right.fronts).includes('"finish":"black"'));
 });
 
 test('a kitchen cabinet has one column, closed as it stands', () => {
-  const s = { ...createEditorState(S), ...createKitchenDesign(S, 'base', 'base') } as EditorState, [key] = keys(s);
+  const s = { ...createEditorState(S), ...createKitchenDesign(S, 'base', 'base') } as EditorDesign, [key] = keys(s);
   assert.equal(keys(s).length, 1);
   assert.equal(ways(s, key!).filter(w => w.endsWith('*')).length, 1, 'what hangs there is shown chosen: ' + ways(s, key!));
 });
 
 test('under a sloped top a column ends where the piece does', () => {
-  const s = { ...createEditorState(S), ...structuredClone(constructionCases.find(([name]) => name === 'shape-sloped-none')![1]) } as EditorState;
+  const s = { ...createEditorState(S), ...structuredClone(constructionCases.find(([name]) => name === 'shape-sloped-none')![1]) } as EditorDesign;
   const columns = doorColumns(S, s, widths(s)), high = Math.max(...columns.map(c => c.area.y1));
   assert.ok(columns.length > 1);
   for (const c of columns) assert.ok(c.top[0]!.y < c.top.at(-1)!.y && c.top.at(-1)!.y <= c.area.y1 + .01, `${c.key}: ${JSON.stringify(c.top)}`);
@@ -86,9 +86,9 @@ test('under a sloped top a column ends where the piece does', () => {
 test('on every kind of piece a choice changes its own column alone, and is then the one shown chosen', () => {
   let tried = 0;
   for (const [name, design] of constructionCases) {
-    const s = { ...createEditorState(S), ...structuredClone(design) } as EditorState;
+    const s = { ...createEditorState(S), ...structuredClone(design) } as EditorDesign;
     for (const { key, area } of doorColumns(S, s, widths(s))) {
-      const doors = (q: EditorState) => cabinetDoors(S, q, widths(q)).filter(d => d.of > 0), beside = (q: EditorState) => doors(q)
+      const doors = (q: EditorDesign) => cabinetDoors(S, q, widths(q)).filter(d => d.of > 0), beside = (q: EditorDesign) => doors(q)
         .filter(d => d.x1 <= area.x0 + .5 || d.x0 >= area.x1 - .5 || d.y1 <= area.y0 + .5 || d.y0 >= area.y1 - .5).map(d => [d.of, d.x0, d.x1, d.y0, d.y1].map(v => Math.round(v * 10)).join());
       const choices = columnChoices(S, s, widths(s), key);
       assert.ok(choices.some(c => c.id === 'none') && choices.filter(c => c.current).length <= 1, `${name} ${key}: ${ways(s, key)}`);

@@ -5,7 +5,7 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { startingScene } from '../../src/editing/application/projects/editor-scene';
 import { withMethod } from '../../src/furniture/domain/construction/piece-methods';
 import { buildModel } from '../../src/checks/domain/build-model';
 import { evaluate, RULE_PACKS } from '../../src/checks/domain/rules/rule-packs';
@@ -38,14 +38,14 @@ const { screws: SCREWS } = SHEET[HIDDEN]!;
 const mm = (cm: number) => Math.round(cm * 1000) / 100;
 
 const room = () => { const scene = startingScene(); return createSceneCommands(() => scene, { studioCtx: ctx, report: () => {} }); };
-const wardrobe = (w: number, items: { k: string; h: number }[], more: Partial<EditorState> = {}): EditorDesign => {
-  const design = structuredClone(room().addCabinet(false, 'regular')!.state) as EditorState;
+const wardrobe = (w: number, items: { k: string; h: number }[], more: Partial<EditorDesign> = {}): EditorDesign => {
+  const design = structuredClone(room().addCabinet(false, 'regular')!.state) as EditorDesign;
   return { ...design, w, h: 220, d: 60, n: 1, wt: [1], doors: 'none', secs: [items] as EditorDesign['secs'], ...more };
 };
 const PIECES: readonly (readonly [string, () => EditorDesign])[] = [
-  ['a chest of drawers', () => structuredClone(room().addCabinet(false, 'regular', undefined, presetChoice(ctx, 'chest'))!.state) as EditorState],
+  ['a chest of drawers', () => structuredClone(room().addCabinet(false, 'regular', undefined, presetChoice(ctx, 'chest'))!.state) as EditorDesign],
   ['drawers behind a wardrobe\'s doors', () => wardrobe(100, [{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'long', h: 150 }], { doors: 'hinged' })],
-  ['a kitchen\'s drawers', () => structuredClone(room().addKitchenUnit('drawers')!.state) as EditorState],
+  ['a kitchen\'s drawers', () => structuredClone(room().addKitchenUnit('drawers')!.state) as EditorDesign],
   // The narrowest opening a drawer goes in, and the lowest it is made in there.
   ['the lowest and narrowest drawers', () => wardrobe(28.8, [{ k: 'sdrawer', h: 11 }, { k: 'sdrawer', h: 11 }, { k: 'drawer', h: 15 }])],
   ['a shoe pull-out', () => wardrobe(60, [{ k: 'shoepull', h: 22 }, { k: 'long', h: 150 }])],

@@ -1,5 +1,6 @@
-import type { EditorState } from '../../editing/application/projects/editor-scene';
 import type { BoardPreview, OpeningBoard } from '../application/commands/opening-boards';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
+import type { ChosenInside } from '../../editing/application/projects/editor-scene';
 import type { ColumnDoors } from '../domain/door-choices';
 
 type Listenable = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
@@ -21,8 +22,10 @@ export interface DoorModePorts {
   readonly lifetime: EditorLifetime;
   readonly selectionState: { placingDoors: boolean; doorColumn: string | null; leaf: { wardrobe: number; bay: number; key: string } | null; focusOn: boolean; deep: boolean; board: unknown };
   /** The chosen piece: its design, while there is one, and its id. */
-  piece(): EditorState | undefined;
+  piece(): EditorDesign | undefined;
   pieceId(): number;
+  /** Chooses a place inside it, or lets go what is chosen there. */
+  chooseInside(change: Partial<ChosenInside>): void;
   /** Its bays' widths. */
   widths(): readonly number[];
   closeFronts(): void;

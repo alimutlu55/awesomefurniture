@@ -74,20 +74,20 @@ export function createSmartGuideOverlay({ studioCtx, dom, model, resources, inte
         if (!interaction.dividerGesture?.moved && !boardControl && !boardEnd && !a?.moved && !fittingControl && !plan?.valid && !drag?.moved) {
             return { key: '', guides: [] };
         }
-        const geometry = createWardrobeGeometry(studioCtx, () => c.state), s = c.state;
+        const geometry = createWardrobeGeometry(studioCtx, () => c.state), s = c.state, { bay, item, divider } = c.chosen;
         const frame = (x: number, y: number) => cabinetFrame(c)(x - s.w / 2, y);
-        if (boardEnd && s.dividers?.[s.divider]) {
+        if (boardEnd && s.dividers?.[divider]) {
             // The end the slider moves: a divider's top; a shelf's open end (its right one while it is whole).
-            const d = s.dividers[s.divider]!, run = geometry.boardRun(s.divider), r = geometry.dividerRect(d);
+            const d = s.dividers[divider]!, run = geometry.boardRun(divider), r = geometry.dividerRect(d);
             const edge = control!.key === 'dheight' ? 'top' : run && d.x0 !== undefined && r.x0 > run.lo + .05 ? 'left' : 'right';
-            return { key: `board-end:${c.id}:${s.divider}:${edge}`, guides: boardEndSmartGuides(s, geometry, s.divider, frame, edge) };
+            return { key: `board-end:${c.id}:${divider}:${edge}`, guides: boardEndSmartGuides(s, geometry, divider, frame, edge) };
         }
         if (interaction.dividerGesture?.moved || boardControl) {
-            const index = interaction.dividerGesture?.index ?? s.divider;
+            const index = interaction.dividerGesture?.index ?? divider;
             return { key: `board:${c.id}:${index}`, guides: boardSmartGuides(s, geometry, index, frame) };
         }
         if (a?.moved || fittingControl) {
-            const section = a?.section ?? s.sel, index = a?.index ?? s.item, g = geometry.itemGeom(section, index);
+            const section = a?.section ?? bay, index = a?.index ?? item, g = geometry.itemGeom(section, index);
             if (!g) return { key: '', guides: [] };
             const edge = a?.edge ?? (control?.key === 'ih' ? 'top' : geometry.widthEdgeFor(g));
             const rect = { ...g, x0: g.x0 - g.bayL, x1: g.x1 - g.bayL };

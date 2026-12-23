@@ -1,10 +1,10 @@
 import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
@@ -13,6 +13,7 @@ import { makePiece } from '../../src/build/domain/make-parts';
 import { alone } from './rule-fixtures';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 const platform = studioContext(platformCatalog());
 
 /** B14: a shelf in a kitchen unit is a loose shelf board (Add fitting › Shelf, divider-commands.ts addShelfBoard). Set on
@@ -24,10 +25,10 @@ type Box = { x0: number; x1: number; z0: number; z1: number; thickness: number }
 const rounded = (b: Box) => ({ x0: r(b.x0), x1: r(b.x1), z0: r(b.z0), z1: r(b.z1), thickness: r(b.thickness) });
 /** An empty base unit with two shelf boards put in by Add fitting, held as `held`. */
 const unit = (construction: Partial<Construction> = {}, held: 'pins' | 'fixed' = 'pins') => {
-  const state = Object.assign(createEditorState(platform), createKitchenDesign(PLATFORM_STUDIO, 'base'), { sel: 0, item: -1, divider: -1, space: null }) as EditorState;
+  const state = Object.assign(createEditorState(platform), createKitchenDesign(PLATFORM_STUDIO, 'base')) as EditorDesign;
   state.construction = constructionOf({ construction: { ...constructionOf(state), ...construction } });
   const said: string[] = [];
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { report: (message: string) => said.push(message) }, { fittings: undefined, items: platform, limits: platform.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state), { report: (message: string) => said.push(message) }, { fittings: undefined, items: platform, limits: platform.limits });
   commands.addMod('shelf'); commands.addMod('shelf');
   assert.equal(state.dividers.length, 2, `two shelves: ${said.join('; ')}`);
   if (held === 'pins') for (const i of [0, 1]) assert.ok(commands.setDividerHold(i, 'pins'), `shelf ${i} on pins: ${said.join('; ')}`);
@@ -35,12 +36,12 @@ const unit = (construction: Partial<Construction> = {}, held: 'pins' | 'fixed' =
 };
 
 /** The shelves as the drawings cut them (cabinetBoards through pieceBoards), from the left face and the rear. */
-function cutShelves(state: EditorState): (Box & { note?: string })[] {
+function cutShelves(state: EditorDesign): (Box & { note?: string })[] {
   const placed = placePieces(PLATFORM_STUDIO, alone(state));
   return pieceBoards(PLATFORM_STUDIO, placed[0]!, placed).filter(b => b.name === 'Shelf').map(b => ({ ...rounded({ ...b, thickness: b.y1 - b.y0 }), ...(b.note ? { note: b.note } : {}) }));
 }
 /** The shelves Make sets out. */
-const madeShelves = (state: EditorState): Box[] => makePiece(PLATFORM_STUDIO, alone(state), 1)!.boards.filter(b => b.name === 'Shelf')
+const madeShelves = (state: EditorDesign): Box[] => makePiece(PLATFORM_STUDIO, alone(state), 1)!.boards.filter(b => b.name === 'Shelf')
   .map(b => rounded({ ...b, thickness: b.y1 - b.y0 }));
 
 test('kitchen shelves · a shelf on pins in the default base unit is 55.4 × 52 × 1.8 at x 2.3–57.7, z 2–54, cut and made', () => {

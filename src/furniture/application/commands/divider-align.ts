@@ -7,7 +7,7 @@ type Rules = Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geome
 interface Ports {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
-    getDesign(): import('../../../editing/application/projects/editor-scene').EditorState;
+    getDesign(): import('../../../design/domain/wardrobe/editor-design').EditorDesign;
     rules: Rules;
     moveDividerTo(index: number, value: number): boolean | 'all';
 }

@@ -11,10 +11,11 @@ const {addPoint,stepEdge}=require('../src/basics/domain/geometry/profile-polygon
 const {wardrobeDrawingRoof}=require('../src/layout/domain/size-drawing-profile.ts');
 const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
+const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 const platform = studioContext(platformCatalog());
 const platformPort = studioContext(platformCatalog());
 function fixture(){
- const model=createEditorModel(platform, {wardrobes:[{id:1,name:'Wardrobe',x:0,y:0,z:0,angle:0,state:createEditorState(platform)}],activeWardrobe:1,nextWardrobeId:2});
+ const model=createEditorModel(platform, {wardrobes:[{id:1,name:'Wardrobe',x:0,y:0,z:0,angle:0,state:createEditorState(platform), chosen: nothingChosen()}],activeWardrobe:1,nextWardrobeId:2});
  const checkpoints=[],messages=[];
  const history={checkpoint:s=>checkpoints.push(s)};
  const commands=createSceneCommands(()=>model.scene,{ studioCtx: platformPort, checkpoint:()=>history.checkpoint(model.snapshot()),report:m=>messages.push(m)});
@@ -106,7 +107,7 @@ test('an outer corner resizes its connected upright side instead of producing a 
  assert.equal(f.state().shape.top[0].y,210);assert.deepEqual(f.checkpoints,[before]);
 });
 test('corner shrinking beside a touching wardrobe succeeds; expansion into it reports the actual collision',()=>{
- const f=fixture();f.model.scene.wardrobes.push({id:2,name:'Neighbour',x:200,y:0,z:0,angle:0,state:structuredClone(f.state())});
+ const f=fixture();f.model.scene.wardrobes.push({id:2,name:'Neighbour',x:200,y:0,z:0,angle:0,state:structuredClone(f.state()), chosen: nothingChosen()});
  const s=f.read(),before=f.model.snapshot();
  const expanded=applyShapeField(s,s.points,null,'width',220);
  assert.equal(f.backend.write(f.ref,expanded,'front',false,true),false);

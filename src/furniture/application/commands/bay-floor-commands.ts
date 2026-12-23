@@ -1,5 +1,5 @@
-import type { EditorState } from '../../../editing/application/projects/editor-scene';
 import type { CommandEffects } from '../../../editing/application/commands/command-effects';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { openFloorsOf, setOpenFloors, withOpenFloors } from '../../domain/wardrobe/open-floor';
 import { openFloorProblem } from '../../domain/wardrobe/open-floor-rules';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
@@ -8,7 +8,7 @@ type BayFloorEffects = Required<Pick<CommandEffects, 'checkpoint' | 'changed' | 
 
 /** The chosen bay's floor board: there, or left out so the bay is open to the room's floor (open-floor.ts). One undo step;
  * what cannot be open is refused with the reason (open-floor-rules.ts). */
-export function createBayFloorCommands({ studioCtx, getDesign, effects }: { readonly studioCtx: StudioContext; getDesign: () => EditorState; effects: BayFloorEffects }) {
+export function createBayFloorCommands({ studioCtx, getDesign, effects }: { readonly studioCtx: StudioContext; getDesign: () => EditorDesign; effects: BayFloorEffects }) {
   requireStudioCtx(studioCtx, 'createBayFloorCommands');
   /** Opens bay `bay` to the floor, or gives it its floor board back. */
   function setBayFloor(bay: number, open: boolean): boolean {

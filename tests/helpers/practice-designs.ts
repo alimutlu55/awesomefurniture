@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { handleAgentMcp } from '../../src/assistants/app/agent-mcp';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { designInput } from '../../src/checks/application/engine-service';
+import { drawingInputOf } from '../../src/layout/application/scene-input';
 import { memoryDesignStores } from '../../src/spec/application/agent-design-store';
 import type { ProjectDocument } from '../../src/design/domain/project/project';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
@@ -58,5 +58,5 @@ export function practiceDocument(name: PracticeDesign): Promise<ProjectDocument>
 /** A saved design: its scene as the editor opens it and the input the drawings, the engine and the practice reading take. */
 export async function practiceDesign(name: PracticeDesign) {
   const scene = sceneOf(structuredClone(await practiceDocument(name)));
-  return { scene, input: designInput(scene) };
+  return { scene, input: drawingInputOf(scene) };
 }
