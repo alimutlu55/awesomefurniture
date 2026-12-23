@@ -4,13 +4,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openEditor, openWorkspace, page } from '../helpers/mounted-editor';
 
+/** Far more than a case takes on a busy machine: one that hangs fails (ms). */
+const timeout = 120_000;
+/** A deed after which nobody waits: the editor, which saves every 2.5 s, has not yet saved it by itself. */
+const AT_ONCE = 0;
+
 /** Nothing of a closed editor goes on: no timer or frame to come, no graphics context held, no element left; and it closed without a complaint. */
 function assertNothingLeft({ root, errors }: { root: HTMLElement; errors: string[] }) {
   assert.deepEqual({ errors, elements: root.shadowRoot!.childElementCount, ...page.goesOn }, { errors: [], elements: 0, timers: 0, contexts: 0 });
 }
 const shows = (kind: 'button' | 'dialog', name: string) => page.all(kind, name).length > 0;
 
-test('a wardrobe: selected, sized, fitted, undone and redone, looked at in Make, Drawings and Sketch, and closed', async t => {
+test('a wardrobe: selected, sized, fitted, undone and redone, looked at in Make, Drawings and Sketch, and closed', { timeout }, async t => {
   const open = await openEditor(t, { kind: 'wardrobe', width: 240, shape: 'regular' }), { expected, saved } = open;
   const tapWardrobe = (height: number) => open.tap(open.editor!, 0, height, 30);
 
@@ -66,13 +71,15 @@ test('a wardrobe: selected, sized, fitted, undone and redone, looked at in Make,
   expected.does(({ piece, cabinet }) => { Object.assign(cabinet.state, { sel: 0, item: 0 }); piece.removeTop(); });
   saved('the drawer deleted');
 
+  await page.press('Undo', AT_ONCE);
+  expected.does(({ undo }) => undo());
   await page.leave();
-  saved('the page left');
+  saved('undone, and the page left at once');
   assert.equal(open.editor, null);
   assertNothingLeft(open);
 });
 
-test('a kitchen: its cabinet sized, a second one put beside it, undone and redone by keyboard, its drawings, and closed', async t => {
+test('a kitchen: its cabinet sized, a second one put beside it, undone and redone by keyboard, its drawings, and closed', { timeout }, async t => {
   const open = await openEditor(t, { kind: 'kitchen' }), { expected, saved } = open, { x, z } = expected.commands.cabinet;
   await open.tap(open.editor!, x, 40, z);
   await page.press('Size');
@@ -98,25 +105,31 @@ test('a kitchen: its cabinet sized, a second one put beside it, undone and redon
   assert.ok(!shows('dialog', 'Technical drawings'));
   saved('Drawings opened and closed');
 
+  await page.key('z', { ctrlKey: true }, AT_ONCE);
+  expected.does(({ undo }) => undo());
   await page.leave();
+  saved('undone, and the page left at once');
   assertNothingLeft(open);
 });
 
-test('the workspace: a design changed, left and renamed, another made and deleted, and the first opened and changed again', async t => {
+test('the workspace: a design changed, left and renamed, another made and deleted, and the first opened and changed again', { timeout }, async t => {
   const open = await openWorkspace(t, { kind: 'wardrobe', width: 240, shape: 'regular' }), { expected, kept, check } = open;
   const name = expected.document().name, names = async () => (await kept()).map(design => design.name);
   const typeWidth = async (width: number) => {
     await open.tap(open.editor!, 0, 100, 30);
     await page.press('Size');
-    await page.type('Width', String(width));
+    await page.type('Width', String(width), AT_ONCE);
     expected.does(({ scene }) => scene.setCabinetSize('w', width));
   };
 
+  const backAtOnce = async () => { await page.press('Back to your designs', AT_ONCE); assert.equal(open.editor, null, 'the editor is closed once its design is left'); };
+
   await typeWidth(200);
-  await page.press('Back to your designs');
-  assert.equal(open.editor, null, 'the editor is closed once its design is left');
+  await backAtOnce();
   assert.deepEqual(await names(), [name]);
-  check('left', (await kept())[0], expected.document());
+  check('left at once', (await kept())[0], expected.document());
+  assert.ok(open.drafts.preview(expected.document().id), 'its picture is kept for the list');
+  await page.pause();
 
   await page.press('New design');
   await page.type('Design name', 'Hall');
@@ -139,7 +152,7 @@ test('the workspace: a design changed, left and renamed, another made and delete
 
   await page.press('Open Bedroom');
   await typeWidth(180);
-  await page.press('Back to your designs');
+  await backAtOnce();
   assert.deepEqual(await names(), ['Bedroom']);
   check('opened again', (await kept())[0], { ...expected.document(), name: 'Bedroom' });
 
