@@ -11,8 +11,8 @@ import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /**
  * The fit proof: whether a piece, as Make sets it out, can stand shut, be opened and be shut again. One check for every
  * piece and every fitting, from their solids alone (piece-solids.ts), so a fitting nobody has drawn before is checked like
- * any other:
- *   1. Shut, no two parts stand in each other, save where a joint is machined for it.
+ * any other. What hangs in it from the worktop over it (a sink's bowl) is one of them:
+ *   1. Shut, no two parts stand in each other, save where a joint is machined for it, or a board is cut open for what hangs through it.
  *   2. Every front opens: a door at least square, a drawer, pull-out or flap all the way, past everything it passes.
  *   3. From there it goes all the way back.
  *   4. Every runner lies against the board it is screwed to.
@@ -64,6 +64,8 @@ function trueDepth(mp: MakePiece, a: PieceSolid, b: PieceSolid, deep: number): n
 }
 
 const named = (s: PieceSolid, than: PieceSolid) => s.name === than.name ? 'another ' + s.name.toLowerCase() : 'the ' + s.name.toLowerCase();
+/** Whether a board of the piece is one that is cut open for a body that hangs through it from the worktop. */
+const cutFor = (board: PieceSolid, body: PieceSolid) => !!board.cut && !!body.opens?.includes(board.cut.role);
 const boardOf = (a: PieceSolid, b: PieceSolid) => a.board ?? b.board ?? a.hinges ?? b.hinges;
 
 /** Parts that stand in each other when the piece is shut. */
@@ -73,7 +75,7 @@ function shut(mp: MakePiece, solids: readonly PieceSolid[]): { defects: FitDefec
     for (let j = i + 1; j < solids.length; j++) {
       const b = solids[j]!;
       // What travels as one is built as one: its joints are Make's.
-      if (a.motion && a.motion === b.motion || !a.motion && !b.motion && a.item !== undefined && a.item === b.item) continue;
+      if (cutFor(a, b) || a.opens && b.opens || a.motion && a.motion === b.motion || !a.motion && !b.motion && a.item !== undefined && a.item === b.item) continue;
       let deep = boxDepth(a, b);
       if (deep <= TOUCH) continue;
       if (a.cut || b.cut) deep = trueDepth(mp, a, b, deep);
@@ -93,6 +95,12 @@ const POSE = { x: 0, y: 0, z: 0, angle: 0 } as const;
 /** A leaf of a sliding front, or what is fitted to one: the leaf on the back track has no movement of its own in Make. */
 const onSlidingLeaf = (mp: MakePiece, s: PieceSolid): boolean => s.motion?.kind === 'glide'
   || isSlidingLeaf(s.cut) || isSlidingLeaf(s.on === undefined ? undefined : mp.boards[s.on]);
+
+/** What stops a front that opens where nothing hangs from the worktop: that is no part of the piece, so it is named. */
+function stoppedBy(others: readonly PieceSolid[], run: readonly MovingFront[], most: number): string {
+  const hung = others.find(s => s.opens), clear = hung && solveFrontTravel(run, frontSolids(others.filter(s => !s.opens), POSE), [], run.map(() => 1), run.map(() => 0), STEP)(1);
+  return clear && clear[0]! >= most ? ': the ' + hung.name.toLowerCase() + ' is in its way' : '';
+}
 
 /** Every front and pull-out opened by itself, with the doors in front of it open first, and shut again. The leaves of a
  * sliding front open together, as they stand when it is open (sliding-doors.ts slidingOpenShift). What pulls out behind
@@ -122,7 +130,7 @@ function travels(mp: MakePiece, solids: readonly PieceSolid[], clashing: Readonl
     const open = travel(all, none);
     const reach = motion.kind === 'slide' || motion.kind === 'glide' ? Math.abs(motion.by) : motion.angle * 180 / Math.PI;
     const by = (v: number) => motion.kind === 'slide' || motion.kind === 'glide' ? mm(v * reach) + ' of ' + mm(reach) + ' mm' : Math.round(v * reach) + ' of ' + Math.round(reach) + ' degrees';
-    if (open[0]! < needed(motion)) out.push({ rule: 'opens', board: self.board, why: OPENS, measured: Math.round(open[0]! * 1000) / 10, limit: Math.round(needed(motion) * 100), what: self.name + ' opens only ' + by(open[0]!) });
+    if (open[0]! < needed(motion)) out.push({ rule: 'opens', board: self.board, why: OPENS, measured: Math.round(open[0]! * 1000) / 10, limit: Math.round(needed(motion) * 100), what: self.name + ' opens only ' + by(open[0]!) + stoppedBy(others, run, needed(motion)) });
     const back = travel(none, open);
     if (back[0]! > 1 - ALL) out.push({ rule: 'closes', board: self.board, why: CLOSES, measured: Math.round(back[0]! * 1000) / 10, limit: 0, what: self.name + ' does not shut: it stops ' + by(back[0]!) + ' open' });
   });

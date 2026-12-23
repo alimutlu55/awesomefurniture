@@ -23,6 +23,7 @@ import { roomHeight } from '../../../design/domain/studio/studio';
 import { CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
 import { holdsHood } from '../../../design/domain/kitchen/hob-kinds';
 import { withStartingHob } from '../../../furniture/domain/kitchen/kitchen-collections';
+import type { RoomUnder } from '../projects/room-under';
 import { createHoodCommands } from './hood-commands';
 import { createWorktopCommands } from './worktop-commands';
 
@@ -35,6 +36,8 @@ export interface KitchenPlacement { readonly placementWall?: string; readonly pl
   readonly size?: { readonly w?: number | undefined; readonly d?: number | undefined }; readonly at?: Pose; readonly ownPlace?: boolean }
 
 interface KitchenCommandOptions {
+  /** What a sink's or hob's place is asked (worktop-commands.ts). */
+  roomUnder?: RoomUnder | undefined;
   checkpoint?: () => void;
   report?: (message: string) => void;
   /** What a person has to know of it (scene-commands.ts). */
@@ -53,7 +56,7 @@ interface KitchenCommandOptions {
  * Kitchen units go together: a new unit stands beside the selected one (or the last one added), a wall unit
  * hangs over a base unit, and duplicates line up along the run. Each add is one undo step.
  */
-export function createKitchenCommands(getScene: () => EditorScene, { checkpoint = () => {}, report = () => {}, announce = report, placeAlone, presetOf, offered = () => [], studioCtx }: KitchenCommandOptions) {
+export function createKitchenCommands(getScene: () => EditorScene, { checkpoint = () => {}, report = () => {}, announce = report, placeAlone, presetOf, offered = () => [], roomUnder, studioCtx }: KitchenCommandOptions) {
   const collision = createCabinetGeometry(studioCtx, () => getScene().wardrobes, () => studioObstacles(getScene().studio));
   const active = () => getScene().wardrobes.find(w => w.id === getScene().activeWardrobe);
   const maxTop = () => Math.max(
@@ -129,7 +132,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
     return { id, name, x: 0, y: elevation, z: 0, angle: 0, state: { ...withStartingHob(studioCtx, design), ...typed }, chosen: nothingChosen() };
   }
   const onWorktop = createWorktopCommands(getScene, { studioCtx, checkpoint, report: announce, add, placeNear, placeAlone: cabinet => placeAlone(cabinet),
-    fresh: (preset, id) => freshUnit(preset, id), presets: offered });
+    fresh: (preset, id) => freshUnit(preset, id), roomUnder, presets: offered });
 
   const hoods = createHoodCommands(getScene, { studioCtx, checkpoint, report: announce, add });
 
@@ -164,7 +167,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       // A sink or hob is put on a worktop however it is added: the selected run's, else the nearest.
       if (isWorktopFixture(fresh.state)) {
         Object.assign(fresh.state, Object.fromEntries(Object.entries(size ?? {}).filter(([, value]) => value !== undefined)));
-        return exact ? add(at(fresh, exact)) : onWorktop.addOnWorktop(fresh, besideOnWorktop());
+        return exact ? add(at(fresh, exact)) : onWorktop.addOnWorktop(fresh, besideOnWorktop(), size?.w === undefined);
       }
       // A hood goes over a hob that has none, however it is added; with no such hob it hangs where any wall unit does.
       if (holdsHood(fresh.state) && !ownPlace) {

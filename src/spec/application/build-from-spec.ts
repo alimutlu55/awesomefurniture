@@ -1,6 +1,7 @@
 import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../../design/domain/wardrobe/cabinet-limits';
 import { MAX_OUTER_HEIGHT } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import type { EditorCabinet, EditorScene } from '../../editing/application/projects/editor-scene';
+import { createMisfit } from '../../build/application/projects/misfit';
 import { createSceneCommands } from '../../layout/application/commands/scene-commands';
 import { createEditorMapper } from '../../saving/application/editor-mapper';
 import { createSceneDescriber, type SceneReport } from './describe-scene';
@@ -65,9 +66,10 @@ export function buildFromSpec(spec: DesignSpec, id: string, options: SpecOptions
   const problems: SpecProblem[] = [];
   const scene: EditorScene = options.onto ? structuredClone(options.onto) : { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   let said: string[] = [];
-  const commands = createSceneCommands(() => scene, { report: m => said.push(m), studioCtx: offer.studioCtx });
+  const roomUnder = options.opening ? undefined : createMisfit({ studioCtx: offer.studioCtx }).roomUnder;
+  const commands = createSceneCommands(() => scene, { report: m => said.push(m), roomUnder, studioCtx: offer.studioCtx });
   const numbers = new Map(options.onto?.wardrobes.map((c, i) => [c.id, i + 1]));
-  const build: RoomBuild = { studioCtx: offer.studioCtx, scene, commands, problems, numberOf: id => numbers.get(id), heard: () => said.at(-1), listen: () => { said = []; }, notes: [], opening: !!options.opening, askedAt: new Map() };
+  const build: RoomBuild = { studioCtx: offer.studioCtx, scene, commands, roomUnder, problems, numberOf: id => numbers.get(id), heard: () => said.at(-1), listen: () => { said = []; }, notes: [], opening: !!options.opening, askedAt: new Map() };
 
   // The room, its openings and ceilings: each checked as it is added, so a problem says where it came from.
   if (spec.room) {

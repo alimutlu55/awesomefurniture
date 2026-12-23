@@ -32,6 +32,7 @@ import type { AccountPlatform } from '../../account/presentation/account.ports';
 import { DesignImageUserError } from '../../pictures/presentation/design-image-errors';
 import { createEditorLifetime } from '../../kit/presentation/viewport/editor-lifetime.js';
 import { createEditorModel, createSessionStart } from '../../ideas/application/projects/session-start.js';
+import { createMisfit } from '../../build/application/projects/misfit';
 import { createEditorEdits } from '../application/editor-edits';
 import { editRefused, createFitNotices } from './fit-notices';
 import { mountBoardSizeFields } from '../../furniture/presentation/board-size-fields';
@@ -134,7 +135,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 history.checkpoint();
             } };
         const sceneCommands = edits.telling(withDesignAnalytics(createSceneCommands(() => model.scene, { checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
-            report: message => shell.toast(message), track, studioCtx: catalog, startingRoom }), track));
+            report: message => shell.toast(message), track, roomUnder: createMisfit({ studioCtx: catalog }).roomUnder, studioCtx: catalog, startingRoom }), track));
         const commands = createDesignCommands(specOffered.studioCtx, () => model.activeCabinet(), {
             getBudget: () => settings.budget, report: (message, action) => shell.toast(message, action), changed: keep => inspector.update(keep),
             checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,

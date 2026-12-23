@@ -1,17 +1,15 @@
-import { unitAxes } from '../../basics/domain/geometry/turned';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { keepIn, type KeepPlace } from '../domain/keep-in';
 import { hangsOnWall } from '../../design/domain/furniture/piece-stand';
 import { cornerCabinetWidths } from '../../furniture/domain/kitchen/corner-widths';
-import { kitchenAlong } from '../../furniture/domain/kitchen/kitchen-runs';
-import { isFixture, kitchenUnit } from '../../design/domain/kitchen/kitchen-units';
+import { isFixture } from '../../design/domain/kitchen/kitchen-units';
 import { pinsRefusal } from '../../furniture/domain/interior/shelf-hold';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import { cabinetDoors } from '../../furniture/domain/wardrobe/door-layout';
 import { leafKey } from '../../furniture/domain/wardrobe/front-styles';
 import { interiorFloorOf } from '../../furniture/domain/wardrobe/carcass';
 import { KEPT_PURPOSES, purposeDef, type Purpose } from '../../design/domain/wardrobe/purposes';
-import type { EditorCabinet } from '../../editing/application/projects/editor-scene';
+import { holdsBowl } from '../../layout/domain/kitchen/let-in-bodies';
 import { placeFitting, placeShelf, setThickness } from './block-steps';
 import type { PieceContext, SpecStepDef, StepOffer } from './spec-step-types';
 
@@ -25,12 +23,6 @@ const rulesOf = (offer: StepOffer, design: EditorDesign) => createWardrobeGeomet
 const holds = (design: EditorDesign, bay: number) => design.secs[bay]?.length || design.dividers?.some(d => d.i === bay)
   ? `Bay ${bay + 1} holds something already: take it out first (clear-bay), or add to it (place-fitting, place-shelf).` : null;
 
-/** Whether a sink is set in the worktop over the cabinet. */
-function underSink({ scene, cabinet }: Pick<PieceContext, 'scene' | 'cabinet'>): boolean {
-  const { u } = unitAxes(cabinet.angle), along = (c: EditorCabinet) => c.x * u.x + c.z * u.z;
-  return (kitchenAlong(scene.wardrobes, cabinet) as EditorCabinet[]).some(c => kitchenUnit(c.state.unit).fixture === 'sink'
-    && c.y > cabinet.y + cabinet.state.h / 2 && Math.abs(along(c) - along(cabinet)) < (c.state.w + cabinet.state.w) / 2 - .5);
-}
 /** The bay as keepIn takes it; without the piece's room, as if it stood alone. */
 function placeOf(design: EditorDesign, offer: StepOffer, bay: number, piece?: PieceContext): KeepPlace {
   const { studioCtx } = offer;
@@ -49,8 +41,8 @@ export const FILL_STEP: SpecStepDef = {
   fields: { bay: { is: 'bay' }, purpose: { is: 'choice', what: 'What it keeps', of: () => KEPT_PURPOSES, names: KEPT_PURPOSES, topic: 'stored-items', refused } },
   tools: ['piece:add-item'], hand: 'Drawers, shelves or a pull-out added one by one to an empty cabinet and dragged to their heights.', room: true,
   applies: (design, offer) => isFixture(design) || rulesOf(offer, design).ih(0) <= 0 ? 'It keeps nothing: fill the cabinet under it or beside it.' : true,
-  fits: (design, at, _offer, stands) => holds(design, at.bay)
-    ?? (stands && underSink(stands) ? 'It stands under the sink: it stays empty for the bowl and the pipes. Keep this in the cabinet beside it.' : true),
+  fits: (design, at, offer, stands) => holds(design, at.bay)
+    ?? (stands && holdsBowl(offer.studioCtx, stands.scene.wardrobes, stands.cabinet, at.bay) ? 'It stands under the sink: it stays empty for the bowl and the pipes. Keep this in the cabinet beside it.' : true),
   run: step => {
     const { design, offer, at, commands, piece } = step, purpose = step.value.purpose as Purpose;
     const doorIn = () => cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).find(d => d.of > 0 && d.openings.some(o => o.bay === at.bay)), hung = doorIn();
