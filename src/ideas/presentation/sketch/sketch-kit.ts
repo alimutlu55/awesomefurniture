@@ -44,7 +44,7 @@ export function createSketchKit({ root, lifetime, hold, drop, cancel, armed, tak
   };
   const list = root.querySelector<HTMLElement>('.sk-kit')!, chip = root.querySelector<HTMLElement>('.sk-held')!;
   const add = root.querySelector<HTMLButtonElement>('.sk-add')!;
-  let markup = '', inHand: string | null = null, names = new Map<string, string>();
+  let markup = '', inHand: string | null = null, cards = new Map<string, { readonly name: string }>();
   let press: { key: string; id: number; x: number; y: number; out: boolean; touch: boolean } | null = null, pulled = -Infinity;
 
   function mark() {
@@ -86,13 +86,14 @@ export function createSketchKit({ root, lifetime, hold, drop, cancel, armed, tak
   lifetime.listen(root, 'pointercancel', (e: Event) => { if (press && (e as PointerEvent).pointerId === press.id) { const out = press.out; letGo(); if (out) cancel(); } });
 
   return {
-    /** The cards for the piece drawn; before there is one, those of an empty piece, waiting. */
+    /** The cards for the piece drawn; before there is one, those of an empty piece, waiting. What is in hand is put back
+     * when the piece now drawn does not take it. */
     render(design: EditorDesign, waiting: boolean, offers: OffersFitting) {
       root.classList.toggle('has-piece', !waiting);
       add.disabled = waiting;
-      if (waiting && inHand !== null) arm(null);
       const all = things(design, offers);
-      names = new Map(all.map(t => [t.key, t.name]));
+      cards = new Map(all.map(t => [t.key, t]));
+      if (inHand !== null && (waiting || !cards.has(inHand))) arm(null);
       const next = all.map(t => `<button type="button" class="sk-card" data-kit="${esc(t.key)}" aria-pressed="false">${t.art}<span>${esc(t.name)}</span></button>`).join('');
       if (next !== markup) { list.querySelector('.sk-cards')!.innerHTML = markup = next; mark(); }
     },
@@ -105,8 +106,8 @@ export function createSketchKit({ root, lifetime, hold, drop, cancel, armed, tak
       return true;
     },
     get inHand(): KitThing | null { return inHand === null ? null : thingOf(inHand); },
-    /** The name of the thing in hand, as on its card. */
-    get inHandName() { return inHand === null ? undefined : names.get(inHand); },
+    /** The card of the thing in hand. */
+    get cardInHand() { return inHand === null ? null : cards.get(inHand) ?? null; },
     /** Held right now, dragged off its card. */
     get pulling() { return !!press?.out; },
     putBack() { taken(); const out = !!press?.out; letGo(); if (inHand !== null) arm(null); if (out) cancel(); },

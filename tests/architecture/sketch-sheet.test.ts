@@ -102,6 +102,18 @@ test('the status line says what each tool does, what is wrong, what was refused 
   assert.deepEqual(on.says, [DRAW, 'hint'], 'said until the next thing is done');
 });
 
+test('what is in hand stays there while the piece drawn takes it, and is put back when it does not', async t => {
+  const on = await openSheet(t, piece(OPEN)), pressed = () => [...on.root.querySelectorAll('.sk-kit [aria-pressed="true"]')].map(card => card.textContent);
+  const start = async (template: string) => { await page.press('Start from…'); on.find('[data-catalog-group="storage"]').click(); await page.pause(); on.find(`[data-sketch-template="${template}"]`).click(); await page.pause(); };
+  await page.press('Drawer');
+  await start('chest');
+  assert.deepEqual([on.says, pressed()], [['Drawer: tap where it goes.', 'plain'], ['Drawer']], 'a chest takes a drawer');
+  await page.press('Undo');
+  await page.press('Hanging rail');
+  await start('chest');
+  assert.deepEqual([on.says, pressed()], [[DRAW, 'hint'], []], 'and no rail');
+});
+
 test('a field being typed in keeps what is typed while the drawing is drawn again', async t => {
   const on = await openSheet(t, piece(OPEN)), width = page.the('field', 'Width') as HTMLInputElement;
   width.focus();
