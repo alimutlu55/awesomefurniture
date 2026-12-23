@@ -31,7 +31,8 @@ import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
  * @property {EditorItem} item
  * @property {Map<EditorItem, Laid>} before */
 
-const tenth = v => Math.round(v * 10) / 10, hundredth = v => Math.round(v * 100) / 100;
+export const tenth = v => Math.round(v * 10) / 10;
+const hundredth = v => Math.round(v * 100) / 100;
 
 /** The fittings of a bay as a drop meets them, all but the one at `except`.
  * @param {Laid[]} layout @param {number} except @returns {Box[]} */

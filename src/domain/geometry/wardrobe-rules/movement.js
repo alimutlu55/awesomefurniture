@@ -3,13 +3,12 @@ import { MODS } from '../../wardrobe/catalog.js';
 import { interiorFloorOf } from '../../wardrobe/carcass';
 import { fittingDepthNeed } from '../../wardrobe/interior-values';
 import { resolveVerticalEdge } from './edge-resize';
-import { landingOf, moveNote, overlapProblem, overlapsEarlier, placedItem, sameSpot, settleLayouts, standing } from './free-move.js';
+import { landingOf, moveNote, overlapProblem, overlapsEarlier, placedItem, sameSpot, settleLayouts, standing, tenth } from './free-move.js';
 /** @typedef {ReturnType<typeof import('./sizes.js').createSizesRules>} SizesRules */
 /** @typedef {ReturnType<typeof import('./layout.js').createLayoutRules>} LayoutRules */
 /** @typedef {ReturnType<typeof import('./fit.js').createFitRules>} FitRules */
 /** @typedef {ReturnType<typeof import('./dividers.js').createDividersRules>} DividersRules */
 /** @typedef {ReturnType<typeof import('./spaces.js').createSpacesRules>} SpacesRules */
-const tenth = v => Math.round(v * 10) / 10;
 /** The fitting as another bay takes it: its width kept where the bay is wider, standing at `ax` (given none, at the side it
  * stands at); null where the bay is narrower than it is. */
 function transferred(item, sourceWidth, destWidth, ax = item.ax || 'c') {
