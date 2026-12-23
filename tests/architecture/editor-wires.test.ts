@@ -197,8 +197,11 @@ test('a design come back to: what the page says of it, its menus and dialogs, th
     await page.press(/^Design check/);
     assert.ok(shows('dialog', 'Design check'));
     await page.press('Close');
-    await page.press('AI image');
+    const asked = t.mock.method(page.window, 'fetch', async () => Response.json({ images: [] }));
+    await page.press('Generate image with AI');
     await page.press('Close dialog');
+    assert.deepEqual(asked.mock.calls.map(call => call.arguments[0]), ['/api/design-images'], 'the window asks what images there are');
+    asked.mock.restore();
   });
 
   await t.test('another piece, and its size in millimetres', async () => {
