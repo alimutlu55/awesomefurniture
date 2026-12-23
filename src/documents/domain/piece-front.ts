@@ -1,3 +1,4 @@
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
 import { ventilationGrille } from '../../furniture/domain/kitchen/ventilation';
 import { getDecor } from '../../catalogue/domain/materials/decor-catalog';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
@@ -11,7 +12,7 @@ import { standingTop, topFace } from './top-drawing';
 import { resolveShape } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { type Item, type Line, type P, line, mm, note, rect } from '../../basics/domain/drawings/drawing';
 import { type Front, piecefronts } from '../../furniture/domain/drawings/fronts';
-import { type PlacedPiece, pieceName } from '../../layout/domain/room-pieces';
+import { pieceName } from '../../layout/domain/room-pieces';
 import type { FaceWidth } from '../../furniture/domain/kitchen/corner-widths';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';

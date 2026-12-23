@@ -1,8 +1,8 @@
+import { decorOf } from '../../furniture/domain/boards/board-decor';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
 import { cutSizeFromBanding, pieceBanding, resolveBanding } from '../../furniture/domain/boards/part-edges';
 import { frontManufacturingSpec } from '../../furniture/domain/wardrobe/made-fronts';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
-import { decorOf } from './make-parts';
 import { edgePreMillOf, grainDirectionOf, hasGrain, stockSheetForDecor, type SheetDimensions, type StockSheetSize } from '../../furniture/domain/make/stock-sheet';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';

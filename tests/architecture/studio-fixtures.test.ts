@@ -2,14 +2,14 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
 import { roomHeight, wallFace } from '../../src/design/domain/studio/studio';
 import type { Studio, StudioFixture } from '../../src/design/domain/studio/studio';
 import { addOpening, moveCorner, moveWall, removeWall, splitWall } from '../../src/room/domain/studio-edit';
 import { setCeilingDepth } from '../../src/room/domain/studio-ceiling';
-import { studioProblems } from '../../src/room/domain/studio-validation';
+import { studioProblems } from '../../src/layout/domain/studio/studio-validation';
 import { fixturePiece, roomOf } from '../../src/layout/domain/pieces/pieces';
 import { addFurnishing, moveFurnishing } from '../../src/layout/domain/studio/furnishings/furnishing-edit';
 import { createFixtureMeasures, fixtureMeasureText } from '../../src/layout/presentation/fixture-measures';
@@ -24,7 +24,8 @@ import { slideFixture } from '../../src/layout/domain/studio/fixtures/fixture-bo
 import { boxingBehind, fixturePlace } from '../../src/room/domain/fixtures/fixture-place';
 import { createProject } from '../../src/design/domain/project/project';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { fixtureMeasures } = createFixtureMeasures({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
@@ -105,7 +106,7 @@ test('a boxing shared with a basin stays when the toilet no longer needs it', ()
 });
 
 test('a new boxing stops at a door and closes a sliver to the corner', () => {
-  const withDoor = addOpening(PLATFORM_STUDIO, room(), 'w1', 'door')!;
+  const withDoor = addOpening(room(), 'w1', 'door')!;
   const door = withDoor.openings[0]!;
   // Near the left corner: the boxing reaches the corner instead of leaving 10 cm.
   let { studio, id } = toiletOn(withDoor, 60);
@@ -117,7 +118,7 @@ test('a new boxing stops at a door and closes a sliver to the corner', () => {
 });
 
 test('fixtures are refused in a doorway, under a low window, off the wall and on each other, with the reason', () => {
-  const withDoor = addOpening(PLATFORM_STUDIO, room(), 'w1', 'door')!, door = withDoor.openings[0]!;
+  const withDoor = addOpening(room(), 'w1', 'door')!, door = withDoor.openings[0]!;
   assert.match(studioProblems(PLATFORM_STUDIO, toiletOn(withDoor, door.offset).studio)[0]!, /cannot stand in a doorway/);
   assert.match(studioProblems(PLATFORM_STUDIO, toiletOn(room(), 10).studio)[0]!, /Keep the toilet on its wall/);
   const two = addFixture(toiletOn(room(), 150).studio, 'w1', 'basin', 170)!;
@@ -135,7 +136,7 @@ test('fixtures are refused in a doorway, under a low window, off the wall and on
 test('a fixture across the room runs into the opposite wall', () => {
   const narrow = rectangleStudio(200, 60), deep = setFixtureSize(PLATFORM_STUDIO, addFixture(narrow, 'w1', 'basin', 106)!, 'f1', { depth: 60 })!;
   assert.deepEqual(studioProblems(PLATFORM_STUDIO, deep), []);
-  const pushed = moveWall(PLATFORM_STUDIO, deep, 'w3', 10)!;
+  const pushed = moveWall(deep, 'w3', 10)!;
   assert.ok(studioProblems(PLATFORM_STUDIO, pushed).some(p => /runs into a wall/.test(p)));
 });
 
@@ -155,14 +156,14 @@ test('wardrobes stop at fixtures, and a fixture is not added where a wardrobe st
 
 test('wall edits keep fixtures in place, split them with their wall and remove them with it', () => {
   const { studio } = toiletOn(room(), 60), corner = studio.walls[0]!.b;
-  const stretched = moveCorner(PLATFORM_STUDIO, studio, corner, studio.corners.find(c => c.id === corner)!.x + 40, -6)!;
+  const stretched = moveCorner(studio, corner, studio.corners.find(c => c.id === corner)!.x + 40, -6)!;
   assert.equal(stretched.fixtures![0]!.offset, 60, 'stays where it was in the room');
-  const split = splitWall(PLATFORM_STUDIO, studio, 'w1', 150)!;
+  const split = splitWall(studio, 'w1', 150)!;
   assert.equal(split.fixtures![0]!.wall, 'w1');
-  const right = splitWall(PLATFORM_STUDIO, toiletOn(room(), 200).studio, 'w1', 150)!;
+  const right = splitWall(toiletOn(room(), 200).studio, 'w1', 150)!;
   assert.equal(right.fixtures![0]!.wall, 'w5', 'the new part of the wall');
   assert.equal(right.fixtures![0]!.offset, 50);
-  assert.deepEqual(removeWall(PLATFORM_STUDIO, studio, 'w1')!.fixtures, []);
+  assert.deepEqual(removeWall(studio, 'w1')!.fixtures, []);
 });
 
 test('dragging a fixture past what the room allows is refused by the same rules', () => {

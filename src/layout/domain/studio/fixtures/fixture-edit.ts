@@ -3,11 +3,10 @@
  * validate: the caller checks studioProblems() and refuses an invalid result with its reason. Centimetres.
  */
 import { nextId, wall, wallFace } from '../../../../design/domain/studio/studio';
-import type { Studio, StudioCorner, StudioFixture } from '../../../../design/domain/studio/studio';
+import type { Studio, StudioFixture } from '../../../../design/domain/studio/studio';
 import { fixtureKind, fixtureType } from '../../../../design/domain/studio/fixtures/fixture-kinds';
 import { Fixture } from '../../pieces/fixture-piece';
 import { changePieceLook, roundPiece as round } from '../../pieces/piece';
-import type { WallChange } from '../../pieces/piece-model';
 
 import type { StudioContext } from '../../../../catalogue/domain/studio-context';
 import { swap, withFixtures } from './fixture-list';
@@ -52,24 +51,6 @@ export function setFixtureFinish(studioCtx: StudioContext, studio: Studio, id: s
 
 export function removeFixture(studio: Studio, id: string): Studio | null {
   return studio.fixtures?.some(f => f.id === id) ? withFixtures(studio, studio.fixtures.filter(f => f.id !== id)) : null;
-}
-
-/** After corners move, fixtures stay where they were in the room, sliding only as far as needed to stay on a wall
- * that got shorter. */
-export function keepFixtures(studioCtx: StudioContext, before: Studio, corners: readonly StudioCorner[]): StudioFixture[] | undefined {
-  if (!before.fixtures) return undefined;
-  const after = { ...before, corners };
-  return before.fixtures.map(f => {
-    const placement = new Fixture(studioCtx, f).followRoom(before, after);
-    return placement ? { ...f, offset: placement.offset } : f;
-  });
-}
-
-export function followFixtures(studioCtx: StudioContext, before: Studio, after: Studio, split?: WallChange): StudioFixture[] | undefined {
-  return before.fixtures?.flatMap(f => {
-    const placement = new Fixture(studioCtx, f).followRoom(before, after, split);
-    return placement ? [{ ...f, wall: placement.wall, offset: placement.offset }] : [];
-  });
 }
 
 /** How far its side is from the inside end of its wall on the `left` (corner a) or `right`, as a tape reads it. */

@@ -1,3 +1,4 @@
+import type { ItemOf } from '../../../catalogue/domain/collection-items';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { defineCollection } from '../../../catalogue/domain/collection-registry';
 import type { FieldDescriptor, FieldProblem } from '../../../catalogue/domain/construction/field-descriptors';
@@ -100,3 +101,11 @@ export const startingHobKind = (studioCtx: Pick<StudioContext, 'stamp'>): HobKin
   (studioCtx.stamp.collections.get('hob-kinds').defaultFor(STARTING_HOB_SLOT, KITCHEN_MODULE.key) ?? UNSAVED_HOB_KIND) as HobKind;
 /** A new unit with the kind of hob a new one is here, where it has a hob. */
 export const withStartingHob = (studioCtx: Pick<StudioContext, 'stamp'>, design: EditorDesign): EditorDesign => withHobKind(design, startingHobKind(studioCtx));
+
+declare module '../../../catalogue/domain/collection-items' {
+  interface CollectionItems {
+    'kitchen-units': KitchenUnitType;
+    'kitchen-presets': ItemOf<typeof KITCHEN_PRESETS_COLLECTION>;
+    'hob-kinds': ItemOf<typeof HOB_KINDS_COLLECTION>;
+  }
+}

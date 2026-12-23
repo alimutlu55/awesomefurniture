@@ -1,3 +1,5 @@
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,8 +8,6 @@ import { glassDecors } from '../../src/catalogue/domain/materials/decor-library'
 import { innerFrontThickness } from '../../src/furniture/domain/wardrobe/front-values';
 import { drawersBehindDoors, innerFrontThicknesses } from './inner-front-probe';
 import { placePieces } from '../../src/layout/domain/room-pieces';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
-import { constructionOf } from '../../src/design/domain/make/make-construction';
 import { alone } from './rule-fixtures';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';

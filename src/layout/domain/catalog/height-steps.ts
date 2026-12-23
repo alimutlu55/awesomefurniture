@@ -1,4 +1,5 @@
-import type { DrawingInput, DrawingPiece } from '../room-pieces';
+import type { DrawingInput, DrawingPiece } from '../../../furniture/domain/placed-piece';
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import type { HeightFor } from '../../../design/domain/ergonomics/working-heights';
 import { hangsOnWall } from '../../../design/domain/furniture/piece-stand';
 import { atHeight } from '../../../furniture/domain/height-share';
@@ -8,7 +9,6 @@ import { createCabinetGeometry } from '../geometry/cabinet-geometry.js';
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry.js';
 import { atPresetHeight } from '../../../furniture/domain/kitchen/kitchen-design';
 import { isWorktopFixture, kitchenUnit } from '../../../design/domain/kitchen/kitchen-units';
-import { unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { worktopThickness } from '../../../catalogue/domain/materials/configured-materials';
 import { planRooms, roomHolding } from '../../../room/domain/room-polygons';
 import { roomHeight } from '../../../design/domain/studio/studio';

@@ -11,16 +11,16 @@
  *
  * Numbers are whole millimetres (`…Mm`) or degrees (`…Deg`); a leaf's size is in centimetres, as door geometry is.
  */
+import type { FrontNumbers } from '../../../catalogue/domain/wardrobe/front-style-items';
 import { GROOVE_GEOMETRIES } from './front-geometries-grooves';
 import { SLAT_GEOMETRIES } from './front-geometries-slats';
 import { FRAME_GEOMETRIES } from './front-geometries-frames';
 import { PANEL_GEOMETRIES } from './front-geometries-panels';
 import { ROUNDED_GEOMETRIES } from './front-geometries-rounded';
-import { RECESS_FIELD, choice, frameFits, framed, frontChoice, frontNumber, mm, proud, type FrontGeometryDef, type FrontLeaf,
-  type FrontManufacturingSpec, type FrontNumbers, type OverlayHang } from './front-geometry-fields';
+import { RECESS_FIELD, choice, frameFits, framed, frontChoice, frontNumber, mm, proud, type FrontGeometryDef, type FrontLeaf, type FrontManufacturingSpec, type OverlayHang } from './front-geometry-fields';
 
 export { REMAINDERS, RHYTHMS, divideRun, frontChoice, frontNumber } from './front-geometry-fields';
-export type { FrontChoiceField, FrontFaceOp, FrontGeometryDef, FrontLeaf, FrontManufacturingSpec, FrontNumberField, FrontNumbers,
+export type { FrontChoiceField, FrontFaceOp, FrontGeometryDef, FrontLeaf, FrontManufacturingSpec, FrontNumberField,
   FrontStyleHardware, FrontSubPart, OverlayHang, RunDivision } from './front-geometry-fields';
 
 export const FRONT_GEOMETRIES = [

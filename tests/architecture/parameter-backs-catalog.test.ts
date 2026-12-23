@@ -3,7 +3,7 @@ import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
 import { pieceConstruction } from '../../src/setup/domain/construction/piece-construction';

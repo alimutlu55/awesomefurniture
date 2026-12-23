@@ -1,9 +1,9 @@
+import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { type KitchenSpan, kitchenSpans } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { bowlUnder, cornersIn, hasBowl, type WorktopCutout, worktopCutouts } from '../../../layout/domain/kitchen/worktop-cutouts';
 import { hasTrait } from '../../../design/domain/wardrobe/fittings';
 import { mm } from '../../../basics/domain/drawings/drawing';
-import type { PlacedPiece } from '../../../layout/domain/room-pieces';
 
 /** The holes for sinks and hobs (kitchen/worktop-cutouts.ts) as the drawings and lists name and word them. */
 

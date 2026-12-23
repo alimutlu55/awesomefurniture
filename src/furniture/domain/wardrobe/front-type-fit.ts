@@ -1,5 +1,6 @@
+import type { FrontTypeKey } from '../../../design/domain/wardrobe/front-settings';
 import { hardware } from '../../../catalogue/domain/hardware/hardware-registry';
-import { FRONT_TYPES, FRONT_TYPE_KEYS, frontHangsOn, type FrontTypeKey } from './front-types';
+import { FRONT_TYPES, FRONT_TYPE_KEYS, frontHangsOn } from './front-types';
 
 /**
  * Which type of front hung on the carcass an opening's door can be (C4): a hinged door, a lift-up flap, a drop-down door or

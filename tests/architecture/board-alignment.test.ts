@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { boardAlignTargets, type BayView } from '../../src/furniture/domain/geometry/board-alignment';
 import { resolveAlignment } from '../../src/basics/domain/geometry/alignment';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createDividerAlign } from '../../src/furniture/application/commands/divider-align';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { PANEL as T } from '../fixtures/platform-carcass';

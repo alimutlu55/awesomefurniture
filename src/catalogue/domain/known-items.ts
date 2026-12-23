@@ -1,6 +1,6 @@
+import type { CollectionItems, CollectionKey } from './collection-items';
+import type { ResolvedCollections } from './resolved-catalog';
 import type { CollectionEntry } from './collection-registry';
-import type { CollectionItem, CollectionKey, ResolvedCollections } from '../../setup/domain/collections-section';
-import { platformCatalog } from '../../setup/domain/platform-catalog';
 
 /**
  * The read-only lookup a saved-design codec checks collection IDs against. Built once per resolved catalog in the
@@ -10,13 +10,13 @@ export interface KnownItems {
   readonly business: string;
   has(collection: CollectionKey, id: string): boolean;
   has(collection: string, id: string): boolean;
-  get<K extends CollectionKey>(collection: K, id: string): CollectionEntry<CollectionItem<K>> | undefined;
+  get<K extends CollectionKey>(collection: K, id: string): CollectionEntry<CollectionItems[K]> | undefined;
   get(collection: string, id: string): CollectionEntry<unknown> | undefined;
-  all<K extends CollectionKey>(collection: K): readonly CollectionEntry<CollectionItem<K>>[];
+  all<K extends CollectionKey>(collection: K): readonly CollectionEntry<CollectionItems[K]>[];
   all(collection: string): readonly CollectionEntry<unknown>[];
   /** What the business offers in `collection`: allowed platform items, then its own, minus the retired (registry order,
    * then own order). A subset of `all`, for texts that name what to use. */
-  offered<K extends CollectionKey>(collection: K): readonly CollectionEntry<CollectionItem<K>>[];
+  offered<K extends CollectionKey>(collection: K): readonly CollectionEntry<CollectionItems[K]>[];
   offered(collection: string): readonly CollectionEntry<unknown>[];
 }
 
@@ -49,11 +49,4 @@ export function knownItems(catalog: CatalogForKnownItems): KnownItems {
   }) as KnownItems;
   cache.set(catalog, lookup);
   return lookup;
-}
-
-let platformCached: KnownItems | undefined;
-
-/** The public catalog's lookup, memoized. */
-export function platformKnownItems(): KnownItems {
-  return (platformCached ??= knownItems(platformCatalog()));
 }

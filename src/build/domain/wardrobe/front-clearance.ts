@@ -10,8 +10,8 @@
  *  4. Which mounting or layout dimension (shared partition width or hinge-side spacer)
  *     would need to change for both drawers to clear simultaneously.
  */
-import type { Obstacle } from '../../../documents/domain/plan-clearances';
-import { unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
+import { unitAxes } from '../../../basics/domain/geometry/turned';
+import type { Obstacle } from '../../../layout/domain/drawings/obstacles';
 import type { Motion } from '../front-motions';
 import type { MakePiece } from '../make-parts';
 import { frontSolids, type MovingFront, solveFrontTravel } from './front-travel';

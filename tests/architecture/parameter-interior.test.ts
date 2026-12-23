@@ -1,3 +1,4 @@
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +9,7 @@ import { param, parameter, parameterRange } from '../../src/furniture/domain/con
 import { pieceConstruction } from '../../src/setup/domain/construction/piece-construction';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { kitchenShelfFit } from '../../src/furniture/domain/kitchen/kitchen-shelves';
-import { constructionOf, isDefaultConstruction } from '../../src/design/domain/make/make-construction';
+import { isDefaultConstruction } from '../../src/design/domain/make/make-construction';
 import { createProject } from '../../src/design/domain/project/project';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { minHangingDepthOf, railDropOf } from '../../src/furniture/domain/wardrobe/interior-values';
@@ -19,7 +20,8 @@ import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
 import { railsBehindDoors } from './interior-probe';
 import { alone } from './rule-fixtures';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());

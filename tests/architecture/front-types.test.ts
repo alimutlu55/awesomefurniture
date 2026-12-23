@@ -1,19 +1,21 @@
 // The front type registry (C2, D3): every entry walked through each place that reads it, as fittings.test.ts walks the
 // fittings. Each front the drawings set out names its type; its motion (Make and the editor), the hardware that hangs it
 // (Make), whether it is cut (the cutting list) and its handle (Make and the hardware list) come from that entry.
+import { frontOf } from '../../src/furniture/domain/boards/board-measures';
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
+import type { FrontTypeKey } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FRONT_TYPES, FRONT_TYPE_KEYS, fittingFrontType, frontHangsOn, type FrontTypeKey } from '../../src/furniture/domain/wardrobe/front-types';
+import { FRONT_TYPES, FRONT_TYPE_KEYS, fittingFrontType, frontHangsOn } from '../../src/furniture/domain/wardrobe/front-types';
 import { FITTINGS, fitting, kitchenFrontOpening } from '../../src/design/domain/wardrobe/fittings';
 import { hardware } from '../../src/catalogue/domain/hardware/hardware-registry';
 import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import type { KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
 import { frontMotionKind, piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { placePieces } from '../../src/layout/domain/room-pieces';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
 import { frontMotions } from '../../src/build/domain/front-motions';
-import { frontHardware, frontOf } from '../../src/build/domain/make-hardware';
+import { frontHardware } from '../../src/build/domain/make-hardware';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { alone, goldenWardrobes, wardrobe } from './rule-fixtures';
 

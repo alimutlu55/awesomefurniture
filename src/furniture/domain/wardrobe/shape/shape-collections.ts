@@ -1,3 +1,4 @@
+import type { ItemOf } from '../../../../catalogue/domain/collection-items';
 import { defineCollection } from '../../../../catalogue/domain/collection-registry';
 import { SHAPE_TEMPLATES } from './shape-templates';
 
@@ -12,3 +13,9 @@ export const WARDROBE_SHAPES_COLLECTION = defineCollection({
   idOf: template => template.id, labelOf: template => template.name,
   renamable: true,
 });
+
+declare module '../../../../catalogue/domain/collection-items' {
+  interface CollectionItems {
+    'wardrobe-shapes': ItemOf<typeof WARDROBE_SHAPES_COLLECTION>;
+  }
+}

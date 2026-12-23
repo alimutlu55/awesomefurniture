@@ -1,4 +1,4 @@
-import type { createDesignCommands } from '../../furniture/application/commands/design-commands';
+import type { createDesignCommands } from '../../planner/application/commands/design-commands';
 import type { createSceneCommands } from '../../layout/application/commands/scene-commands';
 import type { EditorCabinet, EditorScene, EditorState } from '../../editing/application/projects/editor-scene';
 import type { StudioContext } from '../../catalogue/domain/studio-context';

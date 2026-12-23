@@ -1,5 +1,5 @@
+import type { FrontStyle, LeafHandleOverride } from '../../../design/domain/wardrobe/front-settings';
 import type { EditorItem } from '../../../design/domain/wardrobe/editor-design';
-import type { FrontStyle, LeafHandleOverride } from '../../domain/wardrobe/front-styles';
 import type { ItemKind, StoragePurpose } from '../../../design/domain/wardrobe/wardrobe';
 export interface ItemEdit {
     kind?: ItemKind;

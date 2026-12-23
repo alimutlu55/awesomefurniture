@@ -12,7 +12,7 @@ import { createDoorPanel } from '../../doors/presentation/door-panel';
 import { createStudio2DPlanner } from './studio-2d-planner';
 import { bindSceneReset } from './scene-reset';
 import { createResizePresenter } from '../../furniture/presentation/resize-presenter.js';
-import { mountResizeFields } from '../../layout/presentation/resize-fields.js';
+import { mountSizeControls } from '../../kit/presentation/size-control';
 import { bindFitToRoomFields } from '../../layout/presentation/fit-to-room-fields';
 import { bindKneeSpaceCard } from './knee-space-card';
 import { bindDividerClose, bindDividerGap, bindDividerHeight, bindDividerRemove } from './bindings/divider.js';
@@ -54,7 +54,7 @@ export function mountEditorBindings(ports) {
         renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, offer, studioCtx });
     bindSceneReset({ dom, selectionState, interactionState, plannerState, shellState, inspector,
         interactions, planner, shell, camera, sceneCommands, lifetime });
-    mountResizeFields({ dom, lifetime, model, history, refresh: () => inspector.update(true),
+    mountSizeControls({ dom, lifetime, model, history, refresh: () => inspector.update(true),
         fields: [{ input: $('#iw'), axis: 'width' }, { input: $('#ih'), axis: 'height' },
             { input: $('#dgap0'), axis: 'before' }, { input: $('#dgap1'), axis: 'after' }],
         preview: (input, value) => {

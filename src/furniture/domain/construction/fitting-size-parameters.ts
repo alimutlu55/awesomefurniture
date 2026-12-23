@@ -1,8 +1,9 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import { defineParameter, nameInSentence, type ParameterAssignContext, type ParameterDesign, type ParameterRange } from './parameter-registry';
 import { fitting, fittingHeightPlatformMm, suits, HEIGHT_SET_KINDS, type FittingDef, type HeightSetKind } from '../../../design/domain/wardrobe/fittings';
 import { fittingHeightFallbackMm, savedFittingHeightMm, type HeightSide } from '../wardrobe/fitting-size-values';
 import { isCabinetPiece, isKitchenCarcass } from '../../../catalogue/domain/make/board-values';
-import { constructionOf, type Construction } from '../../../design/domain/make/make-construction';
+import { type Construction } from '../../../design/domain/make/make-construction';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 
 /**

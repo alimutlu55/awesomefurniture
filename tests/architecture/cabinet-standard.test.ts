@@ -1,14 +1,16 @@
 // The final check of the cabinet standard (C5): every piece the catalogue offers, each way it can stand and with both
 // drawer front forms, walked as a person would use it: added, opened, a shelf added behind a door, a front's type
 // changed, then taken down in Make, in every joint system, with no defect and no blocking finding in Design check.
+import { frontCapabilities } from '../../src/doors/domain/front-capabilities';
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startingScene } from '../../src/saving/application/editor-mapper';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createFrontCommands } from '../../src/doors/application/commands/front-commands';
-import type { EditorCabinet, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { type EditorCabinet, type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { PIECE_PRESETS, presetChoice } from '../../src/furniture/domain/piece-presets';
@@ -21,17 +23,14 @@ import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/ward
 import { cabinetDoorLeaves } from '../../src/furniture/domain/wardrobe/door-layout';
 import { leafKey } from '../../src/furniture/domain/wardrobe/front-styles';
 import { HUNG_FRONT_TYPES } from '../../src/furniture/domain/wardrobe/front-type-fit';
-import { frontCapabilities } from '../../src/furniture/domain/part-capabilities';
 import { frontMotionKind, piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
 import { plinthOf } from '../../src/furniture/domain/wardrobe/carcass';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
-import { JOINT_SYSTEMS } from '../../src/design/domain/make/make-construction';
 import { buildModel } from '../../src/checks/domain/build-model';
 import { evaluate, RULE_PACKS } from '../../src/checks/domain/rules/rule-packs';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
-import type { DrawingInput } from '../../src/layout/domain/room-pieces';
 
 const platform = studioContext(platformCatalog());
 const widths = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null }) as never).widths() as number[];

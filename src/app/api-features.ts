@@ -3,10 +3,7 @@ import { featureOn } from '../setup/domain/features/feature-on';
 import { FEATURES, featureForEndpoint, type FeatureKey } from '../setup/domain/features/feature-registry';
 import { MAX_CREDITS_BODY, PAYMENT_WEBHOOK } from '../account/infrastructure/credits/credit-http';
 import { readBoundedText } from '../kit/infrastructure/http/request-body';
-import { sessionAudience } from './session-audience';
-
-/** The audience the server checks features for: `sessionAudience`'s, which is `'clients'` until B39 signs staff in. */
-export const API_AUDIENCE = sessionAudience(null);
+import { API_AUDIENCE } from '../setup/domain/features/session-audience';
 
 /** The endpoints that belong to no feature (B90), with why: served on every entry, whatever its features. */
 export const UNOWNED_ENDPOINTS: readonly { readonly path: string | RegExp; readonly why: string }[] = [

@@ -1,3 +1,4 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { DRAWER_BOX, drawerBoxMakingOf } from '../../../catalogue/domain/construction/drawer-box-methods';
 import { pieceMethods, withMethod } from '../construction/piece-methods';
@@ -12,7 +13,6 @@ import { drawerThicknessMm, hasCarcass } from '../../../catalogue/domain/make/bo
 import { applyBoardMaterial } from './board-stock-selection';
 import { drawerBoxMethod } from './drawer-box-corners';
 import { ensureDrawerStock, soldForBoxes } from '../make/drawer-stock';
-import { constructionOf } from '../../../design/domain/make/make-construction';
 
 /**
  * The boxes a piece gets with a runner that does not carry the ones it has: the business's usual ones, or, for a runner that

@@ -1,4 +1,5 @@
-import { BATTEN_DEPTH_CM, WALL_STRIP_MM, type StripSide } from '../../furniture/domain/wardrobe/wall-strips';
+import type { StripSide } from '../../design/domain/wardrobe/wall-strips';
+import { BATTEN_DEPTH_CM, WALL_STRIP_MM } from '../../furniture/domain/wardrobe/wall-strips';
 import { gapsAround, type Gap, type PlacedBox } from '../../room/domain/scene-gaps';
 import { ceilingAt } from '../../room/domain/studio-ceiling';
 import type { Studio } from '../../design/domain/studio/studio';

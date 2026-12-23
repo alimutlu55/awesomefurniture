@@ -1,5 +1,7 @@
+import type { Groove } from './joinery';
+import type { Hole } from '../../../catalogue/domain/hardware/placed-hardware';
+import { MIN_WALL } from '../../../catalogue/domain/make/board-values';
 import type { Board } from './cabinet-boards';
-import type { Groove, Hole } from '../../../build/domain/make-joints';
 
 /**
  * Two bores in one board, in three dimensions. Every hole is the cylinder a drill leaves: from its mouth, along its
@@ -13,8 +15,6 @@ import type { Groove, Hole } from '../../../build/domain/make-joints';
  * is reported really is in the way. Millimetres.
  */
 
-/** The least board left between two bores. */
-export const MIN_WALL = 2;
 /** The least board left behind the end of a blind bore in a face: a drill's point runs ahead of its depth. */
 export const MIN_BEHIND = 2.5;
 /** Two blind bores drilled towards each other from opposite faces keep at least this between their ends. */

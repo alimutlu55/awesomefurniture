@@ -24,7 +24,7 @@ if (shard) {
   const { makePlacedPiece } = await import('../src/build/domain/make-parts');
   const { placePieces } = await import('../src/layout/domain/room-pieces');
   const { leafSize } = await import('../src/checks/domain/drawings/manufacturing-rules/leaf-size');
-  const { platformStudio } = await import('../src/catalogue/domain/studio-context');
+  const { platformStudio } = await import('../src/setup/domain/platform-catalog');
   const studioCtx = platformStudio();
   const [at, of] = shard.split('/').map(Number) as [number, number];
   const cases = fitCases(step).filter(c => !only || only.includes(c.group)).filter((_, i) => i % of === at);

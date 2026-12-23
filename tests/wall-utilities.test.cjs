@@ -4,25 +4,26 @@ const assert = require('node:assert/strict');
 const THREE = require('three');
 const { createStudio } = require('../src/design/domain/studio/studio-templates.ts');
 const { addOpening, moveOpening2D } = require('../src/room/domain/studio-edit.ts');
-const { studioProblems } = require('../src/room/domain/studio-validation.ts');
+const { studioProblems } = require('../src/layout/domain/studio/studio-validation.ts');
 const { WALL_UTILITY_KINDS } = require('../src/design/domain/studio/wall-utilities.ts');
 const { openingMeasures } = require('../src/room/presentation/studio-drag.ts');
 const { createSceneMeasurements } = require('../src/layout/application/commands/scene-measurements.ts');
 const { createStudioRenderer } = require('../src/view-3d/presentation/studio-renderer.ts');
 const { syncFurnitureTransparency } = require('../src/view-3d/presentation/wardrobe-occlusion.ts');
-const { createEditorModel } = require('../src/editing/application/projects/editor-model.ts');
+const { createEditorModel } = require('../src/ideas/application/projects/session-start.ts');
 const { createProject } = require('../src/design/domain/project/project.ts');
 const { createEditorMapper } = require('../src/saving/application/editor-mapper.ts');
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const { createProjectCodec } = require('../src/saving/infrastructure/serialization/project-codec.ts');
-const { platformStudio, studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformStudio } = require('../src/setup/domain/platform-catalog.ts');
 
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 test('all wall utility kinds can be added, stacked vertically at the same horizontal offset, and persisted', () => {
     let room = createStudio('bedroom');
     for (const kind of WALL_UTILITY_KINDS) {
-        const next = addOpening(PLATFORM_STUDIO, room, 'w1', kind);
+        const next = addOpening(room, 'w1', kind);
         assert.ok(next, `adds ${kind} to w1`);
         assert.deepEqual(studioProblems(PLATFORM_STUDIO, next), [], `${kind} is valid on w1`);
         room = next;
@@ -31,13 +32,13 @@ test('all wall utility kinds can be added, stacked vertically at the same horizo
     const water = room.openings.find(o => o.kind === 'water');
     const socket = room.openings.find(o => o.kind === 'socket');
     const duct = room.openings.find(o => o.kind === 'duct');
-    room = moveOpening2D(PLATFORM_STUDIO, room, water.id, 120, 50);
-    room = moveOpening2D(PLATFORM_STUDIO, room, socket.id, 120, 110);
-    room = moveOpening2D(PLATFORM_STUDIO, room, duct.id, 120, 215);
+    room = moveOpening2D(room, water.id, 120, 50);
+    room = moveOpening2D(room, socket.id, 120, 110);
+    room = moveOpening2D(room, duct.id, 120, 215);
     assert.deepEqual(studioProblems(PLATFORM_STUDIO, room), [], 'utilities at different heights do not collide at the same horizontal offset');
 
     // Moving socket onto the same height as water pipes (sill 55) triggers an overlap problem.
-    const overlapping = moveOpening2D(PLATFORM_STUDIO, room, socket.id, 120, 55);
+    const overlapping = moveOpening2D(room, socket.id, 120, 55);
     assert.match(studioProblems(PLATFORM_STUDIO, overlapping).join(' '), /overlap/);
 
     // Round-trip through project serialization.
@@ -51,7 +52,7 @@ test('all wall utility kinds can be added, stacked vertically at the same horizo
 test('selecting or dragging a wall utility shows all four distances (left, right, floor, ceiling) plus width and height, and each distance is editable', () => {
     const model = createEditorModel(platform);
     model.activeCabinet().z = 36;
-    model.scene.studio = addOpening(PLATFORM_STUDIO, createStudio('wall'), 'w1', 'water');
+    model.scene.studio = addOpening(createStudio('wall'), 'w1', 'water');
     const opening = model.scene.studio.openings[0];
     const wall = model.scene.studio.walls[0];
     const rulers = openingMeasures(model.scene.studio, wall, opening.id, false);
@@ -84,7 +85,7 @@ test('3D studio renderer builds pickable meshes for wall utilities without cutti
     const renderer = createStudioRenderer(PLATFORM_STUDIO, scene);
     t.after(() => renderer.dispose());
     let room = createStudio('wall');
-    for (const kind of WALL_UTILITY_KINDS) room = addOpening(PLATFORM_STUDIO, room, 'w1', kind);
+    for (const kind of WALL_UTILITY_KINDS) room = addOpening(room, 'w1', kind);
     renderer.sync(room);
     const pickables = renderer.pickables();
     for (const o of room.openings) {

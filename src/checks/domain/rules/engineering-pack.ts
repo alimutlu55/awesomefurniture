@@ -1,8 +1,8 @@
 import { fitting } from '../../../design/domain/wardrobe/fittings';
 import { purposeDef } from '../../../design/domain/wardrobe/purposes';
 import type { BuildModel, BuiltPiece } from '../build-model';
-import { SAG_LIMIT } from '../../../furniture/domain/strength/shelf-sag';
-import { type LoadCheck, type LoadCheckKind, NEAR } from '../physics/structure';
+import { NEAR, SAG_LIMIT } from '../../../furniture/domain/strength/shelf-sag';
+import { type LoadCheck, type LoadCheckKind } from '../physics/structure';
 import { thickerTop } from '../../../furniture/domain/strength/thicker-top';
 import { type TopLoad, topLoadOf } from '../../../furniture/domain/strength/top-loads';
 import { thickerShelves } from '../../../furniture/domain/strength/thicker-shelves';

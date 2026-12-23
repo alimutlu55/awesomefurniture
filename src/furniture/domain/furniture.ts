@@ -8,8 +8,8 @@
  */
 import { WARDROBE_MODULE } from './wardrobe/wardrobe-module';
 import { KITCHEN_MODULE } from './kitchen/kitchen-module';
-import { furnitureKind } from '../../design/domain/furniture/furniture-traits';
-import type { FurnitureDesign, FurnitureKind, FurnitureModule } from './furniture-module';
+import { type FurnitureDesign, furnitureKind, type FurnitureKind } from '../../design/domain/furniture/furniture-traits';
+import type { FurnitureModule } from './furniture-module';
 
 export type { FurnitureKind, FurnitureModule };
 export const FURNITURE: readonly FurnitureModule[] = [WARDROBE_MODULE, KITCHEN_MODULE];

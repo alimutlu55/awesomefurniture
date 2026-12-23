@@ -1,3 +1,5 @@
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
+import type { DesignFronts } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,10 +35,8 @@ import { doorStandoff } from '../../src/furniture/domain/wardrobe/front-values';
 import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { cuttingList } from '../../src/build/domain/drawings/cutting-list';
 import { placePieces } from '../../src/layout/domain/room-pieces';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { constructionDetails } from '../../src/documents/domain/construction-details';
-import type { DesignFronts } from '../../src/furniture/domain/wardrobe/front-styles';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());

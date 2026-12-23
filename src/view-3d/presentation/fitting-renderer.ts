@@ -1,3 +1,4 @@
+import type { LeafHandleOverride } from '../../design/domain/wardrobe/front-settings';
 import { fittingsShowFronts } from '../../design/domain/furniture/furniture-traits';
 import { cornerDoorSides } from '../../furniture/domain/kitchen/fitting-fronts';
 import { plinthOf } from '../../furniture/domain/wardrobe/carcass';
@@ -32,7 +33,6 @@ import { frontRevealOf } from '../../furniture/domain/wardrobe/front-values';
 import { fitting, hasTrait } from '../../design/domain/wardrobe/fittings';
 import type { FaceWidth } from '../../furniture/domain/kitchen/corner-widths';
 import { frontMadeStyle } from '../../furniture/domain/wardrobe/made-fronts';
-import type { LeafHandleOverride } from '../../furniture/domain/wardrobe/front-styles';
 import { createRunningFigure, type RunningFigure } from './running-figure';
 import { frameMetal } from './front-surface';
 import { drawerFronts } from '../../furniture/domain/drawings/drawer-fronts';

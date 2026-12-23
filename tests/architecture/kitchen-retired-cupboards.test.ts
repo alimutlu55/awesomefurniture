@@ -4,10 +4,10 @@ import { cupboard, savedPiece, savedProject, type SavedItem, type SavedKitchen }
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { readCupboards } from '../../src/saving/infrastructure/serialization/retired-shelves';
 import { createProjectMigrations } from '../../src/saving/infrastructure/serialization/project-migrations';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { createProject, type ProjectDocument } from '../../src/design/domain/project/project';
-import { createEditorMapper, startingScene } from '../../src/saving/application/editor-mapper';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { type EditorScene, type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { makePlacedPiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';

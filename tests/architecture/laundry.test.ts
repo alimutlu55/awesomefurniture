@@ -1,3 +1,5 @@
+import type { DrawingPiece } from '../../src/furniture/domain/placed-piece';
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,14 +9,13 @@ import { fitting, KITCHEN_MENU_KINDS, MENU_KINDS } from '../../src/design/domain
 import { createKitchenDesign, kitchenInside, KITCHEN_PRESETS, reshareKitchenContents } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { kitchenUnit, type KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
 import { takesWholeFront, wholeFrontProblem } from '../../src/furniture/domain/kitchen/kitchen-fit';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createAddSuggestions } from '../../src/editor/presentation/add-suggestions.js';
-import { placePieces, type DrawingPiece } from '../../src/layout/domain/room-pieces';
+import { placePieces } from '../../src/layout/domain/room-pieces';
 import { pieceSymbols } from '../../src/documents/domain/plan-symbols';
 import { applianceAllocations, applianceSchedule } from '../../src/documents/domain/appliance-setout';
 import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
 import { frontRevealOf } from '../../src/furniture/domain/wardrobe/front-values';
 import { makePlacedPiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';

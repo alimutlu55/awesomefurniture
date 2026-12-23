@@ -1,7 +1,7 @@
+import type { PlacedPiece } from '../placed-piece';
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import { cornerCabinetWidths, cornerLeastAt, cornerReturnJoints, cornerStrips, cornerStripWidth } from '../kitchen/corner-widths';
-import { unitAxes } from '../kitchen/kitchen-runs';
 import { wallStripsOf } from '../wardrobe/wall-strips';
-import type { PlacedPiece } from '../../../layout/domain/room-pieces';
 
 import { topReach } from '../wardrobe/top-reach';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';

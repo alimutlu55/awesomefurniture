@@ -2,14 +2,12 @@ import { healProfile, type ProfileVertex } from '../../basics/domain/geometry/pr
 import { type SurfaceRef, type SurfaceView } from '../domain/surface-profile';
 import { createSurfaceShapeBackend } from './shape-editor-backend';
 import type { SurfaceShapeEditorPorts } from './surface-shape-editor.ports';
-import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 /** One drag of a shape: the room before it, live previews that reshape the wardrobes under it, and the end,
  * which heals the outline and takes one undo step, or a cancel that puts everything back. */
 type SessionPorts = Pick<SurfaceShapeEditorPorts, 'model' | 'sceneCommands' | 'history' | 'callbacks' | 'backend'>;
-export function createShapeSession({ studioCtx, model, sceneCommands, history, callbacks, backend: givenBackend }: SessionPorts & { readonly studioCtx: StudioContext }) {
-  requireStudioCtx(studioCtx, 'createShapeSession');
-  const backend = givenBackend ?? createSurfaceShapeBackend({ studioCtx, model, sceneCommands, callbacks });
+export function createShapeSession({ model, sceneCommands, history, callbacks, backend: givenBackend }: SessionPorts) {
+  const backend = givenBackend ?? createSurfaceShapeBackend({ model, sceneCommands, callbacks });
   let active: { ref: SurfaceRef; view: SurfaceView | undefined; snapshot: string; last: ProfileVertex[] } | null = null;
   return {
     /** `view`: which side is being shaped (its main outline when left out). */

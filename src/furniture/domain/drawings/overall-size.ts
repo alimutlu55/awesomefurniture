@@ -1,6 +1,6 @@
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
-import { outerWidthOf, topReach } from '../../../furniture/domain/wardrobe/top-reach';
-import { cabinetBoards } from '../../../furniture/domain/boards/cabinet-boards';
+import { outerWidthOf, topReach } from '../wardrobe/top-reach';
+import { cabinetBoards } from '../boards/cabinet-boards';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /** A piece's overall size, cm: its own, and its top's reach where that stands out past its sides and its fronts

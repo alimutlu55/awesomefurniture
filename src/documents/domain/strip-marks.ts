@@ -1,9 +1,9 @@
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
+import { local } from '../../basics/domain/drawings/plan-point';
 import { getDecor } from '../../catalogue/domain/materials/decor-catalog';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import type { MountedBoard } from '../../furniture/domain/boards/cabinet-boards';
 import { type Item, mm } from '../../basics/domain/drawings/drawing';
-import { local } from './plan-symbols';
-import type { PlacedPiece } from '../../layout/domain/room-pieces';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 /**

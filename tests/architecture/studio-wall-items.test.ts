@@ -19,8 +19,8 @@ const { selectedDimensions } = createStudio2dDimensions({ studioCtx: PLATFORM_ST
 const platform = studioContext(platformCatalog());
 
 const setup = () => {
-  let studio = addOpening(PLATFORM_STUDIO, rectangleStudio(600, 400), 'w1', WALL_UTILITIES[0]!.kind)!;
-  studio = moveOpening(PLATFORM_STUDIO, studio, studio.openings[0]!.id, 300)!;
+  let studio = addOpening(rectangleStudio(600, 400), 'w1', WALL_UTILITIES[0]!.kind)!;
+  studio = moveOpening(studio, studio.openings[0]!.id, 300)!;
   studio = addFixture(studio, 'w1', FIXTURES[0]!.key, 400)!;
   const cabinet = { id: 1, name: 'Wardrobe', x: -136, y: 0, z: 30, angle: 0,
     state: { ...createEditorState(platform), w: 100, d: 60, h: 180 } };
@@ -45,7 +45,7 @@ test('utilities, fixtures and wall-standing furniture share the nearest-item cle
 
 test('overlapping wall projections do not invent a positive gap, while the selected size stays intact', () => {
   const { studio, cabinet } = setup();
-  const room = moveOpening(PLATFORM_STUDIO, studio, studio.openings[0]!.id, 170)!;
+  const room = moveOpening(studio, studio.openings[0]!.id, 170)!;
   const items = studioWallItems(room, [cabinetBox(PLATFORM_STUDIO, cabinet)]), utility = items.find(i => i.kind === 'opening')!;
   const segments = wallItemSegments(room, 'w1', items, utility);
   assert.equal(segments.length, 1);
@@ -55,7 +55,7 @@ test('overlapping wall projections do not invent a positive gap, while the selec
 
 test('utility markers stay 20 px wide and outside furniture, with a leader to their actual wall position', () => {
   const { studio, cabinet } = setup();
-  const room = moveOpening(PLATFORM_STUDIO, studio, studio.openings[0]!.id, 170)!;
+  const room = moveOpening(studio, studio.openings[0]!.id, 170)!;
   for (const zoom of [.2, .6, 2.5]) {
     const marker = utilityMarkers(room, zoom)[0]!, line = wallLine(room, room.walls[0]!)!;
     assert.equal(marker.radius * 2 * zoom, 20);

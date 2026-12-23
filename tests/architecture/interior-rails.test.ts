@@ -1,7 +1,7 @@
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { constructionOf } from '../../src/design/domain/make/make-construction';
 import { railDropOf, railRadius } from '../../src/furniture/domain/wardrobe/interior-values';
 import { FIGURE_FACTS } from '../../src/website/presentation/home-figures';
 import { railDrops, railsBehindDoors } from './interior-probe';

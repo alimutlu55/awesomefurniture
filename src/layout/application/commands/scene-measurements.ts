@@ -1,7 +1,7 @@
 import { furnitureOffer } from '../../../furniture/domain/furniture-offer';
 import type { EditorScene } from '../../../editing/application/projects/editor-scene';
 import { createSceneCommands } from './scene-commands';
-import { createDesignCommands } from '../../../furniture/application/commands/design-commands';
+import { createPieceDesignCommands, createPieceWorkbench } from '../../../furniture/application/commands/piece-design-commands';
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry';
 import { depthForFitting } from '../../../furniture/domain/wardrobe/carcass';
 import { boundaryControlHeight, setBoundaryControlHeight } from '../../../room/domain/surface-boundary';
@@ -26,7 +26,7 @@ export type SceneMeasurement =
 export function createSceneMeasurements(studioCtx: StudioContext, scene: () => EditorScene) {
     const state = () => scene().wardrobes.find(c => c.id === scene().activeWardrobe)!.state;
     const options = { fittings: furnitureOffer(studioCtx).fittingLimit, items: studioCtx, limits: studioCtx.limits };
-    const geometry = createWardrobeGeometry(studioCtx, state), design = createDesignCommands(studioCtx, state, {}, options), commands = createSceneCommands(scene, { studioCtx });
+    const geometry = createWardrobeGeometry(studioCtx, state), design = createPieceDesignCommands(createPieceWorkbench(studioCtx, state, {}, options)), commands = createSceneCommands(scene, { studioCtx });
     function read(ref: SceneMeasurement): number | null {
         if (ref.kind === 'studio') {
             const room = scene().studio;
@@ -76,8 +76,8 @@ export function createSceneMeasurements(studioCtx: StudioContext, scene: () => E
         if (ref.kind === 'studio') return commands.editStudio(room => {
             if (ref.field.startsWith('b') && (ref.selection === 'wall' || ref.selection === 'ceiling'))
                 return setBoundaryControlHeight(room, ref.selection, ref.id, Number(ref.field.slice(1)), value);
-            if (ref.selection === 'wall') return ref.field === 'length' ? setInsideLength(studioCtx, room, ref.id, value)
-                : setWallSize(studioCtx, room, ref.id, { [ref.field]: value });
+            if (ref.selection === 'wall') return ref.field === 'length' ? setInsideLength(room, ref.id, value)
+                : setWallSize(room, ref.id, { [ref.field]: value });
             if (ref.selection === 'fixture') return ref.field === 'left' || ref.field === 'right' ? placeFromEnd(room, ref.id, ref.field, value)
                 : setFixtureSize(studioCtx, room, ref.id, { [ref.field]: value });
             if (ref.selection === 'ceiling') {
@@ -90,13 +90,13 @@ export function createSceneMeasurements(studioCtx: StudioContext, scene: () => E
             if (!o || !wall) return null;
             if (ref.field === 'sill' || ref.field === 'top') {
                 const sill = ref.field === 'sill' ? value : wall.height - o.height - value;
-                return moveOpening2D(studioCtx, room, ref.id, o.offset, sill);
+                return moveOpening2D(room, ref.id, o.offset, sill);
             }
-            if (ref.field !== 'left' && ref.field !== 'right') return setOpeningSize(studioCtx, room, ref.id, { [ref.field]: value });
+            if (ref.field !== 'left' && ref.field !== 'right') return setOpeningSize(room, ref.id, { [ref.field]: value });
             const face = wallFace(room, wall);
             if (!face) return null;
             const offset = ref.field === 'left' ? face.start + value + o.width / 2 : face.end - value - o.width / 2;
-            return moveOpening(studioCtx, room, ref.id, Math.min(face.end - o.width / 2, Math.max(face.start + o.width / 2, offset)));
+            return moveOpening(room, ref.id, Math.min(face.end - o.width / 2, Math.max(face.start + o.width / 2, offset)));
         }, false, true);
         const before = read(ref);
         if (ref.kind === 'reach') commands.setMaxReach(value, false);

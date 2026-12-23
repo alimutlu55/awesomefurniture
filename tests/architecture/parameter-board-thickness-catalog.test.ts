@@ -1,7 +1,8 @@
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
 import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createMakeCommands } from '../../src/build/application/commands/make-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
@@ -12,7 +13,6 @@ import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
 import { pieceConstruction } from '../../src/setup/domain/construction/piece-construction';
 import { placePieces } from '../../src/layout/domain/room-pieces';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
 import { buildModel } from '../../src/checks/domain/build-model';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { makePiece } from '../../src/build/domain/make-parts';

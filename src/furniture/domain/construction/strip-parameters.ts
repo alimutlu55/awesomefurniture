@@ -1,6 +1,7 @@
+import type { StripSide } from '../../../design/domain/wardrobe/wall-strips';
 import { defineParameter } from './parameter-registry';
 import type { FurnitureKind } from '../furniture';
-import { STRIP_OVER_MM, WALL_STRIP_MM, takesWallStrips, type StripSide } from '../wardrobe/wall-strips';
+import { STRIP_OVER_MM, WALL_STRIP_MM, takesWallStrips } from '../wardrobe/wall-strips';
 import { saveField, savedField } from './construction-fields';
 import { STRIP_CONSTRUCTION_MM } from '../../../design/domain/make/make-construction';
 

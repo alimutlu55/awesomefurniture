@@ -4,6 +4,7 @@
  * (`resize` in cabinet-piece-commands.ts), but for the one thing said here: that the new width was widened to keep all the
  * modules (`settleWidth`).
  */
+import type { WardrobeShape } from '../../../design/domain/wardrobe/shape/outline';
 import type { EditorCabinet, EditorState } from '../../../editing/application/projects/editor-scene';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 import { resizedBayWeights } from '../../../furniture/domain/preset-builder';
@@ -12,13 +13,12 @@ import type { Size, SizeLimits } from '../../domain/pieces/piece-model';
 import { plinthOf, wardrobePanelThickness } from '../../../furniture/domain/wardrobe/carcass';
 import { keepDoorsEqual } from '../../../furniture/domain/wardrobe/equal-doors';
 import { savedShape, toppedShape } from '../../../furniture/domain/wardrobe/shape/own-top';
-import { isRegularShape, maxHeight, regularShape, resizeShape, resolveShape, shapePanels, shapeProblems, type WardrobeShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
+import { isRegularShape, maxHeight, regularShape, resizeShape, resolveShape, shapePanels, shapeProblems } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import type { createCeilingCommands } from './ceiling-commands';
-import type { createDesignCommands } from '../../../furniture/application/commands/design-commands';
+import type { PieceDesignCommands } from '../../../furniture/application/commands/piece-design-commands';
 import { createDrawerRefits } from '../../../furniture/application/commands/drawer-refits';
 
 type Geometry = ReturnType<typeof createWardrobeGeometry>;
-type Design = ReturnType<typeof createDesignCommands>;
 /** Where a piece stands, however it is turned. */
 interface Spot { readonly x: number; readonly y: number; readonly z: number }
 
@@ -35,7 +35,7 @@ interface TopAtSize { readonly shape: WardrobeShape | undefined; readonly pose: 
 
 /** The size a piece is made for a value typed or dragged to, held to its limits; null for what is no size. An appliance housing
  * is no wider than its appliance, and a set of bins goes in the widths it is made for. */
-export function askedSize(key: string, value: number, limits: SizeLimits, design: Pick<Design, 'limitWidth'>, geometry: Pick<Geometry, 'minTotal'>): AskedSize | null {
+export function askedSize(key: string, value: number, limits: SizeLimits, design: Pick<PieceDesignCommands, 'limitWidth'>, geometry: Pick<Geometry, 'minTotal'>): AskedSize | null {
   const axis = key === 'w' ? 'width' : key === 'd' ? 'depth' : key === 'h' ? 'height' : null, range = axis && limits[axis];
   if (!axis || !range || !Number.isFinite(value)) return null;
   const asked = Math.max(range[0], Math.min(range[1], Math.round(value * 10) / 10));
@@ -120,7 +120,7 @@ export function createCabinetResize({ studioCtx, report, ceilings, growFrontShap
   }
 
   /** What is in the piece fitted to its new size: the bay with something in the way of it, if any. */
-  function refitInside(state: EditorState, key: AskedSize['key'], before: BeforeSize, design: Pick<Design, 'refitAfterSize'>, geometry: Geometry): number | undefined {
+  function refitInside(state: EditorState, key: AskedSize['key'], before: BeforeSize, design: Pick<PieceDesignCommands, 'refitAfterSize'>, geometry: Geometry): number | undefined {
     const previous = before.state;
     // Doors that were equal stay so: the bays and the boards behind are set out for them, then refitted as at any width.
     const equal = key === 'w' ? keepDoorsEqual(studioCtx, previous, state) : null;

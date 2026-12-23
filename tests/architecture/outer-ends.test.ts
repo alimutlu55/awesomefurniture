@@ -1,3 +1,4 @@
+import type { Hole } from '../../src/catalogue/domain/hardware/placed-hardware';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,7 +18,6 @@ import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-
 import { assemblyPlan } from '../../src/build/domain/assembly-plan';
 import { drillingSignature } from '../../src/build/domain/make-assembly';
 import { cutLayout } from '../../src/build/domain/make-cut-layout';
-import type { Hole } from '../../src/build/domain/make-joints';
 import { cutWithBand, makeParts, makePiece, type MakePart, type MakePiece } from '../../src/build/domain/make-parts';
 import { stockSheetOf } from '../../src/furniture/domain/make/stock-sheet';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';

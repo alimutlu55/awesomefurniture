@@ -8,7 +8,7 @@ import {dnaDistance,DNA_THRESHOLD} from '../src/planner/domain/layout-dna.ts';
 import {createEditorState} from '../src/furniture/application/projects/editor-state.ts';
 import { platformCatalog } from '../src/setup/domain/platform-catalog.ts';
 const platform = studioContext(platformCatalog());
-import {createDesignCommands} from '../src/furniture/application/commands/design-commands.ts';
+import {createDesignCommands} from '../src/planner/application/commands/design-commands.ts';
 import {createWardrobeGeometry} from '../src/furniture/domain/geometry/wardrobe-geometry.js';
 import {createSpaceModel,mergeAdjacentSpaces} from '../src/planner/domain/selection-spaces.ts';
 import {upperShelfHeight} from '../src/planner/domain/upper-shelf.ts';

@@ -8,7 +8,7 @@ import { fitting } from '../../design/domain/wardrobe/fittings';
 import { POSSESSION_KEYS } from '../../design/domain/wardrobe/possessions';
 import { isRegularShape } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { underCarcassTop } from '../../furniture/domain/wardrobe/top-change';
-import { createDesignCommands } from '../../furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../planner/application/commands/design-commands';
 import type { EditorCabinet } from '../../editing/application/projects/editor-scene';
 import type { SpecOffer } from './spec-offer';
 import type { AskedPiece } from './spec-piece-checks';

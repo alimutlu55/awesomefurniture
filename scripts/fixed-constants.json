@@ -174,20 +174,6 @@
         "planned": "B58"
       },
       "note": "Minimum board remaining between opposing bore ends belongs with the joint rule."
-    },
-    "MIN_WALL": {
-      "reason": {
-        "planned": "B58"
-      },
-      "note": "Minimum board remaining around a bore belongs with the joint and its drilling rule."
-    }
-  },
-  "src/build/domain/contour-parts.ts": {
-    "CONTOUR_LEAST_RADIUS_MM": {
-      "reason": {
-        "parameter": "contourLeastRadius"
-      },
-      "note": "The contourLeastRadius parameter's platform default: the tightest inside corner a router and edge bander take, read where no piece is in hand."
     }
   },
   "src/catalogue/domain/make/drawer-bottom.ts": {
@@ -237,7 +223,7 @@
       "reason": {
         "parameter": "worktopOverhang"
       },
-      "note": "The saved format's ranges for a kitchen unit's own mm values: the worktop overhang, the end panels' default thickness and the vent grille's height when switched on (the worktopOverhang, endPanelDefaultThickness and ventGrilleHeight parameters' platform ranges). The grille's width range, VENT_GRILLE_WIDTH_MM, is read from the grille entry's sizes, so it is no literal."
+      "note": "The saved format's ranges for a kitchen unit's own mm values: the worktop overhang, the end panels' default thickness and the vent grille's height when switched on (the worktopOverhang, endPanelDefaultThickness and ventGrilleHeight parameters' platform ranges)."
     },
     "STOCK_CONSTRUCTION_MM": {
       "reason": {
@@ -250,6 +236,12 @@
         "parameter": "topRailDepth"
       },
       "note": "The saved format's range for the carcass methods' own mm values (the topRailDepth parameter's platform range)."
+    },
+    "VENT_GRILLE_WIDTH_MM": {
+      "reason": {
+        "parameter": "ventGrilleWidth"
+      },
+      "note": "The widths a vent grille is sold in, narrowest to widest: the ventGrilleWidth parameter's platform range. The grille entry's sizes are read from it."
     },
     "STRIP_CONSTRUCTION_MM": {
       "reason": {
@@ -420,20 +412,6 @@
       "note": "The frontThickness parameter's platform range, shared with the front stock check (board stock selection)."
     }
   },
-  "src/furniture/domain/wardrobe/front-styles.ts": {
-    "MAX_LEAVES": {
-      "reason": "platform-proven-limit",
-      "note": "Hinged openings support one leaf per outer edge before requiring a partition."
-    },
-    "MAX_SLIDING_LEAVES": {
-      "reason": "platform-proven-limit",
-      "note": "The supported sliding layouts and their saved leaf indices are bounded at six leaves."
-    },
-    "SLIDING_TRACKS": {
-      "reason": "platform-proven-limit",
-      "note": "The sliding geometry supports only the two- and three-track layouts."
-    }
-  },
   "src/furniture/domain/wardrobe/drawer-stacks.ts": {
     "GROWING_RATIO": {
       "reason": "not-construction",
@@ -488,6 +466,36 @@
     "BATTEN_DEPTH_CM": {
       "reason": "platform-proven-limit",
       "note": "How deep the batten behind a filler strip is, front to back: room for its screws and a glue face behind the strip in every joint system. Fixed so every strip offered is proven with it; to confirm with a workshop."
+    }
+  },
+  "src/design/domain/wardrobe/front-settings.ts": {
+    "MAX_LEAVES": {
+      "reason": "platform-proven-limit",
+      "note": "Hinged openings support one leaf per outer edge before requiring a partition."
+    },
+    "SLIDING_TRACKS": {
+      "reason": "platform-proven-limit",
+      "note": "The sliding geometry supports only the two- and three-track layouts."
+    },
+    "MAX_SLIDING_LEAVES": {
+      "reason": "platform-proven-limit",
+      "note": "The supported sliding layouts and their saved leaf indices are bounded at six leaves."
+    }
+  },
+  "src/furniture/domain/boards/formed-corner.ts": {
+    "CONTOUR_LEAST_RADIUS_MM": {
+      "reason": {
+        "parameter": "contourLeastRadius"
+      },
+      "note": "The contourLeastRadius parameter's platform default: the tightest inside corner a router and edge bander take, read where no piece is in hand."
+    }
+  },
+  "src/catalogue/domain/make/board-values.ts": {
+    "MIN_WALL": {
+      "reason": {
+        "planned": "B58"
+      },
+      "note": "Minimum board remaining around a bore belongs with the joint and its drilling rule."
     }
   },
   "src/furniture/domain/boards/door-hinges.ts": {

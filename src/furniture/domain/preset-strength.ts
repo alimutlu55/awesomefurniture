@@ -1,3 +1,4 @@
+import { sketchInterior } from './sketch/sketch-layout';
 import type { FieldProblem } from '../../catalogue/domain/construction/field-descriptors';
 import { weakBays } from './strength/thicker-shelves';
 import { baysPastAnyTop } from './strength/thicker-top';
@@ -5,7 +6,7 @@ import { shareMillimetres, toMm } from '../../basics/domain/geometry/millimetres
 import { shelfStocks, withShelfThickness } from './boards/bay-shelves';
 import { shelfThicknessMm } from '../../catalogue/domain/make/board-values';
 import type { BoardDecorSKU } from '../../catalogue/domain/materials/decor-types';
-import { isSplit, mm, SKETCH_BOARD, sketchInterior, type SketchCell, type SketchNode } from '../../design/domain/sketch/sketch';
+import { isSplit, mm, SKETCH_BOARD, type SketchCell, type SketchNode } from '../../design/domain/sketch/sketch';
 import { SKETCH_MAX_BAYS } from './sketch/sketch-rules';
 import { wardrobePanelThickness } from './wardrobe/carcass';
 import { DOOR_LIMITS } from './wardrobe/door-leaf';

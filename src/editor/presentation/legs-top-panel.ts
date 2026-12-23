@@ -1,4 +1,4 @@
-import type { createEditorModel } from '../../editing/application/projects/editor-model';
+import type { EditorModel } from '../../editing/application/projects/editor-model';
 import type { createSceneCommands } from '../../layout/application/commands/scene-commands';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 import { standChoiceOf, type StandChoice } from '../../furniture/domain/stand-choice';
@@ -13,7 +13,7 @@ import { createWallStripRows, type WallStripRowsPorts } from '../../layout/prese
 export interface LegsTopPanelPorts {
   readonly studioCtx: StudioContext;
   readonly dom: ReturnType<typeof import('../../kit/presentation/editor-dom').createEditorDom>;
-  readonly model: Pick<ReturnType<typeof createEditorModel>, 'activeCabinet' | 'scene'>;
+  readonly model: Pick<EditorModel, 'activeCabinet' | 'scene'>;
   readonly sceneCommands: Pick<ReturnType<typeof createSceneCommands>, 'setPieceStand' | 'setLegs' | 'setTop' | 'setWallStrip' | 'wallStripOffers'>;
   readonly lifetime: WallStripRowsPorts['lifetime'];
   refresh(): void;

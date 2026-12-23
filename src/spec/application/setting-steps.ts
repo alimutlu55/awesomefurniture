@@ -1,3 +1,6 @@
+import { STRIP_SIDES, type StripSide } from '../../design/domain/wardrobe/wall-strips';
+import type { AccessoryFinish, HandleFinish, HandleKind, HandleSize } from '../../design/domain/wardrobe/material-choices';
+import { type FrontOverlay, type FrontStyle, type LeafHandleOverride, MAX_SLIDING_LEAVES, SLIDING_TRACKS, type SlidingFronts } from '../../design/domain/wardrobe/front-settings';
 import type { EditorState } from '../../editing/application/projects/editor-scene';
 import { createMethodChoices } from '../../furniture/application/commands/method-commands';
 import { createLegOffer } from '../../furniture/application/commands/leg-offer';
@@ -10,15 +13,15 @@ import { FURNITURE_LEG_ENTRY } from '../../catalogue/domain/hardware/furniture-l
 import { LEG_FINISHES, type LegFinishKey } from '../../design/domain/hardware/leg-finishes';
 import { pieceVariant } from '../../catalogue/domain/hardware/piece-variants';
 import { legHeights, withLegs } from '../../furniture/domain/wardrobe/legs-change';
-import { STRIP_SIDES, WALL_STRIP_MM, stripProblem, takesWallStrips, type StripSide } from '../../furniture/domain/wardrobe/wall-strips';
+import { WALL_STRIP_MM, stripProblem, takesWallStrips } from '../../furniture/domain/wardrobe/wall-strips';
 import { DRAWER_FRONT_MEANS, drawerFrontChoices, type DrawerFrontForm } from '../../furniture/domain/wardrobe/drawer-fronts';
 import { shownStacks, type DrawerSizing } from '../../furniture/domain/wardrobe/drawer-stacks';
 import { equalDoors } from '../../furniture/domain/wardrobe/equal-doors';
 import { carriedFronts, showsFronts } from '../../furniture/domain/drawings/drawer-fronts';
 import { carriesFront } from '../../furniture/domain/drawings/fronts';
-import { DEFAULT_FRONT, MAX_SLIDING_LEAVES, SLIDING_TRACKS, leafKey, parseLeafKey, madeStyle, styleOverlays, type FrontOverlay, type FrontStyle, type LeafHandleOverride, type SlidingFronts } from '../../furniture/domain/wardrobe/front-styles';
-import { resolveHandle, type HandleFinish, type HandleKind, type HandleSize } from '../../catalogue/domain/wardrobe/handles';
-import { resolveMaterials, type AccessoryFinish } from '../../catalogue/domain/materials/configured-materials';
+import { DEFAULT_FRONT, leafKey, parseLeafKey, madeStyle, styleOverlays } from '../../furniture/domain/wardrobe/front-styles';
+import { resolveHandle } from '../../catalogue/domain/wardrobe/handles';
+import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { PARAMETERS, applies, param } from '../../furniture/domain/construction/parameters';
 import { fieldChoices } from '../../catalogue/domain/construction/field-choices';
 import { frontRevealChoices } from '../../catalogue/domain/construction/front-reveal-choices';

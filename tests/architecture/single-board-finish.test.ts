@@ -1,3 +1,4 @@
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +9,6 @@ import { singleBoardSpec } from '../../src/furniture/domain/kitchen/installation
 import { boardFinishGroups, boardFinishZones, decorAllowedOnPiece, withBoardFinish } from '../../src/catalogue/domain/materials/configured-materials';
 import { decorCatalog, getDecor } from '../../src/catalogue/domain/materials/decor-catalog';
 import { pieceCapabilities } from '../../src/furniture/domain/part-capabilities';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { materialSchedule } from '../../src/documents/domain/material-schedule';
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';

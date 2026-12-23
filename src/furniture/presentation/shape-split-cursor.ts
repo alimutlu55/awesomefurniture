@@ -1,4 +1,5 @@
-import { MIN_SEGMENT, type WardrobeShape } from '../domain/wardrobe/shape/wardrobe-shape';
+import type { WardrobeShape } from '../../design/domain/wardrobe/shape/outline';
+import { MIN_SEGMENT } from '../domain/wardrobe/shape/wardrobe-shape';
 import { profileAt, type ShapeSide } from '../domain/wardrobe/shape/shape-handle-edit';
 
 interface Ports {

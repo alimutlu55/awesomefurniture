@@ -1,3 +1,5 @@
+import { cornerJointFindings } from '../../checks/domain/drawings/corner-joint-findings';
+import type { DrawingInput, PlacedPiece } from '../../furniture/domain/placed-piece';
 import { continuousStudio } from '../../room/domain/continuous-studio';
 import { ventilationDetails } from '../../build/domain/drawings/ventilation-details';
 import { serviceDrawings } from './service-drawings';
@@ -5,7 +7,7 @@ import { DRAWING_PRESETS, type DrawingOptions } from './view-policy';
 import { constructionIssues, alignmentIssues } from '../../checks/domain/drawings/drawing-issues';
 import { mm, type PieceRow, type Sheet } from '../../basics/domain/drawings/drawing';
 import { derivingOnce } from '../../kit/domain/drawings/derive-once';
-import { type DrawingInput, type PlacedPiece, pieceName, placedOnce, wallGeometry } from '../../layout/domain/room-pieces';
+import { pieceName, placedOnce, wallGeometry } from '../../layout/domain/room-pieces';
 import { planClearances } from './plan-clearances';
 import { planView, planPieceShown } from './plan-view';
 import { pieceElevation, wallElevation } from './wall-elevation';
@@ -19,9 +21,9 @@ import { constructionDetails } from './construction-details';
 import { doorSheets } from '../../build/domain/drawings/door-sheet';
 import { materialSchedule } from './material-schedule';
 import { cornerDetails } from './corner-details';
-import { cornerJointFindings, installedCorners } from '../../build/domain/drawings/corner-joints';
+import { installedCorners } from '../../build/domain/drawings/corner-joints';
 
-import { overallSize } from '../../build/domain/drawings/overall-size';
+import { overallSize } from '../../furniture/domain/drawings/overall-size';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 /** How far in front of the furniture an elevation's mark stands on the plan. Centimetres. */
 const MARK_OUT = 75;

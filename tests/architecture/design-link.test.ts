@@ -8,7 +8,7 @@ import { createSceneDescriber } from '../../src/spec/application/describe-scene'
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
 import { EXAMPLE_SPEC } from '../../src/assistants/app/agent-api';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 const { describeScene } = createSceneDescriber({ studioCtx: PLATFORM_STUDIO });
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 

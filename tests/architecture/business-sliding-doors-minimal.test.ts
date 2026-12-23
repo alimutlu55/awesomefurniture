@@ -1,15 +1,15 @@
+import type { SlidingFronts } from '../../src/design/domain/wardrobe/front-settings';
 import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import type { BusinessProfile } from '../../src/setup/domain/business-profile';
 import { studioContext, type StudioContext } from '../../src/catalogue/domain/studio-context';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import { createProject } from '../../src/design/domain/project/project';
-import type { SlidingFronts } from '../../src/furniture/domain/wardrobe/front-styles';
 import { slidingLeaves, slidingSetup } from '../../src/furniture/domain/wardrobe/sliding-doors';
 import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';

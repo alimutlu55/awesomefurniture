@@ -1,7 +1,7 @@
 /** Physical ceiling clearance, separate from the buildable profile used for automatic fitting. */
+import type { WardrobeShape } from '../../../design/domain/wardrobe/shape/outline';
 import type { Placed } from './studio-fit';
 import type { Studio } from '../../../design/domain/studio/studio';
-import type { WardrobeShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { roomHeight } from '../../../design/domain/studio/studio';
 import { ceilingLowerProfile, sectionLowerProfile } from '../../../room/domain/surface-boundary';
 import { ceilingFrame } from '../../../room/domain/studio-ceiling';

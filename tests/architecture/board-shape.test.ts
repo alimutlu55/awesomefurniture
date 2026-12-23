@@ -1,3 +1,4 @@
+import { thinAxis, tiltOf } from '../../src/furniture/domain/boards/board-measures';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -6,7 +7,6 @@ import { cabinetBoards, type Board } from '../../src/furniture/domain/boards/cab
 import {
   contourTightest, faceOutline, perimeter, polygonArea, roundedRectangle, routedOnCnc, withContour,
 } from '../../src/furniture/domain/drawings/board-shape';
-import { thinAxis, tiltOf } from '../../src/build/domain/make-measures';
 import { findJoints } from '../../src/build/domain/make-joints';
 import { cornerLength } from '../../src/basics/domain/geometry/corners';
 

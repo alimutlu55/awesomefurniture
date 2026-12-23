@@ -18,7 +18,8 @@ import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProject } from '../../src/design/domain/project/project';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
@@ -243,7 +244,7 @@ test('a sink and a hob are placed on their own on a worktop, sized by themselves
 });
 
 test("door and handle side · wardrobe doorHang and a kitchen leaf's hinge control 2D drawings, 3D pivots and persistence", async () => {
-  const { createDesignCommands } = await import('../../src/furniture/application/commands/design-commands');
+  const { createDesignCommands } = await import('../../src/planner/application/commands/design-commands');
   const { piecefronts } = await import('../../src/furniture/domain/drawings/fronts');
   const { createDoorRenderer } = await import('../../src/view-3d/presentation/door-renderer');
   const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });

@@ -12,19 +12,14 @@
  *   - how it is drawn in 3D, in view-3d/presentation/fitting-renderer.ts.
  * Something that simply stands on a shelf (bags, hats...) is not a fitting: add it to possessions.ts.
  *
- * Sizes are centimetres. Prices are the catalogue's relative price units.
+ * Sizes are centimetres. Where a maker's hardware sets them (a pull-out frame, waste bins), fit-proof.test.ts holds them to
+ * the maker's own sizes. Prices are the catalogue's relative price units.
  */
-import { cargoLeastWidth } from '../../../furniture/domain/kitchen/cargo-sizes';
-import { WASTE_BIN_ROOM } from '../../../catalogue/domain/hardware/waste-bin-hardware';
 import { ZONE_PRIORITY as Z } from './zone-style';
 import type { ZoneStyle } from './zone-style';
 import type { Purpose } from './purposes';
 import type { Nature } from './part-natures';
 import { SHELF_POSSESSIONS } from './possessions';
-import {
-  CARGO_MECHANISM_ENTRY, CORNER_MECHANISM_ENTRY, LIFT_FITTING_ENTRY, PULL_DOWN_RAIL_ENTRY, RAIL_ENTRY, RUNNER_ENTRY, SHELF_PIN_ENTRY,
-  TROUSER_RACK_ENTRY, WASTE_BINS_ENTRY, WIRE_BASKET_ENTRY,
-} from '../../../catalogue/domain/hardware/hardware-registry';
 
 import type { KitchenUnitKey } from '../kitchen/kitchen-units';
 
@@ -55,33 +50,9 @@ export type FittingTrait = keyof typeof FITTING_TRAITS;
 /** How a front opens. 'slide': a sliding door leaf running on a track across the front (sliding-doors.ts); no fitting
  * opens this way, only a wardrobe's sliding doors. */
 export type FrontOpening = 'side' | 'up' | 'down' | 'pull' | 'fixed' | 'slide';
-/** Hardware a fitting is built with, for the hardware list. Runner length follows the cabinet's depth, a rail's
- * length the fitting's width; shelf supports go four to each of a cupboard's shelves. */
-export const FITTING_HARDWARE = Object.freeze({
-  runners: `${RUNNER_ENTRY.display.listLine.label}, one ${RUNNER_ENTRY.display.listLine.unit}`,
-  rail: `${RAIL_ENTRY.name.replace(', oval', '')} with two end supports`,
-  pullDownRail: PULL_DOWN_RAIL_ENTRY.display.listLine.label,
-  trouserRack: TROUSER_RACK_ENTRY.display.listLine.label,
-  basket: WIRE_BASKET_ENTRY.display.listLine.label,
-  wasteBins: WASTE_BINS_ENTRY.display.listLine.label,
-  liftFitting: `${LIFT_FITTING_ENTRY.display.listLine.label}, one ${LIFT_FITTING_ENTRY.display.listLine.unit}`,
-  shelfSupports: `${SHELF_PIN_ENTRY.display.listLine.label}s, four to a shelf`,
-  cornerMechanism: CORNER_MECHANISM_ENTRY.display.listLine.label,
-  cargoMechanism: CARGO_MECHANISM_ENTRY.display.listLine.label,
-});
-export const FITTING_HARDWARE_KEYS = Object.freeze({
-  runners: RUNNER_ENTRY.key,
-  rail: RAIL_ENTRY.key,
-  pullDownRail: PULL_DOWN_RAIL_ENTRY.key,
-  trouserRack: TROUSER_RACK_ENTRY.key,
-  basket: WIRE_BASKET_ENTRY.key,
-  wasteBins: WASTE_BINS_ENTRY.key,
-  liftFitting: LIFT_FITTING_ENTRY.key,
-  shelfSupports: SHELF_PIN_ENTRY.key,
-  cornerMechanism: CORNER_MECHANISM_ENTRY.key,
-  cargoMechanism: CARGO_MECHANISM_ENTRY.key,
-});
-export type FittingHardware = keyof typeof FITTING_HARDWARE;
+/** The hardware a fitting can be built with; what each of them is stands in the catalogue (fitting-hardware.ts). */
+export type FittingHardware = 'runners' | 'rail' | 'pullDownRail' | 'trouserRack' | 'basket' | 'wasteBins' | 'liftFitting'
+  | 'shelfSupports' | 'cornerMechanism' | 'cargoMechanism';
 
 /** What a fitting needs to go in a piece (fitting-fit.ts), whatever the piece is called. */
 export interface FittingFits {
@@ -287,12 +258,12 @@ export const FITTINGS = [
     purposes: ['appliance'], menu: { order: 24, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Hood' },
     icon: 'M3 13h18l-3-6H6zM8 13v3M16 13v3M12 16v4', opens: 'fixed', ownFront: true, traits: ['front', 'appliance'],
     kitchen: { score: 34, why: 'Extractor over the hob' } },
-  { key: 'cargo', nature: 'assembly', name: 'Cargo pull-out', code: 'Z', height: 74, min: 50, max: 200, fits: { minWidth: cargoLeastWidth(), maxWidth: 47, minDepth: 40 }, price: 210, purpose: 'food',
+  { key: 'cargo', nature: 'assembly', name: 'Cargo pull-out', code: 'Z', height: 74, min: 50, max: 200, fits: { minWidth: 11.3, maxWidth: 47, minDepth: 40 }, price: 210, purpose: 'food',
     purposes: KITCHEN_PURPOSES, menu: { order: 22, group: 'storage' }, zone: { ...KITCHEN, label: 'Cargo' },
     icon: 'M8 3h8v18H8zM8 8h8M8 13h8M8 18h8M12 3v18', opens: 'pull', hardware: ['runners', 'cargoMechanism'], traits: ['pullout', 'front', 'cargoPullout'],
     kitchen: { score: 42, why: 'Slim pull-out for bottles, jars and tins', whole: ['base'] } },
   // A waste pull-out: bins on a frame bought whole, in fixed sizes (fitting-sets.ts), the cabinet's front fixed to it.
-  { key: 'bins', nature: 'assembly', name: 'Waste bins', code: 'N', height: 72, min: WASTE_BIN_ROOM.height, max: 110, fits: { ...WASTE_BIN_ROOM.fits, ownFront: true }, price: 190, purpose: 'waste',
+  { key: 'bins', nature: 'assembly', name: 'Waste bins', code: 'N', height: 72, min: 37, max: 110, fits: { minWidth: 36.2, maxWidth: 56.8, minDepth: 45, ownFront: true }, price: 190, purpose: 'waste',
     purposes: ['waste'], menu: { order: 22.5, group: 'storage' }, zone: { ...KITCHEN, label: 'Bins' }, icon: 'M4 8h7v12H4zM13 8h7v12h-7zM3 8h9M12 8h9M9 4h6', opens: 'pull', hardware: ['wasteBins'],
     traits: ['pullout', 'front'], kitchen: { score: 46, why: 'Waste pull-out: bins that come out with the front, for sorting', whole: ['base'] } },
   { key: 'pantry', nature: 'assembly', name: 'Pantry pull-out', code: 'T', height: 160, min: 90, max: 200, fits: { minWidth: 26, maxWidth: 57, minDepth: 45 }, price: 260, purpose: 'food',

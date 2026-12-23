@@ -1,5 +1,6 @@
+import type { ShapePoint, ShapeTemplateId, WardrobeShape } from '../../../../design/domain/wardrobe/shape/outline';
 import { DEFAULT_BOARD_MM } from '../../../../design/domain/make/board-stock';
-import { MIN_OUTER_HEIGHT, partitionPositions, shapeProblems, type ShapePoint, type ShapeTemplateId, type WardrobeShape } from './wardrobe-shape';
+import { MIN_OUTER_HEIGHT, partitionPositions, shapeProblems } from './wardrobe-shape';
 import type { StudioContext } from '../../../../catalogue/domain/studio-context';
 
 const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;

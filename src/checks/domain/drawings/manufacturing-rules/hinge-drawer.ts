@@ -1,4 +1,4 @@
-import { pulloutSpans, uprightsAround } from '../../../../build/domain/make-hardware';
+import { pulloutSpans, uprightsAround } from '../../../../furniture/domain/boards/door-hinges';
 import { makePlacedPiece } from '../../../../build/domain/make-parts';
 import { HINGE_PULLOUT_CLEAR, hingeClashes } from '../../../../furniture/domain/wardrobe/hinges';
 import { mm } from '../../../../basics/domain/drawings/drawing';

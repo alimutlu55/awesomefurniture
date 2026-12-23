@@ -1,5 +1,5 @@
+import type { DrawingInput } from '../../furniture/domain/placed-piece';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
-import type { DrawingInput } from '../../layout/domain/room-pieces';
 import type { EngineFinding, Evaluation, Fix, FixAction } from '../domain/rules/engine-rules';
 import { createSceneCommands } from '../../layout/application/commands/scene-commands';
 

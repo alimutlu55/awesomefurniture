@@ -3,7 +3,7 @@ import { wallFace, wallLine } from '../../design/domain/studio/studio';
 import { surfaceProfile } from '../domain/surface-profile';
 import { fixturePlace } from '../domain/fixtures/fixture-place';
 import { outerEdgeHeight } from '../domain/ceiling-edge';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import { heightTargets, neighbourPoints, type Standing } from './studio-align';
 
 /** What the guides of a room's size field are measured between (room-smart-guides.ts): the edges of the chosen part on its

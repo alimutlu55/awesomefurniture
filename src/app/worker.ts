@@ -1,7 +1,8 @@
 import { handleApi, sweepCredits, type ApiEnvironment } from './api-router';
 import { handleAgentMcp } from '../assistants/app/agent-mcp';
 import { withSecurityHeaders } from '../kit/infrastructure/http/security-headers';
-import { protectRequest, type RequestLimiter } from '../kit/infrastructure/http/request-security';
+import { protectRequest } from './request-protection';
+import type { RequestLimiter } from '../kit/infrastructure/http/request-security';
 import { safeError } from '../kit/infrastructure/http/safe-error';
 import { recordAgentFetch } from '../usage/infrastructure/agent-fetches';
 import { serverAnalyticsFor } from '../usage/infrastructure/analytics-store';

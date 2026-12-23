@@ -1,16 +1,22 @@
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
+import { unitAxes } from '../../basics/domain/geometry/turned';
+import { roomDoorOperation } from '../../room/domain/door-operation';
+import { extentCorners, planExtent } from '../../furniture/domain/drawings/plan-extent';
+import { plan } from '../../basics/domain/drawings/plan-point';
+import { pieceBoards } from '../../furniture/domain/boards/piece-boards';
 import { installationKind } from '../../design/domain/kitchen/kitchen-units';
 import { fixtureSymbols } from './fixture-symbols';
 import { planDimensions } from './plan-dimensions';
 import type { Studio } from '../../design/domain/studio/studio';
 import { cornerDegree, wallExtent } from '../../design/domain/studio/studio';
 import { isWallUtility, wallUtilitySpec } from '../../design/domain/studio/wall-utilities';
-import { kitchenSpans, unitAxes } from '../../furniture/domain/kitchen/kitchen-runs';
+import { kitchenSpans } from '../../furniture/domain/kitchen/kitchen-runs';
 import { type Item, type Line, type P, line, mm, note, stops } from '../../basics/domain/drawings/drawing';
-import { type PlacedPiece, pieceName, wallGeometry } from '../../layout/domain/room-pieces';
+import { pieceName, wallGeometry } from '../../layout/domain/room-pieces';
 import { openingNote } from './opening-notes';
-import { freePosition, pieceSymbols, plan } from './plan-symbols';
+import { freePosition, pieceSymbols } from './plan-symbols';
 import { pieceOperations } from './plan-operations';
-import { planClearances, roomDoorOperation } from './plan-clearances';
+import { planClearances } from './plan-clearances';
 import type { DrawingOptions } from './view-policy';
 import { appliancePlanNote } from './appliance-setout';
 import { planEndBreak } from '../../build/domain/drawings/shell-boundaries';
@@ -19,10 +25,8 @@ import { cornerWidthStops, installationCorner, installationWidthStops, withStrip
 import { cornerChainLabels, cornerPlanSetout } from './corner-setout';
 import { installationSolid } from '../../furniture/domain/kitchen/installation-parts';
 import { stripPlan } from './strip-marks';
-import { pieceBoards } from './unit-detail';
 
 
-import { extentCorners, planExtent } from './top-drawing';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 /** An angle turned to read from the bottom or the right of the sheet. Degrees. */
 const readable = (deg: number) => deg > 90.01 ? deg - 180 : deg <= -90 ? deg + 180 : deg;

@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import type { EditorCabinet, EditorScene } from '../../src/editing/application/projects/editor-scene';
-import { startingScene } from '../../src/saving/application/editor-mapper';
+import { type EditorCabinet, type EditorScene, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { applyFix, type FixPorts } from '../../src/checks/application/engine-fixes';
 import { buildModel } from '../../src/checks/domain/build-model';
 import { engineBlockers } from '../../src/checks/domain/release-blockers';
@@ -13,7 +12,7 @@ import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createSpecOffer } from '../../src/spec/application/spec-offer';
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model.js';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start.js';
 import { createReportingHistory } from '../../src/editor/presentation/reporting-history';
 import { createWorktopSettling, worktopSettled } from '../../src/layout/application/projects/worktop-settling';
 import { kitchenAlong } from '../../src/furniture/domain/kitchen/kitchen-runs';

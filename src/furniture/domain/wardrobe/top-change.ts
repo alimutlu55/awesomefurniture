@@ -1,6 +1,6 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import { jointMaking } from '../../../catalogue/domain/construction/joint-methods';
 import { CONFIRMAT_ENTRY } from '../../../catalogue/domain/hardware/hardware-registry';
-import { constructionOf } from '../../../design/domain/make/make-construction';
 import { hasStockBackedRole } from '../../../catalogue/domain/make/board-values';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import { findDecor, knownDecors } from '../../../catalogue/domain/materials/decor-catalog';

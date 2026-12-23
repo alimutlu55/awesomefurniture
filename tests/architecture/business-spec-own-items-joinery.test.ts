@@ -1,13 +1,14 @@
+import type { DesignFronts } from '../../src/design/domain/wardrobe/front-settings';
 import { pageCatalogOf } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { checkSpec } from '../../src/assistants/app/agent-api';
-import type { DesignFronts } from '../../src/furniture/domain/wardrobe/front-styles';
 import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { appStudio } from '../../src/app/audience';
 import { featuresPort } from '../../src/setup/domain/features/feature-on';
 import { specOffer } from '../../src/spec/application/spec-offer';
+import { BACKGROUND_WORK } from '../../src/app/background-work';
 import type { MountEditorOptions } from '../../src/editor/presentation/mount-editor';
 import type { WorkspaceOptions } from '../../src/app/design-workspace';
 
@@ -63,11 +64,11 @@ test('the business\'s own handle and front decor build', () => {
 test('the editor and the workspace take their spec offer, features and studio, and no catalog beside it (types, B79)', () => {
   const root = {} as HTMLElement, offer = specOffer(testCatalog);
   const features = featuresPort(testCatalog, 'clients'), studio = appStudio(testPage);
-  const editor: MountEditorOptions = { root, features, studio, specOffer: offer };
+  const editor: MountEditorOptions = { root, features, studio, backgroundWork: BACKGROUND_WORK, specOffer: offer };
   // @ts-expect-error a mount without its spec offer would read no business's catalog
-  const forgetful: MountEditorOptions = { root, features, studio };
+  const forgetful: MountEditorOptions = { root, features, studio, backgroundWork: BACKGROUND_WORK };
   // @ts-expect-error a catalog beside the spec offer: the editor's lists read only its port
-  const twoCatalogs: MountEditorOptions = { root, features, studio, specOffer: offer, catalog: offer.studioCtx };
+  const twoCatalogs: MountEditorOptions = { root, features, studio, backgroundWork: BACKGROUND_WORK, specOffer: offer, catalog: offer.studioCtx };
   const base = { root, platform: {} as WorkspaceOptions['platform'], changed: () => {}, initialLink: async () => {}, features, studio };
   // @ts-expect-error the workspace too: no spec offer
   const workspaceForgetful: WorkspaceOptions = { ...base };

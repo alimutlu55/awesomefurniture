@@ -1,5 +1,5 @@
-import { pieceBoards } from '../../../documents/domain/unit-detail';
-import { placePieces } from '../../../layout/domain/room-pieces';
+import { pieceBoards } from '../boards/piece-boards';
+import { standingAlone } from '../placed-piece';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { shelfContact, uprightContact, FACE_CONTACT_CM } from '../geometry/wardrobe-rules/board-contact.js';
 import { drawerBoxes } from '../boards/drawer-box';
@@ -71,8 +71,8 @@ export function fitPanelThickness<Design extends EditorDesign>(studioCtx: Studio
   // A thicker deck can leave too little room for a drawer box even when its front still fits.
   if (state.secs.some(items => items.some(item => fitting(item.k)?.innerFront))) {
     const boxCount = (studioCtx: StudioContext, design: EditorDesign) => {
-      const [piece] = placePieces(studioCtx, { pieces: [{ id: 1, name: '', x: 0, y: 0, z: 0, angle: 0, design }] });
-      return drawerBoxes(studioCtx, piece!, pieceBoards(studioCtx, piece!, [piece!])).filter(b => b.name === 'Box bottom').length;
+      const piece = standingAlone(design);
+      return drawerBoxes(studioCtx, piece, pieceBoards(studioCtx, piece, [piece])).filter(b => b.name === 'Box bottom').length;
     };
     if (boxCount(studioCtx, candidate) < boxCount(studioCtx, state)) return null;
   }

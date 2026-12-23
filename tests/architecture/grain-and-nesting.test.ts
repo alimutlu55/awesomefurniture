@@ -1,3 +1,4 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +8,6 @@ import { platformPreset } from '../../src/furniture/domain/piece-presets';
 import { buildPreset } from '../../src/furniture/domain/preset-builder';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
-import type { DrawingInput } from '../../src/layout/domain/room-pieces';
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
 import { compileFactoryJob, exportJobCutListCsv } from '../../src/documents/domain/factory/compile-factory-job';
 import { pieceCutLayout, runningPanels } from '../../src/build/domain/make-cut-layout';

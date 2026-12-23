@@ -1,13 +1,15 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
+import type { ConfiguredMaterialsState, TargetZone } from '../../../design/domain/wardrobe/material-choices';
 import { isKitchen } from '../../../design/domain/furniture/furniture-traits';
 import { rangeForParameter } from '../construction/parameter-limits';
-import { resolveMaterials, type ConfiguredMaterialsState } from '../../../catalogue/domain/materials/configured-materials';
-import type { BoardDecorSKU, TargetZone } from '../../../catalogue/domain/materials/decor-types';
+import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
+import type { BoardDecorSKU } from '../../../catalogue/domain/materials/decor-types';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import {
   carcassThicknessMm, drawerThicknessMm, hasCarcass, hasLegacyWholePieceStock, hasStockBackedRole, savedCarcassThicknessMm, savedDrawerThicknessMm, savedShelfThicknessMm, shelfThicknessMm,
 } from '../../../catalogue/domain/make/board-values';
 import { BOARD_MM, DEFAULT_BOARD_MM } from '../../../design/domain/make/board-stock';
-import { BACK_CONSTRUCTION_MM, constructionOf, type Construction, withStockBackedRole } from '../../../design/domain/make/make-construction';
+import { BACK_CONSTRUCTION_MM, type Construction, withStockBackedRole } from '../../../design/domain/make/make-construction';
 import { wardrobeBackThickness } from '../wardrobe/back-values';
 import { drawerWallRange, resolveInheritedDrawerStock } from '../make/drawer-stock';
 import { keepFrontStock } from './front-stock';

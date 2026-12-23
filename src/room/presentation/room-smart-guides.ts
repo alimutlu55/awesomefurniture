@@ -1,7 +1,7 @@
 import type { Studio, StudioCeiling, StudioFixture } from '../../design/domain/studio/studio';
 import { ceilingFrame } from '../domain/studio-ceiling';
 import { fixturePlace } from '../domain/fixtures/fixture-place';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import { movingEdges, otherFixtures, partEdges, partOnWall, pointsAround, type PartOnWall } from './room-guide-points';
 import { depthTargets, type Standing } from './studio-align';
 import { axisGuide, type GuideFrame, type SmartGuide } from '../../kit/presentation/smart-guides';

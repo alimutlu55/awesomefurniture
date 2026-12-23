@@ -17,7 +17,7 @@ const { slideWallAsset } = createStudio2dAssets({ studioCtx: PLATFORM_STUDIO });
 for (const zoom of [.2, .6, 2.5]) {
   test(`wall assets have a finger-sized target at zoom ${zoom}`, () => {
     for (const kind of OPENING_KINDS) {
-      const studio = addOpening(PLATFORM_STUDIO, rectangleStudio(600, 500), 'w1', kind)!;
+      const studio = addOpening(rectangleStudio(600, 500), 'w1', kind)!;
       assert.ok(studio, kind);
       const o = studio.openings[0]!, line = wallLine(studio, studio.walls[0]!)!;
       const at = { x: line.a.x + line.ux * o.offset, z: line.a.z + line.uz * o.offset + 6 };

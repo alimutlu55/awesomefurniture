@@ -1,10 +1,10 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import type { EditorState } from '../../src/editing/application/projects/editor-scene';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry';
 import { SHAPE_TEMPLATES, createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/shape-templates';

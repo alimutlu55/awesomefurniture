@@ -1,7 +1,7 @@
+import type { FurnitureKind } from '../../design/domain/furniture/furniture-traits';
 import { checkFormerKeys } from './construction/former-keys';
 import { fieldCollections, type FieldDescriptor, type FieldProblem } from './construction/field-descriptors';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
-import type { FurnitureKind } from '../../furniture/domain/furniture-module';
 import type { StudioContext } from './studio-context';
 
 /**

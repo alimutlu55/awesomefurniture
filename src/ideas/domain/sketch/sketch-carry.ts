@@ -1,4 +1,4 @@
-import type { LeafSettings } from '../../../furniture/domain/wardrobe/front-styles';
+import type { LeafSettings } from '../../../design/domain/wardrobe/front-settings';
 import { mm, type SketchCell, type SketchPath, type SketchRect } from '../../../design/domain/sketch/sketch';
 import { markFront, movePanel, type SketchDoor, type SketchDrawing, type SketchPanel } from './sketch-panels';
 import { recognize, type Recognition, type RecognizedCell } from './sketch-recognize';

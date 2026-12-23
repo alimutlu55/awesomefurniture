@@ -1,12 +1,14 @@
+import type { DrawingInput, PlacedPiece } from '../../../furniture/domain/placed-piece';
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { startingElevation } from '../../../furniture/domain/catalog/starting-values';
 import { cornerFaceWidths } from '../../../furniture/domain/boards/corner-widths';
-import { type DrawingInput, type PlacedPiece, placedOnce } from '../../../layout/domain/room-pieces';
+import { placedOnce } from '../../../layout/domain/room-pieces';
 import { furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
 import { narrowSizes } from '../../../furniture/domain/size-limit-values';
 import { cornerLeast, cornerStripBeside } from '../../../furniture/domain/kitchen/corner-widths';
 import { holdsHood } from '../../../design/domain/kitchen/hob-kinds';
-import { unitAxes, worktopSteps } from '../../../furniture/domain/kitchen/kitchen-runs';
+import { worktopSteps } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { installationKind, kitchenUnit, type KitchenUnitKey } from '../../../design/domain/kitchen/kitchen-units';
 import { furnishingBoxes } from '../../../room/domain/furnishings/furnishing-place';
 import type { PlacedBox } from '../../../room/domain/scene-gaps';
@@ -93,7 +95,7 @@ function left(length: number, taken: readonly Span[]): Span[] {
 
 /** The heights the rows are read at: base cabinets, wall cabinets where this studio hangs them, tall cabinets. */
 function bandsOf(studioCtx: StudioContext) {
-  const hung = startingElevation('upper', studioCtx.stamp.parameters, studioCtx);
+  const hung = startingElevation(studioCtx, 'upper', studioCtx.stamp.parameters);
   return { floor: [0, kitchenUnit('base').h] as Span, wall: [hung, hung + kitchenUnit('upper').h] as Span, full: [0, kitchenUnit('tall').h] as Span };
 }
 

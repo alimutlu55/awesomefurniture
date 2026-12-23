@@ -1,3 +1,4 @@
+import { pieceNumberField } from '../../src/furniture/domain/construction/parameter-limits';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import { doorThickness } from '../../src/furniture/domain/wardrobe/door-fit';
@@ -7,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { PARAMETERS, parameter, param, parameterRange, applies } from '../../src/furniture/domain/construction/parameters';
 import { defineParameter, fromMillimetres, parameterRegistry, toMillimetres } from '../../src/furniture/domain/construction/parameter-registry';
 import { pieceConstruction, pieceConstructionFor } from '../../src/setup/domain/construction/piece-construction';
-import { numberField, pieceNumberField } from '../../src/catalogue/domain/construction/field-descriptors';
+import { numberField } from '../../src/catalogue/domain/construction/field-descriptors';
 import { parameterSchema } from '../../src/saving/infrastructure/serialization/parameter-schema';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { hangsItsFront } from '../../src/furniture/domain/kitchen/fitting-fronts';
@@ -26,7 +27,8 @@ import { FITTING_HEIGHT_PARAMETERS } from '../../src/furniture/domain/constructi
 import { SIZE_LIMIT_PARAMETERS } from '../../src/furniture/domain/size-limit-parameters';
 import { STARTING_PARAMETERS } from '../../src/furniture/domain/starting-size-parameters';
 import { CODEC_CASES, editorState, parameterDesigns } from '../fixtures/parameter-designs';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());

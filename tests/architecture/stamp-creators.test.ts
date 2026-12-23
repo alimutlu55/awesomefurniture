@@ -11,7 +11,7 @@ const sites: Record<string, Creation> = {
   'furniture/application/projects/editor-state.ts:const defaults = design ? { ...design, ...initialSelection } : initialDesign(preset);': 'stamps',
   // The spare shown with no piece: a detached empty design that no command saves.
   'layout/application/commands/scene-commands.ts:const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= emptyCabinet(createEditorState(studioCtx));': 'check only',
-  'editing/application/projects/editor-model.ts:if (!scene.wardrobes.length) return spare ??= emptyCabinet(createEditorState(studioCtx));': 'check only',
+  'ideas/application/projects/session-start.ts:return createSceneModel(scene, { spare: () => emptyCabinet(createEditorState(studioCtx)), newId });': 'check only',
   "ideas/application/projects/build-starter-design.ts:const scene: EditorScene = { wardrobes: [{ id: 1, name: `${preset?.name ?? 'Wardrobe'} 1`, x: 0, y: 0, z: 0, angle: 0, state: createEditorState(studioCtx, preset?.id) }],": 'stamps',
   // The construction a reset piece is laid out on: a new one's, before its preset's layout.
   'furniture/application/projects/editor-state.ts:const base = state.construction === defaults.construction ? { ...state, construction: initialDesign(preset, true).construction } : state;': 'stamps',

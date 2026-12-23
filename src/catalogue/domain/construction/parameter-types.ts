@@ -92,3 +92,7 @@ export interface ParameterDefinition<Key extends string = string> {
 
 export type Parameter<Key extends string = string> = Readonly<Omit<ParameterDefinition<Key>, 'field' | 'belowMin' | 'measure'>>
   & { readonly field: boolean; readonly belowMin: 'reject' | 'raise'; readonly measure: ParameterMeasure };
+
+export interface LimitedParameterRange extends ParameterRange {
+  readonly limitedBy?: { readonly min?: string; readonly max?: string };
+}

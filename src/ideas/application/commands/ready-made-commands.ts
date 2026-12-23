@@ -1,10 +1,11 @@
+import { readyMadeOffer } from '../../domain/ready-made-offer';
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import { buildFromSpec, type SpecBuild } from '../../../spec/application/build-from-spec';
 import type { SpecOffer } from '../../../spec/application/spec-offer';
 import { buildRoom } from '../../../spec/application/build-spec-plan';
 import { setFootprints, type SetFootprint } from '../../../spec/application/build-spec-sets';
 import { DESIGN_SPEC_VERSION, type DesignSpec, type SpecSet } from '../../../spec/domain/design-spec';
 import { boundedRoomPolygons, insideFloor } from '../../../room/domain/room-polygons';
-import { unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
 import type { ProjectDocument } from '../../../design/domain/project/project';
 import type { EditorScene } from '../../../editing/application/projects/editor-scene';
 import { createEditorMapper } from '../../../saving/application/editor-mapper';
@@ -103,7 +104,7 @@ export function setPlan(set: string, offer: SpecOffer): ReadyPlan | null {
 
 /** A ready-made room: its walls and its sets where it stands them (its loose furniture is placed only when it is built). */
 export function roomPlan(room: string, offer: SpecOffer): ReadyPlan | null {
-  const template = offer.roomTemplates.find(entry => entry.id === room)?.item;
+  const template = readyMadeOffer(offer.studioCtx).roomTemplates.find(entry => entry.id === room)?.item;
   const studio = template ? buildRoom(offer, template.spec, []) : null;
   if (!template || !studio) return null;
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio };

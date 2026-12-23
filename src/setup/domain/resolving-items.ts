@@ -1,5 +1,5 @@
+import type { ResolvedCollection } from '../../catalogue/domain/resolved-catalog';
 import type { KnownItems } from '../../catalogue/domain/known-items';
-import type { ResolvedCollection } from './resolve-collection';
 
 /** A collection resolved before the one being resolved, by key, or undefined. */
 export type ResolvedLookup = (collection: string) => Pick<ResolvedCollection<unknown>, 'known' | 'offered' | 'get' | 'isKnown'> | undefined;

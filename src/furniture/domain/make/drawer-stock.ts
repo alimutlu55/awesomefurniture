@@ -1,13 +1,15 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
+import type { ConfiguredMaterialsState } from '../../../design/domain/wardrobe/material-choices';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { rangeForParameter } from '../construction/parameter-limits';
-import { resolveMaterials, type ConfiguredMaterialsState } from '../../../catalogue/domain/materials/configured-materials';
+import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import { findDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import type { BoardDecorSKU } from '../../../catalogue/domain/materials/decor-types';
 import { stocksOf } from '../../../catalogue/domain/materials/material-stocks';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { DEFAULT_BOARD_MM, DRAWER_WALL_MM } from '../../../design/domain/make/board-stock';
 import { drawerThicknessMm, hasCarcass, hasDrawers, hasStockBackedRole, savedDrawerThicknessMm } from '../../../catalogue/domain/make/board-values';
-import { constructionOf, withStockBackedRole } from '../../../design/domain/make/make-construction';
+import { withStockBackedRole } from '../../../design/domain/make/make-construction';
 import { resolveBoardStock, type BoardStockResult } from './stock-match';
 
 /** The range the walls of a piece's drawer boxes may take, as `parameterRange(design, 'drawerThickness')` gives it. */

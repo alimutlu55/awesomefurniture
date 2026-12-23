@@ -1,11 +1,13 @@
+import { constructionOf } from './saved-construction';
+import type { ConfiguredMaterialsState } from '../../../design/domain/wardrobe/material-choices';
 import { isKitchen } from '../../../design/domain/furniture/furniture-traits';
 import { installationKind, isFixture } from '../../../design/domain/kitchen/kitchen-units';
-import { resolveMaterials, type ConfiguredMaterialsState } from '../materials/configured-materials';
+import { resolveMaterials } from '../materials/configured-materials';
 import { findDecor } from '../materials/decor-catalog';
 import type { EditorDivider } from '../../../design/domain/wardrobe/editor-design';
 import { fitting, hasTrait } from '../../../design/domain/wardrobe/fittings';
 import { DEFAULT_BOARD_MM, validBoardMillimetres, validDrawerWallMillimetres } from '../../../design/domain/make/board-stock';
-import { constructionOf, validShelfThickness, type BoardStockRole, type Construction } from '../../../design/domain/make/make-construction';
+import { validShelfThickness, type BoardStockRole, type Construction } from '../../../design/domain/make/make-construction';
 
 import type { StudioContext } from '../studio-context';
 /**
@@ -226,3 +228,6 @@ export const horizontalDividerOrdinate = (y0: number): number => y0 + HORIZONTAL
 /** Offset from a horizontal EditorDivider's saved ordinate y to the board's vertical centre line. */
 export const horizontalDividerCenterOffset = (thicknessCm: number): number =>
   thicknessCm / 2 - HORIZONTAL_DIVIDER_DATUM_CM;
+
+/** The least board left between two bores, mm. */
+export const MIN_WALL = 2;

@@ -1,4 +1,4 @@
-import { MIN_WALL } from '../../../furniture/domain/boards/bore-clearance';
+import { MIN_WALL } from '../make/board-values';
 import { SCREW_ENTRY } from './connectors-hardware';
 
 function stockScrew() {

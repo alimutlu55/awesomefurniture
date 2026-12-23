@@ -1,9 +1,9 @@
+import { thinAxis } from '../../furniture/domain/boards/board-measures';
 import { faceOutline } from '../../furniture/domain/drawings/board-shape';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { type FaceSide, cornerTaped, partRoute, tapedSides } from './contour-parts';
 import { formedProduction } from './formed-parts';
 import { cutOnSite, type MakePart, type MakePiece } from './make-parts';
-import { thinAxis } from './make-measures';
 import { compilePartProgram } from './factory/part-program';
 import { partProgramToDxf } from './factory/cam/dxf-post';
 

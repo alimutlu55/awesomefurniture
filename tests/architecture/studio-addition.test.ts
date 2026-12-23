@@ -1,7 +1,7 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createStudio, rectangleStudio } from '../../src/design/domain/studio/studio-templates';
 import { studioObstacles } from '../../src/room/domain/studio-obstacles';
@@ -13,7 +13,8 @@ import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-
 import { ceilingClearance } from '../../src/layout/domain/studio/studio-clearance';
 import { resolveShape } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import type { Studio } from '../../src/design/domain/studio/studio';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
@@ -189,7 +190,7 @@ test('a low wardrobe fits below a window after ceiling fitting', () => {
 });
 
 /** A room whose front is left open: three walls, 130 cm wide inside; the side walls run on to z = 172, where they end. */
-const openRoom = () => removeWall(PLATFORM_STUDIO, rectangleStudio(130, 160), 'w3')!;
+const openRoom = () => removeWall(rectangleStudio(130, 160), 'w3')!;
 const insideOpenRoom = (c: { x: number; z: number; angle: number; state: { w: number; d: number } }) => {
   const turned = Math.abs(Math.sin(c.angle * Math.PI / 180)) > .5, hx = (turned ? c.state.d : c.state.w) / 2, hz = (turned ? c.state.w : c.state.d) / 2;
   return c.x - hx >= -65 - .01 && c.x + hx <= 65 + .01 && c.z - hz >= -.01 && c.z + hz <= 172 + .01;
@@ -205,7 +206,7 @@ test('Add furniture in a room with an open side keeps the wardrobe inside the wa
 });
 
 test('Add furniture with a short return in view goes on another wall of the room, not outside it', () => {
-  const room = splitWall(PLATFORM_STUDIO, openRoom(), 'w2', 25)!, short = room.walls.find(w => Math.round(wallLine(room, w)!.length) === 25)!;
+  const room = splitWall(openRoom(), 'w2', 25)!, short = room.walls.find(w => Math.round(wallLine(room, w)!.length) === 25)!;
   const f = fixture(room), added = f.commands.addCabinet(false, undefined, undefined, { placementWall: short.id, fallbackToRoom: true });
   assert.ok(added);
   assert.ok(insideOpenRoom(added), `inside the walls (${added.x}, ${added.z})`);

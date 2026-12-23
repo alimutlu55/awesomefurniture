@@ -12,12 +12,13 @@ import { modulesFor } from '../../src/planner/domain/selection-modules';
 import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-composer';
 import { heldOnShelves } from '../../src/planner/domain/possession-report';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createAddSuggestions } from '../../src/editor/presentation/add-suggestions.js';
 import { zoneColor, zoneText, ICONP } from '../../src/kit/presentation/editor-format.js';
 import { possessionFields, withPossessionFields, POSSESSION_FIELDS_MARKER } from '../../src/furniture/presentation/possession-fields';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 

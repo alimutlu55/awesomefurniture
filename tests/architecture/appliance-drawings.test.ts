@@ -1,8 +1,8 @@
+import type { DrawingPiece } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Studio } from '../../src/design/domain/studio/studio';
-import type { DrawingPiece } from '../../src/layout/domain/room-pieces';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { technicalDrawings } from '../../src/documents/domain/technical-drawings';

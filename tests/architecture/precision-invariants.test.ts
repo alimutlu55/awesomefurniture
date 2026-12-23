@@ -5,7 +5,7 @@ import { createEditorState } from '../../src/furniture/application/projects/edit
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
 import { PANEL } from '../fixtures/platform-carcass';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createSceneHistory } from '../../src/editing/application/history/scene-history';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
@@ -14,7 +14,8 @@ import { createProject } from '../../src/design/domain/project/project';
 import { createStudio } from '../../src/design/domain/studio/studio-templates';
 import { translateStudio } from '../../src/room/domain/studio-edit';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());

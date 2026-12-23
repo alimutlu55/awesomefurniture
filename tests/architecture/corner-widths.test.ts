@@ -1,10 +1,11 @@
+import type { DrawingPiece } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cornerCabinetWidths, cornerReturnJoints, cornerStrips } from '../../src/furniture/domain/kitchen/corner-widths';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { handleless } from '../helpers/handleless';
-import { placePieces, type DrawingPiece } from '../../src/layout/domain/room-pieces';
+import { placePieces } from '../../src/layout/domain/room-pieces';
 import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
 import { unitDetailViews } from '../../src/documents/domain/unit-detail';
 import { sheetPresentation } from '../../src/documents/presentation/sheet-marks';

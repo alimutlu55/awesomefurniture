@@ -1,10 +1,7 @@
-import { rangeForParameter, type LimitedParameterRange } from '../../../furniture/domain/construction/parameter-limits';
-import type { Parameter, ParameterDesign, ParameterMeasure, ParameterUnit } from '../../../furniture/domain/construction/parameter-registry';
+import type { LimitedParameterRange, Parameter, ParameterMeasure } from './parameter-types';
+import type { ParameterUnit } from '../../../basics/domain/construction/parameter-units';
 import { onStep } from '../../../basics/domain/construction/step-grid';
-import { sketchNodeShapeProblems } from '../../../design/domain/sketch/sketch-shape';
-import { SET_PIECE_COLLECTIONS, setLegsShapeProblems } from '../../../spec/domain/sets/set-shape';
 
-import type { StudioContext } from '../studio-context';
 /** Units a number field can carry: parameter lengths (`cm` | `mm`), hardware datasheet units (`deg` | `kg`) and euros (`eur`). */
 export type FieldUnit = ParameterUnit | 'deg' | 'kg' | '%' | 'eur';
 
@@ -37,9 +34,6 @@ export function numberField(parameter: Parameter, range?: LimitedParameterRange)
   const { key, label, unit, help, measure } = parameter;
   return { kind: 'number', key, label, unit, min, max, step: parameter.platform.step, help, measure, ...(range?.limitedBy ? { limitedBy: range.limitedBy } : {}) };
 }
-
-export const pieceNumberField = (studioCtx: StudioContext, parameter: Parameter, design: ParameterDesign): NumberFieldDescriptor =>
-  numberField(parameter, rangeForParameter(studioCtx, parameter, design));
 
 /**
  * The other kinds of field a business enters: text, a code, a choice, a colour, a picture, a layout, a list of rows. Each is checked by
@@ -78,16 +72,17 @@ export interface ChoiceFieldDescriptor extends FieldBase {
 export interface ColourFieldDescriptor extends FieldBase { readonly kind: 'colour' }
 /** A picture or texture, as an `asset:` reference to a stored file (never a URL). */
 export interface AssetFieldDescriptor extends FieldBase { readonly kind: 'asset' }
-/** A piece's boards, fills and fronts as a sketch's tree (`SketchNode`), in the design spec's `layout` form (B74). Its
- * shape is `sketchNodeShapeProblems`, the spec's own rule; whether it fits a piece is the item's own check. */
-export interface SketchFieldDescriptor extends FieldBase { readonly kind: 'sketch' }
-/** A furniture set's legs and the pieces along them (`SetLeg[]`, furniture-set.ts), as a business writes an own set. Its
- * shape, and that each piece's item is one the business has, is `setLegsShapeProblems`; how it lays out is `layoutSet`'s. */
-export interface SetLegsFieldDescriptor extends FieldBase { readonly kind: 'set-legs' }
+/** A value with a shape of its own (a piece's boards and fills as a sketch's tree, a furniture set's legs). The module the
+ * shape belongs to hands in its check, `problems`, and names the `collections` its ids are looked up in. */
+export interface ShapedFieldDescriptor extends FieldBase {
+  readonly kind: 'shaped';
+  readonly collections?: readonly string[] | undefined;
+  readonly problems: (value: unknown, path: string, lookup: CollectionLookup) => FieldProblem[];
+}
 
 /** Any field a row of a list may hold: every kind but a list (rows do not nest). */
 export type RowFieldDescriptor = NumberFieldDescriptor | TextFieldDescriptor | CodeFieldDescriptor | ChoiceFieldDescriptor
-  | ColourFieldDescriptor | AssetFieldDescriptor | SketchFieldDescriptor;
+  | ColourFieldDescriptor | AssetFieldDescriptor | ShapedFieldDescriptor;
 /**
  * A list of rows, each an object of its own fields (a material's stocks, B84). The admin draws one form per row from
  * `fields`; `checkField` checks every row field by field, refuses keys that are not fields, needs at least `minRows` rows
@@ -100,14 +95,14 @@ export interface ListFieldDescriptor extends FieldBase {
   readonly unique?: string | undefined;
 }
 
-export type FieldDescriptor = RowFieldDescriptor | ListFieldDescriptor | SetLegsFieldDescriptor;
+export type FieldDescriptor = RowFieldDescriptor | ListFieldDescriptor;
 
 /** The collections a field names items of, which are resolved before the collection whose own items have it (and are the
- * ones its build may read): a choice's, a list's rows', a set's pieces'. */
+ * ones its build may read): a choice's, a list's rows', the ones a shaped value names. */
 export function fieldCollections(field: FieldDescriptor): readonly string[] {
   if (field.kind === 'list') return field.fields.flatMap(fieldCollections);
   if (field.kind === 'choice') return 'collection' in field.from ? [field.from.collection] : [];
-  return field.kind === 'set-legs' ? SET_PIECE_COLLECTIONS : [];
+  return field.kind === 'shaped' ? field.collections ?? [] : [];
 }
 
 /** Something wrong with a value, and where: a path such as `own[0].colour`. */
@@ -154,10 +149,8 @@ export function checkField(descriptor: FieldDescriptor, value: unknown, lookup: 
       if (typeof value !== 'string' || !value.startsWith('asset:')) return problem('must be an asset: reference, never a URL');
       if (value.length > MAX_ASSET_LENGTH) return problem(`must be at most ${MAX_ASSET_LENGTH} characters`);
       return ASSET_PATTERN.test(value) && !value.includes('..') ? [] : problem('must be asset: and a relative path of a-z, 0-9, / _ . -');
-    case 'sketch':
-      return sketchNodeShapeProblems(value, path);
-    case 'set-legs':
-      return setLegsShapeProblems(value, path, lookup);
+    case 'shaped':
+      return descriptor.problems(value, path, lookup);
     case 'list':
       return checkRows(descriptor, value, lookup, path);
     case 'choice': {

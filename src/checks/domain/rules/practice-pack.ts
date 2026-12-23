@@ -1,4 +1,5 @@
-import { obstacles, thingsInRoom } from '../drawings/walking-space';
+import { obstacles } from '../../../layout/domain/drawings/obstacles';
+import { thingsInRoom } from '../drawings/walking-space';
 import { type PracticeFinding, practiceFindings, PRACTICE_RULES, toldOnce } from '../practice/practice-rules';
 import { outlineRoom, type RoomOutline } from '../practice/read-room';
 import { hobPlacesAlong } from '../../../layout/domain/kitchen/hob-along';

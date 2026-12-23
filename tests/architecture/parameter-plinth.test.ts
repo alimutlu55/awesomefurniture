@@ -1,3 +1,4 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -22,7 +23,7 @@ import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
 import { kitchenSpans } from '../../src/furniture/domain/kitchen/kitchen-runs';
 import { ventilationGrille } from '../../src/furniture/domain/kitchen/ventilation';
-import { placePieces, type DrawingInput } from '../../src/layout/domain/room-pieces';
+import { placePieces } from '../../src/layout/domain/room-pieces';
 import { cuttingList } from '../../src/build/domain/drawings/cutting-list';
 import { constructionDetails } from '../../src/documents/domain/construction-details';
 import { unitDetailViews } from '../../src/documents/domain/unit-detail';
@@ -32,7 +33,8 @@ import { createProjectCodec } from '../../src/saving/infrastructure/serializatio
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProject } from '../../src/design/domain/project/project';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { renderPieceMethods } = createMethodModels({ studioCtx: PLATFORM_STUDIO });
 const { renderCabinetFrame } = createFrameGeometry({ studioCtx: PLATFORM_STUDIO });

@@ -14,7 +14,7 @@ import { createAnalyticsRuntime } from '../../src/usage/infrastructure/analytics
 import { requestBusiness } from '../../src/setup/infrastructure/business/entry-catalog';
 import { AGENT_MCP_PATH, entryRoute } from '../../src/setup/infrastructure/business/entry-serving';
 import { MCP_STATELESS_VERSION, MCP_VERSIONS } from '../../src/assistants/infrastructure/mcp-http';
-import { protectRequest } from '../../src/kit/infrastructure/http/request-security';
+import { protectRequest } from '../../src/app/request-protection';
 import { FURNIDRAW_BUSINESS } from './furnidraw-business';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';

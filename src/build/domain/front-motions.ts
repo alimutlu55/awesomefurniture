@@ -1,8 +1,10 @@
+import { uprightsAround } from '../../furniture/domain/boards/door-hinges';
+import { frontOf } from '../../furniture/domain/boards/board-measures';
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
 import { isTrayFront } from '../../furniture/domain/wardrobe/shoe-tray';
 import { frontMotionKind, piecefronts } from '../../furniture/domain/drawings/fronts';
 import { cornerFaceWidths } from '../../furniture/domain/boards/corner-widths';
-import type { PlacedPiece } from '../../layout/domain/room-pieces';
 import { APPLIANCE_KIT_ENTRY, HINGE_ENTRY, LIFT_FITTING_ENTRY } from '../../catalogue/domain/hardware/hardware-registry';
 import { pieceRunner } from '../../catalogue/domain/hardware/piece-runner';
 import { FRONT_TYPES, frontHangsOn } from '../../furniture/domain/wardrobe/front-types';
@@ -15,7 +17,6 @@ import { cargoPulloutGeometry, onPulloutFrame } from '../../furniture/domain/kit
 import type { DrawerBox } from '../../furniture/domain/boards/drawer-box';
 import { cargoTravel } from '../../catalogue/domain/make/cargo-travel';
 import { clampedFront } from '../../furniture/domain/boards/front-weight';
-import { frontOf, uprightsAround } from './make-hardware';
 import { slidingGlides } from './make-sliding';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';

@@ -3,12 +3,13 @@
  * their platform limits, the decors it is made in, and optionally the overlays it narrows to, the platform style it
  * falls back to and its infill. Checked like own hardware (D7) and fixed under its id (B71).
  */
+import { FRONT_STYLES, type FrontStyleDef } from '../../../catalogue/domain/wardrobe/front-style-items';
 import type { FieldDescriptor, FieldProblem, NumberFieldDescriptor, ChoiceFieldDescriptor } from '../../../catalogue/domain/construction/field-descriptors';
 import { checkField } from '../../../catalogue/domain/construction/field-descriptors';
 import type { OwnItemBuildContext } from '../../../catalogue/domain/collection-registry';
 import { OWN_PRODUCT_FIELDS } from '../../../catalogue/domain/hardware/own-product-fields';
 import { FRONT_GEOMETRIES, frontGeometry, styleFits, type FrontGeometryDef, type FrontNumberField } from './front-geometries';
-import { FRONT_STYLES, styleOverlays, type FrontStyleDef } from './front-styles';
+import { styleOverlays } from './front-styles';
 
 /** A leaf smaller than any front: a style that fits it fits every leaf. */
 const ANY_LEAF = { width: .1, height: .1, rectangular: false };

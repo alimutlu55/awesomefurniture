@@ -1,7 +1,7 @@
+import type { Vec3 } from '../../basics/domain/geometry/vec3';
 import type { DrawerBox } from '../../furniture/domain/boards/drawer-box';
 import { boxMaking } from './make-instructions';
 import type { MakePiece } from './make-parts';
-import type { Vec3 } from './make-measures';
 import { INSTALL_EACH, turnAt, type Playhead, type Timeline } from './make-timeline';
 
 /**

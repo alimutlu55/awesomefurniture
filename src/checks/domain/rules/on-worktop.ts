@@ -1,6 +1,6 @@
+import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
 import { kitchenUnit } from '../../../design/domain/kitchen/kitchen-units';
 import { type WorktopEdge, type WorktopStand, hasBoardRound, leastBoard, nearestPlace, onWorktop, shortEdges, turnOn, worktopStand, worktopsOf } from '../../../layout/domain/kitchen/on-worktop';
-import type { PlacedPiece } from '../../../layout/domain/room-pieces';
 import { hobsBeside } from '../practice/practice-rules';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import type { BuildModel } from '../build-model';

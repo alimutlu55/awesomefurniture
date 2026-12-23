@@ -13,7 +13,7 @@ const offer = specOffer(platformCatalog());
 const { createEditorMapper } = require('../src/saving/application/editor-mapper.ts');
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const { createProjectCodec } = require('../src/saving/infrastructure/serialization/project-codec.ts');
-const { platformStudio } = require('../src/catalogue/domain/studio-context.ts');
+const { platformStudio } = require('../src/setup/domain/platform-catalog.ts');
 const { addOpening, moveOpening } = require('../src/room/domain/studio-edit.ts');
 const { addFixture } = require('../src/layout/domain/studio/fixtures/fixture-edit.ts');
 const { WALL_UTILITIES } = require('../src/design/domain/studio/wall-utilities.ts');
@@ -23,8 +23,8 @@ const built = buildFromSpec({ specVersion: 1, room: { width: 600, depth: 400 },
 assert.ok(built.ok);
 const scene = projectToScene(built.project);
 for (const offset of [300, 170]) {
-  scene.studio = addOpening(PLATFORM_STUDIO, scene.studio, 'w1', WALL_UTILITIES[0].kind);
-  scene.studio = moveOpening(PLATFORM_STUDIO, scene.studio, scene.studio.openings.at(-1).id, offset);
+  scene.studio = addOpening(scene.studio, 'w1', WALL_UTILITIES[0].kind);
+  scene.studio = moveOpening(scene.studio, scene.studio.openings.at(-1).id, offset);
 }
 scene.studio = addFixture(scene.studio, 'w1', FIXTURES[0].key, 400);
 const gap = 400 - scene.studio.fixtures[0].width / 2 - (300 + scene.studio.openings[0].width / 2);

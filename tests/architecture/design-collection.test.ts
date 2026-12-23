@@ -6,7 +6,7 @@ import { createBrowserDrafts } from '../../src/saving/infrastructure/persistence
 import { MemoryProjectRepository } from '../../src/saving/infrastructure/persistence/memory/memory-project-repository';
 import { createProject } from '../../src/design/domain/project/project';
 import { ProjectConflictError } from '../../src/saving/application/ports/project-repository';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { SupabaseProjectRepository } from '../../src/saving/infrastructure/supabase/project-repository';
 import { designSessionsTable } from './design-sessions-table';
 

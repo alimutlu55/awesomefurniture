@@ -1,10 +1,9 @@
+import type { ResolvedCollections, ResolvedParameters } from '../../catalogue/domain/resolved-catalog';
 import { CURRENT_PROFILE_VERSION } from './business-profile';
 import type { COLLECTIONS } from './collections';
 import { withRegistryItems } from './registry-items';
-import type { ResolvedCollections } from './collections-section';
 import type { FeatureKey } from './features/feature-registry';
 import type { ResolvedFeatures } from './features/features-section';
-import type { ResolvedParameters } from './parameters-section';
 import type { ParameterKey } from '../../furniture/domain/construction/parameters';
 import type { FieldProblem } from '../../catalogue/domain/construction/field-descriptors';
 import {

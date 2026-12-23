@@ -4,11 +4,6 @@
       "platform": "Stable analytics event dimension for editor product modes."
     }
   },
-  "src/furniture/domain/furniture-module.ts": {
-    "FurnitureKind": {
-      "platform": "A furniture kind is a module (code). A business narrows the kinds through furniture-kinds (B24) but cannot add one, and saved ids keep every known kind."
-    }
-  },
   "src/design/domain/furniture/furniture-taxonomy.ts": {
     "rooms": {
       "platform": "The platform's rooms. A business narrows and renames them through rooms (B24), and no task adds own rooms."
@@ -137,16 +132,6 @@
       "platform": "The platform fixtures let into a worktop (kitchen-units.ts fixture), each with what it wants of its place. A business narrows the units through kitchen-presets."
     }
   },
-  "src/design/domain/make/make-construction.ts": {
-    "BACK_FIXINGS": {
-      "collection": "back-methods",
-      "opens": "B58"
-    },
-    "JOINT_SYSTEMS": {
-      "collection": "joint-methods",
-      "opens": "B58"
-    }
-  },
   "src/catalogue/domain/materials/configured-materials.ts": {
     "LegacyFinish": {
       "platform": "Maps designs saved before the catalog to platform decors; a saved name, never offered."
@@ -155,9 +140,6 @@
   "src/catalogue/domain/materials/decor-types.ts": {
     "DecorCategory": {
       "platform": "The physical families a material is made as: its physics, zones and glass behaviour. A business's own family is based on one (`material-families`, B82)."
-    },
-    "TargetZone": {
-      "platform": "The platform defines which named surfaces can receive materials."
     }
   },
   "src/planner/domain/daily-storage-composer.ts": {
@@ -257,41 +239,8 @@
       "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
     }
   },
-  "src/furniture/domain/wardrobe/front-styles.ts": {
-    "ALL_FRONT_DECORS": {
-      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
-    },
-    "decors": {
-      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
-    },
-    "decors@2": {
-      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
-    },
-    "decors@3": {
-      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
-    },
-    "decors@4": {
-      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
-    },
-    "decors@5": {
-      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
-    },
-    "decors@6": {
-      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
-    },
-    "decors@7": {
-      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
-    },
-    "decors@8": {
-      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
-    }
-  },
   "src/catalogue/domain/wardrobe/handles.ts": {
     "HANDLE_KINDS": {
-      "collection": "handles",
-      "opens": "B21"
-    },
-    "HandleKind": {
       "collection": "handles",
       "opens": "B21"
     }
@@ -299,12 +248,6 @@
   "src/furniture/domain/wardrobe/hinge-kinematics.ts": {
     "HingeCranking": {
       "platform": "Physical concealed-hinge overlay cranking geometries (full, half, inset)."
-    }
-  },
-  "src/furniture/domain/wardrobe/hinge-rules.ts": {
-    "HingeKind": {
-      "collection": "hinges",
-      "opens": "B21"
     }
   },
   "src/furniture/domain/wardrobe/shape/angle-cut.ts": {
@@ -697,6 +640,67 @@
     },
     "asked@2": {
       "platform": "Or 0, for no strip on that side: how a wardrobe that fills its wall is asked to go right up to it."
+    }
+  },
+  "src/design/domain/wardrobe/material-choices.ts": {
+    "TargetZone": {
+      "platform": "The platform defines which named surfaces can receive materials."
+    },
+    "HandleKind": {
+      "collection": "handles",
+      "opens": "B21"
+    }
+  },
+  "src/catalogue/domain/construction/back-methods.ts": {
+    "BACK_FIXINGS": {
+      "collection": "back-methods",
+      "opens": "B58"
+    }
+  },
+  "src/catalogue/domain/construction/joint-methods.ts": {
+    "JOINT_SYSTEMS": {
+      "collection": "joint-methods",
+      "opens": "B58"
+    }
+  },
+  "src/design/domain/furniture/furniture-traits.ts": {
+    "FurnitureKind": {
+      "platform": "A furniture kind is a module (code). A business narrows the kinds through furniture-kinds (B24) but cannot add one, and saved ids keep every known kind."
+    }
+  },
+  "src/design/domain/wardrobe/front-settings.ts": {
+    "HingeKind": {
+      "collection": "hinges",
+      "opens": "B21"
+    }
+  },
+  "src/catalogue/domain/wardrobe/front-style-items.ts": {
+    "ALL_FRONT_DECORS": {
+      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
+    },
+    "decors": {
+      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
+    },
+    "decors@2": {
+      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
+    },
+    "decors@3": {
+      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
+    },
+    "decors@4": {
+      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
+    },
+    "decors@5": {
+      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
+    },
+    "decors@6": {
+      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
+    },
+    "decors@7": {
+      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
+    },
+    "decors@8": {
+      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
     }
   }
 }

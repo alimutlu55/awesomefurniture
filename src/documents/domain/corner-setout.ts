@@ -1,9 +1,11 @@
-import { kitchenSpans, unitAxes } from '../../furniture/domain/kitchen/kitchen-runs';
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
+import { unitAxes } from '../../basics/domain/geometry/turned';
+import { plan } from '../../basics/domain/drawings/plan-point';
+import { kitchenSpans } from '../../furniture/domain/kitchen/kitchen-runs';
 import { kitchenUnit } from '../../design/domain/kitchen/kitchen-units';
 import { installedCorners, type InstalledCorner } from '../../build/domain/drawings/corner-joints';
 import { type Dimensions, type Item, mm } from '../../basics/domain/drawings/drawing';
-import { plan } from './plan-symbols';
-import { type PlacedPiece, wallGeometry } from '../../layout/domain/room-pieces';
+import { wallGeometry } from '../../layout/domain/room-pieces';
 import type { Studio } from '../../design/domain/studio/studio';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';

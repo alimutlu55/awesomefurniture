@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudio } from '../../src/design/domain/studio/studio-templates';
 import { addRoomBeside, mergeStudioRoom } from '../../src/room/domain/studio-rooms';
-import { studioProblems } from '../../src/room/domain/studio-validation';
+import { studioProblems } from '../../src/layout/domain/studio/studio-validation';
 import { newWallClash } from '../../src/room/domain/wall-solids';
 import { studioBounds } from '../../src/design/domain/studio/studio';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
@@ -42,7 +42,7 @@ test('a blocked right position falls back to the front, and total refusal change
 });
 
 test('the application skips a right-hand room whose wall would cut through furniture', async () => {
-  const { createStudioCommands } = await import('../../src/room/application/commands/studio-commands');
+  const { createStudioCommands } = await import('../../src/layout/application/commands/studio-commands');
   const { createEditorState } = await import('../../src/furniture/application/projects/editor-state');
   const scene = { studio: createStudio('bedroom'), activeWardrobe: 1, nextWardrobeId: 2,
     wardrobes: [{ id: 1, name: 'Wardrobe', x: 650, y: 0, z: 0, angle: 0, state: createEditorState(platform) }] };

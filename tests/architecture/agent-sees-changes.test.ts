@@ -1,3 +1,4 @@
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { type PartRef, partActions } from '../../src/assistants/app/agent-actions';
@@ -10,7 +11,6 @@ import { createSpecOffer } from '../../src/spec/application/spec-offer';
 import { createPieceView } from '../../src/spec/application/piece-view';
 import { createDesignReader, wholeDesign } from '../../src/spec/application/read-design';
 import { placedOnce } from '../../src/layout/domain/room-pieces';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { doorSpaces } from '../../src/furniture/domain/wardrobe/door-layout';
 import { leafKey } from '../../src/furniture/domain/wardrobe/front-styles';

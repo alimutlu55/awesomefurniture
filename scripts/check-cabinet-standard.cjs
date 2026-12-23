@@ -27,7 +27,7 @@ async function mount(page, add) {
   await page.evaluate(async add => {
     const f = window.cabinetFixture = {};
     const { mountEditor } = await import('/src/editor/presentation/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.studioCtx;
-    const { createSceneCommands } = await import('/src/layout/application/commands/scene-commands.ts'); const { startingScene } = await import('/src/saving/application/editor-mapper.ts');
+    const { createSceneCommands } = await import('/src/layout/application/commands/scene-commands.ts'); const { startingScene } = await import('/src/editing/application/projects/editor-scene.ts');
     const { studioContext } = await import('/src/catalogue/domain/studio-context.ts'); const { platformCatalog } = await import('/src/setup/domain/platform-catalog.ts');
     const { presetChoice } = await import('/src/furniture/domain/piece-presets.ts');
     const THREE = f.THREE = await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name);

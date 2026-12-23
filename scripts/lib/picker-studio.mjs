@@ -1,4 +1,4 @@
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { bookRun } from '../../src/view-3d/presentation/book-run';
 import { shelfPossession } from '../../src/design/domain/wardrobe/possessions';
 // Small products and architectural cutaways for the Add sheet, in the furniture studio.

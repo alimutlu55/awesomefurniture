@@ -36,7 +36,7 @@ import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./cabinet-renderer.ports').CreateCabinetRendererPorts} ports */
 export function createCabinetRenderer({ studioCtx, dom, camera, interactions, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, resources, model, commands, settings, lifetime,
-    shapeInspector, studioEditor, kitchenArray }) {
+    shapeInspector, studioEditor, kitchenArray, tightInFront }) {
     requireStudioCtx(studioCtx, 'createCabinetRenderer');
     const { $, document } = dom;
     let renderDesign = model.activeCabinet().state;
@@ -77,7 +77,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         label: (p, t, c) => label(p, t, c), bindRuler: (e, a, b, x) => bindRuler(e, a, b, x), editor: studioEditor }) : null;
     if (overlay) lifetime.cleanup(() => overlay.dispose());
     // The measuring assistant: gaps to the walls, neighbours and ceiling while a wardrobe moves or is resized.
-    const wardrobeAssist = resources?.scene ? createWardrobeAssist(studioCtx, { document, labels: () => $('#labels'), scene: resources.scene, renderState }) : null;
+    const wardrobeAssist = resources?.scene ? createWardrobeAssist(studioCtx, { document, labels: () => $('#labels'), scene: resources.scene, renderState, tightInFront }) : null;
     if (wardrobeAssist) lifetime.cleanup(() => wardrobeAssist.dispose());
     const smartGuides = resources?.scene ? createSmartGuideOverlay({ studioCtx, dom, model, resources, interactionState, selectionState,
         shapeInspector, studioEditor }) : null;
@@ -359,7 +359,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         updateMoveIcons
     });
     return {
-        assist, redrawStudio, placeDrawn, studioPickables: () => studio?.pickables() ?? [], wallGuide: segment => studio?.guide(segment),
+        assist, redrawStudio, studioPickables: () => studio?.pickables() ?? [], wallGuide: segment => studio?.guide(segment),
         theme, box, prism, flatShape, label, rulerScreenPlacement, bindRuler, drawScreenRuler, dimensionStroke,
         garment, build, buildCabinet, dividerClearancePoints, clearanceSegments, createDividerClearances,
         refreshDividerVisual, holdOverlay, setPreviewLabel, dropPreviewLabels, drawClearances, updatePreviewOutlines,

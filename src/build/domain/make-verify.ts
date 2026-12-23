@@ -1,10 +1,13 @@
+import { depthTiltOf, profileAt, thinAxis } from '../../furniture/domain/boards/board-measures';
+import type { Fitting } from '../../furniture/domain/boards/joinery';
+import type { Hole } from '../../catalogue/domain/hardware/placed-hardware';
+import { MIN_WALL } from '../../catalogue/domain/make/board-values';
 import { fitDefects } from './fit/fit-proof';
 import { hardware } from '../../catalogue/domain/hardware/hardware-registry';
-import { MIN_WALL, boresClash } from '../../furniture/domain/boards/bore-clearance';
+import { boresClash } from '../../furniture/domain/boards/bore-clearance';
 import { fixingMisfit, screwLength } from './make-fixings';
-import { type Fitting, type Hole, isTilted } from './make-joints';
+import { isTilted } from './make-joints';
 import type { MakePiece } from './make-parts';
-import { depthTiltOf, profileAt, thinAxis } from './make-measures';
 import { isStructural } from './make-sequence';
 import type { FrontMotionKind } from '../../furniture/domain/wardrobe/front-types';
 import { stripDefects } from './strip-verify';

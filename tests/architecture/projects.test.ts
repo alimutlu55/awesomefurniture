@@ -9,7 +9,7 @@ import { createProjectService } from '../../src/saving/application/project-servi
 import { MemoryProjectRepository } from '../../src/saving/infrastructure/persistence/memory/memory-project-repository';
 import { IndexedDbProjectRepository } from '../../src/saving/infrastructure/persistence/indexeddb/indexeddb-project-repository';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 
 const now = () => '2026-10-06T12:00:00.000Z';
 const factories: [string, () => ProjectRepository][] = [

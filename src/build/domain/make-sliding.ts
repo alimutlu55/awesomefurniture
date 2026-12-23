@@ -1,13 +1,13 @@
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
+import type { Fitting, Groove } from '../../furniture/domain/boards/joinery';
+import type { Vec3 } from '../../basics/domain/geometry/vec3';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
-import type { PlacedPiece } from '../../layout/domain/room-pieces';
 import { takesSlidingDoors } from '../../design/domain/furniture/furniture-traits';
 import { topThickness } from '../../furniture/domain/wardrobe/top-values';
 import { handleFittingSize, handlePlacement } from '../../catalogue/domain/wardrobe/handles';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { doorHandleHeight } from '../../furniture/domain/wardrobe/front-values';
 import { SLIDING_LIMITS, profileCuts, slides, slidingPull, slidingDepth, slidingLeaves, slidingOpenShift, slidingSetup, slidingSpan, trackGrooves, type SlidingLeaf } from '../../furniture/domain/wardrobe/sliding-doors';
-import type { Fitting, Groove } from './make-joints';
-import type { Vec3 } from './make-measures';
 import { frontGrips } from '../../furniture/domain/wardrobe/made-fronts';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';

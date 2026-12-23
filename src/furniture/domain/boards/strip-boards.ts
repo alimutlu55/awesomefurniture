@@ -1,3 +1,4 @@
+import type { StripSide } from '../../../design/domain/wardrobe/wall-strips';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import type { EdgeBandMap } from './part-edges';
 import { shareMillimetres } from '../../../basics/domain/geometry/millimetres';
@@ -9,7 +10,7 @@ import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design
 import { onFurnitureLegs } from '../stand-choice';
 import { frontRevealOf } from '../wardrobe/front-values';
 import { resolveShape } from '../wardrobe/shape/wardrobe-shape';
-import { BATTEN_DEPTH_CM, stripOverOf, wallStripsOf, type StripSide } from '../wardrobe/wall-strips';
+import { BATTEN_DEPTH_CM, stripOverOf, wallStripsOf } from '../wardrobe/wall-strips';
 import type { Board, BoardMaker, MountedBoard } from './cabinet-boards';
 import type { P } from '../../../basics/domain/drawings/drawing';
 

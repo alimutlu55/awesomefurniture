@@ -1,5 +1,5 @@
+import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
 import type { Board } from '../../../furniture/domain/boards/cabinet-boards';
-import type { PlacedPiece } from '../../../layout/domain/room-pieces';
 import { pieceGrain } from '../../../build/domain/running-grain';
 import type { SheetDimensions } from '../../../furniture/domain/make/stock-sheet';
 import type { FactoryAssembly, FactoryPart, GrainMatchGroup } from './product-tree';

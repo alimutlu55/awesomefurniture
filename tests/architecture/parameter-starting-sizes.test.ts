@@ -222,7 +222,7 @@ const catalogOf = (parameters: Record<string, unknown>, presets?: readonly strin
 /** A new unit as the kitchen command makes it: the preset's design, stamped with the preset's own starting values. */
 const newUnit = (key: string, catalog: Catalog) => {
   const preset = kitchenPreset(key)!;
-  return stampNewPiece(withStamp(PLATFORM_STUDIO, catalog), createKitchenDesign(PLATFORM_STUDIO, preset.unit, preset.key), presetStartingValues(preset, catalog.parameters, PLATFORM_STUDIO));
+  return stampNewPiece(withStamp(PLATFORM_STUDIO, catalog), createKitchenDesign(PLATFORM_STUDIO, preset.unit, preset.key), presetStartingValues(PLATFORM_STUDIO, preset, catalog.parameters));
 };
 const size = (design: EditorDesign) => [design.w, design.h, design.d];
 
@@ -255,16 +255,16 @@ test('starting sizes · a preset keeps its own size over the unit\'s, unless the
   assert.equal(newUnit('hood', units).design.w, 60);
   const hoods = catalogOf({ upperUnitDefaultWidth: { defaults: { kitchen: 900 } }, hoodPresetWidth: { defaults: { kitchen: 900 } } });
   assert.equal(newUnit('hood', hoods).design.w, 90);
-  assert.deepEqual(presetStartingSize(kitchenPreset('hood')!, hoods.parameters, PLATFORM_STUDIO), { w: 90, h: 40, d: 35 });
+  assert.deepEqual(presetStartingSize(PLATFORM_STUDIO, kitchenPreset('hood')!, hoods.parameters), { w: 90, h: 40, d: 35 });
 });
 
 test('starting sizes · a new wall unit hangs at the business height; a shelf and a sink keep their own', () => {
   const catalog = catalogOf({ upperUnitElevation: { defaults: { kitchen: 1500 } } });
-  assert.equal(startingElevation('upper', catalog.parameters, PLATFORM_STUDIO), 150);
-  assert.equal(startingElevation('shelf', catalog.parameters, PLATFORM_STUDIO), 142);
-  assert.equal(startingElevation('sink-top', catalog.parameters, PLATFORM_STUDIO), 90);
-  assert.equal(startingElevation('base', catalog.parameters, PLATFORM_STUDIO), 0);
-  assert.equal(startingElevation('upper', catalogOf({}).parameters, PLATFORM_STUDIO), 142);
+  assert.equal(startingElevation(PLATFORM_STUDIO, 'upper', catalog.parameters), 150);
+  assert.equal(startingElevation(PLATFORM_STUDIO, 'shelf', catalog.parameters), 142);
+  assert.equal(startingElevation(PLATFORM_STUDIO, 'sink-top', catalog.parameters), 90);
+  assert.equal(startingElevation(PLATFORM_STUDIO, 'base', catalog.parameters), 0);
+  assert.equal(startingElevation(PLATFORM_STUDIO, 'upper', catalogOf({}).parameters), 142);
 });
 test('starting sizes · a starting height is stamped before the limits, which hold it', () => {
   const catalog = catalogOf({ baseUnitDefaultHeight: { defaults: { kitchen: 900 } }, baseUnitMinHeight: { defaults: { kitchen: 900 } } });
@@ -333,7 +333,7 @@ test('starting sizes · the public app makes every preset as before', () => {
   for (const preset of KITCHEN_PRESETS) {
     const raw = createKitchenDesign(PLATFORM_STUDIO, preset.unit, preset.key);
     assert.deepEqual(newUnit(preset.key, platform), stampNewPiece(withStamp(PLATFORM_STUDIO, platform), raw), preset.key);
-    assert.deepEqual(presetStartingSize(preset, platform.parameters, PLATFORM_STUDIO), { w: raw.w, h: raw.h, d: raw.d }, preset.key);
+    assert.deepEqual(presetStartingSize(PLATFORM_STUDIO, preset, platform.parameters), { w: raw.w, h: raw.h, d: raw.d }, preset.key);
   }
   assert.deepEqual(size(createInitialDesign()), [200, 230, 60]);
 });
@@ -349,7 +349,7 @@ test('starting sizes · a height the contents do not fit in is refused, and the 
   const oven = newUnit('oven-under', low);
   assert.deepEqual(oven.skipped, [{ key: 'baseUnitDefaultHeight', value: 700, reason: 'does-not-fit' }]);
   assert.deepEqual([oven.design.h, ...contents(oven.design)], [86, 'drawer 14.4', 'oven 60']);
-  assert.equal(presetStartingSize(kitchenPreset('oven-under')!, low.parameters, PLATFORM_STUDIO).h, 86);
+  assert.equal(presetStartingSize(PLATFORM_STUDIO, kitchenPreset('oven-under')!, low.parameters).h, 86);
   for (const key of ['oven-under', 'dishwasher', 'fridge-under'] as const) {
     const preset = kitchenPreset(key)!;
     assert.equal(startAt(createKitchenDesign(PLATFORM_STUDIO, preset.unit, preset.key), { h: 70 }), null, key);

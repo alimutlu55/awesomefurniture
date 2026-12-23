@@ -22,7 +22,7 @@ import { createReveal, fitSummary } from './reveal';
 import { createMoodControl, type Mood } from './mood-control';
 import { createWoodSounds } from './wood-sounds';
 import { readPreferences, writePreferences } from './preferences';
-import { buildInBackground } from '../../../spec/presentation/spec-worker-client';
+import type { BuildInBackground } from '../../../spec/presentation/spec-worker-client';
 import { countBelongings, spaceSpec, type Belongings, type Space } from './spaces';
 import { createStageFraming } from './stage-framing';
 import type { ExperienceDocument, ExperienceLifetime } from './lifetime.ports';
@@ -66,6 +66,7 @@ export interface ExperiencePorts {
   drawingsOn?: boolean;
   /** What the business offers: the welcome's spec is held to it (B23). */
   readonly offer: import('../../../spec/application/spec-offer').SpecOffer;
+  readonly buildInBackground: BuildInBackground;
   /** The business's starting room (B81): untouched, it is nothing yet, as the bedroom is when none is named. */
   readonly startingRoom?: BuiltInStudioId | undefined;
   /** The session's own start in that room, its first piece untouched (`createSessionStart(...).untouched`): nothing yet either. */
@@ -220,7 +221,7 @@ export function createExperience({ studioCtx }: { readonly studioCtx: StudioCont
       },
       async review(space, belongings) {
         const expected = shown;
-        const result = await buildInBackground(spaceSpec(space, belongings), ports.offer);
+        const result = await ports.buildInBackground(spaceSpec(space, belongings), ports.offer);
         if (!expected || expected !== ports.scene() || shown !== expected || !result) {
           return { ok: false, message: 'Your design could not be previewed. Please try again.' };
         }
@@ -237,11 +238,11 @@ export function createExperience({ studioCtx }: { readonly studioCtx: StudioCont
         if (built.ok) { commit(built.project); ports.editWardrobe(false); }
         else if (before !== null) { ports.design.restore(before); before = shown = null; }
       },
-      prepare: (space: Space, belongings: Belongings) => { if (countBelongings(belongings)) void buildInBackground(spaceSpec(space, belongings), ports.offer); },
+      prepare: (space: Space, belongings: Belongings) => { if (countBelongings(belongings)) void ports.buildInBackground(spaceSpec(space, belongings), ports.offer); },
       async build(space: Space, belongings: Belongings) {
         building = true;
         try {
-          const built = await buildInBackground(spaceSpec(space, belongings), ports.offer);
+          const built = await ports.buildInBackground(spaceSpec(space, belongings), ports.offer);
           if (!built) return { ok: false as const, message: 'The design could not be built here. Try again, or start empty.' };
           if (!built.ok) return { ok: false as const, message: friendly(built.problems.map(p => p.message)) };
           commit(built.project);

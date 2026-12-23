@@ -1,5 +1,6 @@
+import { STRIP_SIDES, type StripSide } from '../../../design/domain/wardrobe/wall-strips';
 import { z } from 'zod';
-import { STRIP_SIDES, WALL_STRIP_MM, type StripSide } from '../../../furniture/domain/wardrobe/wall-strips';
+import { WALL_STRIP_MM } from '../../../furniture/domain/wardrobe/wall-strips';
 
 /** A piece's filler strips (wall-strips.ts): each side's width in centimetres, a gap a strip closes. Absent in every design
  * saved before them. */

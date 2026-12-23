@@ -1,5 +1,5 @@
+import { MIN_WALL } from '../make/board-values';
 import type { FieldDescriptor, FieldProblem, NumberFieldDescriptor, RowFieldDescriptor } from '../construction/field-descriptors';
-import { MIN_WALL } from '../../../furniture/domain/boards/bore-clearance';
 import { BOTTOM_THICKNESS } from '../make/drawer-bottom';
 import type { HardwareEntry, HardwareVariantSpec } from './hardware-types';
 import { mountingOf, RUNNER_MOUNTINGS, type RunnerGeometry, type RunnerHoldings, type RunnerLength, type RunnerMountingKey } from './runner-geometry';

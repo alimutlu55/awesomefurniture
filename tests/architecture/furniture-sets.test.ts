@@ -5,7 +5,7 @@ import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { setSizes } from '../../src/spec/application/build-spec-sets';
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createMakeReport } from '../../src/spec/application/make-report';
 import { createSceneDescriber } from '../../src/spec/application/describe-scene';
@@ -132,8 +132,8 @@ test('a room template builds: its room, and every set in it standing where it sa
 test('a set or a room opens from a starter link only where it is offered and its feature is on', async () => {
   const { starterDesignFromUrl } = await import('../../src/ideas/domain/project/starter-design');
   const { buildStarterDesign } = await import('../../src/ideas/application/projects/build-starter-design');
-  const { furnitureOffer } = await import('../../src/furniture/domain/furniture-offer');
-  const offer = furnitureOffer(PLATFORM_OFFER.studioCtx);
+  const { readyMadeOffer } = await import('../../src/ideas/domain/ready-made-offer');
+  const offer = readyMadeOffer(PLATFORM_OFFER.studioCtx);
   const url = (query: string) => new URL('https://furnidraw.com/editor/?' + query);
   assert.deepEqual(starterDesignFromUrl(url('starter=set&set=kitchen-l'), offer), { kind: 'set', set: 'kitchen-l' });
   assert.deepEqual(starterDesignFromUrl(url('starter=room&room=kitchen-corner'), offer), { kind: 'room', room: 'kitchen-corner' });

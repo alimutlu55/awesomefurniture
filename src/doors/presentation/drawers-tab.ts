@@ -6,10 +6,10 @@ import { DRAWER_FRONT_LABELS, drawerFrontChoices, drawerFrontForm, type DrawerFr
 import { DRAWER_SIZINGS, shownSizing, shownStacks, type DrawerSizing } from '../../furniture/domain/wardrobe/drawer-stacks';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { sectionWidths } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
-import type { createDesignCommands } from '../../furniture/application/commands/design-commands';
+import type { PieceDesignCommands } from '../../furniture/application/commands/piece-design-commands';
 import { boardFill } from './door-choice-art';
 
-type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setDrawerSizing' | 'setDrawerFronts'>;
+type Commands = Pick<PieceDesignCommands, 'setDrawerSizing' | 'setDrawerFronts'>;
 
 const SIZINGS = Object.keys(DRAWER_SIZINGS) as DrawerSizing[], FORMS = Object.keys(DRAWER_FRONT_LABELS) as DrawerFrontForm[];
 const TITLES: Readonly<Record<DrawerSizing, string>> = { equal: 'Every front the same height', growing: 'Each front a little taller than the one above it' };

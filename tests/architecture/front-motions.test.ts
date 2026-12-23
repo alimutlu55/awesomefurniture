@@ -2,6 +2,8 @@
 // frontMotions). Walked over every fitting in the registry whose front opens and is cut from board, in every kitchen unit
 // it goes in, and over the presets named in the task: doors swing (an appliance's too), a flap lifts, a dishwasher's
 // door drops, drawers and pull-outs slide; an appliance's own face and a fixed panel stay. Angles come from the hardware.
+import { frontOf } from '../../src/furniture/domain/boards/board-measures';
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { fittingFit } from '../../src/furniture/domain/fitting-fit';
@@ -12,9 +14,7 @@ import { createKitchenDesign, kitchenInside } from '../../src/furniture/domain/k
 import type { KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
 import { frontMotionKind, kitchenFrontMotion, piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { placePieces } from '../../src/layout/domain/room-pieces';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
 import { frontMotions, tiltAngle, tiltPoint, type Motion } from '../../src/build/domain/front-motions';
-import { frontOf } from '../../src/build/domain/make-hardware';
 import { APPLIANCE_KIT_ENTRY, LIFT_FITTING_ENTRY } from '../../src/catalogue/domain/hardware/hardware-registry';
 import { resolveHinge } from '../../src/furniture/domain/wardrobe/hinges';
 import { clampedFront } from '../../src/furniture/domain/boards/front-weight';

@@ -1,3 +1,4 @@
+import { MAX_LEAVES } from '../../design/domain/wardrobe/front-settings';
 import { mendedCode } from './link-code';
 import { type AlsoDone, buildFromSpec } from '../../spec/application/build-from-spec';
 import { createSpecOffer } from '../../spec/application/spec-offer';
@@ -22,7 +23,7 @@ import { createDesignSpecCodec } from '../../spec/infrastructure/serialization/d
 import { STUDIO_TEMPLATES } from '../../design/domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../../room/domain/studio-ceiling';
 import { SHAPE_TEMPLATES } from '../../furniture/domain/wardrobe/shape/shape-templates';
-import { MAX_LEAVES, styleOverlays } from '../../furniture/domain/wardrobe/front-styles';
+import { styleOverlays } from '../../furniture/domain/wardrobe/front-styles';
 import { limitValues } from '../../catalogue/domain/construction/parameter-limit';
 import { FURNITURE } from '../../furniture/domain/furniture';
 import { HINGE_SOURCE } from '../../furniture/domain/wardrobe/hinge-rules';

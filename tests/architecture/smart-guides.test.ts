@@ -6,7 +6,7 @@ import { createInteriorSmartGuides } from '../../src/furniture/presentation/inte
 import { createSceneSmartGuides, rotationSmartGuides } from '../../src/layout/presentation/scene-smart-guides';
 import { roomSmartGuides } from '../../src/room/presentation/room-smart-guides';
 import { snapCorner, snapSlide, snapMove } from '../../src/room/presentation/surface-shape-snap';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createStudio } from '../../src/design/domain/studio/studio-templates';

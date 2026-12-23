@@ -4,14 +4,14 @@ import { furnitureModule } from '../../furniture/domain/furniture';
 import { setCabinetWidths } from '../../furniture/domain/kitchen/kitchen-fit';
 import { sectionWidths } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { measureNumber, unitSuffix } from '../../kit/presentation/editor-format.js';
-import { bindGuideField, bindSizeSlider, syncSizeRange } from '../../kit/presentation/size-control';
+import { syncSizeRange } from '../../kit/presentation/size-control';
 import { createCabinetSizeRange } from '../application/commands/cabinet-size-range';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 
 /** Whole-piece limits are queried when Size opens, and after each completed edit.
  * Hidden controls must not run boundary searches during an item drag.
  * @param {ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>} dom
- * @param {Pick<ReturnType<typeof import('../../editing/application/projects/editor-model').createEditorModel>, 'scene'>} model
+ * @param {Pick<import('../../editing/application/projects/editor-model').EditorModel, 'scene'>} model
  * @param {import('../../catalogue/domain/studio-context').StudioContext} studioCtx the business's, which the probed resizes keep to (B78) */
 export function createCabinetSizeSync(studioCtx, dom, model) {
     requireStudioCtx(studioCtx, 'createCabinetSizeSync');
@@ -65,27 +65,4 @@ export function createResizeFields({ studioCtx }) {
       if (made.length) note.textContent = 'Can be ' + made.map(measureNumber).join(', ') + unitSuffix() + ', for what it holds';
   }
   return { syncCabinetSizeLimits };
-}
-
-/** Wrap existing bound dimension inputs in the shared value-and-slider layout. */
-export function mountResizeFields({ dom, lifetime, fields, preview, model, history, refresh, commit = () => {} }) {
-    for (const { input, axis } of fields) {
-        bindGuideField(input, lifetime);
-        const existing = input.closest('.resize-field-control')?.querySelector?.('input[type="range"]');
-        if (existing) {
-            bindSizeSlider({ range: existing, lifetime, model, history, preview: value => preview(input, value), refresh, commit });
-            continue;
-        }
-        const label = input.closest('label'), control = dom.document.createElement('div');
-        control.className = 'resize-field-control';
-        control.dataset.axis = axis;
-        label.classList.add('size-row');
-        label.replaceWith(control);
-        control.append(label);
-        const range = dom.document.createElement('input');
-        range.type = 'range';
-        range.className = 'size-range mobile-resize-range';
-        control.append(range);
-        bindSizeSlider({ range, lifetime, model, history, preview: value => preview(input, value), refresh, commit });
-    }
 }

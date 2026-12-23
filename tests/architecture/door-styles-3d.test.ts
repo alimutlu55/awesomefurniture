@@ -1,3 +1,5 @@
+import { FRONT_STYLES } from '../../src/catalogue/domain/wardrobe/front-style-items';
+import type { FrontStyle } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +9,6 @@ import { createEditorState } from '../../src/furniture/application/projects/edit
 import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';
 import { createDoorRenderer } from '../../src/view-3d/presentation/door-renderer';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
-import { FRONT_STYLES, type FrontStyle } from '../../src/furniture/domain/wardrobe/front-styles';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
@@ -154,7 +155,7 @@ test('each new geometry draws a 60 × 90 cm leaf as one geometry per material, i
 
 test('each new geometry: a sample here, fits a 60 × 90 cm leaf and not a 5 cm one, and hangs as decision 5 says', async () => {
   const { FRONT_GEOMETRIES, styleFits, frontGeometry } = await import('../../src/furniture/domain/wardrobe/front-geometries');
-  const { FRONT_OVERLAYS } = await import('../../src/furniture/domain/wardrobe/front-styles');
+  const { FRONT_OVERLAYS } = await import('../../src/design/domain/wardrobe/front-settings');
   const platform = ['slab', 'shaker', 'grip'], framed = ['louvre', 'framed-infill', 'aluminium-frame', 'raised', 'arched'];
   assert.deepEqual(FRONT_GEOMETRIES.map(g => g.key).filter(k => !platform.includes(k)).sort(), Object.keys(SAMPLES).sort(), 'every new geometry is drawn above');
   for (const geometry of Object.keys(SAMPLES)) {

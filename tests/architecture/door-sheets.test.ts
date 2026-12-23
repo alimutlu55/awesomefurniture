@@ -1,9 +1,10 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { doorSheets, doorHolePoint } from '../../src/build/domain/drawings/door-sheet';
 import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
-import { placePieces, type DrawingInput } from '../../src/layout/domain/room-pieces';
+import { placePieces } from '../../src/layout/domain/room-pieces';
 import { flatHoles } from '../../src/build/domain/make-assembly';
 import { makePiece } from '../../src/build/domain/make-parts';
 import type { Item, P } from '../../src/basics/domain/drawings/drawing';

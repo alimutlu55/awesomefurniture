@@ -1,10 +1,10 @@
 import { startHeader, bindStarts, type Actions } from './start-options';
-import type { FurnitureOffer } from '../../../furniture/domain/furniture-offer';
+import type { ReadyMadeOffer } from '../../../ideas/domain/ready-made-offer';
 import { esc } from '../../../kit/presentation/editor-format.js';
 
-export type Layout = FurnitureOffer['roomTemplates'][number];
+export type Layout = ReadyMadeOffer['roomTemplates'][number];
 
-export function gallery(root: HTMLElement, rooms: readonly Layout[], labels: FurnitureOffer['rooms'],
+export function gallery(root: HTMLElement, rooms: readonly Layout[], labels: ReadyMadeOffer['rooms'],
   brand: string, pick: (layout: Layout) => void, actions: Actions, initial = rooms[0]!.item.room) {
   let room = initial, group = '';
   const groups = [...new Set(rooms.map(r => r.item.room))];

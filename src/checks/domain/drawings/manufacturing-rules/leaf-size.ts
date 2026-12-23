@@ -1,10 +1,10 @@
+import { pieceBoards } from '../../../../furniture/domain/boards/piece-boards';
+import { MAX_LEAVES } from '../../../../design/domain/wardrobe/front-settings';
 import { DOOR_LIMITS } from '../../../../furniture/domain/wardrobe/door-leaf';
-import { MAX_LEAVES } from '../../../../furniture/domain/wardrobe/front-styles';
 import { HINGE_LEAST_EDGE } from '../../../../furniture/domain/wardrobe/hinge-rules';
 import { mm } from '../../../../basics/domain/drawings/drawing';
 import { piecefronts, isFrontBoard } from '../../../../furniture/domain/drawings/fronts';
 import { cornerFaceWidths } from '../../../../furniture/domain/boards/corner-widths';
-import { pieceBoards } from '../../../../documents/domain/unit-detail';
 import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';
 

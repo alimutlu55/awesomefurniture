@@ -1,3 +1,4 @@
+import type { DesignFronts } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -5,7 +6,6 @@ import { defaultMaterials } from '../../src/catalogue/domain/materials/configure
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { materialSchedule } from '../../src/documents/domain/material-schedule';
 import { placePieces } from '../../src/layout/domain/room-pieces';
-import type { DesignFronts } from '../../src/furniture/domain/wardrobe/front-styles';
 import { renderFittings } from './front-style-probe';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';

@@ -8,8 +8,8 @@ import { createSpecOffer } from '../../src/spec/application/spec-offer';
 import { COMMANDS_WITHOUT_STEP, ROOM_EDITS_WITHOUT_STEP } from '../../src/assistants/application/agent-reach';
 import { SPEC_STEPS } from '../../src/spec/application/spec-steps';
 import { ROOM_STEPS } from '../../src/spec/application/room-steps';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { FURNIDRAW_BUSINESS } from './furnidraw-business';
 

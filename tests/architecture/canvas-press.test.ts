@@ -3,7 +3,7 @@
 // does to the design is asked where that gesture is (cabinet-drag, item-preview, room-handle-drags).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import * as canvas from '../../src/editor/presentation/bindings/canvas.js';
 import type { BindCanvasPointerdownPorts, BindCanvasPointermovePorts, BindCanvasPointerupPorts } from '../../src/editor/presentation/bindings/canvas.ports';

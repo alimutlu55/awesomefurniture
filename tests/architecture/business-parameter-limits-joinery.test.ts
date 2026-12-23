@@ -4,7 +4,7 @@ import { closedKitchen } from '../helpers/closed-kitchen';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createMakeCommands } from '../../src/build/application/commands/make-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';

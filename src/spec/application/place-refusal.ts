@@ -1,3 +1,4 @@
+import { unitAxes } from '../../basics/domain/geometry/turned';
 import { createCabinetGeometry } from '../../layout/domain/geometry/cabinet-geometry';
 import { studioObstacles, studioPlacementObstacles } from '../../room/domain/studio-obstacles';
 import { flushAgainst } from '../../room/domain/studio/studio-placement';
@@ -5,7 +6,6 @@ import { roomHeight, type Studio, type WallSide } from '../../design/domain/stud
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 import { pieceOf } from '../../layout/domain/pieces/pieces';
-import { unitAxes } from '../../furniture/domain/kitchen/kitchen-runs';
 import { worktopsOf } from '../../layout/domain/kitchen/on-worktop';
 import { type FreeStretch, rowBetween, type RowPiece } from '../../checks/domain/practice/read-room';
 import { roomSolids } from '../../checks/domain/practice/room-solids';

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { createCornerChanges } from '../../src/furniture/application/commands/corner-commands';
 import { createSketchCommands } from '../../src/ideas/application/commands/sketch-commands';
 import { storagePieceSize } from '../../src/furniture/domain/catalog/stamp';
-import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
+import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
 import { newSketch, type SketchCell, type SketchNode } from '../../src/design/domain/sketch/sketch';
 import { emptyDrawing, type SketchDrawing } from '../../src/ideas/domain/sketch/sketch-panels';
 import { drawingFromSketch, recognize } from '../../src/ideas/domain/sketch/sketch-recognize';
@@ -30,7 +30,7 @@ async function openSheet(t: TestContext, start: SketchDrawing = emptyDrawing(60)
   const sheet = createSketchSheet({
     studioCtx, lifetime: lifetime as never, dom: { document: page.window.document, $: () => app } as never, check: sketch => commands.check(sketch),
     finish: sketch => { made.push([sketch.w, sketch.h, sketch.d]); return refused ? [{ path: 'frame', message: refused }] : []; },
-    offer: furnitureOffer(studioCtx), startOf: preset => storagePieceSize(studioCtx, preset), boardsOf: () => ({ boardThickness: 1.8, plinthHeight: 8 }), cornerOffer: createCornerChanges({ studioCtx }).cornerOffer,
+    offer: readyMadeOffer(studioCtx), startOf: preset => storagePieceSize(studioCtx, preset), boardsOf: () => ({ boardThickness: 1.8, plinthHeight: 8 }), cornerOffer: createCornerChanges({ studioCtx }).cornerOffer,
   });
   t.after(async () => { lifetime.dispose(); await page.pause(0); });
   sheet.open(start, 'Build in 3D');

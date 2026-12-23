@@ -1,3 +1,4 @@
+import { madeIn } from '../../src/catalogue/domain/wardrobe/front-style-items';
 import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
@@ -14,7 +15,7 @@ import { placePieces } from '../../src/layout/domain/room-pieces';
 import { CATEGORY_PHYSICS } from '../../src/catalogue/domain/materials/decor-factory';
 import { getDecor } from '../../src/catalogue/domain/materials/decor-catalog';
 import { matchesMaterialFilter } from '../../src/catalogue/domain/materials/material-browser';
-import { frontStyle, madeIn } from '../../src/furniture/domain/wardrobe/front-styles';
+import { frontStyle } from '../../src/furniture/domain/wardrobe/front-styles';
 import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { createHandlesPanel } from '../../src/furniture/presentation/handles-panel';
 import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';

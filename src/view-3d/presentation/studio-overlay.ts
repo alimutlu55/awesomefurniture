@@ -20,7 +20,7 @@ interface StudioOverlayPorts {
         begin(e: PointerEvent, h: RoomHandle, el: HTMLElement): void; move(e: PointerEvent): void; end(cancel?: boolean): boolean;
         nudge(h: RoomHandle, key: string, shift: boolean): boolean; dragging(): boolean; editMeasure(m: RoomMeasure): void; dragKey(): string | null;
         click(h: RoomHandle): void;
-        selection(): import('./studio-renderer').RoomSelection;
+        selection(): import('../../editing/application/room-selection').RoomSelection;
     };
 }
 

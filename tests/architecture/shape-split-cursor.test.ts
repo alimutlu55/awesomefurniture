@@ -1,11 +1,12 @@
+import type { WardrobeShape } from '../../src/design/domain/wardrobe/shape/outline';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createShapeSplitCursor } from '../../src/furniture/presentation/shape-split-cursor';
 import { shapeHandleVisible } from '../../src/view-3d/presentation/shape-handle-visibility';
-import { splitPanel, type WardrobeShape } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { splitPanel } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createShapeInspector } from '../../src/furniture/presentation/shape-inspector';
 import { studioContext } from '../../src/catalogue/domain/studio-context';

@@ -1,8 +1,8 @@
+import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
-import type { PlacedPiece } from '../../../layout/domain/room-pieces';
 import { type HoodUnit, hobsOf } from '../../../layout/domain/kitchen/hood-over-hob';
 import type { KitchenSpan, UnitPose } from '../../../furniture/domain/kitchen/kitchen-runs';
-import { unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { KITCHEN_UNITS, type KitchenUnitDef } from '../../../design/domain/kitchen/kitchen-units';
 import { worktopsOf } from '../../../layout/domain/kitchen/on-worktop';
 import { freeWorktop, type HobSide, type HobSides, worktopBeside, worktopInReach } from '../../../layout/domain/kitchen/worktop-room';

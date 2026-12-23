@@ -1,3 +1,5 @@
+import type { FrontStyleDef } from '../../../catalogue/domain/wardrobe/front-style-items';
+import type { DesignFronts, FrontStyle, LeafHandleOverride } from '../../../design/domain/wardrobe/front-settings';
 import { fittingsShowFronts } from '../../../design/domain/furniture/furniture-traits';
 /**
  * The style each front of a piece is made in, on its own leaf: the one rule the 3D view, Make, the hardware list, the
@@ -11,7 +13,7 @@ import { doorLeafOutline } from './door-leaf';
 
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import type { BoardContour } from '../drawings/board-shape';
-import { DEFAULT_FRONT, madeStyle, styleGrips, type DesignFronts, type FrontStyle, type FrontStyleDef, type LeafHandleOverride } from './front-styles';
+import { DEFAULT_FRONT, madeStyle, styleGrips } from './front-styles';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /** A front as its readers have it: its box, and its outline where its top is not square (a sloped door). */

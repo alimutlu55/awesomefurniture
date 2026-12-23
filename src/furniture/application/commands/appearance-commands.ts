@@ -1,24 +1,19 @@
+import type { AccessoryFinish, ConfiguredMaterialsState, HandleFinish, HandleSize, TargetZone } from '../../../design/domain/wardrobe/material-choices';
+import type { CollectionKey } from '../../../catalogue/domain/collection-items';
 import { stocksOf } from '../../../catalogue/domain/materials/material-stocks';
 import { clearFittingHinges } from '../../domain/kitchen/fitting-fronts';
 import { offeredItem, offeredItems, type ItemOffer } from '../../../catalogue/domain/offered-item';
 import type { ParameterLimits } from '../../../catalogue/domain/parameter-limits-port';
 import { materialItemIds, paletteMaterials } from '../../../catalogue/domain/material-items';
-import type { CollectionKey } from '../../../setup/domain/collections-section';
 import { applyBoardMaterial } from '../../domain/boards/board-stock-selection';
 import { unlistedThickness } from '../../domain/boards/unlisted-thickness';
 import { boxesOwnBoard, boxesStayIn } from '../../domain/make/drawer-stock';
 import { withBacking } from '../../../catalogue/domain/make/backing-stock';
 import { hasCarcass, hasDrawers, hasStockBackedRole, isStockBacked } from '../../../catalogue/domain/make/board-values';
 import { ownsFront } from '../../../design/domain/wardrobe/fittings';
-import {
-  assertDecorZone, defaultMaterials, resolveMaterials, withHandleFinish, withAccessoryFinish, withHandle,
-  type ConfiguredMaterialsState, type HandleFinish, type AccessoryFinish,
-} from '../../../catalogue/domain/materials/configured-materials';
-import { getDecor, type TargetZone } from '../../../catalogue/domain/materials/decor-catalog';
+import { assertDecorZone, defaultMaterials, resolveMaterials, withHandleFinish, withAccessoryFinish, withHandle } from '../../../catalogue/domain/materials/configured-materials';
+import { getDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import { designerPalettes } from '../../../catalogue/domain/materials/designer-palettes';
-import { type HandleSize } from '../../../catalogue/domain/wardrobe/handles';
-import { doorsOfKind } from '../../../doors/domain/door-plans';
-import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 import type { EditorState } from '../../../editing/application/projects/editor-scene';
 import type { EditorProfile } from '../../../design/domain/wardrobe/editor-design';
 import { boundedProfile } from '../../domain/wardrobe/profile-limits';
@@ -237,17 +232,6 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         if (next) run(() => { getDesign().materials = next.materials; });
         return !!next;
     }
-    /** The Doors buttons: none, or hinged or glass doors (sliding doors are sliding-commands.ts's). A piece that had none, or
-     * sliding ones, gets one door over each opening, its shelves behind it (door-plans.ts doorsOfKind), or why none goes on. */
-    function setDoors(doors: EditorState['doors']) {
-        const before = getDesign();
-        // None keeps the doors' settings, sliding ones too, for when they come back.
-        if (doors === 'none') { run(() => { Object.assign(getDesign(), { doors, open: false }); }); return; }
-        const made = doorsOfKind(studioCtx, before, sectionWidths(studioCtx, before), doors);
-        if ('reason' in made) { effects.report?.(made.reason); return; }
-        const fronts = Object.keys(made.fronts).length ? { fronts: made.fronts } : {};
-        run(() => { Object.assign(getDesign(), { ...fronts, doors, open: false }); });
-    }
     function setDoorHang(doorHang: 'left' | 'right' | 'corner-l' | 'corner-r' | null) {
         run(() => {
             if (doorHang === 'corner-l' || doorHang === 'corner-r') {
@@ -267,5 +251,5 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         getDesign().reachLine = enabled;
         effects.changed(true);
     }
-    return { setDecor, setOwnDecor, finishCabinet, setLinkedDecors, applyDesignerPalette, setHandleFinish, setHandle, setAccessoryFinish, setWardrobeReach, setPreferences, setFinish, setDoors, setDoorHang, setReachLine };
+    return { setDecor, setOwnDecor, finishCabinet, setLinkedDecors, applyDesignerPalette, setHandleFinish, setHandle, setAccessoryFinish, setWardrobeReach, setPreferences, setFinish, setDoorHang, setReachLine };
 }

@@ -1,10 +1,14 @@
+import { FRONT_STYLES } from '../../src/catalogue/domain/wardrobe/front-style-items';
+import { FRONT_OVERLAYS } from '../../src/design/domain/wardrobe/front-settings';
+import type { ResolvedCollection } from '../../src/catalogue/domain/resolved-catalog';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import assert from 'node:assert/strict';
 import { COLLECTIONS as REAL, collection } from '../../src/setup/domain/collections';
 import { collectionRegistry, defineCollection, everyKind, type AnyCollection } from '../../src/catalogue/domain/collection-registry';
-import { resolveCollection, type CollectionChoice, type ResolvedCollection } from '../../src/setup/domain/resolve-collection';
+import { resolveCollection, type CollectionChoice } from '../../src/setup/domain/resolve-collection';
 import { checkField, type FieldDescriptor } from '../../src/catalogue/domain/construction/field-descriptors';
 import { FURNITURE } from '../../src/furniture/domain/furniture';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
@@ -15,7 +19,7 @@ import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default
 import { decorCatalog } from '../../src/catalogue/domain/materials/decor-catalog';
 import { ACCESSORY_FINISH_CATALOG, boardFinishGroups, materialZoneFields, resolveMaterials } from '../../src/catalogue/domain/materials/configured-materials';
 import { HANDLE_FINISH_CATALOG } from '../../src/catalogue/domain/hardware/handles-hardware';
-import { FRONT_OVERLAYS, FRONT_STYLES, resolveFronts } from '../../src/furniture/domain/wardrobe/front-styles';
+import { resolveFronts } from '../../src/furniture/domain/wardrobe/front-styles';
 import { HANDLES, resolveHandle } from '../../src/catalogue/domain/wardrobe/handles';
 import { DEFAULT_HINGE, HINGES } from '../../src/furniture/domain/wardrobe/hinge-rules';
 import { PANEL_LAYOUTS, SLIDING_LEAF_BUILDS, SLIDING_SYSTEMS } from '../../src/furniture/domain/wardrobe/sliding-doors';

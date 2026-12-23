@@ -1,3 +1,4 @@
+import { type LeafSettings, MAX_LEAVES } from '../../../design/domain/wardrobe/front-settings';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { fittingFrontSpaces } from '../kitchen/fitting-fronts';
 import { wardrobePanelThickness } from './carcass';
@@ -8,7 +9,7 @@ import { autoLeafCount, doorTop } from './door-leaf';
 import { doorFit } from './door-fit';
 import { sizeProblem } from './door-shaping';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
-import { MAX_LEAVES, leafKey, parseLeafKey, resolveFronts, type LeafSettings } from './front-styles';
+import { leafKey, parseLeafKey, resolveFronts } from './front-styles';
 import { HINGE_LEAST_EDGE } from './hinge-rules';
 import { sectionWidths } from './shape/wardrobe-shape';
 import { slides } from './sliding-doors';

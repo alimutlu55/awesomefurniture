@@ -71,3 +71,6 @@ export function shelfSag(studioCtx: StudioContext, b: Board, spanCm: number, kg:
   return boardSag(studioCtx, b, spanCm, [{ kg, from: 0, to: spanCm, stays: STAYS },
     ...fixedKg ? [a, spanCm - a].map(at => ({ kg: fixedKg / 2, from: at, to: at, stays: 1 })) : []], decorId);
 }
+
+/** From this share of its limit, a part is reported as near it. */
+export const NEAR = .85;

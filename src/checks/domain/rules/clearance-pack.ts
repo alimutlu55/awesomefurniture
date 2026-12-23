@@ -1,9 +1,9 @@
+import { group, type Obstacle, obstacles } from '../../../layout/domain/drawings/obstacles';
+import { overlapDepth } from '../../../basics/domain/drawings/overlap';
+import { local, quarterArc } from '../../../basics/domain/drawings/plan-point';
 import { installationKind } from '../../../design/domain/kitchen/kitchen-units';
 import { type P, mm } from '../../../basics/domain/drawings/drawing';
-import { overlapDepth } from '../../../documents/domain/plan-clearances';
-import { quarterArc } from '../../../documents/domain/plan-operations';
-import { local } from '../../../documents/domain/plan-symbols';
-import { group, obstacles, thingsInRoom, type Obstacle } from '../drawings/walking-space';
+import { thingsInRoom } from '../drawings/walking-space';
 import { REACH } from '../practice/front-room';
 import { accessPairs } from '../practice/practice-rules';
 import type { BuildModel, BuiltPiece } from '../build-model';

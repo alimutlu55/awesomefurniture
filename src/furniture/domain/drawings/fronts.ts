@@ -1,3 +1,4 @@
+import type { FrontStyle, FrontTypeKey, LeafHandleOverride } from '../../../design/domain/wardrobe/front-settings';
 import type { EditorDesign, EditorItem } from '../../../design/domain/wardrobe/editor-design';
 import { getDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import { plinthOf } from '../wardrobe/carcass';
@@ -6,7 +7,7 @@ import { interiorFloorOf } from '../wardrobe/carcass';
 import { railDropOf } from '../wardrobe/interior-values';
 import { cabinetDoorLeaves } from '../wardrobe/door-layout';
 import { doorFit, leafClamped } from '../wardrobe/door-fit';
-import { leafKey, type FrontStyle, type LeafHandleOverride } from '../wardrobe/front-styles';
+import { leafKey } from '../wardrobe/front-styles';
 import { slidingLeaves, type SlidingLeaf } from '../wardrobe/sliding-doors';
 import { fitting, hasTrait, kitchenFrontOpening, ownsFront, type FrontOpening } from '../../../design/domain/wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
@@ -16,7 +17,7 @@ import { clipToFaceWidths, kitchenItemFrontRect } from '../kitchen/owned-fronts'
 import type { CargoPullout } from '../kitchen/cargo-pullout';
 import { furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
 import { frontOwn } from '../wardrobe/made-fronts';
-import { FRONT_TYPES, fittingFrontType, type FrontMotionKind, type FrontTypeKey } from '../wardrobe/front-types';
+import { FRONT_TYPES, fittingFrontType, type FrontMotionKind } from '../wardrobe/front-types';
 import { type FaceWidth } from '../kitchen/corner-widths';
 import { derivedOf } from '../../../kit/domain/drawings/derive-once';
 import { kitchenFittingFronts, type FittingFront, type FrontBay, type FrontLists } from './kitchen-piece-fronts';

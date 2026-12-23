@@ -1,6 +1,6 @@
+import type { DrawingInput } from '../../../furniture/domain/placed-piece';
 import type { HeightStep } from '../../../layout/domain/catalog/height-steps';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
-import type { DrawingInput } from '../../../layout/domain/room-pieces';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import type { BuildModel, BuiltPiece } from '../build-model';
 import type { Fix } from './engine-rules';

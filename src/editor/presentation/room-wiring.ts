@@ -61,7 +61,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
     let furnishingPanel: ReturnType<typeof createFurnishingPanel> | null = null;
     const refresh = () => { late.inspector().update(true); fields?.render(); paintPanel?.render(); fixturePanel?.render(); furnishingPanel?.render(); shape.render(); };
     /** The Shape editor: the selected wall or ceiling shape face on, in the room panel. */
-    const shape = createSurfaceShapeEditor({ studioCtx, document: dom.document as Document, model, sceneCommands, history, listen, callbacks: {
+    const shape = createSurfaceShapeEditor({ document: dom.document as Document, model, sceneCommands, history, listen, callbacks: {
         redraw: () => late.rendering().redrawStudio(),
         rebuild: () => { late.rendering().build(); late.rendering().redrawStudio(); },
         refresh: () => { refresh(); late.inspector().histUI(); },

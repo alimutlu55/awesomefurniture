@@ -1,6 +1,6 @@
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
 import { installationKind } from '../../design/domain/kitchen/kitchen-units';
 import { worktopThickness } from '../../catalogue/domain/materials/configured-materials';
-import type { PlacedPiece } from '../../layout/domain/room-pieces';
 import { type Item, mm, stops, note } from '../../basics/domain/drawings/drawing';
 import { pieceHeights } from './piece-front';
 import { isKitchen } from '../../design/domain/furniture/furniture-traits';

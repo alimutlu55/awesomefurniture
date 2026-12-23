@@ -1,11 +1,12 @@
+import { FRONT_STYLES } from '../../src/catalogue/domain/wardrobe/front-style-items';
+import { FRONT_OVERLAYS } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { agentGuide, createAgentApi } from '../../src/assistants/app/agent-api';
-import { FRONT_OVERLAYS, FRONT_STYLES } from '../../src/furniture/domain/wardrobe/front-styles';
 import { HINGES } from '../../src/furniture/domain/wardrobe/hinge-rules';
 import { HANDLES, HANDLE_FINISH_DEFS, resolveHandle } from '../../src/catalogue/domain/wardrobe/handles';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';

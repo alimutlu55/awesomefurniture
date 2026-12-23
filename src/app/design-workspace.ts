@@ -1,5 +1,6 @@
 import { plannedRefused } from '../spec/domain/sets/set-requirements';
 import { mountEditor } from '../editor/presentation/mount-editor';
+import { BACKGROUND_WORK } from './background-work';
 import { bindPageViewport } from '../kit/presentation/page-viewport';
 import { mountDesignLibrary } from '../saving/presentation/designs/design-library';
 import { createDesignPreview } from '../saving/presentation/designs/design-preview';
@@ -14,7 +15,7 @@ import { createLoadingState, paintLoading } from '../kit/presentation/components
 import { noopAnalytics, type AnalyticsPort } from '../usage/application/analytics-port';
 import type { AnalyticsEventMap } from '../usage/domain/analytics-events';
 import { starterDesignFromUrl } from '../ideas/domain/project/starter-design';
-import { furnitureOffer } from '../furniture/domain/furniture-offer';
+import { readyMadeOffer } from '../ideas/domain/ready-made-offer';
 import type { KeepWorkOffer, ReturnVisit } from '../account/presentation/retention/return-card.ports';
 import type { UsageConsentPort } from '../account/presentation/retention/usage-consent.ports';
 import type { StudioSettings } from '../setup/domain/business-profile';
@@ -61,7 +62,7 @@ export function createDesignWorkspace({
   let disposed = false, navigation = 0;
   const opened = Date.now();
   // A starter the business does not offer opens the session as if there were none (B24).
-  const offer = furnitureOffer(specOffer.studioCtx);
+  const offer = readyMadeOffer(specOffer.studioCtx);
   const starterLink = (key: 'set' | 'room') => features.link(key);
   const initialStarterUrl = starterDesignFromUrl(new URL(location.href), offer, starterLink, plannedRefused(offer, features.on('auto-design'))) ? location.href : null;
   let firstWork = false;
@@ -146,7 +147,7 @@ export function createDesignWorkspace({
     const greeting = initialize && returnVisit ? { ...returnVisit, designName: design.draft.document.name } : undefined;
     const editor = mountEditor({ designId: design.draft.document.id, returnVisit: greeting, keepWork: initialize ? keepWork ?? undefined : undefined,
       usageConsent: usageConsent ?? undefined,
-      root, initialScene:projectToScene(design.draft.document, studio.startingRoom), credits, account, analytics, features, specOffer, studio, legalPages,
+      root, initialScene:projectToScene(design.draft.document, studio.startingRoom), credits, account, analytics, features, specOffer, backgroundWork: BACKGROUND_WORK, studio, legalPages,
       onDesignEdit: pieceCount => {
         if (firstWork) return;
         firstWork = true;

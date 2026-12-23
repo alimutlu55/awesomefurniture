@@ -1,3 +1,4 @@
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
 import { hasTrait } from '../../design/domain/wardrobe/fittings';
 import { unitDetailViews } from './unit-detail';
 import { kitchenUnit, installationKind } from '../../design/domain/kitchen/kitchen-units';
@@ -17,7 +18,6 @@ import { worktopOverhangOf } from '../../furniture/domain/kitchen/worktop-values
 import { isKitchen } from '../../design/domain/furniture/furniture-traits';
 import { plinthBoardThickness } from '../../catalogue/domain/make/board-values';
 import { type Item, type View, line, note, rect } from '../../basics/domain/drawings/drawing';
-import type { PlacedPiece } from '../../layout/domain/room-pieces';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 /** Centimetres to millimetres, to the half millimetre a detail is drawn to. */

@@ -1,11 +1,12 @@
+import type { ShapeTemplateId } from '../../src/design/domain/wardrobe/shape/outline';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
-import { maxHeight, type ShapeTemplateId } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { maxHeight } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-composer';
 import { WardrobePlanner } from '../../src/furniture/domain/planner/wardrobe-planner.js';
 import { studioContext } from '../../src/catalogue/domain/studio-context';

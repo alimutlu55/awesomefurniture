@@ -2,7 +2,7 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createShapeInspector } from '../../src/furniture/presentation/shape-inspector';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
@@ -14,7 +14,8 @@ import { createProjectCodec } from '../../src/saving/infrastructure/serializatio
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProject } from '../../src/design/domain/project/project';
 import type { PrismBuilder } from '../../src/view-3d/presentation/frame-geometry';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { renderCabinetFrame } = createFrameGeometry({ studioCtx: PLATFORM_STUDIO });

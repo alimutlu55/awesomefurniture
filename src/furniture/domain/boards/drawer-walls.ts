@@ -1,6 +1,6 @@
+import { pieceBoards } from './piece-boards';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
-import { placePieces } from '../../../layout/domain/room-pieces';
-import { pieceBoards } from '../../../documents/domain/unit-detail';
+import { standingAlone } from '../placed-piece';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { hasDrawers } from '../../../catalogue/domain/make/board-values';
@@ -10,8 +10,8 @@ import { drawerBoxMethod } from './drawer-box-corners';
 /** The thicknesses of the walls of the piece's drawer boxes, as Make cuts them. */
 export function drawerWallsMm(studioCtx: StudioContext, design: EditorDesign): readonly number[] {
   if (!hasDrawers(design)) return [];
-  const [piece] = placePieces(studioCtx, { pieces: [{ id: 1, name: '', x: 0, y: 0, z: 0, angle: 0, design }] });
-  const boxes = drawerBoxes(studioCtx, piece!, pieceBoards(studioCtx, piece!, [piece!]));
+  const piece = standingAlone(design);
+  const boxes = drawerBoxes(studioCtx, piece, pieceBoards(studioCtx, piece, [piece]));
   return [...new Set(boxes.filter(b => b.name === 'Box side').map(b => Number((b.cut.thickness * 10).toFixed(2))))];
 }
 

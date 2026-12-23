@@ -1,10 +1,10 @@
+import type { Vec3 } from '../../../basics/domain/geometry/vec3';
 import type { MakePiece } from '../../../build/domain/make-parts';
 import { drawerBoardOffset, runnerTravel } from '../../../build/domain/drawer-installation';
 import { installWindow, posePoint } from '../../../build/domain/drawer-film';
 import { slidingFilm } from '../../../build/domain/sliding-film';
 import { entryOf, WAIT } from '../../../build/domain/make-fixing';
 import { drillAt, fittedAt, fixingNow, seeThrough, type Playhead, type Timeline } from '../../../build/domain/make-timeline';
-import type { Vec3 } from '../../../build/domain/make-measures';
 import type { AssemblyTarget } from './assembly-visibility';
 
 /** The fittings that build a drawer box or hold it on its runners (drawer-box.ts): the box's front is no finished face then. */

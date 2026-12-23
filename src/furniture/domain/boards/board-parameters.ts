@@ -1,3 +1,4 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import { defineParameter, type ParameterAssignContext, type ParameterDesign } from '../construction/parameter-registry';
 import { isKitchen } from '../../../design/domain/furniture/furniture-traits';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
@@ -11,7 +12,7 @@ import {
   savedDrawerThicknessMm, savedShelfThicknessMm, shelfFallbackMm,
 } from '../../../catalogue/domain/make/board-values';
 import { resolveInheritedDrawerStock } from '../make/drawer-stock';
-import { constructionOf, withStockBackedRole } from '../../../design/domain/make/make-construction';
+import { withStockBackedRole } from '../../../design/domain/make/make-construction';
 import { fitPanelThickness } from '../make/panel-thickness';
 import { resolveBoardStock } from '../make/stock-match';
 import { keepDoorsEqual } from '../wardrobe/equal-doors';

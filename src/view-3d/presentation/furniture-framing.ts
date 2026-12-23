@@ -1,13 +1,14 @@
+import { unitAxes } from '../../basics/domain/geometry/turned';
 import { worktopThickness } from '../../catalogue/domain/materials/configured-materials';
 import { FRAME_MIN } from './framed-extent';
 import { standsInRuns } from '../../design/domain/furniture/furniture-traits';
-import { kitchenAlong, unitAxes } from '../../furniture/domain/kitchen/kitchen-runs';
+import { kitchenAlong } from '../../furniture/domain/kitchen/kitchen-runs';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 interface FurnitureFramingPorts {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
-  readonly model: Pick<ReturnType<typeof import('../../editing/application/projects/editor-model.js').createEditorModel>, 'scene' | 'activeCabinet'>;
+  readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'scene' | 'activeCabinet'>;
   readonly camera: Readonly<Pick<ReturnType<typeof import('./camera-controller.js').createCameraController>, 'frameWardrobe' | 'frameBox'>>;
 }
 

@@ -70,7 +70,7 @@ export interface Wardrobe extends Pick<EditorDesign, SavedAsIs> {
    * where that makes a difference; without it such a piece was saved before, and its doors are carried over. */
   dividersPartDoors?: true | undefined;
   /** Real board selections; absent only in legacy designs. */
-  materials?: import('../../../catalogue/domain/materials/configured-materials').ConfiguredMaterialsState | undefined;
+  materials?: import('./material-choices').ConfiguredMaterialsState | undefined;
   readonly editorLayout?: EditorLayout | undefined;
   readonly id: string;
   readonly name: string;
@@ -80,7 +80,7 @@ export interface Wardrobe extends Pick<EditorDesign, SavedAsIs> {
   readonly finish: 'Oak' | 'White' | 'Walnut' | 'Graphite' | 'Sage';
   readonly doors: 'none' | 'solid' | 'glass';
   /** Front style, overlay, reveal and per-opening settings; absent is the default (furniture/domain/wardrobe/front-styles). */
-  readonly fronts?: import('../../../furniture/domain/wardrobe/front-styles').DesignFronts | undefined;
+  readonly fronts?: import('./front-settings').DesignFronts | undefined;
   readonly sections: readonly Section[];
   readonly preferences: WardrobePreferences;
 }

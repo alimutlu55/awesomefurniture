@@ -1,6 +1,7 @@
 // One fittings list (C4, D4): whether a fitting goes in a piece is its fit (furniture/fitting-fit.ts), read from its `fits`,
 // on every kind of piece; what the piece is called decides what Add fitting offers (what goes inside a piece of its kind). Every entry is walked through every kind of piece;
 // each that fits is built there and proved buildable by verifyPiece in every joint system.
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,9 +14,8 @@ import { PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
 import { fittingHeightsOf, fittingUsualHeightOf } from '../../src/furniture/domain/wardrobe/fitting-size-values';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { makePiece } from '../../src/build/domain/make-parts';
-import { JOINT_SYSTEMS } from '../../src/design/domain/make/make-construction';
 import { verifyPiece } from '../../src/build/domain/make-verify';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';

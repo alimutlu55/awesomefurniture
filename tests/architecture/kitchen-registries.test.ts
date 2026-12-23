@@ -1,3 +1,4 @@
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +8,6 @@ import { hingedLeaves } from '../../src/furniture/domain/kitchen/kitchen-fronts'
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { frontsProblems, madeStyle, resolveFronts } from '../../src/furniture/domain/wardrobe/front-styles';
 import { frontRevealFallbackMm, frontRevealOf, isFrontRevealIn } from '../../src/furniture/domain/wardrobe/front-values';
@@ -15,7 +15,8 @@ import { HINGE_ENTRY } from '../../src/catalogue/domain/hardware/hardware-regist
 import { DOOR_LIMITS } from '../../src/furniture/domain/wardrobe/door-leaf';
 import { hinge } from '../../src/furniture/domain/wardrobe/hinge-rules';
 import type { EditorState } from '../../src/editing/application/projects/editor-scene';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { resolveMaterials } from '../../src/catalogue/domain/materials/configured-materials';
 const platform = studioContext(platformCatalog());

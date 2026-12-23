@@ -1,3 +1,4 @@
+import { MAX_LEAVES, MAX_SLIDING_LEAVES } from '../../design/domain/wardrobe/front-settings';
 import type { EditorState } from '../../editing/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import { createMakeCommands } from '../../build/application/commands/make-commands';
@@ -8,7 +9,7 @@ import { cabinetDoors, cabinetDoorLeaves } from '../../furniture/domain/wardrobe
 import { DOOR_LIMITS } from '../../furniture/domain/wardrobe/door-leaf';
 import { leafCountProblem } from '../../doors/domain/door-offers';
 import type { ItemMovePlan } from '../../furniture/application/commands/command-types';
-import { MAX_LEAVES, MAX_SLIDING_LEAVES, leafKey } from '../../furniture/domain/wardrobe/front-styles';
+import { leafKey } from '../../furniture/domain/wardrobe/front-styles';
 import { slidingSetup, type PanelLayout } from '../../furniture/domain/wardrobe/sliding-doors';
 import { FITTINGS, type FittingKind } from '../../design/domain/wardrobe/fittings';
 import { interiorFloorOf } from '../../furniture/domain/wardrobe/carcass';

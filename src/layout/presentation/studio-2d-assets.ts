@@ -85,7 +85,7 @@ export function createStudio2dAssets({ studioCtx }: { readonly studioCtx: Studio
     const wall = item && original.walls.find(w => w.id === item.wall), line = wall && wallLine(original, wall);
     if (!item || !wall || !line) return null;
     const offset = item.offset + (to.x - from.x) * line.ux + (to.z - from.z) * line.uz;
-    if (!fixture) return moveOpening(studioCtx, studio, asset.id, Math.round(offset));
+    if (!fixture) return moveOpening(studio, asset.id, Math.round(offset));
     const piece = fixturePiece(studioCtx, fixture), limits = piece.range(original);
     return limits ? piece.slide(studio, Math.max(limits[0], Math.min(limits[1], Math.round(offset)))) : null;
   }

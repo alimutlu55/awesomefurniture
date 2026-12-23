@@ -1,7 +1,7 @@
 /**
  * The guard of the module order. Each folder of src/ is a module; modules.json lists them from the lowest to the highest,
- * each with its one job. A module uses only the modules below it. The connections that went the other way when the guard was
- * made are in known-leaks.json, a list that only gets shorter.
+ * each with its one job. A module uses only the modules below it, without exception: what it needs from one above is handed
+ * to it, through a port it declares itself.
  */
 import { posix } from 'node:path';
 import { moduleReferences } from './catalog-boundary.mjs';
@@ -26,24 +26,15 @@ export function connections(files, textOf) {
   });
 }
 
-/** The connections to a module that stands above, each as `from -> to`. @param {readonly Connection[]} between @param {readonly Module[]} modules */
-export function leaks(between, modules) {
-  const height = new Map(modules.map(({ name }, index) => [name, index]));
-  const heightOf = (/** @type {string} */ file) => height.get(moduleOf(file)) ?? -1;
-  return between.filter(([from, to]) => heightOf(from) >= 0 && heightOf(to) > heightOf(from)).map(([from, to]) => `${from} -> ${to}`).sort();
-}
-
 /** What is wrong with where the files stand and what they use.
- * @param {{ modules: readonly Module[], files: readonly string[], connections: readonly Connection[], known: readonly string[] }} source @returns {string[]} */
-export function moduleIssues({ modules, files, connections: between, known }) {
-  const names = new Set(modules.map(({ name }) => name)), folders = new Set(files.map(moduleOf)), issues = [];
-  for (const name of names) if (!folders.has(name)) issues.push(`modules.json: ${name} has no folder under src/`);
-  for (const folder of folders) if (!names.has(folder)) issues.push(`src/${folder} is no module: put its files in the module whose job they do, or name it with its one job in scripts/architecture/modules.json`);
-  const now = leaks(between, modules), before = new Set(known), left = new Set(now);
-  for (const leak of now) if (!before.has(leak)) {
-    const [from = '', to = ''] = leak.split(' -> ');
-    issues.push(`${from} uses ${to}: a module uses only the modules below it, and ${moduleOf(to)} stands above ${moduleOf(from)}`);
+ * @param {{ modules: readonly Module[], files: readonly string[], connections: readonly Connection[] }} source @returns {string[]} */
+export function moduleIssues({ modules, files, connections: between }) {
+  const height = new Map(modules.map(({ name }, index) => [name, index])), folders = new Set(files.map(moduleOf)), issues = [];
+  for (const { name } of modules) if (!folders.has(name)) issues.push(`modules.json: ${name} has no folder under src/`);
+  for (const folder of folders) if (!height.has(folder)) issues.push(`src/${folder} is no module: put its files in the module whose job they do, or name it with its one job in scripts/architecture/modules.json`);
+  for (const [from, to] of between) {
+    const user = moduleOf(from), used = moduleOf(to), at = height.get(user), above = height.get(used);
+    if (at !== undefined && above !== undefined && above > at) issues.push(`${from} uses ${to}: a module uses only the modules below it, and ${used} stands above ${user}`);
   }
-  for (const leak of known) if (!left.has(leak)) issues.push(`known-leaks.json: "${leak}" is closed, take it off the list: npm run check:boundaries -- --shorten`);
   return issues;
 }

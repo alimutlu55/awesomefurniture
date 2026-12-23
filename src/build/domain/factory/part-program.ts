@@ -1,8 +1,9 @@
+import type { Groove } from '../../../furniture/domain/boards/joinery';
+import type { HoleKind } from '../../../catalogue/domain/hardware/placed-hardware';
 import type { Board } from '../../../furniture/domain/boards/cabinet-boards';
 import { type ContourCorner, type FaceCorner, faceOutline } from '../../../furniture/domain/drawings/board-shape';
 import { flatFrame, flatHoles, flatOutline, type FlatHole } from '../make-assembly';
 import { formedProduction } from '../formed-parts';
-import { type Groove, type HoleKind } from '../make-joints';
 import { cutOnSite, type MakePart, type MakePiece } from '../make-parts';
 import { edgePreMillOf, hasGrain } from '../../../furniture/domain/make/stock-sheet';
 import { frontManufacturingSpec, type FrontFaceOp } from '../../../furniture/domain/wardrobe/made-fronts';

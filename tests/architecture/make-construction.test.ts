@@ -1,3 +1,6 @@
+import { thinAxis } from '../../src/furniture/domain/boards/board-measures';
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,8 +11,6 @@ import { placePieces } from '../../src/layout/domain/room-pieces';
 import { makePiece, type MakePiece } from '../../src/build/domain/make-parts';
 import { connectorStations, findJoints, hi, isTilted, lo } from '../../src/build/domain/make-joints';
 import { drillingChecks, flatHoles } from '../../src/build/domain/make-assembly';
-import { constructionOf, JOINT_SYSTEMS } from '../../src/design/domain/make/make-construction';
-import { thinAxis } from '../../src/build/domain/make-measures';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 // A two-bay wardrobe with drawers and shelves in one bay, a long hang in the other, and hinged doors; and kitchen units.
@@ -317,7 +318,8 @@ test('the cut layout puts every board on a stock sheet once, inside the trim and
 
 // Saving: the drawings as an A3 PDF, the cut list as CSV.
 import { createMakeExport } from '../../src/documents/presentation/make/make-export';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { cutListCsv, makePdf } = createMakeExport({ studioCtx: PLATFORM_STUDIO });
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });

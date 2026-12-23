@@ -2,7 +2,7 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createTactileEdits } from '../../src/layout/application/commands/tactile-edits';
 import { createSceneHistory } from '../../src/editing/application/history/scene-history';
@@ -11,7 +11,8 @@ import { createDesignSpecCodec } from '../../src/spec/infrastructure/serializati
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());

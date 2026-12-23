@@ -1,5 +1,5 @@
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
 import { installationKind } from '../../design/domain/kitchen/kitchen-units';
-import type { PlacedPiece } from '../../layout/domain/room-pieces';
 
 const EPS = 1e-5;
 /** Separate stacked rows and front planes before making a chain. A union of their x stops invents

@@ -1,3 +1,4 @@
+import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
 import { PLATFORM_CATALOG, PLATFORM_STUDIO, pageCatalogOf } from '../helpers/platform-catalog';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -104,29 +105,29 @@ test('a studio with numbers of its own opens a room as its sets lay it out, at t
 test('a room whose sets do not go on its walls in a studio opens as the gallery drew it', () => {
   // The room by its sets made too short for them: a studio's own sizes can do the same.
   const id = 'under-stairs-desk-room', { offer } = studio('joinery'), short = { width: 200, depth: 200, height: 240 };
-  const roomTemplates = offer.roomTemplates.map(entry => entry.id !== id ? entry : { ...entry, item: { ...entry.item, spec: { ...entry.item.spec, room: short } } });
-  const room = starterLayouts({ ...offer, roomTemplates }, true).find(entry => entry.id === id)!;
+  const roomTemplates = readyMadeOffer(offer.studioCtx).roomTemplates.map(entry => entry.id !== id ? entry : { ...entry, item: { ...entry.item, spec: { ...entry.item.spec, room: short } } });
+  const room = starterLayouts(offer, true, roomTemplates).find(entry => entry.id === id)!;
   assert.equal(room.item.spec, BUILT_IN_LAYOUTS[id]);
 });
 
 test('every room a studio can build is listed there, one it cannot build as drawn as well', async () => {
   for (const [business, missing] of [['minimal', 'walk-in-u'], ['kitchen-studio', 'garage-tall-room'], ['joinery', 'home-office']] as const) {
     const { offer, listed, opened, size } = studio(business);
-    assert.deepEqual(listed.map(room => room.id), offer.roomTemplates.map(room => room.id), business);
+    assert.deepEqual(listed.map(room => room.id), readyMadeOffer(offer.studioCtx).roomTemplates.map(room => room.id), business);
     assert.deepEqual(await opened(missing), size(missing), `${business}: ${missing}`);
   }
 });
 
 test('where Auto design is off, a room it would plan is opened as drawn or not at all', () => {
   const { offer } = studio('joinery'), setOf = (id: string) => offer.furnitureSets.find(set => set.id === id)?.item;
-  const planned = offer.roomTemplates.filter(room => roomIsPlanned(room.item.spec, setOf)), without = starterLayouts(offer, false);
+  const planned = readyMadeOffer(offer.studioCtx).roomTemplates.filter(room => roomIsPlanned(room.item.spec, setOf)), without = starterLayouts(offer, false);
   assert.ok(planned.length);
-  assert.ok(without.length && without.length <= offer.roomTemplates.length);
+  assert.ok(without.length && without.length <= readyMadeOffer(offer.studioCtx).roomTemplates.length);
   for (const room of without) for (const spec of roomSpecs(room)) assert.equal(roomIsPlanned(spec, setOf), false, room.id);
 });
 
 test('starter rooms · every room\'s own sets go on its walls, so a studio with its own sizes can start from them too', () => {
-  const refused = PLATFORM_OFFER.roomTemplates.flatMap(({ id, item: { spec } }) => {
+  const refused = readyMadeOffer(PLATFORM_OFFER.studioCtx).roomTemplates.flatMap(({ id, item: { spec } }) => {
     const problems: Parameters<typeof buildRoom>[2] = [], studio = spec.room && buildRoom(PLATFORM_OFFER, { ...spec, name: '' }, problems);
     const laid = studio && setEntries({ wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio }, spec, PLATFORM_OFFER);
     return !laid ? [id] : 'problems' in laid ? laid.problems.map(p => id + ': ' + p.message) : [];

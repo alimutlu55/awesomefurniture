@@ -1,24 +1,22 @@
+import type { WardrobeShape } from '../../src/design/domain/wardrobe/shape/outline';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PANEL, PLINTH } from '../fixtures/platform-carcass';
-import {
-  addStep, ceilingMax, ceilingMin, ceilingPieces, fitSpans, isRegularShape, maxHeight, minimumShapeHeight, partitionPositions,
-  removePoint, resizeShape, resolveShape, setPanelAngle, setPoint, setStepRise, shapeBoards, shapePanels, shapeProblems, splitPanel,
-  type WardrobeShape,
-} from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { addStep, ceilingMax, ceilingMin, ceilingPieces, fitSpans, isRegularShape, maxHeight, minimumShapeHeight, partitionPositions, removePoint, resizeShape, resolveShape, setPanelAngle, setPoint, setStepRise, shapeBoards, shapePanels, shapeProblems, splitPanel } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { SHAPE_TEMPLATES, createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
 import { clipBelowTop } from '../../src/furniture/domain/wardrobe/shape/angle-cut';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProject } from '../../src/design/domain/project/project';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { sceneToProject, projectToScene, sceneDesignKey } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());

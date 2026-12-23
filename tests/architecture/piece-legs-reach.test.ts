@@ -8,8 +8,8 @@ import { createCornerChanges } from '../../src/furniture/application/commands/co
 import { createLegOffer } from '../../src/furniture/application/commands/leg-offer';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createSketchCommands } from '../../src/ideas/application/commands/sketch-commands';
-import { createEditorMapper, startingScene } from '../../src/saving/application/editor-mapper';
-import type { EditorCabinet, EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { type EditorCabinet, type EditorScene, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { createMisfit } from '../../src/build/application/projects/misfit';
 import { createProject } from '../../src/design/domain/project/project';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';

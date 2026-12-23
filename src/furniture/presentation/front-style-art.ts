@@ -1,6 +1,7 @@
-import { frontChoice, frontGeometry, frontNumber, type FrontGeometryKey, type FrontNumbers } from '../domain/wardrobe/front-geometries';
+import type { FrontNumbers, FrontStyleDef } from '../../catalogue/domain/wardrobe/front-style-items';
+import { frontChoice, frontGeometry, frontNumber, type FrontGeometryKey } from '../domain/wardrobe/front-geometries';
 import { cornerCurve } from '../../basics/domain/geometry/corners';
-import { styleGrips, type FrontStyleDef } from '../domain/wardrobe/front-styles';
+import { styleGrips } from '../domain/wardrobe/front-styles';
 
 /** A door as the Doors cards draw it: 24 × 38 in a 46 × 44 view, its handle a short upright by its free edge. */
 const DOOR = { x: 11, y: 3, w: 24, h: 38 };

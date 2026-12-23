@@ -1,5 +1,6 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import type { ParameterDesign } from './parameter-registry';
-import { type Construction, type MmConstructionField, constructionOf } from '../../../design/domain/make/make-construction';
+import { type Construction, type MmConstructionField } from '../../../design/domain/make/make-construction';
 
 /**
  * A whole-mm parameter saved under `design.construction` (B14's pattern): how it is written and read on a piece where it

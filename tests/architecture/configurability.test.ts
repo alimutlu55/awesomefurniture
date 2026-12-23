@@ -62,7 +62,7 @@ test('no catalog is shared state: the installed catalog\'s names and modules are
     ['whileResolving(known, () => resolve());', 'whileResolving'],
     ['const scope: CodecScope = run => run();', 'CodecScope'],
   ] as const) {
-    for (const file of ['src/app/editor.ts', 'src/planner/presentation/planner-worker.ts', 'src/furniture/domain/catalog/stamp.ts']) {
+    for (const file of ['src/app/editor.ts', 'src/app/planner-worker.ts', 'src/furniture/domain/catalog/stamp.ts']) {
       const found = issues(file, text);
       assert.equal(found.length, 1, `${file}: ${text}`);
       assert.match(found[0]!, new RegExp(`^${file}:1 ${name}: there is no installed catalog\\.`));
@@ -83,6 +83,7 @@ test('no catalog is kept in module state outside a runtime\'s start (B87)', () =
     'let offer = specOffer(catalog);',
     'let current = studioContext(catalogFromSource(source));',
     'let page: PageCatalog | null = null;',
+    'let origin: CatalogOrigin | null = null;',
   ]) {
     const found = issues('src/layout/application/commands/scene-commands.ts', text);
     assert.equal(found.length, 1, text);

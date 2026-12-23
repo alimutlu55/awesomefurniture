@@ -1,3 +1,4 @@
+import type { Hole } from '../../../catalogue/domain/hardware/placed-hardware';
 import type { Board } from './cabinet-boards';
 import { isFrontBoard, type Front } from '../drawings/fronts';
 import { HINGE_ENTRY, LIFT_FITTING_ENTRY } from '../../../catalogue/domain/hardware/hardware-registry';
@@ -8,7 +9,6 @@ import { parseLeafKey } from '../wardrobe/front-styles';
 import { frontHangsOn } from '../wardrobe/front-types';
 import type { SideRoom } from '../wardrobe/hinge-rules';
 import { boreIsClear } from './bore-clearance';
-import type { Hole } from '../../../build/domain/make-joints';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /** The screws of a lift-up front's pair of stays, each on the System 32 line of the upright beside the front, just under its

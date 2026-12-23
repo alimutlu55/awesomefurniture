@@ -14,7 +14,8 @@ import { createEditorState } from '../../src/furniture/application/projects/edit
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { createProject, type ProjectDocument } from '../../src/design/domain/project/project';
-import { platformStudio, studioContext, type StudioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext, type StudioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { pieceName, placePieces } from '../../src/layout/domain/room-pieces';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';

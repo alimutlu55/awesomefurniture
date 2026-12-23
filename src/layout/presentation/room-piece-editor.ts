@@ -3,7 +3,7 @@ import { ROOM_PIECE_FAMILIES, roomOf, roomPieceKey, studioPiece } from '../domai
 import { Fixture } from '../domain/pieces/fixture-piece';
 import type { PieceKey, PieceTarget, Pose } from '../domain/pieces/piece-model';
 import { pieceAxes, piecePoint } from '../../kit/domain/pieces/piece-motion';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import type { Guide } from '../../room/presentation/studio-drag';
 import type { RoomHandle, RoomMeasure } from '../../room/presentation/studio-editor.ports';
 import { TURN_KEY_STEP, bearing, sweptAngle, type TurnStart } from './turn-gesture';
@@ -27,7 +27,7 @@ interface Drag {
 export interface RoomPieceEditorPorts {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
-  readonly model: Pick<ReturnType<typeof import('../../editing/application/projects/editor-model.js').createEditorModel>, 'scene' | 'snapshot' | 'restore'>;
+  readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'scene' | 'snapshot' | 'restore'>;
   readonly sceneCommands: Commands;
   readonly history: { checkpoint(snapshot: string): void };
   readonly picking: { groundPoint(e: PointerEvent): Point | null; screenPoint(p: Point): { x: number; y: number } };

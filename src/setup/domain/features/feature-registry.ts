@@ -1,7 +1,6 @@
+import { MAX_LEAVES } from '../../../design/domain/wardrobe/front-settings';
 import { creditFeature, type CreditFeatureKey } from '../../../catalogue/domain/credits/credit-catalog';
-import { furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
-import type { FurnitureDesign } from '../../../furniture/domain/furniture-module';
-import { MAX_LEAVES } from '../../../furniture/domain/wardrobe/front-styles';
+import { type FurnitureDesign, furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
 
 /**
  * The feature registry: every switchable capability of the platform, declared once with every surface that reaches it.

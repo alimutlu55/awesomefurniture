@@ -9,7 +9,8 @@ import { fitDefects } from '../../src/build/domain/fit/fit-proof';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { type MakePiece, makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
-import { cargoLeastWidth } from '../../src/furniture/domain/kitchen/cargo-sizes';
+import { cargoFrame } from '../../src/furniture/domain/kitchen/cargo-sizes';
+import { WASTE_BINS_ENTRY } from '../../src/catalogue/domain/hardware/waste-bin-hardware';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { FITTING_KINDS, fitting } from '../../src/design/domain/wardrobe/fittings';
 
@@ -30,9 +31,17 @@ test('every fitting has a body, and no body is for a fitting that does not exist
 });
 
 test('a pull-out stands shut, opens all the way and shuts again at every width it is offered in', () => {
-  assert.equal(fitting('cargo')!.fits?.minWidth, cargoLeastWidth(), 'its least width is worked out from its frame, not typed');
-  assert.ok(fitting('pantry')!.fits!.minWidth! >= cargoLeastWidth(), 'a pantry on the same frame is never offered narrower');
+  const { basketsMm, slideMm } = cargoFrame(), least = Math.ceil(basketsMm[0]! + slideMm) / 10;
+  assert.equal(fitting('cargo')!.fits.minWidth, least, 'its least width is its smallest basket and the slide beside it');
+  assert.ok(fitting('pantry')!.fits.minWidth >= least, 'a pantry on the same frame is never offered narrower');
   for (let w = 15; w <= 60.001; w += .5) assert.deepEqual(fitDefects(PLATFORM_STUDIO, make({ ...createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo'), w })), [], `${w} cm wide`);
+});
+
+test('waste bins take the room the maker\'s sets need: the narrowest to the widest, the shallowest and the lowest', () => {
+  const sets = WASTE_BINS_ENTRY.variants!.map(v => v.set!), least = (sizes: number[]) => Math.min(...sizes) / 10, bins = fitting('bins')!;
+  assert.deepEqual(bins.fits, { minWidth: least(sets.map(s => s.insideMm.min)), maxWidth: Math.max(...sets.map(s => s.insideMm.max)) / 10,
+    minDepth: least(sets.map(s => s.insideDepthMm)), ownFront: true });
+  assert.equal(bins.min, least(sets.map(s => s.heightMm)));
 });
 
 test('shut: a part standing in another is found, with how far', () => {

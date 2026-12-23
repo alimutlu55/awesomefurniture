@@ -1,5 +1,5 @@
 import { createSceneCommands } from '../../../layout/application/commands/scene-commands';
-import { createDesignCommands } from '../../../furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../../planner/application/commands/design-commands';
 import type { SpecOffer } from '../../../spec/application/spec-offer';
 import type { EditorScene } from '../../../editing/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry';
@@ -8,7 +8,8 @@ import { furnitureTraits } from '../../../design/domain/furniture/furniture-trai
 import { hangOnBays } from '../../../furniture/domain/wardrobe/bay-fronts';
 import { frontsKept } from '../../../furniture/domain/wardrobe/fronts-kept';
 import { isRegularShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
-import type { PlannerConfig, PlannerProposal } from '../../../furniture/domain/planner/planner-types';
+import type { PlannerConfig } from '../../../furniture/domain/planner/planner-types';
+import type { PlannerProposal } from '../../../planner/domain/planner-proposal';
 
 /** Replan on a detached scene. Preserve the room, placement constraints, stock,
  * clothing inventory and all other pieces. A rejected candidate never becomes live. */

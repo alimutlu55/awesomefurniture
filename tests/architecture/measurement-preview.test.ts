@@ -1,7 +1,7 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createSceneHistory } from '../../src/editing/application/history/scene-history';
 import { createMeasurementPreview } from '../../src/layout/application/commands/measurement-preview';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
@@ -58,7 +58,7 @@ test('opening badges share width and wall-clearance validation without overlappi
     const { addOpening } = await import('../../src/room/domain/studio-edit');
     const { model, edit } = fixture();
     model.scene.wardrobes = []; model.scene.activeWardrobe = 0;
-    model.scene.studio = addOpening(PLATFORM_STUDIO, rectangleStudio(300, 250), 'w1', 'door')!;
+    model.scene.studio = addOpening(rectangleStudio(300, 250), 'w1', 'door')!;
     const id = model.scene.studio.openings[0]!.id;
     const width = { kind: 'studio', selection: 'opening', id, field: 'width' } as const, start = edit.read(width)!;
     edit.begin(width); assert.equal(edit.preview(10), start + 10); edit.finish(false);

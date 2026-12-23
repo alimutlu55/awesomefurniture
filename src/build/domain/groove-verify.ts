@@ -1,8 +1,8 @@
+import { thinAxis } from '../../furniture/domain/boards/board-measures';
+import type { Groove } from '../../furniture/domain/boards/joinery';
+import { MIN_WALL } from '../../catalogue/domain/make/board-values';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
 import { boardPolygon } from '../../furniture/domain/boards/back-construction';
-import { MIN_WALL } from '../../furniture/domain/boards/bore-clearance';
-import type { Groove } from './make-joints';
-import { thinAxis } from './make-measures';
 import type { MakePiece } from './make-parts';
 import type { BuildDefect } from './make-verify';
 

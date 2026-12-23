@@ -3,10 +3,6 @@ import type { EdgeSection } from '../../furniture/domain/wardrobe/top-edge';
 import { topReach } from '../../furniture/domain/wardrobe/top-reach';
 import { hasOwnTop, topThickness } from '../../furniture/domain/wardrobe/top-values';
 import { cabinetBoards, type MountedBoard } from '../../furniture/domain/boards/cabinet-boards';
-import type { P } from '../../basics/domain/drawings/drawing';
-import { overallSize } from '../../build/domain/drawings/overall-size';
-import { local } from './plan-symbols';
-import type { PlacedPiece } from '../../layout/domain/room-pieces';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 /** How the drawings show a piece's top that stands out past its fronts or its sides (wardrobe/top-reach.ts): the board as
@@ -46,14 +42,3 @@ export function topNote(studioCtx: StudioContext, design: EditorDesign): string 
     ...(reach.side ? [`${mm(reach.side)} past each side`] : []), ...(top.profile ? [top.profile.label.toLowerCase()] : [])].join(', ');
 }
 
-/** How a piece takes up the floor plan, its middle at 0: to its top's ends and front where they stand out, else its
- * carcass's own (`stands` false). Across from the middle each way, and from its back to its front. */
-export interface PlanExtent { readonly half: number; readonly back: number; readonly front: number; readonly stands: boolean }
-export function planExtent(studioCtx: StudioContext, design: EditorDesign): PlanExtent {
-  const reach = topReach(studioCtx, design), stands = reach.front !== undefined || !!reach.side, back = -design.d / 2;
-  const { w, d } = stands ? overallSize(studioCtx, design) : design;
-  return { half: w / 2, back, front: back + d, stands };
-}
-/** Its corners on the plan: back left, back right, front right, front left. */
-export const extentCorners = (p: PlacedPiece, { half, back, front }: PlanExtent): [P, P, P, P] =>
-  [local(p, -half, back), local(p, half, back), local(p, half, front), local(p, -half, front)];

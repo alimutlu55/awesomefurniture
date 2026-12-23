@@ -1,5 +1,5 @@
+import type { DrawingInput } from '../../furniture/domain/placed-piece';
 import type { ManufacturingFinding } from './drawings/manufacturing-validation';
-import type { DrawingInput } from '../../layout/domain/room-pieces';
 import { buildModel } from './build-model';
 import type { RulePack } from './rules/engine-rules';
 import { evaluate, RULE_PACKS } from './rules/rule-packs';

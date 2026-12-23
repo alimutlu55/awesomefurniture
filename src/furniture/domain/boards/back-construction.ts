@@ -1,10 +1,10 @@
-import { constructionOf } from '../../../design/domain/make/make-construction';
+import { thinAxis } from './board-measures';
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import type { Board, MountedBoard } from './cabinet-boards';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { backLipOf, interiorFloorOf, wardrobeBackThickness, wardrobePanelThickness } from '../wardrobe/carcass';
 import { ceilingPieces, ceilingPolyline, resolveShape } from '../wardrobe/shape/wardrobe-shape';
 import { depthSlopeOf } from '../wardrobe/shape/depth-shape';
-import { thinAxis } from '../../../build/domain/make-measures';
 import { floorPolyline } from '../wardrobe/shape/bottom-profile';
 import { pieceSidesFrom } from '../make/method-parts';
 import { CORNER_STEPS } from '../../../basics/domain/geometry/corners';

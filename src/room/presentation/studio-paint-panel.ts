@@ -2,7 +2,7 @@ import { popularPaints, loadPaints, paintLabel, searchPaints, type PaintColour }
 import { PAINT_FAMILIES } from '../domain/paints/paint-family';
 import { WALL_FINISHES, WALL_PAINTS, paintWalls, wallAppearance, type WallPaint } from '../domain/studio-paint';
 import type { Studio, StudioWall, WallFinish } from '../../design/domain/studio/studio';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import { keepRowInPlace } from '../../kit/presentation/panel-rows';
 
 interface PaintPanelPorts {

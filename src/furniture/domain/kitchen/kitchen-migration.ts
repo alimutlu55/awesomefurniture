@@ -1,9 +1,10 @@
+import type { LeafSettings } from '../../../design/domain/wardrobe/front-settings';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { isKitchen } from '../../../design/domain/furniture/furniture-traits';
 import { ownsFront } from '../../../design/domain/wardrobe/fittings';
 import { doorSpaces } from '../wardrobe/door-layout';
 import { doorsHung } from '../wardrobe/door-shaping';
-import { leafKey, type LeafSettings } from '../wardrobe/front-styles';
+import { leafKey } from '../wardrobe/front-styles';
 import { kitchenItemFrontRect, kitchenItemFrontRects } from './owned-fronts';
 import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import { interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';

@@ -1,7 +1,7 @@
+import type { FrontStyleDef } from '../../catalogue/domain/wardrobe/front-style-items';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { frontChoice, frontNumber, type FrontGeometryKey } from '../../furniture/domain/wardrobe/front-geometries';
-import type { FrontStyleDef } from '../../furniture/domain/wardrobe/front-styles';
 import type { Point2 } from './frame-geometry';
 import { inset, NO_LINES, shape, slab, type FrontAt, type FrontBuilder, type FrontParts, type Lines } from './front-parts-3d';
 import { frontRelief, recessedField, shadeFrontPart } from './front-relief-3d';

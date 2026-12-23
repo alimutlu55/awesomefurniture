@@ -1,3 +1,4 @@
+import type { SlidingFronts } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,7 +8,6 @@ import { specOffer } from '../../src/spec/application/spec-offer';
 import type { BusinessProfile } from '../../src/setup/domain/business-profile';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import type { DesignSpec } from '../../src/spec/domain/design-spec';
-import type { SlidingFronts } from '../../src/furniture/domain/wardrobe/front-styles';
 import { slidingSetup } from '../../src/furniture/domain/wardrobe/sliding-doors';
 import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { changeCollections } from '../helpers/complete-profile';

@@ -1,3 +1,4 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +8,7 @@ import { createProject } from '../../src/design/domain/project/project';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
 import { cuttingList } from '../../src/build/domain/drawings/cutting-list';
-import { placePieces, type DrawingInput } from '../../src/layout/domain/room-pieces';
+import { placePieces } from '../../src/layout/domain/room-pieces';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
 import { boardMass, boreableCm, isPane, substrateOf } from '../../src/catalogue/domain/materials/substrate';
@@ -19,7 +20,8 @@ import { buildHingeConfig } from '../../src/furniture/domain/wardrobe/hinge-kine
 import { createHingeAssembly3D } from '../../src/view-3d/presentation/hinge-3d';
 import { Box3, MeshBasicMaterial } from 'three';
 import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());

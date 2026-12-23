@@ -1,5 +1,5 @@
+import { MAX_LEAVES } from '../../../design/domain/wardrobe/front-settings';
 import { FURNITURE } from '../../../furniture/domain/furniture';
-import { MAX_LEAVES } from '../../../furniture/domain/wardrobe/front-styles';
 import { moduleCapabilities } from '../../../furniture/domain/part-capabilities';
 /** Selection-specific editing commands, independent of DOM and viewport layout. */
 /** Furniture tools act on the selected piece. Moving needs no tool: drag the furniture, item or divider. */

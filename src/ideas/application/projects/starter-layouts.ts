@@ -7,6 +7,7 @@ import type { SketchNode } from '../../../design/domain/sketch/sketch';
 import { pieceRefusal, roomIsPlanned } from '../../../spec/domain/sets/set-requirements';
 import { createStudio, type BuiltInStudioId } from '../../../design/domain/studio/studio-templates';
 import type { SpecOffer } from '../../../spec/application/spec-offer';
+import { readyMadeOffer } from '../../domain/ready-made-offer';
 import { buildRoom } from '../../../spec/application/build-spec-plan';
 import { setEntries } from '../../../spec/application/build-spec-sets';
 import { BUILT_IN_LAYOUTS } from './built-in-layouts';
@@ -54,10 +55,10 @@ export function roomSize({ width, depth, template }: NonNullable<RoomSpec['room'
  * has: the layout as drawn, or, in a studio with numbers of its own (hasOwnNumbers) or without something the layout is
  * made of, the room by its sets. A studio's own rooms are what it wrote.
  */
-export function starterLayouts(offer: SpecOffer, autoDesign: boolean): StarterLayout[] {
+export function starterLayouts(offer: SpecOffer, autoDesign: boolean, rooms = readyMadeOffer(offer.studioCtx).roomTemplates): StarterLayout[] {
   const setOf = (id: string) => offer.furnitureSets.find(entry => entry.id === id)?.item;
   const opens = (spec: RoomSpec) => autoDesign || !roomIsPlanned(spec, setOf);
-  return offer.roomTemplates.flatMap((entry): StarterLayout[] => {
+  return rooms.flatMap((entry): StarterLayout[] => {
     const sets = entry.item.spec, drawn = Object.hasOwn(BUILT_IN_LAYOUTS, entry.id) ? BUILT_IN_LAYOUTS[entry.id as RoomTemplateId] : undefined;
     if (!drawn) return opens(sets) ? [entry] : [];
     const layout = offersLayout(drawn, offer) && opens(drawn) ? drawn : undefined;

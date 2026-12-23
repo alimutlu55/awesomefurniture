@@ -1,6 +1,7 @@
+import type { WardrobeShape } from '../../../../design/domain/wardrobe/shape/outline';
 import { cornerLine, leastCornerLeg, type ShapeCorner } from '../../../../basics/domain/geometry/corners';
 import { CORNER_SIDES, type CornerSide, type ShapeCorners } from '../../../../design/domain/wardrobe/shape/piece-corners';
-import type { BoardPolygon, CeilingPiece, WardrobeShape } from './wardrobe-shape';
+import type { BoardPolygon, CeilingPiece } from './wardrobe-shape';
 
 /**
  * A rounded carcass corner in the piece's top: `resolveShape` carries the corners a

@@ -1,17 +1,7 @@
 import type { PlacedBox } from './scene-gaps';
 import { CASING_WIDTH } from './opening-fit';
-import { wallExtent, wallFace, wallLine, type Studio, type StudioWall } from '../../design/domain/studio/studio';
+import { type Skirting, type Studio, type StudioWall, wallExtent, wallFace, wallLine } from '../../design/domain/studio/studio';
 import { isWallUtility } from '../../design/domain/studio/wall-utilities';
-
-/**
- * The room's skirting board (baseboard): the board along the foot of every wall, on the wall's room side. Centimetres.
- * What it means for a piece standing against the wall is pieces/piece-skirting.ts.
- */
-export interface Skirting {
-  readonly height: number;
-  /** How far it stands out from the wall's face. */
-  readonly thickness: number;
-}
 
 /** What a room has when it says nothing: every room saved before the skirting could be set. */
 export const DEFAULT_SKIRTING: Skirting = Object.freeze({ height: 8, thickness: 1.5 });

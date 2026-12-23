@@ -1,5 +1,5 @@
+import type { DrawingInput } from '../../furniture/domain/placed-piece';
 import type { CreditCurrency } from '../../catalogue/domain/credits/credit-catalog';
-import type { DrawingInput } from '../../layout/domain/room-pieces';
 import { inspect } from '../../checks/domain/inspect';
 import type { Severity } from '../../checks/domain/rules/engine-rules';
 import type { StudioContext } from '../../catalogue/domain/studio-context';

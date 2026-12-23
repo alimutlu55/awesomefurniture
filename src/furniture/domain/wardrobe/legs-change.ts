@@ -1,3 +1,4 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { BASE } from '../construction/base-methods';
 import { familyDefault } from '../../../catalogue/domain/construction/method-registry';
@@ -12,7 +13,7 @@ import { HARDWARE_PIECES_SLOT } from '../../../catalogue/domain/hardware/hardwar
 import type { HardwareVariantSpec } from '../../../catalogue/domain/hardware/hardware-types';
 import { DEFAULT_LEG_FINISH, type LegFinishKey } from '../../../design/domain/hardware/leg-finishes';
 import { pieceVariant, withHardwareVariant } from '../../../catalogue/domain/hardware/piece-variants';
-import { constructionOf, isDefaultConstruction, type Construction } from '../../../design/domain/make/make-construction';
+import { isDefaultConstruction, type Construction } from '../../../design/domain/make/make-construction';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { withInside } from './inside-change';
 import { plinthOf } from './plinth-values';

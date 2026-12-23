@@ -1,6 +1,6 @@
 import type { Studio, StudioFurnishing } from '../../design/domain/studio/studio';
 import { furnishingKind } from '../../design/domain/studio/furnishings/furnishing-kinds';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import { esc } from '../../kit/presentation/editor-format.js';
 
 /** A furnishing's plan symbol in its own frame (x across, y from its back at -d/2 to its front), as an architect draws it. */

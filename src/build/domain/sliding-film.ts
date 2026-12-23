@@ -1,3 +1,4 @@
+import type { Vec3 } from '../../basics/domain/geometry/vec3';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
 import type { AssemblyStage } from '../../catalogue/domain/hardware/hardware-types';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
@@ -5,7 +6,6 @@ import { SLIDING_LIMITS, slides, slidingHeights, slidingLeaves, slidingSetup, sl
 import type { SlidingLeaf, SlidingSetup, TrackGrooveCut } from '../../furniture/domain/wardrobe/sliding-doors';
 import type { DrawerPose } from './drawer-film';
 import { leafBoards, slidingTravelLimits } from './make-sliding';
-import type { Vec3 } from './make-measures';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 const STAGE_TIME = {

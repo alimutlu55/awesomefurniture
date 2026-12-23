@@ -51,12 +51,12 @@ test('clothing moves toward the prime band instead of remaining below empty adju
 });
 test('adjustable storage survives application, save, and reopen',()=>{
  const {createEditorState}=require('../src/furniture/application/projects/editor-state.ts');
- const {createDesignCommands}=require('../src/furniture/application/commands/design-commands.ts');
+ const {createDesignCommands}=require('../src/planner/application/commands/design-commands.ts');
  const {createProject}=require('../src/design/domain/project/project.ts');
  const { createEditorMapper }=require('../src/saving/application/editor-mapper.ts');
  const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
  const { createProjectCodec }=require('../src/saving/infrastructure/serialization/project-codec.ts');
- const {platformStudio}=require('../src/catalogue/domain/studio-context.ts');
+ const {platformStudio}=require('../src/setup/domain/platform-catalog.ts');
  const state=createEditorState(platform);Object.assign(state,{w:cfg.w,h:cfg.h,d:cfg.d});state.profile={...state.profile,reach:cfg.reach,growth:cfg.growth,upper:cfg.upper,needs:cfg.needs};
  const p=completeStorageEnvelope(input,[],cfg);
  createDesignCommands(PLATFORM_STUDIO, ()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal({...p,title:'Purposeful storage',summary:'Clothing and adjustable storage'});

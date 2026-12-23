@@ -1,8 +1,6 @@
-import { isOff } from '../../furniture/domain/construction/parameter-limits';
-import { allows, limitEnds, limitText, type ParameterLimit } from './construction/parameter-limit';
-import type { ParameterDesign } from '../../furniture/domain/construction/parameter-registry';
-import type { StudioSettings } from '../../setup/domain/business-profile';
-import type { ResolvedParameters } from '../../setup/domain/parameters-section';
+import type { ResolvedParameters } from './resolved-catalog';
+import { allows, isOff, limitEnds, limitText, type ParameterLimit } from './construction/parameter-limit';
+import type { ParameterDesign } from './construction/parameter-types';
 
 import type { StudioContext } from './studio-context';
 import { resolvingContext } from './resolving-context';
@@ -46,7 +44,7 @@ export const NOTHING_ALLOWED: ParameterLimits = Object.freeze({
   refusal: (): LimitRefusal => nothingBuildable(undefined),
 });
 
-export function parameterLimits(catalog: { readonly parameters: ResolvedParameters; readonly studio?: StudioSettings | undefined }): ParameterLimits {
+export function parameterLimits(catalog: { readonly parameters: ResolvedParameters; readonly studio?: { readonly name: string } | undefined }): ParameterLimits {
   // A refusal by the business starts with the catalog's studio ("FurniDraw: …", "Atelier du Bois: …"); a catalog with no
   // studio (the registries' own, in a test or a script) gives the message alone (B66).
   const named = (message: string) => catalog.studio ? `${catalog.studio.name}: ${message}` : message;

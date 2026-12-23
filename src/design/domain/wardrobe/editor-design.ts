@@ -1,7 +1,7 @@
+import type { WardrobeShape } from './shape/outline';
+import type { FrontStyle, LeafHandleOverride } from './front-settings';
 import type { ItemKind, StoragePurpose, WardrobePreferences } from './wardrobe';
-import type { WardrobeShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import type { KitchenUnitKey } from '../kitchen/kitchen-units';
-import type { FrontStyle, LeafHandleOverride } from '../../../furniture/domain/wardrobe/front-styles';
 
 /** Serializable layout intent: distinguishes stacked/full-width items from
  * pinned coordinates and retains divider travel regions. No camera or selection. */
@@ -55,7 +55,7 @@ export interface EditorLayout {
 }
 export interface EditorDesign {
   /** How it is put together, chosen in Make; absent uses the defaults. A saved construction is never changed in place: a
-   * change puts a new object here, because `constructionOf` (make/make-construction.ts) remembers its reading of this one. */
+   * change puts a new object here, because `constructionOf` (saved-construction.ts) remembers its reading of this one. */
   construction?: import('../make/make-construction').Construction | undefined;
   /** Plinth height of a floor-standing piece in centimetres; absent retains the legacy 80 mm construction. */
   plinthHeight?: number | undefined;
@@ -86,7 +86,7 @@ export interface EditorDesign {
   ventilationWidth?: number | undefined;
   ventilationHeight?: number | undefined;
   /** Real board selections; absent only in legacy designs. */
-  materials?: import('../../../catalogue/domain/materials/configured-materials').ConfiguredMaterialsState | undefined;
+  materials?: import('./material-choices').ConfiguredMaterialsState | undefined;
   w: number; h: number; d: number; n: number; wt: number[];
   secs: EditorItem[][]; dividers: EditorDivider[];
   /** The bays with no floor board, by their place from the left (0 first), in order: open down to the room's floor, as a
@@ -94,10 +94,10 @@ export interface EditorDesign {
   openFloors?: number[] | undefined;
   /** Its filler strips against the walls beside it and the ceiling, each as wide as the gap it closes, centimetres
    * (wall-strips.ts); absent: none. */
-  wallStrips?: import('../../../furniture/domain/wardrobe/wall-strips').WallStrips | undefined;
+  wallStrips?: import('./wall-strips').WallStrips | undefined;
   fin: 'Oak' | 'White' | 'Walnut' | 'Graphite' | 'Sage'; doors: 'none' | 'hinged' | 'glass';
   /** Front style, overlay, reveal and per-opening settings (furniture/domain/wardrobe/front-styles); absent is slab, full overlay, 2 mm. */
-  fronts?: import('../../../furniture/domain/wardrobe/front-styles').DesignFronts | undefined;
+  fronts?: import('./front-settings').DesignFronts | undefined;
   /** Which side single-leaf doors hinge on across the cabinet; absent means outward (each leaf hinged nearer the cabinet's end, or left for a single kitchen door). */
   doorHang?: 'left' | 'right' | undefined;
   profile: EditorProfile; proposal: EditorLayout['proposal']; reachLine?: boolean | undefined;

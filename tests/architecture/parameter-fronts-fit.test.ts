@@ -1,3 +1,4 @@
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ import { pieceConstruction } from '../../src/setup/domain/construction/piece-con
 import { frontRevealChoices } from '../../src/catalogue/domain/construction/front-reveal-choices';
 import { hasFronts } from '../../src/catalogue/domain/make/board-values';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
-import { constructionOf, isDefaultConstruction } from '../../src/design/domain/make/make-construction';
+import { isDefaultConstruction } from '../../src/design/domain/make/make-construction';
 import { createProject } from '../../src/design/domain/project/project';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { frontRevealMmOf, handleHeightOf, innerFrontFit } from '../../src/furniture/domain/wardrobe/front-values';
@@ -20,7 +21,8 @@ import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
 import { drawersBehindDoors } from './inner-front-probe';
 import { alone } from './rule-fixtures';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());

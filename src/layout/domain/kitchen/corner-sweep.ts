@@ -1,7 +1,7 @@
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import type { InstallationPose } from './end-panels';
 import { cornerStripBeside } from '../../../furniture/domain/kitchen/corner-widths';
 import { kitchenFrontThickness, localSolid } from '../../../furniture/domain/kitchen/installation-parts';
-import { unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { installationKind, isFixture } from '../../../design/domain/kitchen/kitchen-units';
 import { plinthOf } from '../../../furniture/domain/wardrobe/carcass';
 

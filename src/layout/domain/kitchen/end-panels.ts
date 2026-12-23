@@ -1,11 +1,12 @@
+import { unitAxes } from '../../../basics/domain/geometry/turned';
+import type { WardrobeShape } from '../../../design/domain/wardrobe/shape/outline';
 import type { PanelStockDesign } from '../../../furniture/domain/wardrobe/carcass';
 import { installationKind, isFixture, kitchenUnit, isCoverUnit } from '../../../design/domain/kitchen/kitchen-units';
 import { worktopThickness } from '../../../catalogue/domain/materials/configured-materials';
-import { unitAxes, RUN_TOLERANCE } from '../../../furniture/domain/kitchen/kitchen-runs';
+import { RUN_TOLERANCE } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { endPanelWidthOf, sidePanelThickness } from '../../../furniture/domain/kitchen/panel-values';
 import { cornerCabinetWidths, cornerReturnSides } from '../../../furniture/domain/kitchen/corner-widths';
 import type { EditorDesign, EditorItem } from '../../../design/domain/wardrobe/editor-design';
-import type { WardrobeShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 interface PanelState extends PanelStockDesign {

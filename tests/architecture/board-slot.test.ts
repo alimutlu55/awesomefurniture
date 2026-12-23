@@ -1,10 +1,10 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { constructionCases } from './construction-cases';
 import { alone, goldenWardrobes, wardrobe, welcomeSpaces } from './rule-fixtures';
 import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
-import type { DrawingInput } from '../../src/layout/domain/room-pieces';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { fitting } from '../../src/design/domain/wardrobe/fittings';
 

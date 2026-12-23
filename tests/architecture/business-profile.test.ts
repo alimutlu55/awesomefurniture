@@ -10,7 +10,7 @@ import { businessParameters, checkCollectionShape, checkParameterChoice } from '
 import { defineCollection } from '../../src/catalogue/domain/collection-registry';
 import { resolveCollection } from '../../src/setup/domain/resolve-collection';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { collection, COLLECTIONS } from '../../src/setup/domain/collections';
 import { defineParameter } from '../../src/furniture/domain/construction/parameter-registry';
 import { parameter } from '../../src/furniture/domain/construction/parameters';

@@ -1,4 +1,5 @@
-import { HANDLES, HANDLE_FINISH_DEFS, PUSH_TO_OPEN, type HandleDef, type HandleKind } from '../../catalogue/domain/wardrobe/handles';
+import type { HandleKind } from '../../design/domain/wardrobe/material-choices';
+import { HANDLES, HANDLE_FINISH_DEFS, PUSH_TO_OPEN, type HandleDef } from '../../catalogue/domain/wardrobe/handles';
 import { esc } from './leaf-popover-cards';
 
 // Product views seen from above the face. The metal inherits its colour from the selected finish.

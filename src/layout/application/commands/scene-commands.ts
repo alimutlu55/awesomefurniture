@@ -1,3 +1,5 @@
+import type { ShapeTemplateId, WardrobeShape } from '../../../design/domain/wardrobe/shape/outline';
+import type { ShapeFrame } from '../../../furniture/application/shape-edits';
 import { noopAnalytics, type TrackEvent } from '../../../usage/application/analytics-port';
 import { createKitchenConstructionCommands } from './kitchen-construction';
 import { createPieceStandCommands } from '../../../furniture/application/commands/piece-stand-commands';
@@ -7,13 +9,12 @@ import { createWallStripCommands } from './wall-strip-commands';
 import { hangingHeight } from '../../../furniture/domain/catalog/starting-values';
 import { growRearWithFront } from '../../../furniture/application/commands/front-growth';
 import { ceilingClearance, CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
-import type { EditorScene, EditorState, EditorCabinet } from '../../../editing/application/projects/editor-scene';
+import { type EditorCabinet, type EditorScene, type EditorState, startingScene } from '../../../editing/application/projects/editor-scene';
 import { createEditorState, emptyCabinet, createCabinetStates } from '../../../furniture/application/projects/editor-state';
-import { startingScene } from '../../../saving/application/editor-mapper';
 import type { CreationSize } from './place-created-cabinet';
 import { studioBounds } from '../../../design/domain/studio/studio';
 import { roomOfWall } from '../../../room/domain/room-polygons';
-import { createStudioCommands } from '../../../room/application/commands/studio-commands';
+import { createStudioCommands } from './studio-commands';
 import { createPieceCommands } from './piece-commands';
 import { createCeilingCommands } from './ceiling-commands';
 import { createAlignCommands } from './align-commands';
@@ -25,13 +26,13 @@ import { studioObstacles } from '../../../room/domain/studio-obstacles';
 import { createStudioRoomEdits } from './studio-room-edits';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry.js';
-import { createDesignCommands } from '../../../furniture/application/commands/design-commands.js';
+import { createPieceDesignCommands, createPieceWorkbench } from '../../../furniture/application/commands/piece-design-commands.js';
 import { createKeepFronts } from '../../../furniture/application/commands/keep-fronts';
 import { createFromTemplate } from '../../../furniture/domain/wardrobe/shape/shape-templates';
 import { plinthOf, wardrobePanelThickness } from '../../../furniture/domain/wardrobe/carcass';
 import { savedShape, toppedShape } from '../../../furniture/domain/wardrobe/shape/own-top';
 import { hangOnBays } from '../../../furniture/domain/wardrobe/bay-fronts';
-import { friendlyProblem, resolveShape, maxHeight, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
+import { friendlyProblem, resolveShape, maxHeight, shapeProblems } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { keepDoorsEqual } from '../../../furniture/domain/wardrobe/equal-doors';
 import { furnitureModule } from '../../../furniture/domain/furniture';
 import { furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
@@ -41,7 +42,6 @@ import type { PresetAsk } from '../../../furniture/domain/new-storage-piece';
 import { furnitureOffer } from '../../../furniture/domain/furniture-offer';
 import { kitchenPreset } from '../../../furniture/domain/kitchen/kitchen-design';
 import type { BuiltInStudioId } from '../../../design/domain/studio/studio-templates';
-export interface ShapeFrame { w: number; x: number; z: number }
 interface SceneCommandOptions {
     initialDesign?: (preset?: string, empty?: boolean, asked?: PresetAsk) => EditorState;
     checkpoint?: () => void;
@@ -68,7 +68,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
     const collision = createCabinetGeometry(studioCtx, () => getScene().wardrobes, () => studioObstacles(getScene().studio));
     const geometry = createWardrobeGeometry(studioCtx, () => active().state, undefined, { fittings });
     const keepFronts = createKeepFronts({ studioCtx, getDesign: () => active().state });
-    const design = createDesignCommands(studioCtx, () => active().state, { report, announce }, { fittings, items: studioCtx, limits: studioCtx.limits });
+    const design = createPieceDesignCommands(createPieceWorkbench(studioCtx, () => active().state, { report, announce }, { fittings, items: studioCtx, limits: studioCtx.limits }));
     const studio = createStudioCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report });
     const ceilings = createCeilingCommands(studioCtx, getScene, report, { fittings, items: studioCtx, limits: studioCtx.limits });
     /** A kitchen unit added from Add furniture goes into the middle of the room (the room in view), inside its walls (the piece's
@@ -76,7 +76,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
      * the walls are asked, never the other pieces: the person moves it where they want it. Searching every wall for room
      * worked out every board of every piece for each place tried, which froze a full kitchen for many seconds. */
     const placeAlone = (cabinet: EditorCabinet, placement: CreationSize = {}) => {
-        createDesignCommands(studioCtx, () => cabinet.state, { report }, { fittings, items: studioCtx, limits: studioCtx.limits }).fitToShape();
+        createPieceDesignCommands(createPieceWorkbench(studioCtx, () => cabinet.state, { report }, { fittings, items: studioCtx, limits: studioCtx.limits })).fitToShape();
         const scene = getScene(), bounds = scene.studio ? studioBounds(scene.studio) : null;
         // Inside the room's walls, as near its middle as they allow (the piece's own rule); only the walls are asked. In a
         // plan of several rooms, the room of the wall in view.
@@ -126,7 +126,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
     const pieces = createPieceCommands(studioCtx, getScene, { checkpoint, report, track, cabinet: {
         active, initialDesign, collision, ceilings, geometry, design, blockedMessage, growFrontShape: growCabinetFront, discardCheckpoint,
         duplicateKitchenUnit: kitchen.duplicateKitchenUnit, fittings, items: studioCtx, limits: studioCtx.limits,
-        hangingHeight: design => hangingHeight(design, studioCtx.stamp.parameters, studioCtx),
+        hangingHeight: design => hangingHeight(studioCtx, design, studioCtx.stamp.parameters),
     }, addKitchenUnit, studioCtx });
     const align = createAlignCommands(studioCtx, getScene, collision);
     const late = { size: (_axis: 'w' | 'h', _value: number) => false };
@@ -164,7 +164,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
     const commands = {
         ...createKitchenConstructionCommands(studioCtx, getScene, checkpoint, report),
         ...createPieceStandCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, refused: announce, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('Standing it there', c) : null,
-            hangingHeight: design => hangingHeight(design, studioCtx.stamp.parameters, studioCtx) }),
+            hangingHeight: design => hangingHeight(studioCtx, design, studioCtx.stamp.parameters) }),
         ...createCornerCommands(studioCtx, { checkpoint, report, active }),
         ...createWallStripCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report: announce, active, resize: (axis, value) => late.size(axis, value) }),
         ...createTopCommands(studioCtx, { checkpoint, refused: announce, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('That top', c) : null }),

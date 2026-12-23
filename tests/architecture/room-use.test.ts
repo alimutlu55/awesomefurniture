@@ -2,7 +2,7 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { wardrobe } from './rule-fixtures';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { interiorOf } from '../../src/furniture/domain/interior/interior';
 import { horizontalDividerOrdinate } from '../../src/furniture/domain/wardrobe/carcass';

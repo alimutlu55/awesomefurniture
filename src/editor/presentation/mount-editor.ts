@@ -50,6 +50,7 @@ import usageConsentStylesheet from '../../account/presentation/retention/usage-c
 import type { KeepWorkOffer, ReturnVisit } from '../../account/presentation/retention/return-card.ports';
 import type { UsageConsentPort } from '../../account/presentation/retention/usage-consent.ports';
 import type { StudioSettings } from '../../setup/domain/business-profile';
+import type { BackgroundWork } from './background-work.ports';
 import type { SpecOffer } from '../../spec/application/spec-offer';
 import type { FeaturesPort } from '../../setup/domain/features/feature-on';
 export interface MountEditorOptions {
@@ -86,13 +87,15 @@ export interface MountEditorOptions {
      * editor's lists read (B79): one catalog, so the lists and the welcome never read two.
      */
     specOffer: SpecOffer;
+    /** Long work beside the page's own thread (src/app/background-work.ts); where a thread cannot run it is done in place. */
+    backgroundWork: BackgroundWork;
 }
 const markup = withPossessionFields(rawMarkup);
 const mounted = new WeakSet<HTMLElement>();
 /** Each editor owns a separate DOM tree, controls, focus, working scene and lifetime. */
 export function mountEditor({
     root, initialScene, shareLink, onBack, credits, account, analytics = noopAnalytics,
-    designId, onDesignEdit, returnVisit, keepWork, usageConsent, cameraPerspective, backdrop = 'paper', features, specOffer, studio, legalPages,
+    designId, onDesignEdit, returnVisit, keepWork, usageConsent, cameraPerspective, backdrop = 'paper', features, specOffer, backgroundWork, studio, legalPages,
 }: MountEditorOptions) {
     if (mounted.has(root))
         throw new Error('This container already contains a mounted editor.');
@@ -125,7 +128,7 @@ export function mountEditor({
     let editor:ReturnType<typeof startEditor>|undefined;
     try {
         editor = startEditor(initialScene, dom, shareLink, credits, account, cameraPerspective, analytics.track, onDesignEdit,
-            { returnVisit, keepWork, usageConsent }, features, studio, specOffer, designId, legalPages);
+            { returnVisit, keepWork, usageConsent }, features, studio, specOffer, backgroundWork, designId, legalPages);
         if (onBack) {
             dom.$('#view-modes').setAttribute('aria-label', 'Design navigation and editing mode');
             const back = dom.$('#designs-back');

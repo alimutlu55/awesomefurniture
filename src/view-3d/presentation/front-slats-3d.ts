@@ -1,5 +1,6 @@
+import type { FrontNumbers } from '../../catalogue/domain/wardrobe/front-style-items';
 import * as THREE from 'three';
-import { divideRun, frontChoice, frontNumber, type FrontNumbers } from '../../furniture/domain/wardrobe/front-geometries';
+import { divideRun, frontChoice, frontNumber } from '../../furniture/domain/wardrobe/front-geometries';
 import type { Point2 } from './frame-geometry';
 import { inset, shape, slab, type FrontAt, type FrontBuilder } from './front-parts-3d';
 

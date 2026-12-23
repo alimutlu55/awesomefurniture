@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { createGuestWork } from '../application/guest-work';
+import { hasDesignWork } from '../application/guest-work';
 import type { MergeResult } from '../application/account-merge';
 import type { BuiltInStudioId } from '../../design/domain/studio/studio-templates';
 import type { ProjectDocument } from '../../design/domain/project/project';
@@ -71,7 +71,6 @@ async function guestToken(guest: Guest, project: Project, storage: Storage): Pro
 /** A guest's designs handed over to the person who signs in, under the studio's items. */
 export function createGuestHandover({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createGuestHandover');
-  const { hasDesignWork } = createGuestWork({ studioCtx });
   const { parseProject } = createProjectCodec({ studioCtx });
 
   /** Reads what the guest owns, as the guest (a guest may read its own rows), and keeps what is worth asking about. */

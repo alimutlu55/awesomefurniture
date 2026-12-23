@@ -12,10 +12,6 @@ import { FURNITURE, type FurnitureKind, type FurnitureModule } from './furniture
 import { furnitureKind } from '../../design/domain/furniture/furniture-traits';
 import { categoryAncestors, furnitureCategory, type FurnitureCategory, type ROOMS } from '../../design/domain/furniture/furniture-taxonomy';
 import type { PiecePreset } from './piece-presets';
-import type { FurnitureSet } from '../../spec/domain/sets/furniture-set';
-import { setRefusals, type SetOffers } from '../../spec/domain/sets/set-requirements';
-import type { RoomTemplate } from '../../ideas/domain/rooms/room-templates';
-import { WARDROBE_MODULE } from './wardrobe/wardrobe-module';
 
 /**
  * What a business offers for making a new piece (B24): its furniture kinds, the categories and rooms the Add sheet files
@@ -60,17 +56,6 @@ export interface FurnitureOffer {
   /** Whether a kitchen preset is one of `kitchenPresets` and kitchens are offered: one answer for the Cabinets panel, the
    * spec and the sets. */
   offersKitchenPreset(key: string): boolean;
-  /** Whether the business offers a ready-made sketch (`sketch-templates`); which of them Sketch shows is
-   * `offeredSketchTemplates` (sketch-catalog-offer.ts), which also asks for its kind, preset and fittings. */
-  offersSketchTemplate(id: string): boolean;
-  /** The furniture sets a person can add: offered (`furniture-sets`), and every piece in them offered (its kitchen preset,
-   * storage preset or the wardrobe kind), in collection order with the business's names. */
-  readonly furnitureSets: readonly CollectionEntry<FurnitureSet>[];
-  offersSet(id: string): boolean;
-  /** The ready-made rooms a person can open: offered (`room-templates`), their room type offered (`rooms`), and every set
-   * and piece in them offered. */
-  readonly roomTemplates: readonly CollectionEntry<RoomTemplate>[];
-  offersRoomTemplate(id: string): boolean;
   /** The tiles shown under a room filter: every tile for `all`, else those filed in that room. */
   tilesIn(room: string): readonly CollectionEntry<FurnitureCategory>[];
   /** The label a category is shown with, offered or not: the business's name, else the registry's. */
@@ -108,7 +93,7 @@ export function furnitureOffer(studioCtx: Pick<StudioContext, 'offered' | 'all'>
   const ownUnitCards = studioCtx.offered('kitchen-units').filter(entry => entry.item.id !== entry.item.unit && unitIds.has(entry.item.unit) && plainOffered(entry.item.unit))
     .map((entry): CollectionEntry<CabinetPreset> => Object.freeze({ ...entry, item: ownUnitPreset(entry.item) }));
   const kitchenPresets: readonly CollectionEntry<CabinetPreset>[] = Object.freeze([...platformPresets, ...ownUnitCards]);
-  const kitchenPresetIds = idsOf(kitchenPresets), sketchIds = idsOf(studioCtx.offered('sketch-templates'));
+  const kitchenPresetIds = idsOf(kitchenPresets);
   const held = new Set<string>([
     ...kinds.map(entry => entry.item.category),
     ...storagePresets.map(preset => preset.category),
@@ -119,30 +104,17 @@ export function furnitureOffer(studioCtx: Pick<StudioContext, 'offered' | 'all'>
   const labels = new Map(studioCtx.all('furniture-categories').map(entry => [entry.id, entry.label] as const));
   const categoryLabel = (id: string) => labels.get(id) ?? furnitureCategory(id)?.label ?? id;
   const firstModule = kinds[0]?.item ?? FURNITURE[0]!, categoryIds = idsOf(categories);
-  // A set or a room is offered only where everything in it is: nothing in it is built as a fallback (B91). What each piece
-  // needs is one list, read by the build too (set-requirements.ts). A kitchen preset needs kitchens offered as well.
+  // A kitchen preset needs kitchens offered as well.
   const offersKitchenPreset = (key: string) => offersKind(KITCHEN_MODULE.key) && kitchenPresetIds.has(key);
-  const setOffers: SetOffers = { offersKind, offersKitchenPreset, offersPreset, offersShape: (id: string) => shapeIds.has(id), offersFitting };
-  const furnitureSets = Object.freeze(studioCtx.offered('furniture-sets').filter(entry => !setRefusals(entry.item, setOffers).length));
-  const setIds = idsOf(furnitureSets), roomIds = idsOf(rooms);
-  const roomTemplates = Object.freeze(studioCtx.offered('room-templates').filter(({ item }) => roomIds.has(item.room)
-    && (item.spec.sets ?? []).every(placed => setIds.has(placed.set))
-    && (item.spec.kitchen ?? []).every(u => offersKitchenPreset(u.unit))
-    && (item.spec.storage ?? []).every(p => offersPreset(p.piece))
-    && (!item.spec.wardrobes?.length || offersKind(WARDROBE_MODULE.key))));
-  const roomTemplateIds = idsOf(roomTemplates);
   const firstPreset = categoryIds.has(firstModule.category) ? undefined : storagePresets.find(preset => presetKind(preset) === firstModule.key);
   return Object.freeze({
     kinds, categories, rooms, shapes, tiles,
     firstKind: firstModule.key, firstPreset,
     offersKind,
-    offersShape: setOffers.offersShape,
+    offersShape: (id: string) => shapeIds.has(id),
     offersPreset, storagePresets,
     fittings, offersFitting, fittingLimit, kitchenPresets,
     offersKitchenPreset,
-    offersSketchTemplate: (id: string) => sketchIds.has(id),
-    furnitureSets, offersSet: (id: string) => setIds.has(id),
-    roomTemplates, offersRoomTemplate: (id: string) => roomTemplateIds.has(id),
     tilesIn: (room: string) => room === 'all' ? tiles : tiles.filter(entry => (entry.item.rooms as readonly string[]).includes(room)),
     categoryLabel,
     categoryPath: (id: string) => categoryAncestors(id).map(categoryLabel),

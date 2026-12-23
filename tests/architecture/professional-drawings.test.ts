@@ -1,8 +1,8 @@
+import type { DrawingInput, DrawingPiece } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
-import type { DrawingInput, DrawingPiece } from '../../src/layout/domain/room-pieces';
 import type { Sheet } from '../../src/basics/domain/drawings/drawing';
 import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
 import { placePieces } from '../../src/layout/domain/room-pieces';
@@ -19,7 +19,7 @@ import { drawingFixture, drawingInput } from '../../scripts/professional-drawing
 import { createProject } from '../../src/design/domain/project/project';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 const unit = (id: number, x: number, z: number, angle = 0): DrawingPiece => ({ id, name: 'Unit', x, y: 0, z, angle, design: createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers') });
@@ -86,7 +86,7 @@ test('unknown room-door handing produces a review, confirmed handing controls th
   const unknown = technicalDrawings(PLATFORM_STUDIO, { studio, pieces: [] }, { preset: 'clearances' });
   assert.ok(unknown[0]!.issues!.some(i => i.kind === 'unconfirmed'));
   assert.ok(!items(unknown[0]!).some(i => i.kind === 'line' && i.stroke === 'swing'));
-  const confirmed = setDoorOperation(PLATFORM_STUDIO, studio, 'door', { hinge: 'right', swing: 'out' })!;
+  const confirmed = setDoorOperation(studio, 'door', { hinge: 'right', swing: 'out' })!;
   assert.equal('hinge' in studio.openings[0]!, false, 'edit is immutable');
   const drawn = technicalDrawings(PLATFORM_STUDIO, { studio: confirmed, pieces: [] });
   assert.ok(items(drawn[0]!).some(i => i.kind === 'line' && i.stroke === 'swing'));

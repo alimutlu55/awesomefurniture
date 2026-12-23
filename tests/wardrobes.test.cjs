@@ -7,7 +7,7 @@ const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 function fixture(){
- const {createEditorModel}=require('../src/editing/application/projects/editor-model.js');
+ const {createEditorModel}=require('../src/ideas/application/projects/session-start.js');
  const {createSceneCommands}=require('../src/layout/application/commands/scene-commands.js');
  const {createCabinetGeometry}=require('../src/layout/domain/geometry/cabinet-geometry.js');
 const platformPort = studioContext(platformCatalog());

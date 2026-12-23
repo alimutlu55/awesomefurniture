@@ -1,6 +1,7 @@
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import { automaticInstallationParts } from './automatic-installation';
 import type { PanelPose } from './end-panels';
-import { type KitchenSpan, type Pose, type UnitPose, kitchenSpans, unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
+import { type KitchenSpan, type Pose, type UnitPose, kitchenSpans } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { isWorktopFixture } from '../../../design/domain/kitchen/kitchen-units';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 

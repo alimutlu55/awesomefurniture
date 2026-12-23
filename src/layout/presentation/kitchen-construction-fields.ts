@@ -1,8 +1,8 @@
 import { cornerReturnJoints } from '../../furniture/domain/kitchen/corner-widths';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
+import type { EditorModel } from '../../editing/application/projects/editor-model';
 import { isFixture } from '../../design/domain/kitchen/kitchen-units';
 import { sizeControlMarkup, bindSizeNumber, bindSizeSlider, syncResizeFields } from '../../kit/presentation/size-control';
-import type { BindCabinetDimensionsPorts } from '../../editor/presentation/bindings/cabinet.ports';
 import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
 import { syncValueButtons } from '../../kit/presentation/value-buttons';
 import { PARAMETERS, applies, param } from '../../furniture/domain/construction/parameters';
@@ -12,10 +12,18 @@ import type { ParameterLimits } from '../../catalogue/domain/parameter-limits-po
 import type { KitchenConstructionKey } from '../../furniture/domain/construction/kitchen-parameters';
 
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
-/** The kitchen fields' ports: the Size panel's, and what the business allows each setting to be on the piece (B76). */
-export type BindKitchenConstructionPorts = BindCabinetDimensionsPorts & { readonly limits: Pick<ParameterLimits, 'limitFor'> };
+/** What the kitchen fields need of the editor, and what the business allows each setting to be on the piece (B76). */
+export interface BindKitchenConstructionPorts {
+  readonly dom: Pick<ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>, '$' | 'document'>;
+  readonly model: Pick<EditorModel, 'activeCabinet' | 'snapshot' | 'restore' | 'scene'>;
+  readonly sceneCommands: { setKitchenConstruction(key: KitchenConstructionKey, value: number, recordHistory?: boolean): boolean };
+  readonly inspector: { update(rebuild?: boolean): void };
+  readonly history: { checkpoint(snapshot: string): void };
+  readonly lifetime: { listen(target: EventTarget, event: string, handler: (e: Event) => void): void };
+  readonly limits: Pick<ParameterLimits, 'limitFor'>;
+}
 
-const mounted = new WeakMap<BindCabinetDimensionsPorts['dom'], { root: HTMLElement; model: BindCabinetDimensionsPorts['model']; limits: BindKitchenConstructionPorts['limits'] }>();
+const mounted = new WeakMap<BindKitchenConstructionPorts['dom'], { root: HTMLElement; model: BindKitchenConstructionPorts['model']; limits: BindKitchenConstructionPorts['limits'] }>();
 
 /** The Size panel's kitchen fields: one for each length parameter that has a field, in the registry's order. Board stock
  * is the business profile's and has no field. */
@@ -58,7 +66,7 @@ export function bindKitchenConstruction(ports: BindKitchenConstructionPorts & { 
 export function createKitchenConstructionFields({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createKitchenConstructionFields');
 
-  function syncKitchenConstruction(dom: BindCabinetDimensionsPorts['dom'], d: EditorDesign) {
+  function syncKitchenConstruction(dom: BindKitchenConstructionPorts['dom'], d: EditorDesign) {
     const mountedState = mounted.get(dom);
     if (!mountedState) return;
     const { root, model, limits } = mountedState;

@@ -5,7 +5,7 @@ import { rectangleStudio } from '../../src/design/domain/studio/studio-templates
 import { addCeiling } from '../../src/room/domain/studio-ceiling';
 import { addFixture } from '../../src/layout/domain/studio/fixtures/fixture-edit';
 import type { Studio } from '../../src/design/domain/studio/studio';
-import type { RoomSelection } from '../../src/view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../src/editing/application/room-selection';
 
 /**
  * What a size field of the room lines up with while a person changes it: which edges of the chosen part the field moves,

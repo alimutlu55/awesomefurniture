@@ -1,7 +1,7 @@
 import type { Studio } from '../../design/domain/studio/studio';
 import { fixtureObstacles } from '../../room/domain/fixtures/fixture-place';
 import { fixtureKind } from '../../design/domain/studio/fixtures/fixture-kinds';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import { esc } from '../../kit/presentation/editor-format.js';
 
 export function renderFixtures(studio: Studio, selection: RoomSelection): string {

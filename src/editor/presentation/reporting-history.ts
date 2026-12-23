@@ -1,13 +1,13 @@
 import { createSceneHistory } from '../../editing/application/history/scene-history.js';
 import { createEditorMapper } from '../../saving/application/editor-mapper';
-import type { createEditorModel } from '../../editing/application/projects/editor-model.js';
+import type { EditorModel } from '../../editing/application/projects/editor-model.js';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
 import { createWorktopSettling, worktopSettled } from '../../layout/application/projects/worktop-settling';
 import { type Misfit, createMisfit } from '../../build/application/projects/misfit';
 import { createStripsFollow, stripsGoneText } from '../../layout/application/projects/strips-follow';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
-type Model = Pick<ReturnType<typeof createEditorModel>, 'snapshot' | 'restore' | 'scene'>;
+type Model = Pick<EditorModel, 'snapshot' | 'restore' | 'scene'>;
 
 /**
  * The editor's undo history, and the one place every edit passes: commands checkpoint before a mutation and gestures

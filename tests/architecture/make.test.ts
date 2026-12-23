@@ -1,13 +1,14 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
+import { thinAxis } from '../../src/furniture/domain/boards/board-measures';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
 import { bandedEdges, cutWithBand, makePiece } from '../../src/build/domain/make-parts';
-import { apartOffset, partMeasures, pieceMeasures, thinAxis } from '../../src/build/domain/make-measures';
+import { apartOffset, partMeasures, pieceMeasures } from '../../src/build/domain/make-measures';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
-import type { DrawingInput } from '../../src/layout/domain/room-pieces';
 import { alone, goldenWardrobes, welcomeSpaces } from './rule-fixtures';
 
 // A two-bay wardrobe with drawers and shelves in one bay, a long hang under a shelf in the other, and hinged doors.

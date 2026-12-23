@@ -11,7 +11,7 @@ import { createEditorState } from '../../src/furniture/application/projects/edit
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
-import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
+import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
 import { piecePreset, presetChoice } from '../../src/furniture/domain/piece-presets';
 import { withPresetLayout } from '../../src/furniture/domain/new-storage-piece';
 import { makePiece } from '../../src/build/domain/make-parts';
@@ -74,7 +74,7 @@ test('joinery own preset layouts · Add furniture makes an Oak chest with its fo
 });
 
 test('joinery own preset layouts · a starter link opens an Oak chest with its four drawers', () => {
-  const starter = starterDesignFromUrl(new URL(`https://example.test/editor/?starter=piece&preset=${OAK}`), furnitureOffer(appCatalog(testPage)));
+  const starter = starterDesignFromUrl(new URL(`https://example.test/editor/?starter=piece&preset=${OAK}`), readyMadeOffer(appCatalog(testPage)));
   const project = buildStarterDesign(starter!, 'oak-starter', appSpecOffer(testPage))!;
   fourDrawers(projectToScene(project)!.wardrobes[0]!.state);
 });
