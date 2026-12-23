@@ -1,4 +1,4 @@
-import type { PlannerProposal } from '../../domain/planner/wardrobe-planner';
+import type { PlannerProposal } from '../../domain/planner/planner-types';
 
 /** Keep the top result. Prefer different capacities for the next two slots,
  * without changing the rank used by Apply or by analytics. */

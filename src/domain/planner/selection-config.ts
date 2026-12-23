@@ -1,4 +1,4 @@
-import type { PlannerConfig } from './wardrobe-planner';
+import type { PlannerConfig } from './planner-types';
 import { RAIL_ENTRY } from '../hardware/rails-supports-hardware';
 import { shelfSpanFor } from '../wardrobe/carcass';
 import { carcassOf } from './planner-carcass';

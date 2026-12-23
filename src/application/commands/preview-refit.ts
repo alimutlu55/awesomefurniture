@@ -8,7 +8,7 @@ import { furnitureTraits } from '../../domain/furniture/furniture-traits';
 import { hangOnBays } from '../../domain/wardrobe/bay-fronts';
 import { frontsKept } from '../../domain/wardrobe/fronts-kept';
 import { isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
-import type { PlannerConfig, PlannerProposal } from '../../domain/planner/wardrobe-planner';
+import type { PlannerConfig, PlannerProposal } from '../../domain/planner/planner-types';
 
 /** Replan on a detached scene. Preserve the room, placement constraints, stock,
  * clothing inventory and all other pieces. A rejected candidate never becomes live. */

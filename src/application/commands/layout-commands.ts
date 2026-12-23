@@ -2,7 +2,7 @@ import { createBoardFinishes } from './board-finish-command';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { createSectionChangePlan, sectionChangeKey } from './section-change-plan';
 import type { SectionChangePlan } from './section-change-plan';
-import type { PlannerProposal } from '../../domain/planner/wardrobe-planner';
+import type { PlannerProposal } from '../../domain/planner/planner-types';
 import { selectStorageLayouts,scoreLayout } from '../../domain/planner/selection-planner';
 import { buildDemand } from '../../domain/planner/selection-config';
 import { withStrongShelves } from '../../domain/engine/physics/thicker-shelves';

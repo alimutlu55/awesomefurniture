@@ -1,4 +1,4 @@
-import type { PlannerConfig,PlannerSection } from './wardrobe-planner';
+import type { PlannerConfig,PlannerSection } from './planner-types';
 import type { EditorDivider } from '../wardrobe/editor-design';
 import { CATEGORIES,buildDemand,selectionContext,SELECTION_RULES as R } from './selection-config';
 import type { Demand } from './selection-config';

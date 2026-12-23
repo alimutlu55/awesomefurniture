@@ -1,5 +1,5 @@
 import type { EditorItem } from '../wardrobe/editor-design';
-import type { PlannerConfig } from './wardrobe-planner';
+import type { PlannerConfig } from './planner-types';
 import { MODS } from '../wardrobe/catalog.js';
 import { plannerMin } from '../wardrobe/fittings';
 import { storageBoxSize } from './storage-boxes';

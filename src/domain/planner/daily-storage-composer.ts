@@ -1,5 +1,5 @@
 import { WardrobePlanner as planner } from './wardrobe-planner.js';
-import type { PlannerConfig, PlannerSection } from './wardrobe-planner';
+import type { PlannerConfig, PlannerSection } from './planner-types';
 import { purposeName } from '../wardrobe/catalog.js';
 import { carcassOf } from './planner-carcass';
 import { hasTrait } from '../wardrobe/fittings';
