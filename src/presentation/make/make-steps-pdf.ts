@@ -5,7 +5,7 @@ import { box, type Mark, type Pt, shape, words } from '../drawings/paper-marks';
 import type { PdfImage } from '../drawings/pdf-writer';
 import type { StepPicture } from './make-pictures';
 import { createAssemblyNotes, partText, runnerText } from './assembly-notes';
-import { instructionFor, stageName } from './assembly-studio';
+import { instructionFor, stageName } from './assembly-step-words';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /**

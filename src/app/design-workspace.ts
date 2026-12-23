@@ -19,7 +19,7 @@ import type { KeepWorkOffer, ReturnVisit } from '../presentation/retention/retur
 import type { UsageConsentPort } from '../presentation/retention/usage-consent.ports';
 import type { StudioSettings } from '../domain/catalog/business-profile';
 import type { FeaturesPort } from '../domain/features/feature-on';
-import type { SpecOffer } from '../application/spec/build-from-spec';
+import type { SpecOffer } from '../application/spec/spec-offer';
 
 export interface WorkspaceOptions {
   root: HTMLElement;

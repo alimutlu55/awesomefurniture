@@ -1,4 +1,4 @@
-import type { SpecOffer } from '../../application/spec/build-from-spec';
+import type { SpecOffer } from '../../application/spec/spec-offer';
 import { starterDesignHref } from '../../domain/project/starter-design';
 import type { HomeCopy } from './home-copy';
 import { escapeHtml as e } from './seo';

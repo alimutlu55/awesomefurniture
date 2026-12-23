@@ -1,5 +1,6 @@
 import { mendedCode } from './link-code';
-import { type AlsoDone, buildFromSpec, createSpecOffer } from '../application/spec/build-from-spec';
+import { type AlsoDone, buildFromSpec } from '../application/spec/build-from-spec';
+import { createSpecOffer } from '../application/spec/spec-offer';
 import type { EditorScene } from '../application/projects/editor-scene';
 import { planningProblems } from '../application/spec/agent-planning';
 import { createPresetWidths } from '../application/spec/preset-width';
@@ -24,8 +25,8 @@ import { SHAPE_TEMPLATES } from '../domain/wardrobe/shape/shape-templates';
 import { MAX_LEAVES, styleOverlays } from '../domain/wardrobe/front-styles';
 import { limitValues } from '../domain/construction/parameter-limit';
 import { FURNITURE } from '../domain/furniture/furniture';
-import { HINGE_SOURCE } from '../domain/wardrobe/hinges';
-import { DOOR_LIMITS } from '../domain/wardrobe/door-layout';
+import { HINGE_SOURCE } from '../domain/wardrobe/hinge-rules';
+import { DOOR_LIMITS } from '../domain/wardrobe/door-leaf';
 import { METHODS } from '../domain/construction/methods';
 import { WALL_STRIP_MM } from '../domain/wardrobe/wall-strips';
 

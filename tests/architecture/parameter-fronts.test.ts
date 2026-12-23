@@ -22,10 +22,11 @@ import { resolveMaterials } from '../../src/domain/materials/configured-material
 import { createProject } from '../../src/domain/project/project';
 import { wardrobeBackThickness, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { doorFit, doorThickness, fittingDepthOf } from '../../src/domain/wardrobe/door-layout';
+import { doorFit, doorThickness, fittingDepthOf } from '../../src/domain/wardrobe/door-fit';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { doorStandoff, frontThicknessOf } from '../../src/domain/wardrobe/front-values';
-import { hinge, hingeFor, resolveHinge } from '../../src/domain/wardrobe/hinges';
+import { hingeFor, resolveHinge } from '../../src/domain/wardrobe/hinges';
+import { hinge } from '../../src/domain/wardrobe/hinge-rules';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
 import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
@@ -132,7 +133,7 @@ test('fronts · a 26 mm door hangs on the thick-door hinge; 25 mm and glass do n
 test('fronts · a 26 mm door over a pull-out or beside another cabinet keeps its zero or wide hinge; by a wall and in open floor it takes thick', () => {
   const overBasket = assign(base({ w: 60, n: 1, secs: [[{ k: 'basket', y: 32, h: 20 }]] as never }), 2.6);
   assert.ok(leaves(overBasket).every(f => hingeFor(PLATFORM_STUDIO, f, overBasket, false) === 'zero'), 'the basket clears the door');
-  // At 26 mm the leaf weighs more than five 4 kg hinges carry (hinges.ts hingesCarrying): six, where 18 mm takes five.
+  // At 26 mm the leaf weighs more than five 4 kg hinges carry (hinge-rules.ts hingesCarrying): six, where 18 mm takes five.
   assert.deepEqual(boughtHinges(overBasket), [[hinge(PLATFORM_STUDIO, 'zero').size, 6]], 'six 155° zero-protrusion hinges, by the door\'s weight');
   assert.deepEqual(verifyPiece(PLATFORM_STUDIO, make(overBasket)).map(f => f.what), []);
   const basketRange = parameterRange(PLATFORM_STUDIO, overBasket, 'frontThickness');

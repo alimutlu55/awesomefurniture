@@ -1,6 +1,6 @@
 import { worktopThickness } from '../../domain/materials/configured-materials';
 import { FRAME_MIN } from '../viewport/framed-extent';
-import { standsInRuns } from '../../domain/furniture/furniture';
+import { standsInRuns } from '../../domain/furniture/furniture-traits';
 import { kitchenAlong, unitAxes } from '../../domain/kitchen/kitchen-runs';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 

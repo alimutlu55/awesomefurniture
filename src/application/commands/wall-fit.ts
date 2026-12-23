@@ -1,7 +1,8 @@
 import { startingStrip } from '../../domain/catalog/starting-values';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 import { piecefronts } from '../../domain/drawings/fronts';
-import { furnitureModule, standsInRuns } from '../../domain/furniture/furniture';
+import { furnitureModule } from '../../domain/furniture/furniture';
+import { standsInRuns } from '../../domain/furniture/furniture-traits';
 import { hangsOnWall } from '../../domain/furniture/piece-stand';
 import { stripWidthKeyOf } from '../../domain/make/strip-parameters';
 import { cabinetBox } from '../../domain/pieces/pieces';

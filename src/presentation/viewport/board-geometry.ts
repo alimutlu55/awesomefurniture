@@ -15,6 +15,35 @@ export function boardBox(w: number, h: number, d: number) {
   return r > .02 ? new RoundedBoxGeometry(w, h, d, 1, r) : new THREE.BoxGeometry(w, h, d);
 }
 
+/** The vertices of every eased board, as RoundedBoxGeometry lays them at one segment: the corner of its box each stands at
+ * (three signs) and the way it faces from there (three numbers). Read once: only the size differs from board to board. */
+let easedVertices: { readonly corner: Float64Array; readonly normal: Float64Array; readonly groups: THREE.BufferGeometry['groups'] } | undefined;
+function easedBox() {
+  const unit = new THREE.BoxGeometry(1, 1, 1, 3, 3, 3), at = unit.toNonIndexed().attributes.position!.array, halfSegment = .5 / 3;
+  const corner = new Float64Array(at.length), normal = new Float64Array(at.length), n = new THREE.Vector3();
+  for (let i = 0; i < at.length; i += 3) {
+    n.fromArray(at, i).toArray(corner, i);
+    for (let k = 0; k < 3; k++) { corner[i + k] = Math.sign(corner[i + k]!); n.setComponent(k, n.getComponent(k) - corner[i + k]! * halfSegment); }
+    n.normalize().toArray(normal, i);
+  }
+  return { corner, normal, groups: unit.groups };
+}
+/** `boardBox` for a board that is given its UVs next (`boardUVs`): the same geometry without the UVs three works out for it,
+ * which take most of the time a board does and are written over. */
+function bareBoard(w: number, h: number, d: number): THREE.BufferGeometry {
+  const r = Math.min(BOARD_EDGE, Math.min(w, h, d) / 2 - .01);
+  if (!(r > .02)) return boardBox(w, h, d);
+  const { corner, normal, groups } = easedVertices ??= easedBox();
+  const flat = [w, h, d].map(size => size * .5 - r), positions = new Float32Array(corner.length);
+  for (let i = 0; i < corner.length; i++) positions[i] = flat[i % 3]! * corner[i]! + normal[i]! * r;
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(normal), 3));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(corner.length / 3 * 2), 2));
+  for (const g of groups) geometry.addGroup(g.start, g.count, g.materialIndex);
+  return Object.assign(geometry, { type: 'RoundedBoxGeometry', parameters: { width: w, height: h, depth: d, segments: 1, radius: r } });
+}
+
 /** A decor's scan: the size it shows (its image's u and v, centimetres) and which way its grain runs in it. */
 export interface BoardMapping {
   readonly sizeCm: readonly [number, number];
@@ -83,7 +112,7 @@ export function createBoardGeometryCache() {
   function get(w: number, h: number, d: number, seed: number, direction?: Parameters<typeof boardUVs>[2], mapping?: BoardMapping, place?: ScanPlace) {
     // A front that runs on is told from others by its place on the scan, wherever it stands.
     const key = JSON.stringify([w, h, d, place?.start ?? seed, direction, mapping?.sizeCm, mapping?.grainAxis, mapping?.plies]);
-    return cache.geometry(key, () => boardUVs(boardBox(w, h, d), seed, direction, mapping, place));
+    return cache.geometry(key, () => boardUVs(bareBoard(w, h, d), seed, direction, mapping, place));
   }
   return { ...cache, get };
 }

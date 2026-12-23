@@ -2,12 +2,12 @@ import { resizeRecovery } from './resize-recovery';
 import { createSurfaceShapeEditor } from './surface-shape-editor';
 import { createWardrobeSizeBackend, type WardrobeSizeBackendPorts } from './wardrobe-size-backend';
 import type { SurfaceShapeEditorPorts } from './surface-shape-editor.ports';
-import { furnitureModule } from '../../domain/furniture/furniture';
+import { furnitureTraits } from '../../domain/furniture/furniture-traits';
 
 export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, listen, callbacks, offer, allowed, studioCtx: known }: Omit<WardrobeSizeBackendPorts, 'rebuild' | 'report'> & {
   dom: ReturnType<typeof import('./editor-dom').createEditorDom>;
   sceneCommands: WardrobeSizeBackendPorts['sceneCommands'] & SurfaceShapeEditorPorts['sceneCommands'];
-  offer: import('../../application/spec/build-from-spec').SpecOffer;
+  offer: import('../../application/spec/spec-offer').SpecOffer;
   allowed(state: import('../../application/projects/editor-scene').EditorState): boolean;
   listen: SurfaceShapeEditorPorts['listen'];
   callbacks: SurfaceShapeEditorPorts['callbacks'];
@@ -27,7 +27,7 @@ export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, l
     recovery.check();
     const panel = dom.$('#left');
     if (panel.dataset.roomResize !== undefined || panel.dataset.contextSection !== 'resize'
-      || !dom.$('#app').classList.contains('props-open') || !furnitureModule(model.activeCabinet().state).shaped) return;
+      || !dom.$('#app').classList.contains('props-open') || !furnitureTraits(model.activeCabinet().state).shaped) return;
     if (!drawing.root.isConnected) dom.$('#wardrobe-size-drawing').append(drawing.root);
     drawing.open({ kind: 'wall', id: 'wardrobe:' + model.activeCabinet().id });
   }

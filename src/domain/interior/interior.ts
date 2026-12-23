@@ -1,4 +1,4 @@
-import { fittingsShowFronts } from '../furniture/furniture';
+import { fittingsShowFronts } from '../furniture/furniture-traits';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { hasTrait } from '../wardrobe/fittings';
 

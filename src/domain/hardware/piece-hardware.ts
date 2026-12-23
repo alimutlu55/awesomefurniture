@@ -15,8 +15,8 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { fitting, FITTING_HARDWARE_KEYS } from '../wardrobe/fittings';
 import { resolveLeafHandle } from '../wardrobe/handles';
 import { frontThicknessOf } from '../wardrobe/front-values';
-import { hingesByThickness, type HingeDef, type HingeLeaf } from '../wardrobe/hinges';
-import type { SideRoom } from '../wardrobe/door-room';
+import { hingesByThickness } from '../wardrobe/hinges';
+import type { SideRoom, HingeDef, HingeLeaf } from '../wardrobe/hinge-rules';
 import { slidingSetup } from '../wardrobe/sliding-doors';
 import {
   APPLIANCE_KIT_ENTRY, CABINET_HANGER_ENTRY, CARGO_MECHANISM_ENTRY,

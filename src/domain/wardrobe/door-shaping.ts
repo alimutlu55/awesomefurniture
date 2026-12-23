@@ -1,4 +1,4 @@
-import { fittingsShowFronts } from '../furniture/furniture';
+import { fittingsShowFronts } from '../furniture/furniture-traits';
 /**
  * Shaping a cabinet's doors one by one: a door joined with its neighbour over a fixed shelf or a partition, separated
  * back into one door per opening, taken off, or hung on an open space. Each returns the fronts as they become (or why
@@ -7,14 +7,16 @@ import { fittingsShowFronts } from '../furniture/furniture';
 import type { EditorDesign } from './editor-design';
 import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
-import { DOOR_LIMITS, autoLeafCount, doorSpaces, cabinetDoors, doorFit, doorJoinAcross, type CabinetDoor, type DoorArea, type DoorOpening } from './door-layout';
+import { doorSpaces, cabinetDoors, doorJoinAcross, type CabinetDoor, type DoorOpening } from './door-layout';
+import { DOOR_LIMITS, autoLeafCount, type DoorArea } from './door-leaf';
+import { doorFit } from './door-fit';
 import { groupOf, openingsBeside, type DoorSide } from './door-groups';
 
 import { fitting, hasTrait, ownsFront } from './fittings';
 import { kitchenItemFrontRects } from '../kitchen/owned-fronts';
 import { coverProblem } from './door-contents';
 import { MAX_LEAVES, leafKey, parseLeafKey, resolveFronts, type DesignFronts, type DoorJoin, type LeafSettings } from './front-styles';
-import { HINGE_LEAST_EDGE } from './hinges';
+import { HINGE_LEAST_EDGE } from './hinge-rules';
 import { interiorOf, type InteriorBay } from '../interior/interior';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -64,7 +66,7 @@ export function sagProblem(studioCtx: StudioContext, design: Design, areas: read
         return `A door ${Math.round(w)} cm wide needs more than ${MAX_LEAVES} leaves of at most ${DOOR_LIMITS.width} cm: put a partition in it.`;
     return undefined;
 }
-/** Why one door over these areas is too short to hang: its hinge edge has no room for two hinges (hinges.ts
+/** Why one door over these areas is too short to hang: its hinge edge has no room for two hinges (hinge-rules.ts
  * HINGE_LEAST_EDGE), or nothing. */
 export function shortProblem(design: Design, areas: readonly DoorArea[]): string | undefined {
     const h = heightOver(design, areas);

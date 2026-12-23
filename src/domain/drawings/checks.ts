@@ -1,6 +1,6 @@
 import type { Studio } from '../studio/studio';
 import { isWallUtility, openingNoun } from '../studio/wall-utilities';
-import { isKitchen } from '../furniture/furniture';
+import { isKitchen } from '../furniture/furniture-traits';
 import { unitAxes } from '../kitchen/kitchen-runs';
 import { resolveShape } from '../wardrobe/shape/wardrobe-shape';
 import { mm } from './drawing';

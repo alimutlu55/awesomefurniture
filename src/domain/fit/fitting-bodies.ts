@@ -6,7 +6,7 @@ import { pieceRunner } from '../hardware/piece-runner';
 import { SET_SLIDES } from '../hardware/pullout-hardware';
 import type { PullOutSlides } from '../hardware/runner-geometry';
 import { drawerExtension, drawerTravel, runnerSideGap } from '../wardrobe/drawer-runners';
-import { fittingDepthOf, frontInside } from '../wardrobe/door-layout';
+import { fittingDepthOf, frontInside } from '../wardrobe/door-fit';
 import { innerFrontFit } from '../wardrobe/front-values';
 import { innerFront, wardrobePanelThickness } from '../wardrobe/carcass';
 import { drawerBoxWallThickness } from '../make/board-values';
@@ -54,7 +54,7 @@ const stays = (...still: readonly Solid[]): BodySolids => ({ still, moving: [], 
 /** How far a pull-out in a wardrobe comes out on what it slides on. */
 const pull = (o: BodyOpening, slides: PullOutSlides, depth = o.depth) => drawerTravel(slides, drawerExtension(slides, depth, o.rear));
 /** The depth a basket or a rack has behind a wardrobe's doors, from the piece's back: short of a sliding front's tracks or
- * of a door that stands inside the carcass (door-layout.ts frontInside). */
+ * of a door that stands inside the carcass (door-fit.ts frontInside). */
 export const depthBehindDoors = (studioCtx: StudioContext, design: EditorDesign): number => design.d - frontInside(studioCtx, design);
 
 /** A hanging rail across its opening, or front to back where it hangs facing the front. */

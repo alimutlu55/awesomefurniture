@@ -4,7 +4,7 @@ import type { DecorCategory } from '../materials/decor-types';
 import type { FrontTypeKey } from './front-types';
 import type { CollectionItem, CollectionKey } from '../catalog/collections-section';
 import { findDecor, type BoardDecorSKU } from '../materials/decor-catalog';
-import { HINGE_RULES, type HingeRole } from './hinges';
+import { HINGE_RULES, type HingeRole } from './hinge-rules';
 import { frontRevealFallbackMm, frontRevealMmOf, frontRevealSteps, isFrontRevealIn, type RevealDesign } from './front-values';
 import type { HandleFinish } from '../materials/configured-materials';
 import type { HandleKind, HandleSize } from './handles';

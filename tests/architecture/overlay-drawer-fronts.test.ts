@@ -14,7 +14,8 @@ import { PIECE_PRESETS, presetChoice } from '../../src/domain/furniture/piece-pr
 import { drawerFronts } from '../../src/domain/drawings/drawer-fronts';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { backFaceOf } from '../../src/domain/wardrobe/carcass';
-import { cabinetDoorLeaves, doorFit } from '../../src/domain/wardrobe/door-layout';
+import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
+import { doorFit } from '../../src/domain/wardrobe/door-fit';
 import { doorsEverywhere } from '../../src/domain/wardrobe/door-plans';
 import { leafKey } from '../../src/domain/wardrobe/front-styles';
 import { makePiece } from '../../src/domain/make/make-parts';

@@ -1,5 +1,5 @@
 import type { CatalogSource } from '../../domain/catalog/catalog-source';
-import type { PlannerConfig, PlannerProposal } from '../../domain/planner/wardrobe-planner';
+import type { PlannerConfig, PlannerProposal } from '../../domain/planner/planner-types';
 
 /** Plans Auto design's layouts in a Web Worker (planner-worker.ts), one worker for the page. `planInBackground`
  * returns null where workers are not available (tests, very old browsers): the caller then plans in place. A

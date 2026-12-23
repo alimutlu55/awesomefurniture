@@ -4,7 +4,7 @@ import type { CollectionEntry } from '../domain/catalog/collection-registry';
 import { HARDWARE_COLLECTIONS } from '../domain/hardware/hardware-collections';
 import { leastHoodGap } from '../domain/kitchen/hood-over-hob';
 import { createEditorState } from '../application/projects/editor-state';
-import { createSpecOffer } from '../application/spec/build-from-spec';
+import { createSpecOffer } from '../application/spec/spec-offer';
 import { roomSize, starterLayouts } from '../application/projects/starter-layouts';
 import { setExtent } from '../application/spec/build-spec-sets';
 import { STUDIO_TEMPLATES } from '../domain/studio/studio-templates';

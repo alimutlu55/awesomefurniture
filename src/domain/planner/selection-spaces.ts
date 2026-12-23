@@ -1,5 +1,5 @@
 import type { EditorDivider } from '../wardrobe/editor-design';
-import type { PlannerConfig,PlannerSection } from './wardrobe-planner';
+import type { PlannerConfig,PlannerSection } from './planner-types';
 import { WardrobePlanner } from './wardrobe-planner.js';
 import { number,selectionContext,SELECTION_RULES as R } from './selection-config';
 import { bayClearHeights } from './bay-ceilings';

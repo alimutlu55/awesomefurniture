@@ -1,6 +1,6 @@
 import type { Board } from '../drawings/cabinet-boards';
 import type { PlacedPiece } from '../drawings/room-pieces';
-import { takesSlidingDoors } from '../furniture/furniture';
+import { takesSlidingDoors } from '../furniture/furniture-traits';
 import { topThickness } from '../wardrobe/top-values';
 import { handleFittingSize, handlePlacement } from '../wardrobe/handles';
 import { resolveMaterials } from '../materials/configured-materials';

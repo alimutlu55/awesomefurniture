@@ -11,7 +11,7 @@ import type { StudioContext } from '../catalog/studio-context';
 
 /** A front board's decor: its own, else the piece's fronts'. */
 export const frontDecorOf = (design: PlacedPiece['design'], b: Board) => b.decorId ?? resolveMaterials(design).frontDecorId;
-/** A front clamped at its edge, with nothing bored in it: a wardrobe door says so itself (door-layout.ts leafClamped);
+/** A front clamped at its edge, with nothing bored in it: a wardrobe door says so itself (door-fit.ts leafClamped);
  * another front is by its decor, a pane of glass or mirror (substrate.ts isPane). A mirror on a carrier board is bored. */
 export const clampedFront = (studioCtx: StudioContext, design: PlacedPiece['design'], f: Front, b: Board) => f.glass ?? isPane(studioCtx, frontDecorOf(design, b));
 /** Whether what stands behind a shut front is seen through it: a door of clear, smoked or fluted glass, or a frame round a

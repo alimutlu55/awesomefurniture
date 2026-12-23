@@ -1,6 +1,6 @@
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
-import { DOOR_LIMITS } from '../../domain/wardrobe/door-layout';
+import { DOOR_LIMITS } from '../../domain/wardrobe/door-leaf';
 import { doorFace, hungFrontAt } from '../../domain/drawings/fronts';
 import { doorAt } from '../../domain/wardrobe/door-shaping';
 import { doorFault } from '../../domain/wardrobe/door-offers';

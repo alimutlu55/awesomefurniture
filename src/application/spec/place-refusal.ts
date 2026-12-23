@@ -14,6 +14,7 @@ import { designInput } from '../engine/engine-service';
 import type { SpecStorage } from '../../domain/spec/design-spec';
 import type { EditorCabinet, EditorState } from '../projects/editor-scene';
 import type { RoomBuild } from './build-spec-room';
+import { wallId } from './spec-walls';
 
 /**
  * Why a piece does not stand, grow or hang where it was asked to, in the words of the design's text (practice/read-room.ts):
@@ -79,7 +80,7 @@ export function createPlaceRefusal({ studioCtx }: { readonly studioCtx: StudioCo
     // A piece that is not in the room yet keeps clear of what a new one keeps clear of (a door's own room beside it).
     const solids = scene.wardrobes.includes(cabinet) ? studioObstacles(studio) : studioPlacementObstacles(studio);
     return (from, w, others = there) => {
-      const pose = flushAgainst(studio, 'w' + asked.wall, from, { w, d }, asked.side), { u } = unitAxes(pose?.angle ?? 0);
+      const pose = flushAgainst(studio, wallId(asked.wall), from, { w, d }, asked.side), { u } = unitAxes(pose?.angle ?? 0);
       const { cabinetCollides } = createCabinetGeometry(studioCtx, () => others, () => solids);
       return !!pose && [0, HAIR, -HAIR].some(h => !cabinetCollides({ ...cabinet, ...pose, x: pose.x + u.x * h, z: pose.z + u.z * h, y: asked.bottom, state: { ...cabinet.state, w } }));
     };
@@ -105,7 +106,7 @@ export function createPlaceRefusal({ studioCtx }: { readonly studioCtx: StudioCo
 
   /** Two rows that meet in a corner: how far the other one may go beside a cabinet that turns it. */
   function whereItTurns({ scene }: Room, asked: AskedPlace, at: Row, [from, to]: Span, fits: Fits): string | null {
-    const pose = from <= SLIVER || to >= at.length - SLIVER ? flushAgainst(scene.studio!, 'w' + asked.wall, from, { w: asked.width, d: 0 }, asked.side) : null;
+    const pose = from <= SLIVER || to >= at.length - SLIVER ? flushAgainst(scene.studio!, wallId(asked.wall), from, { w: asked.width, d: 0 }, asked.side) : null;
     for (const c of pose ? at.others : []) {
       const own = standing(scene, c), rest = at.others.filter(o => o !== c);
       if (!own || own.wall === asked.wall || !fits(from, asked.width, rest)) continue;
@@ -122,7 +123,7 @@ export function createPlaceRefusal({ studioCtx }: { readonly studioCtx: StudioCo
       const onLeft = q.from <= SLIVER && Math.abs(q.to - from) <= SLIVER, onRight = q.to >= at.length - SLIVER && Math.abs(q.from - to) <= SLIVER;
       if (!onLeft && !onRight) continue;
       const c = at.others[q.piece - 1]!, wider = (s: number) => {
-        const w = c.state.w + s, pose = flushAgainst(scene.studio!, 'w' + asked.wall, onLeft ? q.from : q.from - s, { w, d: c.state.d }, asked.side);
+        const w = c.state.w + s, pose = flushAgainst(scene.studio!, wallId(asked.wall), onLeft ? q.from : q.from - s, { w, d: c.state.d }, asked.side);
         return { ...c, ...pose, state: { ...c.state, w } };
       };
       const step = leastStep(CORNER, s => fits(onLeft ? q.to + s : q.from - s - asked.width, asked.width, at.others.map(o => o === c ? wider(s) : o)));
@@ -157,7 +158,7 @@ export function createPlaceRefusal({ studioCtx }: { readonly studioCtx: StudioCo
     const q = own.wall === asked.wall ? undefined : at.row.find(r => at.others[r.piece - 1] === c), right = !!q && q.to <= from + TOUCH;
     const step = q && leastStep(STRIP, s => fits(right ? from + s : from - s, asked.width));
     if (q && step) return `${upper(at.called(c))} opens past there and needs ${r1(right ? from + step - q.to : q.from - (from + asked.width - step))} cm clear beside it.`;
-    const pose = own.wall === asked.wall ? null : flushAgainst(scene.studio!, 'w' + asked.wall, from, { w: asked.width, d: 0 }, asked.side);
+    const pose = own.wall === asked.wall ? null : flushAgainst(scene.studio!, wallId(asked.wall), from, { w: asked.width, d: 0 }, asked.side);
     const back = pose && backTo(scene, c, own.span, pose, moved => fits(from, asked.width, at.others.map(o => o === c ? moved : o)));
     return `${upper(at.called(c))} is in the way, ${said(own.span)} on wall ${own.wall}${back ? `: to open beside this one it has to ${back[1]} there` : ''}.`;
   }
@@ -165,7 +166,7 @@ export function createPlaceRefusal({ studioCtx }: { readonly studioCtx: StudioCo
   /** What of the room itself stops it: a fixture, loose furniture, or the door or window of another wall whose room it would
    * stand in (near a corner a deep piece is in front of it), and how deep a piece may be there. */
   function whatOfTheRoom({ scene, numberOf }: Room, asked: AskedPlace, at: Row, [from]: Span, itself: EditorCabinet): string | null {
-    const studio = scene.studio!, own = 'w' + asked.wall;
+    const studio = scene.studio!, own = wallId(asked.wall);
     const without = (less: Partial<Studio>, piece = itself) => fitsOn({ scene: { ...scene, studio: { ...studio, ...less } }, numberOf }, asked, piece, at.others)(from, asked.width);
     // One that stands clear of this wall, or on the next: what is on this one is named by its stretch.
     for (const things of ['fixtures', 'furnishings'] as const) {

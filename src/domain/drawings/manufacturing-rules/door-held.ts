@@ -1,7 +1,7 @@
 import { uprightLine } from '../../wardrobe/door-hinges';
 import { heightsAt } from '../../make/make-measures';
 import { makePlacedPiece } from '../../make/make-parts';
-import { HINGE_LEAST_EDGE } from '../../wardrobe/hinges';
+import { HINGE_LEAST_EDGE } from '../../wardrobe/hinge-rules';
 import { mm } from '../drawing';
 import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';

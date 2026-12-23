@@ -8,8 +8,12 @@
  * object (the placed pieces of an input).
  *
  * It is a pass, not a store: nothing is kept once `derivingOnce` returns, so an edit can never be answered from
- * before it. That is why it is safe on designs the editor changes in place. The pass must be synchronous (its work may
- * not wait on anything), and what it hands out is shared: never change a derived list, copy it first.
+ * before it. That is why it is safe on designs the editor changes in place, but between passes only. An answer is
+ * remembered by the objects it was asked about alone, so inside a pass:
+ * - there is one studio context, the same for everything asked;
+ * - nothing the pass has asked about is changed in place: a change is tried on a copy.
+ * The pass must be synchronous (its work may not wait on anything), and what it hands out is shared: never change a
+ * derived list, copy it first.
  */
 interface Pass {
   readonly ofObject: WeakMap<object, Map<string, unknown>>;

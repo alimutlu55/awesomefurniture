@@ -1,6 +1,6 @@
 import type { DoorModePorts, PlacingBoard } from './door-mode.ports';
 import type { OpeningBoard } from '../../application/commands/opening-boards';
-import { type DoorArea } from '../../domain/wardrobe/door-layout';
+import { type DoorArea } from '../../domain/wardrobe/door-leaf';
 import { doorColumns, topAt, type DoorColumn } from '../../domain/wardrobe/door-choices';
 import { doorOffers } from '../../domain/wardrobe/door-offers';
 import { ownedFrontProblem } from '../../domain/wardrobe/door-shaping';

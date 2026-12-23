@@ -80,10 +80,6 @@ export const STARTING_KITCHEN_PRESET: KitchenPreset = KITCHEN_PRESETS.find(p => 
 export const presetSize = (preset: object | undefined): { w?: number; h?: number } => (preset && 'size' in preset ? (preset as { size: { w?: number; h?: number } }).size : {});
 
 
-/** Whether a kitchen unit holds only a fixed filler or corner cover panel, so it can narrow down to 5 cm. */
-export const isCoverUnit = (design: { readonly product?: EditorDesign['product']; readonly n?: number | undefined; readonly secs?: readonly (readonly EditorItem[])[] | undefined }) =>
-  design.product === 'kitchen' && (design.secs?.[0]?.length ?? 0) > 0 && (design.secs ?? []).slice(0, design.n ?? 1).every(s => s.length > 0 && s.every(it => hasTrait(it.k, 'filler')));
-
 /** An empty filler or corner cover unit matching `from` in height, depth and finish, at `width` cm wide. */
 export function createKitchenCover(studioCtx: StudioContext, from: EditorDesign, width: number): EditorDesign {
   const unitKey = from.unit ?? 'base', inside = kitchenInside(from.h, unitKey, from.plinthHeight, wardrobePanelThickness(studioCtx, from)), def = fitting('cover')!;

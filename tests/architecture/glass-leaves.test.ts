@@ -14,7 +14,7 @@ import { boardMass, boreableCm, isPane, substrateOf } from '../../src/domain/mat
 import { designerPalettes } from '../../src/domain/materials/designer-palettes';
 import { decorCode, getDecor } from '../../src/domain/materials/decor-catalog';
 import { frontsProblems } from '../../src/domain/wardrobe/front-styles';
-import { hinge } from '../../src/domain/wardrobe/hinges';
+import { hinge } from '../../src/domain/wardrobe/hinge-rules';
 import { buildHingeConfig } from '../../src/domain/wardrobe/hinge-kinematics';
 import { createHingeAssembly3D } from '../../src/presentation/viewport/hinge-3d';
 import { Box3, MeshBasicMaterial } from 'three';

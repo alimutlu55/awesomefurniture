@@ -1,5 +1,6 @@
 import type { ParameterKey } from '../construction/parameters';
 import { furnitureModule } from '../furniture/furniture';
+import { furnitureTraits } from '../furniture/furniture-traits';
 import { SIZE_AXES, SIZE_KINDS, sizeKindOf, storageKindOf, type SizeAxis } from '../furniture/size-kinds';
 import { elevationKeyOf, hangHeightKeyOf, presetSizeKeyOf, startingSizeKeyOf } from '../furniture/starting-size-parameters';
 import { createKitchenDesign, presetSize, type KITCHEN_PRESETS } from '../kitchen/kitchen-design';
@@ -12,7 +13,7 @@ import { WALL_STRIP_MM, type StripSide } from '../wardrobe/wall-strips';
 import type { ResolvedParameters } from './parameters-section';
 
 import type { KnownItems } from './known-items';
-import { resolvingContext } from './studio-context';
+import { resolvingContext } from './resolving-context';
 /**
  * What a new kitchen unit (B51) or storage piece (B53) starts at under a business, for its creator (the kitchen command,
  * `createEditorState`) and the catalog checks. A preset's own size wins over its unit's starting size: the creator hands it to the stamp as the piece's own
@@ -27,7 +28,7 @@ export type OwnStartingValues = Readonly<Partial<Record<ParameterKey, number>>>;
 
 const kindOfUnit = (unit: string) => SIZE_KINDS.find(kind => kind.unit === unit);
 /** The furniture kind a kitchen unit's business defaults are kept under, asked of its new design. */
-const furnitureOf = (unit: KitchenUnitKey, known: KnownItems) => furnitureModule(createKitchenDesign(resolvingContext(known), unit)).key;
+const furnitureOf = (unit: KitchenUnitKey, known: KnownItems) => furnitureTraits(createKitchenDesign(resolvingContext(known), unit)).key;
 
 /** For each axis on which a preset declares its own size: its unit kind's starting-size key, and the business's preset
  * size for kitchens, else the preset's own (mm). A plain preset gives none. */
@@ -68,7 +69,7 @@ export function storageStartingValues(preset: string, parameters: ResolvedParame
 export function presetStorageStartingValues(preset: PiecePreset, parameters: ResolvedParameters): OwnStartingValues {
   const kind = storageKindOf(basePresetOf(preset));
   if (!kind) return {};
-  const design = presetDesign(preset), furniture = furnitureModule(design).key;
+  const design = presetDesign(preset), furniture = furnitureTraits(design).key;
   return Object.fromEntries(SIZE_AXES.map(axis => {
     const key = startingSizeKeyOf(kind.key, axis), own = preset.ownSize?.[axis];
     return [key, own !== undefined ? Math.round(own * 10) : parameters.get(key).defaultFor(furniture) ?? Math.round(design[axis] * 10)];
@@ -105,13 +106,13 @@ export function startingElevation(unitKey: KitchenUnitKey, parameters: ResolvedP
  * business, none for a piece whose kind does not hang (a kitchen wall unit hangs where it was added). */
 export function hangingHeight(design: Parameters<typeof sizeKindOf>[1], parameters: ResolvedParameters, known: KnownItems): number | undefined {
   const kind = sizeKindOf(resolvingContext(known), design), key = kind ? hangHeightKeyOf(kind) : undefined;
-  const mm = key ? parameters.get(key).defaultFor(furnitureModule(design as never).key) : undefined;
+  const mm = key ? parameters.get(key).defaultFor(furnitureTraits(design as never).key) : undefined;
   return mm === undefined ? undefined : mm / 10;
 }
 
 /** How wide a filler strip on this side of a piece is when it is put on (cm): the business's usual width. */
-export function startingStrip(design: Parameters<typeof furnitureModule>[0], side: StripSide, parameters: ResolvedParameters): number {
-  return (parameters.get(stripWidthKeyOf(side)).defaultFor(furnitureModule(design).key) ?? WALL_STRIP_MM.usual) / 10;
+export function startingStrip(design: Parameters<typeof furnitureTraits>[0], side: StripSide, parameters: ResolvedParameters): number {
+  return (parameters.get(stripWidthKeyOf(side)).defaultFor(furnitureTraits(design).key) ?? WALL_STRIP_MM.usual) / 10;
 }
 
 /** The size a new unit of `preset` will have (cm): its new design, with on each axis the value the stamp would apply (the

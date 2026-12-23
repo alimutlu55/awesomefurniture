@@ -1,6 +1,6 @@
 import { roomSize, starterLayouts } from '../../application/projects/starter-layouts';
 import { BUILT_IN_LAYOUTS } from '../../application/projects/built-in-layouts';
-import type { SpecOffer } from '../../application/spec/build-from-spec';
+import type { SpecOffer } from '../../application/spec/spec-offer';
 import type { RoomTemplateId } from '../../domain/rooms/room-templates';
 import { homePath } from './translations';
 import en from './room-locales/en.json';

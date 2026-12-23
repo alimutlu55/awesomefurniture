@@ -1,75 +1,20 @@
 import { isSlidingStage } from '../../domain/make/sliding-film';
 import { PAX_CHAPTERS } from '../../domain/make/pax-assembly';
 import { paxGuidance, paxOverview } from './pax-assembly-studio';
-import { assemblyStageSpec } from '../../domain/hardware/hardware-registry';
-import type { AssemblyPlan } from '../../domain/make/assembly-plan';
+import type { AssemblyPlan, PlanStep } from '../../domain/make/assembly-plan';
 import type { MakePiece } from '../../domain/make/make-parts';
-import type { Stage } from '../../domain/make/make-assembly';
 import { PLAYBACK_SPEEDS, type MakePlayer } from './make-player';
 import { fittingIcon, createMakePanelTabs } from './make-panel-tabs';
 import { overviewMarkup, createAssemblyPlanText } from './assembly-plan-text';
 import { chapterPreview } from './assembly-preview';
 import { createAssemblyNotes, partText } from './assembly-notes';
-import { drawerStepWords, stepNotes } from '../../domain/make/make-instructions';
+import { DRAWER_STAGES, stageName, stepCaption, stepInstruction, stepMoment, type StepMoment } from './assembly-step-words';
+import { stepNotes } from '../../domain/make/make-instructions';
 import { unitSuffix } from '../editor/length-unit-state';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const names: Partial<Record<Stage, string>> = { plinth: 'Foundation', carcass: 'Structure', partitions: 'Partitions', top: 'Top', back: 'Back', inside: 'Shelves & interior',
-  'drawer-boxes': 'Drawer fronts & bottoms', 'drawer-sides': 'Drawer sides', 'drawer-back': 'Drawer backs', 'drawer-runners': 'Mount drawer runners',
-  'cargo-frame': 'Prepare cargo frame', 'cargo-baskets': 'Hook on cargo baskets', drawers: 'Put the drawers on', 'drawer-lock': 'Lock the drawers', 'drawer-test': 'Test drawer travel', fronts: 'Fronts', doors: 'Doors', wall: 'Finishing' };
-const cargoNames: Partial<Record<Stage, string>> = {
-  'drawer-runners': 'Mount cargo slides (374 mm spacing)',
-  'cargo-frame': 'Prepare cargo frame & slide brackets',
-  'cargo-baskets': 'Hook on baskets & Separatory dividers',
-  drawers: 'Insert & lock cargo mechanism (M4×6)',
-  fronts: 'Mount, couple & 3D-adjust cargo front',
-  'drawer-test': 'Test 430–450 mm extension & soft-close',
-};
-const instructions: Partial<Record<Stage, string>> = {
-  'cargo-frame': 'Stand the steel cargo frame outside the cabinet. Clip the 4 slide brackets (Mocowanie do prowadnicy) onto basket wires 2–3 (16 / 64 mm) and rear wires 16–17 (192 mm span) at the lower and upper slide levels.',
-  'cargo-baskets': 'Rest each wire basket (Kosz 150/200, max load 15 kg) on its front support, lower the rear hooks onto the frame, and clip the 2 transverse wire dividers (Separatory) downward onto the basket gallery rails.',
-  plinth: 'Join the plinth and base supports. Keep the frame square and level.',
-  carcass: 'Position the base, then bring the side panels into place. Align the prepared holes before securing the joints.',
-  partitions: 'Align each partition with the base. Secure the joints while keeping the panels upright.',
-  top: 'Lower the top onto the uprights, align the edges and secure each connection.',
-  back: 'Square the cabinet, then fit the back using the selected back fixing.',
-  inside: 'Fit the supports at matching heights, then position the shelves and interior components.',
-  fronts: 'Align the decorative drawer front, then fasten it from inside the box with short front-fixing screws. Keep the front square and the gaps even.',
-  doors: 'Fit the hinge plates on the 37 mm line, clip each door on, then adjust it: side, height and depth, to an even gap.',
-  wall: 'Position the wall attachments. Use fixings suitable for your wall and follow the hardware manufacturer\'s instructions.',
-};
-/** Fitting the handles on drawers already in place: pulled out, screwed on from inside through the front. */
-const HANDLE_CAPTION = 'Pull the drawer out · hold the handle on the front · screw it on from inside the drawer.';
-const HANDLE_INSTRUCTION = 'Pull each drawer out. Hold the handle against the front over its two holes and drive the two screws in from inside the drawer, through the front into the handle. Do not overtighten.';
-/** The drawer chapters: their caption is shown, and their instruction is the drawer's own, whatever the phase. */
-const DRAWER_STAGES: ReadonlySet<Stage> = new Set(['drawer-boxes', 'drawer-sides', 'drawer-back', 'drawer-runners', 'cargo-frame', 'cargo-baskets', 'drawers', 'drawer-lock', 'fronts', 'drawer-test']);
-export const stageInstruction = (s: Stage, piece: MakePiece) => drawerStepWords(piece, s)?.bench ?? instructions[s] ?? assemblyStageSpec(s)?.summary ?? '';
-const cargoInstructions: Partial<Record<Stage, string>> = {
-  'drawer-runners': 'Fix the lower full-extension slide (min 50 mm from interior floor, 45 mm front setback) and upper slide (374 mm above lower slide, 192 mm bracket span) to the mounting panel using 4×14 mm screws.',
-  'cargo-frame': 'Stand the steel cargo frame outside the cabinet. Clip the 4 slide brackets (Mocowanie do prowadnicy) onto wires 2–3 (16 / 64 mm) and rear wires 16–17 (192 mm span) at the lower and upper slide levels.',
-  'cargo-baskets': 'Seat each wire basket (Kosz 150/200, max load 15 kg) onto the frame crossbars, then clip the 2 transverse wire dividers (Separatory) downward onto the upper basket gallery rails.',
-  drawers: 'Slide the loaded cargo basket frame onto the lower and upper cabinet slides (374 mm spacing) until the rear hooks engage, '
-    + 'then drive 4 × M4×6 machine screws downward through the 4 slide brackets to lock the frame.',
-  fronts: 'Screw the 2 front fittings (Mocowania frontu 103.5×36.5 mm, covers removed) to the door back with 4×14 mm screws '
-    + '(78 mm horizontal spacing, 374 mm vertical spacing, lower fitting *142 mm from bottom). Couple the door to the frame, '
-    + 'perform 3-axis 3D adjustment (Height ⇅, Side ⇄, Depth ⇕), and snap on the 2 "GTV move" protective covers.',
-  'drawer-test': 'Pull the cargo unit out to full extension (430 mm travel on L=450 mm slides). Verify smooth telescoping travel, '
-    + 'M4×6 bracket lock, Separator divider retention, even 3D-adjusted door reveals, and SLOW soft-close return.',
-};
-/** A step's instruction as the Studio and the saved drawings write it: a cargo pull-out's own where it has one. */
-export const instructionFor = (s: Stage, isCargo: boolean, piece: MakePiece) => (isCargo && cargoInstructions[s]) || stageInstruction(s, piece);
-export const stageName = (s: Stage, isCargo: boolean) => (isCargo && cargoNames[s]) || names[s] || assemblyStageSpec(s)?.title || s;
-/** The doors chapter says what each moment of it is, in the order a fitter works: cups and plate holes drilled, hinges
- * pressed into the doors, plates screwed to the side panel, each door clipped onto its plates, then adjusted. */
-const hanging = {
-  drill: 'Drill the 35 mm hinge cups in the back of each door, and the plate holes in the side panel on the 37 mm line.',
-  hinge: 'Press each hinge into its cup, arm towards the door\'s edge, and screw it down.',
-  plate: 'Screw a mounting plate to the inside of the side panel, on the 37 mm line, level with each hinge.',
-  hang: 'Hold the door just in front of the cabinet, slide each hinge arm onto its plate and press until it clicks.',
-  adjust: 'Turn the hinge screws, side, height and depth, until the gaps round the doors are even.',
-};
 const paths = {
   back: 'm14 5-7 7 7 7M7 12h14', play: 'm9 5 10 7-10 7z', pause: 'M8 5v14M16 5v14',
   prev: 'M6 5v14m13-14-10 7 10 7z', next: 'M18 5v14M5 5l10 7-10 7z',
@@ -81,12 +26,69 @@ const paths = {
 const icon = (key: keyof typeof paths) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[key]}"/></svg>`;
 const button = (action: string, label: string, key: keyof typeof paths, extra = '') => `<button type="button" data-studio="${action}" aria-label="${label}" title="${label}" ${extra}>${icon(key)}</button>`;
 
+/** The studio's page: its elements by selector, and text written only where it changed. */
+interface StudioPage {
+  readonly root: HTMLElement;
+  q<T extends HTMLElement = HTMLElement>(selector: string): T;
+  text(selector: string, value: string): void;
+}
+/** Shows whether the assembly is explored or played, and which way. */
+function showMode({ root, q, text }: StudioPage, player: MakePlayer, explore: boolean) {
+  root.classList.toggle('as-exploring', explore);
+  text('.as-mode-label', explore ? 'EXPLORE' : !player.playing ? 'PAUSED' : player.rate < 0 ? 'REVERSE' : 'PLAYBACK');
+  q('.as-explore-hint').hidden = !explore;
+  const mode = q('[data-studio="mode"]'), modeLabel = explore ? 'Playback' : 'Explore';
+  mode.setAttribute('aria-pressed', String(explore));
+  mode.setAttribute('aria-label', modeLabel);
+  text('[data-studio="mode"] span', modeLabel);
+  q('[data-studio="reverse"]').setAttribute('aria-pressed', String(player.rate < 0));
+}
+/** Shows where the film stands: the play button, the timeline, the step called `title` of `steps`, and its chapter. */
+function showPlayback({ root, q, text }: StudioPage, player: MakePlayer, title: string, steps: number) {
+  const play = q('[data-studio="play"]'), paused = !player.playing;
+  if (play.dataset.playing !== String(player.playing)) { play.dataset.playing = String(player.playing); play.innerHTML = icon(paused ? 'play' : 'pause');
+    play.setAttribute('aria-label', paused ? 'Play' : 'Pause'); play.title = paused ? 'Play' : 'Pause'; }
+  q<HTMLInputElement>('.as-scrub').value = String(player.time / (player.duration || 1) * 1000);
+  q('.as-scrub').setAttribute('aria-valuetext', `${time(player.time)} of ${time(player.duration)}, ${title}`);
+  q('.as-track').style.setProperty('--played', `${player.time / (player.duration || 1) * 100}%`);
+  text('.as-time', time(player.time));
+  text('.as-step-count', `${player.head.step + 1} / ${steps}`);
+  text('.as-step-title', `${String(player.head.step + 1).padStart(2, '0')}. ${title}`);
+  root.querySelectorAll<HTMLElement>('.as-chapter').forEach(el => el.setAttribute('aria-current', String(Number(el.dataset.value) === player.head.step)));
+}
+
+/** What writes a step's hardware, notes and plan under the studio's items. */
+interface GuideWriters {
+  readonly hardwareDisplay: ReturnType<typeof createMakePanelTabs>['hardwareDisplay'];
+  readonly notesHtml: ReturnType<typeof createAssemblyNotes>['notesHtml'];
+  readonly stepMarkup: ReturnType<typeof createAssemblyPlanText>['stepMarkup'];
+}
+/** What a step's guide says besides its parts and notes. */
+interface GuideWords { readonly title: string; readonly moment: StepMoment; readonly instruction: string; readonly planned: PlanStep | undefined }
+/** A step's guide, as a flat-pack manual frames a step: what to do, the tools, the hardware and parts, then the notes. */
+function guideMarkup({ hardwareDisplay, notesHtml, stepMarkup }: GuideWriters, piece: MakePiece, index: number, { title, moment, instruction, planned }: GuideWords): string {
+  const step = piece.steps[index]!, parts = piece.parts.filter(p => p.ids.some(id => step.boards.includes(id)));
+  const hardwareHtml = moment.hardware.map(f => {
+    const disp = hardwareDisplay(f);
+    return `<span title="${esc(disp.name)}">${fittingIcon(f.kind)}<span>${esc(disp.name)}`
+      + `${disp.size ? ` · ${esc(disp.size)}` : ''}<b> ×${f.qty}</b></span></span>`;
+  }).join('');
+  const partsHtml = parts.map(p => `<button type="button" data-studio="part" data-value="${p.n}">${esc(partText(piece, p))}`
+    + ` <b>×${p.ids.filter(id => step.boards.includes(id)).length}</b></button>`).join('');
+  const notes = notesHtml(stepNotes(piece, index));
+  return `<div class="as-section-title"><b>${moment.phase === 'drill' ? 'Prepare' : moment.phase === 'fix' ? 'Connect' : 'Install'} · ${title}</b>`
+    + `${button('connection', 'Close-up of connection', 'fit')}</div><p>${esc(instruction)}</p>${notes.tools}`
+    + `<div class="as-required">${hardwareHtml}</div><div class="as-required">${partsHtml}</div>${notes.rest}`
+    + (planned ? stepMarkup(planned) : '');
+}
+
 /** A view over the existing player. It owns no renderer, geometry, playback clock or design state. */
 export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, act: (action: string, value?: number) => void) {
   requireStudioCtx(studioCtx, 'createAssemblyStudio');
   const { hardwareDisplay } = createMakePanelTabs({ studioCtx });
   const { stepMarkup } = createAssemblyPlanText({ studioCtx });
   const { notesHtml } = createAssemblyNotes({ studioCtx });
+  const writers: GuideWriters = { hardwareDisplay, notesHtml, stepMarkup };
   const root = doc.createElement('section');
   root.className = 'assembly-studio'; root.hidden = true;
   root.setAttribute('aria-label', 'Assembly Studio');
@@ -115,6 +117,7 @@ export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, ac
     </div>`;
   const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const text = (selector: string, value: string) => { const el = q(selector); if (el.textContent !== value) el.textContent = value; };
+  const page: StudioPage = { root, q, text };
   let showing = '', selection = '', chapters = false, guide = false, touched = 0, plan: AssemblyPlan | null = null;
   const now = () => doc.defaultView!.performance.now();
   const wake = () => { touched = now(); root.classList.remove('as-quiet'); };
@@ -169,86 +172,27 @@ export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, ac
     },
     update(piece: MakePiece, player: MakePlayer, explore: boolean) {
       const step = piece.steps[player.head.step]; if (!step) return;
-      const paused = !player.playing;
       const active = (root.getRootNode() as ShadowRoot).activeElement;
       const keep = active && root.contains(active) && active.matches(':focus-visible');
-      root.classList.toggle('as-quiet', now() - touched > 4000 && !paused && !explore && !chapters && !guide && !keep);
-      root.classList.toggle('as-exploring', explore);
-      text('.as-mode-label', explore ? 'EXPLORE' : paused ? 'PAUSED' : player.rate < 0 ? 'REVERSE' : 'PLAYBACK');
-      q('.as-explore-hint').hidden = !explore;
-      const mode = q('[data-studio="mode"]'), modeLabel = explore ? 'Playback' : 'Explore';
-      mode.setAttribute('aria-pressed', String(explore));
-      mode.setAttribute('aria-label', modeLabel);
-      text('[data-studio="mode"] span', modeLabel);
-      q('[data-studio="reverse"]').setAttribute('aria-pressed', String(player.rate < 0));
+      root.classList.toggle('as-quiet', now() - touched > 4000 && player.playing && !explore && !chapters && !guide && !keep);
+      showMode(page, player, explore);
       const isCargo = piece.fittings.some(f => f.size?.includes('cargo'));
       const title = piece.pax ? PAX_CHAPTERS[player.head.step]!.title : stageName(step.stage, isCargo);
-      const play = q('[data-studio="play"]');
-      if (play.dataset.playing !== String(player.playing)) { play.dataset.playing = String(player.playing); play.innerHTML = icon(paused ? 'play' : 'pause');
-        play.setAttribute('aria-label', paused ? 'Play' : 'Pause'); play.title = paused ? 'Play' : 'Pause'; }
-      q<HTMLInputElement>('.as-scrub').value = String(player.time / (player.duration || 1) * 1000);
-      q('.as-scrub').setAttribute('aria-valuetext', `${time(player.time)} of ${time(player.duration)}, ${title}`);
-      q('.as-track').style.setProperty('--played', `${player.time / (player.duration || 1) * 100}%`);
-      text('.as-time', time(player.time));
-      text('.as-step-count', `${player.head.step + 1} / ${piece.steps.length}`);
-      text('.as-step-title', `${String(player.head.step + 1).padStart(2, '0')}. ${title}`);
-      root.querySelectorAll<HTMLElement>('.as-chapter').forEach(el => el.setAttribute('aria-current', String(Number(el.dataset.value) === player.head.step)));
+      showPlayback(page, player, title, piece.steps.length);
       if (piece.pax) {
         q('.as-drawer-caption').hidden = true;
         if (showing !== title) { showing = title; q('.as-guide-content').innerHTML = paxGuidance(player.head.step); }
         return;
       }
-      const fixing = player.fixing(), adjusting = player.adjusting();
-      const phase = fixing ? 'fix' : player.head.drill < 1 ? 'drill' : player.head.place < 1 ? 'place' : player.head.hang < 1 ? 'hang'
-        : adjusting ? 'adjust' : 'complete';
-      // A wardrobe drawer's own front gets only its handle in this chapter: the drawer is in and locked, pulled out to reach in.
-      const handlesOnly = step.stage === 'fronts' && step.fittings.length > 0 && step.fittings.every(f => f.kind === 'handle');
-      const drawerCaption = q('.as-drawer-caption');
-      drawerCaption.hidden = !DRAWER_STAGES.has(step.stage);
-      const captions: Partial<Record<Stage, string>> = {
-        'cargo-frame': 'Stand steel chassis outside cabinet · Clip 4 slide brackets onto wires 2–3 and 16–17 (192 mm span).',
-        'cargo-baskets': 'Hook wire baskets (Kosz 150/200, max 15 kg) onto frame · Clip 2 transverse Separatory dividers onto rails.',
-        fronts: isCargo
-          ? (phase === 'adjust'
-            ? `3D Front Adjustment (REGULACJA): tune ${adjusting?.way === 'height' ? 'Height ⇅ (top screw)' : adjusting?.way === 'side' ? 'Side ⇄ (lateral screws)' : 'Depth ⇕ (clamping screws)'} · Snap on "GTV move" covers.`
-            : phase === 'place' ? 'Couple front fittings onto cargo frame upright tongues · Lock & snap on "GTV move" protective covers.'
-            : 'Screw 2 front fittings (103.5×36.5 mm, 78 mm screw pattern, 374 mm vertical spacing, *142 mm from floor) with 4×14 mm screws.')
-          : handlesOnly ? HANDLE_CAPTION : 'Align decorative front, then fasten from inside with front-fixing screws.',
-        ...isCargo ? {
-          'drawer-runners': 'Lower slide at min 50 mm · Upper slide +374 mm above · 45 mm front setback (4×14 mm screws).',
-          drawers: phase === 'fix' ? 'Lock all 4 basket slide brackets (2–3 & 16–17 pręt) to slides from above with 4 × M4×6 machine screws.'
-            : 'Slide loaded cargo frame onto lower & upper slides (374 mm spacing), then lock with 4 × M4×6 screws.',
-          'drawer-test': 'Pull cargo out (430–450 mm FULL extension) · Check 15 kg stability, Separatory dividers & SLOW soft-close.',
-        } : {},
-      };
-      text('.as-drawer-caption', captions[step.stage] ?? drawerStepWords(piece, step.stage)?.caption ?? '');
-      const hardware = fixing?.hardware ?? step.fittings;
-      const key = `${step.n}:${phase}:${JSON.stringify(hardware)}`;
-      if (key !== showing) {
-        showing = key;
-        const parts = piece.parts.filter(p => p.ids.some(id => step.boards.includes(id)));
-        const kinds = new Set(hardware.map(f => f.kind)), doors = step.stage === 'doors';
-        const sliding = isSlidingStage(step.stage) ? plan?.steps[player.head.step]?.summary : undefined;
-        const instruction = sliding ?? (doors && phase === 'fix' && (kinds.has('hinge') || kinds.has('plate')) ? hanging[kinds.has('hinge') ? 'hinge' : 'plate']
-          : doors && (phase === 'drill' || phase === 'hang' || phase === 'adjust') ? hanging[phase] : doors && phase === 'place' ? hanging.hang
-          : isCargo && cargoInstructions[step.stage] ? cargoInstructions[step.stage]!
-          : step.stage === 'fronts' && handlesOnly ? HANDLE_INSTRUCTION
-          : DRAWER_STAGES.has(step.stage) && step.stage !== 'fronts' ? stageInstruction(step.stage, piece)
-          : phase === 'drill' ? 'Prepare the marked holes. The camera shows the drilling sequence.' : phase === 'fix' ? 'Align the indicated connection and install the hardware shown.' : stageInstruction(step.stage, piece));
-        const hardwareHtml = hardware.map(f => {
-          const disp = hardwareDisplay(f);
-          return `<span title="${esc(disp.name)}">${fittingIcon(f.kind)}<span>${esc(disp.name)}`
-            + `${disp.size ? ` · ${esc(disp.size)}` : ''}<b> ×${f.qty}</b></span></span>`;
-        }).join('');
-        const partsHtml = parts.map(p => `<button type="button" data-studio="part" data-value="${p.n}">${esc(partText(piece, p))}`
-          + ` <b>×${p.ids.filter(id => step.boards.includes(id)).length}</b></button>`).join('');
-        // As a flat-pack manual frames a step: what to do, the tools, the hardware and parts, then the notes.
-        const notes = notesHtml(stepNotes(piece, player.head.step));
-        q('.as-guide-content').innerHTML = `<div class="as-section-title"><b>${phase === 'drill' ? 'Prepare' : phase === 'fix' ? 'Connect' : 'Install'} · ${title}</b>`
-          + `${button('connection', 'Close-up of connection', 'fit')}</div><p>${esc(instruction)}</p>${notes.tools}`
-          + `<div class="as-required">${hardwareHtml}</div><div class="as-required">${partsHtml}</div>${notes.rest}`
-          + (plan?.steps[player.head.step] ? stepMarkup(plan.steps[player.head.step]!) : '');
-      }
+      const moment = stepMoment(step, player);
+      q('.as-drawer-caption').hidden = !DRAWER_STAGES.has(step.stage);
+      text('.as-drawer-caption', stepCaption(step, moment, isCargo, piece));
+      const key = `${step.n}:${moment.phase}:${JSON.stringify(moment.hardware)}`;
+      if (key === showing) return;
+      showing = key;
+      // A sliding door's step says what its plan says of these doors, where there is one.
+      const planned = plan?.steps[player.head.step], sliding = isSlidingStage(step.stage) ? planned?.summary : undefined;
+      q('.as-guide-content').innerHTML = guideMarkup(writers, piece, player.head.step, { title, moment, instruction: sliding ?? stepInstruction(step, moment, isCargo, piece), planned });
     },
     inspect(piece: MakePiece, n: number | null, length: (cm: number) => string, material: (id: string) => string) {
       const part = piece.parts.find(p => p.n === n), box = q('.as-inspector'); box.hidden = !part;

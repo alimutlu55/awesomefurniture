@@ -15,7 +15,8 @@ import {
 import { ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../wardrobe/shape/wardrobe-shape';
 import { depthSlopeOf, type DepthSlope } from '../wardrobe/shape/depth-shape';
 import { neutralInset } from '../make/formed-method';
-import { doorFit, doorBottom, doorTop, fittingDepthOf, frontInside, leafThickness, partitionInside } from '../wardrobe/door-layout';
+import { doorBottom, doorTop } from '../wardrobe/door-leaf';
+import { doorFit, fittingDepthOf, frontInside, leafThickness, partitionInside } from '../wardrobe/door-fit';
 import { drawerSpacers, hingesInTheWay, type HingesInTheWay } from '../wardrobe/hinge-spacers';
 import { isShoeTray, TRAY_FRONT, trayFrontHeight } from '../wardrobe/shoe-tray';
 import type { FittingKind } from '../wardrobe/fittings';

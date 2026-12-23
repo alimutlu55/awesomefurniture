@@ -4,7 +4,7 @@ import type { LightSetting } from './scene-lighting';
 import { MIDDAY_LIGHT } from './scene-lighting';
 import { drawnSettings } from '../../domain/design/design-settings';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
-import { isKitchen } from '../../domain/furniture/furniture';
+import { isKitchen } from '../../domain/furniture/furniture-traits';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
 import { placedKey } from '../../application/projects/scene-key';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';

@@ -16,11 +16,12 @@ import {
 import type { AssemblyStage } from '../../src/domain/hardware/hardware-types';
 import { minHangingDepthOf, railDropOf, railRadius } from '../../src/domain/wardrobe/interior-values';
 import { doorStandoff } from '../../src/domain/wardrobe/front-values';
-import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-layout';
+import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-leaf';
 import { FITTINGS, FITTING_HARDWARE_KEYS, type FittingDef } from '../../src/domain/wardrobe/fittings';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { HANDLES, handleCentres } from '../../src/domain/wardrobe/handles';
-import { HINGES, TIGHT_SIDE, hinge, hingeFor, hingesFor } from '../../src/domain/wardrobe/hinges';
+import { hingeFor } from '../../src/domain/wardrobe/hinges';
+import { HINGES, TIGHT_SIDE, hinge, hingesFor } from '../../src/domain/wardrobe/hinge-rules';
 import { CARGO_MOVIX_SPECS } from '../../src/domain/kitchen/cargo-pullout';
 import { SELECTION_RULES } from '../../src/domain/planner/selection-config';
 import { FIXTURES } from '../../src/domain/studio/fixtures/fixture-kinds';

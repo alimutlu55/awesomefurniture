@@ -10,7 +10,7 @@
     "src/domain/geometry/wardrobe-rules/costing.js": 1,
     "src/domain/geometry/wardrobe-rules/dividers.js": 1,
     "src/domain/geometry/wardrobe-rules/measurements.js": 1,
-    "src/domain/geometry/wardrobe-rules/movement.js": 5,
+    "src/domain/geometry/wardrobe-rules/movement.js": 1,
     "src/domain/geometry/wardrobe-rules/spaces.js": 1,
     "src/domain/planner/board-schedule.ts": 1,
     "src/domain/planner/design-archetypes.ts": 1,
@@ -23,9 +23,7 @@
     "src/domain/planner/wardrobe-composer.ts": 1,
     "src/domain/planner/wardrobe-planner.js": 63,
     "src/domain/wardrobe/default-design.ts": 1,
-    "src/infrastructure/serialization/project-codec.ts": 1,
     "src/presentation/editor/add-menu-presenter.js": 9,
-    "src/presentation/editor/add-suggestions.js": 3,
     "src/presentation/editor/bindings/cabinet.js": 2,
     "src/presentation/editor/bindings/canvas.js": 2,
     "src/presentation/editor/bindings/item-menus.js": 1,
@@ -53,7 +51,6 @@
     "src/presentation/viewport/camera-controller.js": 8,
     "src/presentation/viewport/dimension-renderer.js": 2,
     "src/presentation/viewport/door-renderer.ts": 1,
-    "src/presentation/viewport/fitting-renderer.ts": 2,
     "src/presentation/viewport/frame-renderer.js": 2,
     "src/presentation/viewport/movement-overlays.js": 2,
     "src/presentation/viewport/viewport-handles.js": 3
@@ -187,7 +184,7 @@
       "HANDLE_KINDS",
       "HandleKind"
     ],
-    "src/domain/wardrobe/hinges.ts": [
+    "src/domain/wardrobe/hinge-rules.ts": [
       "HingeKind"
     ],
     "src/domain/wardrobe/shape/angle-cut.ts": [
@@ -237,7 +234,7 @@
     "src/domain/drawings/plan-symbols.ts": 1,
     "src/domain/drawings/room-pieces.ts": 2,
     "src/domain/drawings/unit-detail.ts": 3,
-    "src/domain/furniture/furniture-module.ts": 1,
+    "src/domain/furniture/furniture-traits.ts": 1,
     "src/domain/furniture/size-kinds.ts": 1,
     "src/domain/geometry/wardrobe-rules/sizes.js": 2,
     "src/domain/hardware/piece-hardware.ts": 1,
@@ -250,7 +247,7 @@
     "src/domain/pieces/piece-kinds.ts": 1,
     "src/domain/wardrobe/back-values.ts": 2,
     "src/domain/wardrobe/front-values.ts": 4,
-    "src/infrastructure/serialization/project-codec.ts": 4,
+    "src/infrastructure/serialization/cabinet-agreement.ts": 4,
     "src/presentation/editor/add-suggestions.js": 1,
     "src/presentation/editor/inspector-presenter.js": 5,
     "src/presentation/editor/material-panel.ts": 1,
@@ -261,7 +258,8 @@
   "kindNames": {
     "src/application/commands/appearance-commands.ts": 1,
     "src/application/commands/item-commands.ts": 1,
-    "src/application/commands/kitchen-construction.ts": 3,
+    "src/application/commands/kitchen-construction-change.ts": 1,
+    "src/application/commands/kitchen-construction-fit.ts": 2,
     "src/application/projects/configuration-summary.ts": 1,
     "src/domain/engine/physics/structure.ts": 3,
     "src/domain/furniture/furniture-offer.ts": 1,
@@ -276,7 +274,6 @@
     "src/domain/kitchen/kitchen-fronts.ts": 2,
     "src/domain/kitchen/kitchen-parameters.ts": 1,
     "src/domain/wardrobe/fitting-offer.ts": 1,
-    "src/presentation/editor/add-suggestions.js": 5,
     "src/presentation/editor/bindings/item-menus.js": 2,
     "src/presentation/editor/cargo-presenter.ts": 1,
     "src/presentation/editor/editor-format.js": 2,
@@ -284,15 +281,18 @@
     "src/presentation/editor/kitchen-art.ts": 20,
     "src/presentation/editor/planner-presenter.js": 1,
     "src/presentation/editor/studio-2d-gestures.ts": 3,
-    "src/presentation/editor/studio-editor.ts": 6,
+    "src/presentation/editor/studio-editor.ts": 4,
+    "src/presentation/editor/suggestion-scores.ts": 5,
     "src/presentation/marketing/assembly-model.ts": 1,
     "src/presentation/marketing/assembly-scene.ts": 1,
     "src/presentation/sketch/sketch-canvas.ts": 1,
     "src/presentation/sketch/sketch-sheet.ts": 2,
-    "src/presentation/viewport/fitting-renderer.ts": 13,
+    "src/presentation/viewport/fitting-renderer.ts": 4,
+    "src/presentation/viewport/hanging-fitting-renderer.ts": 3,
     "src/presentation/viewport/kitchen-fitting-renderer.ts": 2,
     "src/presentation/viewport/kitchen-fixture-renderer.ts": 3,
     "src/presentation/viewport/kitchen-run-renderer.ts": 1,
+    "src/presentation/viewport/shelf-contents-renderer.ts": 5,
     "src/presentation/viewport/studio-overlay.ts": 2
   }
 }

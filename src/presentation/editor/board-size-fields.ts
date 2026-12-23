@@ -1,5 +1,5 @@
-import { mountResizeFields, syncResizeFields } from './resize-fields.js';
-import { bindSizeNumber } from './size-control';
+import { mountResizeFields } from './resize-fields.js';
+import { bindSizeNumber, syncResizeFields } from './size-control';
 import type { createEditorDom } from './editor-dom';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 

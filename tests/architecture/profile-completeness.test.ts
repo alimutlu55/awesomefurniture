@@ -15,7 +15,7 @@ import { defineParameter } from '../../src/domain/construction/parameter-registr
 import { PARAMETERS, parameter } from '../../src/domain/construction/parameters';
 import { FEATURES } from '../../src/domain/features/feature-registry';
 import { HINGES_COLLECTION } from '../../src/domain/wardrobe/front-collections';
-import { HINGES } from '../../src/domain/wardrobe/hinges';
+import { HINGES } from '../../src/domain/wardrobe/hinge-rules';
 import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { buildBusinessDirectory } from '../../scripts/business-directory';
 import { adoptIn, declineIn, declineMethodIn, newProfile, profileFiles, repoGaps } from '../../scripts/business-profile';

@@ -73,12 +73,12 @@ import { sceneSummary } from '../../application/analytics/scene-summary';
 import { createMakeUsage } from '../../application/analytics/make-usage';
 import { createPieceQuotes } from '../../application/engine/piece-quotes';
 import { withDesignAnalytics } from './piece-analytics';
-import { furnitureKind } from '../../domain/furniture/furniture';
+import { furnitureKind } from '../../domain/furniture/furniture-traits';
 import { mountVisitCards, type VisitCards } from '../retention/visit-cards';
 import { emptyPieceIndex, type NextStep } from '../../domain/project/next-step';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import type { StudioSettings } from '../../domain/catalog/business-profile';
-import type { SpecOffer } from '../../application/spec/build-from-spec';
+import type { SpecOffer } from '../../application/spec/spec-offer';
 import { storagePieceSize } from '../../domain/catalog/stamp';
 import type { FeaturesPort } from '../../domain/features/feature-on';
 /** Composition root: construct services, connect explicit ports, then mount the UI. */

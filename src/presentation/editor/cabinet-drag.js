@@ -3,11 +3,10 @@ import * as THREE from "three";
 import { pieceOf } from '../../domain/pieces/pieces';
 import { pointerTapSlop } from './interaction-state.js';
 import { createSceneSmartGuides } from './scene-smart-guides';
-import { autoGuideTranslation } from './smart-guides';
-import { snapArmed, snapToleranceCm } from '../../domain/geometry/alignment';
 import { snapTurn } from '../../domain/pieces/piece-motion';
 import { sweptAngle } from './turn-gesture';
 import { createWorktopRiders } from './worktop-riders';
+import { caughtPlace, gapSides, pieceTravel } from './cabinet-travel';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'camera' | 'inspector' | 'model' | 'picking' | 'interactionState' | 'cameraState' | 'resources' | 'sceneCommands' | 'renderState' | 'history' | 'cabinetGeometry'> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> & { wallGuide(segment: { a: { x: number; z: number }; b: { x: number; z: number } } | null): void; assist(sides: import('../../domain/studio/scene-gaps').GapSide[] | null): void; placeDrawn(group: import('three').Object3D, at: import('../../domain/pieces/piece-model').Pose): void } }} ports */
 export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, picking, interactionState, cameraState, resources, sceneCommands, renderState, history, cabinetGeometry, callbacks }) {
@@ -113,65 +112,20 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
             inspector.hidePop();
         }
         g.moved = true;
-        let delta = {};
-        if (g.axis === 'floor' && g.onWall) {
-            // Wall units: the pointer moves them in the plane of their wall: along it and up or down.
-            const u = g.projected.along, v = g.projected.y, det = u.x * v.y - u.y * v.x, turn = model.activeCabinet().angle * Math.PI / 180;
-            const upright = v.x * v.x + v.y * v.y;
-            // A wall seen nearly edge on shows no travel along it: there the pointer only raises and lowers.
-            if (Math.abs(det) < .15 * upright) {
-                delta = { y: (dx * v.x + dy * v.y) / upright };
-            }
-            else if (Math.abs(det) > .01) {
-                const along = (dx * v.y - dy * v.x) / det, up = (u.x * dy - u.y * dx) / det;
-                delta = { x: along * Math.cos(turn), y: up, z: -along * Math.sin(turn) };
-            }
-        }
-        else if (g.axis === 'floor') {
-            const p = picking.groundPoint(e, g.planeHeight);
-            // Seen from above, the piece stays under the pointer on the floor, so the view can move on under it.
-            g.follows = cameraState.el > .15 && !!p && !!g.ground;
-            if (g.follows) {
-                delta = { x: p.x - g.ground.x, z: p.z - g.ground.z };
-            }
-            else {
-                const u = g.projected.x, v = g.projected.z, det = u.x * v.y - u.y * v.x;
-                if (Math.abs(det) > .01) {
-                    delta = { x: (dx * v.y - dy * v.x) / det, z: (u.x * dy - u.y * dx) / det };
-                }
-                else {
-                    delta = { x: dx / Math.max(.15, Math.abs(u.x)), z: -dy / Math.max(.15, Math.abs(v.y)) };
-                }
-            }
-        }
-        else {
-            const v = g.projected[g.axis], length = v.x * v.x + v.y * v.y;
-            delta[g.axis] = length > .005 ? (dx * v.x + dy * v.y) / length : dx * 1.5;
-        }
+        const { angle } = model.activeCabinet();
+        let delta = pieceTravel(g, { x: dx, y: dy }, { angle, tilt: cameraState.el, ground: () => picking.groundPoint(e, g.planeHeight) });
         // One millimetre per step; Shift retains continuous pointer travel.
         if (!e.shiftKey) {
-            delta = millimetreTranslation(delta, g.axis === 'floor' ? model.activeCabinet().angle : 0);
+            delta = millimetreTranslation(delta, g.axis === 'floor' ? angle : 0);
         }
         sceneCommands.previewTranslation(g.id, cabinetGeometry.cabinetTranslation(g.origin, delta));
         const w = model.activeCabinet();
-        const axes = g.axis === 'floor' ? (g.onWall ? ['x', 'y', 'z'] : ['x', 'z']) : [g.axis];
-        // Caught within a few screen pixels, as the guides show it; the caught line holds while the pointer settles.
-        const pxPerCm = Math.max(...axes.map(k => Math.hypot(g.projected[k].x, g.projected[k].y)));
-        const tolerance = snapToleranceCm(pxPerCm, e.pointerType === 'touch');
-        const travel = Math.hypot(w.x - g.origin.x, (w.y || 0) - g.origin.y, w.z - g.origin.z);
-        if (!e.shiftKey && !e.altKey && snapArmed(g, travel, tolerance)) {
-            const correction = autoGuideTranslation(cabinetSmartGuides(model.scene, w, g.guides), axes, tolerance, g.held);
-            if (Math.hypot(correction.x, correction.y, correction.z) > 1e-6) {
-                sceneCommands.previewTranslation(g.id, { x: w.x + correction.x, y: (w.y || 0) + correction.y, z: w.z + correction.z });
-            }
-        }
+        const caught = !e.shiftKey && !e.altKey && caughtPlace(g, { x: w.x, y: w.y || 0, z: w.z }, e.pointerType === 'touch', () => cabinetSmartGuides(model.scene, w, g.guides));
+        if (caught) sceneCommands.previewTranslation(g.id, caught);
         // Show an exact wall-contact guide without pulling the cabinet across a gap or turning it.
         const snap = g.axis === 'floor' && !e.shiftKey ? sceneCommands.wallSnap(w, { x: w.x, z: w.z, angle: w.angle }, 0, 0) : null;
         callbacks.wallGuide(snap ? backEdge(snap, w.state) : null);
-        // The gaps it is moved along: to the walls and wardrobes beside it, behind and in front, or the ceiling and units above and below.
-        const sides = g.axis === 'x' ? ['left', 'right'] : g.axis === 'z' ? ['back', 'front'] : g.axis === 'y' ? ['top', 'bottom']
-            : (pieceOf(studioCtx, w).mobility === 'on-wall' || (w.y || 0) > .5) ? ['left', 'right', 'top', 'bottom', 'back', 'front'] : ['left', 'right', 'back', 'front'];
-        callbacks.assist(/** @type {import('../../domain/studio/scene-gaps').GapSide[]} */ (sides));
+        callbacks.assist(gapSides(g.axis, g.axis === 'floor' && (pieceOf(studioCtx, w).mobility === 'on-wall' || (w.y || 0) > .5)));
         callbacks.placeDrawn(renderState.Gr, w);
         riders.follow(w);
     }
@@ -195,10 +149,10 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
         resources.cv.style.cursor = 'grab';
         inspector.update(true);
     }
-    /** The back edge of a wardrobe in a pose, on the floor: where it meets the wall it snapped to. */
-    function backEdge(pose, state) {
-        const a = pose.angle * Math.PI / 180, ux = Math.cos(a), uz = -Math.sin(a), bx = pose.x - Math.sin(a) * state.d / 2, bz = pose.z - Math.cos(a) * state.d / 2;
-        return { a: { x: bx - ux * state.w / 2, z: bz - uz * state.w / 2 }, b: { x: bx + ux * state.w / 2, z: bz + uz * state.w / 2 } };
-    }
     return { beginRotation, rotateFromPointer, finishRotation, beginWardrobeDrag, moveWardrobeFromPointer, finishWardrobeDrag };
+}
+/** The back edge of a wardrobe in a pose, on the floor: where it meets the wall it snapped to. */
+function backEdge(pose, state) {
+    const a = pose.angle * Math.PI / 180, ux = Math.cos(a), uz = -Math.sin(a), bx = pose.x - Math.sin(a) * state.d / 2, bz = pose.z - Math.cos(a) * state.d / 2;
+    return { a: { x: bx - ux * state.w / 2, z: bz - uz * state.w / 2 }, b: { x: bx + ux * state.w / 2, z: bz + uz * state.w / 2 } };
 }

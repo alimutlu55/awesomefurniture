@@ -5,7 +5,7 @@ import { type Front, piecefronts } from '../drawings/fronts';
 import { leafHinge } from '../drawings/plan-operations';
 import { type PlacedPiece, pieceName } from '../drawings/room-pieces';
 import { pieceBoards } from '../drawings/unit-detail';
-import { standsInRuns } from '../furniture/furniture';
+import { standsInRuns } from '../furniture/furniture-traits';
 import { pieceKind } from '../furniture/piece-kind';
 import { openRooms } from '../geometry/open-rooms';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';

@@ -13,7 +13,7 @@ import { frontGrips, pieceFront } from '../wardrobe/made-fronts';
 import { cornerFaceWidths } from '../drawings/corner-widths';
 import { drawerFronts } from '../drawings/drawer-fronts';
 import { piecefronts } from '../drawings/fronts';
-import { fittingsShowFronts } from '../furniture/furniture';
+import { fittingsShowFronts } from '../furniture/furniture-traits';
 import type { FactoryJobTree } from './product-tree';
 
 import type { StudioContext } from '../catalog/studio-context';

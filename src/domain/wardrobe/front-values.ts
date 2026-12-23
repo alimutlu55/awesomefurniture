@@ -1,4 +1,4 @@
-import { isKitchen } from '../furniture/furniture-module';
+import { isKitchen } from '../furniture/furniture-traits';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import { HANDLE_HEIGHT_MM } from '../hardware/handles-hardware';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';

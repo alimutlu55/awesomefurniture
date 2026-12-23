@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { buildHingeConfig, hingeFixedBox, hingeLinkagePose, verifyHingeClearance } from '../../src/domain/wardrobe/hinge-kinematics';
-import { doorFit } from '../../src/domain/wardrobe/door-layout';
+import { doorFit } from '../../src/domain/wardrobe/door-fit';
 import { frontSolids, solveFrontTravel } from '../../src/domain/wardrobe/front-travel';
 import { analyzeFrontClearance } from '../../src/domain/wardrobe/front-clearance';
 import { makePiece } from '../../src/domain/make/make-parts';

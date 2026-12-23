@@ -5,7 +5,7 @@ import type { FurnitureModule } from '../furniture/furniture-module';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
 import type { KnownItems } from './known-items';
-import { resolvingContext } from './studio-context';
+import { resolvingContext } from './resolving-context';
 /**
  * A kind's new pieces, made once per profile check or resolve (B91): slot defaults, parameter starts and the catalog checks
  * each ask for them, many times over. Only while `withNewDesigns` runs; outside it, every call makes fresh pieces. The
@@ -16,8 +16,9 @@ interface Made {
   one?: EditorDesign;
   all?: readonly EditorDesign[];
   built?: Map<MethodRegistry, readonly EditorDesign[]>;
-  /** For each registry and parameter, the first of those pieces it applies to (null: none). */
-  first?: Map<MethodRegistry, Map<Parameter, EditorDesign | null>>;
+  /** For each registry, the first of those pieces a parameter applies to (null: none), by what it applies to: the parameters
+   * of one size kind ask the same of a piece. */
+  first?: Map<MethodRegistry, Map<Parameter['appliesTo'], EditorDesign | null>>;
 }
 let made: Map<FurnitureModule, Made> | undefined;
 
@@ -78,8 +79,8 @@ export function firstNewDesignFor(parameter: Parameter, module: FurnitureModule,
   const entry = memo(module);
   if (!entry) return find(known) ?? undefined;
   entry.first ??= new Map();
-  const byParameter = entry.first.get(methods) ?? new Map<Parameter, EditorDesign | null>();
-  entry.first.set(methods, byParameter);
-  if (!byParameter.has(parameter)) byParameter.set(parameter, find(known));
-  return byParameter.get(parameter) ?? undefined;
+  const byRule = entry.first.get(methods) ?? new Map<Parameter['appliesTo'], EditorDesign | null>(), rule = parameter.appliesTo;
+  entry.first.set(methods, byRule);
+  if (!byRule.has(rule)) byRule.set(rule, find(known));
+  return byRule.get(rule) ?? undefined;
 }

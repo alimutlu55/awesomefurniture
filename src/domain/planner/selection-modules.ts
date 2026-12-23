@@ -1,6 +1,7 @@
 import type { EditorItem } from '../wardrobe/editor-design';
-import type { PlannerConfig } from './wardrobe-planner';
+import type { PlannerConfig } from './planner-types';
 import { WardrobePlanner as planner } from './wardrobe-planner.js';
+import { bankAnalysis } from './bank-analysis';
 import { MODS } from '../wardrobe/catalog.js';
 import { storageBoxSize,packStorageBoxes } from './storage-boxes';
 import { SELECTION_RULES as R,CATEGORIES,selectionContext,bandFit,snapUp,clamp } from './selection-config';
@@ -59,7 +60,7 @@ export function modulesFor(studioCtx: StudioContext,space:OpenSpace,unmetDemand:
   const items=specs.map(it=>{const next={...it,x:space.x/10,y:y/10,w:space.w/10};y+=it.h*10;return next;});
   y=space.y+offset;
   for(const it of items){if(additionalGate(it,space.w,y,cfg))return;y+=it.h*10;}
-  const metrics=planner.analyze([{width:space.w/10,items:items.map(it=>({...it,x:0}))}],{...cfg,w:space.w/10+c.panel/5});
+  const metrics=bankAnalysis(items,space.w/10,cfg);
   if(!metrics.valid)return;
   const capacity=Object.fromEntries(CATEGORIES.map(k=>[k,metrics.capacities[k]??0])) as Demand;
   // Every daily fitting in a bank must serve remaining demand. A partly used final

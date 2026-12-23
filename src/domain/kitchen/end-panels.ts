@@ -1,6 +1,5 @@
 import type { PanelStockDesign } from '../wardrobe/carcass';
-import { isCoverUnit } from './kitchen-design';
-import { installationKind, isFixture, kitchenUnit } from './kitchen-units';
+import { installationKind, isFixture, kitchenUnit, isCoverUnit } from './kitchen-units';
 import { worktopThickness } from '../materials/configured-materials';
 import { unitAxes, RUN_TOLERANCE } from './kitchen-runs';
 import { endPanelWidthOf, sidePanelThickness } from './panel-values';
@@ -19,6 +18,8 @@ interface PanelState extends PanelStockDesign {
 export interface PanelPose<S extends PanelState = PanelState> {
   id: number | string; x: number; y?: number | undefined; z: number; angle: number; state: S;
 }
+/** A piece as an installation is planned over it: its place, and its whole design. */
+export type InstallationPose = PanelPose<EditorDesign>;
 const EPS = 1e-7;
 const solid = (p: PanelPose) => !isFixture(p.state);
 

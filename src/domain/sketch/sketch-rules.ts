@@ -2,7 +2,8 @@ import { FITTINGS, fitting, hasTrait, type FittingDef, type FittingKind } from '
 import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../wardrobe/cabinet-limits';
 import { MAX_OUTER_HEIGHT } from '../wardrobe/shape/wardrobe-shape';
-import { DOOR_LIMITS, cabinetDoors } from '../wardrobe/door-layout';
+import { cabinetDoors } from '../wardrobe/door-layout';
+import { DOOR_LIMITS } from '../wardrobe/door-leaf';
 import { noDoorProblem } from '../wardrobe/door-shaping';
 import { openFloorsProblem } from '../wardrobe/open-floor-rules';
 import { interiorOf } from '../interior/interior';

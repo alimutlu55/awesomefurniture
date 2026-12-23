@@ -9,7 +9,7 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createPieceDescriber } from '../../src/application/spec/describe-piece';
 import { SPEC_STEPS } from '../../src/application/spec/spec-steps';
-import { specOffer } from '../../src/application/spec/build-from-spec';
+import { specOffer } from '../../src/application/spec/spec-offer';
 import { CATALOG_TOPICS } from '../../src/app/agent-catalog-topics';
 import { cuttingList } from '../../src/domain/drawings/cutting-list';
 import { materialSchedule } from '../../src/domain/drawings/material-schedule';

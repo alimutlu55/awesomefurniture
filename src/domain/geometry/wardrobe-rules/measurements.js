@@ -1,4 +1,4 @@
-import { fittingDepthOf } from '../../wardrobe/door-layout';
+import { fittingDepthOf } from '../../wardrobe/door-fit';
 import { interiorFloorOf, wardrobePanelThickness } from '../../wardrobe/carcass';
 /** @typedef {ReturnType<typeof import('./ceiling.js').createCeilingRules>} CeilingRules */
 /** @typedef {ReturnType<typeof import('./layout.js').createLayoutRules>} LayoutRules */

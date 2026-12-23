@@ -7,7 +7,7 @@ import { furnishingKind } from '../studio/furnishings/furnishing-kinds';
 import { furnishingSolid, isFlat } from '../studio/furnishings/furnishing-place';
 import { wallAgainst } from '../studio/scene-gaps';
 import type { Obstacle as SolidBox } from '../studio/studio-obstacles';
-import { standsInRuns } from '../furniture/furniture';
+import { standsInRuns } from '../furniture/furniture-traits';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { kitchenSpans, unitAxes } from '../kitchen/kitchen-runs';
 import { type P, mm } from './drawing';

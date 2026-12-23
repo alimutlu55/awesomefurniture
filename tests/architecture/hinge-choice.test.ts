@@ -9,7 +9,8 @@ import { createDesignSpecCodec } from '../../src/infrastructure/serialization/de
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { makePiece } from '../../src/domain/make/make-parts';
-import { hinge, STOP_90, TIGHT_SIDE } from '../../src/domain/wardrobe/hinges';
+import { STOP_90 } from '../../src/domain/wardrobe/hinges';
+import { hinge, TIGHT_SIDE } from '../../src/domain/wardrobe/hinge-rules';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';

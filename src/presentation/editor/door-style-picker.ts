@@ -1,4 +1,4 @@
-import { furnitureModule } from '../../domain/furniture/furniture';
+import { furnitureTraits } from '../../domain/furniture/furniture-traits';
 import { frontsMeetCarcass, shownFronts } from '../../domain/drawings/drawer-fronts';
 import { frontStyle, madeStyle, resolveFronts, styleOverlays, type FrontOverlay } from '../../domain/wardrobe/front-styles';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
@@ -89,7 +89,7 @@ export function createDoorStylePicker({ studioCtx }: { readonly studioCtx: Studi
     for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-overlay]')) {
       mark(b, b.dataset.frontOverlay === fronts.overlay);
       // A kitchen unit's doors sit on its carcass edge as its fittings' fronts do (FurnitureModule.doorFit): no overlay to choose.
-      b.hidden = !seated || furnitureModule(design).doorFit.onEdge || !styleOverlays(style).some(o => o.key === b.dataset.frontOverlay);
+      b.hidden = !seated || furnitureTraits(design).doorFit.onEdge || !styleOverlays(style).some(o => o.key === b.dataset.frontOverlay);
     }
     const overlays = section.querySelector<HTMLElement>('[data-front-row="front-overlay"]');
     if (overlays) overlays.hidden = ![...overlays.querySelectorAll<HTMLElement>('[data-front-overlay]')].some(b => !b.hidden);

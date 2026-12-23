@@ -2,7 +2,7 @@ import type { EditorCabinet } from '../projects/editor-scene';
 import { CORNER_MAKING } from '../../domain/construction/corner-methods';
 import { pieceMethods, withMethod } from '../../domain/construction/piece-methods';
 import { createMethodChoices } from './method-commands';
-import { furnitureModule } from '../../domain/furniture/furniture';
+import { furnitureTraits } from '../../domain/furniture/furniture-traits';
 import { constructionOf } from '../../domain/make/make-construction';
 import { cornerBlocked, cornerProblem } from '../../domain/geometry/wardrobe-rules/corner-fit';
 import { fieldChoices, type FieldChoices } from '../../domain/construction/field-choices';
@@ -62,7 +62,7 @@ export function createCornerChanges({ studioCtx }: { readonly studioCtx: StudioC
   /** The leg a piece's corners start at: its own, else the business's default for its kind, else the platform's. */
   function startingLeg(design: EditorDesign): number {
     if (design.corners?.r !== undefined) return design.corners.r;
-    return studioCtx.stamp.parameters.get('cornerRadius').defaultFor(furnitureModule(design).key) ?? cornerRadiusOf(design);
+    return studioCtx.stamp.parameters.get('cornerRadius').defaultFor(furnitureTraits(design).key) ?? cornerRadiusOf(design);
   }
   function cornerOffer(design: EditorDesign): CornerOffer {
     const curves = CORNER_CURVES.filter(c => roundedMethods(c.key).length).map(c => ({ key: c.key, label: c.label }));

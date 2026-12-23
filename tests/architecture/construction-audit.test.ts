@@ -6,7 +6,7 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { makePiece, makeParts } from '../../src/domain/make/make-parts';
 import { cutLayout } from '../../src/domain/make/make-cut-layout';
-import { doorTop } from '../../src/domain/wardrobe/door-layout';
+import { doorTop } from '../../src/domain/wardrobe/door-leaf';
 import { heightsAt } from '../../src/domain/make/make-measures';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import type { Board } from '../../src/domain/drawings/cabinet-boards';

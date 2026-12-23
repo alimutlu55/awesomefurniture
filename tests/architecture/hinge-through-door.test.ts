@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { HINGES } from '../../src/domain/wardrobe/hinges';
+import { HINGES } from '../../src/domain/wardrobe/hinge-rules';
 import { buildHingeConfig, hingeLinkagePose, hingePoseMm, isZeroProtrusionKind } from '../../src/domain/wardrobe/hinge-kinematics';
 import { createHingeAssembly3D } from '../../src/presentation/viewport/hinge-3d';
 

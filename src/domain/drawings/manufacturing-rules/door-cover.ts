@@ -1,4 +1,4 @@
-import { fittingsShowFronts } from '../../furniture/furniture';
+import { fittingsShowFronts } from '../../furniture/furniture-traits';
 
 import { closedByOwnFront, doorContents } from '../../wardrobe/door-contents';
 import { cabinetDoorLeaves, cabinetDoors } from '../../wardrobe/door-layout';

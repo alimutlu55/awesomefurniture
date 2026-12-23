@@ -1,4 +1,4 @@
-import { takesSlidingDoors } from '../../domain/furniture/furniture';
+import { takesSlidingDoors } from '../../domain/furniture/furniture-traits';
 import { SLIDING_CARRIAGES, slides, slidingLeafCounts, slidingLeafWidth, slidingLeaves, slidingPull, slidingSetup, slidingSpan,
   type SlidingLeaf } from '../../domain/wardrobe/sliding-doors';
 import { pulloutNotice, slidingAccess, slidingRemedies, type PulloutAccess } from '../../domain/geometry/wardrobe-rules/sliding-access';

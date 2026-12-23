@@ -1,5 +1,5 @@
 import { createWardrobeGeometry } from '../../geometry/wardrobe-geometry.js';
-import { isKitchen } from '../../furniture/furniture';
+import { isKitchen } from '../../furniture/furniture-traits';
 import { seatHeight } from '../../kitchen/kitchen-seats';
 import { interiorFloorOf, wardrobePanelThickness } from '../../wardrobe/carcass';
 import { fitting, hasTrait } from '../../wardrobe/fittings';

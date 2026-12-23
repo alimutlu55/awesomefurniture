@@ -1,4 +1,4 @@
-import type { PlannerConfig,PlannerProposal,PlannerSection } from './wardrobe-planner';
+import type { PlannerConfig,PlannerProposal,PlannerSection } from './planner-types';
 import type { EditorDivider } from '../wardrobe/editor-design';
 import { WardrobePlanner as physical } from './wardrobe-planner.js';
 import { CATEGORIES,selectionContext,SELECTION_RULES as R,clamp } from './selection-config';
@@ -48,14 +48,15 @@ export function searchStorageLayouts(studioCtx: StudioContext,cfg:PlannerConfig,
   if(fixed&&!scoreLayout(model.sections,cfg,model.dividers).metrics.valid)return[];
   for(const roles of conceptRoleOptions(widths,strategy,cfg))states.push({...model,roles,capacity:Object.fromEntries(CATEGORIES.map(k=>[k,metrics.capacities[k]??0])) as Demand,boxes:metrics.capacities.seasonalBoxes??0,value:0,id:JSON.stringify([widths,roles]),parts:model.sections.reduce((n,s)=>n+s.items.length,0)+model.dividers.length});
  }
+ const requested=CATEGORIES.filter(k=>c.demand[k]>0),rail=(k:typeof CATEGORIES[number])=>k==='short'||k==='long';
+ // The least height each category takes, millimetres.
+ const least=Object.fromEntries(CATEGORIES.map(k=>[k,k==='short'?1000:k==='long'?c.longDrop+R.hookAllowance+R.hemClearance:
+  k==='pants'?224:k==='folded'?224:k==='small'?128:shelfPossession(k)?shelfPossession(k)!.holder.height*10:192])) as Demand;
  const progress=(s:State)=>{
-  const requested=CATEGORIES.filter(k=>c.demand[k]>0);
   const coverage=requested.reduce((n,k)=>n+Math.min(1,s.capacity[k]/c.demand[k]),0)/Math.max(1,requested.length);
-  const minimumOf=(k:typeof CATEGORIES[number])=>k==='short'?1000:k==='long'?c.longDrop+R.hookAllowance+R.hemClearance:k==='pants'?224:k==='folded'?224:k==='small'?128:shelfPossession(k)?shelfPossession(k)!.holder.height*10:192;
-  const rail=(k:typeof CATEGORIES[number])=>k==='short'||k==='long';
-  const hosts=(sp:OpenSpace,k:typeof CATEGORIES[number],h=sp.h)=>h>=minimumOf(k)&&sp.w>=(rail(k)?450:250)&&sp.y+minimumOf(k)+c.base-(rail(k)?60:0)<=c.reach;
+  const hosts=(sp:OpenSpace,k:typeof CATEGORIES[number],h=sp.h)=>h>=least[k]&&sp.w>=(rail(k)?450:250)&&sp.y+least[k]+c.base-(rail(k)?60:0)<=c.reach;
   const possible=(k:typeof CATEGORIES[number])=>s.spaces.reduce((n,sp)=>{
-   const minimum=minimumOf(k);
+   const minimum=least[k];
    if(!hosts(sp,k))return n;
    const w=sp.w/10;
    const cap=k==='short'||k==='long'?physical.geo.hangCount(w,c.depth<550,c.depth/10,k):k==='pants'?Math.max(1,Math.floor((w-3)/physical.geo.foldW()))*6:k==='folded'?physical.geo.foldStacks(w,true)*6:k==='small'?physical.geo.smallCount(w,c.depth/10,12.8):shelfPossession(k)?unitsOnShelf(shelfPossession(k)!.holder,w):physical.geo.shoePairs(w);
@@ -66,8 +67,8 @@ export function searchStorageLayouts(studioCtx: StudioContext,cfg:PlannerConfig,
   // The categories still without storage, packed together at their least height into the room left (rails first):
   // each space checked on its own would promise a rail and shoe tiers in a height that holds only one of them.
   const left=s.spaces.map(sp=>sp.h);
-  const waiting=requested.filter(k=>s.capacity[k]<=0).sort((a,b)=>Number(rail(b))-Number(rail(a))||minimumOf(b)-minimumOf(a));
-  const fits=waiting.filter(k=>{const at=s.spaces.findIndex((sp,i)=>hosts(sp,k,left[i]!));if(at<0)return false;left[at]!-=minimumOf(k);return true;}).length;
+  const waiting=requested.filter(k=>s.capacity[k]<=0).sort((a,b)=>Number(rail(b))-Number(rail(a))||least[b]-least[a]);
+  const fits=waiting.filter(k=>{const at=s.spaces.findIndex((sp,i)=>hosts(sp,k,left[i]!));if(at<0)return false;left[at]!-=least[k];return true;}).length;
   const servable=(requested.length-waiting.length+fits)/Math.max(1,requested.length);
   const optimistic=requested.reduce((n,k)=>n+Math.min(1,(s.capacity[k]+possible(k))/c.demand[k]),0)/Math.max(1,requested.length);
   const railDemand=Math.max(0,c.demand.short-s.capacity.short)*physical.geo.spacing('short')+Math.max(0,c.demand.long-s.capacity.long)*physical.geo.spacing('long');
@@ -110,8 +111,7 @@ export function searchStorageLayouts(studioCtx: StudioContext,cfg:PlannerConfig,
      spaces:[...remaining,{...sp,h:pitch-sp.y},{...sp,y:pitch+c.shelf,h:sp.y+sp.h-pitch-c.shelf}],parts:state.parts+1,id:state.id+'h'+pitch});
    }
    for(const module of choice.modules){
-  const sections=state.sections.map(s=>({...s,items:[...s.items]}));
-    sections[choice.sp.bay]!.items.push(...module.items);
+    const sections=state.sections.map((s,bay)=>bay===sp.bay?{...s,items:[...s.items,...module.items]}:s);
     const below=module.offset??0,remainder=choice.sp.h-below-module.height;
     const spaces=[...remaining,...(below>.1?[{...choice.sp,h:below}]:[]),...(remainder>.1?[{...choice.sp,y:choice.sp.y+below+module.height,h:remainder}]:[])];
     const capacity=Object.fromEntries(CATEGORIES.map(k=>[k,state.capacity[k]+module.capacity[k]])) as Demand;
@@ -119,18 +119,24 @@ export function searchStorageLayouts(studioCtx: StudioContext,cfg:PlannerConfig,
    }
   }
   byProgress(expanded,(a,b)=>a.parts-b.parts||a.id.localeCompare(b.id));
-  const seen=new Set<string>(),perShape=new Map<string,number>();
-  const diverse=expanded.filter(s=>{
-   const key=keyOf(s)+JSON.stringify([s.spaces,s.roles]);if(seen.has(key))return false;seen.add(key);
+  // Best first, each design once and few of one shape, until the beam is full: a quarter of it at most is kept for
+  // sketches with a long-garment bay, and those that come later stand no chance in either part.
+  const seen=new Set<string>(),perShape=new Map<string,number>(),quota=Math.floor(R.beamWidth/4),long=(s:State)=>s.roles.includes('long');
+  const protectedLong:State[]=[],others:State[]=[];let longAhead=expanded.filter(long).length;
+  for(const s of expanded){
+   if((protectedLong.length>=quota||!longAhead)&&protectedLong.length+others.length>=R.beamWidth)break;
+   if(long(s))longAhead--;
    // States that differ in how much of a shelf possession they already hold are different designs: their
    // first shelves score low on their own, so they get a diversity slot of their own and are not crowded out.
    const shelfProgress=SHELF_POSSESSIONS.filter(p=>c.demand[p.key]>0).map(p=>Math.ceil(3*Math.min(1,s.capacity[p.key]/c.demand[p.key])));
    const shape=JSON.stringify([s.sections.map(b=>b.width),s.roles,shelfProgress]),count=perShape.get(shape)??0;
-   if(count>=R.conceptBeamQuota)return false;perShape.set(shape,count+1);return true;
-  });
-  const protectedLong=diverse.filter(s=>s.roles.includes('long')).slice(0,Math.floor(R.beamWidth/4));
-  const protectedSet=new Set(protectedLong);
-  beam=[...protectedLong,...diverse.filter(s=>!protectedSet.has(s)).slice(0,R.beamWidth-protectedLong.length)];
+   // The same design has the same shape (what its shelves hold is its fittings' together), so past the quota neither is new.
+   if(count>=R.conceptBeamQuota)continue;
+   const key=keyOf(s)+JSON.stringify([s.spaces,s.roles]);if(seen.has(key))continue;seen.add(key);
+   perShape.set(shape,count+1);
+   (long(s)&&protectedLong.length<quota?protectedLong:others).push(s);
+  }
+  beam=[...protectedLong,...others.slice(0,R.beamWidth-protectedLong.length)];
  }
  finished.push(...beam);
  const plans:SelectionProposal[]=[];

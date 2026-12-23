@@ -9,7 +9,7 @@ import { interiorOf, openingAt, type InteriorBay, type Rect } from '../../src/do
 import { horizontalDividerOrdinate, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { FITTINGS, hasTrait } from '../../src/domain/wardrobe/fittings';
-import { isKitchen } from '../../src/domain/furniture/furniture';
+import { isKitchen } from '../../src/domain/furniture/furniture-traits';
 
 /** The interior model (domain/interior/interior.ts): a piece read as boards, products and the openings between them.
  * It must see exactly what is cut, leave no room unaccounted for, and give every opening fitting its opening. */

@@ -18,7 +18,7 @@ import { makePiece } from '../../src/domain/make/make-parts';
 import { assemblyTimeline, playhead } from '../../src/domain/make/make-timeline';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { stageInstruction } from '../../src/presentation/make/assembly-studio';
+import { stageInstruction } from '../../src/presentation/make/assembly-step-words';
 import { createMakePanelTabs } from '../../src/presentation/make/make-panel-tabs';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { alone } from './rule-fixtures';

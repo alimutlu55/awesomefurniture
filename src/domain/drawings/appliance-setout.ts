@@ -4,7 +4,7 @@ import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { fitting, hasTrait } from '../wardrobe/fittings';
 import { interiorDepth, interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { seatHeight } from '../kitchen/kitchen-seats';
-import { isKitchen } from '../furniture/furniture';
+import { isKitchen } from '../furniture/furniture-traits';
 import { mm, type DrawingIssue, type Item, type Table, note } from './drawing';
 import { local, plan } from './plan-symbols';
 import { pieceName, wallGeometry, type PlacedPiece } from './room-pieces';

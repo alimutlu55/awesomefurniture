@@ -3,7 +3,7 @@ import { hasTrait } from '../wardrobe/fittings';
 import { backFaceOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { isDrawerBoxFitting } from '../make/board-values';
 import { drawerExtension, pullOutSlides } from '../wardrobe/drawer-runners';
-import { isKitchen } from '../furniture/furniture';
+import { isKitchen } from '../furniture/furniture-traits';
 import { type Item, type P, line } from './drawing';
 import { piecefronts, type Front } from './fronts';
 import { resolveHinge } from '../wardrobe/hinges';

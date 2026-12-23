@@ -16,8 +16,8 @@ import { PIECE_PRESETS, presetChoice, type PiecePreset } from '../../src/domain/
 import { SIZE_KINDS, sizeKindOf, type SizeKind } from '../../src/domain/furniture/size-kinds';
 import { SIZE_LIMIT_PARAMETERS, sizeLimitKeys, sizeLimitParameters } from '../../src/domain/furniture/size-limit-parameters';
 import { narrowSizes, savedSizeLimitMm } from '../../src/domain/furniture/size-limit-values';
-import { createKitchenCover, createKitchenDesign, isCoverUnit, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
-import { KITCHEN_UNITS, KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitDef } from '../../src/domain/kitchen/kitchen-units';
+import { createKitchenCover, createKitchenDesign, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
+import { KITCHEN_UNITS, KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitDef, isCoverUnit } from '../../src/domain/kitchen/kitchen-units';
 import { constructionOf } from '../../src/domain/make/make-construction';
 import { createProject } from '../../src/domain/project/project';
 import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../../src/domain/wardrobe/cabinet-limits';

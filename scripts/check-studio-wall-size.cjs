@@ -5,7 +5,8 @@
 const assert = require('node:assert/strict');
 const { deflateRawSync } = require('node:zlib');
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
-const { buildFromSpec, specOffer } = require('../src/application/spec/build-from-spec.ts');
+const { buildFromSpec } = require('../src/application/spec/build-from-spec.ts');
+const { specOffer } = require('../src/application/spec/spec-offer.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 const { createProjectCodec } = require('../src/infrastructure/serialization/project-codec.ts');
 const { platformStudio } = require('../src/domain/catalog/studio-context.ts');

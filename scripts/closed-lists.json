@@ -301,7 +301,7 @@
       "platform": "Physical concealed-hinge overlay cranking geometries (full, half, inset)."
     }
   },
-  "src/domain/wardrobe/hinges.ts": {
+  "src/domain/wardrobe/hinge-rules.ts": {
     "HingeKind": {
       "collection": "hinges",
       "opens": "B21"

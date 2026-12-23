@@ -4,7 +4,7 @@ import { assemblyStageSpec, hardware } from '../hardware/hardware-registry';
 import type { Step } from './make-assembly';
 import { doorGaps } from './make-fixing';
 import { type Fitting, type FittingKind, isTilted } from './make-joints';
-import { overallOf } from '../drawings/overall-size';
+import { overallOf } from './overall-of';
 import type { MakePiece } from './make-parts';
 import { boxMaking, drawerStepWords, runnerInstructions } from './make-instructions';
 import { thinAxis } from './make-measures';

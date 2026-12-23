@@ -8,7 +8,7 @@ import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { interiorFloorOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { topThickness } from '../../domain/wardrobe/top-values';
 import { createInteriorSmartGuides } from './interior-smart-guides';
-import { autoGuideTranslation } from './smart-guides';
+import { freeMove, linedUpMove, pointerPlace, swapMove } from './item-carry';
 import { INTERIOR_SNAP_CM, snapToleranceCm } from '../../domain/geometry/alignment';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** Presentation behavior with explicit subsystem dependencies. */
@@ -77,87 +77,38 @@ export function createEditorGestures({ studioCtx, dom, camera, rendering, inspec
             camera.camRelease();
         }
         interactionState.lastMoveEvent = e;
-        const from = interactionState.drag?.from || { i: model.activeCabinet().state.sel, j: model.activeCabinet().state.item }, it = model.activeCabinet().state.secs[from.i]?.[from.j], p = picking.frontPoint(e), ws = geometry.widths();
+        const { drag } = interactionState, { state } = model.activeCabinet();
+        const from = drag?.from || { i: state.sel, j: state.item }, it = state.secs[from.i]?.[from.j], p = picking.frontPoint(e), ws = geometry.widths();
         if (!it) {
             return;
         }
         rendering.holdOverlay(true);
-        const swap = interactionState.moveMode === 'swap' || e.shiftKey;
-        const state = model.activeCabinet().state, stock = wardrobePanelThickness(studioCtx, state);
-        let to = -1, bayL = -state.w / 2 + stock;
-        // The pointer is held inside the wardrobe interior, so the item stops at the borders instead of following the pointer out.
-        // More than 30 cm outside is the cancel zone. The gaps between sections snap to the nearest section.
-        const xL = -state.w / 2 + stock, xR = state.w / 2 - stock, yB = interiorFloorOf(studioCtx, state), yT = state.h - topThickness(studioCtx, state), cancelZone = !p || Math.max(xL - p.x, p.x - xR, yB - p.y, p.y - yT) > 30, px = p ? Math.max(xL, Math.min(xR, p.x)) : 0, py = p ? Math.max(yB, Math.min(yT, p.y)) : 0;
-        if (!cancelZone) {
-            let best = Infinity;
-            for (let i = 0, l = xL; i < state.n; l += ws[i] + stock, i++) {
-                const gap = Math.max(l - px, px - (l + ws[i]), 0);
-                if (gap < best - 1e-9) {
-                    best = gap;
-                    to = i;
-                    bayL = l;
-                }
-            }
-        }
-        let plan = { valid: false, reason: 'Outside the wardrobe: releasing here cancels the move.' }, ax = it.ax || 'c';
+        const swap = interactionState.moveMode === 'swap' || e.shiftKey, stock = wardrobePanelThickness(studioCtx, state);
+        const inside = { xL: -state.w / 2 + stock, xR: state.w / 2 - stock, yB: interiorFloorOf(studioCtx, state), yT: state.h - topThickness(studioCtx, state) };
+        const at = pointerPlace(p, inside, ws, state.n, stock), { px, py, to } = at;
+        const item = { from, width: WardrobePlanner.itemWidth(it, ws[from.i]), height: it.h, offsetX: drag?.offsetX || 0, offsetY: drag?.offsetY || 0 };
+        /** @type {import('./item-carry').MovePlan} */
+        let plan = { valid: false, reason: 'Outside the wardrobe: releasing here cancels the move.' };
         if (to >= 0) {
-            const w = WardrobePlanner.itemWidth(it, ws[from.i]), local = px - (interactionState.drag?.offsetX || 0) - bayL;
-            /** @type {Array<["l" | "c" | "r", number]>} */ const choices = [['l', w / 2], ['c', ws[to] / 2], ['r', ws[to] - w / 2]];
-            choices.sort((a, b) => Math.abs(local - a[1]) - Math.abs(local - b[1]));
-            ax = choices[0][0];
-            const lay = geometry.computeLayout(to), centerY = py - (interactionState.drag?.offsetY || 0);
-            let slot;
-            if (swap) {
-                const x0 = ax === 'l' ? 0 : ax === 'r' ? ws[to] - w : (ws[to] - w) / 2, x1 = x0 + w;
-                const candidates = lay.map((q, j) => ({ q, j })).filter(({ q, j }) => !(to === from.i && j === from.j) && py >= q.y0 && py <= q.y1 && x0 < q.x1 - .01 && q.x0 < x1 - .01);
-                candidates.sort((a, b) => Math.abs(local - (a.q.x0 + a.q.x1) / 2) - Math.abs(local - (b.q.x0 + b.q.x1) / 2));
-                slot = candidates[0]?.j;
-                plan = slot === undefined ? { valid: false, reason: 'Point at another item to swap. Both items must fit their new sections.' } : geometry.planItemMove(from, to, slot, true);
-            }
-            else {
-                plan = geometry.planFreeMove(from, to, { x: local - w / 2, y: centerY - it.h / 2 - (interiorFloorOf(studioCtx, model.activeCabinet().state)) }, { free: true });
-                if (plan.valid && !e.altKey) {
-                    const rect = plan.layouts?.[to]?.[plan.index];
-                    if (rect) {
-                        const frame = (x, y) => ({ x, y, z: 0 });
-                        // A few screen pixels on the wardrobe's face: it catches what its guide shows and keeps it as it is let go.
-                        const aside = picking.frontPoint({ clientX: e.clientX + 10, clientY: e.clientY }), cmPer10px = aside && p ? Math.hypot(aside.x - p.x, aside.y - p.y) : 0;
-                        const drag = interactionState.drag;
-                        if (drag && !drag.held) drag.held = new Set();
-                        const held = drag?.held;
-                        const d = autoGuideTranslation(fittingSmartGuides(model.activeCabinet().state, geometry, to, from.i === to ? from.j : -1, rect, frame),
-                            ['x', 'y', 'z'], snapToleranceCm(cmPer10px > 0 ? 10 / cmPer10px : 0, e.pointerType === 'touch', INTERIOR_SNAP_CM), held);
-                        if (Math.hypot(d.x, d.y) > 1e-6) {
-                            const aligned = geometry.planFreeMove(from, to, { x: rect.x0 + d.x,
-                                y: rect.y0 - interiorFloorOf(studioCtx, model.activeCabinet().state) + d.y }, { free: true });
-                            if (aligned.valid) plan = aligned;
-                        }
-                    }
-                }
+            plan = swap ? swapMove(geometry, item, at, ws[to]) : freeMove(geometry, item, at, inside.yB);
+            if (!swap && plan.valid && !e.altKey) {
+                plan = linedUpMove(geometry, item, at, inside.yB, plan, { drag, tolerance: () => catchOnFace(picking, e, p),
+                    guides: (rect, own) => fittingSmartGuides(state, geometry, to, own, rect, (x, y) => ({ x, y, z: 0 })) });
             }
         }
         rendering.clearPreview(false);
         interactionState.previewPlan = plan;
-        const status = $('#move-status'), message = tags([...noticeLabels(plan.reason), ...(plan.valid ? [interactionState.drag?.started ? 'Release · Place' : 'Click · Place', 'Esc · Cancel'] : [])]);
-        status.hidden = false;
-        status.classList.toggle('bad', !plan.valid);
-        if (status.innerHTML !== message) {
-            status.innerHTML = message;
-        }
+        tellMove($('#move-status'), plan, drag?.started);
         resources.cv.style.cursor = plan.valid ? 'grabbing' : 'not-allowed';
-        rendering.updatePreviewOutlines({
-            plan, it, to, px, py, ws, xL, xR, yB, yT,
-            offsetX: interactionState.drag?.offsetX || 0,
-            offsetY: interactionState.drag?.offsetY || 0,
-            itemWidth: WardrobePlanner.itemWidth(it, ws[from.i])
-        });
+        rendering.updatePreviewOutlines({ plan, it, to, px, py, ws, ...inside, offsetX: item.offsetX, offsetY: item.offsetY, itemWidth: item.width });
         const keep = new Set();
         if (plan.valid) {
             rendering.drawClearances(plan, it, keep);
         }
         else if (to >= 0) {
             keep.add('reason');
-            rendering.setPreviewLabel('reason', new THREE.Vector3(px, Math.min(yT, py - (interactionState.drag?.offsetY || 0) + it.h / 2 + 8), model.activeCabinet().state.d / 2 + 4), noticeLabels(plan.reason).join(' · '), 'lbl dim clearance bad preview');
+            const over = new THREE.Vector3(px, Math.min(inside.yT, py - item.offsetY + it.h / 2 + 8), state.d / 2 + 4);
+            rendering.setPreviewLabel('reason', over, noticeLabels(plan.reason).join(' · '), 'lbl dim clearance bad preview');
         }
         rendering.dropPreviewLabels(keep);
     }
@@ -218,4 +169,20 @@ export function createEditorGestures({ studioCtx, dom, camera, rendering, inspec
         }
     }
     return { beginDividerDrag, moveDividerDrag, finishDividerDrag, frontPoint: picking.frontPoint, cancelMovement, armMovement, previewAt, commitItemMove, cast: picking.cast, hitAt: picking.hitAt, pick, hover, groundPoint: picking.groundPoint, beginRotation, rotateFromPointer, finishRotation, screenPoint: picking.screenPoint, beginWardrobeDrag, moveWardrobeFromPointer, finishWardrobeDrag, beginItemEdgeResize, moveItemEdgeResize, finishItemEdgeResize, buildSnapContext, snapPxPerCm, snapItemEdge, performMove, keyboardMove, setManualItemSize };
+}
+
+/** How near a line must be to be caught, in centimetres: a few screen pixels on the wardrobe's face, where `p` is under the pointer. */
+function catchOnFace(picking, e, p) {
+    const aside = picking.frontPoint({ clientX: e.clientX + 10, clientY: e.clientY }), cmPer10px = aside && p ? Math.hypot(aside.x - p.x, aside.y - p.y) : 0;
+    return snapToleranceCm(cmPer10px > 0 ? 10 / cmPer10px : 0, e.pointerType === 'touch', INTERIOR_SNAP_CM);
+}
+
+/** The notice of a move: where the fitting goes and how to put it there, or why it does not go. */
+function tellMove(status, plan, dragged) {
+    const message = tags([...noticeLabels(plan.reason), ...(plan.valid ? [dragged ? 'Release · Place' : 'Click · Place', 'Esc · Cancel'] : [])]);
+    status.hidden = false;
+    status.classList.toggle('bad', !plan.valid);
+    if (status.innerHTML !== message) {
+        status.innerHTML = message;
+    }
 }

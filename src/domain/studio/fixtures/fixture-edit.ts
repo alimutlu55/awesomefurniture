@@ -10,15 +10,7 @@ import { changePieceLook, roundPiece as round } from '../../pieces/piece';
 import type { WallChange } from '../../pieces/piece-model';
 
 import type { StudioContext } from '../../catalog/studio-context';
-const withFixtures = (studio: Studio, fixtures: readonly StudioFixture[]): Studio => {
-  if (fixtures.length) return { ...studio, fixtures };
-  const { fixtures: _none, ...rest } = studio;
-  return rest;
-};
-const swap = (studio: Studio, id: string, change: (f: StudioFixture) => StudioFixture | null) => {
-  const f = studio.fixtures?.find(x => x.id === id), next = f && change(f);
-  return next ? withFixtures(studio, studio.fixtures!.map(x => x.id === id ? next : x)) : null;
-};
+import { swap, withFixtures } from './fixture-list';
 
 /** The type a kind starts with: its first setup's, else its first type. */
 export function startType(kind: string) {
@@ -39,9 +31,6 @@ export function duplicateFixture(studio: Studio, id: string, offset: number): St
   const f = studio.fixtures?.find(x => x.id === id);
   return f ? withFixtures(studio, [...studio.fixtures!, { ...f, id: nextId('f', studio.fixtures!), offset: round(offset) }]) : null;
 }
-
-/** Slides a fixture along its wall, its middle `offset` from the wall's corner a. */
-export const moveFixture = (studio: Studio, id: string, offset: number) => swap(studio, id, f => ({ ...f, offset: round(offset) }));
 
 /** Sets its width, depth or height. Width grows from its middle. */
 export function setFixtureSize(studioCtx: StudioContext, studio: Studio, id: string, size: Partial<Pick<StudioFixture, 'width' | 'depth' | 'height'>>): Studio | null {

@@ -1,5 +1,5 @@
 import type { Board } from '../drawings/cabinet-boards';
-import { fittingsShowFronts } from '../furniture/furniture';
+import { fittingsShowFronts } from '../furniture/furniture-traits';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { installationKind } from '../kitchen/kitchen-units';
 import { backFaceOf, interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';

@@ -1,4 +1,4 @@
-import { isKitchen } from '../../domain/furniture/furniture';
+import { isKitchen } from '../../domain/furniture/furniture-traits';
 import { type Construction, constructionOf, isDefaultConstruction, validShelfThickness } from '../../domain/make/make-construction';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { CARCASS_THICKNESS, DRAWER_THICKNESS, SHELF_THICKNESS } from '../../domain/make/board-parameters';

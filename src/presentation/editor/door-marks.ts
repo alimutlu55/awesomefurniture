@@ -1,4 +1,4 @@
-import type { DoorArea } from '../../domain/wardrobe/door-layout';
+import type { DoorArea } from '../../domain/wardrobe/door-leaf';
 import type { DoorColumn } from '../../domain/wardrobe/door-choices';
 import type { ScreenPoint } from './door-mode.ports';
 import { icon } from './editor-format.js';

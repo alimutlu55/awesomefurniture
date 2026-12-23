@@ -8,7 +8,8 @@ import { ownUnitPreset, type CabinetPreset } from '../kitchen/kitchen-unit-types
 import { kitchenPresetOffered } from '../kitchen/kitchen-preset-offer';
 import { KITCHEN_MODULE, kitchenPresetCategory } from '../kitchen/kitchen-module';
 import { fittingLimitOf, offeredFittings } from '../wardrobe/fitting-offer';
-import { FURNITURE, furnitureKind, type FurnitureKind, type FurnitureModule } from './furniture';
+import { FURNITURE, type FurnitureKind, type FurnitureModule } from './furniture';
+import { furnitureKind } from './furniture-traits';
 import { categoryAncestors, furnitureCategory, type FurnitureCategory, type ROOMS } from './furniture-taxonomy';
 import type { PiecePreset } from './piece-presets';
 import type { FurnitureSet } from '../sets/furniture-set';

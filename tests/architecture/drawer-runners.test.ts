@@ -24,7 +24,7 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { FITTINGS } from '../../src/domain/wardrobe/fittings';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { createAssemblyPlanText } from '../../src/presentation/make/assembly-plan-text';
-import { instructionFor } from '../../src/presentation/make/assembly-studio';
+import { instructionFor } from '../../src/presentation/make/assembly-step-words';
 import { createMakePanelTabs } from '../../src/presentation/make/make-panel-tabs';
 import { completeProfile } from '../helpers/complete-profile';
 import { alone } from './rule-fixtures';

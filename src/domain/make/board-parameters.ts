@@ -1,5 +1,5 @@
 import { defineParameter, type ParameterAssignContext, type ParameterDesign } from '../construction/parameter-registry';
-import { isKitchen } from '../furniture/furniture-module';
+import { isKitchen } from '../furniture/furniture-traits';
 import { resolveMaterials } from '../materials/configured-materials';
 import { plinthOf, supportsNailedBack } from '../wardrobe/carcass';
 import { fitting } from '../wardrobe/fittings';

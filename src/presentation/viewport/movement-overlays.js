@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { fittingDepthOf } from '../../domain/wardrobe/door-layout';
+import { fittingDepthOf } from '../../domain/wardrobe/door-fit';
 import { measureNumber, unitSuffix } from '../editor/editor-format.js';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';

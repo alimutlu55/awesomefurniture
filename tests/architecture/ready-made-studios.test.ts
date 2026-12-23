@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
+import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { specOffer } from '../../src/application/spec/spec-offer';
 import { setPieces } from '../../src/domain/sets/furniture-set';
 
 

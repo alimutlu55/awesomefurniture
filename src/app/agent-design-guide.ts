@@ -7,7 +7,7 @@ import { CASING_WIDTH } from '../domain/studio/opening-fit';
 import { FIXTURES } from '../domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS } from '../domain/studio/furnishings/furnishing-kinds';
 import type { SizeRanges } from '../domain/furniture/size-kinds';
-import { DOOR_LIMITS } from '../domain/wardrobe/door-layout';
+import { DOOR_LIMITS } from '../domain/wardrobe/door-leaf';
 import { SLIDING_LIMITS } from '../domain/wardrobe/sliding-doors';
 import { KEPT_PURPOSES, purposeDef } from '../domain/wardrobe/purposes';
 

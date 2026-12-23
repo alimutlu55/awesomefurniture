@@ -7,10 +7,11 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { cabinetDoors, doorSpaces, doorTop, type CabinetDoor } from '../../src/domain/wardrobe/door-layout';
+import { cabinetDoors, doorSpaces, type CabinetDoor } from '../../src/domain/wardrobe/door-layout';
+import { doorTop } from '../../src/domain/wardrobe/door-leaf';
 import { doorOffers, putDoors } from '../../src/domain/wardrobe/door-offers';
 import { leafKey, type LeafSettings } from '../../src/domain/wardrobe/front-styles';
-import { HINGE_LEAST_EDGE } from '../../src/domain/wardrobe/hinges';
+import { HINGE_LEAST_EDGE } from '../../src/domain/wardrobe/hinge-rules';
 
 /**
  * Doors stay as they were hung through every edit that is not about doors (the owner, 2026-12-22): each way a piece's inside

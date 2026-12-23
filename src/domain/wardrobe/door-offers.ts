@@ -7,14 +7,16 @@
 import type { EditorDesign } from './editor-design';
 import type { StudioContext } from '../catalog/studio-context';
 import { interiorOf } from '../interior/interior';
-import { DOOR_LIMITS, autoLeafCount, cabinetDoors, doorFit, doorJoinAcross, doorSpaces, type DoorArea, type DoorOpening } from './door-layout';
+import { cabinetDoors, doorJoinAcross, doorSpaces, type DoorOpening } from './door-layout';
+import { DOOR_LIMITS, autoLeafCount, type DoorArea } from './door-leaf';
+import { doorFit } from './door-fit';
 import { doorBuildProblem } from './door-build';
 import { coverProblem } from './door-contents';
 import { areaOf, chunks, columns, hang, keptDoor } from './door-plans';
 import { doorAt, type DoorShapeResult } from './door-shaping';
 import { MAX_LEAVES, leafKey, resolveFronts } from './front-styles';
 import { slides, slidingProblem } from './sliding-doors';
-import { standsInRuns } from '../furniture/furniture';
+import { standsInRuns } from '../furniture/furniture-traits';
 
 type Design = EditorDesign;
 /** An opening, by its first space (bay.row), with where it is on the front (from the left outer face and the floor, cm). */

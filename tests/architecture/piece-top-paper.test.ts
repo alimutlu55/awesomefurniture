@@ -12,7 +12,7 @@ import type { TopEdit } from '../../src/application/commands/top-commands';
 import { startingScene } from '../../src/application/projects/editor-mapper';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import type { Dimensions, Item, Line } from '../../src/domain/drawings/drawing';
-import { overallOf } from '../../src/domain/drawings/overall-size';
+import { overallOf } from '../../src/domain/make/overall-of';
 import { pieceFront } from '../../src/domain/drawings/piece-front';
 import type { PlacedPiece } from '../../src/domain/drawings/room-pieces';
 import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';

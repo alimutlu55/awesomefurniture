@@ -1,7 +1,7 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { createFrontMotionState, doorFrontKey } from '../../src/presentation/viewport/front-motion-state';
 import { createFrontAnimation } from '../../src/presentation/viewport/front-animation';
-import { HINGES } from '../../src/domain/wardrobe/hinges';
+import { HINGES } from '../../src/domain/wardrobe/hinge-rules';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, Mesh, BoxGeometry, MeshBasicMaterial } from 'three';

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { agentGuide, createAgentApi } from '../../src/app/agent-api';
 import { FRONT_OVERLAYS, FRONT_STYLES } from '../../src/domain/wardrobe/front-styles';
-import { HINGES } from '../../src/domain/wardrobe/hinges';
+import { HINGES } from '../../src/domain/wardrobe/hinge-rules';
 import { HANDLES, HANDLE_FINISH_DEFS, resolveHandle } from '../../src/domain/wardrobe/handles';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';

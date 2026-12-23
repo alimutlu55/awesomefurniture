@@ -3,11 +3,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { constructionCases } from './construction-cases';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { cabinetOpenings, doorFit, doorSpaces } from '../../src/domain/wardrobe/door-layout';
+import { cabinetOpenings, doorSpaces } from '../../src/domain/wardrobe/door-layout';
+import { doorFit } from '../../src/domain/wardrobe/door-fit';
 import { FITTINGS, ownsFront } from '../../src/domain/wardrobe/fittings';
 import { kitchenItemFrontRects } from '../../src/domain/kitchen/owned-fronts';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { isKitchen } from '../../src/domain/furniture/furniture-module';
+import { isKitchen } from '../../src/domain/furniture/furniture-traits';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 
 const ws = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null })).widths() as number[];

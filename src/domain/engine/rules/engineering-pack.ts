@@ -104,7 +104,7 @@ function oneOfTop(loads: readonly LoadCheck[]): readonly LoadCheck[] {
 
 function finding(studioCtx: StudioContext, p: BuiltPiece, l: LoadCheck, thicker: Thicker): EngineFinding | null {
   // A piece fixed to the wall that would tip standing free is told so (its fixing is what holds it), never warned of.
-  // Over its limit by what is certain alone, it blocks. A door's hinges are counted to carry it (hinges.ts
+  // Over its limit by what is certain alone, it blocks. A door's hinges are counted to carry it (hinge-rules.ts
   // hingesCarrying), so a door near their rating is as designed, not advice.
   const severity: Severity | null = l.kind === 'tip-over' && l.wallFixed ? (l.utilisation > 1 ? 'advice' : null)
     : (l.sure ?? 0) > 1 ? 'blocking' : l.utilisation > 1 ? 'warning' : l.utilisation > NEAR && l.kind !== 'hinge-load' ? 'advice' : null;

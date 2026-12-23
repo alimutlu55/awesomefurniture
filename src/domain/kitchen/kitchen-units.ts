@@ -10,6 +10,8 @@
  * sits on top of base units and is not part of `h`.
  */
 import type { HeightFor } from '../ergonomics/working-heights';
+import { hasTrait } from '../wardrobe/fittings';
+import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
 
 export interface KitchenUnitDef {
   readonly key: string;
@@ -104,3 +106,7 @@ export const WORKTOP = { thickness: 4, overhang: 2 } as const;
 
 export const installationKind = (design: { product?: string | undefined; unit?: string | undefined }) =>
   design.product === 'kitchen' ? kitchenUnit(design.unit).installation : undefined;
+
+/** Whether a kitchen unit holds only a fixed filler or corner cover panel, so it can narrow down to 5 cm. */
+export const isCoverUnit = (design: { readonly product?: EditorDesign['product']; readonly n?: number | undefined; readonly secs?: readonly (readonly EditorItem[])[] | undefined }) =>
+  design.product === 'kitchen' && (design.secs?.[0]?.length ?? 0) > 0 && (design.secs ?? []).slice(0, design.n ?? 1).every(s => s.length > 0 && s.every(it => hasTrait(it.k, 'filler')));

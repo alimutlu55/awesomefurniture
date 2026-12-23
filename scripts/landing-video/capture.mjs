@@ -43,7 +43,8 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
             await p.evaluate(async (spec) => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
             const { projectToScene } = createEditorMapper({ studioCtx: pageStudioCtx });
                 const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
-                const { buildFromSpec, specOffer } = await import('/src/application/spec/build-from-spec.ts');
+                const { buildFromSpec } = await import('/src/application/spec/build-from-spec.ts');
+                const { specOffer } = await import('/src/application/spec/spec-offer.ts');
                 const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
                 const { createEditorMapper } = await import('/src/application/projects/editor-mapper.ts');
                 const built = buildFromSpec(spec, 'landing-wardrobe', { offer: specOffer(platformCatalog()) });

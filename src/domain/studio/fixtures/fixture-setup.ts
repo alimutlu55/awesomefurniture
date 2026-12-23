@@ -10,13 +10,10 @@ import { ceilingAt, ceilingFrame } from '../studio-ceiling';
 import { BOXING, fixtureKind } from './fixture-kinds';
 import type { Boxing, FixtureSetup } from './fixture-kinds';
 import { boxingBehind } from './fixture-place';
-import { moveFixture, setFixtureType } from './fixture-edit';
+import { setFixtureType } from './fixture-edit';
 
 import type { StudioContext } from '../../catalog/studio-context';
-const round = (n: number) => Math.round(n * 10) / 10;
-type Part = Pick<StudioCeiling, 'outline' | 'profile'>;
-/** A shape that stands on the floor (a boxing, a pillar), not one hung from the ceiling. */
-export const standsOnFloor = (c: Part) => !!c.outline && Math.min(...c.outline.map(p => p.y)) < 1;
+import { standsOnFloor, standingAgainst, slideFixture, round, type Part } from './fixture-boxing';
 const topOf = (c: Part) => Math.max(...(c.outline ?? c.profile).map(p => p.y));
 /** Along the wall, where a shape starts and ends. */
 const spanOf = (c: Part) => { const ts = (c.outline ?? c.profile).map(p => p.t); return { from: Math.min(...ts), to: Math.max(...ts) }; };
@@ -32,9 +29,6 @@ function ceilingOver(studio: Studio, wallId: string, from: number, to: number, e
   if (!frame) return roomHeight(studio);
   return Math.min(...[from + 1, (from + to) / 2, to - 1].map(s => ceilingAt(hung, frame.at(s, BOXING.depth / 2))));
 }
-
-/** Fixtures standing against a shape. */
-export const standingAgainst = (studio: Studio, shapeId: string) => (studio.fixtures ?? []).filter(f => boxingBehind(studio, f)?.id === shapeId);
 
 /** The setup a fixture is in now, read from its type and what stands behind it, so it always says what the room is. */
 export function currentSetup(studio: Studio, f: StudioFixture): FixtureSetup | undefined {
@@ -100,17 +94,6 @@ export function applySetup(studioCtx: StudioContext, studio: Studio, id: string,
   const f = studio.fixtures?.find(x => x.id === id), setup = f && fixtureKind(f.kind)?.setups?.find(s => s.id === setupId);
   const typed = setup && setFixtureType(studioCtx, studio, id, setup.type);
   return typed && setup ? withBoxing(typed, id, setup.boxing) : null;
-}
-
-/** Slides a fixture along its wall, its middle to `offset`. A boxing that only it stands against goes with it, as the
- * frame inside it would; a boxing shared with another fixture stays, and the fixture slides along its face. */
-export function slideFixture(studio: Studio, id: string, offset: number): Studio | null {
-  const f = studio.fixtures?.find(x => x.id === id), moved = moveFixture(studio, id, offset);
-  if (!f || !moved) return moved;
-  const host = boxingBehind(studio, f), by = moved.fixtures!.find(x => x.id === id)!.offset - f.offset;
-  if (!host || !standsOnFloor(host) || !by || standingAgainst(studio, host.id).some(x => x.id !== id)) return moved;
-  const shift = <T extends { t: number }>(p: T): T => ({ ...p, t: round(p.t + by) });
-  return { ...moved, template: 'custom', ceilings: moved.ceilings!.map(c => c.id === host.id ? { ...c, outline: c.outline!.map(shift), profile: c.profile.map(shift) } : c) };
 }
 
 /** Slides it so its side is `value` from that end of its wall, as a tape reads it (its own boxing going with it). */

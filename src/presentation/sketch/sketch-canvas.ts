@@ -1,7 +1,7 @@
 import type { SketchCell, SketchRect } from '../../domain/sketch/sketch';
 import type { SketchDrawing, SketchGuide, SketchPanel } from '../../domain/sketch/sketch-panels';
 import { boardOf, drawingBottom } from '../../domain/sketch/sketch-panels';
-import type { Recognition } from '../../domain/sketch/sketch-recognize';
+import type { Recognition, RecognizedCell } from '../../domain/sketch/sketch-recognize';
 import { itemName } from '../../domain/sketch/sketch-fittings';
 import { FILL_KIND } from '../../domain/sketch/sketch-rules';
 import { isRail, isShelf, railLine } from '../../domain/sketch/sketch-objects';
@@ -44,6 +44,58 @@ const rectSvg = (r: SketchRect, cls: string, extra = '') =>
 const panelRect = (p: SketchPanel, t: number): SketchRect => p.axis === 'v'
   ? { x0: p.at - t / 2, x1: p.at + t / 2, y0: p.from, y1: p.to } : { x0: p.from, x1: p.to, y0: p.at - t / 2, y1: p.at + t / 2 };
 
+export function sketchCanvasMarkup(s: SketchScene): string {
+  const { px, seen } = s, t = boardOf(s.drawing), foot = footOf(s, t);
+  return [
+    s.thumb ? '' : grid(s.view, px),
+    spaces(s, t),
+    builtMarkup(s),
+    plinth(foot, px),
+    s.drawing.panels.map(p => boardMarkup(s, p, foot, t)).join(''),
+    s.hideFronts ? '' : allFronts(seen, px),
+    s.thumb ? '' : sizes(s),
+    handles(s),
+    s.thing && !s.preview?.ghost ? pickedThing(s.thing, px) : '',
+    s.preview ? previewMarkup(s.drawing, s.preview, px, t) : '',
+  ].join('');
+}
+
+/** The spaces: a hit area each, lit when picked or wrong, and what stands in it where it can be seen. */
+function spaces({ seen, picked, badCells, hideFronts, px }: SketchScene, t: number): string {
+  return seen.cells.map(c => {
+    const bad = badCells?.has(c.path) || (c.parent !== undefined && badCells?.has(c.parent)), shut = c.cell.front !== 'open';
+    const cls = 'skc-cell' + (picked?.cell === c.path ? ' is-picked' : '') + (bad ? ' is-bad' : '');
+    return rectSvg(c.rect, cls, ` data-cell="${c.path}"`) + (!shut || hideFronts ? inside(c.cell, c.room, px, shut, t) : '');
+  }).join('');
+}
+
+/** The boards nobody drew, each where the space it is in can be seen into. */
+function builtMarkup({ built, seen, hideFronts }: SketchScene): string {
+  return (built ?? []).map(b => {
+    const x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2, space = seen.cells.find(c => x > c.rect.x0 && x < c.rect.x1 && y > c.rect.y0 && y < c.rect.y1);
+    if (!space) return '';
+    const shut = space.cell.front !== 'open';
+    return !shut || hideFronts ? rectSvg(b, 'skc-shelf' + (shut ? ' is-behind' : '')) : '';
+  }).join('');
+}
+
+/** How the piece stands. A section open to the floor has no base and no plinth, and the uprights beside it stand on the floor. */
+interface Foot {
+  readonly base?: SketchPanel | undefined;
+  /** The sections open to the floor. */
+  readonly gaps: readonly SketchRect[];
+  /** The stretches of the base left between them. */
+  readonly laid: readonly { readonly x0: number; readonly x1: number }[];
+  /** The bottom of the piece, and the underside of its base over it. */
+  readonly floor: number;
+  readonly under: number;
+}
+function footOf({ drawing, seen }: SketchScene, t: number): Foot {
+  const base = seen.box ? drawing.panels.find(p => seen.roles.get(p.id) === 'base') : undefined;
+  const gaps = seen.cells.filter(c => c.cell.floor === 'open' && c.parent === undefined).map(c => c.rect), floor = seen.box?.y0 ?? 0;
+  return { base, gaps, laid: base ? floored(base, gaps) : [], floor, under: base ? base.at - t / 2 : floor };
+}
+
 /** The stretches of the base left between the sections open to the floor. */
 function floored(base: SketchPanel, gaps: readonly SketchRect[]): { x0: number; x1: number }[] {
   const out: { x0: number; x1: number }[] = [];
@@ -53,75 +105,71 @@ function floored(base: SketchPanel, gaps: readonly SketchRect[]): { x0: number; 
   return out;
 }
 
-export function sketchCanvasMarkup(s: SketchScene): string {
-  const { px, view, seen } = s, t = boardOf(s.drawing), out: string[] = [];
-  if (!s.thumb) {
-    out.push(grid(view, px));
-  }
-  // The spaces: a hit area each, lit when picked or wrong.
-  for (const c of seen.cells) {
-    const bad = s.badCells?.has(c.path) || (c.parent !== undefined && s.badCells?.has(c.parent));
-    const cls = 'skc-cell' + (s.picked?.cell === c.path ? ' is-picked' : '') + (bad ? ' is-bad' : '');
-    out.push(rectSvg(c.rect, cls, ` data-cell="${c.path}"`));
-    if (c.cell.front === 'open' || s.hideFronts) out.push(inside(c.cell, c.room, px, c.cell.front !== 'open', t));
-  }
-  for (const b of s.built ?? []) {
-    const x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2, space = seen.cells.find(c => x > c.rect.x0 && x < c.rect.x1 && y > c.rect.y0 && y < c.rect.y1);
-    if (space && (space.cell.front === 'open' || s.hideFronts)) out.push(rectSvg(b, 'skc-shelf' + (space.cell.front === 'open' ? '' : ' is-behind')));
-  }
-  // The plinth under the base, set back between the sides: a box drawn closed stays a box.
-  const base = seen.box && s.drawing.panels.find(p => seen.roles.get(p.id) === 'base');
-  // A section open to the floor has no base and no plinth, and the uprights beside it stand on the floor.
-  const gaps = seen.cells.filter(c => c.cell.floor === 'open' && c.parent === undefined).map(c => c.rect), laid = base ? floored(base, gaps) : [];
-  if (seen.box && base && base.at - t / 2 - seen.box.y0 > .5) for (const run of laid) out.push(rectSvg({ ...run, y0: seen.box.y0, y1: base.at - t / 2 }, 'skc-plinth', ` stroke-width="${n(px)}"`));
-  for (const p of s.drawing.panels) {
-    const role = seen.roles.get(p.id), cls = 'skc-panel' + (role === 'loose' ? ' is-bad' : role === 'outside' ? ' is-outside' : '') + (s.picked?.panel === p.id ? ' is-picked' : '');
-    const beside = seen.box && p.axis === 'v' && role === 'inner' && gaps.some(g => Math.abs(p.from - g.y0) < .2 && (Math.abs(p.at + t / 2 - g.x0) < .2 || Math.abs(p.at - t / 2 - g.x1) < .2));
-    const rects = p === base ? laid.map(run => ({ ...panelRect(p, t), ...run })) : [{ ...panelRect(p, t), ...(beside ? { y0: seen.box!.y0 } : {}) }];
-    for (const r of rects) out.push(rectSvg(r, cls, ` data-panel="${p.id}" stroke-width="${n(px)}"`));
-  }
-  // A space's own drawer fronts stand in its room (under a rounded corner, below the curve); a door closes the whole bay.
-  if (!s.hideFronts) {
-    const closedLeaves = new Set<string>();
-    for (const c of seen.cells) {
-      if (c.cell.front === 'open') { out.push(fronts(c.cell, c.room, px)); continue; }
-      const leafKey = c.cell.shared ?? c.parent ?? c.path;
-      if (closedLeaves.has(leafKey)) continue;
-      closedLeaves.add(leafKey);
-      // One door over several spaces is drawn as the one door it is.
-      const over = c.cell.shared ? seen.cells.filter(o => o.cell.shared === c.cell.shared).map(o => o.leafRect ?? o.rect) : [c.leafRect ?? c.rect];
-      out.push(fronts(c.cell, { x0: Math.min(...over.map(r => r.x0)), x1: Math.max(...over.map(r => r.x1)), y0: Math.min(...over.map(r => r.y0)), y1: Math.max(...over.map(r => r.y1)) }, px));
-    }
-  }
-  if (!s.thumb) out.push(sizes(s));
-  // A picked board's ends: handles to drag it longer or shorter.
-  const pickedBoard = s.picked?.panel ? s.drawing.panels.find(p => p.id === s.picked!.panel && !isFrameBoard(seen, p.id)) : undefined;
-  if (pickedBoard) for (const v of [pickedBoard.from, pickedBoard.to]) {
-    const [x, y] = pickedBoard.axis === 'v' ? [pickedBoard.at, v] : [v, pickedBoard.at];
-    out.push(`<circle class="skc-handle" cx="${n(x)}" cy="${n(-y)}" r="${n(7 * px)}" stroke-width="${n(2 * px)}"/>`);
-  }
-  if (s.thing && !s.preview?.ghost) out.push(pickedThing(s.thing, px));
-  const pv = s.preview;
-  if (pv?.guides) for (const g of pv.guides) {
-    const d = g.axis === 'v' ? `M${n(g.v)} ${n(-g.from)}V${n(-g.to)}` : `M${n(g.from)} ${n(-g.v)}H${n(g.to)}`;
-    out.push(`<path class="skc-guide" d="${d}" stroke-width="${n(px)}" stroke-dasharray="${n(5 * px)} ${n(4 * px)}"/>`);
-  }
-  if (pv?.panel) {
-    const p = pv.panel, r = panelRect(p, t), along = p.to - p.from;
-    out.push(rectSvg(r, 'skc-panel is-drawing' + (pv.bad ? ' is-bad' : '') + (pv.faint ? ' is-faint' : ''), ` stroke-width="${n(px)}"`));
-    out.push(p.axis === 'v'
-      ? label(p.at + 10 * px, p.from + along * .75, len(along), px, 'start', true)
-      : label(p.from + along * .75, p.at + 8 * px, len(along), px, 'middle'));
-    if (!pv.bad) out.push(neighbourGaps(s.drawing, p, px, t));
-  }
-  if (pv?.ghost) out.push(ghost(pv.ghost, px));
-  if (pv?.area) {
-    const a = pv.area;
-    out.push(rectSvg(a, 'skc-area', ` stroke-width="${n(1.5 * px)}" stroke-dasharray="${n(5 * px)} ${n(3 * px)}"`));
-    out.push(label((a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2 - 5 * px, `${len(a.x1 - a.x0)} × ${len(a.y1 - a.y0)}`, px, 'middle'));
+/** The plinth under the base, set back between the sides: a box drawn closed stays a box. */
+const plinth = ({ laid, floor, under }: Foot, px: number): string =>
+  under - floor > .5 ? laid.map(run => rectSvg({ ...run, y0: floor, y1: under }, 'skc-plinth', ` stroke-width="${n(px)}"`)).join('') : '';
+
+/** A board as drawn: the base in its stretches, any other whole, and one that is not part of the piece marked. */
+function boardMarkup({ seen, picked, px }: SketchScene, p: SketchPanel, foot: Foot, t: number): string {
+  const role = seen.roles.get(p.id), whole = panelRect(p, t);
+  const cls = 'skc-panel' + (role === 'loose' ? ' is-bad' : role === 'outside' ? ' is-outside' : '') + (picked?.panel === p.id ? ' is-picked' : '');
+  const rects = p === foot.base ? foot.laid.map(run => ({ ...whole, ...run })) : [role === 'inner' && besideGap(p, foot.gaps, t) ? { ...whole, y0: foot.floor } : whole];
+  return rects.map(r => rectSvg(r, cls, ` data-panel="${p.id}" stroke-width="${n(px)}"`)).join('');
+}
+/** Whether an upright stands at the side of a section open to the floor. */
+const besideGap = (p: SketchPanel, gaps: readonly SketchRect[], t: number) => p.axis === 'v'
+  && gaps.some(g => Math.abs(p.from - g.y0) < .2 && (Math.abs(p.at + t / 2 - g.x0) < .2 || Math.abs(p.at - t / 2 - g.x1) < .2));
+
+/** The fronts. A space's own drawer fronts stand in its room (under a rounded corner, below the curve); a door closes the
+ * whole bay, and is drawn once. */
+function allFronts({ cells }: Recognition, px: number): string {
+  const out: string[] = [], closedLeaves = new Set<string>();
+  for (const c of cells) {
+    if (c.cell.front === 'open') { out.push(fronts(c.cell, c.room, px)); continue; }
+    const leafKey = c.cell.shared ?? c.parent ?? c.path;
+    if (closedLeaves.has(leafKey)) continue;
+    closedLeaves.add(leafKey);
+    out.push(fronts(c.cell, doorRect(c, cells), px));
   }
   return out.join('');
 }
+/** What a space's door closes. One door over several spaces is drawn as the one door it is. */
+function doorRect(c: RecognizedCell, cells: readonly RecognizedCell[]): SketchRect {
+  const over = c.cell.shared ? cells.filter(o => o.cell.shared === c.cell.shared).map(o => o.leafRect ?? o.rect) : [c.leafRect ?? c.rect];
+  return { x0: Math.min(...over.map(r => r.x0)), x1: Math.max(...over.map(r => r.x1)), y0: Math.min(...over.map(r => r.y0)), y1: Math.max(...over.map(r => r.y1)) };
+}
+
+/** A picked board's ends: handles to drag it longer or shorter. */
+function handles({ drawing, seen, picked, px }: SketchScene): string {
+  const board = picked?.panel ? drawing.panels.find(p => p.id === picked.panel && !isFrameBoard(seen, p.id)) : undefined;
+  if (!board) return '';
+  return [board.from, board.to].map(v => {
+    const [x, y] = board.axis === 'v' ? [board.at, v] : [v, board.at];
+    return `<circle class="skc-handle" cx="${n(x)}" cy="${n(-y)}" r="${n(7 * px)}" stroke-width="${n(2 * px)}"/>`;
+  }).join('');
+}
+
+type Preview = NonNullable<SketchScene['preview']>;
+/** What is drawn over the piece while a hand draws, marks or holds something. */
+function previewMarkup(drawing: SketchDrawing, preview: Preview, px: number, t: number): string {
+  const { guides, panel, ghost: held, area } = preview;
+  return (guides ?? []).map(g => guide(g, px)).join('') + (panel ? boardDrawn(drawing, panel, preview, px, t) : '') + (held ? ghost(held, px) : '') + (area ? areaMarked(area, px) : '');
+}
+/** The line a board caught, dashed. */
+function guide(g: SketchGuide, px: number): string {
+  const d = g.axis === 'v' ? `M${n(g.v)} ${n(-g.from)}V${n(-g.to)}` : `M${n(g.from)} ${n(-g.v)}H${n(g.to)}`;
+  return `<path class="skc-guide" d="${d}" stroke-width="${n(px)}" stroke-dasharray="${n(5 * px)} ${n(4 * px)}"/>`;
+}
+/** A board being drawn or moved: its length, and how far it stands from its neighbours where it can be. */
+function boardDrawn(drawing: SketchDrawing, p: SketchPanel, { bad, faint }: Preview, px: number, t: number): string {
+  const along = p.to - p.from, cls = 'skc-panel is-drawing' + (bad ? ' is-bad' : '') + (faint ? ' is-faint' : '');
+  const length = p.axis === 'v' ? label(p.at + 10 * px, p.from + along * .75, len(along), px, 'start', true) : label(p.from + along * .75, p.at + 8 * px, len(along), px, 'middle');
+  return rectSvg(panelRect(p, t), cls, ` stroke-width="${n(px)}"`) + length + (bad ? '' : neighbourGaps(drawing, p, px, t));
+}
+/** An area being marked, with its size. */
+const areaMarked = (a: SketchRect, px: number): string =>
+  rectSvg(a, 'skc-area', ` stroke-width="${n(1.5 * px)}" stroke-dasharray="${n(5 * px)} ${n(3 * px)}"`)
+  + label((a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2 - 5 * px, `${len(a.x1 - a.x0)} × ${len(a.y1 - a.y0)}`, px, 'middle');
 
 function grid(v: SketchRect, px: number): string {
   // Lines every 10 cm, stronger every 50 cm; fewer when zoomed far out.
@@ -164,7 +212,7 @@ function pickedThing({ rect: r, edges }: NonNullable<SketchScene['thing']>, px: 
 }
 
 /** A fitting held, drawn where it would stand: its height, and how far it is from what is under and over it. */
-function ghost({ item, rect: r, gaps, bad }: NonNullable<NonNullable<SketchScene['preview']>['ghost']>, px: number): string {
+function ghost({ item, rect: r, gaps, bad }: NonNullable<Preview['ghost']>, px: number): string {
   const x = r.x0 + Math.min(22 * px, (r.x1 - r.x0) * .2), live = (a: number, b: number) => b - a > .5 ? dim('v', a, b, x, px, 'skc-dim is-live') : '';
   return rectSvg(r, 'skc-held' + (bad ? ' is-bad' : ''), ` stroke-width="${n(2 * px)}"`) + fittingMark(item, r, px, bad ? ' is-bad' : '', false)
     + (bad || !gaps ? '' : live(r.y0, r.y1) + live(r.y0 - gaps.below, r.y0) + live(r.y1, r.y1 + gaps.above));

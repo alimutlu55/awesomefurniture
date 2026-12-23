@@ -3,16 +3,17 @@ import { isTrayFront } from '../wardrobe/shoe-tray';
 import { frontMotionKind, piecefronts } from '../drawings/fronts';
 import { cornerFaceWidths } from '../drawings/corner-widths';
 import type { PlacedPiece } from '../drawings/room-pieces';
-import { APPLIANCE_KIT_ENTRY, CARGO_MECHANISM_ENTRY, HINGE_ENTRY, LIFT_FITTING_ENTRY } from '../hardware/hardware-registry';
+import { APPLIANCE_KIT_ENTRY, HINGE_ENTRY, LIFT_FITTING_ENTRY } from '../hardware/hardware-registry';
 import { pieceRunner } from '../hardware/piece-runner';
 import { FRONT_TYPES, frontHangsOn } from '../wardrobe/front-types';
 import { backFaceOf, type PanelStockDesign } from '../wardrobe/carcass';
 import { drawerExtension, drawerTravel, pullOutSlides, runnerUnder } from '../wardrobe/drawer-runners';
 import { resolveHinge } from '../wardrobe/hinges';
 import { buildHingeConfig, type HingeKinematicsConfig } from '../wardrobe/hinge-kinematics';
-import { doorFit } from '../wardrobe/door-layout';
+import { doorFit } from '../wardrobe/door-fit';
 import { cargoPulloutGeometry, onPulloutFrame } from '../kitchen/cargo-pullout';
 import type { DrawerBox } from './drawer-box';
+import { cargoTravel } from './cargo-travel';
 import { clampedFront } from './front-weight';
 import { frontOf, uprightsAround } from './make-hardware';
 import { slidingGlides } from './make-sliding';
@@ -25,9 +26,6 @@ import type { StudioContext } from '../catalog/studio-context';
 export type Motion = { readonly kind: 'swing'; readonly pivot: readonly [number, number]; readonly dir: 1 | -1; readonly angle: number; readonly hinge?: HingeKinematicsConfig | undefined }
   | { readonly kind: 'tilt'; readonly edge: 'top' | 'bottom'; readonly pivot: readonly [number, number]; readonly angle: number }
   | { readonly kind: 'slide'; readonly by: number } | { readonly kind: 'glide'; readonly by: number };
-const OPEN_PULL_RATIO = CARGO_MECHANISM_ENTRY.motion?.kind === 'telescope' ? CARGO_MECHANISM_ENTRY.motion.openPullRatio : .7;
-/** How far a pull-out frame (a cargo's, a larder's) comes out on its own runners: the share of their length they open to. */
-export const cargoTravel = (cargo: { readonly runners: { readonly length: number } }) => cargo.runners.length * OPEN_PULL_RATIO;
 /** How far a front that pulls out comes out, by the depth of its piece: with a drawer's box on the piece's runners, else on
  * the slides of the set behind it. */
 export function drawerPull(studioCtx: StudioContext, design: PanelStockDesign & { d: number }, onBox = true): number {

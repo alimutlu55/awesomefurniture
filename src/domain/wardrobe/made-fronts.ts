@@ -1,4 +1,4 @@
-import { fittingsShowFronts } from '../furniture/furniture';
+import { fittingsShowFronts } from '../furniture/furniture-traits';
 /**
  * The style each front of a piece is made in, on its own leaf: the one rule the 3D view, Make, the hardware list, the
  * piece's hardware and door facts share (madeStyle with the front's decor, its own style and its leaf, so a leaf too
@@ -7,7 +7,7 @@ import { fittingsShowFronts } from '../furniture/furniture';
 import { resolveMaterials } from '../materials/configured-materials';
 import { frontGeometry, frontLeafOf, type FrontLeaf, type FrontManufacturingSpec } from './front-geometries';
 export type { FrontFaceOp, FrontManufacturingSpec, FrontStyleHardware, FrontSubPart } from './front-geometries';
-import { doorLeafOutline } from './door-layout';
+import { doorLeafOutline } from './door-leaf';
 
 import type { EditorDesign } from './editor-design';
 import type { BoardContour } from '../drawings/board-shape';

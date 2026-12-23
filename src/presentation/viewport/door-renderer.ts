@@ -11,9 +11,11 @@ import { findHandleFinish, handlePlacement, resolveLeafHandle } from '../../doma
 import { doorHandleHeight, frontRevealOf } from '../../domain/wardrobe/front-values';
 import { createDecorMaterial, createHandleMaterial } from './cabinet-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
-import { cabinetDoorLeaves, doorBottom, doorFit, doorTop, leafClamped, leafThickness } from '../../domain/wardrobe/door-layout';
+import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
+import { doorBottom, doorTop } from '../../domain/wardrobe/door-leaf';
+import { doorFit, leafClamped, leafThickness } from '../../domain/wardrobe/door-fit';
 import { dividerBoardRect, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import type { SideRoom } from '../../domain/wardrobe/door-room';
+import type { SideRoom } from '../../domain/wardrobe/hinge-rules';
 import { solveDoorHinges } from '../../domain/wardrobe/door-hinges';
 import { pieceHinges } from '../../domain/make/piece-hinges';
 import { buildHingeConfig, hingeFixedBox } from '../../domain/wardrobe/hinge-kinematics';

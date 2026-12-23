@@ -1,4 +1,4 @@
-import { furnitureKind } from '../../domain/furniture/furniture';
+import { furnitureKind } from '../../domain/furniture/furniture-traits';
 import type { EditorScene } from '../projects/editor-scene';
 
 /** What analytics may say about a design: how many pieces of each kind. Never sizes per piece, names or contents. */

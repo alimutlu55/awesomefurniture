@@ -3,7 +3,7 @@ import { worktopThickness } from '../materials/configured-materials';
 import type { PlacedPiece } from './room-pieces';
 import { type Item, mm, stops, note } from './drawing';
 import { pieceHeights } from './piece-front';
-import { isKitchen } from '../furniture/furniture';
+import { isKitchen } from '../furniture/furniture-traits';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import { plinthOf } from '../wardrobe/carcass';
 import { wallStripsOf } from '../wardrobe/wall-strips';

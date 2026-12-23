@@ -14,17 +14,32 @@ export function boxAxes(box: CollisionBox): readonly [FloorVector, FloorVector] 
   return [{ x: cos, z: -sin }, { x: sin, z: cos }];
 }
 
+type Axes = ReturnType<typeof boxAxes>;
+const radiusOf = (box: CollisionBox, [u, v]: Axes, axis: FloorVector) =>
+  Math.abs(u.x * axis.x + u.z * axis.z) * box.state.w / 2 + Math.abs(v.x * axis.x + v.z * axis.z) * box.state.d / 2;
 export function boxRadius(box: CollisionBox, axis: FloorVector): number {
-  const [u, v] = boxAxes(box);
-  return Math.abs(u.x * axis.x + u.z * axis.z) * box.state.w / 2 + Math.abs(v.x * axis.x + v.z * axis.z) * box.state.d / 2;
+  return radiusOf(box, boxAxes(box), axis);
 }
+
+/** Whether two boxes stand at different heights: one ends where the other begins, or below. */
+const apartInHeight = (a: CollisionBox, b: CollisionBox) =>
+  (a.y || 0) + a.state.h <= (b.y || 0) + BOX_CONTACT || (b.y || 0) + b.state.h <= (a.y || 0) + BOX_CONTACT;
+/** How far apart two boxes, with their axes, stand along one of them. */
+const gapAlong = (a: CollisionBox, ours: Axes, b: CollisionBox, theirs: Axes, axis: FloorVector) =>
+  Math.abs((a.x - b.x) * axis.x + (a.z - b.z) * axis.z) - radiusOf(a, ours, axis) - radiusOf(b, theirs, axis);
 
 export function boxGap(a: CollisionBox, b: CollisionBox): number {
-  if ((a.y || 0) + a.state.h <= (b.y || 0) + BOX_CONTACT || (b.y || 0) + b.state.h <= (a.y || 0) + BOX_CONTACT) return Infinity;
-  return Math.max(...[...boxAxes(a), ...boxAxes(b)].map(axis => Math.abs((a.x - b.x) * axis.x + (a.z - b.z) * axis.z) - boxRadius(a, axis) - boxRadius(b, axis)));
+  if (apartInHeight(a, b)) return Infinity;
+  const ours = boxAxes(a), theirs = boxAxes(b);
+  return Math.max(gapAlong(a, ours, b, theirs, ours[0]), gapAlong(a, ours, b, theirs, ours[1]), gapAlong(a, ours, b, theirs, theirs[0]), gapAlong(a, ours, b, theirs, theirs[1]));
 }
 
-export const boxesOverlap = (a: CollisionBox, b: CollisionBox) => boxGap(a, b) < -BOX_CONTACT;
+/** `boxGap(a, b) < -BOX_CONTACT`, told by the first side along which the two are not in each other: most pairs asked about are apart. */
+export function boxesOverlap(a: CollisionBox, b: CollisionBox): boolean {
+  if (apartInHeight(a, b)) return false;
+  const ours = boxAxes(a), theirs = boxAxes(b), deep = (axis: FloorVector) => gapAlong(a, ours, b, theirs, axis) < -BOX_CONTACT;
+  return deep(ours[0]) && deep(ours[1]) && deep(theirs[0]) && deep(theirs[1]);
+}
 
 interface Contact<T> { readonly obstacle: T; readonly fraction: number; readonly normal: BoxVector | null }
 

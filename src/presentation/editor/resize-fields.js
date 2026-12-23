@@ -89,12 +89,3 @@ export function mountResizeFields({ dom, lifetime, fields, preview, model, histo
         bindSizeSlider({ range, lifetime, model, history, preview: value => preview(input, value), refresh, commit });
     }
 }
-
-export function syncResizeFields(container) {
-    for (const control of container.querySelectorAll('.resize-field-control')) {
-        const input = control.querySelector('input[type="number"]'), range = control.querySelector('input[type="range"]');
-        syncSizeRange(range, input.min || '0', input.max || '400', input.value, input.disabled);
-        range.setAttribute('aria-label', 'Adjust ' + input.getAttribute('aria-label').toLowerCase());
-        range.setAttribute('aria-valuetext', input.value + ' cm');
-    }
-}

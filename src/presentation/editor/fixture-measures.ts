@@ -2,7 +2,7 @@ import type { StudioFixture } from '../../domain/studio/studio';
 import { isWallUtility } from '../../domain/studio/wall-utilities';
 import { reachAt } from '../../domain/studio/studio-ceiling';
 import { fixturePlace } from '../../domain/studio/fixtures/fixture-place';
-import { standingAgainst, standsOnFloor } from '../../domain/studio/fixtures/fixture-setup';
+import { standingAgainst, standsOnFloor } from '../../domain/studio/fixtures/fixture-boxing';
 import type { PieceGap, Room } from '../../domain/pieces/piece-model';
 import { fixturePiece } from '../../domain/pieces/pieces';
 import { measureNumber, unitSuffix } from './editor-format.js';

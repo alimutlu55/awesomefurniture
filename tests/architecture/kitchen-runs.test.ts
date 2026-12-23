@@ -3,8 +3,8 @@ import { studioBounds } from '../../src/domain/studio/studio';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { arrayCount, arrayPoses, besidePose, kitchenRuns, kitchenSpans, type UnitPose } from '../../src/domain/kitchen/kitchen-runs';
-import { createKitchenCover, createKitchenDesign, isCoverUnit } from '../../src/domain/kitchen/kitchen-design';
-import { WORKTOP } from '../../src/domain/kitchen/kitchen-units';
+import { createKitchenCover, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { WORKTOP, isCoverUnit } from '../../src/domain/kitchen/kitchen-units';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { hasTrait } from '../../src/domain/wardrobe/fittings';
@@ -257,7 +257,7 @@ test('side copies preserve exact contact at fractional positions and rotated wal
 });
 
 test('extending a run with + fits a narrower cabinet (>= 30 cm), a filler cover (< 30 cm), or a corner cover in a dead corner pocket', async () => {
-  const { isCoverUnit } = await import('../../src/domain/kitchen/kitchen-design');
+  const { isCoverUnit } = await import('../../src/domain/kitchen/kitchen-units');
   // 1. A 45 cm gap before another cabinet: fits a 45 cm cabinet.
   const s1 = scene(unit(1, 'base', 0, 0, 0, 60, 'base'), unit(2, 'base', 105, 0, 0, 60));
   const cmd1 = createSceneCommands(() => s1, { studioCtx: platformPort });

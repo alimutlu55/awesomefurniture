@@ -1,4 +1,4 @@
-import type { FurnitureModule } from '../furniture/furniture-module';
+import type { FurnitureTraits } from '../furniture/furniture-traits';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import type { ParameterLimit } from './parameter-limit';
 
@@ -12,8 +12,8 @@ import type { ParameterLimit } from './parameter-limit';
 export interface MethodFamilyDefinition<Key extends string = string> {
   readonly key: Key;
   readonly label: string;
-  /** The furniture kinds the family is chosen for, asked of the furniture module (never a hand-written list). */
-  readonly appliesTo: (module: FurnitureModule) => boolean;
+  /** The furniture kinds the family is chosen for, asked of the kind's traits (never a hand-written list). */
+  readonly appliesTo: (traits: FurnitureTraits) => boolean;
   /** Whether the piece builds the family's part now (a wall unit, a fixture or a piece on a 0 cm plinth has no base).
    * Default: always. The piece still has its method (its limits and parameters apply while it could set them), but its
    * hardware, its 3D model and its parts (`METHOD_PARTS`) are left out of a family the piece does not build. */
@@ -41,9 +41,9 @@ export interface MethodDefinition<Family extends string = string, Key extends st
   readonly short?: string | undefined;
   /** An asset path for the method's card, when it has one. */
   readonly picture?: string | undefined;
-  /** The kinds the method can build, asked of the furniture module. Default: every kind its family applies to. A saved
+  /** The kinds the method can build, asked of the kind's traits. Default: every kind its family applies to. A saved
    * method that does not apply to the piece's kind reads as the family's default. */
-  readonly appliesTo?: ((module: FurnitureModule) => boolean) | undefined;
+  readonly appliesTo?: ((traits: FurnitureTraits) => boolean) | undefined;
   /** The key the viewport draws it through (`METHOD_MODELS`, presentation/viewport/method-models.ts). */
   readonly model3d: string;
   /** The key of its builder in `METHOD_PARTS` (make/method-parts.ts): where the sides start, the boards and the Make
@@ -138,9 +138,9 @@ export function familyDefault(family: MethodFamily, kind: string): string | unde
   return typeof family.default === 'string' ? family.default : Object.hasOwn(family.default, kind) ? family.default[kind] : undefined;
 }
 
-/** Whether `method` can build a piece of `module`'s kind: its family applies to the kind, and so does the method. */
-export function methodApplies(family: MethodFamily, method: Method, module: FurnitureModule): boolean {
-  return family.appliesTo(module) && (method.appliesTo?.(module) ?? true);
+/** Whether `method` can build a piece of the kind with these `traits`: its family applies to the kind, and so does the method. */
+export function methodApplies(family: MethodFamily, method: Method, traits: FurnitureTraits): boolean {
+  return family.appliesTo(traits) && (method.appliesTo?.(traits) ?? true);
 }
 
 /** Whether the piece builds `family`'s part now (`MethodFamily.builds`, always when the family leaves it out). */
@@ -148,11 +148,10 @@ export const familyBuilds = (family: MethodFamily, design: EditorDesign): boolea
 
 /**
  * Lookups over a list of families and their methods. `methods.ts` binds the platform's lists; a test binds its own.
- * Given the kinds of furniture (`FURNITURE`), it also refuses a family whose default for a kind is a method that does not
- * apply to that kind. `methods.ts` cannot pass them while modules load (the furniture modules import the plinth's
- * readers, which read `METHODS`), so `methods.test.ts` checks the platform's registry with them.
+ * Given the traits of the kinds of furniture, it also refuses a family whose default for a kind is a method that does not
+ * apply to that kind. `methods.ts` gives none: `methods.test.ts` checks the platform's registry with every kind.
  */
-export function methodRegistry(families: readonly MethodFamily[], methods: readonly Method[], kinds: readonly FurnitureModule[] = []) {
+export function methodRegistry(families: readonly MethodFamily[], methods: readonly Method[], kinds: readonly FurnitureTraits[] = []) {
   const familyKeys = families.map(family => family.key);
   if (new Set(familyKeys).size !== familyKeys.length) throw new Error('Two method families share a key');
   const byFamily = new Map(families.map(family => [family.key, [] as Method[]]));
@@ -173,10 +172,10 @@ export function methodRegistry(families: readonly MethodFamily[], methods: reado
         throw new Error(`Method family ${family.key}: its default ${key} must build every piece (no cannotBuild, no needs)`);
       }
     }
-    for (const module of kinds.filter(kind => family.appliesTo(kind))) {
-      const key = familyDefault(family, module.key), method = own.find(entry => entry.key === key);
-      if (method && !methodApplies(family, method, module)) {
-        throw new Error(`Method family ${family.key}: its default ${key} for ${module.key} does not apply to ${module.key}`);
+    for (const traits of kinds.filter(kind => family.appliesTo(kind))) {
+      const key = familyDefault(family, traits.key), method = own.find(entry => entry.key === key);
+      if (method && !methodApplies(family, method, traits)) {
+        throw new Error(`Method family ${family.key}: its default ${key} for ${traits.key} does not apply to ${traits.key}`);
       }
     }
   }
@@ -208,8 +207,8 @@ export function methodRegistry(families: readonly MethodFamily[], methods: reado
     family(familyKey);
     return frozen.get(familyKey)!;
   };
-  /** Whether the method can build a piece of `module`'s kind (`methodApplies`). */
-  const applies = (entry: Method, module: FurnitureModule) => methodApplies(family(entry.family), entry, module);
+  /** Whether the method can build a piece of the kind with these `traits` (`methodApplies`). */
+  const applies = (entry: Method, traits: FurnitureTraits) => methodApplies(family(entry.family), entry, traits);
   return Object.freeze({
     families: Object.freeze([...families]),
     methods: Object.freeze([...methods]),

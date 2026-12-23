@@ -3,7 +3,7 @@ import { createCabinetPieceCommands } from './cabinet-piece-commands';
 import type { createKitchenCommands } from './kitchen-commands';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
-import { furnitureKind } from '../../domain/furniture/furniture';
+import { furnitureKind } from '../../domain/furniture/furniture-traits';
 import { presetChoice } from '../../domain/furniture/piece-presets';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { kitchenPreset } from '../../domain/kitchen/kitchen-design';
@@ -18,7 +18,8 @@ import { studioProblems } from '../../domain/studio/studio-validation';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
 import { addFixture, duplicateFixture, removeFixture, setFixtureFinish, setFixtureSize, setFixtureType } from '../../domain/studio/fixtures/fixture-edit';
-import { applySetup, standsOnFloor } from '../../domain/studio/fixtures/fixture-setup';
+import { applySetup } from '../../domain/studio/fixtures/fixture-setup';
+import { standsOnFloor } from '../../domain/studio/fixtures/fixture-boxing';
 import { fixtureProblems } from '../../domain/studio/fixtures/fixture-validation';
 import { addFurnishing, duplicateFurnishing, moveFurnishing, removeFurnishing, setFurnishingFinish, setFurnishingSize, setFurnishingType } from '../../domain/studio/furnishings/furnishing-edit';
 

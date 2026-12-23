@@ -11,7 +11,8 @@ import { createCabinetStates, createEditorState } from '../../src/application/pr
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { createProject } from '../../src/domain/project/project';
 import type { EditorItem } from '../../src/domain/wardrobe/editor-design';
-import { cabinetDoorLeaves, cabinetDoors, DOOR_LIMITS } from '../../src/domain/wardrobe/door-layout';
+import { cabinetDoorLeaves, cabinetDoors } from '../../src/domain/wardrobe/door-layout';
+import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-leaf';
 import type { LeafSettings } from '../../src/domain/wardrobe/front-styles';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 

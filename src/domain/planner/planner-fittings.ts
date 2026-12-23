@@ -1,5 +1,5 @@
 import { allowsPresetFitting, piecePreset } from '../furniture/piece-presets';
-import type { PlannerConfig } from './wardrobe-planner';
+import type { PlannerConfig } from './planner-types';
 import { fittingOffered } from '../wardrobe/fitting-offer';
 
 import type { StudioContext } from '../catalog/studio-context';

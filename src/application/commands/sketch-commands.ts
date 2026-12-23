@@ -8,7 +8,7 @@ import { createCornerChanges } from './corner-commands';
 import { CARCASS_CORNERS } from '../../domain/wardrobe/shape/piece-corners';
 import { designToSketch, type SketchRead } from '../../domain/sketch/sketch-read';
 import { sketchProblems, type SketchProblem } from '../../domain/sketch/sketch-rules';
-import { furnitureModule } from '../../domain/furniture/furniture';
+import { furnitureTraits } from '../../domain/furniture/furniture-traits';
 import { underCarcassTop } from '../../domain/wardrobe/top-change';
 import type { Sketch } from '../../domain/sketch/sketch';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
@@ -66,7 +66,7 @@ export function createSketchCommands({ active, checkpoint, studioCtx }: {
     /** The selected piece as a sketch, or why it cannot be one. */
     read(): SketchRead {
       const state = active().state;
-      return furnitureModule(state).sketch ? designToSketch(studioCtx, underCarcassTop(studioCtx, state).design, offersFitting) : { ok: false, message: 'Only wardrobes and storage pieces can be redrawn as a sketch.' };
+      return furnitureTraits(state).sketch ? designToSketch(studioCtx, underCarcassTop(studioCtx, state).design, offersFitting) : { ok: false, message: 'Only wardrobes and storage pieces can be redrawn as a sketch.' };
     },
     /** The selected piece redrawn from a sketch, as one undo step. Returns its problems; none means it was redrawn. */
     redraw(sketch: Sketch): readonly SketchProblem[] {

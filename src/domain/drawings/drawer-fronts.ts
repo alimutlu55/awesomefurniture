@@ -1,5 +1,5 @@
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { fittingsShowFronts } from '../furniture/furniture';
+import { fittingsShowFronts } from '../furniture/furniture-traits';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { pieceFront, type FrontOwn, type MadeFront } from '../wardrobe/made-fronts';
 import { sectionOrigins } from '../wardrobe/shape/wardrobe-shape';

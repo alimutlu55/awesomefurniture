@@ -7,10 +7,10 @@ import { chosenCollections, platformEntries, type Collection, type CollectionEnt
 import { resolvingItems, type ResolvedLookup } from './resolving-items';
 import { resolveAssetRef } from './resolve-asset';
 import { offerLists } from './offer-lists';
-import { collectionGaps } from './profile-completeness';
+import { collectionGaps } from './collection-gaps';
 
 import type { KnownItems } from './known-items';
-import { resolvingContext } from './studio-context';
+import { resolvingContext } from './resolving-context';
 /**
  * The operations a business has on one collection: **allow** some of the platform's items, **add own** items,
  * choose a **default** per slot and furniture kind, **retire** items and, where the collection is renamable,
@@ -305,7 +305,7 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
   const byId = new Map(entries.map(entry => [entry.id, entry] as const));
 
   // Allow and declined: exact ids of the platform's items, each once across both (offer-lists.ts); what neither lists is a
-  // gap (profile-completeness.ts), never offered.
+  // gap (collection-gaps.ts), never offered.
   const knownPlatform = entries.slice(0, platform.length);
   const { allow: allowIds, problems: listProblems } = offerLists(choice, knownPlatform.map(entry => entry.id));
   problems.push(...listProblems);

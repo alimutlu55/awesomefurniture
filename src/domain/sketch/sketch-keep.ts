@@ -58,51 +58,31 @@ export function openSpaces(studioCtx: StudioContext, piece: SketchPiece, paths: 
 /** A fitting as it stood, and the space it stays in when its board only moved. */
 interface Standing { readonly item: SketchItem; readonly rect: SketchRect; readonly home?: RecognizedCell | undefined }
 
+/** What a change of boards does to the spaces: those it made (`fresh`), those it took away (`gone`), and which of these
+ * each new one is, only moved or of another size. */
+interface Change {
+  readonly fresh: readonly RecognizedCell[];
+  readonly gone: readonly RecognizedCell[];
+  readonly resized: ReadonlyMap<RecognizedCell, RecognizedCell>;
+}
+/** What each space holds from now on. */
+type Holdings = Map<RecognizedCell, Partial<SketchCell>>;
+
+/** A drawing as its boards now are, with what stood between them in its new spaces: or why there is no room for it, or the
+ * spaces whose own shelves have to become boards of the drawing first (`open`). */
 function keep(studioCtx: StudioContext, piece: SketchPiece, after: SketchDrawing): Kept | { readonly open: readonly SketchPath[] } {
-  const before = piece.seen, now = recognize(after), t = boardOf(after);
+  const before = piece.seen, now = recognize(after);
   // No piece before or after (its top taken away, its sides drawn one by one): what was inside waits where it was.
   if (!before.sketch || !now.sketch) return { ok: true, drawing: after };
   const pairs = new Map(now.cells.map(c => [c, before.cells.find(b => close(b.rect, c.rect) && close(b.room, c.room))] as const));
   const fresh = now.cells.filter(c => !pairs.get(c)), gone = before.cells.filter(b => ![...pairs.values()].includes(b));
-  const held = new Map<RecognizedCell, Partial<SketchCell>>();
+  const held: Holdings = new Map();
   for (const [c, b] of pairs) if (b) held.set(c, contents(b.cell));
-  // A space only made larger or smaller: one before, one after, each mostly the other.
-  const most = (r: SketchRect, all: readonly RecognizedCell[]) => all.reduce<RecognizedCell | undefined>((best, c) => {
-    const a = shared(r, c.rect);
-    return a > 0 && (!best || a > shared(r, best.rect)) ? c : best;
-  }, undefined);
-  const resized = new Map<RecognizedCell, RecognizedCell>();
-  // The same boards right across the same spaces: a board only moved. Each space is the one it was, however far the board went.
-  const ids = new Set(piece.drawing.panels.map(p => p.id)), same = after.panels.length === ids.size && after.panels.every(p => ids.has(p.id))
-    && now.cells.length === before.cells.length && now.cells.every(c => c.parent === undefined && before.cells.some(b => b.path === c.path && b.parent === undefined));
-  if (same) for (const c of fresh) { const b = gone.find(o => o.path === c.path); if (b) resized.set(c, b); }
-  else for (const c of fresh) {
-    const from = gone.filter(b => shared(b.rect, c.rect) > 0);
-    if (from.length === 1 && !now.cells.some(o => o !== c && shared(o.rect, from[0]!.rect) > 0)) resized.set(c, from[0]!);
-  }
-  const rules = sketchGeometry(studioCtx, piece.design), standing: Standing[] = [], open: SketchPath[] = [];
-  for (const b of gone) {
-    const to = [...resized].find(([, from]) => from === b)?.[0], size = to && sizeOf(to.room);
-    // Spread evenly, or a rail over the whole space: so again at its new size, where as many still fit.
-    if (to && size && !b.cell.boards?.length) {
-      const { fill, count } = b.cell, range = fillRange(fill, size.h, t);
-      if (fill === 'empty' || (range && count !== undefined && count >= range[0] && count <= range[1]) || (fill === 'rail' && railKind(studioCtx, piece.design, to.room, piece.offers))) {
-        held.set(to, contents(b.cell));
-        continue;
-      }
-    }
-    const items = itemsOf(studioCtx, piece, b);
-    if (items.some(isShelf) || b.cell.boards?.length) { open.push(b.path); continue; }
-    standing.push(...items.map(item => ({ item, rect: itemRect(b, item), home: to })));
-  }
+  const resized = onlyMoved(piece, after, now) ? sameByPath(fresh, gone) : sameByPlace(now, fresh, gone);
+  const rules = sketchGeometry(studioCtx, piece.design), { standing, open } = leftStanding(studioCtx, piece, { fresh, gone, resized }, boardOf(after), held);
   if (open.length) return { open };
-  // Each fitting stays in the space it mostly stands in, or goes to the nearest when the piece no longer reaches it.
-  const into = new Map<RecognizedCell, Standing[]>();
-  for (const s of standing) {
-    const home = s.home ?? most(s.rect, fresh) ?? [...fresh].sort((a, b) => away(a.rect, s.rect) - away(b.rect, s.rect))[0];
-    if (!home) return { ok: false, message: `There is no room left for the ${nameOf(s.item)}.` };
-    into.set(home, [...into.get(home) ?? [], s]);
-  }
+  const into = homesOf(standing, fresh);
+  if ('message' in into) return { ok: false, message: into.message };
   for (const c of fresh) {
     const here = into.get(c);
     if (!here) { if (!held.has(c)) held.set(c, { fill: 'empty' }); continue; }
@@ -112,6 +92,66 @@ function keep(studioCtx: StudioContext, piece: SketchPiece, after: SketchDrawing
   }
   return { ok: true, drawing: { ...after, marks: [...doorMarks(before, now), ...fillMarks(now, held)] } };
 }
+
+/** Whether the same boards go right across the same spaces: a board only moved. Each space is then the one it was, however
+ * far the board went. */
+function onlyMoved({ drawing, seen: before }: SketchPiece, after: SketchDrawing, now: Recognition): boolean {
+  const ids = new Set(drawing.panels.map(p => p.id));
+  return after.panels.length === ids.size && after.panels.every(p => ids.has(p.id))
+    && now.cells.length === before.cells.length && now.cells.every(c => c.parent === undefined && before.cells.some(b => b.path === c.path && b.parent === undefined));
+}
+/** The new spaces that are an old one, by where they are in the tree. */
+function sameByPath(fresh: Change['fresh'], gone: Change['gone']): Change['resized'] {
+  const resized = new Map<RecognizedCell, RecognizedCell>();
+  for (const c of fresh) { const b = gone.find(o => o.path === c.path); if (b) resized.set(c, b); }
+  return resized;
+}
+/** The new spaces that are an old one only made larger or smaller: one before, one after, each mostly the other. */
+function sameByPlace(now: Recognition, fresh: Change['fresh'], gone: Change['gone']): Change['resized'] {
+  const resized = new Map<RecognizedCell, RecognizedCell>();
+  for (const c of fresh) {
+    const from = gone.filter(b => shared(b.rect, c.rect) > 0);
+    if (from.length === 1 && !now.cells.some(o => o !== c && shared(o.rect, from[0]!.rect) > 0)) resized.set(c, from[0]!);
+  }
+  return resized;
+}
+
+/** What the spaces taken away held: the fittings still to be placed, and the spaces whose own shelves have to become
+ * boards first. One that spreads its fill evenly goes on doing so at its new size, noted in `held`. */
+function leftStanding(studioCtx: StudioContext, piece: SketchPiece, { gone, resized }: Change, t: number, held: Holdings): { readonly standing: readonly Standing[]; readonly open: readonly SketchPath[] } {
+  const standing: Standing[] = [], open: SketchPath[] = [];
+  for (const b of gone) {
+    const to = [...resized].find(([, from]) => from === b)?.[0];
+    if (to && spreadsAgain(studioCtx, piece, b, to, t)) { held.set(to, contents(b.cell)); continue; }
+    const items = itemsOf(studioCtx, piece, b);
+    if (items.some(isShelf) || b.cell.boards?.length) { open.push(b.path); continue; }
+    standing.push(...items.map(item => ({ item, rect: itemRect(b, item), home: to })));
+  }
+  return { standing, open };
+}
+/** Spread evenly, or a rail over the whole space: so again at its new size, where as many still fit. */
+function spreadsAgain(studioCtx: StudioContext, piece: SketchPiece, { cell }: RecognizedCell, to: RecognizedCell, t: number): boolean {
+  if (cell.boards?.length) return false;
+  const { fill, count } = cell, range = fillRange(fill, sizeOf(to.room).h, t);
+  return fill === 'empty' || !!range && count !== undefined && count >= range[0] && count <= range[1]
+    || fill === 'rail' && !!railKind(studioCtx, piece.design, to.room, piece.offers);
+}
+
+/** Each fitting stays in the space it mostly stands in, or goes to the nearest when the piece no longer reaches it. */
+function homesOf(standing: readonly Standing[], fresh: Change['fresh']): ReadonlyMap<RecognizedCell, readonly Standing[]> | { readonly message: string } {
+  const into = new Map<RecognizedCell, Standing[]>();
+  for (const s of standing) {
+    const home = s.home ?? mostOf(s.rect, fresh) ?? [...fresh].sort((a, b) => away(a.rect, s.rect) - away(b.rect, s.rect))[0];
+    if (!home) return { message: `There is no room left for the ${nameOf(s.item)}.` };
+    into.set(home, [...into.get(home) ?? [], s]);
+  }
+  return into;
+}
+/** The space that covers the most of a rectangle; none when none touches it. */
+const mostOf = (r: SketchRect, all: readonly RecognizedCell[]) => all.reduce<RecognizedCell | undefined>((best, c) => {
+  const a = shared(r, c.rect);
+  return a > 0 && (!best || a > shared(r, best.rect)) ? c : best;
+}, undefined);
 
 const contents = ({ fill, count, purpose, items, boards }: SketchCell): Partial<SketchCell> =>
   ({ fill, ...(count !== undefined ? { count } : {}), ...(purpose ? { purpose } : {}), ...(items ? { items } : {}), ...(boards ? { boards } : {}) });

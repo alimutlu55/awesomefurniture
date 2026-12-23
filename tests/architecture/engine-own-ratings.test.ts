@@ -10,7 +10,7 @@ import { pieceVariant } from '../../src/domain/hardware/piece-variants';
 import { CABINET_HANGER_ENTRY } from '../../src/domain/hardware/legs-brackets-hardware';
 import { PULL_DOWN_RAIL_ENTRY } from '../../src/domain/hardware/pullout-hardware';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { findHinge } from '../../src/domain/wardrobe/hinges';
+import { findHinge } from '../../src/domain/wardrobe/hinge-rules';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 

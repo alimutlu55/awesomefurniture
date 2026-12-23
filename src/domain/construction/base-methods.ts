@@ -41,7 +41,7 @@ export const BASE_METHODS = [
   defineMethod({
     family: 'base', key: 'plinth', label: 'Plinth frame', model3d: 'plinth-frame', parts: 'plinth-frame',
     // A frame under a kitchen unit is not offered: the run's plinth board is the kitchen's.
-    appliesTo: module => !module.sharedPlinth,
+    appliesTo: traits => !traits.sharedPlinth,
     limits: { plinthHeight: { kind: 'range', min: PLINTH_FRAME_MIN_CM, max: Infinity, step: .1 } },
   }),
   defineMethod({
@@ -53,7 +53,7 @@ export const BASE_METHODS = [
   defineMethod({
     family: 'base', key: 'open-legs', label: 'Furniture legs', model3d: 'furniture-legs', parts: 'furniture-legs',
     // A kitchen unit's plinth is its run's.
-    appliesTo: module => !module.sharedPlinth,
+    appliesTo: traits => !traits.sharedPlinth,
     // Its legs, and the plain adjustable ones that help a wide piece in the middle, out of sight.
     hardware: ['furnitureLeg', 'leg'],
     // The heights its legs are sold in.

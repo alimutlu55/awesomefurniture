@@ -3,11 +3,13 @@ import { fittingFrontSpaces } from '../kitchen/fitting-fronts';
 import { wardrobePanelThickness } from './carcass';
 import type { DoorColumns } from './door-columns';
 import { joinsWithin, rectangular } from './door-groups';
-import { autoLeafCount, cabinetDoors, cabinetOpenings, doorFit, doorJoinAcross, doorSpaces, doorTop, type CabinetDoor, type DoorOpening } from './door-layout';
+import { cabinetDoors, cabinetOpenings, doorJoinAcross, doorSpaces, type CabinetDoor, type DoorOpening } from './door-layout';
+import { autoLeafCount, doorTop } from './door-leaf';
+import { doorFit } from './door-fit';
 import { sizeProblem } from './door-shaping';
 import type { EditorDesign } from './editor-design';
 import { MAX_LEAVES, leafKey, parseLeafKey, resolveFronts, type LeafSettings } from './front-styles';
-import { HINGE_LEAST_EDGE } from './hinges';
+import { HINGE_LEAST_EDGE } from './hinge-rules';
 import { sectionWidths } from './shape/wardrobe-shape';
 import { slides } from './sliding-doors';
 

@@ -1,8 +1,8 @@
 import { sceneMeasurementBadge } from './scene-measurement-badge';
 import { tags } from './storage-tags.js';
-import { syncResizeFields } from './resize-fields.js';
+import { syncResizeFields } from './size-control';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { fittingDepthOf } from '../../domain/wardrobe/door-layout';
+import { fittingDepthOf } from '../../domain/wardrobe/door-fit';
 import { measureNumber, capWord, esc, unitSuffix } from './editor-format.js';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'studioCtx' | 'dom' | 'geometry' | 'shell' | 'commands' | 'rendering' | 'model' | 'history'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'histUI' | 'hidePop' | 'divWord'> }} ports */

@@ -1,8 +1,9 @@
 import type { EditorScene } from '../projects/editor-scene';
 import { designInput } from '../engine/engine-service';
-import { placePieces } from '../../domain/drawings/room-pieces';
+import { derivingOnce } from '../../domain/drawings/derive-once';
+import { placedOnce } from '../../domain/drawings/room-pieces';
 import { hardwareList } from '../../domain/drawings/hardware-list';
-import { overallOf } from '../../domain/drawings/overall-size';
+import { overallOf } from '../../domain/make/overall-of';
 import { makePlacedPiece } from '../../domain/make/make-parts';
 import { verifyPiece } from '../../domain/make/make-verify';
 import { assemblyPlan } from '../../domain/make/assembly-plan';
@@ -52,9 +53,12 @@ const mm = (cm: number) => Number((cm * 10).toPrecision(12));
 export function createMakeReport({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createMakeReport');
 
-  /** The Make report of a scene (the editor's or one built from a spec); its pieces with no boards (a sink) are left out. */
-  function makeReport(scene: EditorScene): MakeReport {
-    const input = designInput(scene), placed = placePieces(studioCtx, input), ceiling = scene.studio ? roomHeight(scene.studio) : undefined;
+  /** The Make report of a scene (the editor's or one built from a spec); its pieces with no boards (a sink) are left out.
+   * One pass: every piece's Make, and what the rules find, are worked out once for the whole report (derive-once.ts). */
+  const makeReport = (scene: EditorScene): MakeReport => derivingOnce(() => reportOf(scene));
+
+  function reportOf(scene: EditorScene): MakeReport {
+    const input = designInput(scene), placed = placedOnce(studioCtx, input), ceiling = scene.studio ? roomHeight(scene.studio) : undefined;
     const pieces = placed.flatMap((piece, index) => {
       const made = makePlacedPiece(studioCtx, piece, placed);
       if (!made) return [];

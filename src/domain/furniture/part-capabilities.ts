@@ -1,5 +1,5 @@
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { furnitureModule } from './furniture';
+import { furnitureTraits } from './furniture-traits';
 import type { FurnitureModule } from './furniture-module';
 import { carriesFront, hungFrontAt, itemFrontTools, itemDoorLeaves, opensAFront, type Front } from '../drawings/fronts';
 import { FRONT_TYPES, fittingFrontType, type FrontTypeKey } from '../wardrobe/front-types';
@@ -8,7 +8,7 @@ import { hangsItsFront } from '../kitchen/fitting-fronts';
 import { parseLeafKey } from '../wardrobe/front-styles';
 import { doorAt, joinableSides } from '../wardrobe/door-shaping';
 import { doorFault, leafCountProblem, tooWideForDoors } from '../wardrobe/door-offers';
-import { doorFit } from '../wardrobe/door-layout';
+import { doorFit } from '../wardrobe/door-fit';
 import { frontsBehindDoors, stayShutProblem } from '../wardrobe/door-contents';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { HUNG_FRONT_TYPES, frontTypeRefusal } from '../wardrobe/front-type-fit';
@@ -68,7 +68,7 @@ export function pieceCapabilities(studioCtx: StudioContext, design: EditorDesign
   const form = pieceForm(design);
   if (form === 'board') return { size: true, finish: true, duplicate: true, remove: true };
   if (form === 'appliance') return { size: true, duplicate: true, remove: true };
-  return { ...moduleCapabilities(furnitureModule(design)), open: opensAFront(studioCtx, design) ? true : blocked('Nothing on it opens') };
+  return { ...moduleCapabilities(furnitureTraits(design)), open: opensAFront(studioCtx, design) ? true : blocked('Nothing on it opens') };
 }
 
 const widthsOf = (studioCtx: StudioContext, design: EditorDesign) => createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths();

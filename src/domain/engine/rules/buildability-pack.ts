@@ -1,5 +1,5 @@
 import { type BuildDefect, verifyPiece } from '../../make/make-verify';
-import { overallOf } from '../../drawings/overall-size';
+import { overallOf } from '../../make/overall-of';
 import { standUpHeight } from '../../make/stand-up';
 import { roomHeight } from '../../studio/studio';
 import type { BuildModel, BuiltPiece } from '../build-model';

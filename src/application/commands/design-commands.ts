@@ -24,7 +24,7 @@ import { isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { MODS } from '../../domain/wardrobe/catalog.js';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { topThickness } from '../../domain/wardrobe/top-values';
-import { furnitureModule } from '../../domain/furniture/furniture';
+import { furnitureTraits } from '../../domain/furniture/furniture-traits';
 import { fittingFit } from '../../domain/furniture/fitting-fit';
 import type { ItemKind } from '../../domain/wardrobe/wardrobe';
 import type { FittingKind } from '../../domain/wardrobe/fittings';
@@ -151,7 +151,7 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
     const addPossessionShelf: typeof items.addPossessionShelf = key => { if (!notOffered('shelf')) items.addPossessionShelf(key); };
     /** Only furniture that Auto design plans can have a bay filled for it. */
     const planned = () => {
-        if (furnitureModule(getDesign()).autoDesign) return true;
+        if (furnitureTraits(getDesign()).autoDesign) return true;
         effects.report('Select a cabinet, then choose Add fitting.');
         return false;
     };

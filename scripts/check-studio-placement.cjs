@@ -4,7 +4,8 @@ const { PLATFORM_STUDIO } = require('../tests/helpers/platform-catalog.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 // Node builds the design with the platform's catalog installed, as the page does from its studio entry (B87).
-const { buildFromSpec, specOffer } = require('../src/application/spec/build-from-spec.ts');
+const { buildFromSpec } = require('../src/application/spec/build-from-spec.ts');
+const { specOffer } = require('../src/application/spec/spec-offer.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 /** The platform's offer and items: buildFromSpec holds a spec to the offer it is given (B23, B67). */
 const offer = specOffer(platformCatalog());

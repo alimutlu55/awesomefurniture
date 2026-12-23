@@ -1,4 +1,4 @@
-import type { PlannerConfig,PlannerSection } from './wardrobe-planner';
+import type { PlannerConfig,PlannerSection } from './planner-types';
 import type { EditorDivider } from '../wardrobe/editor-design';
 import { MODS } from '../wardrobe/catalog.js';
 import { storageBoxSize,packStorageBoxes } from './storage-boxes';

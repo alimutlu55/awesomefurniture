@@ -30,7 +30,8 @@ import {
   VENT_GRILLE_ENTRY,
   WALL_BRACKET_ENTRY,
 } from '../hardware/hardware-registry';
-import { HINGES, hinge, hingeDisplayName, STOP_90 } from '../wardrobe/hinges';
+import { STOP_90 } from '../wardrobe/hinges';
+import { HINGES, hinge, hingeDisplayName } from '../wardrobe/hinge-rules';
 import { legLineName } from '../hardware/leg-line';
 import { hardwareVariantName, ownHardwareItem, sheetNotes } from '../hardware/piece-variants';
 import type { BuyLine } from '../make/make-assembly';
@@ -41,7 +42,7 @@ import { handlePurchaseLabel, resolveLeafHandle } from '../wardrobe/handles';
 import { fitting, FITTING_HARDWARE, type FittingHardware } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { installationKind } from '../kitchen/kitchen-units';
-import { isKitchen } from '../furniture/furniture';
+import { isKitchen } from '../furniture/furniture-traits';
 import { mm, ROWS_PER_SHEET, type Table } from './drawing';
 import { piecefronts } from './fronts';
 import { frontThicknessOf } from '../wardrobe/front-values';

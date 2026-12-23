@@ -1,7 +1,10 @@
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { cabinetDoorLeaves, leafClamped, leafHingeCount } from '../wardrobe/door-layout';
+import { cabinetDoorLeaves } from '../wardrobe/door-layout';
+import { leafHingeCount } from '../wardrobe/door-leaf';
+import { leafClamped } from '../wardrobe/door-fit';
 import { leafKey, styleGrips } from '../wardrobe/front-styles';
-import { hingeDisplayName, hingeStations, resolveHinge } from '../wardrobe/hinges';
+import { hingeStations, resolveHinge } from '../wardrobe/hinges';
+import { hingeDisplayName } from '../wardrobe/hinge-rules';
 import { handleLabel, handlePlacement, resolveLeafHandle } from '../wardrobe/handles';
 import { doorHandleHeight } from '../wardrobe/front-values';
 import { resolveMaterials } from '../materials/configured-materials';
@@ -10,7 +13,8 @@ import { mm } from './drawing';
 import { isFrontBoard, piecefronts } from './fronts';
 import { cornerFaceWidths } from './corner-widths';
 import { pieceBoards } from './unit-detail';
-import { placePieces, type DrawingInput, type PlacedPiece } from './room-pieces';
+import { derivedOf, derivingOnce } from './derive-once';
+import { placedOnce, type DrawingInput, type PlacedPiece } from './room-pieces';
 import { makePlacedPiece } from '../make/make-parts';
 import { analyzeFrontClearance } from '../wardrobe/front-clearance';
 import { RULES } from './manufacturing-rules/index';
@@ -44,9 +48,14 @@ export function doorFacts(studioCtx: StudioContext, input: DrawingInput, wardrob
 }
 
 /** The facts of a piece's doors: those under `keys`, or every door it has. What is worked out once for the piece (its
- * boards, what the rules find, the piece as Make builds it) is shared by its doors. */
+ * boards, what the rules find, the piece as Make builds it) is shared by its doors, and by every piece asked about in one
+ * pass (derive-once.ts). */
 export function pieceDoorFacts(studioCtx: StudioContext, input: DrawingInput, wardrobe: number, keys?: readonly string[]): DoorFacts[] {
-  const pieces = placePieces(studioCtx, input), p = pieces.find(x => x.id === wardrobe);
+  return derivingOnce(() => doorFactsIn(studioCtx, input, wardrobe, keys));
+}
+
+function doorFactsIn(studioCtx: StudioContext, input: DrawingInput, wardrobe: number, keys?: readonly string[]): DoorFacts[] {
+  const pieces = placedOnce(studioCtx, input), p = pieces.find(x => x.id === wardrobe);
   if (!p) return [];
   const d = p.design, editing = { ...d, sel: 0, item: -1, divider: -1, space: null };
   // The doors under their keys in the fronts model: a unit door's leaf, or a door a fitting hangs (a fridge's).
@@ -54,7 +63,7 @@ export function pieceDoorFacts(studioCtx: StudioContext, input: DrawingInput, wa
   const leaves = d.doors === 'none' ? [] : cabinetDoorLeaves(studioCtx, d, createWardrobeGeometry(studioCtx, () => editing).widths());
   const shared = lazy(() => {
     const made = makePlacedPiece(studioCtx, p, pieces);
-    return { boards: pieceBoards(studioCtx, p, pieces), findings: RULES.flatMap(rule => rule(studioCtx, input, pieces)), made, blocked: made ? analyzeFrontClearance(made).blocked : [] };
+    return { boards: pieceBoards(studioCtx, p, pieces), findings: derivedOf('rule findings', pieces, () => RULES.flatMap(rule => rule(studioCtx, input, pieces))), made, blocked: made ? analyzeFrontClearance(made).blocked : [] };
   });
   return (keys ?? hung.map(f => f.leaf!)).flatMap(key => {
     const front = hung.find(f => f.leaf === key), leaf = leaves.find(l => leafKey(l.bay, l.row, l.leaf) === key) ?? front;
@@ -73,7 +82,7 @@ function factsOf(studioCtx: StudioContext, p: PlacedPiece, key: string, front: H
   const kind = resolveHinge(studioCtx, front, d, front.glass ?? leafClamped(studioCtx, d, leaf), p.sides), handle = resolveLeafHandle(studioCtx, materials, leaf.handle);
   const made = frontMadeStyle(studioCtx, d, pieceFront(studioCtx, d, { ...front, ...leaf, opens: 'side' }));
   const place = handlePlacement({ x0: front.x0, x1: front.x1, y0: front.y0, y1: front.y0 + height, outline: board?.outline, door: true, hinge: front.hinge }, handle, doorHandleHeight(d));
-  // Its hinges as Make sets them out; else as many as its height and its weight take (door-layout.ts leafHingeCount).
+  // Its hinges as Make sets them out; else as many as its height and its weight take (door-leaf.ts leafHingeCount).
   const centres = hingeCentres(built, index) ?? hingeStations(height, leafHingeCount(studioCtx, d, leaf, kind, height)).map(y => Math.round(y * 10));
   const findings = all.filter(f => f.at?.mark === p.mark && f.at.board === index);
   const clearance = index >= 0 ? blocked.find(b => b.blockedByDoor === index) : undefined;

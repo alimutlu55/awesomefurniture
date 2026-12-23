@@ -1,7 +1,7 @@
 import { flatHoles, type FlatHole } from '../make/make-assembly';
 import { makePiece, type MakePart } from '../make/make-parts';
 import { bandingFromCode } from '../factory/part-edges';
-import { HINGE_SOURCE } from '../wardrobe/hinges';
+import { HINGE_SOURCE } from '../wardrobe/hinge-rules';
 import { type Item, type P, type Sheet, line, mm, note, rect } from './drawing';
 import type { DrawingInput, PlacedPiece } from './room-pieces';
 

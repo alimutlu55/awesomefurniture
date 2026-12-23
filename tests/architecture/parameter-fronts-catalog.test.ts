@@ -17,7 +17,7 @@ import { applyBoardMaterial } from '../../src/domain/make/board-stock-selection'
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { getDecor } from '../../src/domain/materials/decor-catalog';
-import { doorThickness } from '../../src/domain/wardrobe/door-layout';
+import { doorThickness } from '../../src/domain/wardrobe/door-fit';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { hingeFor, resolveHinge } from '../../src/domain/wardrobe/hinges';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';

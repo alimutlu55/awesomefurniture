@@ -6,7 +6,7 @@ import { allows } from '../../domain/construction/parameter-limit';
 import { TOP_EDGE } from '../../domain/construction/top-edge-methods';
 import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
 import { familyDefault } from '../../domain/construction/method-registry';
-import { furnitureModule } from '../../domain/furniture/furniture';
+import { furnitureTraits } from '../../domain/furniture/furniture-traits';
 import { carcassThicknessMm } from '../../domain/make/board-values';
 import { constructionOf, isDefaultConstruction } from '../../domain/make/make-construction';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
@@ -57,7 +57,7 @@ export function createTopChanges({ studioCtx }: { readonly studioCtx: StudioCont
   function withEdge(design: EditorDesign, method: string): { design: EditorDesign } | { refusal: string } {
     const offered = studioCtx.offeredMethods(TOP_EDGE.key);
     if (!METHODS.isMethod(TOP_EDGE.key, method) || !offered.some(entry => entry.key === method)) return { refusal: 'This edge is not offered here.' };
-    if (method === familyDefault(TOP_EDGE, furnitureModule(design).key)) {
+    if (method === familyDefault(TOP_EDGE, furnitureTraits(design).key)) {
       const { [TOP_EDGE.key]: _edge, ...methods } = design.construction?.methods ?? {};
       return { design: { ...design, construction: { ...constructionOf(design), methods: Object.keys(methods).length ? methods : undefined } } };
     }

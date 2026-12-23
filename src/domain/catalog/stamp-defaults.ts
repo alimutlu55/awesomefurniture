@@ -1,7 +1,7 @@
 import type { ParameterAssignRejectReason } from '../construction/parameter-types';
 import { allows } from '../construction/parameter-limit';
 import type { ParameterKey } from '../construction/parameters';
-import { furnitureModule } from '../furniture/furniture';
+import { furnitureTraits } from '../furniture/furniture-traits';
 import { CARCASS_THICKNESS } from '../make/board-parameters';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { resolveInheritedDrawerStock } from '../make/drawer-stock';
@@ -16,7 +16,8 @@ import type { OwnStartingValues } from './starting-values';
 import { stampMethods } from '../construction/methods-section';
 
 import type { KnownItems } from './known-items';
-import { resolvingContext, type StudioContext } from './studio-context';
+import type { StudioContext } from './studio-context';
+import { resolvingContext } from './resolving-context';
 /**
  * The stamp itself (D3): a business's stated defaults applied once to a new piece, each written only where the piece
  * would not already read it, under a catalog given in hand.
@@ -49,7 +50,7 @@ export type StampCatalog = Pick<Catalog, 'parameters' | 'collections'> & Partial
 export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own: OwnStartingValues, known: KnownItems, rejectedCarcass?: SkippedDefault): StampedPiece {
   let design = initial;
   const skipped: SkippedDefault[] = rejectedCarcass ? [rejectedCarcass] : [];
-  const kind = furnitureModule(initial).key;
+  const kind = furnitureTraits(initial).key;
   const materialsCollection = catalog.collections.get('materials');
   const offeredMaterials = materialsCollection.offered.map(entry => entry.item);
   const hasCarcassParam = !rejectedCarcass && catalog.parameters.get('carcassThickness').defaultFor(kind) !== undefined;

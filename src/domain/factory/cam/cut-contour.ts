@@ -1,4 +1,4 @@
-import { contourPath } from '../../make/part-dxf';
+import { contourPath } from '../../make/dxf-drawing';
 import type { PartProgram } from '../part-program';
 
 /**

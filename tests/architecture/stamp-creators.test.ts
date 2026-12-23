@@ -32,9 +32,9 @@ const sites: Record<string, Creation> = {
   'application/spec/build-from-spec.ts:const narrowed = narrowSizes(offer.studioCtx, createEditorState(offer.studioCtx), { w: width, h: height, d: depth });': 'check only',
   'application/spec/build-from-spec.ts:const wardrobeModule = furnitureModule(createEditorState(offer.studioCtx));': 'check only',
   // A storage piece's own size limits, read from the piece its preset starts as; the piece itself is made by addCabinet.
-  'application/spec/build-from-spec.ts:const fresh = preset ? createEditorState(offer.studioCtx, preset.id) : undefined, own = fresh && furnitureModule(fresh).sizes(offer.studioCtx, fresh);': 'check only',
+  'application/spec/spec-piece-checks.ts:const fresh = preset ? createEditorState(offer.studioCtx, preset.id) : undefined, own = fresh && furnitureModule(fresh).sizes(offer.studioCtx, fresh);': 'check only',
   // A wardrobe or storage piece that was not added, measured to say what stands in its way.
-  'application/spec/build-from-spec.ts:const there = whyNotAdded(build, { ...w, against: w.against, width: w.width ?? fresh?.w ?? dimensions.width[0]! }, why, { cabinet, state: fresh ?? createEditorState(offer.studioCtx) });': 'check only',
+  'application/spec/spec-piece-checks.ts:const there = whyNotAdded(build, { ...w, against: w.against, width: w.width ?? fresh?.w ?? dimensions.width[0]! }, why, { cabinet, state: fresh ?? createEditorState(offer.studioCtx) });': 'check only',
   // A furniture set's pieces measured as each would start (stamped as the add command stamps it), to lay the set out
   // before anything is built; the pieces themselves are made by addCabinet and addKitchenUnit.
   'application/spec/build-spec-sets.ts:return stampNewPiece(studioCtx, createKitchenDesign(studioCtx, preset.unit, preset.key), kitchenUnitStart(studioCtx, preset).own).design;': 'check only',

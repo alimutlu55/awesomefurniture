@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createSpecOffer } from '../../src/application/spec/build-from-spec';
+import { createSpecOffer } from '../../src/application/spec/spec-offer';
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import type { SpecBuild } from '../../src/application/spec/build-from-spec';

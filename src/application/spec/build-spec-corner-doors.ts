@@ -4,7 +4,9 @@ import type { SpecProblem } from '../../domain/spec/design-spec';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { cornerCabinetWidths } from '../../domain/kitchen/corner-widths';
-import { DOOR_LIMITS, autoLeafCount, cabinetDoors, doorFit } from '../../domain/wardrobe/door-layout';
+import { cabinetDoors } from '../../domain/wardrobe/door-layout';
+import { DOOR_LIMITS, autoLeafCount } from '../../domain/wardrobe/door-leaf';
+import { doorFit } from '../../domain/wardrobe/door-fit';
 import { leafKey } from '../../domain/wardrobe/front-styles';
 
 /**

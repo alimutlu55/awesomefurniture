@@ -61,3 +61,35 @@ test('edge rulers start cleanly at 0 from the bottom-left corner with graduated 
   const stretching = sketchRulersMarkup({ view, width: 800, height: 800, scale: 2.5, unit: 'cm', span: upright, active: true });
   assert.ok(stretching.includes('>140</text>') && stretching.includes('>131</text>'));
 });
+
+test('the pointer is marked on both rulers, but not on one that shows a length, and not where it is off the paper', () => {
+  const view = { x0: -40, x1: 280, y0: -40, y1: 280 }, marks = (more: object) => sketchRulersMarkup({ view, width: 800, height: 800, scale: 2.5, unit: 'cm', ...more }).match(/<line class="skr-track"[^>]*>/g) ?? [];
+  const down = '<line class="skr-track" x1="350" y1="778" x2="350" y2="784"/>', side = '<line class="skr-track" x1="16" y1="450" x2="22" y2="450"/>';
+  assert.deepEqual(marks({ cursor: { x: 100, y: 100 } }), [down, side]);
+  assert.deepEqual(marks({}), []);
+  assert.deepEqual(marks({ cursor: { x: -39, y: 100 } }), [side], 'over the ruler at the side');
+  assert.deepEqual(marks({ cursor: { x: 100, y: -39 } }), [down], 'over the ruler below');
+  assert.deepEqual(marks({ cursor: { x: 100, y: 100 }, span: { x: { lo: 20, hi: 120 } } }), [side], 'the length of a shelf is shown below');
+  assert.deepEqual(marks({ cursor: { x: 100, y: 100 }, span: { y: { lo: 20, hi: 120 } } }), [down]);
+});
+
+test('on a phone the rulers are narrower and their numbers further apart; where there is no room for them there are none', () => {
+  const strip = (width: number, height = 600, scale = 1.3) => sketchRulersMarkup({ view: { x0: 0, x1: 300, y0: 0, y1: 400 }, width, height, scale, unit: 'cm' });
+  assert.match(strip(390), /^<path class="skr-bg" d="M0 0H18V582H390V600H0Z"\/>/);
+  assert.match(strip(1280), /^<path class="skr-bg" d="M0 0H22V578H1280V600H0Z"\/>/);
+  const numbers = [...strip(390).matchAll(/class="skr-num[^"]*"[^>]*>(\d+)</g)].map(m => +m[1]!);
+  assert.deepEqual(numbers, [0, 50, 100, 150, 200, 250, 0, 50, 100, 150, 200, 250, 300, 350, 400], 'none under the edge of the strip');
+  assert.deepEqual([strip(59), strip(390, 59), strip(390, 600, 0)], ['', '', '']);
+});
+
+test('a number makes way for the length read out on its own ruler, not on the other, and for the end of the ruler', () => {
+  const numbers = (width: number, more: object = {}) => {
+    const all = [...sketchRulersMarkup({ view: { x0: -40, x1: 280, y0: -40, y1: 280 }, width, height: 800, scale: 2.5, unit: 'cm', ...more }).matchAll(/<text class="skr-num[^>]*>(\d+)</g)];
+    const missing = (list: typeof all) => Array.from({ length: 16 }, (_, k) => k * 20).filter(v => !list.some(m => +m[1]! === v));
+    return { below: missing(all.filter(m => !m[0].includes('rotate'))), side: missing(all.filter(m => m[0].includes('rotate'))) };
+  };
+  assert.deepEqual(numbers(800), { below: [], side: [] });
+  assert.deepEqual(numbers(800, { span: { x: { lo: 0, hi: 100 } } }), { below: [80], side: [] });
+  assert.deepEqual(numbers(800, { span: { y: { lo: 150, hi: 250 } } }), { below: [], side: [240] });
+  assert.deepEqual(numbers(780), { below: [300], side: [] }, 'it would be cut at the end');
+});

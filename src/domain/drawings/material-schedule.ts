@@ -4,7 +4,7 @@ import { kitchenFrontThickness, singleBoardSpec } from '../kitchen/installation-
 import { worktopThickness } from '../materials/configured-materials';
 import { resolveHandle } from '../wardrobe/handles';
 import { plinthOf } from '../wardrobe/carcass';
-import { doorThickness } from '../wardrobe/door-layout';
+import { doorThickness } from '../wardrobe/door-fit';
 import { decorCode, getDecor } from '../materials/decor-catalog';
 import { sameBoardStock } from '../materials/material-stocks';
 import { decorOf } from '../make/make-parts';

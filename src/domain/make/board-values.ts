@@ -1,4 +1,4 @@
-import { isKitchen } from '../furniture/furniture-module';
+import { isKitchen } from '../furniture/furniture-traits';
 import { installationKind, isFixture } from '../kitchen/kitchen-units';
 import { resolveMaterials, type ConfiguredMaterialsState } from '../materials/configured-materials';
 import { findDecor } from '../materials/decor-catalog';

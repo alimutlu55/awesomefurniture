@@ -5,7 +5,8 @@ import { createHeightFit, heightRefusal } from '../../src/application/commands/h
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
-import { buildFromSpec, createSpecOffer } from '../../src/application/spec/build-from-spec';
+import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { createSpecOffer } from '../../src/application/spec/spec-offer';
 import { kitchenInside } from '../../src/domain/kitchen/kitchen-fill';
 import { kitchenUnit } from '../../src/domain/kitchen/kitchen-units';
 import { worktopThickness } from '../../src/domain/materials/configured-materials';

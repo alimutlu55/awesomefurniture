@@ -1,5 +1,5 @@
 import type { EditorDesign } from '../wardrobe/editor-design';
-import type { FurnitureCategoryId } from './furniture-taxonomy';
+import type { FurnitureTraits } from './furniture-traits';
 import type { SizeLimitDesign } from './size-limit-values';
 import type { PieceStand } from './piece-stand';
 
@@ -27,52 +27,13 @@ export function startingChanges(studioCtx: StudioContext, module: Pick<Furniture
   return changes;
 }
 
-/** What kind of furniture a design is. Older projects have no product: they are wardrobes. */
-export const furnitureKind = (design: Pick<FurnitureDesign, 'product'>): FurnitureKind => design.product ?? 'wardrobe';
-export const isKitchen = (design: { readonly product?: string | undefined }) => design.product === 'kitchen';
-
 /**
  * What makes one kind of furniture different from another. The editor's shared tools (moving,
  * resizing, shaping, sections, undo, the room) ask the module of the selected furniture instead of
- * knowing wardrobes or kitchens. A new kind of furniture is one module and one entry in furniture.ts.
+ * knowing wardrobes or kitchens. What is fixed about a kind is its traits (furniture-traits.ts); the module adds what it does.
+ * A new kind of furniture is one trait record there, one module and one entry in furniture.ts.
  */
-export interface FurnitureModule {
-  readonly key: FurnitureKind;
-  /** Where the Add sheet files it (furniture-taxonomy.ts). */
-  readonly category: FurnitureCategoryId;
-  /** Toolbar and panel name, and the word for one of them in messages. */
-  readonly label: string;
-  readonly noun: string;
-  /** The letter of its mark on technical drawings (W1, K3). */
-  readonly mark: string;
-  /** The More menu entry that adds another one ("New wardrobe", "Add cabinet"). */
-  readonly addLabel: string;
-  /** Auto design can plan its contents. */
-  readonly autoDesign: boolean;
-  /** How its hinged doors sit on its carcass (door-layout.ts doorFit): `ends`, the share of a reveal left between a door
-   * and the plinth or the top (a whole reveal on a wardrobe; half on a kitchen unit, whose doors reach over its bottom and
-   * top boards as its fittings' fronts do); `onEdge`, a door whose middle stands half its thickness in front of the
-   * carcass edge (a kitchen front) rather than at its hinge's standoff. */
-  readonly doorFit: { readonly ends: number; readonly onEdge: boolean };
-  /** How its fittings show their fronts (C2: the overlay is a default of its kind). `overlay`: a fitting that carries a
-   * front shows it over the carcass boards round it (kitchen-fronts.ts kitchenFrontRect), the piece's fronts are cut to
-   * the widths it shows along a corner (clipToFaceWidths), and a fitting over another stands on a fixed shelf of its own
-   * (kitchen-seats.ts). `inner`: a fitting's front is set inside the carcass, behind the piece's doors (carcass.ts
-   * innerFront), and the drawings show the fitting itself. */
-  readonly fittingFronts: 'overlay' | 'inner';
-  /** Its top can be reshaped with the Shape tool (wardrobes only). */
-  readonly shaped: boolean;
-  /** It can be drawn from the front and redrawn with the Sketch tool (domain/sketch; wardrobes and storage pieces). */
-  readonly sketch: boolean;
-  /** Its floor units stand in runs that share one plinth board, drawn and listed by the run (kitchen cabinets); otherwise
-   * each piece's base is its own (B28). */
-  readonly sharedPlinth: boolean;
-  /** Its pieces may have sliding doors (sliding-doors.ts): a wardrobe's or storage piece's; a kitchen unit takes hinged
-   * or lift-up fronts. */
-  readonly slidingDoors: boolean;
-  /** A piece standing on the floor may have filler strips against the walls beside it and the ceiling (wardrobe/wall-strips.ts): a
-   * wardrobe or storage piece; a run of kitchen units has its own installation strips. */
-  readonly wallStrips: boolean;
+export interface FurnitureModule extends FurnitureTraits {
   /** The ways a piece of this kind may stand (piece-stand.ts), the one it stands as when nothing is saved first: what Size
    * offers. A kitchen unit stands as its unit does; a wardrobe on its plinth or on the floor; a storage piece as its preset
    * allows (a sideboard may hang). */

@@ -6,7 +6,8 @@ import { addOpening, setDoorOperation, setOpeningSize, setWallSize } from '../..
 import { createStudio, rectangleStudio, studioTemplate } from '../../domain/studio/studio-templates';
 import { studioProblems } from '../../domain/studio/studio-validation';
 import { newWallClash } from '../../domain/studio/wall-solids';
-import type { SpecOffer } from './build-from-spec';
+import type { SpecOffer } from './spec-offer';
+import { missingWall, wallId } from './spec-walls';
 
 /** The room from its spec: a built-in one or a rectangle, its wall height and thickness, then its openings. */
 export function buildRoom(offer: Pick<SpecOffer, 'studioCtx'>, spec: DesignSpec, problems: SpecProblem[]): Studio | null {
@@ -41,10 +42,10 @@ export function withOpenings(offer: Pick<SpecOffer, 'studioCtx'>, room: Studio, 
   const { studioCtx } = offer;
   openings?.forEach((o, k) => {
     // By its wall and how far along it, or by where its middle is on the plan (`at`): the wall under that point.
-    const path = `room.openings[${k}]`, under = o.at ? wallAt(room, { x: o.at[0], z: o.at[1] }) : null, wall = under?.wall ?? (o.at ? undefined : room.walls.find(w => w.id === 'w' + o.wall));
+    const path = `room.openings[${k}]`, under = o.at ? wallAt(room, { x: o.at[0], z: o.at[1] }) : null, wall = under?.wall ?? (o.at ? undefined : room.walls.find(w => w.id === wallId(o.wall!)));
     if (o.at && o.wall !== undefined) return problems.push({ path: path + '.at', message: 'An opening goes on a wall by number ("wall", "from") or at a point of the plan ("at"): give one.' });
     if (o.at && !wall) return problems.push({ path: path + '.at', message: `No wall runs through [${o.at.join(', ')}]: give a point on a wall, as view_design gives each wall's corners.` });
-    if (!wall) return problems.push({ path: path + '.wall', message: `The room has no wall ${String(o.wall)}; its walls are ${room.walls.map(w => w.id.slice(1)).join(', ')}.` });
+    if (!wall) return problems.push(missingWall(room, o.wall, path + '.wall'));
     let next = addOpening(studioCtx, room, wall.id, o.kind);
     if (!next) return problems.push({ path, message: `Wall ${wall.id.slice(1)} has no room for a ${o.kind} there.` });
     const added = next.openings.at(-1)!, d = STUDIO_DEFAULTS[o.kind], width = o.width ?? d.width;

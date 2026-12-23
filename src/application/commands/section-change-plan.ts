@@ -1,6 +1,6 @@
 import type { EditorState } from '../projects/editor-scene';
 import type { EditorDivider,EditorItem } from '../../domain/wardrobe/editor-design';
-import type { PlannerConfig,PlannerSection } from '../../domain/planner/wardrobe-planner';
+import type { PlannerConfig,PlannerSection } from '../../domain/planner/planner-types';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { scoreLayout } from '../../domain/planner/layout-score';

@@ -3,7 +3,7 @@ import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { specOffer } from '../../src/application/spec/build-from-spec';
+import { specOffer } from '../../src/application/spec/spec-offer';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createSketchCommands } from '../../src/application/commands/sketch-commands';
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
@@ -24,7 +24,7 @@ import { constructionDetails } from '../../src/domain/drawings/construction-deta
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { frontRevealOf } from '../../src/domain/wardrobe/front-values';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import { fittingDepthOf } from '../../src/domain/wardrobe/door-layout';
+import { fittingDepthOf } from '../../src/domain/wardrobe/door-fit';
 import { addItem } from './interior-probe';
 
 const business = 'joinery';

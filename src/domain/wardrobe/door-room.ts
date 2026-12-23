@@ -1,25 +1,16 @@
 import { resolveMaterials } from '../materials/configured-materials';
 import type { EditorDesign } from './editor-design';
 import { resolveLeafHandle } from './handles';
-import type { HingeDesign, HingeLeaf } from './hinges';
 import { frontGrips, pieceFront } from './made-fronts';
 
 import type { StudioContext } from '../catalog/studio-context';
+import type { Beside, SideRoom, HingeDesign, HingeLeaf } from './hinge-rules';
 /**
  * The room a hinged door has beside it: what stands at the ends of its piece, and what its handle takes of it. Beside a
  * wall a maker leaves the door on its usual hinge and stops it square, and gives it a filler strip just wide enough for
  * the handle. `resolveHinge` (hinges.ts) reads this and is the one answer to how far a leaf opens where it stands.
  */
 
-/** What stands beside one end of a piece, centimetres from its side; Infinity: nothing near. */
-export interface Beside {
-  /** The nearest other piece beside its body, with no wall before it. */
-  readonly piece: number;
-  /** The nearest wall in front of its face, where its doors swing. */
-  readonly wall: number;
-}
-/** What stands beside a piece's left and right ends, as you face it (room-pieces.ts sets it from the room). */
-export interface SideRoom { readonly left: Beside; readonly right: Beside }
 export const NOTHING_BESIDE: Beside = { piece: Infinity, wall: Infinity };
 
 /** The room between a handle and the wall beside it, centimetres: a finger's, so nobody's hand is caught. To confirm with

@@ -1,4 +1,4 @@
-import type { PlannerConfig,PlannerSection } from './wardrobe-planner';
+import type { PlannerConfig,PlannerSection } from './planner-types';
 import type { EditorItem } from '../wardrobe/editor-design';
 import type { ModuleCandidate } from './selection-modules';
 import { interactionHeight } from './selection-modules';

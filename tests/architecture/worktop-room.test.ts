@@ -6,7 +6,8 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { createWorktopSettling } from '../../src/application/projects/worktop-settling';
-import { buildFromSpec, createSpecOffer } from '../../src/application/spec/build-from-spec';
+import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { createSpecOffer } from '../../src/application/spec/spec-offer';
 import { fixAsActions } from '../../src/application/spec/fix-actions';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { changeSpec, type AgentAction } from '../../src/app/agent-apply';

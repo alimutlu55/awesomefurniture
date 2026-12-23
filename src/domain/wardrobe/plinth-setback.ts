@@ -1,4 +1,4 @@
-import { furnitureModule } from '../furniture/furniture';
+import { furnitureTraits } from '../furniture/furniture-traits';
 import type { FurnitureDesign } from '../furniture/furniture-module';
 import { methodDeclares, type MethodDesign } from '../construction/piece-methods';
 import { DEFAULT_PLINTH_SETBACK_CM, hasPlinth, type PlinthDesign } from './plinth-values';
@@ -16,7 +16,7 @@ const kindOf = (d: Pick<PlinthDesign, 'product'>) => d as Pick<FurnitureDesign, 
 export const hasPlinthSetback = (d: Pick<PlinthSetbackDesign, 'product' | 'unit' | 'construction' | 'stands'>): boolean =>
   hasPlinth(d) && methodDeclares({ ...kindOf(d), construction: d.construction }, 'plinthSetback');
 /** Whether the piece's plinth board is its run's: a floor unit of a kind whose runs share one plinth (kitchen units). */
-export const sharesRunPlinth = (d: Pick<PlinthDesign, 'product' | 'unit' | 'stands'>): boolean => furnitureModule(kindOf(d)).sharedPlinth && hasPlinth(d);
+export const sharesRunPlinth = (d: Pick<PlinthDesign, 'product' | 'unit' | 'stands'>): boolean => furnitureTraits(kindOf(d)).sharedPlinth && hasPlinth(d);
 
 export const savedPlinthSetback = (d: PlinthSetbackDesign): number | undefined => hasPlinthSetback(d) ? d.plinthSetback : undefined;
 /** The plinth board's setback behind the fronts; 0 for a piece whose base sets none (a plinth frame). */

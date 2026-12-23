@@ -10,7 +10,8 @@ import { platformStudio, studioContext } from '../../src/domain/catalog/studio-c
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { param } from '../../src/domain/construction/parameters';
-import { createKitchenDesign, isCoverUnit, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
+import { createKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
+import { isCoverUnit } from '../../src/domain/kitchen/kitchen-units';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { DEFAULT_CONSTRUCTION } from '../../src/domain/make/make-construction';
 import { createProject } from '../../src/domain/project/project';

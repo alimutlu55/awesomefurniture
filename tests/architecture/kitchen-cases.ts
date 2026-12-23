@@ -4,7 +4,7 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { KITCHEN_PRESETS, createKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
 import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
-import { isKitchen } from '../../src/domain/furniture/furniture-module';
+import { isKitchen } from '../../src/domain/furniture/furniture-traits';
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { parameterDesigns } from '../fixtures/parameter-designs';
 

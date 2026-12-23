@@ -1,5 +1,6 @@
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
-import { furnitureModule, standsInRuns } from '../../domain/furniture/furniture';
+import { furnitureModule } from '../../domain/furniture/furniture';
+import { standsInRuns } from '../../domain/furniture/furniture-traits';
 import { equalDoors } from '../../domain/wardrobe/equal-doors';
 import { setWallStrips, withStrip, type StripSide } from '../../domain/wardrobe/wall-strips';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';

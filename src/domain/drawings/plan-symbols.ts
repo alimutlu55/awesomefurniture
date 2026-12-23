@@ -4,7 +4,7 @@ import { gapsAround, type PlacedBox } from '../studio/scene-gaps';
 import { unitAxes } from '../kitchen/kitchen-runs';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import { fitting, hasTrait, kitchenFrontOpening } from '../wardrobe/fittings';
-import { isKitchen, fittingsShowFronts } from '../furniture/furniture';
+import { isKitchen, fittingsShowFronts } from '../furniture/furniture-traits';
 import { type Item, type P, line, mm } from './drawing';
 import { piecefronts } from './fronts';
 import { legsFromAbove } from './leg-drawing';

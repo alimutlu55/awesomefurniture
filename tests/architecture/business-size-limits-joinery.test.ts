@@ -3,7 +3,7 @@ import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { specOffer } from '../../src/application/spec/build-from-spec';
+import { specOffer } from '../../src/application/spec/spec-offer';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createSketchCommands } from '../../src/application/commands/sketch-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';

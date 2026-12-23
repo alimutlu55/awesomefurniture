@@ -3,7 +3,7 @@ import type { HeightFor } from '../ergonomics/working-heights';
 import { hangsOnWall } from '../furniture/piece-stand';
 import { atHeight } from '../furniture/height-share';
 import { piecePreset } from '../furniture/piece-presets';
-import { standsInRuns } from '../furniture/furniture';
+import { standsInRuns } from '../furniture/furniture-traits';
 import { createCabinetGeometry } from '../geometry/cabinet-geometry.js';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { atPresetHeight } from '../kitchen/kitchen-design';

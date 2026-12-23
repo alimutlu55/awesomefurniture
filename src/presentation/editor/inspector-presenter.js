@@ -1,5 +1,5 @@
 import { createDecorPicker } from './decor-picker';
-import { furnitureModule, isKitchen } from '../../domain/furniture/furniture';
+import { isKitchen, furnitureTraits } from '../../domain/furniture/furniture-traits';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { slides } from '../../domain/wardrobe/sliding-doors';
 import { fittingHingeSide, hangsItsFront } from '../../domain/kitchen/fitting-fronts';
@@ -9,7 +9,8 @@ import { catalogPlacement } from './catalog-drag';
 import { shelfPossession } from '../../domain/wardrobe/possessions';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { refreshContextualToolbar } from './contextual-toolbar.js';
-import { syncResizeFields, createCabinetSizeSync } from './resize-fields.js';
+import { createCabinetSizeSync } from './resize-fields.js';
+import { syncResizeFields } from './size-control';
 import { syncKneeSpaceCard } from './knee-space-card';
 import { animateMobileSheetClose } from './mobile-sheet-motion.js';
 import { createMeasurementInspector } from './measurement-inspector.js';
@@ -69,8 +70,8 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         interactions.cancelMovement();
         hidePop();
         model.select(id);
-        const panel = $('#left'), module = furnitureModule(model.activeCabinet().state);
-        panel.toggleAttribute('data-shaped', module.shaped);
+        const panel = $('#left'), traits = furnitureTraits(model.activeCabinet().state);
+        panel.toggleAttribute('data-shaped', traits.shaped);
         model.activeCabinet().state.item = -1;
         model.activeCabinet().state.divider = -1;
         model.activeCabinet().state.space = null;

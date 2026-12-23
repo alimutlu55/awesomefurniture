@@ -50,7 +50,7 @@ import usageConsentStylesheet from '../retention/usage-consent.css?raw';
 import type { KeepWorkOffer, ReturnVisit } from '../retention/return-card.ports';
 import type { UsageConsentPort } from '../retention/usage-consent.ports';
 import type { StudioSettings } from '../../domain/catalog/business-profile';
-import type { SpecOffer } from '../../application/spec/build-from-spec';
+import type { SpecOffer } from '../../application/spec/spec-offer';
 import type { FeaturesPort } from '../../domain/features/feature-on';
 export interface MountEditorOptions {
     root: HTMLElement;

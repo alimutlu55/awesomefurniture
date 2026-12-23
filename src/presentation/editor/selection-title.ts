@@ -6,7 +6,7 @@ import { createDoorsTitle } from './door-titles';
 import { boardHeld } from './board-focus';
 import { MODS } from '../../domain/wardrobe/catalog.js';
 import { fitting } from '../../domain/wardrobe/fittings';
-import { standsInRuns } from '../../domain/furniture/furniture';
+import { standsInRuns } from '../../domain/furniture/furniture-traits';
 import { kitchenAlong } from '../../domain/kitchen/kitchen-runs';
 import { studioBounds, wallFace } from '../../domain/studio/studio';
 import type { Studio } from '../../domain/studio/studio';

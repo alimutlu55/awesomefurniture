@@ -6,7 +6,7 @@ import { defaultMaterials } from '../src/domain/materials/configured-materials';
 import { studioContext } from '../src/domain/catalog/studio-context';
 import { platformCatalog } from '../src/domain/catalog/platform-catalog';
 import { readBusinessCatalogSource } from '../src/app/business-entry';
-import { specOffer } from '../src/application/spec/build-from-spec';
+import { specOffer } from '../src/application/spec/spec-offer';
 import { featuresPort } from '../src/domain/features/feature-on';
 
 const platform = studioContext(platformCatalog());

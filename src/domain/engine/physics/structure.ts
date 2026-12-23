@@ -1,6 +1,6 @@
 import { faceOutline, polygonArea } from '../../drawings/board-shape';
 import { thinAxis } from '../../make/make-measures';
-import { standsInRuns } from '../../furniture/furniture';
+import { standsInRuns } from '../../furniture/furniture-traits';
 import type { Board } from '../../drawings/cabinet-boards';
 
 import { LIFT_FITTING_ENTRY, hardware } from '../../hardware/hardware-registry';
@@ -11,7 +11,7 @@ import { pieceVariant } from '../../hardware/piece-variants';
 import { SHELF_PIN_ENTRY } from '../../hardware/rails-supports-hardware';
 import { type MakePiece, decorOf } from '../../make/make-parts';
 import { boardMass, substrateOf } from '../../materials/substrate';
-import { HINGES, DEFAULT_HINGE, findHinge } from '../../wardrobe/hinges';
+import { HINGES, DEFAULT_HINGE, findHinge } from '../../wardrobe/hinge-rules';
 import type { Content } from './contents';
 import { shelfLoads } from './shelf-loads';
 import { SAG_LIMIT, shelfSag } from './shelf-sag';

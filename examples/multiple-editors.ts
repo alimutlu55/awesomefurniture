@@ -1,5 +1,5 @@
 import {mountEditor} from '../src/presentation/editor/mount-editor';
-import {specOffer} from '../src/application/spec/build-from-spec';
+import {specOffer} from '../src/application/spec/spec-offer';
 import {platformCatalog} from '../src/domain/catalog/platform-catalog';
 import {readBusinessCatalogSource} from '../src/app/business-entry';
 import {featuresPort} from '../src/domain/features/feature-on';

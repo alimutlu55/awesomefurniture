@@ -9,7 +9,7 @@ import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
 import { RULES } from '../../src/domain/drawings/manufacturing-rules/index';
 import { doorCover } from '../../src/domain/drawings/manufacturing-rules/door-cover';
-import { isKitchen } from '../../src/domain/furniture/furniture';
+import { isKitchen } from '../../src/domain/furniture/furniture-traits';
 import { horizontalDividerOrdinate } from '../../src/domain/wardrobe/carcass';
 import { closedByOwnFront, doorContents, frontsBehindDoors, leastRoom } from '../../src/domain/wardrobe/door-contents';
 import { drawerFronts } from '../../src/domain/drawings/drawer-fronts';
@@ -23,7 +23,8 @@ import { doorLayouts, doorOver, doorsEverywhere, layDoors, type DoorLayoutId } f
 import { addDoor, doorsHung, openDoorSpaces, separateDoor, sizeProblem } from '../../src/domain/wardrobe/door-shaping';
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { leafKey } from '../../src/domain/wardrobe/front-styles';
-import { HINGE_LEAST_EDGE, hingeStations } from '../../src/domain/wardrobe/hinges';
+import { hingeStations } from '../../src/domain/wardrobe/hinges';
+import { HINGE_LEAST_EDGE } from '../../src/domain/wardrobe/hinge-rules';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { slides } from '../../src/domain/wardrobe/sliding-doors';
 import { sketchToDesign } from '../../src/domain/sketch/sketch-design';

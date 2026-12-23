@@ -14,7 +14,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
  */
 export const TOP_EDGE = defineMethodFamily({
   key: 'top-edge', label: 'Top edge',
-  appliesTo: module => module.shaped,
+  appliesTo: traits => traits.shaped,
   builds: design => hasOwnTop(design),
   default: 'square',
 });

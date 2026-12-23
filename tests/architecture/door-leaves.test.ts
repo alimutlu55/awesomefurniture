@@ -1,7 +1,8 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { autoLeafCount, cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
+import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
+import { autoLeafCount } from '../../src/domain/wardrobe/door-leaf';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { piecefronts } from '../../src/domain/drawings/fronts';

@@ -1,7 +1,7 @@
 import type { StudioContext } from '../catalog/studio-context';
 import { DRAWER_BOX, drawerBoxMakingOf } from '../construction/drawer-box-methods';
 import { pieceMethods, withMethod } from '../construction/piece-methods';
-import { furnitureModule } from '../furniture/furniture';
+import { furnitureTraits } from '../furniture/furniture-traits';
 import { runnerBoards, runnerProduct } from '../hardware/piece-runner';
 import { resolveMaterials } from '../materials/configured-materials';
 import type { BoardDecorSKU } from '../materials/decor-types';
@@ -34,7 +34,7 @@ function withoutBoxes<D extends EditorDesign>(design: D): D {
 
 /** The piece with the drawer boxes a new one of its kind gets from this business. */
 export function usualBoxes<D extends EditorDesign>(studioCtx: StudioContext, design: D): D {
-  const kind = furnitureModule(design).key, { collections, parameters } = studioCtx.stamp, offered = offeredBoards(studioCtx);
+  const kind = furnitureTraits(design).key, { collections, parameters } = studioCtx.stamp, offered = offeredBoards(studioCtx);
   const method = studioCtx.defaultMethod(DRAWER_BOX.key, kind), board = collections.get('materials').defaultFor('drawers', kind), mm = parameters.get(DRAWER_THICKNESS.key).defaultFor(kind);
   let next = withoutBoxes(design);
   if (method !== undefined && pieceMethods(next)[DRAWER_BOX.key] !== method) next = withMethod(next, DRAWER_BOX.key, method);

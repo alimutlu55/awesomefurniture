@@ -3,12 +3,49 @@ import { MODS } from '../../wardrobe/catalog.js';
 import { interiorFloorOf } from '../../wardrobe/carcass';
 import { fittingDepthNeed } from '../../wardrobe/interior-values';
 import { resolveVerticalEdge } from './edge-resize';
+import { landingOf, moveNote, overlapProblem, overlapsEarlier, placedItem, sameSpot, settleLayouts, standing, tenth } from './free-move.js';
 /** @typedef {ReturnType<typeof import('./sizes.js').createSizesRules>} SizesRules */
 /** @typedef {ReturnType<typeof import('./layout.js').createLayoutRules>} LayoutRules */
 /** @typedef {ReturnType<typeof import('./fit.js').createFitRules>} FitRules */
 /** @typedef {ReturnType<typeof import('./dividers.js').createDividersRules>} DividersRules */
 /** @typedef {ReturnType<typeof import('./spaces.js').createSpacesRules>} SpacesRules */
-/** Moving, swapping and resizing fittings: plans that are checked before they are applied (a copy's place: fitting-copy.ts).
+/** The fitting as another bay takes it: its width kept where the bay is wider, standing at `ax` (given none, at the side it
+ * stands at); null where the bay is narrower than it is. */
+function transferred(item, sourceWidth, destWidth, ax = item.ax || 'c') {
+    const next = { ...item }, w = WardrobePlanner.itemWidth(item, sourceWidth);
+    if (w > destWidth + .01) {
+        return null;
+    }
+    if (Math.abs(w - destWidth) < .01) {
+        delete next.w;
+    }
+    else {
+        next.w = w;
+    }
+    if (ax === 'c') {
+        delete next.ax;
+    }
+    else {
+        next.ax = ax;
+    }
+    delete next.x; // an explicit x offset would override the alignment
+    return next;
+}
+/** Puts the moved fitting in its slot and `other`, the one it changes places with, where it stood; without one, what stands in
+ * the slot and over it goes up. Changes `secs`, the plan's own; answers the index the moved fitting has. */
+function restack(secs, from, to, slot, moved, other) {
+    if (other) {
+        secs[from.i][from.j] = other;
+        secs[to][slot] = moved;
+        return slot;
+    }
+    secs[from.i].splice(from.j, 1);
+    const index = slot - (to === from.i && slot > from.j ? 1 : 0);
+    secs[to].splice(index, 0, moved);
+    return index;
+}
+/** Moving, swapping and resizing fittings: plans that are checked before they are applied (a copy's place: fitting-copy.ts;
+ * the steps of a free move: free-move.js).
  * Part of the wardrobe rules (see ../wardrobe-geometry.js). Centimetres; only the design is read.
  * @param {import('./context.js').GeometryContext} ctx
  * @param {SizesRules & LayoutRules & FitRules & DividersRules & SpacesRules} deps Rules from the modules created before this one. */
@@ -18,6 +55,32 @@ export function createMovementRules(ctx, deps) {
     const floor = () => interiorFloorOf(studioCtx, getDesign());
     const { computeLayout, dividerOverlaps, dividerRect, effectiveMax, effectiveMin, fitsCeiling, floorIn, free, ih, itemFreeAbove, itemMinW, sectionDividers, widths } = deps;
 
+    /** Whether a fitting laid out at `p` in a bay `bw` wide has less than it needs: a height it can be, its least width, a bay
+     * as wide as it is, a piece deep enough. */
+    function losesItsSize(item, p, bw) {
+        const m = MODS[item.k];
+        return !m || !Number.isFinite(item.h) || item.h < effectiveMin(item.k) - .01 || p.w < itemMinW(item) - .01 || item.w > bw + .01
+            || getDesign().d < fittingDepthNeed(studioCtx, getDesign(), item.k, m.d, !!item.front);
+    }
+    /** What is wrong with bay `i` as a stacked move would leave it, null for nothing: a board in the way, then, fitting by
+     * fitting, its size, the top and the fittings before it. */
+    function stackProblem(i, items, layout, bw) {
+        if (dividerOverlaps(i, layout)) {
+            return 'This placement would overlap a divider.';
+        }
+        for (let j = 0; j < items.length; j++) {
+            if (losesItsSize(items[j], layout[j], bw)) {
+                return 'A module would lose its required width, depth, or clearance.';
+            }
+            if (!fitsCeiling(i, layout[j], items[j])) {
+                return 'Not enough height in section ' + (i + 1) + '. The whole stack must fit under the top.';
+            }
+            if (overlapsEarlier(layout, j)) {
+                return 'This placement would overlap another item.';
+            }
+        }
+        return null;
+    }
     function planItemMove(from, to, slot, swap = false, align) {
         const ws = widths(), it = getDesign().secs[from.i]?.[from.j], target = getDesign().secs[to]?.[slot];
         const fail = reason => ({ valid: false, reason });
@@ -27,80 +90,33 @@ export function createMovementRules(ctx, deps) {
         if (swap && (!target || (to === from.i && slot === from.j))) {
             return fail('Choose another item to swap with.');
         }
-        const secs = getDesign().secs.map(a => a.slice()), oldLayout = computeLayout(from.i), sourcePos = oldLayout[from.j];
-        const transfer = (item, sourceWidth, destWidth, ax) => {
-            const next = { ...item }, w = WardrobePlanner.itemWidth(item, sourceWidth);
-            if (w > destWidth + .01) {
-                return null;
-            }
-            if (Math.abs(w - destWidth) < .01) {
-                delete next.w;
-            }
-            else {
-                next.w = w;
-            }
-            if (ax === undefined) {
-                ax = item.ax || 'c';
-            }
-            if (ax === 'c') {
-                delete next.ax;
-            }
-            else {
-                next.ax = ax;
-            }
-            delete next.x; // an explicit x offset would override the alignment
-            return next;
-        };
-        const moved = transfer(it, ws[from.i], ws[to], swap ? (target.ax || 'c') : align);
+        const secs = getDesign().secs.map(a => a.slice()), sourcePos = computeLayout(from.i)[from.j];
+        const moved = transferred(it, ws[from.i], ws[to], swap ? (target.ax || 'c') : align);
         if (!moved) {
             return fail('This item is wider than section ' + (to + 1) + '. Resize it before moving.');
         }
-        let index;
-        if (swap) {
-            const other = transfer(target, ws[to], ws[from.i], it.ax || 'c');
-            if (!other) {
-                return fail('The other item is too wide for the source section.');
-            }
-            secs[from.i][from.j] = other;
-            secs[to][slot] = moved;
-            index = slot;
+        const other = swap ? transferred(target, ws[to], ws[from.i], it.ax || 'c') : null;
+        if (swap && !other) {
+            return fail('The other item is too wide for the source section.');
         }
-        else {
-            if (slot < 0 || slot > secs[to].length) {
-                return fail('Choose a valid stack position.');
-            }
-            secs[from.i].splice(from.j, 1);
-            index = slot - (to === from.i && slot > from.j ? 1 : 0);
-            secs[to].splice(index, 0, moved);
+        if (!swap && (slot < 0 || slot > secs[to].length)) {
+            return fail('Choose a valid stack position.');
         }
+        const index = restack(secs, from, to, slot, moved, other);
         const affected = [...new Set([from.i, to])], layouts = {};
         for (const i of affected) {
-            const a = secs[i], lay = computeLayout(i, a, ws[i]);
-            layouts[i] = lay;
-            if (dividerOverlaps(i, lay)) {
-                return fail('This placement would overlap a divider.');
-            }
-            for (let j = 0; j < a.length; j++) {
-                const item = a[j], m = MODS[item.k], p = lay[j];
-                if (!m || !Number.isFinite(item.h) || item.h < effectiveMin(item.k) - .01 || p.w < itemMinW(item) - .01 || item.w > ws[i] + .01 || getDesign().d < fittingDepthNeed(studioCtx, getDesign(), item.k, m.d, !!item.front)) {
-                    return fail('A module would lose its required width, depth, or clearance.');
-                }
-                if (!fitsCeiling(i, p, item)) {
-                    return fail('Not enough height in section ' + (i + 1) + '. The whole stack must fit under the top.');
-                }
-                for (let k = 0; k < j; k++) {
-                    const q = lay[k];
-                    if (p.x0 < q.x1 - .01 && q.x0 < p.x1 - .01 && p.relY0 < q.relY1 - .01 && q.relY0 < p.relY1 - .01) {
-                        return fail('This placement would overlap another item.');
-                    }
-                }
+            layouts[i] = computeLayout(i, secs[i], ws[i]);
+            const problem = stackProblem(i, secs[i], layouts[i], ws[i]);
+            if (problem) {
+                return fail(problem);
             }
         }
         const unchanged = affected.every(i => JSON.stringify(secs[i]) === JSON.stringify(getDesign().secs[i]));
-        return { valid: true, unchanged, secs, to, index, moved, swap, layouts, sourcePos, from, reason: unchanged ? 'Already in this position.' : (swap ? 'Swap' : 'Move') + ' · section ' + (to + 1) + ' · ' + Math.round(layouts[to][index].y0 * 10) / 10 + ' cm from floor' };
+        const reason = unchanged ? 'Already in this position.' : (swap ? 'Swap' : 'Move') + ' · section ' + (to + 1) + ' · ' + tenth(layouts[to][index].y0) + ' cm from floor';
+        return { valid: true, unchanged, secs, to, index, moved, swap, layouts, sourcePos, from, reason };
     }
     function planFreeMove(from, to, want, opts = {}) {
-        const ws = widths(), it = getDesign().secs[from.i]?.[from.j], fail = reason => ({ valid: false, reason }), rd = v => Math.round(v * 10) / 10;
+        const ws = widths(), it = getDesign().secs[from.i]?.[from.j], fail = reason => ({ valid: false, reason });
         if (!it || to < 0 || to >= getDesign().n) {
             return fail('Drop inside a section. Outside the wardrobe cancels the move.');
         }
@@ -111,120 +127,29 @@ export function createMovementRules(ctx, deps) {
         if (getDesign().d < fittingDepthNeed(studioCtx, getDesign(), it.k, m.d, !!it.front)) {
             return fail('This wardrobe is too shallow for this item.');
         }
-        const aff = [...new Set([from.i, to])], old = {}, oldPos = new Map();
-        for (const i of aff) {
+        const bays = [...new Set([from.i, to])], old = {}, before = new Map();
+        for (const i of bays) {
             old[i] = computeLayout(i);
-            getDesign().secs[i].forEach((o, j) => oldPos.set(o, old[i][j]));
+            getDesign().secs[i].forEach((o, j) => before.set(o, old[i][j]));
         }
-        const others = old[to].map(q => ({ x0: q.x0, x1: q.x1, y0: q.relY0, y1: q.relY1 })).filter((_, j) => !(to === from.i && j === from.j)).concat(sectionDividers(to).map(dividerRect));
-        const here = oldPos.get(it), H = ih(to);
-        let useW = Math.min(w, ws[to]), useH = it.h;
-        let r = WardrobePlanner.placeItem({ bw: ws[to], H, w: useW, h: useH, want, snap: !opts.free, grid: .1, others });
-        // If the fitting cannot move as-is (e.g. a full-width rail dragged beside an L-corner or into a tighter room),
-        // refit it to the clear open span around the pointer within the fitting's legal min width and height.
-        const cx = Math.max(0, Math.min(ws[to], (want?.x ?? 0) + w / 2)), cy = Math.max(0, Math.min(H, (want?.y ?? 0) + it.h / 2));
-        const stuck = r && to === from.i && Math.abs(here.x0 - r.x) < .01 && Math.abs(here.relY0 - r.y) < .01
-            && (Math.abs((want?.x ?? r.x) - r.x) > 2 || Math.abs((want?.y ?? r.y) - r.y) > 2);
-        if (!r || stuck) {
-            const band = Math.min(it.h, H), yLo = Math.max(0, Math.min(H - band, want?.y ?? cy - band / 2)), yHi = yLo + band;
-            let xLo = 0, xHi = ws[to];
-            for (const o of others) {
-                if (o.y1 <= yLo + .01 || o.y0 >= yHi - .01) continue;
-                if (o.x1 <= cx + .01) xLo = Math.max(xLo, o.x1);
-                else if (o.x0 >= cx - .01) xHi = Math.min(xHi, o.x0);
-            }
-            const spanW = Math.round((xHi - xLo) * 100) / 100;
-            let vLo = 0, vHi = H;
-            for (const o of others) {
-                if (o.x1 <= xLo + .01 || o.x0 >= xHi - .01) continue;
-                if (o.y1 <= cy + .01) vLo = Math.max(vLo, o.y1);
-                else if (o.y0 >= cy - .01) vHi = Math.min(vHi, o.y0);
-            }
-            const spanH = Math.round((vHi - vLo) * 100) / 100;
-            const fitW = Math.min(w, spanW), fitH = Math.min(it.h, spanH);
-            if (fitW >= minW - .01 && fitH >= minH - .01 && (fitW < useW - .01 || fitH < useH - .01)) {
-                const refit = WardrobePlanner.placeItem({ bw: ws[to], H, w: fitW, h: fitH, want: { x: cx - fitW / 2, y: cy - fitH / 2 }, snap: !opts.free, grid: .1, others });
-                if (refit) { r = refit; useW = fitW; useH = fitH; }
-            }
+        const sameBay = to === from.i, here = before.get(it), others = standing(old[to], sameBay ? from.j : -1).concat(sectionDividers(to).map(dividerRect));
+        const landing = landingOf({ bw: ws[to], H: ih(to), w, h: it.h, minW, minH, want, snap: !opts.free, others }, sameBay ? here : null);
+        if (!landing) {
+            return fail('No free space in section ' + (to + 1) + ' for a ' + tenth(w) + ' × ' + tenth(it.h) + ' cm item.');
         }
-        if (!r) {
-            return fail('No free space in section ' + (to + 1) + ' for a ' + rd(w) + ' × ' + rd(it.h) + ' cm item.');
-        }
-        if (to === from.i && Math.abs(here.x0 - r.x) < .01 && Math.abs(here.relY0 - r.y) < .01 && Math.abs(useW - w) < .01 && Math.abs(useH - it.h) < .01) {
+        if (sameBay && sameSpot(here, landing.place) && Math.abs(landing.w - w) < .01 && Math.abs(landing.h - it.h) < .01) {
             return { valid: true, unchanged: true, reason: 'Already in this position.', to, index: from.j, layouts: old };
         }
-        const next = { ...it };
-        delete next.ax;
-        delete next.x;
-        if (Math.abs(useH - it.h) >= .01) next.h = Math.round(useH * 100) / 100;
-        if (Math.abs(useW - ws[to]) < .01) {
-            delete next.w;
-        }
-        else {
-            next.w = Math.round(useW * 100) / 100;
-            const mxx = ws[to] - useW;
-            if (r.x < .01) {
-                next.ax = 'l';
-            }
-            else if (r.x > mxx - .01) {
-                next.ax = 'r';
-            }
-            else if (Math.abs(r.x - mxx / 2) >= .01) {
-                next.x = r.x;
-            }
-        }
-        next.y = r.y;
-        const secs = getDesign().secs.map(a => a.slice());
+        const next = placedItem(it, landing, ws[to]), secs = getDesign().secs.map(a => a.slice());
+        // In its own bay it keeps its place in the list; in another it is the last.
         secs[from.i].splice(from.j, 1);
-        let index;
-        if (to === from.i) {
-            index = from.j;
-            secs[to].splice(index, 0, next);
+        const index = sameBay ? from.j : secs[to].length;
+        secs[to].splice(index, 0, next);
+        const layouts = settleLayouts({ bays, ws, secs, item: next, before }, computeLayout), problem = overlapProblem({ bays, secs }, layouts, { dividerOverlaps, fitsCeiling });
+        if (problem) {
+            return fail(problem);
         }
-        else {
-            secs[to].push(next);
-            index = secs[to].length - 1;
-        }
-        const lay = {};
-        for (let pass = 0; pass <= 24; pass++) {
-            let changed = false;
-            for (const i of aff) {
-                lay[i] = computeLayout(i, secs[i], ws[i]);
-                secs[i].forEach((o, j) => {
-                    const p0 = oldPos.get(o);
-                    if (o === next || !p0 || Number.isFinite(o.y) || Math.abs(p0.relY0 - lay[i][j].relY0) < .01) {
-                        return;
-                    }
-                    secs[i][j] = { ...o, y: Math.round(p0.relY0 * 100) / 100 };
-                    oldPos.set(secs[i][j], p0);
-                    changed = true;
-                });
-            }
-            if (!changed) {
-                break;
-            }
-        }
-        for (const i of aff) {
-            if (dividerOverlaps(i, lay[i])) {
-                return fail('This placement would overlap a divider.');
-            }
-        }
-        for (const i of aff) {
-            for (let j = 0; j < secs[i].length; j++) {
-                const p = lay[i][j];
-                if (!fitsCeiling(i, p, secs[i][j])) {
-                    return fail('Not enough height under the top in section ' + (i + 1) + '.');
-                }
-                for (let k = 0; k < j; k++) {
-                    const q = lay[i][k];
-                    if (p.x0 < q.x1 - .01 && q.x0 < p.x1 - .01 && p.relY0 < q.relY1 - .01 && q.relY0 < p.relY1 - .01) {
-                        return fail('This placement would overlap another item.');
-                    }
-                }
-            }
-        }
-        const bits = [r.snapX && (r.snapX === 'neighbour' ? 'aligned sideways' : 'snapped ' + r.snapX), r.snapY && (r.snapY === 'neighbour' ? 'aligned vertically' : 'snapped to ' + r.snapY), r.pushed && 'nudged clear of a neighbour'].filter(Boolean);
-        return { valid: true, unchanged: false, secs, to, index, moved: next, swap: false, layouts: lay, sourcePos: old[from.i][from.j], from, reason: 'Move · section ' + (to + 1) + ' · ' + rd(lay[to][index].x0) + ' cm from left · ' + rd(r.y) + ' cm from floor' + (bits.length ? ' · ' + bits.join(', ') : '') };
+        return { valid: true, unchanged: false, secs, to, index, moved: next, swap: false, layouts, sourcePos: old[from.i][from.j], from, reason: moveNote(to, layouts[to][index].x0, landing.place) };
     }
     function verticalNeighbor(i, j, direction) {
         const lay = computeLayout(i), p = lay[j];

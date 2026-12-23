@@ -1,7 +1,8 @@
 import { fixedPanelThroughMm, hardwareThicknessLimits, thicknessLimitText } from '../../construction/parameter-limits';
 import { CONFIRMAT_ENTRY, hardware, HINGE_ENTRY, NAIL_ENTRY, SLIDING_PROFILE_ENTRY, DRAWER_LOCK_ENTRY, RUNNER_ENTRY } from '../../hardware/hardware-registry';
 import { pieceHardwareLimits } from '../../hardware/piece-hardware';
-import { hingeDisplayName, resolveHinge } from '../../wardrobe/hinges';
+import { resolveHinge } from '../../wardrobe/hinges';
+import { hingeDisplayName } from '../../wardrobe/hinge-rules';
 import { drawerBoxes } from '../../make/drawer-box';
 import { confirmatHolds } from '../../make/make-connectors';
 import { isPane } from '../../materials/substrate';

@@ -130,7 +130,7 @@ export interface HingeConfigInput {
   readonly doorBackZ: number;
   readonly dir: 1 | -1;
   readonly cupFromEdgeMm: number | null;
-  /** The hinge's cup depth, mm (hinges.ts `cup.depth`); absent or null: nothing of the hinge goes into the door. */
+  /** The hinge's cup depth, mm (hinge-rules.ts `cup.depth`); absent or null: nothing of the hinge goes into the door. */
   readonly cupDepthMm?: number | null | undefined;
   readonly plateSetbackMm: number;
   readonly maxAngleRad: number;

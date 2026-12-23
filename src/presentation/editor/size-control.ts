@@ -73,3 +73,12 @@ export function bindSizeNumber({ input, lifetime, commit, started = () => {}, fi
   bindGuideField(input, lifetime, started, finished);
   lifetime.listen(input, 'keydown', e => { if ((e as KeyboardEvent).key === 'Enter') input.blur(); });
 }
+
+export function syncResizeFields(container: ParentNode) {
+    for (const control of container.querySelectorAll('.resize-field-control')) {
+        const input = control.querySelector<HTMLInputElement>('input[type="number"]')!, range = control.querySelector<HTMLInputElement>('input[type="range"]')!;
+        syncSizeRange(range, input.min || '0', input.max || '400', input.value, input.disabled);
+        range.setAttribute('aria-label', 'Adjust ' + input.getAttribute('aria-label')!.toLowerCase());
+        range.setAttribute('aria-valuetext', input.value + ' cm');
+    }
+}

@@ -1,6 +1,6 @@
 import type { EditorState } from '../../application/projects/editor-scene';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
-import { furnitureKind } from '../../domain/furniture/furniture';
+import { furnitureKind } from '../../domain/furniture/furniture-traits';
 import { pieceForm } from '../../domain/kitchen/kitchen-units';
 import { createBoardFocus } from './board-focus';
 

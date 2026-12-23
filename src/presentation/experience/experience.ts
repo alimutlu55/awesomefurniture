@@ -65,7 +65,7 @@ export interface ExperiencePorts {
   autoDesignOn?: boolean;
   drawingsOn?: boolean;
   /** What the business offers: the welcome's spec is held to it (B23). */
-  readonly offer: import('../../application/spec/build-from-spec').SpecOffer;
+  readonly offer: import('../../application/spec/spec-offer').SpecOffer;
   /** The business's starting room (B81): untouched, it is nothing yet, as the bedroom is when none is named. */
   readonly startingRoom?: BuiltInStudioId | undefined;
   /** The session's own start in that room, its first piece untouched (`createSessionStart(...).untouched`): nothing yet either. */

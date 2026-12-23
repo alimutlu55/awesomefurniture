@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-layout';
+import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-leaf';
 import { MIN_CUT_BOARD } from '../../src/domain/wardrobe/shape/angle-cut';
 import { practiceAgent } from '../helpers/practice-designs';
 

@@ -1,6 +1,7 @@
-import type { PlannerConfig,PlannerSection } from './wardrobe-planner';
+import type { PlannerConfig,PlannerSection } from './planner-types';
 import type { EditorDivider,EditorItem } from '../wardrobe/editor-design';
 import { WardrobePlanner as planner } from './wardrobe-planner.js';
+import { bankAnalysis } from './bank-analysis';
 import { boardSchedule } from './board-schedule';
 import { CATEGORIES,CRITERIA,selectionContext,SELECTION_RULES as R,bandFit,clamp } from './selection-config';
 import type { Category,Criteria } from './selection-config';
@@ -21,7 +22,7 @@ export function scoreLayout(sections:readonly PlannerSection[],cfg:PlannerConfig
   return section.items.flatMap((source,item)=>{
    if(source.k==='void')return[];
    const pos=layout[item]!,it={...source,x:pos.x0,y:pos.y0,w:pos.w},category=it.purpose as Category;
-   const local=planner.analyze([{width:pos.w,items:[{...it,x:0}]}],{...cfg,w:pos.w+c.panel/5});
+   const local=bankAnalysis([it],pos.w,cfg);
    const access=interactionHeight(it,cfg);
    let band=CATEGORIES.includes(category)?bandFit(category,access,c.reach):0;
    if(hasTrait(it.k, 'openShelf')&&c.depth>R.rearDepth)band*=.75;

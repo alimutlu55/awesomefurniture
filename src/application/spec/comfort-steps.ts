@@ -1,7 +1,7 @@
 import { createHeightFit, heightRefusal, keepFitted } from '../commands/height-fit';
 import { followedHeight } from '../../domain/catalog/height-steps';
 import { worktopOn } from '../../domain/catalog/suited-height';
-import { standsInRuns } from '../../domain/furniture/furniture';
+import { standsInRuns } from '../../domain/furniture/furniture-traits';
 import { hangsOnWall } from '../../domain/furniture/piece-stand';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { pullDownRail } from '../../domain/geometry/wardrobe-rules/lowered-fitting';

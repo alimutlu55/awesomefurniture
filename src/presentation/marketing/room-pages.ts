@@ -1,4 +1,4 @@
-import type { SpecOffer } from '../../application/spec/build-from-spec';
+import type { SpecOffer } from '../../application/spec/spec-offer';
 import type { MarketingCopy } from './copy';
 import { homeCopy } from './home-copy';
 import { languageMenu } from './language-menu';

@@ -11,7 +11,7 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { createSketchCommands } from '../../src/application/commands/sketch-commands';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { piecePreset, presetChoice } from '../../src/domain/furniture/piece-presets';
-import { furnitureKind } from '../../src/domain/furniture/furniture';
+import { furnitureKind } from '../../src/domain/furniture/furniture-traits';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = studioContext(platformCatalog());

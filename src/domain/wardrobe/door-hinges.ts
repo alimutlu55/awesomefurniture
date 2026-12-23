@@ -2,16 +2,17 @@ import type { Board } from '../drawings/cabinet-boards';
 import type { Front } from '../drawings/fronts';
 import { clampedFront, frontKg } from '../make/front-weight';
 import { thinAxis, tiltOf, uprightTopAt } from '../make/make-measures';
-import { hingeEdge } from './door-layout';
+import { hingeEdge } from './door-leaf';
 import type { EditorDesign } from './editor-design';
 import { common, rectangle } from '../geometry/outline-overlap';
 import { DEFAULT_HINGE_SPEC, hingeRise, isZeroProtrusionKind, plateSetback } from './hinge-kinematics';
 import { doorStandsIn, hingeReach } from './hinge-room';
 import { isShoeTray } from './shoe-tray';
-import { hingeReaches, hingesCarrying, resolveHinge, staggerHingeStations, type HingeDef } from './hinges';
-import type { SideRoom } from './door-room';
+import { hingeReaches, resolveHinge, staggerHingeStations } from './hinges';
+import type { SideRoom, HingeDef } from './hinge-rules';
 
 import type { StudioContext } from '../catalog/studio-context';
+import { hingesCarrying } from './hinge-rules';
 /**
  * Single authoritative domain hinge solver shared by Make (`make-hardware.ts`) and the 3D Editor Viewport
  * (`door-renderer.ts`).
@@ -167,10 +168,12 @@ export function solveDoorHinges(
   const margin = options.endMarginCm ?? 3;
   // Its plate and arm stand clear of the boards that end on the upright, as well as its screws of the upright's ends.
   const beside = line.length ? besidePlate(boards, line, hinge, plateZ, past) : [];
-  const body = (y: number) => rectangle({ x0: sign < 0 ? faceX : faceX - past, x1: sign < 0 ? faceX + past : faceX, ...hingeRise(y) });
+  const isBeside = (y: number) => {
+    const rise = hingeRise(y), body = rectangle({ x0: sign < 0 ? faceX : faceX - past, x1: sign < 0 ? faceX + past : faceX, ...rise });
+    return beside.some(q => rise.y0 < q.y1 - .01 && rise.y1 > q.y0 + .01 && common(q.outline ?? rectangle(q), body).length >= 3);
+  };
   const defaultClear = (y: number) =>
-    y >= door.y0 + margin && y <= edgeTop - margin
-    && beside.every(q => common(q.outline ?? rectangle(q), body(y)).length < 3 || hingeRise(y).y0 >= q.y1 - .01 || hingeRise(y).y1 <= q.y0 + .01)
+    y >= door.y0 + margin && y <= edgeTop - margin && !isBeside(y)
     && (!post || line.some(u => y - pitchCm / 2 >= u.b.y0 + 2 && y + pitchCm / 2 <= u.top - 2));
   const clear = (y: number) =>
     defaultClear(y) && (options.isClear ? options.isClear(y, postAt(y), pitchCm, kind, plateZ) : true);

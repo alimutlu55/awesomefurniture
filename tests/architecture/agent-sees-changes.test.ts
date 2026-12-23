@@ -6,7 +6,7 @@ import { checkSpecFor } from '../../src/app/agent-design';
 import { designInput } from '../../src/application/engine/engine-service';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createSpecOffer } from '../../src/application/spec/build-from-spec';
+import { createSpecOffer } from '../../src/application/spec/spec-offer';
 import { createPieceView } from '../../src/application/spec/piece-view';
 import { createDesignReader, wholeDesign } from '../../src/application/spec/read-design';
 import { placedOnce } from '../../src/domain/drawings/room-pieces';

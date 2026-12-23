@@ -33,7 +33,7 @@ import * as shellBindings from './shell-bindings.js';
 import { MODS } from '../../domain/wardrobe/catalog.js';
 import { renderKeyboardHelp } from './keyboard-help.js';
 import { edgeStopMessage } from '../../application/commands/item-edge-resize';
-import { furnitureKind, furnitureModule } from '../../domain/furniture/furniture';
+import { furnitureKind, furnitureTraits } from '../../domain/furniture/furniture-traits';
 import { selectedPiece } from '../../domain/pieces/pieces';
 import { roomPartContext } from '../../domain/studio/room-part-tools';
 import { createItemTypeChoices } from './item-type-choices';
@@ -274,7 +274,7 @@ export function mountEditorBindings(ports) {
         // Size measures and reshapes the whole piece, outside any selected interior space. A chosen door stays chosen.
         const whole = key === 'resize' && !leafContext(selectionState, model) && (selectionState.deep || model.activeCabinet().state.space);
         if (whole) { selectionState.deep = false; model.activeCabinet().state.space = null; }
-        const module = furnitureModule(model.activeCabinet().state);
+        const traits = furnitureTraits(model.activeCabinet().state);
         const editShape = false;
         const shapeChanged = !!selectionState.shapeEditing !== editShape;
         selectionState.shapeEditing = editShape;
@@ -282,7 +282,7 @@ export function mountEditorBindings(ports) {
         takeMobilePanel(dom, $('#left'));
         delete $('#left').dataset.roomResize;
         $('#left').dataset.contextSection = key;
-        $('#left').toggleAttribute('data-shaped', module.shaped);
+        $('#left').toggleAttribute('data-shaped', traits.shaped);
         leftTitle.textContent = sectionTitles[key] || ($('#left').dataset.studioResize ? 'Wall Size' : 'Settings');
         elements.app.classList.add('props-open');
         elements.app.classList.remove('props-hidden', 'inspecting', 'adding');

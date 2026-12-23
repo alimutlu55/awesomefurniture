@@ -33,7 +33,7 @@ import { fittingMinHeightOf } from '../../src/domain/wardrobe/fitting-size-value
 import { presetPiece } from '../../src/domain/furniture/new-storage-piece';
 import { fitting } from '../../src/domain/wardrobe/fittings';
 import { frontRailNeeds } from '../../src/domain/wardrobe/interior-values';
-import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-layout';
+import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-leaf';
 import { openFloorsOf } from '../../src/domain/wardrobe/open-floor';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';

@@ -40,5 +40,5 @@ readonly studio: import('../../domain/catalog/business-profile').StudioSettings;
 /** Product analytics: a tool of the toolbar used, a suggestion taken or closed, a piece fitted (analytics-events.ts). */
 readonly track?: ((event: 'tool_used', properties: { tool: string; part: string; from: 'bar' | 'more' | 'suggestion' }) => void)
   & ((event: 'next_step_suggested', properties: { step: string; outcome: 'taken' | 'closed' }) => void)
-  & NonNullable<import('./wall-strip-fields.ports').BindWallStripPorts['track']>;
+  & NonNullable<import('./fit-to-room-fields.ports').BindFitToRoomPorts['track']>;
 }
