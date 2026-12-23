@@ -12,7 +12,7 @@ import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { createImageSpecifications } from '../../src/pictures/application/projects/image-design-specification';
 import { serializeDecorPromptManifest } from '../../src/pictures/application/projects/decor-prompt-manifest';
-import { createDesignImageGenerator } from '../../src/pictures/infrastructure/gemini/generate-design-image';
+import { createDesignImageOrders } from '../../src/pictures/infrastructure/gemini/design-image-order';
 import { createDesignImageContract } from '../../src/pictures/infrastructure/gemini/design-image-contract';
 import { FURNIDRAW_KNOWN } from './furnidraw-business';
 import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';
@@ -37,7 +37,7 @@ const { imageDesignSpecification } = createImageSpecifications({ studioCtx: PLAT
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
 const { loadDecorSwatches } = createDecorSwatchReferences({ studioCtx: PLATFORM_STUDIO });
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
-const { generateDesignImage } = createDesignImageGenerator({ studioCtx: FURNIDRAW_KNOWN });
+const { designImageOrder } = createDesignImageOrders({ studioCtx: FURNIDRAW_KNOWN });
 const { parseDesignImageRequest } = createDesignImageContract({ studioCtx: FURNIDRAW_KNOWN });
 const platform = studioContext(platformCatalog());
 
@@ -113,32 +113,22 @@ test('two-tone viewport uses separate SKU colors and roughness, and removes ward
   materials.owned.forEach(m => m.dispose());
 });
 
-test('Gemini receives exact board details and swatches while debug logs retain only request metadata', async () => {
+test('the order names the exact boards and carries their swatches', () => {
   const model = fixture(), specification = imageDesignSpecification(model.scene);
   const input = { specification, references: IMAGE_VIEWS.map(view => ({ view, mimeType: 'image/jpeg' as const, data: '/9j/2Q==',
     width: 1024 as const, height: 768 as const, camera: { position: [0, 180, 600], target: [0, 110, 0], fov: 35 } })),
     decorSwatches: [{ decorId: 'egger-h1318-st10', mimeType: 'image/webp' as const, data: '/9j/2Q==' }] };
   assert.ok(parseDesignImageRequest(JSON.parse(JSON.stringify(input))));
   assert.equal(parseDesignImageRequest({ ...input, decorSwatches: [{ ...input.decorSwatches[0], decorId: 'egger-h3734-st9' }] }), null);
-  const logs: string[] = [], oldDebug = console.debug; console.debug = value => logs.push(String(value));
-  try {
-    await generateDesignImage(input, 'secret-key', new AbortController().signal, async (_url, init) => {
-      const body = JSON.parse(String(init?.body));
-      const final = body.input.at(-1).text;
-      assert.match(final, /TIER 1 — LOCKED CUSTOMER BOARD SKUS/);
-      assert.match(final, /Carcass, Open Shelves & Exposed Sides: Egger H1318 ST10/);
-      assert.match(final, /Closed Doors & Drawer Fronts \(Contrasting Decor\): Egger U702 ST9/);
-      assert.ok(final.includes(getDecor(PLATFORM_STUDIO, 'egger-h1318-st10').aiPromptDescriptor));
-      assert.match(final, /Grain: vertical/); assert.match(final, /Grain: none/);
-      assert.match(final, /2mm shadow gaps \(zero visible handles\)/);
-      assert.match(body.input[6].text, /Image 4.*Egger H1318 ST10.*Wing\/module 1: carcass/);
-      assert.equal(body.input[7].type, 'image'); assert.equal(body.input.length, 9);
-      return Response.json({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'image', mime_type: 'image/jpeg', data: '/9j/2Q==' }] }] });
-    }, 'debug');
-  } finally { console.debug = oldDebug; }
-  assert.doesNotMatch(logs.join(''), /Egger|secret-key|\/9j\/2Q==/);
-  assert.equal(JSON.parse(logs[0]!).referenceCount, 3);
-  assert.ok(JSON.parse(logs[0]!).requestBytes > 0);
+  const body = JSON.parse(designImageOrder(input)) as { input: { type: string; text?: string }[] }, final = body.input.at(-1)!.text!;
+  assert.match(final, /TIER 1 — LOCKED CUSTOMER BOARD SKUS/);
+  assert.match(final, /Carcass, Open Shelves & Exposed Sides: Egger H1318 ST10/);
+  assert.match(final, /Closed Doors & Drawer Fronts \(Contrasting Decor\): Egger U702 ST9/);
+  assert.ok(final.includes(getDecor(PLATFORM_STUDIO, 'egger-h1318-st10').aiPromptDescriptor));
+  assert.match(final, /Grain: vertical/); assert.match(final, /Grain: none/);
+  assert.match(final, /2mm shadow gaps \(zero visible handles\)/);
+  assert.match(body.input[6]!.text!, /Image 4.*Egger H1318 ST10.*Wing\/module 1: carcass/);
+  assert.equal(body.input[7]!.type, 'image'); assert.equal(body.input.length, 9);
   assert.match(serializeDecorPromptManifest(getDecor(PLATFORM_STUDIO, 'egger-u702-pm'), getDecor(PLATFORM_STUDIO, 'egger-u702-pm'), 'brushed brass pulls', 'Bay 1'), /Unified Decor.*U702 PM/);
 });
 

@@ -36,6 +36,9 @@ with Gemini Nano Banana 2.1 from three captured perspectives and a summary of se
 The [board decor catalog](docs/decor-catalog.md) connects manufacturer SKUs, independent carcass/front selections,
 PBR materials, optional manufacturer swatches, locked AI instructions, and the manufacturing schedule.
 Set the server-only `GEMINI_API_KEY` environment variable to enable generation.
+An image is made in the background by a Cloudflare Workflow and kept 7 days for its owner: the file in a Cloudflare R2
+bucket, the record in Supabase (`design_images`). `wrangler.jsonc` names the Workflow, which comes with a deploy, and the
+buckets `furnidraw-images` and `furnidraw-images-dev`, which must exist before one. Local development keeps images in memory.
 See [AI image setup and API](docs/ai-design-images.md) for local and Cloudflare secrets,
 downloadable references, limits and verification.
 
@@ -141,8 +144,8 @@ Validate deployment locally after building with
 Both Workers use `npm run build` and `npx wrangler deploy`. Connect the
 `furnidraw-prod` Worker to `main` and `awesomefurniture-dev` to `develop`
 as each Worker's production branch. The build reads Cloudflare's
-`WORKERS_CI_BRANCH` and sets the matching Worker name in the temporary build
-checkout. Keep automatic builds enabled for each Worker.
+`WORKERS_CI_BRANCH` and, for `develop`, puts the settings of `env.dev` at the top of
+`wrangler.jsonc` in the temporary build checkout. Keep automatic builds enabled for each Worker.
 
 `keep_vars` preserves runtime variables configured in the Cloudflare dashboard
 when deploying. Builds of `main` select the production Supabase project by default;

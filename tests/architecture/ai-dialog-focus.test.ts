@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { trapDialogFocus } from '../../src/pictures/presentation/generate-image-dialog';
+import { trapDialogFocus } from '../../src/pictures/presentation/dialog-focus';
 
 /** A dialog inside a shadow root, as the editor mounts it: the page's `document.activeElement` is the shadow host,
  * and only the root knows which button has focus. */

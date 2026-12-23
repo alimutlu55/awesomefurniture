@@ -2,6 +2,7 @@ import { createAnalyticsClient } from '../usage/infrastructure/analytics-client'
 import { viewportClass, type AnalyticsEntrySource, type AnalyticsEventMap } from '../usage/domain/analytics-events';
 import { cleanPath } from '../usage/domain/analytics-validation';
 import { currentLanguage } from '../kit/presentation/i18n/language';
+import { libraryPage } from './library-address';
 import type { SessionPlatform } from './session-bootstrap';
 
 type Navigator = Pick<globalThis.Navigator, 'webdriver'> & { doNotTrack?: string | null; globalPrivacyControl?: boolean };
@@ -45,7 +46,7 @@ export function sessionStart(url: URL, platform: Pick<SessionPlatform, 'client' 
   referrer = ''): AnalyticsEventMap['editor_session_started'] {
   const hash = new URLSearchParams(url.hash.slice(1)), utm = (name: string) => url.searchParams.get('utm_' + name)?.slice(0, 64) ?? null;
   const entry_type: AnalyticsEventMap['editor_session_started']['entry_type'] = hash.has('design') ? 'design_hash' : hash.has('spec') ? 'spec_hash'
-    : url.searchParams.get('view') === 'designs' ? 'library'
+    : libraryPage(url) ? 'library'
       : url.searchParams.has('session') ? 'shared_session'
         : starter ? `${starter}_starter` : platform.saved ? 'restored_cloud' : platform.deferCreation ? 'new' : 'restored_draft';
   return { entry_type, utm_source: utm('source'), utm_medium: utm('medium'), utm_campaign: utm('campaign'),

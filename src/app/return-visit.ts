@@ -5,6 +5,7 @@ import { createSessionStart } from '../ideas/application/projects/session-start'
 import { daysAway } from '../usage/application/retention/visits';
 import type { VisitHistory } from '../usage/infrastructure/visit-history';
 import type { KeepWorkOffer, ReturnVisit } from '../account/presentation/retention/return-card.ports';
+import { libraryPage } from './library-address';
 import type { SessionPlatform } from './session-bootstrap';
 
 /**
@@ -18,7 +19,7 @@ export function returnVisitFor(url: URL, session: Pick<SessionPlatform, 'page' |
   const asked = url.searchParams.get('return');
   if (asked === '0' || (automated && asked !== '1')) return null;
   const linked = allowDesignLink ? /(?:^#|&)(?:design|spec)=/.test(url.hash) : /(?:^#|&)spec=/.test(url.hash);
-  const own = !linked && !starter && !session.sharedSession && url.searchParams.get('view') !== 'designs' && session.handover.status !== 'offer';
+  const own = !linked && !starter && !session.sharedSession && !libraryPage(url) && session.handover.status !== 'offer';
   const awayMs = asked === '1' ? Math.max(visits.visit.awayMs ?? 0, 86_400_000) : visits.visit.awayMs;
   const prompt = returnPrompt({ awayMs, resumable: own && hasDesignWork(session.draft.document, appStudio(session.page).startingRoom,
     createSessionStart({ studioCtx: appCatalog(session.page) }).untouched(appStudio(session.page).startingRoom)),

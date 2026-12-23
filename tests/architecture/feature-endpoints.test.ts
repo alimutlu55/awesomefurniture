@@ -20,7 +20,6 @@ import { IMAGE_VIEWS } from '../../src/pictures/application/projects/design-imag
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { resolveMaterials } from '../../src/catalogue/domain/materials/configured-materials';
 import { createConfigurationSummary } from '../../src/pictures/application/projects/configuration-summary';
-import { handleDesignImage } from '../../src/pictures/infrastructure/gemini/design-image-handler';
 import { createDesignImageContract } from '../../src/pictures/infrastructure/gemini/design-image-contract';
 
 const { imageDesignSpecification } = createImageSpecifications({ studioCtx: PLATFORM_STUDIO });
@@ -136,7 +135,7 @@ test('the webhook is served on an entry with credits off: an order paid before i
 
 /** Every route `handleApi` answers, with a method it answers to. */
 const ROUTES: readonly (readonly [string, string])[] = [
-  ['POST', '/api/account/merge'], ['POST', '/api/analytics'], ['POST', '/api/design-images'], ['GET', '/api/credits'],
+  ['POST', '/api/account/merge'], ['POST', '/api/analytics'], ['POST', '/api/design-images'], ['GET', `/api/design-images/${ORDER}/file`], ['GET', '/api/credits'],
   ['POST', '/api/credits/checkout'], ['GET', `/api/credits/orders/${ORDER}`], ['POST', '/api/credits/spend'],
   ['GET', '/api/payments/test/checkout'], ['POST', '/api/payments/test/complete'], ['POST', '/api/payments/stripe/webhook'],
   ['POST', '/api/payments/test/webhook'],
@@ -196,7 +195,7 @@ test('a business\'s own material, front style and handle reach the image on its 
     headers: { 'Content-Type': 'application/json', Origin: 'https://joinery.studio.test' }, body: JSON.stringify(body) });
 
   let sent: { input: { type: string; text?: string; data?: string }[] } | undefined;
-  const response = await handleDesignImage(request(), environment, async (_url, init) => {
+  const response = await handleFurnidrawImage(request(), environment, async (_url, init) => {
     sent = JSON.parse(String(init?.body));
     return Response.json({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'image', mime_type: 'image/png', data: swatch }] }] });
   }, undefined, { studioCtx: joineryKnown });

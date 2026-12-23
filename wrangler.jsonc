@@ -5,7 +5,7 @@
   "keep_vars": true,
   "vars": { "SUPABASE_URL": "https://yqeimymddjhqeghgpjcl.supabase.co", "BUSINESS_BASE_DOMAIN": "" },
   "compatibility_date": "2026-10-10",
-  "main": "src/app/worker.ts",
+  "main": "src/app/cloudflare.ts",
   "assets": {
     "binding": "ASSETS",
     "run_worker_first": ["/*", "!/assets/*"],
@@ -27,8 +27,12 @@
     "traces": { "enabled": false, "head_sampling_rate": 1, "persist": true },
     "issue_detection": { "enabled": false }
   },
-  // Gives back credits held by image requests that never finished (src/app/api-router.ts, sweepCredits).
+  // Clears up after AI images and payments (src/app/api-router.ts, runSchedule).
   "triggers": { "crons": ["*/15 * * * *"] },
+  // Where the AI images are kept, up to 7 days, and what makes them. The bucket has to exist; the Workflow comes with
+  // the deploy (src/app/design-images.ts).
+  "r2_buckets": [{ "binding": "DESIGN_IMAGES", "bucket_name": "furnidraw-images" }],
+  "workflows": [{ "binding": "DESIGN_IMAGE_WORKFLOW", "name": "furnidraw-image", "class_name": "DesignImageWorkflow" }],
   "env": {
     "dev": {
       "name": "awesomefurniture-dev",
@@ -39,6 +43,8 @@
         "issue_detection": { "enabled": false }
       },
       "triggers": { "crons": ["*/15 * * * *"] },
+      "r2_buckets": [{ "binding": "DESIGN_IMAGES", "bucket_name": "furnidraw-images-dev" }],
+      "workflows": [{ "binding": "DESIGN_IMAGE_WORKFLOW", "name": "furnidraw-image-dev", "class_name": "DesignImageWorkflow" }],
       "ratelimits": [
         { "name": "AI_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } },
         { "name": "API_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } },

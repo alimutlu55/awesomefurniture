@@ -10,6 +10,7 @@ function customerMessage(code: unknown): string {
     case 'INSUFFICIENT_CREDITS': return 'You need a few more credits to create this image.';
     case 'SIGN_IN_REQUIRED': return 'Your session has ended. Reload the page and try again.';
     case 'ACCOUNT_REQUIRED': return 'Sign up or sign in to create AI images.';
+    case 'UNANSWERED': return 'We could not find out whether your image was ordered. Look in “Your images” before you order it again.';
     case 'CAPTURE_FAILED': return 'We couldn’t prepare the design views. Please try again.';
     case 'NO_IMAGE':
     case 'PROVIDER_ERROR':
@@ -31,6 +32,5 @@ export class DesignImageUserError extends Error {
 
 export function designImageErrorMessage(error: unknown): string {
   if (error instanceof DesignImageUserError) return error.message;
-  if (error instanceof Error && error.name === 'TimeoutError') return customerMessage('TIMEOUT');
   return unavailable;
 }

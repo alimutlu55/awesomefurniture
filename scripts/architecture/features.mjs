@@ -28,7 +28,7 @@ export const DIALOG_FILE_PANELS = Object.freeze({
   'src/website/presentation/experience/mood-control.ts': 'moods',
   'src/checks/presentation/insight-panel.ts': 'design-check',
   'src/documents/presentation/make/make-view.ts': 'make',
-  'src/pictures/presentation/design-image-viewer.ts': 'ai-images',
+  'src/pictures/presentation/create-image-sheet.ts': 'ai-images',
   'src/account/presentation/account-markup.ts': 'account',
   'src/account/presentation/credits/credit-gate.ts': 'credits',
   'src/account/presentation/credits/wallet-markup.ts': 'credits',

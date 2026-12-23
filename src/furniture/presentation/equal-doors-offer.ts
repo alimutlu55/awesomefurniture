@@ -1,7 +1,9 @@
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
+import type { Edits } from '../../editing/application/redraws';
+import type { SettingsPanel } from '../../kit/presentation/settings-panel';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { equalDoors } from '../domain/wardrobe/equal-doors';
-import { currentLengthUnit, lengthWithUnit } from '../../kit/presentation/length-unit-state';
+import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
 
 /** Puts the button last in Fronts' Doors, under the doors' row (door-panel.ts): what it does, and what the doors come to.
  * Hidden until there is something to offer. */
@@ -20,38 +22,31 @@ export interface EqualDoorsOfferPorts {
   panel(): HTMLElement | null;
   /** The pieces the panel's choices go to now: the selected one, or several (editor-tools.ts). */
   designs(): readonly EditorDesign[];
+  readonly settings: SettingsPanel;
+  readonly edits: Edits;
   readonly lifetime: { cleanup(dispose: () => void): void };
-  /** The editor's window, for a pass each frame; none where there is no view (tests). */
-  readonly window: Pick<Window, 'requestAnimationFrame' | 'cancelAnimationFrame'> | null | undefined;
 }
 
 /**
  * Offers equal doors (wardrobe/equal-doors.ts) where they differ and can be made equal, with the width each comes to; a
- * piece whose fittings stop it, or whose doors are equal, is offered nothing. Runs each frame while the panel is on show,
- * as the doors' row does (door-panel.ts), and works the doors out again only when a piece changed.
+ * piece whose fittings stop it, or whose doors are equal, is offered nothing. Worked out while the panel is on show: when it
+ * opens, and at every change.
  */
-export function createEqualDoorsOffer({ studioCtx, panel, designs, lifetime, window: win }: EqualDoorsOfferPorts) {
+export function createEqualDoorsOffer({ studioCtx, panel, designs, settings, edits, lifetime }: EqualDoorsOfferPorts) {
   requireStudioCtx(studioCtx, 'createEqualDoorsOffer');
-  let frame = 0, seen = '';
   /** What the button says under its name, or undefined with nothing to offer. */
   function offered(pieces: readonly EditorDesign[]): string | undefined {
     const made = pieces.flatMap(design => { const result = equalDoors(studioCtx, design); return result && 'placed' in result ? [result] : []; });
     return made.length > 1 ? `${made.length} pieces` : made[0] && `${made[0].leaves} doors, ${lengthWithUnit(made[0].width)} each`;
   }
-  function watch() {
-    const root = panel(), button = root?.offsetParent ? root.querySelector<HTMLElement>('[data-doors-equal]') : null;
-    if (button) {
-      const pieces = designs(), now = currentLengthUnit() + JSON.stringify(pieces);
-      if (now !== seen) {
-        seen = now;
-        const says = offered(pieces);
-        button.hidden = says === undefined;
-        if (says !== undefined) button.querySelector('small')!.textContent = says;
-      }
-    }
-    frame = win?.requestAnimationFrame(watch) ?? 0;
+  function show() {
+    const button = settings.shows('handles') ? panel()?.querySelector<HTMLElement>('[data-doors-equal]') : null;
+    if (!button) return;
+    const says = offered(designs());
+    button.hidden = says === undefined;
+    if (says !== undefined) button.querySelector('small')!.textContent = says;
   }
-  frame = win?.requestAnimationFrame(watch) ?? 0;
-  lifetime.cleanup(() => { if (frame) win?.cancelAnimationFrame(frame); frame = 0; });
+  settings.listen(show);
+  lifetime.cleanup(edits.listen(show));
   return { offered };
 }

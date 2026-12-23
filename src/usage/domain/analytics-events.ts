@@ -129,7 +129,7 @@ export interface AnalyticsEventMap {
   ai_image_generation_started: { style: Style; category: Product; is_retry: boolean };
   ai_image_generation_completed: { style: Style; category: Product; latency_ms: number };
   ai_image_generation_failed: { style: Style; outcome: string; elapsed_ms: number };
-  ai_image_downloaded: { style: Style; category: Product };
+  ai_image_downloaded: { style: Style };
   // Accounts and credits
   credit_gate_triggered: { feature: string; gate_outcome: 'free_or_pass' | 'paid_confirm_prompt' | 'insufficient_credits' | 'account_required';
     balance: number; cost: number };
