@@ -1,5 +1,4 @@
 import { SERVICE_STATUSES } from '../../domain/studio/service-status';
-import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { z } from 'zod';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
@@ -13,26 +12,23 @@ import { fixtureSchema, furnishingSchema } from './fixture-schema';
 import { createMergedFittings } from './merged-fittings';
 import type { ProjectDocument } from '../../domain/project/project';
 import type { StoredProject } from '../../application/ports/project-repository';
-import { PIECE_ENVELOPE, withinPieceEnvelope } from '../../domain/furniture/piece-envelope';
-import { sameBoardStock } from '../../domain/materials/material-stocks';
-import { isDrawerBoxFitting } from '../../domain/make/board-values';
+import { PIECE_ENVELOPE } from '../../domain/furniture/piece-envelope';
 import { BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/make/make-construction';
 import { LEG_FINISH_KEYS } from '../../domain/hardware/leg-finishes';
-import { horizontalDividerUnderside, PIECE_STANDS, plinthOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { PIECE_STANDS } from '../../domain/wardrobe/carcass';
 import { createFrontsSchema, createHandleOverrideSchema } from './fronts-schema';
-import { frontsProblems } from '../../domain/wardrobe/front-styles';
 import { STUDIO_TEMPLATES, type StudioTemplateId } from '../../domain/studio/studio-templates';
 import { studioProblems } from '../../domain/studio/studio-validation';
 import { cleanStudio } from '../../domain/studio/studio-clean';
 import type { Studio } from '../../domain/studio/studio';
 import type { HobKind } from '../../domain/kitchen/hob-kinds';
-import { installationKind, kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
+import type { KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { cargoTierRange } from '../../domain/kitchen/cargo-sizes';
 import { cornerConstructionSchema, cornersSchema } from './corner-schema';
 import { wallStripsSchema } from './strip-schema';
-import { maxHeight, resolveShape, shapeProblems } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { PAINT_ID } from '../../domain/studio/paints/paint-catalogue';
 import { createProjectMigrations } from './project-migrations';
+import { createCabinetAgreement } from './cabinet-agreement';
 
 import {
   id, finite, positive, nonnegative, count, kindEnum, purposeEnum, construction, fittingHeightsMm, sizeLimitsMm, pieceLength, name, panelThicknessMm,
@@ -44,6 +40,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
   const { migrateProject } = createProjectMigrations({ studioCtx });
   const { readSaved, asRead } = createMergedFittings({ studioCtx });
   const { collectionId } = createCollectionIds({ studioCtx });
+  const { cabinetIssues } = createCabinetAgreement({ studioCtx });
   const editorItemFor = () => z.strictObject({
     id:id.optional(), thicknessMm: panelThicknessMm,
     decorId: collectionId('materials', { zone: 'carcass' }).optional(),
@@ -145,119 +142,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
       unitType: collectionId('kitchen-units').optional(),
       preferences,
     }).superRefine((cabinet, context) => {
-    const fail = (message: string) => context.addIssue({code:'custom', message});
-    // Its unit is already refused by path; no rule below can read a piece of a unit nothing builds.
-    if (!isPlatformUnit(cabinet.unit)) return;
-    const close = (a: number, b: number) => Math.abs(a-b)<.001;
-    const { width: w, height: h, depth: d } = cabinet.dimensions;
-    if (!withinPieceEnvelope({ w, h, d }, cabinet.position)) fail(`A piece must be ${PIECE_ENVELOPE.w.join('–')} cm wide, `
-      + `${PIECE_ENVELOPE.h.join('–')} cm tall and ${PIECE_ENVELOPE.d.join('–')} cm deep, and stand within 50 m of the room.`);
-    if ((cabinet.product === 'kitchen') !== (cabinet.unit !== undefined)) fail('A kitchen cabinet names its unit, and only a kitchen cabinet has one.');
-    if (cabinet.product === 'kitchen' && cabinet.piecePreset) fail('A kitchen cabinet uses its unit for its fitting context.');
-    if (cabinet.unitType !== undefined) {
-      const type = studioCtx.get('kitchen-units', cabinet.unitType)?.item;
-      const at = (message: string) => context.addIssue({ code: 'custom', message, path: ['unitType'] });
-      if (cabinet.product !== 'kitchen') at('Only a kitchen cabinet has a unit type.');
-      else if (type && type.id === type.unit) at('A platform unit is saved as unit alone; unitType names a business\'s own unit type.');
-      else if (type && type.unit !== cabinet.unit) at(`A ${type.name} is based on a ${kitchenUnit(type.unit).name}, not a ${kitchenUnit(cabinet.unit).name}.`);
-    }
-    if (cabinet.materials?.worktopDecorId && cabinet.product !== 'kitchen') fail('Only kitchen furniture has a worktop decor.');
-    const carcassSku = cabinet.materials?.carcassDecorId
-      ? studioCtx.get('materials', cabinet.materials.carcassDecorId)?.item : undefined;
-    const stockBacked = cabinet.construction?.stockBacked ?? [];
-    if (stockBacked.includes('back')) {
-      const backingSku = cabinet.materials?.backingDecorId
-        ? studioCtx.get('materials', cabinet.materials.backingDecorId)?.item : undefined;
-      if (!backingSku || !backingSku.allowedZones.includes('backing')
-        || backingSku.thicknessMm !== cabinet.construction?.backThicknessMm) {
-        fail('Back stock must be a backing material that matches the saved back thickness.');
-      }
-    }
-    if (stockBacked.includes('front')) {
-      const frontSku = cabinet.materials?.frontDecorId ? studioCtx.get('materials', cabinet.materials.frontDecorId)?.item : undefined;
-      if (!frontSku || !frontSku.allowedZones.includes('fronts') || cabinet.frontThickness === undefined
-        || frontSku.thicknessMm !== Math.round(cabinet.frontThickness * 10)) {
-        fail('Front stock must be a front material that matches the saved front thickness.');
-      }
-    }
-    if (stockBacked.length > 0 && cabinet.materials) {
-      const hasRole = (role: (typeof BOARD_STOCK_ROLES)[number]) => stockBacked.includes(role);
-      const shelfSku = cabinet.materials.shelfDecorId
-        ? studioCtx.get('materials', cabinet.materials.shelfDecorId)?.item : carcassSku;
-      const drawerSku = cabinet.materials.drawerDecorId
-        ? studioCtx.get('materials', cabinet.materials.drawerDecorId)?.item : carcassSku;
-      const cabinetHasDrawers = cabinet.sections.some(sec => sec.items.some(it => isDrawerBoxFitting(it.editorItem?.k ?? it.kind)));
-      if (hasRole('carcass') && cabinet.construction?.panelThicknessMm !== undefined
-        && (!carcassSku || carcassSku.thicknessMm !== cabinet.construction.panelThicknessMm)) {
-        fail('Carcass stock thickness must match the saved carcass thickness.');
-      }
-      if ((hasRole('shelf') || hasRole('carcass')) && cabinet.construction?.shelfThicknessMm !== undefined
-        && (!shelfSku || shelfSku.thicknessMm !== cabinet.construction.shelfThicknessMm)) {
-        fail('Shelf stock thickness must match the saved shelf thickness.');
-      }
-      if (hasRole('drawer') || hasRole('carcass')) {
-        if (cabinet.construction?.drawerThicknessMm !== undefined) {
-          if (!drawerSku || !drawerSku.allowedZones.includes('drawers') || drawerSku.thicknessMm !== cabinet.construction.drawerThicknessMm) {
-            fail('Drawer stock must be drawer-eligible and match the saved drawer thickness.');
-          }
-        } else if (hasRole('drawer') || cabinetHasDrawers) {
-          if (!drawerSku || !drawerSku.allowedZones.includes('drawers')) {
-            fail('Drawer stock must be eligible for drawers.');
-          }
-        }
-      }
-    }
-    for (const sec of cabinet.sections) {
-      for (const part of [
-        ...sec.items.map(it => it.editorItem),
-        ...sec.dividers.map(d => d.editorDivider),
-      ]) {
-        if (!part?.decorId) continue;
-        const partSku = studioCtx.get('materials', part.decorId)?.item;
-        if (cabinet.materials?.carcassDecorId && (!carcassSku || !partSku || !sameBoardStock(carcassSku, partSku))) {
-          fail('Part stock must belong to the carcass material family.');
-        } else if (part.thicknessMm === undefined || !partSku || partSku.thicknessMm !== part.thicknessMm) {
-          fail('Part stock thickness must match the saved part thickness.');
-        }
-      }
-    }
-    if (cabinet.fronts) for (const problem of frontsProblems(studioCtx, cabinet.fronts, cabinet.sections.length)) fail(problem);
-    if (cabinet.editorLayout) {
-      const n=cabinet.sections.length, weights=cabinet.editorLayout.weights;
-      if(n<1 || n>6) fail('An editor wardrobe must have between one and six sections.');
-      const total=weights.slice(0,n).reduce((a,b)=>a+b,0);
-      cabinet.sections.forEach((section,i)=>{
-        const width=installationKind(cabinet)?cabinet.dimensions.width:(cabinet.dimensions.width-(n+1)*wardrobePanelThickness(studioCtx, cabinet))*weights[i]!/total;
-        if(!close(section.width,width)) fail('Section weights disagree with the canonical widths.');
-      });
-    }
-    if (cabinet.shape) {
-      // Skeletons are checked against the same rules the editor enforces.
-      const n=cabinet.sections.length,
-        resolved=resolveShape(studioCtx, {w:cabinet.dimensions.width,h:cabinet.dimensions.height,n,wt:cabinet.sections.map(s=>s.width),shape:cabinet.shape,construction:cabinet.construction,product:cabinet.product});
-      for (const problem of shapeProblems(resolved,cabinet.dimensions.width,wardrobePanelThickness(studioCtx, cabinet),plinthOf(cabinet))) fail('Invalid wardrobe shape: '+problem);
-      if (!close(maxHeight(resolved),cabinet.dimensions.height)) fail('Wardrobe height disagrees with its shape.');
-    }
-    cabinet.sections.forEach((section,i)=>{
-      const raw=section.items.map(it=>it.editorItem??{k:it.kind,h:it.height,w:it.width,x:it.x,y:it.y});
-      const positions=WardrobePlanner.layoutSection(raw,section.width);
-      section.items.forEach((it,j)=>{
-        const hint=it.editorItem;
-        if(!hint)return;
-        const position=positions[j]!;
-        if((hint.id!==undefined&&hint.id!==it.id) || hint.k!==it.kind || hint.h!==it.height || (hint.purpose!==undefined&&hint.purpose!==it.purpose) || (hint.front??false)!==it.frontFacing || (hint.boxes??null)!==it.boxes || (hint.tiers??null)!==(it.tiers??null) || (hint.basketStyle??null)!==(it.basketStyle??null) || (hint.cargoMount??null)!==(it.cargoMount??null) || !close(position.w,it.width) || !close(position.x0,it.x) || !close(position.y0,it.y)) fail('Item layout intent disagrees with the canonical item.');
-      });
-      section.dividers.forEach(d=>{
-        const hint=d.editorDivider;
-        if(!hint)return;
-        const thickness=wardrobeDividerThickness(studioCtx,cabinet, hint);
-        const x=hint.orientation==='horizontal'?hint.x0!:hint.x!-thickness/2;
-        const y=hint.orientation==='horizontal'?horizontalDividerUnderside(hint.y!):hint.y0!;
-        const length=hint.orientation==='horizontal'?hint.x1!-hint.x0!:hint.y1!-hint.y0!;
-        if((hint.id!==undefined&&hint.id!==d.id) || hint.i!==i || hint.orientation!==d.orientation
-          || !close(x,d.x) || !close(y,d.y) || !close(length,d.length) || !close(d.thickness,thickness)) fail('Divider layout intent disagrees with the canonical divider.');
-      });
-    });
+      for (const issue of cabinetIssues(cabinet)) context.addIssue({ code: 'custom', ...issue });
     });
   }
   /** A saved room, checked against the studio's items (a furnishing's size and type). */

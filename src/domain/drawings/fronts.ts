@@ -6,26 +6,24 @@ import { interiorFloorOf } from '../wardrobe/carcass';
 import { railDropOf } from '../wardrobe/interior-values';
 import { cabinetDoorLeaves } from '../wardrobe/door-layout';
 import { doorFit, leafClamped } from '../wardrobe/door-fit';
-import { leafKey, resolveFronts, type FrontStyle, type LeafHandleOverride } from '../wardrobe/front-styles';
+import { leafKey, type FrontStyle, type LeafHandleOverride } from '../wardrobe/front-styles';
 import { slidingLeaves, type SlidingLeaf } from '../wardrobe/sliding-doors';
 import { fitting, hasTrait, kitchenFrontOpening, ownsFront, type FrontOpening } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, hingedLeaves, itemHingeSide } from '../kitchen/kitchen-fronts';
-import { cornerDoorSideAt, fittingFrontSpaces, hangsItsFront, spaceFrontType, spaceSettings, spacesOf } from '../kitchen/fitting-fronts';
+import { itemHingeSide, type cornerPulloutGeometry } from '../kitchen/kitchen-fronts';
+import { fittingFrontSpaces, hangsItsFront, spaceFrontType, spaceSettings, spacesOf, type FittingFrontSpace } from '../kitchen/fitting-fronts';
 import { clipToFaceWidths, kitchenItemFrontRect } from '../kitchen/owned-fronts';
-import { cargoPulloutGeometry, type CargoPullout } from '../kitchen/cargo-pullout';
-import { isTallCargo } from '../kitchen/cargo-sizes';
-import { onCargoFrame, pulloutRoomOf } from '../kitchen/kitchen-seats';
+import type { CargoPullout } from '../kitchen/cargo-pullout';
 import { furnitureTraits } from '../furniture/furniture-traits';
 import { frontOwn } from '../wardrobe/made-fronts';
 import { FRONT_TYPES, fittingFrontType, type FrontMotionKind, type FrontTypeKey } from '../wardrobe/front-types';
 import { type FaceWidth } from '../kitchen/corner-widths';
-import { setTravel, wasteBinsBody } from '../fit/waste-bins-body';
-import { setIn } from '../wardrobe/fitting-sets';
+import { kitchenFittingFronts, type FittingFront, type FrontBay, type FrontLists } from './kitchen-piece-fronts';
 
 import type { StudioContext } from '../catalog/studio-context';
 /** Whether a piece's fittings show their own fronts over its carcass (FurnitureModule.fittingFronts): a kitchen unit's. */
 export const overlaysFronts = (design: Pick<EditorDesign, 'product'>) => furnitureTraits(design).fittingFronts === 'overlay';
+type Geometry = ReturnType<typeof createWardrobeGeometry>;
 interface Box { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }
 /** A front as the drawings show it: how it opens, the side its hinges are on, and an appliance's name. */
 export interface Front extends Box {
@@ -105,6 +103,61 @@ export interface PiecefrontsResult {
   readonly invalidFridgeSplit?: boolean;
 }
 
+/** What is inside a wardrobe's bay, over which its doors hang: each fitting, a hanging one's rail after it, then the loose
+ * boards. */
+function wardrobeBayInside(design: EditorDesign, geometry: Geometry, bay: FrontBay): Inside[] {
+  const out: Inside[] = [], railDrop = railDropOf(design), floor = geometry.interiorFloor();
+  for (const [j, pos] of bay.layout.entries()) {
+    const x0 = bay.left + pos.off, x1 = bay.left + pos.off + pos.w;
+    out.push({ kind: 'box', x0, x1, y0: pos.y0, y1: pos.y1 });
+    if (hasTrait(design.secs[bay.index]![j]!.k, 'hanging')) out.push({ kind: 'rail', x0, x1, y0: pos.y1 - railDrop, y1: pos.y1 - railDrop });
+  }
+  for (const d of geometry.sectionDividers(bay.index)) {
+    const r = geometry.visibleRect(d);
+    out.push({ kind: 'box', x0: bay.left + r.x0, x1: bay.left + r.x1, y0: floor + r.y0, y1: floor + r.y1 });
+  }
+  return out;
+}
+/** A kitchen unit's shelves are its loose shelf boards: drawn as a shelf line behind the doors. */
+function bayShelves(geometry: Geometry, bay: FrontBay): Inside[] {
+  return geometry.sectionDividers(bay.index).filter(d => d.orientation === 'horizontal').map((d): Inside => {
+    const r = geometry.visibleRect(d), y = geometry.interiorFloor() + (r.y0 + r.y1) / 2;
+    return { kind: 'shelf', x0: bay.left + r.x0, x1: bay.left + r.x1, y0: y, y1: y };
+  });
+}
+/** The front of fitting `index` of a kitchen unit's bay (one that ownsFront): where it is, what moves it, whose it is.
+ * `openings`: the ones the unit's hung fronts close (kitchen/fitting-fronts.ts). */
+function fittingFrontOf(studioCtx: StudioContext, design: EditorDesign, bay: FrontBay, index: number, openings: readonly FittingFrontSpace[]): FittingFront {
+  const item = design.secs[bay.index]![index]!, def = fitting(item.k)!, pos = bay.layout[index]!, rect = kitchenItemFrontRect(studioCtx, design, bay.left, pos, item.h);
+  // A hung front (a fridge's door, a flap, a blind corner's, a cover) is its opening's: its type and hinge side are
+  // set there (fronts.leaves); a carried one is its fitting's own.
+  const hung = hangsItsFront(item.k), spaces = hung ? spacesOf(studioCtx, design, bay.index, index, openings) : [];
+  const set = hung ? spaceSettings(studioCtx, design, spaces[0]!).hinge : item.hinge, type = hung ? spaceFrontType(studioCtx, design, spaces[0]!) : fittingFrontType(item.k);
+  const opens = (hung ? FRONT_TYPES[type!].opens : kitchenFrontOpening(item.k)) ?? 'open', label = hasTrait(item.k, 'appliance') ? def.zone.label : undefined;
+  const name = (def.kitchen?.label ?? def.zone.label ?? def.name) + (opens === 'side' ? ' door' : ' front');
+  // A front cut from board in its own decor (the Material tool on the chosen fitting, itemFrontTools).
+  const look = { item: [bay.index, index] as const, ...(item.decor && itemFrontTools(design, item).ownDecor ? { decorId: item.decor } : {}), ...(carriesFront(design, item) ? frontOwn(item) : {}) };
+  return { item, bay, index, pos, cx: bay.left + pos.off + pos.w / 2, rect, spaces, hinge: itemHingeSide({ k: item.k, ax: item.ax, hinge: set }, design), explicit: !!(set ?? design.doorHang),
+    about: { opens, type, label, name, own: !!def.ownFront }, look };
+}
+/** Whether the piece's fridge split is past the front of this fitting, which splits there: the usual split is drawn instead. */
+const splitsPastItsFront = (design: EditorDesign, { item, rect }: FittingFront) =>
+  hasTrait(item.k, 'splitDoor') && !!design.fridgeSplit && design.fridgeSplit >= rect.y1 - rect.y0;
+/** Doors: each door space's leaves (cabinetDoorLeaves), single leaves hinged nearer the piece's end unless set; on a
+ * kitchen unit over the spaces its fittings' own fronts leave (door-layout.ts doorSpaces). */
+function doorFronts(studioCtx: StudioContext, design: EditorDesign, widths: readonly number[]): Front[] {
+  return cabinetDoorLeaves(studioCtx, design, widths).map((a): Front => {
+    const set = { ...(a.hingeKind ? { hingeKind: a.hingeKind } : {}), ...(a.decorId ? { decorId: a.decorId } : {}), ...(a.style ? { style: a.style } : {}), ...(a.handle ? { handle: a.handle } : {}) };
+    const type = a.type ?? 'hinged';
+    return { x0: a.x0, x1: a.x1, y0: a.y0, y1: a.y1, opens: FRONT_TYPES[type].opens ?? 'side', type, hinge: a.hinge, name: type === 'hinged' ? 'Door' : FRONT_TYPES[type].name, of: a.of, bay: a.bay, leaf: leafKey(a.bay, a.row, a.leaf),
+      glass: leafClamped(studioCtx, design, a), ...set };
+  });
+}
+/** Sliding doors: the leaves running across the whole front (sliding-doors.ts); no opening has a door of its own then. */
+const slidingFronts = (studioCtx: StudioContext, design: EditorDesign): Front[] => slidingLeaves(studioCtx, design).map((l): Front => ({
+  x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, opens: 'slide', type: 'sliding', name: 'Sliding door', of: l.of,
+  ...(l.decorId ? { decorId: l.decorId } : {}), glass: l.panels.every(p => isGlassDecor(studioCtx, p.decorId)), sliding: l }));
+
 /**
  * A piece's fronts and what is behind them, centimetres from its left face and its bottom. A wardrobe with doors:
  * its door leaves, hinged on the side nearer its end, over its fittings, shelves, partitions and rails. An open
@@ -114,140 +167,34 @@ export interface PiecefrontsResult {
 export function piecefronts(studioCtx: StudioContext, design: EditorDesign, faceWidths: readonly FaceWidth[] = []): PiecefrontsResult {
   // The rules read a design being edited; nothing is selected in a drawing.
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing), widths = geometry.widths();
-  const fronts: Front[] = [], inside: Inside[] = [], cornerPullouts: CornerPullout[] = [], cargoPullouts: CargoPulloutDetail[] = [], overlay = overlaysFronts(design);
-  let invalidFridgeSplit = false;
-  const stock = wardrobePanelThickness(studioCtx, design), railDrop = railDropOf(design);
-  // The openings the fittings' hung fronts close, in the fronts model (kitchen/fitting-fronts.ts).
-  const fittingSpaces = overlay ? fittingFrontSpaces(studioCtx, design, widths) : [];
-  let bayL = stock;
-  widths.forEach((sw, i) => {
-    for (const [j, pos] of geometry.computeLayout(i).entries()) {
-      const it = design.secs[i]![j]!, def = fitting(it.k)!, cx = bayL + pos.off + pos.w / 2;
-      if (!overlay) {
-        inside.push({ kind: 'box', x0: bayL + pos.off, x1: bayL + pos.off + pos.w, y0: pos.y0, y1: pos.y1 });
-        if (hasTrait(it.k, 'hanging')) inside.push({ kind: 'rail', x0: bayL + pos.off, x1: bayL + pos.off + pos.w, y0: pos.y1 - railDrop, y1: pos.y1 - railDrop });
-        continue;
+  const found: FrontLists = { fronts: [], inside: [], cornerPullouts: [], cargoPullouts: [] }, overlay = overlaysFronts(design), stock = wardrobePanelThickness(studioCtx, design);
+  const openings = overlay ? fittingFrontSpaces(studioCtx, design, widths) : [];
+  let invalidFridgeSplit = false, left = stock;
+  widths.forEach((sw, index) => {
+    const bay: FrontBay = { index, left, layout: geometry.computeLayout(index) };
+    if (overlay) {
+      for (const j of bay.layout.keys()) {
+        // A fitting that is only an inside (shelves, a sink) shows no front: the unit's door closes it (doorSpaces).
+        if (!ownsFront(design.secs[index]![j]!.k)) continue;
+        const front = fittingFrontOf(studioCtx, design, bay, j, openings);
+        if (splitsPastItsFront(design, front)) invalidFridgeSplit = true;
+        kitchenFittingFronts(studioCtx, design, front, faceWidths, found);
       }
-      // A fitting that is only an inside (shelves, a sink) shows no front: the unit's door closes it (doorSpaces).
-      if (!ownsFront(it.k)) continue;
-      const r = kitchenItemFrontRect(studioCtx, design, bayL, pos, it.h);
-      if (hasTrait(it.k, 'splitDoor') && design.fridgeSplit && design.fridgeSplit >= r.y1 - r.y0) invalidFridgeSplit = true;
-      // A hung front (a fridge's door, a flap, a blind corner's, a cover) is its opening's: its type and hinge side are
-      // set there (fronts.leaves); a carried one is its fitting's own.
-      const hung = hangsItsFront(it.k), spaces = hung ? spacesOf(studioCtx, design, i, j, fittingSpaces) : [], set = hung ? spaceSettings(studioCtx, design, spaces[0]!).hinge : it.hinge;
-      const type = hung ? spaceFrontType(studioCtx, design, spaces[0]!) : fittingFrontType(it.k);
-      const opens = (hung ? FRONT_TYPES[type!].opens : kitchenFrontOpening(it.k)) ?? 'open', label = hasTrait(it.k, 'appliance') ? def.zone.label : undefined, own = !!def.ownFront;
-      const name = (def.kitchen?.label ?? def.zone.label ?? def.name) + (opens === 'side' ? ' door' : ' front'), hinge = itemHingeSide({ k: it.k, ax: it.ax, hinge: set }, design);
-      const explicit = !!(set ?? design.doorHang);
-      // A front cut from board in its own decor (the Material tool on the chosen fitting, itemFrontTools).
-      const decor = { item: [i, j] as const, ...(it.decor && itemFrontTools(design, it).ownDecor ? { decorId: it.decor } : {}), ...(carriesFront(design, it) ? frontOwn(it) : {}) };
-      // A hung front is its opening's leaf: its key, and the decor, style and handle set on it there.
-      const leafOf = (studioCtx: StudioContext, row: number, leaf?: number) => hungLeaf(studioCtx, design, leafKey(i, row, leaf));
-      const row = spaces[0]?.row;
-      if (hasTrait(it.k, 'blindCorner')) {
-        let doorSide = hung ? cornerDoorSideAt(studioCtx, design, spaces[0]!) : cornerDoorSide(it);
-        let { blind, door } = cornerFrontSplit(r.x0, r.x1, hinge, doorSide);
-        if (faceWidths.some(s => s.strip)) {
-          const hidden = faceWidths.find(s => s.covered)!, open = faceWidths.find(s => !s.covered && !s.strip)!;
-          if (hidden && open) {
-            doorSide = open.from < hidden.from ? 'left' : 'right';
-            const cornerHinge = explicit ? hinge : (doorSide === 'left' ? 'right' : 'left');
-            blind = { x0: hidden.from, x1: hidden.to }; door = { x0: open.from, x1: open.to, hinge: cornerHinge };
-          }
-        }
-        const mech = cornerPulloutGeometry(cx, pos.y0, pos.w, it.h, design.d, blind, doorSide);
-        if (faceWidths.some(s => s.strip)) {
-          for (const s of faceWidths) fronts.push({ x0: Math.max(r.x0, s.from), x1: Math.min(r.x1, s.to), y0: r.y0, y1: r.y1,
-            opens: s.covered || s.strip ? 'fixed' : 'side', type: s.covered || s.strip ? 'fixed' : 'hinged', hinge: door.hinge, corner: true,
-            ...(s.strip ? { installation: true } : { ...decor, ...(row === undefined ? {} : leafOf(studioCtx, row, cornerLeaf(doorSide, !!s.covered))) }),
-            name: s.strip ? 'Corner installation strip' : s.covered ? 'Corner blind panel' : 'Corner pull-out door' });
-        } else {
-          const at = (blindOne: boolean) => row === undefined ? {} : leafOf(studioCtx, row, cornerLeaf(doorSide, blindOne));
-          fronts.push({ ...blind, y0: r.y0, y1: r.y1, opens: 'fixed', type: 'fixed', name: 'Corner blind panel', ...decor, ...at(true) });
-          fronts.push({ ...door, y0: r.y0, y1: r.y1, opens: 'side', type: 'hinged', name: 'Corner pull-out door', corner: true, ...decor, ...at(false) });
-        }
-        inside.push({ kind: 'box', x0: mech.post.x0, x1: mech.post.x1, y0: mech.post.y0, y1: mech.post.y1 });
-        for (const t of mech.trays) {
-          inside.push({ kind: 'box', x0: t.rail.x0, x1: t.rail.x1, y0: t.base.y0, y1: t.rail.y1 });
-          inside.push({ kind: 'shelf', x0: t.base.x0, x1: t.base.x1, y0: t.base.y1, y1: t.base.y1 });
-        }
-        cornerPullouts.push({ ...mech, bayIndex: i, cx, y0: pos.y0, sw: pos.w, hh: it.h, doorSide, blind: { ...blind, y0: r.y0, y1: r.y1 }, door: { ...door, y0: r.y0, y1: r.y1 } });
-      } else if (onCargoFrame(it.k)) {
-        const room = pulloutRoomOf(studioCtx, design, i, j, geometry.computeLayout(i));
-        const mech = cargoPulloutGeometry(cx, room.y0, pos.w, room.y1 - room.y0, design.d, {
-          tiers: it.tiers,
-          basketStyle: it.basketStyle,
-          mount: it.cargoMount,
-          isTall: isTallCargo(it.h),
-        });
-        cargoPullouts.push({ ...mech, bayIndex: i, cx, y0: pos.y0, sw: pos.w, hh: it.h });
-        fronts.push({ ...r, opens, type, label, name, own, ...decor });
-        inside.push({ kind: 'box', x0: cx - mech.basketW / 2, x1: cx + mech.basketW / 2, y0: pos.y0, y1: pos.y0 + it.h });
-      } else if (opens === 'side') {
-        // A hung front is a door over each of its openings (a split fridge's freezer door below its fridge door); any other
-        // side-hung front of its own is one door.
-        const rows = hung ? spaces.map(q => [q.y0, q.y1, q.row] as const) : [[r.y0, r.y1, undefined] as const];
-        const spans = faceWidths.some(s => s.strip || s.covered) ? faceWidths.filter(s => !s.strip) : [{ from: r.x0, to: r.x1, covered: false }];
-        for (const [y0, y1, at] of rows) for (const s of spans) {
-          const a = Math.max(r.x0, s.from), b = Math.min(r.x1, s.to);
-          if (b - a <= 1e-7) continue;
-          if (s.covered) fronts.push({ x0: a, x1: b, y0, y1, opens: 'fixed', type: 'fixed', name: 'Corner return panel', covered: true, ...decor });
-          else {
-            const leaves = hingedLeaves(a, b, hinge, explicit);
-            leaves.forEach((leaf, n) => fronts.push({ ...leaf, y0, y1, opens, type, label, name, own, ...decor,
-              ...(at === undefined ? {} : leafOf(studioCtx, at, leaves.length > 1 ? n : undefined)) }));
-          }
-        }
-      // A pull-out on its own hardware, not on drawer runners (B80: the laundry basket on its runners): no box is built behind it.
-      } else {
-        const set = setIn(studioCtx, design, it, pos.w, it.h)?.set, x0 = bayL + pos.off;
-        const body = set && wasteBinsBody(set, { x0, x1: x0 + pos.w, floor: pos.y0, depth: design.d });
-        for (const s of body?.moving ?? []) if (s.name === 'Bin') inside.push({ kind: 'bin', x0: s.x0, x1: s.x1, y0: s.y0, y1: s.y1 });
-        fronts.push({ ...r, opens, type, label, name, own, ...decor, ...(row === undefined ? {} : leafOf(studioCtx, row)),
-          ...(opens === 'pull' && !def.hardware?.includes('runners') ? { drawerBox: false as const } : {}), ...(set ? { pullsOut: setTravel(set) } : {}) });
-      }
-    }
-    if (!overlay) {
-      for (const d of geometry.sectionDividers(i)) {
-        const r = geometry.visibleRect(d);
-        inside.push({ kind: 'box', x0: bayL + r.x0, x1: bayL + r.x1, y0: geometry.interiorFloor() + r.y0, y1: geometry.interiorFloor() + r.y1 });
-      }
-      if (i < widths.length - 1) inside.push({ kind: 'box', x0: bayL + sw, x1: bayL + sw + stock, y0: interiorFloorOf(studioCtx, design), y1: Infinity });
+      found.inside.push(...bayShelves(geometry, bay));
     } else {
-      // A kitchen unit's shelves are its loose shelf boards: drawn as a shelf line behind the doors.
-      for (const d of geometry.sectionDividers(i).filter(d => d.orientation === 'horizontal')) {
-        const r = geometry.visibleRect(d), y = geometry.interiorFloor() + (r.y0 + r.y1) / 2;
-        inside.push({ kind: 'shelf', x0: bayL + r.x0, x1: bayL + r.x1, y0: y, y1: y });
-      }
+      found.inside.push(...wardrobeBayInside(design, geometry, bay));
+      // The partition beside it, up to the top.
+      if (index < widths.length - 1) found.inside.push({ kind: 'box', x0: left + sw, x1: left + sw + stock, y0: interiorFloorOf(studioCtx, design), y1: Infinity });
     }
-    bayL += sw + stock;
+    left += sw + stock;
   });
-  // Doors: each door space's leaves (cabinetDoorLeaves), single leaves hinged nearer the piece's end unless set; on a
-  // kitchen unit over the spaces its fittings' own fronts leave (door-layout.ts doorSpaces).
-  const covered = design.doors !== 'none';
-  if (covered) for (const a of cabinetDoorLeaves(studioCtx, design, widths)) {
-    const set = { ...(a.hingeKind ? { hingeKind: a.hingeKind } : {}), ...(a.decorId ? { decorId: a.decorId } : {}), ...(a.style ? { style: a.style } : {}), ...(a.handle ? { handle: a.handle } : {}) };
-    const type = a.type ?? 'hinged';
-    fronts.push({ x0: a.x0, x1: a.x1, y0: a.y0, y1: a.y1, opens: FRONT_TYPES[type].opens ?? 'side', type, hinge: a.hinge, name: type === 'hinged' ? 'Door' : FRONT_TYPES[type].name, of: a.of, bay: a.bay, leaf: leafKey(a.bay, a.row, a.leaf),
-      glass: leafClamped(studioCtx, design, a), ...set });
-  }
-  // Sliding doors: the leaves running across the whole front (sliding-doors.ts); no opening has a door of its own then.
-  if (covered) for (const l of slidingLeaves(studioCtx, design)) fronts.push({ x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, opens: 'slide', type: 'sliding', name: 'Sliding door', of: l.of,
-    ...(l.decorId ? { decorId: l.decorId } : {}), glass: l.panels.every(p => isGlassDecor(studioCtx, p.decorId)), sliding: l });
+  const covered = design.doors !== 'none', { fronts, inside, cornerPullouts, cargoPullouts } = found;
+  if (covered) fronts.push(...doorFronts(studioCtx, design, widths), ...slidingFronts(studioCtx, design));
   const installed = overlay ? clipToFaceWidths(fronts, faceWidths, doorFit(studioCtx, design).reveal) : fronts;
   if (overlay) for (const s of faceWidths.filter(s => s.strip)) installed.push({ x0: s.from, x1: s.to,
     y0: plinthOf(design), y1: design.h, opens: 'fixed', type: 'fixed', installation: true, name: 'Corner installation strip' });
   return { fronts: installed, inside, covered, cornerPullouts, cargoPullouts, ...(invalidFridgeSplit ? { invalidFridgeSplit: true } : {}) };
 }
-
-/** A hung front's place in the fronts model: its key, and the decor, style and handle set on it (LeafSettings). */
-function hungLeaf(studioCtx: StudioContext, design: EditorDesign, key: string): Pick<Front, 'leaf' | 'decorId' | 'style' | 'handle'> {
-  const set = resolveFronts(studioCtx, design).leaves[key] ?? {};
-  return { leaf: key, ...(set.decor ? { decorId: set.decor } : {}), ...(set.style ? { style: set.style } : {}), ...(set.handle ? { handle: set.handle } : {}) };
-}
-/** Which leaf of a blind corner's opening is its door and which its blind panel: the blind one tucks in on the side away
- * from its door (fitting-fronts.ts cornerDoorSideAt). */
-const cornerLeaf = (doorSide: 'left' | 'right', blind: boolean) => (doorSide === 'left') === blind ? 1 : 0;
 
 /** The front hung on the carcass under `key` in the fronts model (a unit door's leaf, a fitting's hung front), or undefined. */
 export const hungFrontAt = (studioCtx: StudioContext, design: EditorDesign, key: string, faceWidths: readonly FaceWidth[] = []) =>
