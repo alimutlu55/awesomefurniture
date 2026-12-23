@@ -1,9 +1,10 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDesignCollection, DesignUnavailableError } from '../../src/saving/application/design-collection';
+import { createDesignCollection, DesignUnavailableError, type OpenDesign } from '../../src/saving/application/design-collection';
 import { createBrowserDrafts } from '../../src/saving/infrastructure/persistence/browser-drafts';
 import { MemoryProjectRepository } from '../../src/saving/infrastructure/persistence/memory/memory-project-repository';
+import { UNREADABLE_COPY } from '../../src/saving/application/browser-copy';
 import { createProject } from '../../src/design/domain/project/project';
 import { ProjectConflictError } from '../../src/saving/application/ports/project-repository';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
@@ -23,6 +24,21 @@ function setup() {
   const create = (remote = true) => createDesignCollection(PLATFORM_STUDIO, remote ? repository : null, drafts, () => `new-${++counter}`);
   return { drafts, repository, create, storage };
 }
+
+test('a design whose copy here cannot be read opens as the cloud has it, and says so; it is renamed and copied all the same', async () => {
+  const { repository, storage } = setup(), key = 'wardrobe:draft:owner:one';
+  const visit = () => createDesignCollection(PLATFORM_STUDIO, repository, createBrowserDrafts(platformStudio(), storage, 'owner'), () => 'copy');
+  const document = createProject('one', 'Bedroom'), told = async (deed: Promise<OpenDesign>) => { const { draft, warning } = await deed; return [draft.document.name, warning]; };
+  await repository.save(document, null);
+  storage.setItem(key, 'cut sho');
+  // Looked at, it stays where a newer version of the app finds it, and the next visit is told as well.
+  for (let i = 0; i < 2; i++) assert.deepEqual(await visit().open('one'), { draft: { document, expectedRevision: 1 }, saved: true, warning: UNREADABLE_COPY });
+  assert.deepEqual(await told(visit().duplicate('one')), ['Bedroom · Copy', UNREADABLE_COPY]);
+  assert.equal(storage.getItem(key), 'cut sho');
+  assert.deepEqual(await told(visit().rename('one', 'Hall')), ['Hall', UNREADABLE_COPY]);
+  assert.deepEqual(await told(visit().open('one')), ['Hall', undefined]);
+  assert.ok(Array.from({ length: storage.length }, (_, i) => storage.getItem(storage.key(i)!)).includes('cut sho'), 'it is still stored');
+});
 
 test('collection creates, renames, duplicates and deletes without moving the active draft pointer', async () => {
   const { create, drafts, repository } = setup(), collection = create();

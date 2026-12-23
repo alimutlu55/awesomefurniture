@@ -114,7 +114,7 @@ export function mountEditorBindings(ports) {
     bindWardrobeSelect({ dom, inspector }); bindWardrobeAdd({ dom, inspector });
     bindCanvasGestureEscape({ dom, touch, interactions, interactionState, resources, lifetime, room: room?.surface, kitchenArray });
     bindResetAll({ dom, inspector, shell, plannerState, sceneCommands, model });
-    bindEscapeKey({ studioCtx, dom, interactions, inspector, planner, shell, interactionState, selectionState, model, commands, sceneCommands, history, make, doors, lifetime });
+    bindEscapeKey({ studioCtx, dom, interactions, inspector, planner, shell, interactionState, selectionState, model, commands, sceneCommands, history, make, doors, redraw: () => rendering.build(), lifetime });
     bindPanelMinimize({ dom, inspector, selectionState, lifetime });
     bindPanelHeaderDrag({ dom, inspector, selectionState, lifetime });
     bindPropertiesPanelClose({ dom, inspector });

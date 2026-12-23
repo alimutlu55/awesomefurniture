@@ -11,7 +11,9 @@ readonly shell: Readonly<Pick<ReturnType<typeof import('../editor-shell.js').cre
 readonly interactionState: Pick<ReturnType<typeof import('../../../editing/presentation/interaction-state.js').createInteractionState>, 'drag' | 'moveMode' | 'moved' | 'ptrs' | 'wardrobeGesture' | 'rotationGesture'>;
 readonly selectionState: Pick<ReturnType<typeof import('../../../editing/presentation/selection-state.js').createSelectionState>, 'board' | 'deep' | 'focusOn' | 'pillOn' | 'leaf' | 'room' | 'studioView' | 'viewMode'>;
 readonly model: Pick<import('../../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet' | 'scene' | 'snapshot'>;
-readonly commands: Readonly<Pick<ReturnType<typeof import('../../../planner/application/commands/design-commands.js').createDesignCommands>, 'addMod' | 'moveDividerTo' | 'removeTop' | 'run'>>;
+readonly commands: Readonly<Pick<ReturnType<typeof import('../../../planner/application/commands/design-commands.js').createDesignCommands>, 'addMod' | 'moveDividerTo' | 'removeDivider' | 'removeTop' | 'run' | 'takeDoorOff'>>;
+/** Draws the piece again once a door is off and let go (front-actions.ts). */
+readonly redraw: () => void;
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../../layout/application/commands/scene-commands').createSceneCommands>, 'previewRotation' | 'settleCabinet' | 'restorePose'>>;
 readonly history: { checkpoint(snapshot: string): void };
 readonly make?: { readonly active: boolean } | null;

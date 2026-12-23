@@ -42,6 +42,12 @@ test('a design saved by the reverted fixtures build opens, keeping its toilet, b
   assert.equal(studio.fixtures!.length, 2, 'the tap and the mirror have no fixture here');
 });
 
+test('a wall saved with its three widths beside them keeps them out as well, not the toilet and the basin', () => {
+  const { studio, ...rest } = retired(), walls = studio.walls.map(wall => ({ ...wall, widths: [300, 300, 300] }));
+  const document = createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(JSON.stringify({ ...rest, studio: { ...studio, walls } }));
+  assert.deepEqual(document.studio!.fixtures!.map(f => f.kind).sort(), ['basin', 'toilet']);
+});
+
 test('the same design opens from a cloud or stored record', () => {
   const stored = createProjectCodec({ studioCtx: platformStudio() }).parseStoredProject({ document: retired(), revision: 4, updatedAt: new Date(0).toISOString() });
   assert.equal(stored.document.schemaVersion, 1);

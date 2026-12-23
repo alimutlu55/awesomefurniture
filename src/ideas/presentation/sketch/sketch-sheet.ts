@@ -119,7 +119,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     field('w', seen.sketch?.w); field('h', seen.sketch?.h); field('d', drawing.d);
     kit.render(read().design ?? (empty ??= check(newSketch(100, 200, drawing.d)).design), !piece, offersFitting);
     // Asked after the kit, which may put back what was in hand: that draws the sheet again.
-    const status = sketchStatus({ reading: read(), begun: drawing.panels.length > 0, said: note ?? notice, inHand: kit.inHand && { name: kit.inHandName }, tool }), line = q<HTMLElement>('.sk-status');
+    const status = sketchStatus({ reading: read(), begun: drawing.panels.length > 0, said: note ?? notice, inHand: kit.cardInHand, tool }), line = q<HTMLElement>('.sk-status');
     line.textContent = status.text;
     // A hint is the desk's alone: on a phone only what has to be said shows.
     line.classList.toggle('is-hint', status.hint);

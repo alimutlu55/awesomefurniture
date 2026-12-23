@@ -6,6 +6,7 @@ import { quarterTurnCabinet } from '../../../layout/application/commands/cabinet
 import { cabinetPiece } from '../../../layout/domain/pieces/pieces';
 import { MODS } from '../../../furniture/domain/wardrobe/catalog.js';
 import { chosenLeaf } from '../../../editing/presentation/selection-state.js';
+import { takeOffDoor } from '../front-actions';
 import { nextStanding } from '../../../design/domain/interior/chosen-part';
 
 /** @typedef {import('./keyboard.ports').BindEscapeKeyPorts} Ports */
@@ -104,15 +105,19 @@ export function walkKey({ model, selectionState, inspector }, e) {
     return false;
 }
 
-/** Backspace takes out what is chosen, or the topmost thing of the bay when nothing is; Delete only what is chosen. A shelf
- * board goes as the board it is.
- * @param {Pick<Ports, 'model' | 'selectionState' | 'inspector' | 'commands'>} ports
+/** Backspace and Delete take out what is chosen, and only that: a door, a divider or loose shelf, a shelf board as the board it
+ * is, a fitting. With nothing chosen in the bay Backspace takes its topmost fitting, and Delete is not the piece's.
+ * @param {Pick<Ports, 'model' | 'selectionState' | 'inspector' | 'commands' | 'redraw'>} ports
  * @param {KeyboardEvent} e */
-export function deleteKey({ model, selectionState, inspector, commands }, e) {
-    if (e.key !== 'Backspace' && !(e.key === 'Delete' && model.activeCabinet().state.item >= 0)) return false;
+export function deleteKey(ports, e) {
+    const { model, selectionState, inspector, commands } = ports, { state } = model.activeCabinet();
+    const door = chosenLeaf(selectionState, model.scene.activeWardrobe, state);
+    if (e.key !== 'Backspace' && !(e.key === 'Delete' && (door || state.divider >= 0 || state.item >= 0))) return false;
     e.preventDefault();
     if (!selectionState.focusOn) inspector.update();
-    else if (boardHeld(selectionState, model.scene.activeWardrobe, model.activeCabinet().state)) inspector.itemAction('del');
+    else if (door) takeOffDoor(door, ports);
+    else if (state.divider >= 0) commands.removeDivider();
+    else if (boardHeld(selectionState, model.scene.activeWardrobe, state)) inspector.itemAction('del');
     else commands.removeTop();
     return true;
 }
