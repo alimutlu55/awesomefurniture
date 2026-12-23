@@ -23,7 +23,7 @@ export function createCaptureDesignPicture({ studioCtx }: { readonly studioCtx: 
   /** The design from where a reference view was taken, but lit and shaded as in the editor: the address of a JPEG, or null
    * where it cannot be drawn. */
   function captureDesignPicture(ports: DesignPhotoPorts, from: DesignReferenceImage['camera']): string | null {
-    const { renderer, scene, document } = ports, { photo, furnish, frame, dispose } = createDesignPhoto(studioCtx, ports), dark = lightAs(scene, photo);
+    const { renderer, scene, document } = ports, { photo, furnish, frame, dispose } = createDesignPhoto({ studioCtx, ...ports }), dark = lightAs(scene, photo);
     try {
       furnish();
       const target = new THREE.Vector3().fromArray(from.target), camera = new THREE.PerspectiveCamera(from.fov, WIDTH / HEIGHT);

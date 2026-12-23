@@ -1,7 +1,7 @@
 import type { createEditorLifetime } from '../../kit/presentation/viewport/editor-lifetime.js';
 import { createLoadingState } from '../../kit/presentation/components/loading-state';
 import { bindLoadingImage } from '../../kit/presentation/components/loading-image';
-import type { StudioContext } from '../../catalogue/domain/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 import { DEFAULT_STYLE, IMAGE_DAYS, type DesignImageRequest, type RenderStyle } from '../application/projects/design-image';
 import { renderCategory } from '../application/projects/configuration-summary';
 import { createDecorSwatchReferences } from './decor-swatch-references';
@@ -33,6 +33,7 @@ const svg = (path: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path
 /** "Create image": a sheet over the editor with the person's own design on top, the looks an image can have, and the button
  * that orders one. On a computer the same sheet stands in the middle. */
 export function createImageSheet({ studioCtx, page, lifetime, capture, create, toImages, addFurniture }: Ports) {
+  requireStudioCtx(studioCtx, 'createImageSheet');
   const { loadDecorSwatches } = createDecorSwatchReferences({ studioCtx });
   const overlay = page.createElement('div');
   overlay.className = 'ai-overlay';

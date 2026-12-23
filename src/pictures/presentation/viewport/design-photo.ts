@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { StudioContext } from '../../../catalogue/domain/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 import type { EditorScene } from '../../../editing/application/projects/editor-scene';
 import { roomSkirtingTakenOff } from '../../../layout/domain/pieces/piece-skirting';
 import { createStudioRenderer } from '../../../view-3d/presentation/studio-renderer';
@@ -37,7 +37,8 @@ export function photoGeometry(source: THREE.Object3D, settling?: ReadonlySet<THR
 
 /** A scene of its own with the design as it is built, doors closed and everything in its place, and its room round it:
  * what is photographed is never the live scene. */
-export function createDesignPhoto(studioCtx: StudioContext, { scene, groups, ground, settling, design }: DesignPhotoPorts) {
+export function createDesignPhoto({ studioCtx, scene, groups, ground, settling, design }: DesignPhotoPorts & { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createDesignPhoto');
   const photo = new THREE.Scene(), subject = new THREE.Group(), settled = new Set(settling.map(entry => entry.group));
   photo.add(subject);
   for (const group of groups) {

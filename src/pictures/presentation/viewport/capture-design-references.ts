@@ -15,7 +15,7 @@ export function createCaptureDesignReferences({ studioCtx }: { readonly studioCt
     const { renderer, document, design } = ports;
     const width = DESIGN_REFERENCE_WIDTH, height = DESIGN_REFERENCE_HEIGHT;
     if (renderer.getContext().isContextLost()) throw new DesignImageUserError('CAPTURE_FAILED');
-    const { photo, subject, furnish, frame: resolve, dispose } = createDesignPhoto(studioCtx, ports);
+    const { photo, subject, furnish, frame: resolve, dispose } = createDesignPhoto({ studioCtx, ...ports });
     // A depth/stencil attachment gives the target 24-bit depth. With 16-bit depth nearby backs, walls and shading
     // planes fight at room-scale distances, producing diagonal stripes.
     const target = new THREE.WebGLRenderTarget(width, height, { stencilBuffer: true, samples: 4, colorSpace: THREE.SRGBColorSpace });
