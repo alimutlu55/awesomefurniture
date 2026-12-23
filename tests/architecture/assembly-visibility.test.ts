@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createAssemblyVisibility, type VisibilityBoard } from '../../src/presentation/make/assembly-visibility';
+import { createAssemblyVisibility, type VisibilityBoard } from '../../src/documents/presentation/make/assembly-visibility';
 
 function fixture() {
   const group = new THREE.Group(), material = new THREE.MeshBasicMaterial();

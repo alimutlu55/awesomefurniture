@@ -1,19 +1,19 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addPanel, markSpace, movePanel, readDrag, removePanel, setPanelGap, stretchPanel, type SketchDrawing } from '../../src/domain/sketch/sketch-panels';
-import { recognize, tidyFrame } from '../../src/domain/sketch/sketch-recognize';
-import { SKETCH_CATALOG, sketchTemplate, templateDrawing, type SketchTemplate } from '../../src/domain/sketch/sketch-catalog';
-import { resizeFrame } from '../../src/domain/sketch/sketch-edits';
-import { drawingFromSketch } from '../../src/domain/sketch/sketch-recognize';
-import type { Sketch } from '../../src/domain/sketch/sketch';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createSketchCommands } from '../../src/application/commands/sketch-commands';
-import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { piecePreset, presetChoice } from '../../src/domain/furniture/piece-presets';
-import { furnitureKind } from '../../src/domain/furniture/furniture-traits';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { addPanel, markSpace, movePanel, readDrag, removePanel, setPanelGap, stretchPanel, type SketchDrawing } from '../../src/ideas/domain/sketch/sketch-panels';
+import { recognize, tidyFrame } from '../../src/ideas/domain/sketch/sketch-recognize';
+import { SKETCH_CATALOG, sketchTemplate, templateDrawing, type SketchTemplate } from '../../src/ideas/domain/sketch/sketch-catalog';
+import { resizeFrame } from '../../src/furniture/domain/sketch/sketch-edits';
+import { drawingFromSketch } from '../../src/ideas/domain/sketch/sketch-recognize';
+import type { Sketch } from '../../src/design/domain/sketch/sketch';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createSketchCommands } from '../../src/ideas/application/commands/sketch-commands';
+import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { piecePreset, presetChoice } from '../../src/furniture/domain/piece-presets';
+import { furnitureKind } from '../../src/design/domain/furniture/furniture-traits';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 
 /** B75: a drawing remembers the storage preset it is a piece of, through every edit, until a wardrobe template is dropped

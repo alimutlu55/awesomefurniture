@@ -1,8 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { mountResizeFields } = require('../src/presentation/editor/resize-fields.js');
-const { createStudioResizePanel } = require('../src/presentation/editor/studio-resize-panel.ts');
-const { moveCeilingPoint } = require('../src/domain/studio/studio-ceiling.ts');
+const { mountResizeFields } = require('../src/layout/presentation/resize-fields.js');
+const { createStudioResizePanel } = require('../src/layout/presentation/studio-resize-panel.ts');
+const { moveCeilingPoint } = require('../src/room/domain/studio-ceiling.ts');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
 
 function node(tagName) {

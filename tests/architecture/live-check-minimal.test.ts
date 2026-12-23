@@ -1,8 +1,8 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { liveCheck, PASSES, passes, sceneWith } from './live-check-fixtures';
 
 /** B32 with minimal installed (own file: it installs a catalog for the whole process). minimal's wardrobe has a styled

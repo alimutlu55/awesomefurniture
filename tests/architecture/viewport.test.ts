@@ -1,11 +1,11 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createProject } from '../../src/domain/project/project';
-import { createEditorSession } from '../../src/presentation/editor/editor-session';
-import { createThreeViewport } from '../../src/presentation/viewport/three-viewport';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createProject } from '../../src/design/domain/project/project';
+import { createEditorSession } from '../../src/editing/application/editor-session';
+import { createThreeViewport } from '../../src/view-3d/presentation/three-viewport';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
 
 test('viewport forwards the document/session, resizes and disposes its mount once',()=>{
@@ -18,9 +18,9 @@ test('viewport forwards the document/session, resizes and disposes its mount onc
 });
 
 test('canonical selection restores transient viewport context without altering the design',async()=>{
- const {applyViewportSession}=await import('../../src/presentation/viewport/project-view');
- const {createEditorState}=await import('../../src/application/projects/editor-state');
- const { createEditorMapper }=await import('../../src/application/projects/editor-mapper');
+ const {applyViewportSession}=await import('../../src/editor/presentation/viewport/project-view');
+ const {createEditorState}=await import('../../src/furniture/application/projects/editor-state');
+ const { createEditorMapper }=await import('../../src/saving/application/editor-mapper');
  const { sceneToProject, sceneDesignKey } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
  const state=createEditorState(platform);state.secs[0]=[{id:'item-1',k:'drawer',h:22}];
  const scene={wardrobes:[{id:2,name:'Bedroom',x:0,y:0,z:0,angle:0,state}],activeWardrobe:2,nextWardrobeId:3};

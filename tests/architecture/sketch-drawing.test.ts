@@ -2,18 +2,18 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
-import { addPanel, emptyDrawing, endsNear, markSpace, movePanel, panelEndNear, panelGaps, panelNear, readDrag, removePanel, setPanelGap, stretchPanel, T, type SketchDrawing } from '../../src/domain/sketch/sketch-panels';
-import { drawingFromSketch, recognize, tidyFrame } from '../../src/domain/sketch/sketch-recognize';
-import { sketchToDesign } from '../../src/domain/sketch/sketch-design';
-import { sketchProblems } from '../../src/domain/sketch/sketch-rules';
-import { layoutSketch, newSketch, type Sketch } from '../../src/domain/sketch/sketch';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
-import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
+import { addPanel, emptyDrawing, endsNear, markSpace, movePanel, panelEndNear, panelGaps, panelNear, readDrag, removePanel, setPanelGap, stretchPanel, T, type SketchDrawing } from '../../src/ideas/domain/sketch/sketch-panels';
+import { drawingFromSketch, recognize, tidyFrame } from '../../src/ideas/domain/sketch/sketch-recognize';
+import { sketchToDesign } from '../../src/furniture/domain/sketch/sketch-design';
+import { sketchProblems } from '../../src/furniture/domain/sketch/sketch-rules';
+import { layoutSketch, newSketch, type Sketch } from '../../src/design/domain/sketch/sketch';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { cabinetDoorLeaves } from '../../src/furniture/domain/wardrobe/door-layout';
+import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { alone } from './rule-fixtures';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 
 /** Drawing on a blank sheet, as on paper: each drag is a board, snapped; the boards are read as a piece. */
@@ -144,7 +144,7 @@ test('a sketch drawn out reads back as the same sketch: catalog pieces and redra
 });
 
 test('every ready sketch in the catalog builds, passes its rules and is buildable, and reads back from its drawing', async () => {
-  const { SKETCH_CATALOG } = await import('../../src/domain/sketch/sketch-catalog');
+  const { SKETCH_CATALOG } = await import('../../src/ideas/domain/sketch/sketch-catalog');
   assert.ok(SKETCH_CATALOG.length >= 10);
   for (const t of SKETCH_CATALOG) {
     const { design, leaves } = sketchToDesign(PLATFORM_STUDIO, t.sketch, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));

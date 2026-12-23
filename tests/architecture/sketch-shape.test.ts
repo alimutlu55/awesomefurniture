@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkField } from '../../src/domain/construction/field-descriptors';
-import { sketchNodeShapeProblems } from '../../src/domain/sketch/sketch-shape';
-import { sketchNodeSchema } from '../../src/infrastructure/serialization/sketch-schema';
+import { checkField } from '../../src/catalogue/domain/construction/field-descriptors';
+import { sketchNodeShapeProblems } from '../../src/design/domain/sketch/sketch-shape';
+import { sketchNodeSchema } from '../../src/saving/infrastructure/serialization/sketch-schema';
 
 /** B74: the domain's shape check of a sketch node and the design spec's zod schema are one rule. Each sample is held to
  * both; they must agree on every one, so a change to either that the other does not follow fails here. */

@@ -1,17 +1,17 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { type MakePiece, makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { fitting, startingPurpose } from '../../src/domain/wardrobe/fittings';
-import { withFrontOverlay } from '../../src/domain/wardrobe/front-styles';
-import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { studioContext, platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { type MakePiece, makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { fitting, startingPurpose } from '../../src/design/domain/wardrobe/fittings';
+import { withFrontOverlay } from '../../src/furniture/domain/wardrobe/front-styles';
+import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
 import { PLATFORM_OFFER } from './platform-offer';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 

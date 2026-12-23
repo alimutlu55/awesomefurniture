@@ -12,12 +12,12 @@ try {
   await page.route('**/loading-review', route => route.fulfill({ contentType: 'text/html', body: `
     <html data-theme="light"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
     <script type="module">
-      import { mountDesignLibrary } from '/src/presentation/designs/design-library.ts';
-      import { createLoadingState } from '/src/presentation/components/loading-state.ts';
-      import { createDesignImageLoading } from '/src/presentation/ai/design-image-loading.ts';
-      import { createEditorLifetime } from '/src/presentation/viewport/editor-lifetime.js';
-      import css from '/src/presentation/components/loading-state.css?raw';
-      import imageCss from '/src/presentation/ai/design-image-loading.css?raw';
+      import { mountDesignLibrary } from '/src/saving/presentation/designs/design-library.ts';
+      import { createLoadingState } from '/src/kit/presentation/components/loading-state.ts';
+      import { createDesignImageLoading } from '/src/pictures/presentation/design-image-loading.ts';
+      import { createEditorLifetime } from '/src/kit/presentation/viewport/editor-lifetime.js';
+      import css from '/src/kit/presentation/components/loading-state.css?raw';
+      import imageCss from '/src/pictures/presentation/design-image-loading.css?raw';
       const style = document.createElement('style'); style.textContent = css + imageCss; document.head.append(style);
       const pending = new Map(); let openCount = 0, rejectOpen;
       const items = ['Bedroom storage', 'Kitchen ideas'].map((name,i) => ({id:String(i),name,revision:1,updatedAt:'2026-10-25'}));

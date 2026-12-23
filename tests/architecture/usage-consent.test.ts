@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { readUsageConsent, usageChoice, USAGE_CHOICE_MS, USAGE_CONSENT_TEXT, USAGE_SESSION_GAP_MS } from '../../src/application/analytics/usage-consent';
-import { openUsageConsentStore } from '../../src/infrastructure/analytics/usage-consent-store';
-import { createAnalyticsClient } from '../../src/infrastructure/analytics/analytics-client';
-import { supabaseAnalyticsSink } from '../../src/infrastructure/analytics/analytics-store';
-import { parseEnvelope } from '../../src/domain/analytics/analytics-validation';
-import { realizingEvents, type StoredAnalyticsEvent } from '../../src/domain/analytics/analytics-events';
+import { readUsageConsent, usageChoice, USAGE_CHOICE_MS, USAGE_CONSENT_TEXT, USAGE_SESSION_GAP_MS } from '../../src/usage/application/usage-consent';
+import { openUsageConsentStore } from '../../src/usage/infrastructure/usage-consent-store';
+import { createAnalyticsClient } from '../../src/usage/infrastructure/analytics-client';
+import { supabaseAnalyticsSink } from '../../src/usage/infrastructure/analytics-store';
+import { parseEnvelope } from '../../src/usage/domain/analytics-validation';
+import { realizingEvents, type StoredAnalyticsEvent } from '../../src/usage/domain/analytics-events';
 import { usageConsentFor } from '../../src/app/usage-consent';
 
 /** The session id exists only after a yes: never before it, after a no, or without an answer. */

@@ -2,10 +2,10 @@ const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
-const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
-const { createDesignCommands } = require('../src/application/commands/design-commands.ts');
-const { studioContext } = require('../src/domain/catalog/studio-context.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { createWardrobeGeometry } = require('../src/furniture/domain/geometry/wardrobe-geometry.js');
+const { createDesignCommands } = require('../src/furniture/application/commands/design-commands.ts');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 
 function fixture(t, width, wardrobes = 1) {

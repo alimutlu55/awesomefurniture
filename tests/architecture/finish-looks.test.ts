@@ -2,13 +2,13 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { ACCESSORY_FINISH_CATALOG, accessoryDescription, defaultMaterials, hardwareDescription, withAccessoryFinish, withHandleFinish } from '../../src/domain/materials/configured-materials';
-import { HANDLE_FINISH_DEFS, PUSH_TO_OPEN, findHandleFinish, handleFinishDef, handleLabel, resolveHandle } from '../../src/domain/wardrobe/handles';
-import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
-import { createTrouserRenderer } from '../../src/presentation/viewport/trouser-renderer';
-import { createHandlesPanel } from '../../src/presentation/editor/handles-panel';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { ACCESSORY_FINISH_CATALOG, accessoryDescription, defaultMaterials, hardwareDescription, withAccessoryFinish, withHandleFinish } from '../../src/catalogue/domain/materials/configured-materials';
+import { HANDLE_FINISH_DEFS, PUSH_TO_OPEN, findHandleFinish, handleFinishDef, handleLabel, resolveHandle } from '../../src/catalogue/domain/wardrobe/handles';
+import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';
+import { createTrouserRenderer } from '../../src/view-3d/presentation/trouser-renderer';
+import { createHandlesPanel } from '../../src/furniture/presentation/handles-panel';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import { completeProfile } from '../helpers/complete-profile';
 
 // B82: every platform finish draws as it did before the finishes became items with a sheen and a frame colour. The

@@ -7,8 +7,8 @@ import ts from 'typescript';
 
 /** The declaration files that cannot be `.ts`, each with why. */
 const ALLOWED: Readonly<Record<string, string>> = {
-  'src/domain/planner/wardrobe-planner.d.ts': 'only types wardrobe-planner.js, which is hash locked (tests/migration.test.cjs) and stays JavaScript',
-  'src/log-level.d.ts': "declares __LOG_LEVEL__, which Vite's define (vite.config.ts) replaces with a text: no module holds it",
+  'src/furniture/domain/planner/wardrobe-planner.d.ts': 'only types wardrobe-planner.js, which is hash locked (tests/migration.test.cjs) and stays JavaScript',
+  'src/app/log-level.d.ts': "declares __LOG_LEVEL__, which Vite's define (vite.config.ts) replaces with a text: no module holds it",
 };
 
 const under = (ending: string): string[] => readdirSync('src', { recursive: true, encoding: 'utf8' })

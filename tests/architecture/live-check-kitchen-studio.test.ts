@@ -1,10 +1,10 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { liveCheck, PASSES, passes, sceneWith } from './live-check-fixtures';
 
 /** B32 with kitchen-studio installed (own file: it installs a catalog for the whole process): its own unit type Base 45

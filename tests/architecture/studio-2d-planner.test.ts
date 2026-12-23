@@ -1,12 +1,12 @@
-// The 2D plan on its page (presentation/editor/studio-2d-planner.ts): what is put there follows the furniture, and is put
+// The 2D plan on its page (editor/presentation/studio-2d-planner.ts): what is put there follows the furniture, and is put
 // there again only when it changed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { wardrobe } from '../helpers/design-setting-samples';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { createStudio2DPlanner, type Studio2DPlannerPorts } from '../../src/presentation/editor/studio-2d-planner';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { createStudio2DPlanner, type Studio2DPlannerPorts } from '../../src/editor/presentation/studio-2d-planner';
 
 /** An element that keeps its markup, counts how often it is written, and has every element it is asked for. */
 class FakeElement {

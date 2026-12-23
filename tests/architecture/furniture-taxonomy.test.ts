@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FURNITURE_CATEGORIES, ROOMS, categoryPath, furnitureCategory, leafCategories } from '../../src/domain/furniture/furniture-taxonomy';
-import { FURNITURE } from '../../src/domain/furniture/furniture';
-import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
-import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
-import { kitchenPresetCategory } from '../../src/domain/kitchen/kitchen-module';
+import { FURNITURE_CATEGORIES, ROOMS, categoryPath, furnitureCategory, leafCategories } from '../../src/design/domain/furniture/furniture-taxonomy';
+import { FURNITURE } from '../../src/furniture/domain/furniture';
+import { PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
+import { KITCHEN_PRESETS } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { kitchenPresetCategory } from '../../src/furniture/domain/kitchen/kitchen-module';
 
 /** Every kind of thing Add furniture offers, with the category it is filed under. */
 const items = [...FURNITURE.map(m => ({ what: 'module ' + m.key, category: m.category as string })),

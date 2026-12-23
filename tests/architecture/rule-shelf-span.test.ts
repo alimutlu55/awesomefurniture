@@ -1,15 +1,15 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import { RULES } from '../../src/domain/drawings/manufacturing-rules/index';
-import { shelfSpan } from '../../src/domain/drawings/manufacturing-rules/shelf-span';
-import { SHELF_SPAN, shelfSpanFor } from '../../src/domain/wardrobe/carcass';
-import { assemblyGate, findingRule } from '../../src/domain/engine/assembly-gate';
-import { inspect } from '../../src/domain/engine/inspect';
-import { selectionContext } from '../../src/domain/planner/selection-config';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
+import { RULES } from '../../src/checks/domain/drawings/manufacturing-rules/index';
+import { shelfSpan } from '../../src/checks/domain/drawings/manufacturing-rules/shelf-span';
+import { SHELF_SPAN, shelfSpanFor } from '../../src/furniture/domain/wardrobe/carcass';
+import { assemblyGate, findingRule } from '../../src/checks/domain/assembly-gate';
+import { inspect } from '../../src/checks/domain/inspect';
+import { selectionContext } from '../../src/planner/domain/selection-config';
 import { PANEL } from '../fixtures/platform-carcass';
-import type { EditorItem } from '../../src/domain/wardrobe/editor-design';
+import type { EditorItem } from '../../src/design/domain/wardrobe/editor-design';
 import { alone, goldenWardrobes, wardrobe, welcomeSpaces } from './rule-fixtures';
 
 /** A shelf spans at most 800 mm between supports in 18 mm board, 1000 mm in 25 mm board (D2), or it bows. */

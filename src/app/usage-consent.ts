@@ -1,7 +1,7 @@
-import { USAGE_CONSENT_TEXT } from '../application/analytics/usage-consent';
-import type { TrackEvent } from '../application/analytics/analytics-port';
-import type { UsageConsentStore } from '../infrastructure/analytics/usage-consent-store';
-import type { UsageConsentPort } from '../presentation/retention/usage-consent.ports';
+import { USAGE_CONSENT_TEXT } from '../usage/application/usage-consent';
+import type { TrackEvent } from '../usage/application/analytics-port';
+import type { UsageConsentStore } from '../usage/infrastructure/usage-consent-store';
+import type { UsageConsentPort } from '../account/presentation/retention/usage-consent.ports';
 import { analyticsAllowed } from './analytics-platform';
 
 /**

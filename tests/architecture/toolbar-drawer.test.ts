@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { drawerColumns } from '../../src/presentation/editor/toolbar-drawer';
+import { drawerColumns } from '../../src/kit/presentation/toolbar-drawer';
 
 /** Labels that need a tile this wide in a drawer of this width. */
 const need = (tile: number, width: number) => (columns: number) => width / columns >= tile;

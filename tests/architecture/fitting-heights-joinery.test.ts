@@ -1,17 +1,17 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createHeightFit } from '../../src/application/commands/height-fit';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { param } from '../../src/domain/construction/parameters';
-import { smallestFront } from '../../src/domain/kitchen/kitchen-fit';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { fittingHeightsOf } from '../../src/domain/wardrobe/fitting-size-values';
-import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
+import { createHeightFit } from '../../src/layout/application/commands/height-fit';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { param } from '../../src/furniture/domain/construction/parameters';
+import { smallestFront } from '../../src/furniture/domain/kitchen/kitchen-fit';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { fittingHeightsOf } from '../../src/furniture/domain/wardrobe/fitting-size-values';
+import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { editorPaths } from './fitting-heights-probe';
 
 /** B50 with joinery installed: its 18–25 cm wardrobe drawers and 12–18 cm cutlery drawers are stamped on new pieces and

@@ -2,13 +2,13 @@ import { pageCatalogOf } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { checkSpec } from '../../src/app/agent-api';
-import type { DesignFronts } from '../../src/domain/wardrobe/front-styles';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { checkSpec } from '../../src/assistants/app/agent-api';
+import type { DesignFronts } from '../../src/furniture/domain/wardrobe/front-styles';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { appStudio } from '../../src/app/audience';
-import { featuresPort } from '../../src/domain/features/feature-on';
-import { specOffer } from '../../src/application/spec/spec-offer';
-import type { MountEditorOptions } from '../../src/presentation/editor/mount-editor';
+import { featuresPort } from '../../src/setup/domain/features/feature-on';
+import { specOffer } from '../../src/spec/application/spec-offer';
+import type { MountEditorOptions } from '../../src/editor/presentation/mount-editor';
 import type { WorkspaceOptions } from '../../src/app/design-workspace';
 
 /** B67 with joinery installed: a spec (the agent API, #spec links) that names the business's own hinge or handle builds,

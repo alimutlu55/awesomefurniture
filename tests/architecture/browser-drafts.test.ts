@@ -1,16 +1,16 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createBrowserDrafts } from '../../src/infrastructure/persistence/browser-drafts';
-import { BrowserCopyError } from '../../src/application/projects/browser-copy';
-import { createProject } from '../../src/domain/project/project';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { addCeiling } from '../../src/domain/studio/studio-ceiling';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createBrowserDrafts } from '../../src/saving/infrastructure/persistence/browser-drafts';
+import { BrowserCopyError } from '../../src/saving/application/browser-copy';
+import { createProject } from '../../src/design/domain/project/project';
+import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { addCeiling } from '../../src/room/domain/studio-ceiling';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatLength, fromCm, lengthNumber, stepIn, toCm } from '../../src/domain/geometry/length-units';
+import { formatLength, fromCm, lengthNumber, stepIn, toCm } from '../../src/basics/domain/geometry/length-units';
 
 /** Display units never change the design: it stays centimetres, and a unit only changes how a length is shown and read. */
 

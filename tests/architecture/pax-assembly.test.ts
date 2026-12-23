@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
-import { createPaxAssembly3d } from '../../src/presentation/make/pax-assembly-3d';
-import { PAX_CHAPTERS, PAX_KITS, paxLayout, paxState } from '../../src/domain/make/pax-assembly';
+import { createPaxAssembly3d } from '../../src/documents/presentation/make/pax-assembly-3d';
+import { PAX_CHAPTERS, PAX_KITS, paxLayout, paxState } from '../../src/build/domain/pax-assembly';
 
 test('PAX mounting order puts each empty frame on its own track before adding any infill', () => {
   const layout = paxLayout(PAX_KITS[3]);

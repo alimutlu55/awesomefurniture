@@ -1,16 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { handleAgentMcp } from '../../src/app/agent-mcp';
-import { AGENT_MCP_PATH } from '../../src/infrastructure/business/entry-serving';
-import { memoryDesignStores } from '../../src/application/spec/agent-design-store';
-import { createSpecOffer } from '../../src/application/spec/spec-offer';
-import { COMMANDS_WITHOUT_STEP, ROOM_EDITS_WITHOUT_STEP } from '../../src/application/spec/agent-reach';
-import { SPEC_STEPS } from '../../src/application/spec/spec-steps';
-import { ROOM_STEPS } from '../../src/application/spec/room-steps';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { createEditorState } from '../../src/application/projects/editor-state';
+import { handleAgentMcp } from '../../src/assistants/app/agent-mcp';
+import { AGENT_MCP_PATH } from '../../src/setup/infrastructure/business/entry-serving';
+import { memoryDesignStores } from '../../src/spec/application/agent-design-store';
+import { createSpecOffer } from '../../src/spec/application/spec-offer';
+import { COMMANDS_WITHOUT_STEP, ROOM_EDITS_WITHOUT_STEP } from '../../src/assistants/app/agent-reach';
+import { SPEC_STEPS } from '../../src/spec/application/spec-steps';
+import { ROOM_STEPS } from '../../src/spec/application/room-steps';
+import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { FURNIDRAW_BUSINESS } from './furnidraw-business';
 
 /**

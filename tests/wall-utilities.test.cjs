@@ -2,22 +2,22 @@ const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
-const { createStudio } = require('../src/domain/studio/studio-templates.ts');
-const { addOpening, moveOpening2D } = require('../src/domain/studio/studio-edit.ts');
-const { studioProblems } = require('../src/domain/studio/studio-validation.ts');
-const { WALL_UTILITY_KINDS } = require('../src/domain/studio/wall-utilities.ts');
-const { openingMeasures } = require('../src/presentation/editor/studio-drag.ts');
-const { createSceneMeasurements } = require('../src/application/commands/scene-measurements.ts');
-const { createStudioRenderer } = require('../src/presentation/viewport/studio-renderer.ts');
-const { syncFurnitureTransparency } = require('../src/presentation/viewport/wardrobe-occlusion.ts');
-const { createEditorModel } = require('../src/application/projects/editor-model.ts');
-const { createProject } = require('../src/domain/project/project.ts');
-const { createEditorMapper } = require('../src/application/projects/editor-mapper.ts');
+const { createStudio } = require('../src/design/domain/studio/studio-templates.ts');
+const { addOpening, moveOpening2D } = require('../src/room/domain/studio-edit.ts');
+const { studioProblems } = require('../src/room/domain/studio-validation.ts');
+const { WALL_UTILITY_KINDS } = require('../src/design/domain/studio/wall-utilities.ts');
+const { openingMeasures } = require('../src/room/presentation/studio-drag.ts');
+const { createSceneMeasurements } = require('../src/layout/application/commands/scene-measurements.ts');
+const { createStudioRenderer } = require('../src/view-3d/presentation/studio-renderer.ts');
+const { syncFurnitureTransparency } = require('../src/view-3d/presentation/wardrobe-occlusion.ts');
+const { createEditorModel } = require('../src/editing/application/projects/editor-model.ts');
+const { createProject } = require('../src/design/domain/project/project.ts');
+const { createEditorMapper } = require('../src/saving/application/editor-mapper.ts');
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
-const { createProjectCodec } = require('../src/infrastructure/serialization/project-codec.ts');
-const { platformStudio, studioContext } = require('../src/domain/catalog/studio-context.ts');
+const { createProjectCodec } = require('../src/saving/infrastructure/serialization/project-codec.ts');
+const { platformStudio, studioContext } = require('../src/catalogue/domain/studio-context.ts');
 
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 test('all wall utility kinds can be added, stacked vertically at the same horizontal offset, and persisted', () => {
     let room = createStudio('bedroom');
@@ -110,7 +110,7 @@ test('3D studio renderer builds pickable meshes for wall utilities without cutti
 });
 
 test('wall toolbar names Add and opens visual catalog with utilities, openings and ceilings', () => {
-    const { contextualActions } = require('../src/domain/wardrobe/contextual-actions.js');
+    const { contextualActions } = require('../src/layout/domain/pieces/contextual-actions.js');
     const actions = contextualActions('wall');
     assert.equal(actions[0][0], 'new');
     assert.equal(actions[0][1], 'Add');

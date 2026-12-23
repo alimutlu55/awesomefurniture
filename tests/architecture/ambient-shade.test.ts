@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createAmbientShade } from '../../src/presentation/viewport/ambient-shade';
+import { createAmbientShade } from '../../src/view-3d/presentation/ambient-shade';
 
 /** A renderer that draws nothing and notes how large each target it was given is. */
 function paper(width: number, height: number, ratio: number) {

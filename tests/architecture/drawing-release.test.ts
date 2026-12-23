@@ -1,17 +1,17 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { releaseCurrent, createDrawingRelease } from '../../src/presentation/drawings/drawing-release';
-import { marksToPdf } from '../../src/presentation/drawings/pdf-writer';
-import { pdfHex } from '../../src/presentation/drawings/helvetica-metrics';
-import { listFindings } from '../../src/domain/drawings/manufacturing-validation';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { cuttingList } from '../../src/domain/drawings/cutting-list';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import type { Mark } from '../../src/presentation/drawings/paper-marks';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { releaseCurrent, createDrawingRelease } from '../../src/documents/presentation/drawing-release';
+import { marksToPdf } from '../../src/documents/presentation/pdf-writer';
+import { pdfHex } from '../../src/documents/presentation/helvetica-metrics';
+import { listFindings } from '../../src/checks/domain/drawings/manufacturing-validation';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { cuttingList } from '../../src/build/domain/drawings/cutting-list';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import type { Mark } from '../../src/documents/presentation/paper-marks';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { releaseDrawings } = createDrawingRelease({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());
 

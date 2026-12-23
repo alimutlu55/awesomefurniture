@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { BUSINESS_SCRIPT_ID, NO_PAGE_ENTRY, readBusinessCatalogSource } from '../../src/app/business-entry';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { chooseLanguage, LANGUAGE_KEY } from '../../src/presentation/i18n/languages';
-import { currentLanguage, initializeLanguage, setLanguage } from '../../src/presentation/i18n/language';
-import { currentLengthUnit, setLengthUnit, useFirstVisitLengthUnit } from '../../src/presentation/editor/length-unit-state';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { chooseLanguage, LANGUAGE_KEY } from '../../src/kit/presentation/i18n/languages';
+import { currentLanguage, initializeLanguage, setLanguage } from '../../src/kit/presentation/i18n/language';
+import { currentLengthUnit, setLengthUnit, useFirstVisitLengthUnit } from '../../src/kit/presentation/length-unit-state';
 
 const fakeDoc = (content: string | null): Pick<Document, 'getElementById'> => ({
   getElementById: (id: string) => (id === BUSINESS_SCRIPT_ID && content !== null ? ({ textContent: content } as HTMLElement) : null),

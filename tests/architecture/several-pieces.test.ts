@@ -2,12 +2,12 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/domain/spec/design-spec';
-import { createSeveralCommands } from '../../src/application/commands/several-commands';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/spec/domain/design-spec';
+import { createSeveralCommands } from '../../src/editor/application/commands/several-commands';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const { lineUpPieces } = createSeveralCommands({ studioCtx: PLATFORM_STUDIO });
 

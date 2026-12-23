@@ -1,12 +1,12 @@
 /**
- * A piece and the same piece with one setting changed, for every setting of a design (domain/design/design-settings.ts): what
+ * A piece and the same piece with one setting changed, for every setting of a design (design/domain/design-settings.ts): what
  * follows a design's settings is held to every one of them. A setting added to `EditorDesign` needs its sample here.
  */
-import { DESIGN_SETTINGS } from '../../src/domain/design/design-settings';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { DESIGN_SETTINGS } from '../../src/design/domain/design-settings';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { PLATFORM_STUDIO } from './platform-catalog';
 
 export type Setting = keyof EditorDesign;

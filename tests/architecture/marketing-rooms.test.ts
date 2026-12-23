@@ -1,12 +1,12 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSpec, specFromLink } from '../../src/app/agent-api';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { SKETCH_CATALOG } from '../../src/domain/sketch/sketch-catalog';
-import { SKETCH_FRAME } from '../../src/domain/sketch/sketch-rules';
-import { emptyWardrobe } from '../../src/presentation/marketing/wardrobe-hero';
-import { WARDROBE_START, wardrobePlannerHref, wardrobeSketchSpec } from '../../src/presentation/marketing/wardrobe-planner-spec';
+import { checkSpec, specFromLink } from '../../src/assistants/app/agent-api';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { SKETCH_CATALOG } from '../../src/ideas/domain/sketch/sketch-catalog';
+import { SKETCH_FRAME } from '../../src/furniture/domain/sketch/sketch-rules';
+import { emptyWardrobe } from '../../src/website/presentation/wardrobe-hero';
+import { WARDROBE_START, wardrobePlannerHref, wardrobeSketchSpec } from '../../src/website/presentation/wardrobe-planner-spec';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 // Every piece the site opens in the editor (the ready pieces, the hero's start and any size typed on the page) stands in a

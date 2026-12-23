@@ -1,18 +1,18 @@
 import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PARAMETERS, parameter } from '../../src/domain/construction/parameters';
-import { defineParameter, parameterRegistry } from '../../src/domain/construction/parameter-registry';
-import { parameterGroup } from '../../src/domain/construction/parameter-groups';
-import { numberField } from '../../src/domain/construction/field-descriptors';
-import { resolveCatalog, type Catalog } from '../../src/domain/catalog/resolve-catalog';
-import { stampNewPiece } from '../../src/domain/catalog/stamp';
-import { businessProfileSchema } from '../../src/infrastructure/serialization/business-profile-codec';
-import { parameterSchema } from '../../src/infrastructure/serialization/parameter-schema';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { fromShown, parameterDisplay, toShown } from '../../src/presentation/editor/parameter-display';
+import { PARAMETERS, parameter } from '../../src/furniture/domain/construction/parameters';
+import { defineParameter, parameterRegistry } from '../../src/furniture/domain/construction/parameter-registry';
+import { parameterGroup } from '../../src/catalogue/domain/construction/parameter-groups';
+import { numberField } from '../../src/catalogue/domain/construction/field-descriptors';
+import { resolveCatalog, type Catalog } from '../../src/setup/domain/resolve-catalog';
+import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
+import { businessProfileSchema } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { parameterSchema } from '../../src/saving/infrastructure/serialization/parameter-schema';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { fromShown, parameterDisplay, toShown } from '../../src/kit/presentation/parameter-display';
 import { completeProfile } from '../helpers/complete-profile';
 
 /** Every parameter is ready for a business to fill in and for the admin (B56, B42). */

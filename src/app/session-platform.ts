@@ -1,12 +1,12 @@
-import type { mountEditor } from '../presentation/editor/mount-editor';
-import { createSessionAutosave } from '../application/projects/session-autosave';
-import type { SessionDraft } from '../application/projects/session-autosave';
-import { copySaved, tryCopy } from '../application/projects/browser-copy';
-import { ProjectConflictError } from '../application/ports/project-repository';
-import { createEditorMapper } from '../application/projects/editor-mapper';
-import { designLink } from './design-link';
+import type { mountEditor } from '../editor/presentation/mount-editor';
+import { createSessionAutosave } from '../saving/application/session-autosave';
+import type { SessionDraft } from '../saving/application/session-autosave';
+import { copySaved, tryCopy } from '../saving/application/browser-copy';
+import { ProjectConflictError } from '../saving/application/ports/project-repository';
+import { createEditorMapper } from '../saving/application/editor-mapper';
+import { designLink } from '../assistants/app/design-link';
 import type { SessionPlatform } from './session-bootstrap';
-import { DesignUnavailableError } from '../application/projects/design-collection';
+import { DesignUnavailableError } from '../saving/application/design-collection';
 
 /** Background persistence only. The existing editor and Share menu own all UI. */
 export function connectSessions(platform: SessionPlatform, editor: ReturnType<typeof mountEditor>, recovered?: (id: string) => void, started?: (id: string) => void) {

@@ -1,4 +1,4 @@
-import { createProject, type ProjectDocument } from '../../src/domain/project/project';
+import { createProject, type ProjectDocument } from '../../src/design/domain/project/project';
 
 /**
  * Kitchen pieces as production (`main`) saved them before develop hung doors on the unit: `doors: 'none'`, no `fronts`,

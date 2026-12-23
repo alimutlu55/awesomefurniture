@@ -1,16 +1,16 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStudio } from '../../src/domain/studio/studio-templates';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { FIXTURES } from '../../src/domain/studio/fixtures/fixture-kinds';
-import { fixtureObstacles } from '../../src/domain/studio/fixtures/fixture-place';
-import { cabinetBox, fixtureBoxes, createStudio2dDimensions } from '../../src/presentation/editor/studio-2d-dimensions';
-import { gapsAround } from '../../src/domain/studio/scene-gaps';
-import { renderFixtures } from '../../src/presentation/editor/studio-2d-fixtures';
-import { layoutPlanLabels, renderPlanLabels } from '../../src/presentation/editor/studio-2d-labels';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createStudio } from '../../src/design/domain/studio/studio-templates';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { FIXTURES } from '../../src/design/domain/studio/fixtures/fixture-kinds';
+import { fixtureObstacles } from '../../src/room/domain/fixtures/fixture-place';
+import { cabinetBox, fixtureBoxes, createStudio2dDimensions } from '../../src/layout/presentation/studio-2d-dimensions';
+import { gapsAround } from '../../src/room/domain/scene-gaps';
+import { renderFixtures } from '../../src/layout/presentation/studio-2d-fixtures';
+import { layoutPlanLabels, renderPlanLabels } from '../../src/layout/presentation/studio-2d-labels';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { selectedDimensions } = createStudio2dDimensions({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());
 

@@ -1,30 +1,30 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pieceRunner } from '../../src/domain/hardware/piece-runner';
-import { parameter, parameterRange } from '../../src/domain/construction/parameters';
-import { pieceConstruction } from '../../src/domain/construction/piece-construction';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { pieceRunner } from '../../src/catalogue/domain/hardware/piece-runner';
+import { parameter, parameterRange } from '../../src/furniture/domain/construction/parameters';
+import { pieceConstruction } from '../../src/setup/domain/construction/piece-construction';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import {
   backFaceOf, baseDepthOf, interiorDepth, partitionDepthOf, wardrobeBackThickness,
-} from '../../src/domain/wardrobe/carcass';
-import { fittingDepthOf } from '../../src/domain/wardrobe/door-fit';
-import { drawerExtension } from '../../src/domain/wardrobe/drawer-runners';
-import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
-import { constructionDetails } from '../../src/domain/drawings/construction-details';
-import { cuttingList } from '../../src/domain/drawings/cutting-list';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import type { Dimensions, View } from '../../src/domain/drawings/drawing';
-import { resolveMaterials } from '../../src/domain/materials/configured-materials';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createProject } from '../../src/domain/project/project';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+} from '../../src/furniture/domain/wardrobe/carcass';
+import { fittingDepthOf } from '../../src/furniture/domain/wardrobe/door-fit';
+import { drawerExtension } from '../../src/furniture/domain/wardrobe/drawer-runners';
+import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
+import { constructionDetails } from '../../src/documents/domain/construction-details';
+import { cuttingList } from '../../src/build/domain/drawings/cutting-list';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import type { Dimensions, View } from '../../src/basics/domain/drawings/drawing';
+import { resolveMaterials } from '../../src/catalogue/domain/materials/configured-materials';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createProject } from '../../src/design/domain/project/project';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { alone } from './rule-fixtures';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
+import { platformStudio } from '../../src/catalogue/domain/studio-context';
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /** B12: the back's thickness, the groove lip and the two setbacks are the piece's own (back-values.ts), saved in mm. */

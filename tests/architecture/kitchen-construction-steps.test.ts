@@ -1,13 +1,13 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { KitchenConstructionKey } from '../../src/domain/kitchen/kitchen-parameters';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { worktopThickness } from '../../src/domain/materials/configured-materials';
-import { planInstallationLayout } from '../../src/domain/kitchen/installation-layout';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import type { EditorCabinet, EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { KitchenConstructionKey } from '../../src/furniture/domain/construction/kitchen-parameters';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { worktopThickness } from '../../src/catalogue/domain/materials/configured-materials';
+import { planInstallationLayout } from '../../src/layout/domain/kitchen/installation-layout';
 
 /** What a change of a kitchen unit's construction does on its way: which refusal is said when two things are wrong, what is said
  * and kept of a change that is not recorded, and what a unit beside it takes over. And what the installation planner gives back

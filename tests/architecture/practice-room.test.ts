@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { readRoom, type RoomReading } from '../../src/domain/practice/read-room';
-import { drawPlan } from '../../src/domain/studio/studio-draw';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { readRoom, type RoomReading } from '../../src/checks/domain/practice/read-room';
+import { drawPlan } from '../../src/room/domain/studio-draw';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { practiceDesign, type PracticeDesign } from '../helpers/practice-designs';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
 

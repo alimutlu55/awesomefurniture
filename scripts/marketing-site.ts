@@ -1,23 +1,23 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import type { Plugin } from 'vite';
-import { english } from '../src/presentation/marketing/copy';
-import { languages, homePath } from '../src/presentation/marketing/translations';
-import { guides } from '../src/presentation/marketing/guides';
-import { informationPages } from '../src/presentation/marketing/information-pages';
-import { translatedPages, pageVersions } from '../src/presentation/marketing/translated-pages';
-import { guideBody } from '../src/presentation/marketing/page';
-import { ASSISTANTS_SLUG } from '../src/presentation/marketing/assistants-copy';
-import { assistantsBody, assistantsPages } from '../src/presentation/marketing/assistants-page';
-import { AGENT_MCP_PATH } from '../src/infrastructure/business/entry-serving';
-import { roomPages, roomPageBody } from '../src/presentation/marketing/room-pages';
-import { homeBody } from '../src/presentation/marketing/home-page';
-import { homeCopy } from '../src/presentation/marketing/home-copy';
-import { seoHead, escapeHtml } from '../src/presentation/marketing/seo';
-import { agentGuide } from '../src/app/agent-api';
-import { specOffer } from '../src/application/spec/spec-offer';
+import { english } from '../src/website/presentation/copy';
+import { languages, homePath } from '../src/website/presentation/translations';
+import { guides } from '../src/website/presentation/guides';
+import { informationPages } from '../src/website/presentation/information-pages';
+import { translatedPages, pageVersions } from '../src/website/presentation/translated-pages';
+import { guideBody } from '../src/website/presentation/page';
+import { ASSISTANTS_SLUG } from '../src/website/presentation/assistants-copy';
+import { assistantsBody, assistantsPages } from '../src/website/presentation/assistants-page';
+import { AGENT_MCP_PATH } from '../src/setup/infrastructure/business/entry-serving';
+import { roomPages, roomPageBody } from '../src/website/presentation/room-pages';
+import { homeBody } from '../src/website/presentation/home-page';
+import { homeCopy } from '../src/website/presentation/home-copy';
+import { seoHead, escapeHtml } from '../src/website/presentation/seo';
+import { agentGuide } from '../src/assistants/app/agent-api';
+import { specOffer } from '../src/spec/application/spec-offer';
 import { siteEntry } from './lib/site-entry';
-import { studioContext } from '../src/domain/catalog/studio-context';
+import { studioContext } from '../src/catalogue/domain/studio-context';
 
 /** The marketing site is its entry's: its figures and /llms.txt are built under the directory record that agrees
  * `marketing-site` (furnidraw's, B86), the same entry every built page carries in `#fd-business`, and its canonical

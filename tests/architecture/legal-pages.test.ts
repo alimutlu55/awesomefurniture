@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { accountSheet } from '../../src/presentation/account/account-markup';
-import { walletShell } from '../../src/presentation/credits/wallet-markup';
-import { informationPages } from '../../src/presentation/marketing/information-pages';
+import { accountSheet } from '../../src/account/presentation/account-markup';
+import { walletShell } from '../../src/account/presentation/credits/wallet-markup';
+import { informationPages } from '../../src/website/presentation/information-pages';
 
 test('sign-up and checkout link to the legal pages where the address serves them, and only there', () => {
   for (const markup of [accountSheet, walletShell]) {

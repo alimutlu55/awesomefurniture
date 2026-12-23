@@ -1,13 +1,13 @@
-import { handleDesignImage, type ImageServiceEnvironment } from '../infrastructure/gemini/design-image-handler';
-import { createCreditRuntime, type CreditEnvironment } from '../infrastructure/credits/credit-environment';
-import { handleCredits } from '../infrastructure/credits/credit-http';
-import { featureCharge } from '../infrastructure/credits/image-charge';
-import { createAccountRuntime, handleAccount, type AccountEnvironment } from '../infrastructure/account/account-http';
-import { safeError } from '../infrastructure/http/safe-error';
-import { createAnalyticsRuntime, pruneAnalytics, serverAnalyticsFor, type AnalyticsEnvironment } from '../infrastructure/analytics/analytics-store';
-import { handleAnalytics } from '../infrastructure/analytics/analytics-http';
-import type { RequestBusiness } from '../application/business/business-directory';
-import { studioContext } from '../domain/catalog/studio-context';
+import { handleDesignImage, type ImageServiceEnvironment } from '../pictures/infrastructure/gemini/design-image-handler';
+import { createCreditRuntime, type CreditEnvironment } from '../account/infrastructure/credits/credit-environment';
+import { handleCredits } from '../account/infrastructure/credits/credit-http';
+import { featureCharge } from '../account/infrastructure/credits/image-charge';
+import { createAccountRuntime, handleAccount, type AccountEnvironment } from '../account/infrastructure/account-http';
+import { safeError } from '../kit/infrastructure/http/safe-error';
+import { createAnalyticsRuntime, pruneAnalytics, serverAnalyticsFor, type AnalyticsEnvironment } from '../usage/infrastructure/analytics-store';
+import { handleAnalytics } from '../usage/infrastructure/analytics-http';
+import type { RequestBusiness } from '../setup/application/business/business-directory';
+import { studioContext } from '../catalogue/domain/studio-context';
 import { featureRefusal } from './api-features';
 
 export interface ApiEnvironment extends ImageServiceEnvironment, CreditEnvironment, AccountEnvironment, AnalyticsEnvironment {}

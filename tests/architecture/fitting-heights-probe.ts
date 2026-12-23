@@ -1,14 +1,14 @@
-import { type StudioContext, studioContext } from '../../src/domain/catalog/studio-context';
+import { type StudioContext, studioContext } from '../../src/catalogue/domain/studio-context';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { fittingFit } from '../../src/domain/furniture/fitting-fit';
-import { createItemCommands } from '../../src/application/commands/item-commands';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { fitting, type FittingDef, type HeightSetKind } from '../../src/domain/wardrobe/fittings';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { fittingFit } from '../../src/furniture/domain/fitting-fit';
+import { createItemCommands } from '../../src/furniture/application/commands/item-commands';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { fitting, type FittingDef, type HeightSetKind } from '../../src/design/domain/wardrobe/fittings';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
 
 /** B50 probes: a piece for each kind with height settings, with saved heights, and what the editor's paths give it. */

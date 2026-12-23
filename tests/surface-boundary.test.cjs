@@ -2,17 +2,17 @@ const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
-const { rectangleStudio } = require('../src/domain/studio/studio-templates.ts');
-const { roomHeight } = require('../src/domain/studio/studio.ts');
-const { surfaceBoundary, splitSurfaceBoundary, moveSurfaceControl, boundaryControlHeight, setBoundaryControlHeight } = require('../src/domain/studio/surface-boundary.ts');
-const { studioProblems } = require('../src/domain/studio/studio-validation.ts');
-const { addCeiling, ceilingAt, ceilingFrame, flipCeiling, setCeilingDepth } = require('../src/domain/studio/studio-ceiling.ts');
-const { splitWall, setWallSize, setWallLength } = require('../src/domain/studio/studio-edit.ts');
-const { liftCeilingOuterEdge, liftWholeCeiling } = require('../src/domain/studio/ceiling-edge.ts');
-const { tiltedCeilingGeometry } = require('../src/presentation/viewport/tilted-ceiling-geometry.ts');
-const { createProject } = require('../src/domain/project/project.ts');
-const { createProjectCodec } = require('../src/infrastructure/serialization/project-codec.ts');
-const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
+const { rectangleStudio } = require('../src/design/domain/studio/studio-templates.ts');
+const { roomHeight } = require('../src/design/domain/studio/studio.ts');
+const { surfaceBoundary, splitSurfaceBoundary, moveSurfaceControl, boundaryControlHeight, setBoundaryControlHeight } = require('../src/room/domain/surface-boundary.ts');
+const { studioProblems } = require('../src/room/domain/studio-validation.ts');
+const { addCeiling, ceilingAt, ceilingFrame, flipCeiling, setCeilingDepth } = require('../src/room/domain/studio-ceiling.ts');
+const { splitWall, setWallSize, setWallLength } = require('../src/room/domain/studio-edit.ts');
+const { liftCeilingOuterEdge, liftWholeCeiling } = require('../src/room/domain/ceiling-edge.ts');
+const { tiltedCeilingGeometry } = require('../src/view-3d/presentation/tilted-ceiling-geometry.ts');
+const { createProject } = require('../src/design/domain/project/project.ts');
+const { createProjectCodec } = require('../src/saving/infrastructure/serialization/project-codec.ts');
+const { platformStudio } = require('../src/catalogue/domain/studio-context.ts');
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-5, `${a} ≈ ${b}`);
 function room(shape = 'landing', rise = 0) {

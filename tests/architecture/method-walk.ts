@@ -1,22 +1,22 @@
 import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
-import type { Parameter } from '../../src/domain/construction/parameter-registry';
-import { PARAMETERS } from '../../src/domain/construction/parameters';
-import { familyDefault, type MethodRegistry } from '../../src/domain/construction/method-registry';
-import { pieceMethods, savedMethod, withMethod } from '../../src/domain/construction/piece-methods';
-import { certifyMethod } from '../../src/domain/construction/method-certify';
-import { FURNITURE, furnitureModule } from '../../src/domain/furniture/furniture';
-import { HARDWARE } from '../../src/domain/hardware/hardware-registry';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { stampNewPiece } from '../../src/domain/catalog/stamp';
-import { createProject } from '../../src/domain/project/project';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { businessProfileSchema } from '../../src/infrastructure/serialization/business-profile-codec';
+import type { Parameter } from '../../src/furniture/domain/construction/parameter-registry';
+import { PARAMETERS } from '../../src/furniture/domain/construction/parameters';
+import { familyDefault, type MethodRegistry } from '../../src/catalogue/domain/construction/method-registry';
+import { pieceMethods, savedMethod, withMethod } from '../../src/furniture/domain/construction/piece-methods';
+import { certifyMethod } from '../../src/setup/domain/construction/method-certify';
+import { FURNITURE, furnitureModule } from '../../src/furniture/domain/furniture';
+import { HARDWARE } from '../../src/catalogue/domain/hardware/hardware-registry';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
+import { createProject } from '../../src/design/domain/project/project';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { createEditorMapper, startingScene } from '../../src/saving/application/editor-mapper';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { businessProfileSchema } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { completeProfile } from '../helpers/complete-profile';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 
 /** A business profile the walk adds its `methods` choice to (a fixture in tests/fixtures/businesses/), with its assets. */
 export interface WalkProfile {

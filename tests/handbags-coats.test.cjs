@@ -2,11 +2,11 @@ const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const THREE=require('three');
-const {createFittingRenderer}=require('../src/presentation/viewport/fitting-renderer.ts');
-const {createHandbagRenderer,HANDBAG_COLOURS}=require('../src/presentation/viewport/handbag-renderer.ts');
-const {createGarmentRenderer}=require('../src/presentation/viewport/garment-renderer.ts');
-const {GARMENT_COLOURS}=require('../src/presentation/viewport/fabric.ts');
-const {disposeCabinetGroup}=require('../src/presentation/viewport/render-disposal.ts');
+const {createFittingRenderer}=require('../src/view-3d/presentation/fitting-renderer.ts');
+const {createHandbagRenderer,HANDBAG_COLOURS}=require('../src/view-3d/presentation/handbag-renderer.ts');
+const {createGarmentRenderer}=require('../src/view-3d/presentation/garment-renderer.ts');
+const {GARMENT_COLOURS}=require('../src/view-3d/presentation/fabric.ts');
+const {disposeCabinetGroup}=require('../src/view-3d/presentation/render-disposal.ts');
 function fitting(garment=()=>{},handbag){
  const material=new THREE.MeshStandardMaterial(),group=new THREE.Group();
  const ports={studioCtx:PLATFORM_STUDIO,resources:{M:c=>new THREE.MeshStandardMaterial({color:c}),wood:()=>material,shade:c=>c},mp:material,md:material,mh:material,

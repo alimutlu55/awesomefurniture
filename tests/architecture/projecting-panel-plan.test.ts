@@ -2,9 +2,9 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installationDrawingFixture } from '../../scripts/installation-drawing-fixture.mjs';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { planDimensions } from '../../src/domain/drawings/plan-dimensions';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { planDimensions } from '../../src/documents/domain/plan-dimensions';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 
 test('a ceiling-height separator retains its upper chain thickness when it projects beyond the fronts', () => {
   const scene = installationDrawingFixture() as EditorScene;

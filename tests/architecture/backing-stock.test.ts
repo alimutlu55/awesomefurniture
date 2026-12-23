@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { withBacking } from '../../src/domain/make/backing-stock';
-import { defaultMaterials } from '../../src/domain/materials/configured-materials';
-import { decorCatalog } from '../../src/domain/materials/decor-catalog';
-import type { BoardDecorSKU } from '../../src/domain/materials/decor-types';
+import { withBacking } from '../../src/catalogue/domain/make/backing-stock';
+import { defaultMaterials } from '../../src/catalogue/domain/materials/configured-materials';
+import { decorCatalog } from '../../src/catalogue/domain/materials/decor-catalog';
+import type { BoardDecorSKU } from '../../src/catalogue/domain/materials/decor-types';
 
 /** B72: the backing and the drawers' bottom stock are saved together. */
 const sku = (id: string) => decorCatalog.find(item => item.id === id)!;

@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createViewModes } = require('../src/presentation/editor/view-modes.ts');
-const { createSelectionState } = require('../src/presentation/editor/selection-state.js');
+const { createViewModes } = require('../src/editor/presentation/view-modes.ts');
+const { createSelectionState } = require('../src/editing/presentation/selection-state.js');
 
 test('a fresh editor starts in Wardrobe mode without an object selection', () => {
     const state = createSelectionState();

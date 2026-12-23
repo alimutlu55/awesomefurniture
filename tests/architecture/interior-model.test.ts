@@ -3,15 +3,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { everyDesign } from './built-designs';
 import { wardrobe } from './rule-fixtures';
-import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { interiorOf, openingAt, type InteriorBay, type Rect } from '../../src/domain/interior/interior';
-import { horizontalDividerOrdinate, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { FITTINGS, hasTrait } from '../../src/domain/wardrobe/fittings';
-import { isKitchen } from '../../src/domain/furniture/furniture-traits';
+import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { interiorOf, openingAt, type InteriorBay, type Rect } from '../../src/furniture/domain/interior/interior';
+import { horizontalDividerOrdinate, wardrobePanelThickness } from '../../src/furniture/domain/wardrobe/carcass';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { FITTINGS, hasTrait } from '../../src/design/domain/wardrobe/fittings';
+import { isKitchen } from '../../src/design/domain/furniture/furniture-traits';
 
-/** The interior model (domain/interior/interior.ts): a piece read as boards, products and the openings between them.
+/** The interior model (furniture/domain/interior/interior.ts): a piece read as boards, products and the openings between them.
  * It must see exactly what is cut, leave no room unaccounted for, and give every opening fitting its opening. */
 
 const rules = (design: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));

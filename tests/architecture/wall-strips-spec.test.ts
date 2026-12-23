@@ -3,11 +3,11 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSpecFor } from '../../src/app/agent-design';
-import { createMakeReport } from '../../src/application/spec/make-report';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { checkSpecFor } from '../../src/assistants/app/agent-design';
+import { createMakeReport } from '../../src/spec/application/make-report';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 
 const S = PLATFORM_STUDIO;
 const alcove = { width: 220, depth: 300, height: 250 };

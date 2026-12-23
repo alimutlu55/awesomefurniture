@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
-import type { CatalogSource } from '../../src/domain/catalog/catalog-source';
-import { COLLECTIONS } from '../../src/domain/catalog/collections';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { FURNITURE } from '../../src/domain/furniture/furniture';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import type { CatalogSource } from '../../src/setup/domain/catalog-source';
+import { COLLECTIONS } from '../../src/setup/domain/collections';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { FURNITURE } from '../../src/furniture/domain/furniture';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 
 /** A fixture business's profile and agreement, as the pilot directory lists them. */
 export function fixtureBusiness(id: string): CatalogSource {

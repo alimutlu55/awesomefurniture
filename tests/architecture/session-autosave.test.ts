@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSessionAutosave } from '../../src/application/projects/session-autosave';
-import { MemoryProjectRepository } from '../../src/infrastructure/persistence/memory/memory-project-repository';
-import { createProject } from '../../src/domain/project/project';
-import { ProjectConflictError } from '../../src/application/ports/project-repository';
-import { BrowserCopyError } from '../../src/application/projects/browser-copy';
-import type { SessionDraft } from '../../src/application/projects/session-autosave';
-import type { ProjectDocument } from '../../src/domain/project/project';
-import type { ProjectRepository } from '../../src/application/ports/project-repository';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
+import { createSessionAutosave } from '../../src/saving/application/session-autosave';
+import { MemoryProjectRepository } from '../../src/saving/infrastructure/persistence/memory/memory-project-repository';
+import { createProject } from '../../src/design/domain/project/project';
+import { ProjectConflictError } from '../../src/saving/application/ports/project-repository';
+import { BrowserCopyError } from '../../src/saving/application/browser-copy';
+import type { SessionDraft } from '../../src/saving/application/session-autosave';
+import type { ProjectDocument } from '../../src/design/domain/project/project';
+import type { ProjectRepository } from '../../src/saving/application/ports/project-repository';
+import { platformStudio } from '../../src/catalogue/domain/studio-context';
 
 function deferred() {
   let resolve!: () => void;

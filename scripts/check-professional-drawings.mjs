@@ -1,6 +1,6 @@
 // Vite on port 5177. Fixtures are local and never load saved user projects.
-import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
-import { studioContext } from '../src/domain/catalog/studio-context.ts';
+import { catalogFromSource } from '../src/setup/domain/catalog-source.ts';
+import { studioContext } from '../src/catalogue/domain/studio-context.ts';
 import assert from 'node:assert/strict';
 import { writeFile, mkdir, unlink } from 'node:fs/promises';
 import { chromium } from 'playwright';
@@ -13,7 +13,7 @@ const output = process.env.DRAWING_OUTPUT ?? 'docs/verification/simple-drawing-v
 const fixture = '.professional-drawings-review.html';
 await writeFile(fixture, `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
 <main id="fixture" style="height:100dvh;width:100%"></main><script type="module">
-import { mountEditor } from '/src/presentation/editor/mount-editor.ts'; import { platformMount } from '/scripts/lib/platform-mount.mjs';
+import { mountEditor } from '/src/editor/presentation/mount-editor.ts'; import { platformMount } from '/scripts/lib/platform-mount.mjs';
 window.fixtureEditor=mountEditor({...platformMount(),root:document.querySelector('#fixture'),initialScene:${JSON.stringify(drawingFixture(process.env.DRAWING_FIXTURE ?? 'l'))}});
 </script></body></html>`);
 let browser;

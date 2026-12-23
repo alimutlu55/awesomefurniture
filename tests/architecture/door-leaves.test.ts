@@ -1,17 +1,17 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
-import { autoLeafCount } from '../../src/domain/wardrobe/door-leaf';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { piecefronts } from '../../src/domain/drawings/fronts';
-import { hardwareList } from '../../src/domain/drawings/hardware-list';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { makePiece } from '../../src/domain/make/make-parts';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { cabinetDoorLeaves } from '../../src/furniture/domain/wardrobe/door-layout';
+import { autoLeafCount } from '../../src/furniture/domain/wardrobe/door-leaf';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
+import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { makePiece } from '../../src/build/domain/make-parts';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
 
 /** Automatic door leaves (D8): an opening wider than the D1 limit gets the fewest equal leaves, at most a pair, hinged

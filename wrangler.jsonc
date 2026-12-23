@@ -21,7 +21,7 @@
     { "name": "MCP_RATE_LIMITER", "namespace_id": "1003", "simple": { "limit": 600, "period": 60 } }
   ],
   // Workers logs for every request, kept (Cloudflare dashboard -> Workers -> Logs): payment and credit failures log
-  // a request id there (src/infrastructure/credits/credit-http.ts). Set for each environment so both are the same.
+  // a request id there (src/account/infrastructure/credits/credit-http.ts). Set for each environment so both are the same.
   "observability": {
     "logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": true, "persist": true },
     "traces": { "enabled": false, "head_sampling_rate": 1, "persist": true },

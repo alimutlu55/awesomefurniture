@@ -2,15 +2,15 @@ import { pageCatalogOf } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { openVisit, readVisitRecord, daysAway, VISIT_GAP_MS } from '../../src/application/retention/visits';
-import { nextStep, emptyPieceIndex, returnPrompt, keepWorkDue, RETURN_AFTER_MS, KEEP_SAFE_SNOOZE_MS, KEEP_WORK_AFTER_MS, KEEP_WORK_PAUSE_MS } from '../../src/domain/project/next-step';
-import { openVisitHistory } from '../../src/infrastructure/analytics/visit-history';
+import { openVisit, readVisitRecord, daysAway, VISIT_GAP_MS } from '../../src/usage/application/retention/visits';
+import { nextStep, emptyPieceIndex, returnPrompt, keepWorkDue, RETURN_AFTER_MS, KEEP_SAFE_SNOOZE_MS, KEEP_WORK_AFTER_MS, KEEP_WORK_PAUSE_MS } from '../../src/design/domain/project/next-step';
+import { openVisitHistory } from '../../src/usage/infrastructure/visit-history';
 import { keepWorkFor, returnVisitFor } from '../../src/app/return-visit';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createProject } from '../../src/domain/project/project';
-import { ANALYTICS_EVENTS } from '../../src/domain/analytics/analytics-events';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createProject } from '../../src/design/domain/project/project';
+import { ANALYTICS_EVENTS } from '../../src/usage/domain/analytics-events';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { siteEntry } from '../../scripts/lib/site-entry';
 
 // The page resolves its entry at start (B66, B86: furnidraw's): the start-up paths read its studio (appStudio fails closed).

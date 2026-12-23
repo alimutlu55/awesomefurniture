@@ -1,20 +1,20 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { FITTING_BODIES } from '../../src/domain/fit/fitting-bodies';
-import { fitDefects } from '../../src/domain/fit/fit-proof';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { type MakePiece, makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { cargoLeastWidth } from '../../src/domain/kitchen/cargo-sizes';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { FITTING_KINDS, fitting } from '../../src/domain/wardrobe/fittings';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { FITTING_BODIES } from '../../src/furniture/domain/fit/fitting-bodies';
+import { fitDefects } from '../../src/build/domain/fit/fit-proof';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { type MakePiece, makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { cargoLeastWidth } from '../../src/furniture/domain/kitchen/cargo-sizes';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { FITTING_KINDS, fitting } from '../../src/design/domain/wardrobe/fittings';
 
 /**
- * The fit proof (domain/fit/fit-proof.ts) itself: that it finds each of the four faults when a piece has one, and nothing
+ * The fit proof (build/domain/fit/fit-proof.ts) itself: that it finds each of the four faults when a piece has one, and nothing
  * on a piece that has none. That everything the app offers passes it is `npm run check:fit`, which every build runs.
  */
 const platform = studioContext(platformCatalog());

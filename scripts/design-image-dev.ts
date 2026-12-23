@@ -2,9 +2,9 @@ import { Readable } from 'node:stream';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { loadEnv, type Plugin } from 'vite';
 import { handleApi, type ApiEnvironment } from '../src/app/api-router.ts';
-import { handleAgentMcp } from '../src/app/agent-mcp.ts';
-import { AGENT_MCP_PATH, entryRoute } from '../src/infrastructure/business/entry-serving.ts';
-import { requestBusiness } from '../src/infrastructure/business/entry-catalog.ts';
+import { handleAgentMcp } from '../src/assistants/app/agent-mcp.ts';
+import { AGENT_MCP_PATH, entryRoute } from '../src/setup/infrastructure/business/entry-serving.ts';
+import { requestBusiness } from '../src/setup/infrastructure/business/entry-catalog.ts';
 import { devSourceDirs, resolveDevBusinessHost } from './business-directory.ts';
 
 export interface DesignImageMiddlewareOptions {

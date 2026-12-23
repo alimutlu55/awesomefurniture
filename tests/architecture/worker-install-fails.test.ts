@@ -26,17 +26,17 @@ async function workerAfterFailedInstall(load: () => Promise<unknown>, job: Recor
 }
 
 test('a planner or spec worker whose catalog does not resolve answers null to every job', async () => {
-  assert.deepEqual(await workerAfterFailedInstall(() => import('../../src/presentation/editor/planner-worker'), { cfg: {} }), [{ id: 7, result: null }]);
-  assert.deepEqual(await workerAfterFailedInstall(() => import('../../src/presentation/experience/spec-worker'), { spec: { specVersion: 1 } }), [{ id: 7, result: null }]);
+  assert.deepEqual(await workerAfterFailedInstall(() => import('../../src/planner/presentation/planner-worker'), { cfg: {} }), [{ id: 7, result: null }]);
+  assert.deepEqual(await workerAfterFailedInstall(() => import('../../src/spec/presentation/spec-worker'), { spec: { specVersion: 1 } }), [{ id: 7, result: null }]);
 });
 
 test('the page plans and builds in place once its worker fails', async t => {
   const { PLATFORM_STUDIO } = await import('../helpers/platform-catalog');
-  const { createEditorState } = await import('../../src/application/projects/editor-state');
-  const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
-  const { createSpecOffer } = await import('../../src/application/spec/spec-offer');
-  const { planInBackground } = await import('../../src/presentation/editor/planner-worker-client');
-  const { buildInBackground } = await import('../../src/presentation/experience/spec-worker-client');
+  const { createEditorState } = await import('../../src/furniture/application/projects/editor-state');
+  const { createWardrobeGeometry } = await import('../../src/furniture/domain/geometry/wardrobe-geometry.js');
+  const { createSpecOffer } = await import('../../src/spec/application/spec-offer');
+  const { planInBackground } = await import('../../src/planner/presentation/planner-worker-client');
+  const { buildInBackground } = await import('../../src/spec/presentation/spec-worker-client');
   // A worker whose catalog does not resolve: it takes the source, then fires its error event on the page.
   const started: string[] = [];
   class FailingWorker {

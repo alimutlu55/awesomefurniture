@@ -1,25 +1,25 @@
-import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
+import { cabinetDoorLeaves } from '../../src/furniture/domain/wardrobe/door-layout';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import type * as THREE from 'three';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
-import { FITTINGS, KITCHEN_MENU_KINDS, MENU_KINDS, fitting, hasTrait, startingPurpose, suits, type FittingDef } from '../../src/domain/wardrobe/fittings';
-import { addKinds, fittingFit, goesInside, suitedKinds } from '../../src/domain/furniture/fitting-fit';
+import { FITTINGS, KITCHEN_MENU_KINDS, MENU_KINDS, fitting, hasTrait, startingPurpose, suits, type FittingDef } from '../../src/design/domain/wardrobe/fittings';
+import { addKinds, fittingFit, goesInside, suitedKinds } from '../../src/furniture/domain/fitting-fit';
 import { closedKitchen } from '../helpers/closed-kitchen';
-import { fittingHeightsOf } from '../../src/domain/wardrobe/fitting-size-values';
-import { KITCHEN_MODULE, kitchenPresetCategory } from '../../src/domain/kitchen/kitchen-module';
-import { KITCHEN_UNITS, KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
-import { KITCHEN_PRESETS, createKitchenDesign, duplicateKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
-import { FURNITURE, furnitureModule } from '../../src/domain/furniture/furniture';
-import { furnitureKind } from '../../src/domain/furniture/furniture-traits';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createProject } from '../../src/domain/project/project';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { fittingHeightsOf } from '../../src/furniture/domain/wardrobe/fitting-size-values';
+import { KITCHEN_MODULE, kitchenPresetCategory } from '../../src/furniture/domain/kitchen/kitchen-module';
+import { KITCHEN_UNITS, KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
+import { KITCHEN_PRESETS, createKitchenDesign, duplicateKitchenDesign, kitchenInside } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { FURNITURE, furnitureModule } from '../../src/furniture/domain/furniture';
+import { furnitureKind } from '../../src/design/domain/furniture/furniture-traits';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createProject } from '../../src/design/domain/project/project';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
@@ -152,9 +152,9 @@ test('a kitchen unit saves and reopens as the same unit; a wardrobe saves withou
 });
 
 test('kitchen Add item · every kitchen fitting that goes inside is offered in a unit it fits, and nothing else is', async () => {
-  const { createKitchenSuggestions } = await import('../../src/presentation/editor/kitchen-suggestions');
+  const { createKitchenSuggestions } = await import('../../src/furniture/presentation/kitchen-suggestions');
   const { kitchenSuggestions } = createKitchenSuggestions({ studioCtx: PLATFORM_STUDIO });
-  const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
+  const { createWardrobeGeometry } = await import('../../src/furniture/domain/geometry/wardrobe-geometry.js');
   const offered = new Set<string>();
   // A plain unit at its usual width, a slim 30 cm one (a cargo pull-out is made 15–50 cm) and the 100 cm a blind corner
   // unit takes (a corner pull-out is made 90–120 cm).
@@ -208,8 +208,8 @@ test('built-in appliances · each has a unit prepared for it', async () => {
 });
 
 test('a wall unit has no plinth: its bottom board is its lower edge, a floor unit keeps the 8 cm plinth', async () => {
-  const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
-  const { plinthOf } = await import('../../src/domain/wardrobe/carcass');
+  const { createWardrobeGeometry } = await import('../../src/furniture/domain/geometry/wardrobe-geometry.js');
+  const { plinthOf } = await import('../../src/furniture/domain/wardrobe/carcass');
   const floor = (unit: KitchenUnitKey, preset?: string) => { const d = { ...createKitchenDesign(PLATFORM_STUDIO, unit, preset), sel: 0, item: -1, divider: -1, space: null, open: false }; return { d, g: createWardrobeGeometry(PLATFORM_STUDIO, () => d) }; };
   const wall = floor('upper', 'lift'), base = floor('base', 'cargo');
   assert.equal(plinthOf(wall.d), 0); assert.equal(plinthOf(base.d), 8);
@@ -220,8 +220,8 @@ test('a wall unit has no plinth: its bottom board is its lower edge, a floor uni
 });
 
 test('a sink and a hob are placed on their own on a worktop, sized by themselves, never part of a cabinet', async () => {
-  const { isFixture } = await import('../../src/domain/kitchen/kitchen-units');
-  const { kitchenSpans } = await import('../../src/domain/kitchen/kitchen-runs');
+  const { isFixture } = await import('../../src/design/domain/kitchen/kitchen-units');
+  const { kitchenSpans } = await import('../../src/furniture/domain/kitchen/kitchen-runs');
   for (const key of ['sink-top', 'hob-top'] as const) {
     const unit = kitchenUnit(key), design = createKitchenDesign(PLATFORM_STUDIO, key, key);
     assert.ok(isFixture(design), `${key} is a fixture`);
@@ -243,9 +243,9 @@ test('a sink and a hob are placed on their own on a worktop, sized by themselves
 });
 
 test("door and handle side · wardrobe doorHang and a kitchen leaf's hinge control 2D drawings, 3D pivots and persistence", async () => {
-  const { createDesignCommands } = await import('../../src/application/commands/design-commands');
-  const { piecefronts } = await import('../../src/domain/drawings/fronts');
-  const { createDoorRenderer } = await import('../../src/presentation/viewport/door-renderer');
+  const { createDesignCommands } = await import('../../src/furniture/application/commands/design-commands');
+  const { piecefronts } = await import('../../src/furniture/domain/drawings/fronts');
+  const { createDoorRenderer } = await import('../../src/view-3d/presentation/door-renderer');
   const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
   const THREE = await import('three');
   const wardrobe = createEditorState(platformPort);
@@ -287,11 +287,11 @@ test("door and handle side · wardrobe doorHang and a kitchen leaf's hinge contr
 });
 
 test('corner pull-out and filler cover · blind panel + hinged door, kidney mechanism hardware, and 5 cm filler width', async () => {
-  const { createKitchenCover } = await import('../../src/domain/kitchen/kitchen-design');
-  const { isCoverUnit } = await import('../../src/domain/kitchen/kitchen-units');
-  const { piecefronts } = await import('../../src/domain/drawings/fronts');
-  const { hardwareList } = await import('../../src/domain/drawings/hardware-list');
-  const { placePieces } = await import('../../src/domain/drawings/room-pieces');
+  const { createKitchenCover } = await import('../../src/furniture/domain/kitchen/kitchen-design');
+  const { isCoverUnit } = await import('../../src/design/domain/kitchen/kitchen-units');
+  const { piecefronts } = await import('../../src/furniture/domain/drawings/fronts');
+  const { hardwareList } = await import('../../src/build/domain/drawings/hardware-list');
+  const { placePieces } = await import('../../src/layout/domain/room-pieces');
   const corner = { ...createKitchenDesign(PLATFORM_STUDIO, 'base', 'corner'), sel: 0, item: 0, divider: -1, space: null, open: false };
   assert.equal(corner.w, 100, 'corner pull-out preset is 100 cm wide');
   assert.equal(corner.secs[0]![0]!.k, 'corner');
@@ -321,9 +321,9 @@ test('corner pull-out and filler cover · blind panel + hinged door, kidney mech
 
 
 test('the hardware list counts a door\'s hinges by its cut height, not the top it runs up to', async () => {
-  const { createInitialDesign } = await import('../../src/domain/wardrobe/default-design');
-  const { hardwareList } = await import('../../src/domain/drawings/hardware-list');
-  const { placePieces } = await import('../../src/domain/drawings/room-pieces');
+  const { createInitialDesign } = await import('../../src/furniture/domain/wardrobe/default-design');
+  const { hardwareList } = await import('../../src/build/domain/drawings/hardware-list');
+  const { placePieces } = await import('../../src/layout/domain/room-pieces');
   const hinges = (h: number) => hardwareList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0,
     design: { ...createInitialDesign(), w: 100, h, d: 60, n: 2, wt: [1, 1], doors: 'hinged' } }] })).flatMap(t => t.rows).find(r => /hinge/i.test(r[0]!))?.[2];
   assert.equal(hinges(120), '6');

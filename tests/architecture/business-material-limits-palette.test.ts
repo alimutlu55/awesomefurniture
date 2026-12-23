@@ -1,13 +1,13 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { parameterLimits, type ParameterLimits } from '../../src/domain/catalog/parameter-limits-port';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { getDecor } from '../../src/domain/materials/decor-catalog';
+import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { parameterLimits, type ParameterLimits } from '../../src/catalogue/domain/parameter-limits-port';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { getDecor } from '../../src/catalogue/domain/materials/decor-catalog';
 import { completeProfile } from '../helpers/complete-profile';
 
 /**

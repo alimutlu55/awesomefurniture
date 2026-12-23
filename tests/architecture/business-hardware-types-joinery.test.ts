@@ -1,21 +1,21 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { parameterRange } from '../../src/domain/construction/parameters';
-import { hardwareList } from '../../src/domain/drawings/hardware-list';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { LEG_ENTRY } from '../../src/domain/hardware/hardware-registry';
-import { pieceVariant, withHardwareVariant } from '../../src/domain/hardware/piece-variants';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { createProject } from '../../src/domain/project/project';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { createMakePanelTabs } from '../../src/presentation/make/make-panel-tabs';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { parameterRange } from '../../src/furniture/domain/construction/parameters';
+import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { LEG_ENTRY } from '../../src/catalogue/domain/hardware/hardware-registry';
+import { pieceVariant, withHardwareVariant } from '../../src/catalogue/domain/hardware/piece-variants';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { createProject } from '../../src/design/domain/project/project';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { createMakePanelTabs } from '../../src/documents/presentation/make/make-panel-tabs';
 import { alone } from './rule-fixtures';
 
 /** B48 with joinery installed (own file: it installs a catalog for the whole process): its own leg, Sockel 120 (18–22 mm

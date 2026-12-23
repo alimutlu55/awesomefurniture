@@ -1,6 +1,6 @@
-import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
-import type { StudioContext } from '../../src/domain/catalog/studio-context';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
+import type { StudioContext } from '../../src/catalogue/domain/studio-context';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 /** Nearer than this (cm) and two boards one over the other are one board too many: nothing goes between them. */
 const NOTHING_GOES_BETWEEN = 2;

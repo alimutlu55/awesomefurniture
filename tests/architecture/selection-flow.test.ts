@@ -1,16 +1,16 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createEditorState} from '../../src/application/projects/editor-state';
-import {createDesignCommands} from '../../src/application/commands/design-commands';
-import {createWardrobeGeometry} from '../../src/domain/geometry/wardrobe-geometry.js';
-import {createPlannerService} from '../../src/application/projects/planner-service';
-import {scoreLayout} from '../../src/domain/planner/layout-score';
-import {createProject} from '../../src/domain/project/project';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import {createEditorState} from '../../src/furniture/application/projects/editor-state';
+import {createDesignCommands} from '../../src/furniture/application/commands/design-commands';
+import {createWardrobeGeometry} from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import {createPlannerService} from '../../src/planner/application/planner-service';
+import {scoreLayout} from '../../src/planner/domain/layout-score';
+import {createProject} from '../../src/design/domain/project/project';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());
 

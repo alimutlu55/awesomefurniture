@@ -4,11 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorItem } from '../../src/domain/wardrobe/editor-design';
-import { DRAWER_SLIDE } from '../../src/presentation/viewport/drawer-slide';
-import type { FittingCut } from '../../src/presentation/viewport/fitting-place';
-import { createFittingRenderer } from '../../src/presentation/viewport/fitting-renderer';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorItem } from '../../src/design/domain/wardrobe/editor-design';
+import { DRAWER_SLIDE } from '../../src/view-3d/presentation/drawer-slide';
+import type { FittingCut } from '../../src/view-3d/presentation/fitting-place';
+import { createFittingRenderer } from '../../src/view-3d/presentation/fitting-renderer';
 
 const HEIGHT = 230, ROOF = 228.2, WIDTH = 100, ALL = [{ x0: 0, x1: WIDTH }];
 

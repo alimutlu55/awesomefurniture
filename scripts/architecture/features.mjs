@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { callsNamed, lineAt, parseSource, walk } from './source.mjs';
 
-const REGISTRY_FILE = 'src/domain/features/feature-registry.ts';
-const FRONT_STYLES_FILE = 'src/domain/wardrobe/front-styles.ts';
-const ACTIONS_FILE = 'src/domain/wardrobe/contextual-actions.js';
-const EDITOR_HTML_FILE = 'src/presentation/editor/editor.html';
+const REGISTRY_FILE = 'src/setup/domain/features/feature-registry.ts';
+const FRONT_STYLES_FILE = 'src/furniture/domain/wardrobe/front-styles.ts';
+const ACTIONS_FILE = 'src/layout/domain/pieces/contextual-actions.js';
+const EDITOR_HTML_FILE = 'src/editor/presentation/editor.html';
 
 /** Static panels in editor.html -> key in FEATURES[*].surfaces.panels or CORE_PANELS. */
 export const STATIC_PANEL_KEYS = Object.freeze({
@@ -22,16 +22,16 @@ export const STATIC_PANEL_KEYS = Object.freeze({
 
 /** Presentation files that mount a mobile sheet or dialog -> key in FEATURES[*].surfaces.panels or CORE_PANELS. */
 export const DIALOG_FILE_PANELS = Object.freeze({
-  'src/presentation/editor/shell-bindings.js': 'left-panel',
-  'src/presentation/experience/welcome.ts': 'welcome',
-  'src/presentation/experience/reveal.ts': 'welcome',
-  'src/presentation/experience/mood-control.ts': 'moods',
-  'src/presentation/insight/insight-panel.ts': 'design-check',
-  'src/presentation/make/make-view.ts': 'make',
-  'src/presentation/ai/design-image-viewer.ts': 'ai-images',
-  'src/presentation/account/account-markup.ts': 'account',
-  'src/presentation/credits/credit-gate.ts': 'credits',
-  'src/presentation/credits/wallet-markup.ts': 'credits',
+  'src/editor/presentation/shell-bindings.js': 'left-panel',
+  'src/website/presentation/experience/welcome.ts': 'welcome',
+  'src/website/presentation/experience/reveal.ts': 'welcome',
+  'src/website/presentation/experience/mood-control.ts': 'moods',
+  'src/checks/presentation/insight-panel.ts': 'design-check',
+  'src/documents/presentation/make/make-view.ts': 'make',
+  'src/pictures/presentation/design-image-viewer.ts': 'ai-images',
+  'src/account/presentation/account-markup.ts': 'account',
+  'src/account/presentation/credits/credit-gate.ts': 'credits',
+  'src/account/presentation/credits/wallet-markup.ts': 'credits',
 });
 
 function propertyKeyName(name) {
@@ -154,7 +154,7 @@ export function panelIssues(htmlText, presentationSources, allowedPanels) {
 
   for (const source of presentationSources) {
     const file = source.fileName;
-    if (file === 'src/presentation/editor/mobile-sheet.js') continue;
+    if (file === 'src/kit/presentation/mobile-sheet.js') continue;
     const sheetCalls = callsNamed(source, 'mountMobileSheet');
     const dialogLine = (() => {
       const idx = source.text.search(/\brole=["'](?:dialog|alertdialog)["']/);

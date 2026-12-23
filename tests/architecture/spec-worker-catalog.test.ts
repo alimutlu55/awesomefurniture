@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createSpecOffer } from '../../src/application/spec/spec-offer';
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import type { SpecBuild } from '../../src/application/spec/build-from-spec';
-import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/domain/spec/design-spec';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { buildInBackground } from '../../src/presentation/experience/spec-worker-client';
+import { createSpecOffer } from '../../src/spec/application/spec-offer';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import type { SpecBuild } from '../../src/spec/application/build-from-spec';
+import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/spec/domain/design-spec';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { buildInBackground } from '../../src/spec/presentation/spec-worker-client';
 import { PLATFORM_OFFER } from './platform-offer';
 
 test('the spec worker refuses jobs before it has a source and builds with the catalog it resolves from the page’s', async t => {
@@ -20,7 +20,7 @@ test('the spec worker refuses jobs before it has a source and builds with the ca
   const oldMessage = globals.onmessage, oldPost = globals.postMessage;
   t.after(() => { globals.onmessage = oldMessage; globals.postMessage = oldPost; });
   Object.assign(globals, scope);
-  await import('../../src/presentation/experience/spec-worker');
+  await import('../../src/spec/presentation/spec-worker');
   const spec = { specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 120 }] } satisfies DesignSpec;
   const send = (data: unknown) => globals.onmessage({ data });
   send({ id: 1, spec });

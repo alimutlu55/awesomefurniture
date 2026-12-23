@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type * as THREE from 'three';
-import { boardBox, boardUVs, createBoardGeometryCache } from '../../src/presentation/viewport/board-geometry';
+import { boardBox, boardUVs, createBoardGeometryCache } from '../../src/view-3d/presentation/board-geometry';
 
 /** All that is drawn of a geometry, and all it says of itself. */
 const drawn = (g: THREE.BufferGeometry & { readonly parameters?: unknown }) => ({ type: g.type, parameters: g.parameters, index: g.index, groups: g.groups, box: g.boundingBox,

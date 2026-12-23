@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {resizeTarget}=require('../src/domain/wardrobe/resize-target.ts');
-const {createResizePresenter}=require('../src/presentation/editor/resize-presenter.js');
+const {resizeTarget}=require('../src/furniture/domain/wardrobe/resize-target.ts');
+const {createResizePresenter}=require('../src/furniture/presentation/resize-presenter.js');
 test('shared Resize routes wardrobe, item and divider selection to the proper existing host',()=>{
  let selection={item:-1,divider:-1};
  const opened=[];

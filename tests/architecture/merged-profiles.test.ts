@@ -5,11 +5,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { mergeCollectionIds, mergeParameterKeys } from '../../src/domain/catalog/profile-merges';
-import { PARAMETERS } from '../../src/domain/construction/parameters';
-import { migrateBusinessProfile } from '../../src/infrastructure/serialization/business-profile-migrations';
-import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { mergeCollectionIds, mergeParameterKeys } from '../../src/setup/domain/profile-merges';
+import { PARAMETERS } from '../../src/furniture/domain/construction/parameters';
+import { migrateBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-migrations';
+import { parseBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 
 type Json = Record<string, any>;
 const BEFORE = JSON.parse(readFileSync('tests/fixtures/profiles-before-c4.json', 'utf8')) as

@@ -31,20 +31,20 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
    await fixtureRoute(page, base, base + '/fitting-tools-fixture',
     '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>');
    await page.goto(base + '/fitting-tools-fixture');
-   const kinds = await page.evaluate(async () => (await import('/src/domain/wardrobe/fittings.ts')).FITTINGS.map(f => f.key));
+   const kinds = await page.evaluate(async () => (await import('/src/design/domain/wardrobe/fittings.ts')).FITTINGS.map(f => f.key));
    const wanted = process.env.FITTINGS?.split(',') ?? (touch ? PHONE : kinds);
    for (const kind of kinds.filter(k => wanted.includes(k) && !DOORS.includes(k))) {
     // A fresh editor holding one fitting of this kind, filling its piece as Add item fills it.
     const expected = await page.evaluate(async kind => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
      const f = window.fittingFixture ??= {};
      f.editor?.dispose?.(); document.querySelector('#editor').replaceChildren();
-     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.studioCtx;
-     const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts');
-     const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const { FITTINGS } = await import('/src/domain/wardrobe/fittings.ts');
-     const { createKitchenDesign, kitchenInside } = await import('/src/domain/kitchen/kitchen-design.ts');
-     const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
-     const { itemFrontTools, itemDoorLeaves } = await import('/src/domain/drawings/fronts.ts');
-     const { hasTrait } = await import('/src/domain/wardrobe/fittings.ts');
+     const { mountEditor } = await import('/src/editor/presentation/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.studioCtx;
+     const { createEditorState } = await import('/src/furniture/application/projects/editor-state.ts'); const { studioContext } = await import('/src/catalogue/domain/studio-context.ts');
+     const { platformCatalog } = await import('/src/setup/domain/platform-catalog.ts'); const { FITTINGS } = await import('/src/design/domain/wardrobe/fittings.ts');
+     const { createKitchenDesign, kitchenInside } = await import('/src/furniture/domain/kitchen/kitchen-design.ts');
+     const { createWardrobeGeometry } = await import('/src/furniture/domain/geometry/wardrobe-geometry.js');
+     const { itemFrontTools, itemDoorLeaves } = await import('/src/furniture/domain/drawings/fronts.ts');
+     const { hasTrait } = await import('/src/design/domain/wardrobe/fittings.ts');
      const url = performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name;
      const THREE = f.THREE = await import(url), original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
      THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); f.camera = this; };
@@ -54,7 +54,7 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
       THREE.Scene.prototype.updateMatrixWorld = function (force) { if (this.children.length > 3) f.scene = this; return update.call(this, force); };
       f.scenePatched = true;
      }
-     const { fittingFit } = await import('/src/domain/furniture/fitting-fit.ts');
+     const { fittingFit } = await import('/src/furniture/domain/fitting-fit.ts');
      const def = FITTINGS.find(d => d.key === kind), w = Math.min(def.fits.maxWidth ?? 60, Math.max(60, def.fits.minWidth ?? 0));
      // The first kitchen unit a kitchen fitting fits (fitting-fit.ts), else a wardrobe bay.
      const unit = def.kitchen ? ['base', 'tall', 'upper'].find(u => fittingFit(pageStudioCtx, createKitchenDesign(pageStudioCtx, u), kind, 0, def.fits.minWidth).ok) : undefined;
@@ -68,7 +68,7 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
      f.rules = createWardrobeGeometry((/** @type {any} */ (window)).platformKnown, () => f.editor.scene().wardrobes[0].state);
      const tools = itemFrontTools(state, state.secs[0][0]);
      // What moves: a pull-out slides (but a blind corner opens by its door), a kitchen door that is not an appliance's swings.
-     const { FRONT_TYPES, fittingFrontType } = await import('/src/domain/wardrobe/front-types.ts');
+     const { FRONT_TYPES, fittingFrontType } = await import('/src/furniture/domain/wardrobe/front-types.ts');
      const type = FRONT_TYPES[fittingFrontType(kind)];
      const moves = hasTrait(kind, 'pullout') || (type?.family === 'carried' && type.motion !== null) || ['flap','corner','fridge'].includes(kind);
      return { open: moves, hinge: ['corner','fridge'].includes(kind) || !!tools.side && (tools.side === 'handle' || itemDoorLeaves(pageStudioCtx, state, 0, 0) === 1), material: ['flap','corner','fridge','cover'].includes(kind) || tools.ownDecor };
@@ -182,9 +182,9 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
     await page.evaluate(async door => {
      const f = window.fittingFixture ??= {};
      f.editor?.dispose?.(); document.querySelector('#editor').replaceChildren();
-     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.studioCtx;
-     const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts');
-     const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
+     const { mountEditor } = await import('/src/editor/presentation/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.studioCtx;
+     const { createEditorState } = await import('/src/furniture/application/projects/editor-state.ts'); const { studioContext } = await import('/src/catalogue/domain/studio-context.ts');
+     const { platformCatalog } = await import('/src/setup/domain/platform-catalog.ts'); const { createKitchenDesign } = await import('/src/furniture/domain/kitchen/kitchen-design.ts');
      f.THREE ??= await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name);
      const platform = studioContext(platformCatalog()), unit = door === 'door-wardrobe' ? undefined : door.slice('door-'.length);
      const state = unit ? { ...createEditorState(platform), ...createKitchenDesign(platform, unit), doors: 'hinged' } : { ...createEditorState(platform), n: 1, w: 60, h: 230, d: 60, wt: [1], doors: 'hinged', secs: [[], [], [], [], [], []] };
@@ -198,7 +198,7 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
     }, door);
     await page.waitForTimeout(400);
     const read = () => page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
-     const { cabinetDoorLeaves } = await import('/src/domain/wardrobe/door-layout.ts'); const { sectionWidths } = await import('/src/domain/wardrobe/shape/wardrobe-shape.ts');
+     const { cabinetDoorLeaves } = await import('/src/furniture/domain/wardrobe/door-layout.ts'); const { sectionWidths } = await import('/src/furniture/domain/wardrobe/shape/wardrobe-shape.ts');
      const s = window.fittingFixture.editor.scene().wardrobes[0].state;
      return { leaves: cabinetDoorLeaves(pageStudioCtx, s, sectionWidths(pageStudioCtx, s)).map(l => ({ x0: l.x0, x1: l.x1, y0: l.y0, y1: Math.min(l.y1, s.h) })), items: s.secs[0].map(it => it.k) };
     });

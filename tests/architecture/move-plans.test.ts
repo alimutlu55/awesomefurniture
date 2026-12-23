@@ -1,9 +1,9 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import type { EditorDesign, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
 
 /**
  * A planned move answers with the first thing wrong with it, always the same one, and changes nothing of the design it was

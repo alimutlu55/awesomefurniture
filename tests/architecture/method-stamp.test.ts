@@ -1,17 +1,17 @@
 import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
-import { gateByMethods } from '../../src/domain/construction/method-parameters';
-import { withMethod } from '../../src/domain/construction/piece-methods';
-import { defineParameter, parameterRegistry } from '../../src/domain/construction/parameter-registry';
-import { PARAMETERS } from '../../src/domain/construction/parameters';
-import { pieceConstructionFor } from '../../src/domain/construction/piece-construction';
-import { resolveCatalog, type Catalog } from '../../src/domain/catalog/resolve-catalog';
-import { stampNewPiece } from '../../src/domain/catalog/stamp';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/catalogue/domain/construction/method-registry';
+import { gateByMethods } from '../../src/furniture/domain/construction/method-parameters';
+import { withMethod } from '../../src/furniture/domain/construction/piece-methods';
+import { defineParameter, parameterRegistry } from '../../src/furniture/domain/construction/parameter-registry';
+import { PARAMETERS } from '../../src/furniture/domain/construction/parameters';
+import { pieceConstructionFor } from '../../src/setup/domain/construction/piece-construction';
+import { resolveCatalog, type Catalog } from '../../src/setup/domain/resolve-catalog';
+import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { completeProfile } from '../helpers/complete-profile';
 
 type Raised = EditorDesign & { raiseHeightMm?: number };

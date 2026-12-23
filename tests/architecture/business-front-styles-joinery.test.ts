@@ -1,22 +1,22 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { defaultMaterials } from '../../src/domain/materials/configured-materials';
-import { frontsProblems, madeStyle, resolveFronts } from '../../src/domain/wardrobe/front-styles';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { doorStyleHtml } from '../../src/presentation/editor/door-style-picker';
-import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
-import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
+import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { studioContext, platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { defaultMaterials } from '../../src/catalogue/domain/materials/configured-materials';
+import { frontsProblems, madeStyle, resolveFronts } from '../../src/furniture/domain/wardrobe/front-styles';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { doorStyleHtml } from '../../src/doors/presentation/door-style-picker';
+import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';
+import { createDoorRenderer } from '../../src/view-3d/presentation/door-renderer';
 
 /** B20 with joinery installed: its own front styles are offered in its studio only, and drawn from their numbers. Its own
  * file: it installs a catalog for the whole process. */
@@ -72,8 +72,8 @@ test('joinery · its leaves are drawn from its numbers: 80 mm stiles', () => {
 });
 
 test('joinery · its Slatted oak is offered and drawn from its numbers: one rhythm along a row of doors', async () => {
-  const { styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
-  const { frontStyle } = await import('../../src/domain/wardrobe/front-styles');
+  const { styleLines } = await import('../../src/view-3d/presentation/front-style-geometry');
+  const { frontStyle } = await import('../../src/furniture/domain/wardrobe/front-styles');
   const style = frontStyle(testStudio, 'b:joinery:slatted-oak')!;
   assert.ok(port.offered('front-styles').some(e => e.id === style.key) && doorStyleHtml(port).includes('>Slatted oak<'));
   const state = wardrobe();
@@ -104,14 +104,14 @@ test('joinery · its Glazed frame holds the platform glass: each leaf a frame an
 });
 
 test('joinery · Make and the cut list name each front by its style and numbers: Shaker 80/8, Slatted oak 30/10, Glazed frame 60', async () => {
-  const { makePiece } = await import('../../src/domain/make/make-parts');
-  const { cuttingList } = await import('../../src/domain/drawings/cutting-list');
-  const { materialSchedule } = await import('../../src/domain/drawings/material-schedule');
-  const { placePieces } = await import('../../src/domain/drawings/room-pieces');
-  const { createMakeExport, partsListCsv } = await import('../../src/presentation/make/make-export');
+  const { makePiece } = await import('../../src/build/domain/make-parts');
+  const { cuttingList } = await import('../../src/build/domain/drawings/cutting-list');
+  const { materialSchedule } = await import('../../src/documents/domain/material-schedule');
+  const { placePieces } = await import('../../src/layout/domain/room-pieces');
+  const { createMakeExport, partsListCsv } = await import('../../src/documents/presentation/make/make-export');
   const { cutListCsv, makePdf } = createMakeExport({ studioCtx: testStudio });
-  const { cutLayout } = await import('../../src/domain/make/make-cut-layout');
-  const { PLATFORM_SHEET } = await import('../../src/domain/make/stock-sheet');
+  const { cutLayout } = await import('../../src/build/domain/make-cut-layout');
+  const { PLATFORM_SHEET } = await import('../../src/furniture/domain/make/stock-sheet');
   for (const [id, label, decor] of [['shaker-80', 'Shaker 80/8', 'egger-u702-st9'], ['slatted-oak', 'Slatted oak 30/10', 'alpi-10-87-open-pore'],
     ['glazed-frame', 'Glazed frame 60', 'egger-u702-st9']] as const) {
     const state = { ...wardrobe(), fronts: { style: `b:joinery:${id}` } } as EditorState;
@@ -128,12 +128,12 @@ test('joinery · Make and the cut list name each front by its style and numbers:
 });
 
 test('joinery · a kitchen unit\'s two doors in Slatted oak keep one rhythm across the joint, as a wardrobe\'s do', async () => {
-  const { FRONT_BUILDERS, styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
+  const { FRONT_BUILDERS, styleLines } = await import('../../src/view-3d/presentation/front-style-geometry');
   // The unit's doors are the door system's: drawn by the door renderer, as a wardrobe's (front-style-probe.ts).
   const { renderDoorHandles } = await import('./front-style-probe');
-  const { cabinetDoorLeaves } = await import('../../src/domain/wardrobe/door-layout');
-  const { sectionWidths } = await import('../../src/domain/wardrobe/shape/wardrobe-shape');
-  const { frontStyle } = await import('../../src/domain/wardrobe/front-styles');
+  const { cabinetDoorLeaves } = await import('../../src/furniture/domain/wardrobe/door-layout');
+  const { sectionWidths } = await import('../../src/furniture/domain/wardrobe/shape/wardrobe-shape');
+  const { frontStyle } = await import('../../src/furniture/domain/wardrobe/front-styles');
   const style = frontStyle(testStudio, 'b:joinery:slatted-oak')!, unit = closedKitchen('base', testStudio);
   unit.w = 80;
   unit.fronts = { style: style.key };

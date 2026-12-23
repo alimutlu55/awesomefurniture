@@ -1,20 +1,20 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry';
-import { SHAPE_TEMPLATES, createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
+import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry';
+import { SHAPE_TEMPLATES, createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
 
-import { FITTINGS } from '../../src/domain/wardrobe/fittings';
-import type { EditorDivider, EditorItem } from '../../src/domain/wardrobe/editor-design';
-import { plinthOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { FITTINGS } from '../../src/design/domain/wardrobe/fittings';
+import type { EditorDivider, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
+import { plinthOf, wardrobePanelThickness } from '../../src/furniture/domain/wardrobe/carcass';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 
 /** Duplicate puts a copy where its original's way of standing is repeated, never somewhere unrelated (copy-places.ts). */
 const port = studioContext(platformCatalog());

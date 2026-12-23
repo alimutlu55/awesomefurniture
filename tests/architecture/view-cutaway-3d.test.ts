@@ -1,4 +1,4 @@
-// The 3D view draws what the cutaway rule decides (presentation/viewport/view-cutaway.ts): cabinets hide with the parts
+// The 3D view draws what the cutaway rule decides (view-3d/presentation/view-cutaway.ts): cabinets hide with the parts
 // they share and the room's own pieces, the room is told which walls lower, a piece comes back a moment after the view
 // clears, and the piece being worked on at once.
 import { kitchen } from '../helpers/design-setting-samples';
@@ -6,12 +6,12 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { kitchenUnit } from '../../src/domain/kitchen/kitchen-units';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { wallLine, type Studio } from '../../src/domain/studio/studio';
-import { createViewCutaway } from '../../src/presentation/viewport/view-cutaway';
-import type { EditorCabinet } from '../../src/application/projects/editor-scene';
-import type { PieceRef } from '../../src/domain/studio/view-cutaway';
+import { kitchenUnit } from '../../src/design/domain/kitchen/kitchen-units';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { wallLine, type Studio } from '../../src/design/domain/studio/studio';
+import { createViewCutaway } from '../../src/view-3d/presentation/view-cutaway';
+import type { EditorCabinet } from '../../src/editing/application/projects/editor-scene';
+import type { PieceRef } from '../../src/room/domain/view-cutaway';
 
 const room = rectangleStudio(400, 320);
 /** A kitchen unit with its back against a wall, `along` cm from the wall's corner a, as the editor places it. */

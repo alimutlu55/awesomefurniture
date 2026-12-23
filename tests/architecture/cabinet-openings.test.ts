@@ -5,15 +5,15 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { kitchenFrontRect, fullHeightFridgeHousing } from '../../src/domain/kitchen/kitchen-fronts';
-import { kitchenItemFrontRects } from '../../src/domain/kitchen/owned-fronts';
-import { cabinetOpenings, type DoorOpening } from '../../src/domain/wardrobe/door-layout';
-import { type DoorArea } from '../../src/domain/wardrobe/door-leaf';
-import { doorFit } from '../../src/domain/wardrobe/door-fit';
-import { dividerBoardRect, interiorFloorOf, plinthOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
-import { ceilingMin, ceilingPieces, resolveShape, sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { kitchenFrontRect, fullHeightFridgeHousing } from '../../src/furniture/domain/kitchen/kitchen-fronts';
+import { kitchenItemFrontRects } from '../../src/furniture/domain/kitchen/owned-fronts';
+import { cabinetOpenings, type DoorOpening } from '../../src/furniture/domain/wardrobe/door-layout';
+import { type DoorArea } from '../../src/furniture/domain/wardrobe/door-leaf';
+import { doorFit } from '../../src/furniture/domain/wardrobe/door-fit';
+import { dividerBoardRect, interiorFloorOf, plinthOf, wardrobePanelThickness } from '../../src/furniture/domain/wardrobe/carcass';
+import { ceilingMin, ceilingPieces, resolveShape, sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { goldenWardrobes, wardrobe } from './rule-fixtures';
 import { kitchenCases } from './kitchen-cases';
 

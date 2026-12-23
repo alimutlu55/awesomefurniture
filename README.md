@@ -84,7 +84,7 @@ and [migration verification](docs/migration-verification.md).
 ## Embed editors
 
 `mountEditor({ root, initialScene?, projects? })` in
-`src/presentation/editor/mount-editor.ts` mounts an isolated editor and returns
+`src/editor/presentation/mount-editor.ts` mounts an isolated editor and returns
 `snapshot`, `viewport` and `dispose`. Give each container an explicit height.
 Multiple editors can share a document, with independent controls, shortcuts, state
 and rendering resources.

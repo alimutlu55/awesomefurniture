@@ -1,11 +1,11 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { piecefronts, type PiecefrontsResult } from '../../src/domain/drawings/fronts';
-import type { FaceWidth } from '../../src/domain/kitchen/corner-widths';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { piecefronts, type PiecefrontsResult } from '../../src/furniture/domain/drawings/fronts';
+import type { FaceWidth } from '../../src/furniture/domain/kitchen/corner-widths';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 /**
  * The fronts of a piece and what is behind them come in one order, bay by bay from the left: what each fitting shows, from

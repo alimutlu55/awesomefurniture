@@ -4,17 +4,17 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FRONT_TYPES, FRONT_TYPE_KEYS, fittingFrontType, frontHangsOn, type FrontTypeKey } from '../../src/domain/wardrobe/front-types';
-import { FITTINGS, fitting, kitchenFrontOpening } from '../../src/domain/wardrobe/fittings';
-import { hardware } from '../../src/domain/hardware/hardware-registry';
-import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
-import { frontMotionKind, piecefronts } from '../../src/domain/drawings/fronts';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { pieceBoards } from '../../src/domain/drawings/unit-detail';
-import { frontMotions } from '../../src/domain/make/front-motions';
-import { frontHardware, frontOf } from '../../src/domain/make/make-hardware';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { FRONT_TYPES, FRONT_TYPE_KEYS, fittingFrontType, frontHangsOn, type FrontTypeKey } from '../../src/furniture/domain/wardrobe/front-types';
+import { FITTINGS, fitting, kitchenFrontOpening } from '../../src/design/domain/wardrobe/fittings';
+import { hardware } from '../../src/catalogue/domain/hardware/hardware-registry';
+import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import type { KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
+import { frontMotionKind, piecefronts } from '../../src/furniture/domain/drawings/fronts';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { pieceBoards } from '../../src/documents/domain/unit-detail';
+import { frontMotions } from '../../src/build/domain/front-motions';
+import { frontHardware, frontOf } from '../../src/build/domain/make-hardware';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { alone, goldenWardrobes, wardrobe } from './rule-fixtures';
 
 test('every entry is whole: its key, a family, hardware the registry knows, and a cut front that moves takes a handle or is a sliding door', () => {

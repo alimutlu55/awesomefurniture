@@ -1,15 +1,15 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { stampNewPiece } from '../../src/domain/catalog/stamp';
-import { pieceConstruction } from '../../src/domain/construction/piece-construction';
-import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
+import { pieceConstruction } from '../../src/setup/domain/construction/piece-construction';
+import { kitchenSpans } from '../../src/furniture/domain/kitchen/kitchen-runs';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 import { alone } from './rule-fixtures';
 import { completeProfile } from '../helpers/complete-profile';
 

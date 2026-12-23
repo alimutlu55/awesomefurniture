@@ -1,15 +1,15 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STUDIO_TEMPLATES, createStudio } from '../../src/domain/studio/studio-templates';
+import { STUDIO_TEMPLATES, createStudio } from '../../src/design/domain/studio/studio-templates';
 import {
   STUDIO_DEFAULTS, isInsideCorner, isTurningCorner, studioBounds, wallBox, wallExtent, wallFace, wallLine, type Studio,
-} from '../../src/domain/studio/studio';
-import { studioProblems } from '../../src/domain/studio/studio-validation';
+} from '../../src/design/domain/studio/studio';
+import { studioProblems } from '../../src/room/domain/studio-validation';
 import {
   addOpening, addWall, extendFromCorner, moveCorner, moveOpening, moveWall, removeOpening, removeWall,
   setWallLength, setWallSize, splitWall, translateStudio,
-} from '../../src/domain/studio/studio-edit';
+} from '../../src/room/domain/studio-edit';
 
 /** Built-in studios are added with one entry in studio-templates.ts. These tests walk every entry. */
 

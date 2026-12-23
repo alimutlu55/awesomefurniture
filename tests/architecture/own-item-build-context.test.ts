@@ -2,10 +2,10 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { defineCollection } from '../../src/domain/catalog/collection-registry';
-import { COLLECTIONS } from '../../src/domain/catalog/collections';
-import { checkCollectionShape } from '../../src/domain/catalog/business-profile';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { defineCollection } from '../../src/catalogue/domain/collection-registry';
+import { COLLECTIONS } from '../../src/setup/domain/collections';
+import { checkCollectionShape } from '../../src/setup/domain/business-profile';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import { completeProfile } from '../helpers/complete-profile';
 
 // B82: an own item's build may read an item of a collection one of its choice fields names (`OwnItemBuildContext.item`).

@@ -2,14 +2,14 @@ import { PLATFORM_SOURCE, PLATFORM_STUDIO, pageCatalogOf } from '../helpers/plat
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { connectSessions } from '../../src/app/session-platform';
-import { BrowserCopyError } from '../../src/application/projects/browser-copy';
-import { createDesignCollection } from '../../src/application/projects/design-collection';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
-import { createProject } from '../../src/domain/project/project';
-import { createBrowserDrafts } from '../../src/infrastructure/persistence/browser-drafts';
-import { MemoryProjectRepository } from '../../src/infrastructure/persistence/memory/memory-project-repository';
+import { BrowserCopyError } from '../../src/saving/application/browser-copy';
+import { createDesignCollection } from '../../src/saving/application/design-collection';
+import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { createProject } from '../../src/design/domain/project/project';
+import { createBrowserDrafts } from '../../src/saving/infrastructure/persistence/browser-drafts';
+import { MemoryProjectRepository } from '../../src/saving/infrastructure/persistence/memory/memory-project-repository';
 
 // What someone meets whose browser storage is full (localStorage holds about 5 MB): the cloud takes every save, the
 // browser keeps no older copy that could come back over it, and only work that neither holds is worth a warning.

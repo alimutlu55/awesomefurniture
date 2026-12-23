@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import type { Evaluation } from '../../src/domain/engine/rules/engine-rules';
-import { APP_LANGUAGES } from '../../src/presentation/i18n/languages';
-import { translateMessage } from '../../src/presentation/i18n/message';
-import { statusMarkup } from '../../src/presentation/insight/insight-markup';
+import type { Evaluation } from '../../src/checks/domain/rules/engine-rules';
+import { APP_LANGUAGES } from '../../src/kit/presentation/i18n/languages';
+import { translateMessage } from '../../src/kit/presentation/i18n/message';
+import { statusMarkup } from '../../src/checks/presentation/insight-markup';
 
 /** The Design check's own words: its counts in every language of the editor. */
 const found = (blocking: number, warning: number, advice: number) => ({ findings: [{}], counts: { blocking, warning, advice }, ready: !blocking }) as unknown as Evaluation;

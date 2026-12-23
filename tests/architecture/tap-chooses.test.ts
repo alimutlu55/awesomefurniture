@@ -4,10 +4,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { createSceneSelection } from '../../src/presentation/editor/scene-selection.js';
-import { createSelectionState } from '../../src/presentation/editor/selection-state.js';
+import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { createSceneSelection } from '../../src/editor/presentation/scene-selection.js';
+import { createSelectionState } from '../../src/editing/presentation/selection-state.js';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 
 /** What the pointer meets: things of the furniture and of the room, with how far off they are. */

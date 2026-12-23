@@ -2,25 +2,25 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ANALYTICS_EVENTS, isServerEvent, realizingEvents, viewportClass, type AnalyticsEventName } from '../../src/domain/analytics/analytics-events';
-import { cleanPath, cleanProperties, parseEnvelope } from '../../src/domain/analytics/analytics-validation';
-import { createAnalyticsClient } from '../../src/infrastructure/analytics/analytics-client';
-import { handleAnalytics } from '../../src/infrastructure/analytics/analytics-http';
+import { ANALYTICS_EVENTS, isServerEvent, realizingEvents, viewportClass, type AnalyticsEventName } from '../../src/usage/domain/analytics-events';
+import { cleanPath, cleanProperties, parseEnvelope } from '../../src/usage/domain/analytics-validation';
+import { createAnalyticsClient } from '../../src/usage/infrastructure/analytics-client';
+import { handleAnalytics } from '../../src/usage/infrastructure/analytics-http';
 
 /** A fixture entry's id: what the Worker passes from the request host's entry (B90). */
 const FIXTURE_BUSINESS = 'joinery';
-import { createServerAnalytics, supabaseAnalyticsSink, type AnalyticsRuntime } from '../../src/infrastructure/analytics/analytics-store';
-import type { StoredAnalyticsEvent } from '../../src/domain/analytics/analytics-events';
+import { createServerAnalytics, supabaseAnalyticsSink, type AnalyticsRuntime } from '../../src/usage/infrastructure/analytics-store';
+import type { StoredAnalyticsEvent } from '../../src/usage/domain/analytics-events';
 import { analyticsAllowed, entryOf, referrerHost, sessionStart } from '../../src/app/analytics-platform';
-import { createAgentApi } from '../../src/app/agent-api';
-import { createCreditService } from '../../src/application/credits/credit-service';
-import { createMemoryCreditStore } from '../../src/infrastructure/credits/memory-credit-store';
-import type { PaymentProvider, PaymentUpdate } from '../../src/application/credits/credit-ports';
-import { withDesignAnalytics } from '../../src/presentation/editor/piece-analytics';
-import { sceneSummary } from '../../src/application/analytics/scene-summary';
-import { creditPack } from '../../src/domain/credits/credit-catalog';
-import { featuresPort } from '../../src/domain/features/feature-on';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createAgentApi } from '../../src/assistants/app/agent-api';
+import { createCreditService } from '../../src/account/application/credits/credit-service';
+import { createMemoryCreditStore } from '../../src/account/infrastructure/credits/memory-credit-store';
+import type { PaymentProvider, PaymentUpdate } from '../../src/account/application/credits/credit-ports';
+import { withDesignAnalytics } from '../../src/editor/presentation/piece-analytics';
+import { sceneSummary } from '../../src/usage/application/scene-summary';
+import { creditPack } from '../../src/catalogue/domain/credits/credit-catalog';
+import { featuresPort } from '../../src/setup/domain/features/feature-on';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformFeatures = featuresPort(platformCatalog(), 'clients');
 
 /** Product analytics: what is measured, that nothing personal is stored, and the pipeline end to end. */

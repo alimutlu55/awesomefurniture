@@ -1,80 +1,80 @@
 {
   "_note": "Counts of older code that predates a rule in scripts/check-architecture.mjs. A file may never exceed its number. Lower or remove an entry when you improve the file; never raise one or add a file.",
   "longLines": {
-    "src/application/commands/divider-commands.ts": 3,
-    "src/application/commands/item-commands.ts": 2,
-    "src/application/commands/scene-commands.ts": 1,
-    "src/application/commands/sizing-commands.ts": 2,
-    "src/application/projects/editor-mapper.ts": 2,
-    "src/domain/geometry/cabinet-geometry.js": 2,
-    "src/domain/geometry/wardrobe-rules/costing.js": 1,
-    "src/domain/geometry/wardrobe-rules/dividers.js": 1,
-    "src/domain/geometry/wardrobe-rules/measurements.js": 1,
-    "src/domain/geometry/wardrobe-rules/movement.js": 1,
-    "src/domain/geometry/wardrobe-rules/spaces.js": 1,
-    "src/domain/planner/board-schedule.ts": 1,
-    "src/domain/planner/design-archetypes.ts": 1,
-    "src/domain/planner/design-hero-metrics.ts": 1,
-    "src/domain/planner/layout-score.ts": 1,
-    "src/domain/planner/selection-modules.ts": 2,
-    "src/domain/planner/selection-planner.ts": 1,
-    "src/domain/planner/selection-search.ts": 7,
-    "src/domain/planner/storage-envelope.ts": 1,
-    "src/domain/planner/wardrobe-composer.ts": 1,
-    "src/domain/planner/wardrobe-planner.js": 63,
-    "src/domain/wardrobe/default-design.ts": 1,
-    "src/presentation/editor/add-menu-presenter.js": 9,
-    "src/presentation/editor/bindings/cabinet.js": 2,
-    "src/presentation/editor/bindings/canvas.js": 2,
-    "src/presentation/editor/bindings/item-menus.js": 1,
-    "src/presentation/editor/bindings/item.js": 1,
-    "src/presentation/editor/cabinet-drag.js": 1,
-    "src/presentation/editor/editor-format.js": 2,
-    "src/presentation/editor/editor-gestures.js": 8,
-    "src/presentation/editor/editor-runtime.ts": 3,
-    "src/presentation/editor/editor-shell.js": 2,
-    "src/presentation/editor/inspector-panels.js": 2,
-    "src/presentation/editor/inspector-presenter.js": 11,
-    "src/presentation/editor/item-actions.js": 6,
-    "src/presentation/editor/item-resize.js": 6,
-    "src/presentation/editor/measurement-inspector.js": 3,
-    "src/presentation/editor/mobile-sheet-motion.js": 2,
-    "src/presentation/editor/mobile-sheet.js": 2,
-    "src/presentation/editor/mount-editor-bindings.js": 6,
-    "src/presentation/editor/planner-presenter.js": 3,
-    "src/presentation/editor/product-art.js": 10,
-    "src/presentation/editor/shape-art.ts": 2,
-    "src/presentation/editor/shape-inspector.ts": 8,
-    "src/presentation/editor/shell-bindings.js": 1,
-    "src/presentation/viewport/cabinet-layout-renderer.js": 11,
-    "src/presentation/viewport/cabinet-renderer.js": 5,
-    "src/presentation/viewport/camera-controller.js": 8,
-    "src/presentation/viewport/dimension-renderer.js": 2,
-    "src/presentation/viewport/door-renderer.ts": 1,
-    "src/presentation/viewport/frame-renderer.js": 2,
-    "src/presentation/viewport/movement-overlays.js": 2,
-    "src/presentation/viewport/viewport-handles.js": 3
+    "src/furniture/application/commands/divider-commands.ts": 3,
+    "src/furniture/application/commands/item-commands.ts": 2,
+    "src/layout/application/commands/scene-commands.ts": 1,
+    "src/furniture/application/commands/sizing-commands.ts": 2,
+    "src/saving/application/editor-mapper.ts": 2,
+    "src/layout/domain/geometry/cabinet-geometry.js": 2,
+    "src/furniture/domain/geometry/wardrobe-rules/costing.js": 1,
+    "src/furniture/domain/geometry/wardrobe-rules/dividers.js": 1,
+    "src/furniture/domain/geometry/wardrobe-rules/measurements.js": 1,
+    "src/furniture/domain/geometry/wardrobe-rules/movement.js": 1,
+    "src/furniture/domain/geometry/wardrobe-rules/spaces.js": 1,
+    "src/planner/domain/board-schedule.ts": 1,
+    "src/planner/domain/design-archetypes.ts": 1,
+    "src/planner/domain/design-hero-metrics.ts": 1,
+    "src/planner/domain/layout-score.ts": 1,
+    "src/planner/domain/selection-modules.ts": 2,
+    "src/planner/domain/selection-planner.ts": 1,
+    "src/planner/domain/selection-search.ts": 7,
+    "src/planner/domain/storage-envelope.ts": 1,
+    "src/planner/domain/wardrobe-composer.ts": 1,
+    "src/furniture/domain/planner/wardrobe-planner.js": 63,
+    "src/furniture/domain/wardrobe/default-design.ts": 1,
+    "src/editor/presentation/add-menu-presenter.js": 9,
+    "src/editor/presentation/bindings/cabinet.js": 2,
+    "src/editor/presentation/bindings/canvas.js": 2,
+    "src/editor/presentation/bindings/item-menus.js": 1,
+    "src/editor/presentation/bindings/item.js": 1,
+    "src/editor/presentation/cabinet-drag.js": 1,
+    "src/kit/presentation/editor-format.js": 2,
+    "src/editor/presentation/editor-gestures.js": 8,
+    "src/editor/presentation/editor-runtime.ts": 3,
+    "src/editor/presentation/editor-shell.js": 2,
+    "src/editor/presentation/inspector-panels.js": 2,
+    "src/editor/presentation/inspector-presenter.js": 11,
+    "src/editor/presentation/item-actions.js": 6,
+    "src/editor/presentation/item-resize.js": 6,
+    "src/editor/presentation/measurement-inspector.js": 3,
+    "src/kit/presentation/mobile-sheet-motion.js": 2,
+    "src/kit/presentation/mobile-sheet.js": 2,
+    "src/editor/presentation/mount-editor-bindings.js": 6,
+    "src/editor/presentation/planner-presenter.js": 3,
+    "src/furniture/presentation/product-art.js": 10,
+    "src/furniture/presentation/shape-art.ts": 2,
+    "src/furniture/presentation/shape-inspector.ts": 8,
+    "src/editor/presentation/shell-bindings.js": 1,
+    "src/view-3d/presentation/cabinet-layout-renderer.js": 11,
+    "src/view-3d/presentation/cabinet-renderer.js": 5,
+    "src/view-3d/presentation/camera-controller.js": 8,
+    "src/view-3d/presentation/dimension-renderer.js": 2,
+    "src/view-3d/presentation/door-renderer.ts": 1,
+    "src/view-3d/presentation/frame-renderer.js": 2,
+    "src/view-3d/presentation/movement-overlays.js": 2,
+    "src/view-3d/presentation/viewport-handles.js": 3
   },
   "fileLines": {
-    "src/application/commands/item-commands.ts": 402,
-    "src/presentation/editor/inspector-presenter.js": 439
+    "src/furniture/application/commands/item-commands.ts": 402,
+    "src/editor/presentation/inspector-presenter.js": 439
   },
   "kindLists": {
-    "src/domain/geometry/wardrobe-rules/boxes.js": 1,
-    "src/domain/geometry/wardrobe-rules/costing.js": 1,
-    "src/domain/planner/selection-search.ts": 1,
-    "src/domain/planner/wardrobe-composer.ts": 1,
-    "src/domain/planner/wardrobe-planner.js": 3,
-    "src/presentation/viewport/fitting-renderer.ts": 1
+    "src/furniture/domain/geometry/wardrobe-rules/boxes.js": 1,
+    "src/furniture/domain/geometry/wardrobe-rules/costing.js": 1,
+    "src/planner/domain/selection-search.ts": 1,
+    "src/planner/domain/wardrobe-composer.ts": 1,
+    "src/furniture/domain/planner/wardrobe-planner.js": 3,
+    "src/view-3d/presentation/fitting-renderer.ts": 1
   },
   "possessionLists": {
-    "src/domain/planner/wardrobe-planner.js": 1
+    "src/furniture/domain/planner/wardrobe-planner.js": 1
   },
   "constantUses": {
-    "src/domain/make/make-hardware.ts": {
+    "src/build/domain/make-hardware.ts": {
       "SYSTEM_LINE": 4
     },
-    "src/domain/planner/wardrobe-planner.js": {
+    "src/furniture/domain/planner/wardrobe-planner.js": {
       "FLOOR_CLEAR": 3,
       "FOLD_T": 2,
       "LIFT_TRAVEL": 3,
@@ -82,56 +82,56 @@
     }
   },
   "plannedConstants": {
-    "src/domain/hardware/fit-time.ts": [
+    "src/catalogue/domain/hardware/fit-time.ts": [
       "BOARD_MINUTES",
       "FIT_MINUTES"
     ],
-    "src/domain/make/bore-clearance.ts": [
+    "src/furniture/domain/boards/bore-clearance.ts": [
       "MIN_BETWEEN_ENDS",
       "MIN_WALL"
     ],
-    "src/domain/make/drawer-bottom.ts": [
+    "src/catalogue/domain/make/drawer-bottom.ts": [
       "BOTTOM_THICKNESS"
     ],
-    "src/domain/make/make-fixings.ts": [
+    "src/build/domain/make-fixings.ts": [
       "FLANGE",
       "MIN_COVER",
       "MIN_THREAD"
     ],
-    "src/domain/make/make-hardware.ts": [
+    "src/build/domain/make-hardware.ts": [
       "SYSTEM_LINE"
     ],
-    "src/domain/make/stand-up.ts": [
+    "src/furniture/domain/make/stand-up.ts": [
       "STAND_UP_CLEARANCE"
     ],
-    "src/domain/planner/storage-boxes.ts": [
+    "src/furniture/domain/planner/storage-boxes.ts": [
       "DEFAULT_BOX"
     ]
   },
   "collectionLists": {
-    "src/domain/furniture/furniture-module.ts": [
+    "src/furniture/domain/furniture-module.ts": [
       "FurnitureKind"
     ],
-    "src/domain/furniture/furniture-taxonomy.ts": [
+    "src/design/domain/furniture/furniture-taxonomy.ts": [
       "rooms"
     ],
-    "src/domain/furniture/piece-presets.ts": [
+    "src/furniture/domain/piece-presets.ts": [
       "fittings",
       "fittings@2",
       "fittings@3",
       "fittings@4"
     ],
-    "src/domain/geometry/wardrobe-rules/costing.js": [
+    "src/furniture/domain/geometry/wardrobe-rules/costing.js": [
       "<anonymous>"
     ],
-    "src/domain/make/make-construction.ts": [
+    "src/design/domain/make/make-construction.ts": [
       "BACK_FIXINGS",
       "JOINT_SYSTEMS"
     ],
-    "src/domain/planner/daily-storage-composer.ts": [
+    "src/planner/domain/daily-storage-composer.ts": [
       "<anonymous>"
     ],
-    "src/domain/planner/design-archetypes.ts": [
+    "src/planner/domain/design-archetypes.ts": [
       "<anonymous>",
       "bias",
       "bias@2",
@@ -139,29 +139,29 @@
       "bias@4",
       "folds"
     ],
-    "src/domain/planner/layout-score.ts": [
+    "src/planner/domain/layout-score.ts": [
       "ergonomicSafety"
     ],
-    "src/domain/planner/selection-modules.ts": [
+    "src/planner/domain/selection-modules.ts": [
       "<anonymous>"
     ],
-    "src/domain/planner/selection-search.ts": [
+    "src/planner/domain/selection-search.ts": [
       "bays"
     ],
-    "src/domain/planner/storage-fitting-limits.ts": [
+    "src/planner/domain/storage-fitting-limits.ts": [
       "<anonymous>"
     ],
-    "src/domain/planner/wardrobe-composer.ts": [
+    "src/planner/domain/wardrobe-composer.ts": [
       "priority"
     ],
-    "src/domain/planner/wardrobe-planner.js": [
+    "src/furniture/domain/planner/wardrobe-planner.js": [
       "WardrobePlanner",
       "WardrobePlanner@2",
       "WardrobePlanner@3",
       "order",
       "order@2"
     ],
-    "src/domain/wardrobe/fittings.ts": [
+    "src/design/domain/wardrobe/fittings.ts": [
       "menuOrder",
       "units",
       "units@2",
@@ -174,33 +174,33 @@
       "units@9",
       "whole"
     ],
-    "src/domain/wardrobe/front-styles.ts": [
+    "src/furniture/domain/wardrobe/front-styles.ts": [
       "overlays",
       "overlays@2",
       "overlays@3",
       "overlays@4"
     ],
-    "src/domain/wardrobe/handles.ts": [
+    "src/catalogue/domain/wardrobe/handles.ts": [
       "HANDLE_KINDS",
       "HandleKind"
     ],
-    "src/domain/wardrobe/hinge-rules.ts": [
+    "src/furniture/domain/wardrobe/hinge-rules.ts": [
       "HingeKind"
     ],
-    "src/domain/wardrobe/shape/angle-cut.ts": [
+    "src/furniture/domain/wardrobe/shape/angle-cut.ts": [
       "ANGLE_CUT_KINDS"
     ],
-    "src/infrastructure/serialization/design-spec-codec.ts": [
+    "src/spec/infrastructure/serialization/design-spec-codec.ts": [
       "shape@2"
     ],
-    "src/infrastructure/serialization/fronts-schema.ts": [
+    "src/saving/infrastructure/serialization/fronts-schema.ts": [
       "build",
       "carriage"
     ],
-    "src/infrastructure/serialization/materials-schema.ts": [
+    "src/saving/infrastructure/serialization/materials-schema.ts": [
       "frontProfile"
     ],
-    "src/infrastructure/serialization/project-codec.ts": [
+    "src/saving/infrastructure/serialization/project-codec.ts": [
       "back",
       "basketStyle",
       "basketStyle@2",
@@ -209,90 +209,90 @@
       "product",
       "template"
     ],
-    "src/infrastructure/serialization/sketch-schema.ts": [
+    "src/saving/infrastructure/serialization/sketch-schema.ts": [
       "fill"
     ]
   },
   "productBranches": {
-    "src/application/commands/appearance-commands.ts": 2,
-    "src/application/commands/item-commands.ts": 2,
-    "src/application/commands/make-commands.ts": 1,
-    "src/application/projects/configuration-summary.ts": 1,
-    "src/application/projects/image-design-specification.ts": 1,
-    "src/domain/catalog/material-items.ts": 1,
-    "src/domain/construction/parameter-limits.ts": 1,
-    "src/domain/drawings/appliance-setout.ts": 1,
-    "src/domain/drawings/checks.ts": 1,
-    "src/domain/drawings/construction-details.ts": 4,
-    "src/domain/drawings/elevation-dimensions.ts": 1,
-    "src/domain/drawings/hardware-list.ts": 1,
-    "src/domain/drawings/manufacturing-rules/fitting-seat.ts": 1,
-    "src/domain/drawings/manufacturing-rules/hanging-depth.ts": 1,
-    "src/domain/drawings/material-schedule.ts": 2,
-    "src/domain/drawings/plan-dimensions.ts": 1,
-    "src/domain/drawings/plan-operations.ts": 1,
-    "src/domain/drawings/plan-symbols.ts": 1,
-    "src/domain/drawings/room-pieces.ts": 2,
-    "src/domain/drawings/unit-detail.ts": 3,
-    "src/domain/furniture/furniture-traits.ts": 1,
-    "src/domain/furniture/size-kinds.ts": 1,
-    "src/domain/geometry/wardrobe-rules/sizes.js": 2,
-    "src/domain/hardware/piece-hardware.ts": 1,
-    "src/domain/make/back-parameters.ts": 2,
-    "src/domain/make/board-parameters.ts": 4,
-    "src/domain/make/board-stock-selection.ts": 1,
-    "src/domain/make/board-values.ts": 9,
-    "src/domain/make/make-hardware.ts": 1,
-    "src/domain/materials/configured-materials.ts": 2,
-    "src/domain/pieces/piece-kinds.ts": 1,
-    "src/domain/wardrobe/back-values.ts": 2,
-    "src/domain/wardrobe/front-values.ts": 4,
-    "src/infrastructure/serialization/cabinet-agreement.ts": 4,
-    "src/presentation/editor/add-suggestions.js": 1,
-    "src/presentation/editor/inspector-presenter.js": 5,
-    "src/presentation/editor/material-panel.ts": 1,
-    "src/presentation/editor/planner-presenter.js": 1,
-    "src/presentation/viewport/cabinet-layout-renderer.js": 1,
-    "src/presentation/viewport/daylight.ts": 1
+    "src/furniture/application/commands/appearance-commands.ts": 2,
+    "src/furniture/application/commands/item-commands.ts": 2,
+    "src/build/application/commands/make-commands.ts": 1,
+    "src/pictures/application/projects/configuration-summary.ts": 1,
+    "src/pictures/application/projects/image-design-specification.ts": 1,
+    "src/catalogue/domain/material-items.ts": 1,
+    "src/furniture/domain/construction/parameter-limits.ts": 1,
+    "src/documents/domain/appliance-setout.ts": 1,
+    "src/checks/domain/drawings/checks.ts": 1,
+    "src/documents/domain/construction-details.ts": 4,
+    "src/documents/domain/elevation-dimensions.ts": 1,
+    "src/build/domain/drawings/hardware-list.ts": 1,
+    "src/checks/domain/drawings/manufacturing-rules/fitting-seat.ts": 1,
+    "src/checks/domain/drawings/manufacturing-rules/hanging-depth.ts": 1,
+    "src/documents/domain/material-schedule.ts": 2,
+    "src/documents/domain/plan-dimensions.ts": 1,
+    "src/documents/domain/plan-operations.ts": 1,
+    "src/documents/domain/plan-symbols.ts": 1,
+    "src/layout/domain/room-pieces.ts": 2,
+    "src/documents/domain/unit-detail.ts": 3,
+    "src/design/domain/furniture/furniture-traits.ts": 1,
+    "src/furniture/domain/size-kinds.ts": 1,
+    "src/furniture/domain/geometry/wardrobe-rules/sizes.js": 2,
+    "src/furniture/domain/hardware/piece-hardware.ts": 1,
+    "src/furniture/domain/construction/back-parameters.ts": 2,
+    "src/furniture/domain/boards/board-parameters.ts": 4,
+    "src/furniture/domain/boards/board-stock-selection.ts": 1,
+    "src/catalogue/domain/make/board-values.ts": 9,
+    "src/build/domain/make-hardware.ts": 1,
+    "src/catalogue/domain/materials/configured-materials.ts": 2,
+    "src/layout/domain/pieces/piece-kinds.ts": 1,
+    "src/furniture/domain/wardrobe/back-values.ts": 2,
+    "src/furniture/domain/wardrobe/front-values.ts": 4,
+    "src/saving/infrastructure/serialization/cabinet-agreement.ts": 4,
+    "src/editor/presentation/add-suggestions.js": 1,
+    "src/editor/presentation/inspector-presenter.js": 5,
+    "src/furniture/presentation/material-panel.ts": 1,
+    "src/editor/presentation/planner-presenter.js": 1,
+    "src/view-3d/presentation/cabinet-layout-renderer.js": 1,
+    "src/view-3d/presentation/daylight.ts": 1
   },
   "kindNames": {
-    "src/application/commands/appearance-commands.ts": 1,
-    "src/application/commands/item-commands.ts": 1,
-    "src/application/commands/kitchen-construction-change.ts": 1,
-    "src/application/commands/kitchen-construction-fit.ts": 2,
-    "src/application/projects/configuration-summary.ts": 1,
-    "src/domain/engine/physics/structure.ts": 3,
-    "src/domain/furniture/furniture-offer.ts": 1,
-    "src/domain/furniture/piece-presets.ts": 1,
-    "src/domain/furniture/preset-layout.ts": 1,
-    "src/domain/geometry/wardrobe-rules/boxes.js": 2,
-    "src/domain/geometry/wardrobe-rules/costing.js": 6,
-    "src/domain/geometry/wardrobe-rules/sizes.js": 4,
-    "src/domain/hardware/piece-hardware.ts": 1,
-    "src/domain/interior/shelf-boards.ts": 1,
-    "src/domain/kitchen/cargo-pullout.ts": 1,
-    "src/domain/kitchen/kitchen-fronts.ts": 2,
-    "src/domain/kitchen/kitchen-parameters.ts": 1,
-    "src/domain/wardrobe/fitting-offer.ts": 1,
-    "src/presentation/editor/bindings/item-menus.js": 2,
-    "src/presentation/editor/cargo-presenter.ts": 1,
-    "src/presentation/editor/editor-format.js": 2,
-    "src/presentation/editor/inspector-presenter.js": 2,
-    "src/presentation/editor/kitchen-art.ts": 20,
-    "src/presentation/editor/planner-presenter.js": 1,
-    "src/presentation/editor/studio-2d-gestures.ts": 3,
-    "src/presentation/editor/studio-editor.ts": 4,
-    "src/presentation/editor/suggestion-scores.ts": 5,
-    "src/presentation/marketing/assembly-model.ts": 1,
-    "src/presentation/marketing/assembly-scene.ts": 1,
-    "src/presentation/sketch/sketch-canvas.ts": 1,
-    "src/presentation/sketch/sketch-sheet.ts": 2,
-    "src/presentation/viewport/fitting-renderer.ts": 4,
-    "src/presentation/viewport/hanging-fitting-renderer.ts": 3,
-    "src/presentation/viewport/kitchen-fitting-renderer.ts": 2,
-    "src/presentation/viewport/kitchen-fixture-renderer.ts": 3,
-    "src/presentation/viewport/kitchen-run-renderer.ts": 1,
-    "src/presentation/viewport/shelf-contents-renderer.ts": 5,
-    "src/presentation/viewport/studio-overlay.ts": 2
+    "src/furniture/application/commands/appearance-commands.ts": 1,
+    "src/furniture/application/commands/item-commands.ts": 1,
+    "src/layout/application/commands/kitchen-construction-change.ts": 1,
+    "src/layout/application/commands/kitchen-construction-fit.ts": 2,
+    "src/pictures/application/projects/configuration-summary.ts": 1,
+    "src/checks/domain/physics/structure.ts": 3,
+    "src/furniture/domain/furniture-offer.ts": 1,
+    "src/furniture/domain/piece-presets.ts": 1,
+    "src/furniture/domain/preset-layout.ts": 1,
+    "src/furniture/domain/geometry/wardrobe-rules/boxes.js": 2,
+    "src/furniture/domain/geometry/wardrobe-rules/costing.js": 6,
+    "src/furniture/domain/geometry/wardrobe-rules/sizes.js": 4,
+    "src/furniture/domain/hardware/piece-hardware.ts": 1,
+    "src/furniture/domain/interior/shelf-boards.ts": 1,
+    "src/furniture/domain/kitchen/cargo-pullout.ts": 1,
+    "src/furniture/domain/kitchen/kitchen-fronts.ts": 2,
+    "src/furniture/domain/construction/kitchen-parameters.ts": 1,
+    "src/furniture/domain/wardrobe/fitting-offer.ts": 1,
+    "src/editor/presentation/bindings/item-menus.js": 2,
+    "src/furniture/presentation/cargo-presenter.ts": 1,
+    "src/kit/presentation/editor-format.js": 2,
+    "src/editor/presentation/inspector-presenter.js": 2,
+    "src/furniture/presentation/kitchen-art.ts": 20,
+    "src/editor/presentation/planner-presenter.js": 1,
+    "src/layout/presentation/studio-2d-gestures.ts": 3,
+    "src/layout/presentation/studio-editor.ts": 4,
+    "src/furniture/presentation/suggestion-scores.ts": 5,
+    "src/website/presentation/assembly-model.ts": 1,
+    "src/website/presentation/assembly-scene.ts": 1,
+    "src/ideas/presentation/sketch/sketch-canvas.ts": 1,
+    "src/ideas/presentation/sketch/sketch-sheet.ts": 2,
+    "src/view-3d/presentation/fitting-renderer.ts": 4,
+    "src/view-3d/presentation/hanging-fitting-renderer.ts": 3,
+    "src/view-3d/presentation/kitchen-fitting-renderer.ts": 2,
+    "src/view-3d/presentation/kitchen-fixture-renderer.ts": 3,
+    "src/view-3d/presentation/kitchen-run-renderer.ts": 1,
+    "src/view-3d/presentation/shelf-contents-renderer.ts": 5,
+    "src/view-3d/presentation/studio-overlay.ts": 2
   }
 }

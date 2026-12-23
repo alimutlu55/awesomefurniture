@@ -1,19 +1,19 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { resolveMaterials } from '../../src/domain/materials/configured-materials';
-import { createProject } from '../../src/domain/project/project';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { createLeafPopovers } from '../../src/presentation/editor/leaf-popovers';
+import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { studioContext, platformStudio } from '../../src/catalogue/domain/studio-context';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { resolveMaterials } from '../../src/catalogue/domain/materials/configured-materials';
+import { createProject } from '../../src/design/domain/project/project';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { createLeafPopovers } from '../../src/doors/presentation/leaf-popovers';
 import { alone } from './rule-fixtures';
 
 /** B68 with minimal installed: the per-door popovers list what it offers (1 style, 1 handle, 1 handle finish, 1 front

@@ -1,10 +1,10 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createKitchenDesign} from '../../src/domain/kitchen/kitchen-design';
-import {makePiece} from '../../src/domain/make/make-parts';
-import {assemblyTimeline,playhead} from '../../src/domain/make/make-timeline';
-import {drawerBoardOffset} from '../../src/domain/make/drawer-installation';
+import {createKitchenDesign} from '../../src/furniture/domain/kitchen/kitchen-design';
+import {makePiece} from '../../src/build/domain/make-parts';
+import {assemblyTimeline,playhead} from '../../src/build/domain/make-timeline';
+import {drawerBoardOffset} from '../../src/build/domain/drawer-installation';
 for(const [unit,preset] of [['base','cargo'],['tall','cargo-tall']] as const) test(`${unit}: cargo door and frame use one runner and one coupling geometry`,()=>{
  const m=makePiece(PLATFORM_STUDIO,{pieces:[{id:1,name:'x',x:0,y:0,z:0,angle:0,design:createKitchenDesign(PLATFORM_STUDIO,unit, preset)}]}, 1)!;
  const front=m.boards.findIndex(b=>b.name==='Cargo front'),motion=m.motions[front]!;
@@ -26,7 +26,7 @@ for(const [unit,preset] of [['base','cargo'],['tall','cargo-tall']] as const) te
 });
 
 import * as THREE from 'three';
-import {createMakeFittings} from '../../src/presentation/make/make-fittings-3d';
+import {createMakeFittings} from '../../src/documents/presentation/make/make-fittings-3d';
 for(const [unit,preset] of [['base','cargo'],['tall','cargo-tall']] as const) test(`${unit}: rendered receivers contact frame tongues closed and open`,()=>{
  const m=makePiece(PLATFORM_STUDIO,{pieces:[{id:1,name:'x',x:0,y:0,z:0,angle:0,design:createKitchenDesign(PLATFORM_STUDIO,unit, preset)}]}, 1)!;
  const root=new THREE.Group(),hosts=m.boards.map(()=>new THREE.Group());

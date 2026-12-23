@@ -2,36 +2,36 @@ const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const cfg={w:200,h:230,d:60,reach:185,longDrop:160,growth:15,upper:'fill',drawers:'auto',density:'comfort',jackets:6,coats:2,allowLift:false,needs:{short:24,long:6,pants:12,folded:30,shoes:8,small:30}};
-const engine=()=>require('../src/domain/planner/selection-planner.ts');
+const engine=()=>require('../src/planner/domain/selection-planner.ts');
 test('space selection produces deterministic distinct explainable plans with existing fitting kinds',()=>{
  const {selectStorageLayouts}=engine();
  const before=structuredClone(cfg),plans=selectStorageLayouts(PLATFORM_STUDIO, cfg);
  assert.ok(plans.length>=1&&plans.length<=8);assert.deepEqual(selectStorageLayouts(PLATFORM_STUDIO, cfg),plans);assert.deepEqual(cfg,before);
- const kinds=new Set(Object.keys(require('../src/domain/wardrobe/catalog.js').MODS));
+ const kinds=new Set(Object.keys(require('../src/furniture/domain/wardrobe/catalog.js').MODS));
  for(const p of plans){assert.ok(p.score>=0&&p.score<=100);assert.equal(p.metrics.valid,true);assert.equal(Object.keys(p.breakdown.criteria).length,6);assert.ok(p.placements.length);for(const s of p.sections)for(const it of s.items)assert.ok(kinds.has(it.k));}
  assert.equal(new Set(plans.map(p=>p.structureKey)).size,plans.length);
 });
 test('coverage is a ranking gate even when a partial layout has a higher weighted score',()=>{
- const {rankStoragePlans}=require('../src/domain/planner/selection-search.ts');
+ const {rankStoragePlans}=require('../src/planner/domain/selection-search.ts');
  const complete={complete:true,score:40,partCount:8,positionSum:100,structureKey:'a',id:'a'};
  const partial={complete:false,score:99,partCount:2,positionSum:50,structureKey:'b',id:'b'};
  assert.equal(rankStoragePlans([partial,complete])[0],complete);
 });
 test('saved growth and item catalog drive demand without replacing user inputs',()=>{
- const {buildDemand}=require('../src/domain/planner/selection-config.ts');
+ const {buildDemand}=require('../src/planner/domain/selection-config.ts');
  assert.equal(buildDemand(cfg).short,28);
  assert.equal(buildDemand({...cfg,growth:0}).short,24);
  assert.equal(buildDemand({...cfg,growth:20,composition:'storage'}).short,29);
 });
 test('space geometry subtracts pinned fittings and boards without moving them',()=>{
- const {createSpaceModel}=require('../src/domain/planner/selection-spaces.ts');
+ const {createSpaceModel}=require('../src/planner/domain/selection-spaces.ts');
  const pinned={k:'drawer',purpose:'folded',h:26,x:0,y:64,w:60,id:'kept'};
  const fixed={...cfg,w:63.6,fixedSections:[{width:60,items:[pinned]}],fixedDividers:[{i:0,orientation:'horizontal',x0:0,x1:60,y:120}]};
  const model=createSpaceModel(fixed);assert.deepEqual(model.sections[0].items,[pinned]);
  for(const s of model.spaces){assert.ok(!(s.x<600&&s.x+s.w>0&&s.y<900&&s.y+s.h>640));assert.ok(!(s.y<1209&&s.y+s.h>1191));}
 });
 test('selected and manually edited layouts use the same normalized scoring and gates',()=>{
- const {selectStorageLayouts}=engine();const {scoreLayout}=require('../src/domain/planner/layout-score.ts');
+ const {selectStorageLayouts}=engine();const {scoreLayout}=require('../src/planner/domain/layout-score.ts');
  const p=selectStorageLayouts(PLATFORM_STUDIO, {...cfg,w:140})[0];assert.ok(p);
  const score=scoreLayout(p.sections,{...cfg,w:140},p.dividers);
  assert.equal(p.score,score.score);assert.deepEqual(p.breakdown,score.breakdown);
@@ -65,12 +65,12 @@ test('reachable small inventory is complete and detailed scoring is normalized w
  assert.equal(p.score,expected);assert.ok(p.boards.length);assert.ok(p.boards.every(b=>b.reason&&b.size.w>0&&b.size.h>0));
 });
 test('sliding a fitting outside its bay fails a hard gate rather than being silently clamped',()=>{
- const {scoreLayout}=require('../src/domain/planner/layout-score.ts');
+ const {scoreLayout}=require('../src/planner/domain/layout-score.ts');
  const bad=[{width:60,items:[{k:'drawer',purpose:'folded',h:26,x:-2,y:0,w:60}]}];
  assert.equal(scoreLayout(bad,{...cfg,w:63.6}).metrics.valid,false);
 });
 test('diversity rejects mirrored duplicates and box-only variations',()=>{
- const {structureKey}=require('../src/domain/planner/selection-search.ts');
+ const {structureKey}=require('../src/planner/domain/selection-search.ts');
  const a=[{width:50,items:[{k:'short',purpose:'short',h:100},{k:'seasonal',purpose:'seasonal',h:40}]},{width:60,items:[{k:'folded',purpose:'folded',h:30}]}];
  assert.equal(structureKey(a),structureKey([...a].reverse()));
  const withoutBoxes=structuredClone(a);withoutBoxes[0].items.pop();assert.equal(structureKey(a),structureKey(withoutBoxes));
@@ -78,9 +78,9 @@ test('diversity rejects mirrored duplicates and box-only variations',()=>{
 
 test('screenshot inventory returns valid distinct plans and recovers unreserved daily gaps',()=>{
  const config={...cfg,needs:{...cfg.needs,shoes:0}};
- const {createSpaceModel}=require('../src/domain/planner/selection-spaces.ts');
- const {modulesFor}=require('../src/domain/planner/selection-modules.ts');
- const {buildDemand}=require('../src/domain/planner/selection-config.ts');
+ const {createSpaceModel}=require('../src/planner/domain/selection-spaces.ts');
+ const {modulesFor}=require('../src/planner/domain/selection-modules.ts');
+ const {buildDemand}=require('../src/planner/domain/selection-config.ts');
  const plans=engine().selectStorageLayouts(PLATFORM_STUDIO, config);assert.ok(plans.length>=1&&plans.length<=8);
  for(const p of plans){
   assert.equal(p.metrics.valid,true);
@@ -88,7 +88,7 @@ test('screenshot inventory returns valid distinct plans and recovers unreserved 
   const spaces=createSpaceModel({...config,fixedSections:p.sections.map(s=>({...s,items:s.items.filter(it=>it.k!=='void')})),fixedDividers:p.dividers}).spaces;
   for(const sp of spaces){
    if(sp.y+98>=config.reach*10||sp.w<250||sp.h<220)continue;
-   const {strategyModules,ARCHETYPES,conceptAllows}=require('../src/domain/planner/design-archetypes.ts');
+   const {strategyModules,ARCHETYPES,conceptAllows}=require('../src/planner/domain/design-archetypes.ts');
    const demand=buildDemand(config),unmet=Object.fromEntries(Object.entries(demand).map(([k,n])=>[k,Math.max(0,n-(p.metrics.capacities[k]??0))]));
    const candidates=strategyModules(modulesFor(PLATFORM_STUDIO,sp,unmet,config, 0),ARCHETYPES.find(a=>a.id===p.archetype),config).filter(m=>conceptAllows(m.items,p.conceptRoles[sp.bay]));
    if(p.partCount>=40)continue;

@@ -1,17 +1,17 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { fieldChoices } from '../../src/domain/construction/field-choices';
-import { pieceMethods } from '../../src/domain/construction/piece-methods';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { LEG_ENTRY } from '../../src/domain/hardware/hardware-registry';
-import { pieceVariant } from '../../src/domain/hardware/piece-variants';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { fieldChoices } from '../../src/catalogue/domain/construction/field-choices';
+import { pieceMethods } from '../../src/furniture/domain/construction/piece-methods';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { LEG_ENTRY } from '../../src/catalogue/domain/hardware/hardware-registry';
+import { pieceVariant } from '../../src/catalogue/domain/hardware/piece-variants';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 
 /** B85 with joinery installed (own file: it installs a catalog for the whole process): joinery's Sockel 120 winds from
  * 100 to 150 mm, so a unit or a wardrobe standing on it takes a plinth of 10–15 cm (or none), inside joinery's 10–16. */

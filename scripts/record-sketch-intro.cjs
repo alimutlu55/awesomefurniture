@@ -1,4 +1,4 @@
-// Records the clips Sketch's intro card plays (src/presentation/sketch/sketch-intro.ts) from Sketch itself, on a running
+// Records the clips Sketch's intro card plays (src/ideas/presentation/sketch/sketch-intro.ts) from Sketch itself, on a running
 // dev server: every stroke is a hand's (tests/helpers/hand-strokes.cjs), drawn on the real sheet with a touch mark where
 // the pen is, so each clip shows exactly what Sketch does. Frames are screenshots at twice the size, timed as the hand
 // moved (a stroke takes the time the hand took, whatever the machine's speed) and written as short, silent, looping MP4s

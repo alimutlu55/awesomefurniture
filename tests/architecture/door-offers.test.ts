@@ -1,13 +1,13 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { cabinetDoors } from '../../src/domain/wardrobe/door-layout';
-import { doorOffers, leafCountProblem, putDoors } from '../../src/domain/wardrobe/door-offers';
-import { leafKey } from '../../src/domain/wardrobe/front-styles';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import type { EditorState } from '../../src/application/projects/editor-scene';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
+import { doorOffers, leafCountProblem, putDoors } from '../../src/doors/domain/door-offers';
+import { leafKey } from '../../src/furniture/domain/wardrobe/front-styles';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 
 /** What Fronts shows on a piece (door-offers.ts): the doors each opening would get, the openings doors do not fit and why,
  * and the doors a changed size has made too large. Nothing here changes a piece: only `putDoors` does, for what is tapped. */

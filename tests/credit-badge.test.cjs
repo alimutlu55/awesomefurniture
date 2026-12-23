@@ -32,7 +32,7 @@ const mockPage = {
 };
 
 test('credit badge displays "Free trial" when freeLeft is available', async () => {
-  const { bindCreditGate } = await import('../src/presentation/credits/credit-gate.ts');
+  const { bindCreditGate } = await import('../src/account/presentation/credits/credit-gate.ts');
 
   let currentFeature = { key: 'technical-drawings', cost: 10, freeLeft: 1 };
   let currentPass = null;

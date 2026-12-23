@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FRONT_GEOMETRIES, divideRun, fittedStyle, frontGeometry, frontLeafOf, styleFits, type FrontGeometryDef,
-  type GeometricStyle } from '../../src/domain/wardrobe/front-geometries';
-import { FRONT_OVERLAYS } from '../../src/domain/wardrobe/front-styles';
-import { checkField } from '../../src/domain/construction/field-descriptors';
+  type GeometricStyle } from '../../src/furniture/domain/wardrobe/front-geometries';
+import { FRONT_OVERLAYS } from '../../src/furniture/domain/wardrobe/front-styles';
+import { checkField } from '../../src/catalogue/domain/construction/field-descriptors';
 
 /** Every geometry walked through every field; the fit thresholds, the overlay rule and the division rule. */
 
@@ -139,7 +139,7 @@ test('front geometries · the picture prompt\'s words follow the choices that ch
 });
 
 test('front geometries · a five-piece Shaker shows its joints only at the frame\'s four inner corners, under a peaked top too', async () => {
-  const { styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
+  const { styleLines } = await import('../../src/view-3d/presentation/front-style-geometry');
   const style = { key: 'five', name: 'Five', geometry: 'shaker', numbers: { ...shaker.numbers, build: 'five-piece' }, decors: [] };
   const peaked = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 80 }, { x: 30, y: 100 }, { x: 0, y: 80 }];
   const runs = styleLines(peaked, style).runs;

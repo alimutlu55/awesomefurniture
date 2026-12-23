@@ -10,11 +10,11 @@ try {for(const width of (process.env.CARGO_WIDTH ? [Number(process.env.CARGO_WID
  await page.route(base+'/cargo-assembly',route=>route.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>'}));
  await page.goto(base+'/cargo-assembly');
  const timing=await page.evaluate(async()=>{ const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
-  const {mountEditor}=await import('/src/presentation/editor/mount-editor.ts');const {platformMount}=await import('/scripts/lib/platform-mount.mjs');
-  const {createEditorState}=await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = studioContext(platformCatalog());
-  const {createKitchenDesign}=await import('/src/domain/kitchen/kitchen-design.ts');
-  const {makePiece}=await import('/src/domain/make/make-parts.ts');
-  const {assemblyTimeline}=await import('/src/domain/make/make-timeline.ts');
+  const {mountEditor}=await import('/src/editor/presentation/mount-editor.ts');const {platformMount}=await import('/scripts/lib/platform-mount.mjs');
+  const {createEditorState}=await import('/src/furniture/application/projects/editor-state.ts'); const { studioContext } = await import('/src/catalogue/domain/studio-context.ts'); const { platformCatalog } = await import('/src/setup/domain/platform-catalog.ts'); const platform = studioContext(platformCatalog());
+  const {createKitchenDesign}=await import('/src/furniture/domain/kitchen/kitchen-design.ts');
+  const {makePiece}=await import('/src/build/domain/make-parts.ts');
+  const {assemblyTimeline}=await import('/src/build/domain/make-timeline.ts');
   const design=createKitchenDesign(studioContext(platformCatalog()).items,'base','cargo');
   const piece=makePiece(pageStudioCtx,{pieces:[{id:1,name:'Cargo',x:0,y:0,z:0,angle:0,design}]}, 1),tl=assemblyTimeline(piece);
   window.cargoEditor=mountEditor({...platformMount(),root:document.querySelector('#editor'),initialScene:{wardrobes:[{id:1,name:'Cargo',x:0,y:0,z:0,angle:0,state:{...createEditorState(platform),...design}}],activeWardrobe:1,nextWardrobeId:2}});

@@ -2,13 +2,13 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { alone } from './rule-fixtures';
-import { createMakeUsage, type FilmFacts } from '../../src/application/analytics/make-usage';
-import { ANALYTICS_EVENTS, type AnalyticsEventName } from '../../src/domain/analytics/analytics-events';
-import { cleanProperties } from '../../src/domain/analytics/analytics-validation';
-import { assemblyGate, findingRule } from '../../src/domain/engine/assembly-gate';
-import { inspect } from '../../src/domain/engine/inspect';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createMakeUsage, type FilmFacts } from '../../src/usage/application/make-usage';
+import { ANALYTICS_EVENTS, type AnalyticsEventName } from '../../src/usage/domain/analytics-events';
+import { cleanProperties } from '../../src/usage/domain/analytics-validation';
+import { assemblyGate, findingRule } from '../../src/checks/domain/assembly-gate';
+import { inspect } from '../../src/checks/domain/inspect';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 /** Make's usage analytics: what a visit to Make and to Assembly Studio is summed up as. */
 

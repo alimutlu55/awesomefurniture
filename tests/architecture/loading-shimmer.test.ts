@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { shimmerShader, startLoadingShimmer } from '../../src/presentation/viewport/loading-shimmer';
-import { createSceneLooks } from '../../src/presentation/viewport/scene-looks';
+import { shimmerShader, startLoadingShimmer } from '../../src/view-3d/presentation/loading-shimmer';
+import { createSceneLooks } from '../../src/view-3d/presentation/scene-looks';
 
 test('a surface still loading shimmers in its own shader, keeps its own shader changes, and stops without recompiling', () => {
   const material = new THREE.MeshStandardMaterial(), calls: string[] = [];

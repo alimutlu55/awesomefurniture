@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALIGN_HOLD, alignTo, nearestValue, resolveAlignment, smallestMove, type AlignTarget } from '../../src/domain/geometry/alignment';
+import { ALIGN_HOLD, alignTo, nearestValue, resolveAlignment, smallestMove, type AlignTarget } from '../../src/basics/domain/geometry/alignment';
 
 /** The one alignment rule shared by every editor: room corners and walls, openings, wall and ceiling shapes,
  * fitting edges, boards and whole wardrobes. */

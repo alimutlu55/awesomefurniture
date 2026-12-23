@@ -1,12 +1,12 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { kelvinToHex, kelvinToLinearRgb, planckianXy } from '../../src/domain/lighting/colour-temperature';
-import { lampPlace, litLamp, nextLamp, roomDaylight, roomLamp, roomWindows, sunPathAt, sunThroughWindow, ROOM_LAMPS } from '../../src/domain/lighting/room-light';
-import { createStudio, rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { addOpening } from '../../src/domain/studio/studio-edit';
-import { roomLighting } from '../../src/presentation/viewport/room-lighting';
-import { TIMES_OF_DAY, clockTime, timeAt } from '../../src/presentation/viewport/daylight';
+import { kelvinToHex, kelvinToLinearRgb, planckianXy } from '../../src/room/domain/lighting/colour-temperature';
+import { lampPlace, litLamp, nextLamp, roomDaylight, roomLamp, roomWindows, sunPathAt, sunThroughWindow, ROOM_LAMPS } from '../../src/room/domain/lighting/room-light';
+import { createStudio, rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { addOpening } from '../../src/room/domain/studio-edit';
+import { roomLighting } from '../../src/view-3d/presentation/room-lighting';
+import { TIMES_OF_DAY, clockTime, timeAt } from '../../src/view-3d/presentation/daylight';
 
 const furniture = { x: 0, z: 30, w: 200, d: 60, h: 230 };
 

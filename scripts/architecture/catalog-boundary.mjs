@@ -52,9 +52,9 @@ const CATALOG_CALLS = new Set(['catalogFromSource', 'resolveCatalog', 'knownItem
  */
 export const CATALOG_STATE_FILES = new Set([
   'src/app/editor.ts',
-  'src/presentation/editor/planner-worker.ts', 'src/presentation/experience/spec-worker.ts',
-  'src/presentation/editor/planner-worker-client.ts', 'src/presentation/experience/spec-worker-client.ts',
-  'src/domain/catalog/platform-catalog.ts', 'src/domain/catalog/known-items.ts',
+  'src/planner/presentation/planner-worker.ts', 'src/spec/presentation/spec-worker.ts',
+  'src/planner/presentation/planner-worker-client.ts', 'src/spec/presentation/spec-worker-client.ts',
+  'src/setup/domain/platform-catalog.ts', 'src/catalogue/domain/known-items.ts',
 ]);
 
 const mentionsCatalog = (declaration, source) => {

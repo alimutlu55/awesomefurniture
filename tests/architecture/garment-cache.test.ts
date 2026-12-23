@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createGarmentRenderer } from '../../src/presentation/viewport/garment-renderer';
-import { disposeCabinetGroup } from '../../src/presentation/viewport/render-disposal';
+import { createGarmentRenderer } from '../../src/view-3d/presentation/garment-renderer';
+import { disposeCabinetGroup } from '../../src/view-3d/presentation/render-disposal';
 
 function fixture() {
-  const state = { Gr: new THREE.Group(), garments: [] as import('../../src/presentation/viewport/garment-renderer').GarmentInstance[] };
+  const state = { Gr: new THREE.Group(), garments: [] as import('../../src/view-3d/presentation/garment-renderer').GarmentInstance[] };
   const renderer = createGarmentRenderer({ renderState: state });
   const add = (x = 0, height = 100, color = '#c9d3e0') => renderer.garment(x, 100, 0, height, 42, color);
   const cloth = () => state.garments.at(-1)!.pivot.children[0] as THREE.Mesh;

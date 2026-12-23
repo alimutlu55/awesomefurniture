@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { partActions, type PartRef } from '../../src/app/agent-actions';
-import { changeSpec, type AgentAction } from '../../src/app/agent-apply';
-import { checkSpecFor } from '../../src/app/agent-design';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createSpecOffer } from '../../src/application/spec/spec-offer';
+import { partActions, type PartRef } from '../../src/assistants/app/agent-actions';
+import { changeSpec, type AgentAction } from '../../src/assistants/app/agent-apply';
+import { checkSpecFor } from '../../src/assistants/app/agent-design';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createSpecOffer } from '../../src/spec/application/spec-offer';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
 
 /**

@@ -1,26 +1,26 @@
 /**
  * A top that comes with the piece, and one that stays with it: a studio whose pieces start with a thicker top opens them in
- * their own proportions (domain/furniture/new-storage-piece.ts), and a piece drawn again in Sketch, reset or given a shaped
+ * their own proportions (furniture/domain/new-storage-piece.ts), and a piece drawn again in Sketch, reset or given a shaped
  * top and taken back keeps the top it had.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
 import { completeProfile } from '../helpers/complete-profile';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createSketchCommands } from '../../src/application/commands/sketch-commands';
-import { startingScene } from '../../src/application/projects/editor-mapper';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
-import { atHeight } from '../../src/domain/furniture/height-share';
-import { PIECE_PRESETS, presetChoice } from '../../src/domain/furniture/piece-presets';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { frontStacks, sizingOf } from '../../src/domain/wardrobe/drawer-stacks';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { topReach } from '../../src/domain/wardrobe/top-reach';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createSketchCommands } from '../../src/ideas/application/commands/sketch-commands';
+import { startingScene } from '../../src/saving/application/editor-mapper';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
+import { atHeight } from '../../src/furniture/domain/height-share';
+import { PIECE_PRESETS, presetChoice } from '../../src/furniture/domain/piece-presets';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { frontStacks, sizingOf } from '../../src/furniture/domain/wardrobe/drawer-stacks';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { topReach } from '../../src/furniture/domain/wardrobe/top-reach';
 
 function added(preset: string, studio = S) {
   const scene = startingScene() as EditorScene, said: string[] = [];

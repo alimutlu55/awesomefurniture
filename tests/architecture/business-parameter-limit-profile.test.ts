@@ -2,13 +2,13 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ZodError } from 'zod';
-import { checkParameterChoice } from '../../src/domain/catalog/business-profile';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { allows, limitText, limitValues, type ParameterLimit } from '../../src/domain/construction/parameter-limit';
-import { parameter } from '../../src/domain/construction/parameters';
+import { checkParameterChoice } from '../../src/setup/domain/business-profile';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { allows, limitText, limitValues, type ParameterLimit } from '../../src/catalogue/domain/construction/parameter-limit';
+import { parameter } from '../../src/furniture/domain/construction/parameters';
 import { parameterDesigns } from '../fixtures/parameter-designs';
-import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { parseBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { completeProfile } from '../helpers/complete-profile';
 
 /** B69: a business's limit on a setting is a range or a list; the profile check refuses a bad list at its path. */

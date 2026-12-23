@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { Studio } from '../../src/domain/studio/studio';
-import { detectRooms } from '../../src/domain/studio/studio-plan';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { renderRooms } from '../../src/presentation/editor/studio-2d-canvas';
+import type { Studio } from '../../src/design/domain/studio/studio';
+import { detectRooms } from '../../src/room/domain/studio-plan';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { renderRooms } from '../../src/room/presentation/studio-2d-canvas';
 
 /** Screenshot reproduction: a small room partitioned off the top-right of a larger room.
  * Coordinates are centimetres on wall centre lines, matching the existing area convention. */

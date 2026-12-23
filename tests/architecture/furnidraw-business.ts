@@ -1,9 +1,9 @@
-import type { RequestBusiness } from '../../src/application/business/business-directory';
-import { requestBusiness } from '../../src/infrastructure/business/entry-catalog';
+import type { RequestBusiness } from '../../src/setup/application/business/business-directory';
+import { requestBusiness } from '../../src/setup/infrastructure/business/entry-catalog';
 import { siteEntry } from '../../scripts/lib/site-entry';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { handleDesignImage, type ImageServiceEnvironment } from '../../src/infrastructure/gemini/design-image-handler';
-import type { FeatureCharge } from '../../src/infrastructure/credits/image-charge';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { handleDesignImage, type ImageServiceEnvironment } from '../../src/pictures/infrastructure/gemini/design-image-handler';
+import type { FeatureCharge } from '../../src/account/infrastructure/credits/image-charge';
 
 const site = await siteEntry();
 

@@ -13,10 +13,10 @@ try {
     await page.goto(base + '/zero-pane-fixture');
     await page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
     const { sceneToProject } = createEditorMapper({ studioCtx: pageStudioCtx });
-      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
-      const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts'); const studioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
-      const { createEditorMapper } = await import('/src/application/projects/editor-mapper.ts');
-      const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts');
+      const { mountEditor } = await import('/src/editor/presentation/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+      const { createKitchenDesign } = await import('/src/furniture/domain/kitchen/kitchen-design.ts'); const studioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
+      const { createEditorMapper } = await import('/src/saving/application/editor-mapper.ts');
+      const { setLengthUnit } = await import('/src/kit/presentation/length-unit-state.ts');
       setLengthUnit('mm');
       window.zeroPaneEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: { wardrobes: [
         { id: 1, name: 'Cabinet', x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign(studioCtx, 'base'), sel: 0, item: -1, divider: -1, space: null, open: false } }
@@ -32,7 +32,7 @@ try {
     // then take it back to zero. Zero removes the panel; nothing moves; undo and reopening keep what was set.
     const field = page.locator('[data-construction="leftPanelThickness"]'); await field.waitFor({ state: 'visible' });
     const read = () => page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
-      const { automaticInstallationParts } = await import('/src/domain/kitchen/automatic-installation.ts');
+      const { automaticInstallationParts } = await import('/src/layout/domain/kitchen/automatic-installation.ts');
       const scene = window.zeroPaneEditor.scene(), p = scene.wardrobes[0];
       return { thickness: p.state.leftPanelThickness ?? 0, left: automaticInstallationParts(pageStudioCtx, scene.wardrobes).filter(part => part.side === -1).length,
         pose: [p.x, p.y, p.z, p.angle] };

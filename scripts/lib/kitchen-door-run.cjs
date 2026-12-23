@@ -24,7 +24,7 @@ async function open(browser, width, height, touch, unit, preset, edit = '') {
   const press = async locator => { if (touch) await locator.tap(); else await locator.click(); await page.waitForTimeout(500); };
   /** The unit now: its fronts as the drawings set them out (each hung one with its key) and what is chosen. */
   const read = () => page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
-    const { piecefronts } = await import('/src/domain/drawings/fronts.ts');
+    const { piecefronts } = await import('/src/furniture/domain/drawings/fronts.ts');
     const s = window.kitchenFixture.editor.scene().wardrobes[0].state;
     return { fronts: piecefronts(pageStudioCtx, s).fronts.map(f => ({ x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.min(f.y1, s.h), type: f.type, leaf: f.leaf, hinge: f.hinge, item: f.item })),
       items: s.secs.map(sec => sec.map(it => it.k)), sel: s.sel, item: s.item, w: s.w, h: s.h, doors: s.doors };
@@ -152,7 +152,7 @@ async function kitchenFrontType(browser, width, height, touch) {
   assert.equal((await k.read()).fronts.find(f => f.leaf === door.leaf)?.type, 'lift-up', `${width}: the door is a lift-up front`);
   assert.equal(await panel.locator('[data-front-type][aria-pressed="true"]').getAttribute('data-front-type'), 'lift-up', `${width}: the panel shows it`);
   const kinds = await k.page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
-    const { makePiece } = await import('/src/domain/make/make-parts.ts');
+    const { makePiece } = await import('/src/build/domain/make-parts.ts');
     const s = window.kitchenFixture.editor.scene().wardrobes[0].state, m = makePiece(pageStudioCtx, { pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design: s }] }, 1);
     return m.fittings.map(f => f.kind);
   });

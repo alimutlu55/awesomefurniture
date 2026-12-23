@@ -1,9 +1,9 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defineCollection } from '../../src/domain/catalog/collection-registry';
-import { checkOwnItem } from '../../src/domain/catalog/resolve-collection';
-import { checkField, checkFieldValues, type FieldDescriptor, type RowFieldDescriptor } from '../../src/domain/construction/field-descriptors';
+import { defineCollection } from '../../src/catalogue/domain/collection-registry';
+import { checkOwnItem } from '../../src/setup/domain/resolve-collection';
+import { checkField, checkFieldValues, type FieldDescriptor, type RowFieldDescriptor } from '../../src/catalogue/domain/construction/field-descriptors';
 
 // B20: a field may belong only to some values of another field (`when`): a geometry's numbers, only for that geometry.
 // A test-only collection: nothing in the registry names front styles.

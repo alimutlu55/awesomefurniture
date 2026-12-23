@@ -1,13 +1,13 @@
-// Filler strips in the editor: put on, taken off and made wider (application/commands/wall-strip-commands.ts), and kept as
-// wide as their gaps after every edit, in the same undo step (application/projects/strips-follow.ts).
+// Filler strips in the editor: put on, taken off and made wider (layout/application/commands/wall-strip-commands.ts), and kept as
+// wide as their gaps after every edit, in the same undo step (layout/application/projects/strips-follow.ts).
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSeveralCommands } from '../../src/application/commands/several-commands';
-import { createSketchCommands } from '../../src/application/commands/sketch-commands';
-import { moveWall } from '../../src/domain/studio/studio-edit';
-import type { Studio } from '../../src/domain/studio/studio';
-import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
+import { createSeveralCommands } from '../../src/editor/application/commands/several-commands';
+import { createSketchCommands } from '../../src/ideas/application/commands/sketch-commands';
+import { moveWall } from '../../src/room/domain/studio-edit';
+import type { Studio } from '../../src/design/domain/studio/studio';
+import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { editor, room, settled, wardrobe } from '../helpers/piece-in-room';
 
 const S = PLATFORM_STUDIO;

@@ -1,20 +1,20 @@
 import { pageCatalogOf } from '../helpers/platform-catalog';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { appCatalog } from '../../src/app/audience';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createSketchCommands } from '../../src/application/commands/sketch-commands';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { storagePieceSize } from '../../src/domain/catalog/stamp';
-import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
-import { piecePreset, presetChoice } from '../../src/domain/furniture/piece-presets';
-import { SKETCH_BOARD, sketchInterior, type SketchSplit } from '../../src/domain/sketch/sketch';
-import { storageLayout, sketchCatalog, sketchTemplate, templateDrawing } from '../../src/domain/sketch/sketch-catalog';
-import { offeredSketchTemplates } from '../../src/domain/sketch/sketch-catalog-offer';
-import { recognize } from '../../src/domain/sketch/sketch-recognize';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createSketchCommands } from '../../src/ideas/application/commands/sketch-commands';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { storagePieceSize } from '../../src/furniture/domain/catalog/stamp';
+import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
+import { piecePreset, presetChoice } from '../../src/furniture/domain/piece-presets';
+import { SKETCH_BOARD, sketchInterior, type SketchSplit } from '../../src/design/domain/sketch/sketch';
+import { storageLayout, sketchCatalog, sketchTemplate, templateDrawing } from '../../src/ideas/domain/sketch/sketch-catalog';
+import { offeredSketchTemplates } from '../../src/ideas/domain/sketch/sketch-catalog-offer';
+import { recognize } from '../../src/ideas/domain/sketch/sketch-recognize';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 
 /** B75: an own preset with no layout of its own is a Sketch template drawn with its base preset's layout, at the size it
  * starts at, and builds that preset. A test profile: joinery with its Oak chest swapped for an Oak sideboard 150 cm wide

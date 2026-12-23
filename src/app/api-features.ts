@@ -1,8 +1,8 @@
-import type { Catalog } from '../domain/catalog/resolve-catalog';
-import { featureOn } from '../domain/features/feature-on';
-import { FEATURES, featureForEndpoint, type FeatureKey } from '../domain/features/feature-registry';
-import { MAX_CREDITS_BODY, PAYMENT_WEBHOOK } from '../infrastructure/credits/credit-http';
-import { readBoundedText } from '../infrastructure/http/request-body';
+import type { Catalog } from '../setup/domain/resolve-catalog';
+import { featureOn } from '../setup/domain/features/feature-on';
+import { FEATURES, featureForEndpoint, type FeatureKey } from '../setup/domain/features/feature-registry';
+import { MAX_CREDITS_BODY, PAYMENT_WEBHOOK } from '../account/infrastructure/credits/credit-http';
+import { readBoundedText } from '../kit/infrastructure/http/request-body';
 import { sessionAudience } from './session-audience';
 
 /** The audience the server checks features for: `sessionAudience`'s, which is `'clients'` until B39 signs staff in. */

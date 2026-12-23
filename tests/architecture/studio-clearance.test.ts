@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ceilingClearance } from '../../src/domain/studio/studio-clearance';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import type { Studio } from '../../src/domain/studio/studio';
-import type { WardrobeShape } from '../../src/domain/wardrobe/shape/wardrobe-shape';
+import { ceilingClearance } from '../../src/layout/domain/studio/studio-clearance';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import type { Studio } from '../../src/design/domain/studio/studio';
+import type { WardrobeShape } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 
 const top = (points: [number, number][]): WardrobeShape => ({ template: 'custom', top: points.map(([x, y]) => ({ x, y })) });
 const pose = { x: 0, z: 30, angle: 0, w: 200, d: 60 };

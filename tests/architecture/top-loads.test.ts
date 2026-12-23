@@ -1,35 +1,35 @@
 /**
- * What stands or sits on a piece's top (domain/engine/physics/top-loads.ts), whether the top, the legs and the wall hangers
+ * What stands or sits on a piece's top (furniture/domain/strength/top-loads.ts), whether the top, the legs and the wall hangers
  * hold it, the thicker top that does, and the pieces that start with one.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
-import { applyFix } from '../../src/application/engine/engine-fixes';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { fixAsActions } from '../../src/application/spec/fix-actions';
-import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
-import { buildModel } from '../../src/domain/engine/build-model';
-import { boardSag } from '../../src/domain/engine/physics/shelf-sag';
-import { NEAR } from '../../src/domain/engine/physics/structure';
-import { topBends, topUse } from '../../src/domain/engine/physics/top-bending';
-import { TOP_LOADS, takesTopLoad, type TopLoadKey, topLoadKg, topLoadOf } from '../../src/domain/engine/physics/top-loads';
-import { thickerTop } from '../../src/domain/engine/physics/thicker-top';
-import { evaluate } from '../../src/domain/engine/rules/rule-packs';
-import { furnitureModule } from '../../src/domain/furniture/furniture';
-import { PIECE_PRESETS, type PiecePreset } from '../../src/domain/furniture/piece-presets';
-import type { SetLeg } from '../../src/domain/sets/furniture-set';
-import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { createProject } from '../../src/domain/project/project';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { withTop } from '../../src/domain/wardrobe/top-change';
-import { topThicknessMm } from '../../src/domain/wardrobe/top-values';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { applyFix } from '../../src/checks/application/engine-fixes';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { fixAsActions } from '../../src/spec/application/fix-actions';
+import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
+import { buildModel } from '../../src/checks/domain/build-model';
+import { boardSag } from '../../src/furniture/domain/strength/shelf-sag';
+import { NEAR } from '../../src/checks/domain/physics/structure';
+import { topBends, topUse } from '../../src/furniture/domain/strength/top-bending';
+import { TOP_LOADS, takesTopLoad, type TopLoadKey, topLoadKg, topLoadOf } from '../../src/furniture/domain/strength/top-loads';
+import { thickerTop } from '../../src/furniture/domain/strength/thicker-top';
+import { evaluate } from '../../src/checks/domain/rules/rule-packs';
+import { furnitureModule } from '../../src/furniture/domain/furniture';
+import { PIECE_PRESETS, type PiecePreset } from '../../src/furniture/domain/piece-presets';
+import type { SetLeg } from '../../src/spec/domain/sets/furniture-set';
+import { FURNITURE_SETS } from '../../src/spec/domain/sets/furniture-sets';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { createProject } from '../../src/design/domain/project/project';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { withTop } from '../../src/furniture/domain/wardrobe/top-change';
+import { topThicknessMm } from '../../src/furniture/domain/wardrobe/top-values';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 
 const near = (a: number, b: number, slack = .02) => assert.ok(Math.abs(a - b) <= slack, `${a} is not ${b}`);
 /** The preset whose top is for it: a piece of none is for everyday things. */

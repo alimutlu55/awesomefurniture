@@ -2,9 +2,9 @@ const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const THREE=require('three');
-const {buildTrouserGeometry,createTrouserRenderer}=require('../src/presentation/viewport/trouser-renderer.ts');
-const {disposeCabinetGroup}=require('../src/presentation/viewport/render-disposal.ts');
-const {GARMENT_COLOURS}=require('../src/presentation/viewport/fabric.ts');
+const {buildTrouserGeometry,createTrouserRenderer}=require('../src/view-3d/presentation/trouser-renderer.ts');
+const {disposeCabinetGroup}=require('../src/view-3d/presentation/render-disposal.ts');
+const {GARMENT_COLOURS}=require('../src/view-3d/presentation/fabric.ts');
 
 test('folded trousers have separate tapered legs, real thickness, hems, and a rounded top fold',()=>{
  const geometry=buildTrouserGeometry(28,60);
@@ -42,7 +42,7 @@ test('rack pairs share woven materials and geometry across rebuilds and release 
 });
 
 test('a short trouser fitting rests above its support and uses the dedicated renderer',()=>{
- const {createFittingRenderer}=require('../src/presentation/viewport/fitting-renderer.ts');
+ const {createFittingRenderer}=require('../src/view-3d/presentation/fitting-renderer.ts');
  const calls=[],material=new THREE.MeshStandardMaterial();
  const r=createFittingRenderer({studioCtx:PLATFORM_STUDIO,resources:{M:()=>material,wood:()=>material,shade:c=>c},mp:material,md:material,mh:material,
  h:230,d:60,box(){},group:new THREE.Group(),getRenderDesign:()=>({profile:{}}),garment(){},trouserPullOut:(...args)=>calls.push(args)});

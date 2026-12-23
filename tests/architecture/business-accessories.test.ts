@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { frontsProblems } from '../../src/domain/wardrobe/front-styles';
-import { businessProfileSchema } from '../../src/infrastructure/serialization/business-profile-codec';
-import { createFrontsSchema } from '../../src/infrastructure/serialization/fronts-schema';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import type { BusinessProfile } from '../../src/setup/domain/business-profile';
+import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { frontsProblems } from '../../src/furniture/domain/wardrobe/front-styles';
+import { businessProfileSchema } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { createFrontsSchema } from '../../src/saving/infrastructure/serialization/fronts-schema';
 import { completeProfile } from '../helpers/complete-profile';
 
 /**

@@ -1,15 +1,15 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pieceRunner } from '../../src/domain/hardware/piece-runner';
+import { pieceRunner } from '../../src/catalogue/domain/hardware/piece-runner';
 import * as THREE from 'three';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { drawerBoardOffset } from '../../src/domain/make/drawer-installation';
-import { assemblyTimeline, playhead } from '../../src/domain/make/make-timeline';
-import { stagingLayout } from '../../src/domain/make/make-staging';
-import { drawerRunnerMeshes } from '../../src/presentation/make/drawer-runner-3d';
-import { planShots, type DirectorCamera, type Pose } from '../../src/presentation/make/make-director';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { drawerBoardOffset } from '../../src/build/domain/drawer-installation';
+import { assemblyTimeline, playhead } from '../../src/build/domain/make-timeline';
+import { stagingLayout } from '../../src/build/domain/make-staging';
+import { drawerRunnerMeshes } from '../../src/documents/presentation/make/drawer-runner-3d';
+import { planShots, type DirectorCamera, type Pose } from '../../src/documents/presentation/make/make-director';
 
 // One wide bay without doors: two deep drawers and four shallow ones side by side either side of a divider.
 const split = () => makePiece(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'Split', x: 0, y: 0, z: 0, angle: 0, design: {

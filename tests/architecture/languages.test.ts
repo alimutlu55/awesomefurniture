@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { APP_LANGUAGES, chooseLanguage, supportedLanguage } from '../../src/presentation/i18n/languages';
-import { translateMessage } from '../../src/presentation/i18n/message';
+import { APP_LANGUAGES, chooseLanguage, supportedLanguage } from '../../src/kit/presentation/i18n/languages';
+import { translateMessage } from '../../src/kit/presentation/i18n/message';
 
 test('explicit and saved languages take precedence over regional browser preferences', () => {
   assert.equal(chooseLanguage('de', 'pl', ['fr-FR']), 'de');

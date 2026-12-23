@@ -1,15 +1,15 @@
-import type { AccountPlatform } from '../presentation/account/account.ports';
-import { adoptGuest, declineGuest, rememberGuest } from '../infrastructure/account/guest-handover';
-import { forgetDrafts } from '../infrastructure/persistence/browser-drafts';
-import { resolveSupabaseProject } from '../infrastructure/supabase/project-config';
+import type { AccountPlatform } from '../account/presentation/account.ports';
+import { adoptGuest, declineGuest, rememberGuest } from '../account/infrastructure/guest-handover';
+import { forgetDrafts } from '../saving/infrastructure/persistence/browser-drafts';
+import { resolveSupabaseProject } from '../kit/infrastructure/supabase/project-config';
 import type { SessionPlatform } from './session-bootstrap';
-import { authCaptchaOptions } from '../infrastructure/account/auth-captcha';
+import { authCaptchaOptions } from '../account/infrastructure/auth-captcha';
 
 
 /**
  * Accounts for the editor, on the Supabase session the app already holds. Designing needs none: every visitor starts
  * as a guest. Signing in or creating an account remembers the guest first, and the next start moves the guest's
- * designs and credits into the account (src/infrastructure/account/guest-handover.ts) before any design opens.
+ * designs and credits into the account (src/account/infrastructure/guest-handover.ts) before any design opens.
  */
 export function createAccountPlatform(platform: SessionPlatform, workspace: { save(): Promise<boolean> }): AccountPlatform | undefined {
   const { client, user } = platform;

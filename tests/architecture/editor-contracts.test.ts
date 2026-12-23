@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { CreateCameraControllerPorts } from '../../src/presentation/viewport/camera-controller.ports';
-import type { CameraState } from '../../src/presentation/viewport/camera-types';
+import type { CreateCameraControllerPorts } from '../../src/view-3d/presentation/camera-controller.ports';
+import type { CameraState } from '../../src/view-3d/presentation/camera-types';
 
 // These checks fail compilation if a future change makes the dependency boundary unrestricted.
 function verifyCameraBoundary(ports: CreateCameraControllerPorts, state: CameraState) {

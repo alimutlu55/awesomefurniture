@@ -1,14 +1,14 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { z } from 'zod';
-import { createAgentApi, registerWebMcpTools } from '../../src/app/agent-api';
-import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
-import { featuresPort } from '../../src/domain/features/feature-on';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { createDesignSpecSchema } from '../../src/infrastructure/serialization/design-spec-codec';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createAgentApi, registerWebMcpTools } from '../../src/assistants/app/agent-api';
+import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { featuresPort } from '../../src/setup/domain/features/feature-on';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { createDesignSpecSchema } from '../../src/spec/infrastructure/serialization/design-spec-codec';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformFeatures = featuresPort(platformCatalog(), 'clients');
 
 /** B70 on joinery's page: the agent API's schema and its WebMCP tools name the business's items (its own hinge), the

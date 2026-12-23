@@ -1,14 +1,14 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { STUDIO_TEMPLATES, createStudio, rectangleStudio } = require('../src/domain/studio/studio-templates.ts');
-const { moveCorner, extendFromCorner, addWall } = require('../src/domain/studio/studio-edit.ts');
-const { wallClashes, newWallClash, sharedFloor } = require('../src/domain/studio/wall-solids.ts');
-const { studioBounds } = require('../src/domain/studio/studio.ts');
-const { createEditorModel } = require('../src/application/projects/editor-model.ts');
-const { createSceneCommands } = require('../src/application/commands/scene-commands.ts');
-const { studioContext } = require('../src/domain/catalog/studio-context.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { STUDIO_TEMPLATES, createStudio, rectangleStudio } = require('../src/design/domain/studio/studio-templates.ts');
+const { moveCorner, extendFromCorner, addWall } = require('../src/room/domain/studio-edit.ts');
+const { wallClashes, newWallClash, sharedFloor } = require('../src/room/domain/wall-solids.ts');
+const { studioBounds } = require('../src/design/domain/studio/studio.ts');
+const { createEditorModel } = require('../src/editing/application/projects/editor-model.ts');
+const { createSceneCommands } = require('../src/layout/application/commands/scene-commands.ts');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 const platformPort = studioContext(platformCatalog());
 

@@ -1,9 +1,9 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMakePlayer } from '../../src/presentation/make/make-player';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import { createMakePlayer } from '../../src/documents/presentation/make/make-player';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 
 const piece = () => makePiece(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'Cabinet', x: 0, y: 0, z: 0, angle: 0, design: createInitialDesign() }] }, 1)!;
 const sample = (p: ReturnType<typeof createMakePlayer>) => {

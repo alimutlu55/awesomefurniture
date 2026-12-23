@@ -2,13 +2,13 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER as offer } from './platform-offer';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { previewRefit } from '../../src/application/commands/preview-refit';
-import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import { spaceSpec, personaBelongings, space } from '../../src/presentation/experience/spaces';
-import { shortlist } from '../../src/presentation/editor/compare-layouts';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { previewRefit } from '../../src/ideas/application/commands/preview-refit';
+import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-composer';
+import { spaceSpec, personaBelongings, space } from '../../src/website/presentation/experience/spaces';
+import { shortlist } from '../../src/editor/presentation/compare-layouts';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 test('a blocked 240 to 180 cm resize offers a valid plan without changing the saved design', async () => {

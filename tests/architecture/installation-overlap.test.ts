@@ -1,9 +1,9 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import { installationSolid } from '../../src/domain/kitchen/installation-parts';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
+import { installationSolid } from '../../src/furniture/domain/kitchen/installation-parts';
 
 const strip = { id: 1, name: 'Strip', x: 0, y: 0, z: 29, angle: 0, design: createKitchenDesign(PLATFORM_STUDIO, 'filler') };
 const cabinet = { id: 2, name: 'Cabinet', x: 0, y: 0, z: 88.7, angle: 0, design: createKitchenDesign(PLATFORM_STUDIO, 'base') };

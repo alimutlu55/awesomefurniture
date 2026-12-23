@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Group, PerspectiveCamera, Vector3 } from 'three';
-import { CANVAS_HANDLES, HANDLE_FULL_AT, HANDLE_LEAST, handleScale, pixelsPerCm, sizeCanvasHandle } from '../../src/presentation/viewport/canvas-handle-sizing';
+import { CANVAS_HANDLES, HANDLE_FULL_AT, HANDLE_LEAST, handleScale, pixelsPerCm, sizeCanvasHandle } from '../../src/view-3d/presentation/canvas-handle-sizing';
 
 const view = { width: 375, height: 812 };
 

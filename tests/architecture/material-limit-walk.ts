@@ -1,12 +1,12 @@
 import { PLATFORM_CATALOG, PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
-import { createBoardFinishes } from '../../src/application/commands/board-finish-command';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { param } from '../../src/domain/construction/parameters';
-import { FURNITURE } from '../../src/domain/furniture/furniture';
-import { boardFinishZones, decorAllowedOnPiece, materialZoneFields } from '../../src/domain/materials/configured-materials';
-import type { TargetZone } from '../../src/domain/materials/decor-types';
+import { createBoardFinishes } from '../../src/furniture/application/commands/board-finish-command';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { param } from '../../src/furniture/domain/construction/parameters';
+import { FURNITURE } from '../../src/furniture/domain/furniture';
+import { boardFinishZones, decorAllowedOnPiece, materialZoneFields } from '../../src/catalogue/domain/materials/configured-materials';
+import type { TargetZone } from '../../src/catalogue/domain/materials/decor-types';
 const { resolveCabinetBoardDecor } = createBoardFinishes({ studioCtx: PLATFORM_STUDIO });
 
 /**

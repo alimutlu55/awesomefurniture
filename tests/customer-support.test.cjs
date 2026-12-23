@@ -2,10 +2,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
-const { bindSupportMenu } = require('../src/presentation/editor/shell-bindings.js');
+const { bindSupportMenu } = require('../src/editor/presentation/shell-bindings.js');
 
 test('editor markup contains support link under the menu with support@furnidraw.com', () => {
-    const markup = readFileSync(path.join(__dirname, '../src/presentation/editor/editor.html'), 'utf8');
+    const markup = readFileSync(path.join(__dirname, '../src/editor/presentation/editor.html'), 'utf8');
     assert.match(markup, /id="support-menu"/);
     assert.match(markup, /mailto:support@furnidraw\.com/);
     assert.match(markup, />Support<small>/);

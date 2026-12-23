@@ -1,8 +1,8 @@
-// The one rule for fitting a piece between walls and up to the ceiling (domain/wardrobe/wall-fit.ts): whole millimetres,
+// The one rule for fitting a piece between walls and up to the ceiling (furniture/domain/wardrobe/wall-fit.ts): whole millimetres,
 // the carcass and its filler strips together as wide as the space.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fitAcross, fitUnder, type AcrossFit, type FitSide, type FitStrip } from '../../src/domain/wardrobe/wall-fit';
+import { fitAcross, fitUnder, type AcrossFit, type FitSide, type FitStrip } from '../../src/furniture/domain/wardrobe/wall-fit';
 
 const RANGE = { kind: 'range', min: 30, max: 150, step: 1 } as const;
 const strip = (over: Partial<FitStrip> = {}): FitStrip => ({ width: 50, kept: false, least: 0, offered: RANGE, ...over });

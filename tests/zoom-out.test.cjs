@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { zoomOutTarget } = require('../src/presentation/viewport/zoom-out.ts');
+const { zoomOutTarget } = require('../src/view-3d/presentation/zoom-out.ts');
 
 const corner = { x: 300, y: 40, z: -200 }, overview = { x: 0, y: 130, z: 50, dist: 2000 };
 const near = (a, b) => ['x', 'y', 'z'].forEach(k => assert.ok(Math.abs(a[k] - b[k]) < 1e-9, `${k}: ${a[k]} != ${b[k]}`));

@@ -31,9 +31,9 @@ export const REGISTRY_NAMES = new Set([
 /** The definitions whose own bodies may fall back to the platform, each tied to the file that defines it: the memoized
  * platform names. The same name defined anywhere else is checked like any function. */
 export const PLATFORM_DEFINITIONS = Object.freeze({
-  platformCatalog: 'src/domain/catalog/platform-catalog.ts',
-  platformKnownItems: 'src/domain/catalog/known-items.ts',
-  platformStudio: 'src/domain/catalog/studio-context.ts',
+  platformCatalog: 'src/setup/domain/platform-catalog.ts',
+  platformKnownItems: 'src/catalogue/domain/known-items.ts',
+  platformStudio: 'src/catalogue/domain/studio-context.ts',
 });
 
 const FALLBACK_OPERATORS = new Set([

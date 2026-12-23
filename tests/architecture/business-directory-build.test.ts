@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { buildBusinessDirectory, marketingSitePageEntry, resolveDevBusinessHost } from '../../scripts/business-directory';
-import { pageEntryScript, withPageEntry } from '../../src/infrastructure/business/business-page';
+import { pageEntryScript, withPageEntry } from '../../src/setup/infrastructure/business/business-page';
 import { auditBuiltBusinessDist } from '../../scripts/check-business-build.mjs';
 import { startDevServer } from '../../scripts/vite-dev-server.mjs';
 import { auditPublicAssets } from '../../scripts/security-build';

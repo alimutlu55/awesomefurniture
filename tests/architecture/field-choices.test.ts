@@ -1,11 +1,11 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { fieldChoices } from '../../src/domain/construction/field-choices';
-import { PARAMETERS, applies, param, parameterRange, type ParameterKey } from '../../src/domain/construction/parameters';
-import { FURNITURE } from '../../src/domain/furniture/furniture';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { fieldChoices } from '../../src/catalogue/domain/construction/field-choices';
+import { PARAMETERS, applies, param, parameterRange, type ParameterKey } from '../../src/furniture/domain/construction/parameters';
+import { FURNITURE } from '../../src/furniture/domain/furniture';
 
 /** B76: what an editor field offers, from the piece's limit. The platform's case is today's field exactly. */
 test('a range keeps its ends and does not widen to a saved value outside it', () => {

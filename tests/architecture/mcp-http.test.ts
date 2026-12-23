@@ -1,6 +1,6 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { handleMcp, MCP_STATELESS_VERSION, type McpCall, type McpServer, type McpTool } from '../../src/infrastructure/mcp/mcp-http';
+import { handleMcp, MCP_STATELESS_VERSION, type McpCall, type McpServer, type McpTool } from '../../src/assistants/infrastructure/mcp-http';
 
 /**
  * The MCP transport by itself, with tools that stand in: what a client is told when a message or a tool is wrong, what

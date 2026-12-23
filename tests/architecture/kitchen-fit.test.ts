@@ -1,25 +1,25 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { fittingFit } from '../../src/domain/furniture/fitting-fit';
+import { fittingFit } from '../../src/furniture/domain/fitting-fit';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
-import { FITTINGS, hasTrait, type FittingDef } from '../../src/domain/wardrobe/fittings';
-import { createKitchenDesign, kitchenInside, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
-import { kitchenUnit, type KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
-import { kitchenFitHeight, smallestFront, takesWholeFront } from '../../src/domain/kitchen/kitchen-fit';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
+import { FITTINGS, hasTrait, type FittingDef } from '../../src/design/domain/wardrobe/fittings';
+import { createKitchenDesign, kitchenInside, KITCHEN_PRESETS } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { kitchenUnit, type KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
+import { kitchenFitHeight, smallestFront, takesWholeFront } from '../../src/furniture/domain/kitchen/kitchen-fit';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { createAddSuggestions } from '../../src/editor/presentation/add-suggestions.js';
 import { PANEL } from '../fixtures/platform-carcass';
-import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
-import type { ItemKind } from '../../src/domain/wardrobe/wardrobe';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import type { EditorCabinet, EditorScene } from '../../src/editing/application/projects/editor-scene';
+import type { ItemKind } from '../../src/design/domain/wardrobe/wardrobe';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 
 /**
- * A kitchen unit is closed by its fronts from its bottom board to its top board (domain/kitchen/kitchen-fit.ts):
+ * A kitchen unit is closed by its fronts from its bottom board to its top board (furniture/domain/kitchen/kitchen-fit.ts):
  * whatever Add item puts in it, no strip of open carcass is left that nothing could fill, whole fronts take the
  * whole unit, and appliances and pull-outs go only in the cabinet widths they are made for.
  */
@@ -160,8 +160,8 @@ test('kitchen fit · smallest front and fit height come from the registry', () =
 });
 
 test('kitchen fit · each fitting\'s heights are the piece\'s own (B50)', async () => {
-  const { parameter } = await import('../../src/domain/construction/parameters');
-  const { createKitchenCover } = await import('../../src/domain/kitchen/kitchen-design');
+  const { parameter } = await import('../../src/furniture/domain/construction/parameters');
+  const { createKitchenCover } = await import('../../src/furniture/domain/kitchen/kitchen-design');
   const heights = (fittingHeightsMm: object) => ({ construction: { fittingHeightsMm } });
   assert.equal(smallestFront({ unit: 'base' }), 10);
   assert.equal(smallestFront({ unit: 'tall' }), 10);

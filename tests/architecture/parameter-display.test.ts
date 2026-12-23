@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PARAMETERS, parameter } from '../../src/domain/construction/parameters';
-import { numberField } from '../../src/domain/construction/field-descriptors';
-import { onStep } from '../../src/domain/construction/step-grid';
-import { LENGTH_UNITS } from '../../src/domain/geometry/length-units';
-import { fromShown, parameterDisplay, toShown } from '../../src/presentation/editor/parameter-display';
+import { PARAMETERS, parameter } from '../../src/furniture/domain/construction/parameters';
+import { numberField } from '../../src/catalogue/domain/construction/field-descriptors';
+import { onStep } from '../../src/basics/domain/construction/step-grid';
+import { LENGTH_UNITS } from '../../src/basics/domain/geometry/length-units';
+import { fromShown, parameterDisplay, toShown } from '../../src/kit/presentation/parameter-display';
 
 /** A parameter's value in the studio's length unit (B56). The domain keeps cm and mm; this is display only. */
 const field = (key: Parameters<typeof parameter>[0]) => numberField(parameter(key));

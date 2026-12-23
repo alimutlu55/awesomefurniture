@@ -7,11 +7,11 @@ const BASE=process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
 // A hand-made design the drilling check finds fault with (a drawer's runner screwed to a short divider, 0.5 mm off its
 // top edge), sent to the editor as a share link built by the app's own code.
 const findingLink=()=>execFileSync(process.execPath,['--import','tsx','--input-type=module','-e',`
- import { buildFromSpec } from './src/application/spec/build-from-spec.ts'; import { specOffer } from './src/application/spec/spec-offer.ts';
- import { platformCatalog } from './src/domain/catalog/platform-catalog.ts';
- import { createEditorMapper } from './src/application/projects/editor-mapper.ts';
- import { designLink } from './src/app/design-link.ts';
- import { platformStudio } from './src/domain/catalog/studio-context.ts';
+ import { buildFromSpec } from './src/spec/application/build-from-spec.ts'; import { specOffer } from './src/spec/application/spec-offer.ts';
+ import { platformCatalog } from './src/setup/domain/platform-catalog.ts';
+ import { createEditorMapper } from './src/saving/application/editor-mapper.ts';
+ import { designLink } from './src/assistants/app/design-link.ts';
+ import { platformStudio } from './src/catalogue/domain/studio-context.ts';
  const built = buildFromSpec({ specVersion: 1, wardrobes: [{ width: 154, height: 230, depth: 56, autoDesign: false }] }, 'drilling', { offer: specOffer(platformCatalog()) });
  const scene = createEditorMapper({ studioCtx: platformStudio() }).projectToScene(built.project), w = scene.wardrobes[0];
  Object.assign(w.state, { n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'none', construction: { joints: 'dowel', back: 'grooved' },

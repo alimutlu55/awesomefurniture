@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { panelSpan, pathSpan, rulerStep, sketchRulersMarkup } from '../../src/presentation/sketch/sketch-rulers';
+import { panelSpan, pathSpan, rulerStep, sketchRulersMarkup } from '../../src/ideas/presentation/sketch/sketch-rulers';
 
 test('ruler tick spacing uses 10-division graduated steps down to millimetres across cm, mm, and in', () => {
   // Centimetres: 10 divisions per major interval, scaling all the way down to 1 mm (0.1 cm) ticks when zoomed in.

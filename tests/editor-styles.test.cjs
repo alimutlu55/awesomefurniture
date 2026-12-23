@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 
 test('mounting preserves Auto design layout selectors at desktop and mobile widths',()=>{
- const {scopeEditorStyles}=require('../src/presentation/editor/editor-styles.ts');
+ const {scopeEditorStyles}=require('../src/kit/presentation/editor-styles.ts');
  const css=['editor.css','mobile.css','mobile-sheet.css'].map(file=>readFileSync('src/presentation/editor/'+file,'utf8')).join('\n');
  const scoped=scopeEditorStyles(css,['wizard','left-body']);
  assert.ok(scoped.includes('.wizard-body{display:grid;grid-template-columns:270px 1fr;min-height:0;flex:1}'));

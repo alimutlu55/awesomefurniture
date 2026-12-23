@@ -3,13 +3,13 @@
 // a gesture, a fitting carried to another bay) is told in words.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { MODS } from '../../src/domain/wardrobe/catalog.js';
-import { bindEscapeKey } from '../../src/presentation/editor/bindings/keyboard.js';
-import { createInteractionState } from '../../src/presentation/editor/interaction-state.js';
-import { createSelectionState } from '../../src/presentation/editor/selection-state.js';
+import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { MODS } from '../../src/furniture/domain/wardrobe/catalog.js';
+import { bindEscapeKey } from '../../src/editor/presentation/bindings/keyboard.js';
+import { createInteractionState } from '../../src/editing/presentation/interaction-state.js';
+import { createSelectionState } from '../../src/editing/presentation/selection-state.js';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 
 type Held = { target?: string; shiftKey?: boolean; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean; repeat?: boolean };

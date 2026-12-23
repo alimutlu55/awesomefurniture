@@ -1,16 +1,16 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createCabinetSizeRange } from '../../src/application/commands/cabinet-size-range';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { furnitureModule } from '../../src/domain/furniture/furniture';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { createCabinetSizeRange } from '../../src/layout/application/commands/cabinet-size-range';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import type { EditorCabinet, EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { furnitureModule } from '../../src/furniture/domain/furniture';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 
 /** B15 with kitchen-studio installed: its base units are 30–90 cm wide, stamped on each new one and held by typing,
  * the size fields and sliders, Fill the gap and placement; wall and tall units keep the platform's (own file: it installs

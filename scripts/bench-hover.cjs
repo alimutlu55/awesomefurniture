@@ -11,9 +11,9 @@ const base = process.argv[2] || 'http://127.0.0.1:5173';
  await fixtureRoute(page, base, base + '/hover-bench', '<!doctype html><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>');
  await page.goto(base + '/hover-bench');
  await page.evaluate(async () => {
-  const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
-  const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts');
-  const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
+  const { mountEditor } = await import('/src/editor/presentation/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+  const { createEditorState } = await import('/src/furniture/application/projects/editor-state.ts'); const { studioContext } = await import('/src/catalogue/domain/studio-context.ts');
+  const { platformCatalog } = await import('/src/setup/domain/platform-catalog.ts');
   const THREE = await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name), f = window.bench = { THREE };
   const original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
   THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); f.camera = this; };

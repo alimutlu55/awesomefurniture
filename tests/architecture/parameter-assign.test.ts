@@ -1,14 +1,14 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { defineParameter } from '../../src/domain/construction/parameter-registry';
-import { PARAMETERS, param, parameterRange } from '../../src/domain/construction/parameters';
-import { fitPanelThickness } from '../../src/domain/make/panel-thickness';
-import { shapeProblems } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import { FURNITURE } from '../../src/domain/furniture/furniture';
-import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
-import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-parameters';
-import { STARTING_SIZE_PARAMETERS } from '../../src/domain/furniture/starting-size-parameters';
+import { defineParameter } from '../../src/furniture/domain/construction/parameter-registry';
+import { PARAMETERS, param, parameterRange } from '../../src/furniture/domain/construction/parameters';
+import { fitPanelThickness } from '../../src/furniture/domain/make/panel-thickness';
+import { shapeProblems } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { FURNITURE } from '../../src/furniture/domain/furniture';
+import { FITTING_HEIGHT_PARAMETERS } from '../../src/furniture/domain/construction/fitting-size-parameters';
+import { SIZE_LIMIT_PARAMETERS } from '../../src/furniture/domain/size-limit-parameters';
+import { STARTING_SIZE_PARAMETERS } from '../../src/furniture/domain/starting-size-parameters';
 
 // A value read at creation (B51: a preset's own size, where a wall unit hangs) has no assign: its creator reads it.
 const entries = PARAMETERS.filter(entry => entry.levels.includes('business') && !entry.readAtCreation);

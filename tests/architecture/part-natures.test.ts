@@ -3,15 +3,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { alone } from './rule-fixtures';
 import { editorOn } from './fitting-heights-probe';
-import { FITTINGS, fitting, hasTrait, type FittingDef } from '../../src/domain/wardrobe/fittings';
-import { NATURES, type Nature } from '../../src/domain/wardrobe/part-natures';
-import { natureOf, nextStanding, settledItem, standsAlone } from '../../src/domain/interior/chosen-part';
-import { fittingFit } from '../../src/domain/furniture/fitting-fit';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { makePiece } from '../../src/domain/make/make-parts';
-import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
-import type { EditorState } from '../../src/application/projects/editor-scene';
+import { FITTINGS, fitting, hasTrait, type FittingDef } from '../../src/design/domain/wardrobe/fittings';
+import { NATURES, type Nature } from '../../src/design/domain/wardrobe/part-natures';
+import { natureOf, nextStanding, settledItem, standsAlone } from '../../src/design/domain/interior/chosen-part';
+import { fittingFit } from '../../src/furniture/domain/fitting-fit';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { makePiece } from '../../src/build/domain/make-parts';
+import type { EditorDesign, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 
 /**
  * Part natures (part-natures.ts): every fitting kind says what it is, physically, and keeps what that promises, in a piece

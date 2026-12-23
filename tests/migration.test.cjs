@@ -7,9 +7,9 @@ const read=p=>readFileSync(path.join(__dirname,'..',p),'utf8');
 const baseline=require('./fixtures/editor-baseline.json');
 const hash=s=>createHash('sha256').update(s).digest('hex');
 test('planner and controls match reviewed feature baselines; styles match the shared mobile and desktop baseline',()=>{
- assert.equal(hash(read('src/domain/planner/wardrobe-planner.js').replace('export const WardrobePlanner','const WardrobePlanner')),baseline.planner);
- assert.equal(hash(read('src/presentation/editor/editor.css')),baseline.css);
- assert.equal(hash(read('src/presentation/editor/editor.html')),baseline.markup);
+ assert.equal(hash(read('src/furniture/domain/planner/wardrobe-planner.js').replace('export const WardrobePlanner','const WardrobePlanner')),baseline.planner);
+ assert.equal(hash(read('src/editor/presentation/editor.css')),baseline.css);
+ assert.equal(hash(read('src/editor/presentation/editor.html')),baseline.markup);
 });
 test('public and editor entries are separate; the editor restores designs through the workspace',()=>{
  assert.ok(read('vite.config.ts').includes("editor: 'editor.html'"));
@@ -22,7 +22,7 @@ test('public and editor entries are separate; the editor restores designs throug
  assert.match(read('src/app/editor.ts'), /prepareSession/);
  assert.match(read('src/app/editor.ts'), /createDesignWorkspace/);
  assert.match(read('src/app/design-workspace.ts'), /initialScene:projectToScene/);
- assert.doesNotMatch(read('src/presentation/editor/mount-editor.ts'), /mountProjectControls|projectStyles/);
+ assert.doesNotMatch(read('src/editor/presentation/mount-editor.ts'), /mountProjectControls|projectStyles/);
  assert.equal(require('node:fs').existsSync(path.join(__dirname,'../src/presentation/projects/project-workspace.ts')),false);
 });
 

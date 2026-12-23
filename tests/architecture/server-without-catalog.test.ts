@@ -2,11 +2,11 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
-import { IMAGE_VIEWS, type DesignImageRequest } from '../../src/application/projects/design-image';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createImageSpecifications } from '../../src/application/projects/image-design-specification';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { resolveMaterials } from '../../src/domain/materials/configured-materials';
+import { IMAGE_VIEWS, type DesignImageRequest } from '../../src/pictures/application/projects/design-image';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createImageSpecifications } from '../../src/pictures/application/projects/image-design-specification';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { resolveMaterials } from '../../src/catalogue/domain/materials/configured-materials';
 import { PLATFORM_OFFER } from './platform-offer';
 
 const { imageDesignSpecification } = createImageSpecifications({ studioCtx: PLATFORM_STUDIO });
@@ -34,8 +34,8 @@ const CHILD = `
   import { readFileSync } from 'node:fs';
   import { handleApi } from './src/app/api-router.ts';
   import worker from './src/app/worker.ts';
-  import { requestBusiness } from './src/infrastructure/business/entry-catalog.ts';
-  import { createCreditRuntime } from './src/infrastructure/credits/credit-environment.ts';
+  import { requestBusiness } from './src/setup/infrastructure/business/entry-catalog.ts';
+  import { createCreditRuntime } from './src/account/infrastructure/credits/credit-environment.ts';
   import { siteEntry } from './scripts/lib/site-entry.ts';
   import { siteAssets } from './tests/architecture/site-assets.ts';
   const { good, unknownHandle } = JSON.parse(readFileSync(0, 'utf8'));

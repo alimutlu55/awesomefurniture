@@ -2,25 +2,25 @@ const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
-const { doorFrontKey, slidingLeafKey } = require('../src/presentation/viewport/front-motion-state.ts');
-const { createFrontAnimation } = require('../src/presentation/viewport/front-animation.ts');
-const { createEditorState } = require('../src/application/projects/editor-state.ts');
-const { studioContext } = require('../src/domain/catalog/studio-context.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const { placePieces } = require('../src/domain/drawings/room-pieces.ts');
-const { pieceBoards } = require('../src/domain/drawings/unit-detail.ts');
-const { boxDepth } = require('../src/domain/fit/solid.ts');
-const { common, rectangle, signedArea } = require('../src/domain/geometry/outline-overlap.ts');
-const { frontMotions } = require('../src/domain/make/front-motions.ts');
-const { PIECE_PRESETS } = require('../src/domain/furniture/piece-presets.ts');
-const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
-const { createKitchenDesign, KITCHEN_PRESETS } = require('../src/domain/kitchen/kitchen-design.ts');
-const { setCabinetWidths, widestKitchenWidth } = require('../src/domain/kitchen/kitchen-fit.ts');
-const { kitchenUnit } = require('../src/domain/kitchen/kitchen-units.ts');
+const { doorFrontKey, slidingLeafKey } = require('../src/view-3d/presentation/front-motion-state.ts');
+const { createFrontAnimation } = require('../src/view-3d/presentation/front-animation.ts');
+const { createEditorState } = require('../src/furniture/application/projects/editor-state.ts');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
+const { placePieces } = require('../src/layout/domain/room-pieces.ts');
+const { pieceBoards } = require('../src/documents/domain/unit-detail.ts');
+const { boxDepth } = require('../src/furniture/domain/fit/solid.ts');
+const { common, rectangle, signedArea } = require('../src/basics/domain/geometry/outline-overlap.ts');
+const { frontMotions } = require('../src/build/domain/front-motions.ts');
+const { PIECE_PRESETS } = require('../src/furniture/domain/piece-presets.ts');
+const { createWardrobeGeometry } = require('../src/furniture/domain/geometry/wardrobe-geometry.js');
+const { createKitchenDesign, KITCHEN_PRESETS } = require('../src/furniture/domain/kitchen/kitchen-design.ts');
+const { setCabinetWidths, widestKitchenWidth } = require('../src/furniture/domain/kitchen/kitchen-fit.ts');
+const { kitchenUnit } = require('../src/design/domain/kitchen/kitchen-units.ts');
 
 /**
  * Every front and pull-out as the editor draws it is opened with Open / close and shut again: it opens, and it goes all
- * the way back. The fit proof (domain/fit/fit-proof.ts, run over every size by `npm run check:fit`) checks the piece as it
+ * the way back. The fit proof (build/domain/fit/fit-proof.ts, run over every size by `npm run check:fit`) checks the piece as it
  * is made; this checks the 3D scene itself, with the handles on it, the pieces beside it and the room round it.
  *
  * `npm test` opens each kitchen unit and storage piece once, at the size it starts at: every kind of front is reached.

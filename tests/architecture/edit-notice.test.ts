@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createEditNotice, readingTime } from '../../src/presentation/editor/edit-notice';
+import { createEditNotice, readingTime } from '../../src/kit/presentation/edit-notice';
 
 /** What the editor says over the room, held by its one rule: who hears it, how long it stays, and that a drag says it once. */
 function room() {
