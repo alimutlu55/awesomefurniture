@@ -60,7 +60,7 @@ export function createViewModes({ dom, selectionState, changes, inspector, shell
         if (selectionState.studioView === format) return;
         changes.together(() => {
             selectionState.change({ studioView: format });
-            // The page shows the plan's place before the plan is opened: it fits itself to the room it has there.
+            // The page has the plan or the model in place before either is drawn: each fits itself to the room it has there.
             sync();
             onStudioFormatChange?.(format);
         });
@@ -75,14 +75,10 @@ export function createViewModes({ dom, selectionState, changes, inspector, shell
         if (wizard && !wizard.hidden) planner.closeWizard();
         changes.together(() => {
             inspector.clearFocus();
-            selectionState.change({ viewMode: mode, room: null, pendingStudioAction: null });
-        });
-        sync();
-        if (mode === 'studio' && selectionState.studioView === '2d') {
-            onStudioFormatChange?.('2d');
-        } else {
+            selectionState.change({ viewMode: mode, studioView: '3d', room: null, pendingStudioAction: null });
+            sync();
             onStudioFormatChange?.('3d');
-        }
+        });
     };
 
     lifetime.listen(switcher, 'click', (e: Event) => {

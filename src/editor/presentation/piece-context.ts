@@ -1,23 +1,13 @@
-import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { WorkedPiece } from '../../editing/application/projects/editor-scene';
 import { furnitureKind } from '../../design/domain/furniture/furniture-traits';
 import { pieceForm } from '../../design/domain/kitchen/kitchen-units';
-import { createBoardFocus } from '../../furniture/presentation/board-focus';
+import type { Selection } from '../../editing/application/selection';
 
-type ChosenBoard = ReturnType<typeof createBoardFocus>['chosenBoard'];
-export interface PieceContextPorts {
-  readonly studioCtx: StudioContext;
-  readonly selectionState: Parameters<ChosenBoard>[0];
-  readonly model: { readonly scene: { readonly activeWardrobe: number } };
-  readonly renderState: { readonly buildStamp: number };
-}
+export interface PieceContextPorts { readonly selectionState: Pick<Selection, 'board'> }
 
 /** Whose tools the bar holds while a piece is chosen and no front of it is (contextual-actions.js `PART_TOOLS`). */
-export function createPieceContext({ studioCtx, selectionState, model, renderState }: PieceContextPorts) {
-  requireStudioCtx(studioCtx, 'createPieceContext');
-  const { chosenBoard } = createBoardFocus({ studioCtx });
-
+export function createPieceContext({ selectionState }: PieceContextPorts) {
   /** The piece's own: its furniture kind, or what a loose board or an appliance on the worktop offers. */
   function wholePiece(state: EditorDesign) {
     const form = pieceForm(state);
@@ -27,7 +17,7 @@ export function createPieceContext({ studioCtx, selectionState, model, renderSta
   function partContext(piece: WorkedPiece) {
     if (piece.chosen.divider >= 0) return 'divider';
     if (piece.chosen.item < 0) return wholePiece(piece.state);
-    return chosenBoard(selectionState, model.scene.activeWardrobe, piece, renderState.buildStamp) ? 'shelf' : 'item';
+    return selectionState.board ? 'shelf' : 'item';
   }
   return { partContext };
 }

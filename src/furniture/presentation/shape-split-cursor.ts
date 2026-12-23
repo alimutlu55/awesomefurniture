@@ -1,11 +1,12 @@
 import type { WardrobeShape } from '../../design/domain/wardrobe/shape/outline';
+import type { Redraws } from '../../editing/application/redraws';
 import { MIN_SEGMENT } from '../domain/wardrobe/shape/wardrobe-shape';
 import { profileAt, type ShapeSide } from '../domain/wardrobe/shape/shape-handle-edit';
 
 interface Ports {
     current(): { id: number; w: number; d: number; shape: WardrobeShape };
     point(e: PointerEvent, side: ShapeSide): { x: number; y: number } | null;
-    rebuild(): void;
+    readonly redraws: Pick<Redraws, 'tell'>;
     insert(index: number, x: number): void;
 }
 /** Like the ceiling's insertion cursor: dragging chooses a position, tapping
@@ -44,7 +45,7 @@ export function createShapeSplitCursor(ports: Ports) {
             const x = a.x + span * f, y = a.y + rise * f, distance = Math.hypot(point.x - x, point.y - y);
             if (!best || distance < best.distance) best = { distance, x };
         }
-        if (best) { positions[side] = Math.round(best.x * 10) / 10; ports.rebuild(); }
+        if (best) { positions[side] = Math.round(best.x * 10) / 10; ports.redraws.tell(); }
     }
     return {
         splitMarkers: () => (['front', 'rear'] as const).flatMap(side => { const m = marker(side); return m ? [m] : []; }),
@@ -52,11 +53,11 @@ export function createShapeSplitCursor(ports: Ports) {
         splitPosition: (side: ShapeSide) => { marker(side); return positions[side]; },
         restoreSplitCursor(side: ShapeSide, position: number | undefined) {
             if (position === undefined) delete positions[side]; else positions[side] = position;
-            ports.rebuild();
+            ports.redraws.tell();
         },
         nudgeSplitCursor(side: ShapeSide, delta: number) {
             const m = marker(side);
-            if (m) { positions[side] = m.at + delta; ports.rebuild(); }
+            if (m) { positions[side] = m.at + delta; ports.redraws.tell(); }
         },
         insertSplitPoint(side: ShapeSide) {
             const m = marker(side);

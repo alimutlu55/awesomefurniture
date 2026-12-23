@@ -41,7 +41,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
     const { addCabinetLighting, addFloorShadow } = createCabinetAccents({ studioCtx });
     const { chosenBoard } = createBoardFocus({ studioCtx });
     const minFittingDepth = () => fittingDepth(MIN_CABINET_DEPTH, 0, backFaceOf(studioCtx, getRenderDesign()), fittingSetbackOf(getRenderDesign())).depth; // in the shallowest cabinet
-    const boardFocus = () => chosenBoard(selectionState, renderState.renderCabinet?.id, { state: getRenderDesign(), chosen: getChosen() }, renderState.buildStamp);
+    const boardFocus = () => chosenBoard(selectionState, renderState.renderCabinet?.id, { state: getRenderDesign() }, renderState.buildStamp);
     const drawItemDims = createItemDimensions({ geometry, renderState, interactionState, inspector, label, bindRuler, dimensionStroke, minFittingDepth, boardFocus });
     const { $, document } = dom;
     const { shapeHandle, splitHandle, shapeHandlePool, splitPool } = createShapeHandleButtons({ document, shapeInspector });

@@ -12,7 +12,8 @@ import { edgeHeight, outerEdgeHeight, setOuterEdgeHeight } from '../../room/doma
 import { ceilingFrame, moveCeilingPoint, setCeilingDepth } from '../../room/domain/studio-ceiling';
 import { measureNumber, unitSuffix } from '../../kit/presentation/editor-format.js';
 import type { RoomSelection } from '../../editing/application/room-selection';
-import type { StudioEditorPorts } from '../../room/presentation/studio-editor.ports';
+import type { Changes } from '../../editing/application/changes';
+import type { DesignHistory } from '../../editing/application/history/design-edits';
 import { choiceRow, syncChoiceRow } from '../../kit/presentation/choice-row';
 import { sizeControlMarkup, bindSizeNumber, syncResizeFields, mountSizeControls } from '../../kit/presentation/size-control';
 import { fixtureKind } from '../../design/domain/studio/fixtures/fixture-kinds';
@@ -37,9 +38,9 @@ interface StudioFieldsPorts {
     readonly editStudio: (edit: (room: Studio) => Studio | null) => boolean;
     readonly editPiece: (key: PieceKey, edit: PieceEdit, preview: boolean) => boolean;
     readonly resizeWallLength: (id: string, length: number, preview: boolean) => boolean;
-    readonly refresh: () => void;
+    readonly changes: Pick<Changes, 'together'>;
     readonly listen: (target: EventTarget, type: string, handler: (e: Event) => void) => void;
-    readonly resize?: { model: StudioEditorPorts['model']; history: { checkpoint(snapshot: string): void };
+    readonly resize?: { history: Pick<DesignHistory, 'begin'>;
         preview(edit: (room: Studio) => Studio | null): boolean; commit(): void; active(): boolean };
     readonly rendered?: () => void;
     readonly valid?: (room: Studio) => boolean;
@@ -50,7 +51,7 @@ const SKIRTING_LABELS = { board: 'On the walls', none: 'None' } as const;
 const round = (v: number) => Math.round(v * 10) / 10;
 
 /** Shared sizing rows for walls, ceilings and openings. Lengths are inside the room. */
-export function createStudioFields({ document, getStudio, getSelection, editStudio, editPiece, resizeWallLength, refresh, listen, resize, rendered,
+export function createStudioFields({ document, getStudio, getSelection, editStudio, editPiece, resizeWallLength, changes, listen, resize, rendered,
     valid = () => true, studioCtx }: StudioFieldsPorts) {
     requireStudioCtx(studioCtx, 'createStudioFields');
     const root = document.createElement('div');
@@ -183,9 +184,9 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
                 if (sizes) sizes.insertAdjacentHTML('beforebegin', row); else root.insertAdjacentHTML('beforeend', row);
             }
             if (resize && list.length) {
-                mountSizeControls({ dom: { document }, lifetime: { listen }, model: resize.model, history: resize.history, commit: resize.commit,
+                mountSizeControls({ dom: { document }, lifetime: { listen }, history: resize.history, changes, commit: resize.commit,
                     fields: list.map(x => ({ input: root.querySelector<HTMLInputElement>('[data-room-field="' + x.key + '"]')!, axis: x.key })),
-                    preview: (input: HTMLInputElement, value: number) => apply(input.dataset.roomField!, value, true), refresh });
+                    preview: (input: HTMLInputElement, value: number) => apply(input.dataset.roomField!, value, true) });
                 for (const x of list) bindSizeNumber({ input: root.querySelector<HTMLInputElement>('[data-room-field="' + x.key + '"]')!,
                     lifetime: { listen }, commit: value => apply(x.key, value), finished: render });
             }

@@ -1,4 +1,4 @@
-const { createChanges } = require('../src/editing/application/changes.ts');
+const { editsOf } = require('./helpers/edits.ts');
 const { selectionOf } = require('./helpers/selection.ts');
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
@@ -36,7 +36,7 @@ function fixture(t, width, shape = 'landing', wall = 'w1') {
         wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 30, angle: 0, state: { ...createEditorState(platform), w: 160 }, chosen: nothingChosen() }],
         activeWardrobe: 1, nextWardrobeId: 2 });
     const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort }); commands.followCeilings();
-    const changes = createChanges(), selectionState = selectionOf(model, { viewMode: 'studio', focusOn: true }, changes);
+    const { history, changes, redraws } = editsOf(model), selectionState = selectionOf(model, { viewMode: 'studio', focusOn: true }, changes);
     const interactionState = createInteractionState(), cameraState = createCameraState();
     const element = () => ({ dataset: {}, classList: { contains: () => true, add() {}, remove() {} }, append() {}, click() {}, setAttribute() {}, getRootNode: () => ({ querySelectorAll: () => [] }),
         querySelector(selector) {
@@ -63,9 +63,9 @@ function fixture(t, width, shape = 'landing', wall = 'w1') {
     const frameScene = camera.frameScene;
     camera.frameScene = (options) => { frames++; return frameScene(options); };
     const roomKeys = [];
-    const wiring = createRoomWiring({ studioCtx: PLATFORM_STUDIO, dom, model, sceneCommands: commands, history: { checkpoint() {} }, picking, selectionState, changes,
+    const wiring = createRoomWiring({ studioCtx: PLATFORM_STUDIO, dom, model, sceneCommands: commands, history, redraws, picking, selectionState, changes,
         listen: (_target, event, handler) => { if (event === 'keydown') roomKeys.push(handler); },
-        late: { rendering: () => ({ studioPickables: () => roomObjects, redrawStudio() {}, build() {} }), inspector: () => inspector,
+        late: { rendering: () => ({ studioPickables: () => roomObjects }), inspector: () => inspector,
             report() {}, camera: () => camera, viewed: () => ({ placementWall: 'w3', placementAlong: 100 }) } });
     const interactions = { ...createSceneSelection({ studioCtx: PLATFORM_STUDIO, dom, inspector, picking, camera, selectionState, changes, renderState, model, resources, room: wiring.room }),
         cancelMovement() {} };

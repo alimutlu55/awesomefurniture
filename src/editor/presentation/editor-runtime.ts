@@ -11,7 +11,7 @@ import { bindLengthUnits } from '../../kit/presentation/length-units-menu';
 import { bindMaxReachMenu } from '../../furniture/presentation/max-reach-menu';
 import { bindDrawingsViewer } from '../../documents/presentation/drawings-viewer';
 import { studioObstacles } from '../../room/domain/studio-obstacles';
-import type { EditorScene } from '../../editing/application/projects/editor-scene';
+import type { EditorCabinet, EditorScene } from '../../editing/application/projects/editor-scene';
 import type { ProjectDocument } from '../../design/domain/project/project';
 import type { createEditorDom } from '../../kit/presentation/editor-dom';
 import { createModulePort } from '../../kit/presentation/module-port';
@@ -61,7 +61,9 @@ import { createEditorShell } from './editor-shell.js';
 import { createCameraState } from '../../view-3d/presentation/camera-state.js';
 import { createInteractionState } from '../../editing/presentation/interaction-state.js';
 import { createRenderState } from '../../view-3d/presentation/render-state.js';
+import { createRedraws } from '../../editing/application/redraws';
 import { createSelection } from '../../editing/application/selection';
+import { shelfBoardBuilt } from '../../furniture/domain/interior/shelf-boards';
 import { inRoom } from '../../layout/domain/pieces/pieces';
 import { createPlannerState } from '../../editing/presentation/planner-state.js';
 import { createShellState } from '../../editing/presentation/shell-state.js';
@@ -111,7 +113,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const edits = createEditorEdits(specOffered.studioCtx, model, { ...(onDesignEdit ? { first: onDesignEdit } : {}),
             refused: misfit => { selectionState.change({ pendingStudioAction: null }); shell.toast(editRefused(misfit)); },
             followed: said => { if (said.length) shell.toast(said); } }), { history, changes } = edits;
-        const selectionState = createSelection(model, changes, part => inRoom(catalog, model.scene.studio, part));
+        const selectionState = createSelection(model, changes, {
+            inRoom: part => inRoom(catalog, model.scene.studio, part), built: (board, design) => shelfBoardBuilt(catalog, design, board) });
         // Auto design keeps to the fittings the business offers (B23); the platform's configuration is unchanged.
         const fittings = { fittings: offer.fittingLimit };
         // The size a new storage piece starts at under this business (B53), for the Add sheet's cards and Sketch.
@@ -125,6 +128,9 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const camera = cameraPort.api;
         const renderingPort = createModulePort<ReturnType<typeof createCabinetRenderer>>();
         const rendering = renderingPort.api;
+        /** What is drawn follows a hand on the design; once it lets go everyone is told (changes). */
+        const redraws = createRedraws();
+        redraws.listen(only => { if (only === 'room') rendering.redrawStudio(); else rendering.build(); });
         const interactionsPort = createModulePort<ReturnType<typeof createEditorGestures>>();
         const interactions = interactionsPort.api;
         const inspectorPort = createModulePort<ReturnType<typeof createInspectorPresenter>>();
@@ -140,6 +146,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             } };
         const sceneCommands = edits.telling(withDesignAnalytics(createSceneCommands(() => model.scene, { checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
             report: message => shell.toast(message), track, roomUnder: createMisfit({ studioCtx: catalog }).roomUnder, studioCtx: catalog, startingRoom }), track));
+        const offered = { ...fittings, items: catalog, limits: catalog.limits };
         const commands = edits.telling(createDesignCommands(specOffered.studioCtx, () => model.activeCabinet(), {
             getBudget: () => settings.budget, report: (message, action) => shell.toast(message, action), changed: keep => { if (keep) changes.tell(); else selectionState.toFurniture(); },
             checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
@@ -148,7 +155,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             takenOut: () => { const stop = changes.listen(() => { stop(); inspector.hidePop(); }); }, milestone: key => shellState.G[key] = 1,
             workInside: () => selectionState.change({ deep: true }), requestUndo: () => inspector.undo(),
             resizeCabinet: (axis, value) => !!sceneCommands.setCabinetSize(axis, value, true)
-        }, { ...fittings, items: catalog, limits: catalog.limits }));
+        }, offered));
+        const commandsOf = (piece: EditorCabinet) => createDesignCommands(specOffered.studioCtx, () => piece, {}, offered);
         const viewport = createThreeViewport({
             renderModel: (project, session) => {
                 const next = createEditorMapper({ studioCtx: specOffered.studioCtx }).projectToScene(project, startingRoom) ?? createEditorModel(catalog, undefined, undefined, offer.firstKind, startingRoom).scene;
@@ -177,7 +185,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             disposeResources: () => lifetime.dispose()
         });
         // The room: selecting and editing walls and openings, and choosing a built-in studio (framed whole).
-        const room = studioOn ? createRoomWiring({ studioCtx: specOffered.studioCtx, dom, model, sceneCommands, history, picking, selectionState, changes, listen: lifetime.listen, late: {
+        const room = studioOn ? createRoomWiring({ studioCtx: specOffered.studioCtx, dom, model, sceneCommands, history, redraws, picking, selectionState, changes, listen: lifetime.listen, late: {
             rendering: () => rendering, inspector: () => inspector, report: message => shell.toast(message), camera: () => camera,
             viewed: () => viewedPlacement(model.scene.studio, resources.cam, undefined, cameraState.tgt) } }) : undefined;
         const studioPanel = room ? createStudioPanel({ dom, model, sceneCommands, getSelection: room.editor.selection, callbacks: {
@@ -190,12 +198,10 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const framing = createFurnitureFraming({ studioCtx: specOffered.studioCtx, model, camera });
         // Kitchen cabinets: the Cabinets panel and the pull-out gesture (kitchen-editing.ts).
         const { kitchenPanel, kitchenArray } = mountKitchenEditing({ dom, model, sceneCommands, history, lifetime, picking, renderState, resources, cameraState, selectionState, changes,
-            offer, studioCtx: catalog, rendering, inspector, shell, track });
-        const shapeInspector = createShapeInspector({ studioCtx: specOffered.studioCtx, dom, model, sceneCommands, picking, selectionState, offer, callbacks: {
-            refresh: changes.tell, rebuild: () => rendering.build(), report: message => shell.toast(message) } });
-        const sizeDrawing = createWardrobeSizeEditor({ studioCtx: specOffered.studioCtx, dom, model, sceneCommands, history, offer: specOffered, planInBackground, allowed: piece => features.on('auto-design',piece),
+            redraws, offer, studioCtx: catalog, inspector, shell, track });
+        const shapeInspector = createShapeInspector({ studioCtx: specOffered.studioCtx, dom, model, sceneCommands, picking, selectionState, history, redraws, offer, callbacks: { report: message => shell.toast(message) } });
+        const sizeDrawing = createWardrobeSizeEditor({ studioCtx: specOffered.studioCtx, dom, model, sceneCommands, history, redraws, changes, offer: specOffered, planInBackground, allowed: piece => features.on('auto-design',piece),
             listen: (target, type, handler, options) => lifetime.listen(target, type, handler, options), callbacks: {
-                redraw: () => rendering.build(), rebuild: () => rendering.build(), refresh: changes.tell,
                 report: message => shell.toast(message), history: step => dom.$(step === 'undo' ? '#undo2' : '#redo2').click(),
                 viewChanged: () => { const c = model.activeCabinet(); camera.frameBox({ x: c.x, z: c.z, w: c.state.w, d: c.state.d, h: c.state.h },
                     c.angle * Math.PI / 180 + (sizeDrawing.view() === 'side' ? Math.PI / 2 : 0), .16, 1.12); },
@@ -206,11 +212,11 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             resources, model, commands, settings, lifetime, shapeInspector, ...(room ? { studioEditor: room.editor } : {}), kitchenArray,
             tightInFront: (scene, id) => tightInFront(known, drawingInputOf(scene), id) }));
         interactionsPort.connect(createEditorGestures({ studioCtx: known, dom, camera, rendering, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState,
-            geometry, cabinetGeometry, resources, model, commands, sceneCommands, history, changes, ...(room ? { room: room.room } : {}) }));
+            geometry, cabinetGeometry, resources, model, commands, sceneCommands, history, changes, redraws, ...(room ? { room: room.room } : {}) }));
         const makeCommands = edits.telling(createMakeCommands(specOffered.studioCtx, () => model.scene, { checkpoint: historyActions.checkpoint, limits: catalog.limits, report: message => shell.toast(message),
             materials: catalog.offered('materials').map(entry => entry.item), methods: catalog }));
         // A chosen board's own size (a divider's height, a shelf's width) slides as every size does.
-        const boardSize = mountBoardSizeFields({ dom, lifetime, model, history, geometry, commands, refresh: changes.tell });
+        const boardSize = mountBoardSizeFields({ dom, lifetime, model, history, changes, geometry, commands });
         const itemMenus = createItemMenus(dom);
         const legsTop = createLegsTopPanel({ studioCtx: catalog, dom, model, sceneCommands, lifetime });
         inspectorPort.connect(createInspectorPresenter({ studioCtx: specOffered.studioCtx, dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState,
@@ -246,7 +252,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             closePanels }) : undefined;
         mountEditorBindings({
             dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState,
-            plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, changes, itemMenus, lifetime, elements,
+            plannerState, shellState, geometry, resources, model, commands, commandsOf, sceneCommands, history, changes, itemMenus, lifetime, elements,
             ...(room ? { room } : {}), kitchenArray, ...(make ? { make } : {}), ...(sketch ? { sketch } : {}),
             ...(drawingsOn ? { openDrawings: trigger => drawings?.open(trigger) } : {}), features, studioCtx: catalog, offer, studio, track });
         bindKitchenConstruction({ studioCtx: specOffered.studioCtx, dom, changes, model, sceneCommands, history, lifetime, limits: catalog.limits });

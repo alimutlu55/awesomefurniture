@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createTactileEdits } from '../../src/layout/application/commands/tactile-edits';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createSceneHistory } from '../../src/editing/application/history/scene-history';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
 import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry';
 import { studioObstacles } from '../../src/room/domain/studio-obstacles';
@@ -12,13 +11,14 @@ import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/ward
 import { createAccordionShelves } from '../../src/furniture/application/commands/accordion-shelves';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { editsOf } from '../helpers/edits';
 const { changeAccordionShelf } = createAccordionShelves({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
 function fixture() {
-    const model = createEditorModel(platform), history = createSceneHistory(model.snapshot, model.restore);
-    return { model, history, edits: createTactileEdits({ studioCtx: platformPort, model, checkpoint: history.checkpoint }) };
+    const model = createEditorModel(platform), { history, told } = editsOf(model);
+    return { model, history, told, edits: createTactileEdits({ studioCtx: platformPort, model, history }) };
 }
 test('dimension scrubbing previews live, reverses without drift, commits once and cancels atomically', () => {
     const { model, history, edits } = fixture(), before = model.snapshot();
@@ -29,6 +29,10 @@ test('dimension scrubbing previews live, reverses without drift, commits once an
     history.redo(); assert.equal(model.snapshot(), after);
     edits.beginDimension('d'); edits.previewDimension(15); edits.finish(true); assert.equal(model.snapshot(), after);
     assert.equal(history.undoCount, 1);
+});
+test('a size that is only tapped tells nobody, so that it stays on the page for the click that opens it', () => {
+    const { told, edits } = fixture();
+    edits.beginDimension('w'); assert.equal(edits.finish(), false); assert.deepEqual(told, []);
 });
 test('scrubbing stops at a studio wall and stays there instead of resetting to the original width', () => {
     const f = fixture(); f.model.scene.studio = rectangleStudio(220, 115);

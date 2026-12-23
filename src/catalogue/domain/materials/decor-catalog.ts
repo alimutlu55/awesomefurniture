@@ -65,9 +65,12 @@ export function findDecor(studioCtx: StudioContext, id: string): BoardDecorSKU |
   return studioCtx.get('materials', id)?.item;
 }
 
+/** A decor nobody knows, or one that is not for the part it was asked for. */
+export class DecorRefused extends Error {}
+
 export function getDecor(studioCtx: StudioContext, id: string): BoardDecorSKU {
   const decor = findDecor(studioCtx, id);
-  if (!decor) throw new Error(`Unknown board decor SKU: ${id}`);
+  if (!decor) throw new DecorRefused(`Unknown board decor SKU: ${id}`);
   return decor;
 }
 export const decorBadge = (sku: BoardDecorSKU) =>

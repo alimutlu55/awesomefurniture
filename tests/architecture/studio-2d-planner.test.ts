@@ -34,7 +34,7 @@ function plan(state: EditorDesign, angle = 0) {
   try {
     const planner = createStudio2DPlanner({
       studioCtx: PLATFORM_STUDIO, dom: { $: (selector: string) => page.querySelector(selector), document: { createElement: create, getElementById: () => null } },
-      model: { scene, snapshot: () => '', restore: () => undefined }, sceneCommands: {}, history: { checkpoint: () => undefined }, selectionState: {},
+      model: { scene, snapshot: () => '', restore: () => undefined }, sceneCommands: {}, history: { begin: () => undefined }, selectionState: {},
       callbacks: { selectionChanged: () => undefined, clearFurnitureFocus: () => undefined }, listen: () => undefined, observe: () => undefined,
     } as unknown as Studio2DPlannerPorts);
     return { planner, piece, furniture: made[0]!.querySelector('#sp2d-svg').querySelector('#sp2d-furniture') };

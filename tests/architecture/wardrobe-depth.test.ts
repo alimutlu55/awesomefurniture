@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createTactileEdits } from '../../src/layout/application/commands/tactile-edits';
-import { createSceneHistory } from '../../src/editing/application/history/scene-history';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
@@ -14,6 +13,7 @@ import { rectangleStudio } from '../../src/design/domain/studio/studio-templates
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { editsOf } from '../helpers/edits';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
@@ -24,9 +24,9 @@ test('wardrobe depth reaches 15 cm, clamps smaller requests and preserves the 90
     commands.setCabinetSize('d', 100); assert.equal(model.activeCabinet().state.d, 90);
 });
 test('shallow depth previews never leave incompatible fittings and cancellation/undo restore them', () => {
-    const model = createEditorModel(platformPort), history = createSceneHistory(model.snapshot, model.restore);
+    const model = createEditorModel(platformPort), { history } = editsOf(model);
     model.activeCabinet().state.secs[0] = [{ k: 'short', h: 106 }, { k: 'drawer', h: 22 }];
-    const before = model.snapshot(), edit = createTactileEdits({ studioCtx: platformPort, model, checkpoint: history.checkpoint });
+    const before = model.snapshot(), edit = createTactileEdits({ studioCtx: platformPort, model, history });
     edit.beginDimension('d'); assert.equal(edit.previewDimension(-100), 15);
     assert.equal(model.activeCabinet().state.secs[0]!.length, 0);
     edit.finish(true); assert.equal(model.snapshot(), before); assert.equal(history.undoCount, 0);

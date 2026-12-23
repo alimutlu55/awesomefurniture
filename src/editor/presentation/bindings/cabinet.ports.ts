@@ -1,10 +1,10 @@
 /** Explicit dependencies consumed by ./cabinet.js. */
 export interface BindCabinetDimensionsPorts {
 readonly dom: ReturnType<typeof import('../../../kit/presentation/editor-dom.js').createEditorDom>;
-readonly changes: Pick<import('../../../editing/application/changes').Changes, 'tell'>;
+readonly changes: Pick<import('../../../editing/application/changes').Changes, 'together'>;
 readonly selectionState: Pick<import('../../../editing/application/selection').Selection, 'change' | 'toFurniture'>;
 readonly model: Pick<import('../../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet' | 'snapshot' | 'restore' | 'scene'>;
-readonly history: Readonly<Pick<ReturnType<typeof import('../../../editing/application/history/scene-history.js').createSceneHistory>, 'checkpoint'>>;
+readonly history: Pick<import('../../../editing/application/history/design-edits').DesignHistory, 'begin'>;
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../../layout/application/commands/scene-commands.js').createSceneCommands>, 'setCabinetSize' | 'setCabinetPose' | 'previewTranslation' | 'fillSpace' | 'setKitchenConstruction'>>;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>>;
 /** The business's catalog, which the size sliders' resizes keep to (B78). */

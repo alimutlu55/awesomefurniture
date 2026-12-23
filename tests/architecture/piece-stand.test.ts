@@ -29,6 +29,7 @@ import { interiorFloorOf, plinthOf } from '../../src/furniture/domain/wardrobe/c
 import { topThickness } from '../../src/furniture/domain/wardrobe/top-values';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { createProject, type ProjectDocument } from '../../src/design/domain/project/project';
+import { editsOf } from '../helpers/edits';
 
 const platform = studioContext(platformCatalog());
 const room = () => {
@@ -185,8 +186,9 @@ function dragUp(scene: EditorScene, commands: ReturnType<typeof createSceneComma
   };
   const Gr = new THREE.Group();
   Gr.position.set(piece.x, piece.y || 0, piece.z); Gr.rotation.y = piece.angle * Math.PI / 180; Gr.updateMatrixWorld(true);
-  const drag = createCabinetDrag({ studioCtx: PLATFORM_STUDIO, model: { scene, snapshot: () => '', activeCabinet: () => piece }, history: { checkpoint() {} }, interactionState: {},
-    renderState: { Gr, hits: [] }, dom: {}, inspector: { inside: () => false, hidePop() {} }, changes: { tell() {} }, camera: { camRelease() {} }, cameraState: { el: tilt },
+  const model = { scene, snapshot: () => JSON.stringify(scene), restore() {}, activeCabinet: () => piece };
+  const drag = createCabinetDrag({ studioCtx: PLATFORM_STUDIO, model, history: editsOf(model).history, interactionState: {},
+    renderState: { Gr, hits: [] }, dom: {}, inspector: { inside: () => false, hidePop() {} }, camera: { camRelease() {} }, cameraState: { el: tilt },
     resources: { cv: { style: {} } }, picking: { screenPoint, groundPoint, cast: () => ({ point: middle }) }, sceneCommands: commands,
     cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => scene.wardrobes), callbacks: { cancelMovement() {}, wallGuide() {}, assist() {} } } as never);
   const from = { x: piece.x, y: piece.y || 0, z: piece.z }, pointer = (y: number) => ({ clientX: 400, clientY: y, pointerType: 'mouse', shiftKey: true });

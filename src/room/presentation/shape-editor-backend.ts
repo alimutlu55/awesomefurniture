@@ -33,7 +33,7 @@ export interface ShapeEditorBackend {
   oneView?(profile: SurfaceProfile): boolean;
 }
 
-export function createSurfaceShapeBackend({ model, sceneCommands, callbacks }: Pick<SurfaceShapeEditorPorts, 'model' | 'sceneCommands' | 'callbacks'>): ShapeEditorBackend {
+export function createSurfaceShapeBackend({ model, sceneCommands, redraws, callbacks }: Pick<SurfaceShapeEditorPorts, 'model' | 'sceneCommands' | 'redraws' | 'callbacks'>): ShapeEditorBackend {
   let problem: string | null = null;
   /** The built-in a ceiling shape is, when it is sized by its own rows in the view it opens in. */
   const builtIn = (s: SurfaceProfile) => {
@@ -95,7 +95,7 @@ export function createSurfaceShapeBackend({ model, sceneCommands, callbacks }: P
       if (key !== 'depth' && key !== 'outer') return undefined;
       return sceneCommands.editStudio(r => key === 'depth' ? setSurfaceDepth(r, s.ref, value) : setOuterEdgeHeight(r, s.ref.id, value));
     },
-    preview() { if (sceneCommands.followCeilings(false)) callbacks.rebuild(); else callbacks.redraw(); },
+    preview() { if (sceneCommands.followCeilings(false)) redraws.tell(); else redraws.tell('room'); },
     settle() { sceneCommands.followCeilings(true); },
     reset: s => s.ref.kind === 'wall' ? [
       { x: s.bounds.minX, y: 0 }, { x: s.bounds.maxX, y: 0 }, { x: s.bounds.maxX, y: s.wall.height }, { x: s.bounds.minX, y: s.wall.height },

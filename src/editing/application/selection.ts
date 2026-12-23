@@ -1,3 +1,5 @@
+import { settledItem } from '../../design/domain/interior/chosen-part';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { ChosenBoard } from './board-selection';
 import type { Changes } from './changes';
 import type { EditorModel } from './projects/editor-model';
@@ -58,39 +60,40 @@ const AT_FIRST: Selected = {
 };
 const ON_FURNITURE = { viewMode: 'furniture', room: null, pendingStudioAction: null, focusOn: true } as const satisfies Partial<Selected>;
 
-/** Whether a bay of piece `piece` is what is worked in, with no divider or loose board of it chosen. */
-const inBay = (now: Pick<Selected, 'focusOn' | 'deep'>, at: { wardrobe: number; bay: number }, piece: number, chosen: ChosenInside) =>
-  now.focusOn && now.deep && at.wardrobe === piece && at.bay === chosen.bay && !(chosen.divider >= 0);
-
-/** The chosen door's key while it stays chosen: its piece is `piece`, and in the bay it closes nothing is chosen. */
-export function chosenLeaf(now: Pick<Selected, 'leaf' | 'focusOn' | 'deep'>, piece: number, chosen: ChosenInside): string | null {
-  return now.leaf && inBay(now, now.leaf, piece, chosen) && !(chosen.item >= 0) ? now.leaf.key : null;
-}
-/** The chosen shelf board while it stays chosen: its piece is `piece`, and its opening is the chosen fitting. */
-export function boardHeld(now: Pick<Selected, 'board' | 'focusOn' | 'deep'>, piece: number, chosen: ChosenInside): ChosenBoard | null {
-  return now.board && inBay(now, now.board, piece, chosen) && now.board.item === chosen.item ? now.board : null;
+/** Whether something a person chose is still there after an edit, by those who know what holds it. */
+export interface StillThere {
+  /** A part of the room. */
+  inRoom(part: NonNullable<RoomSelection>): boolean;
+  /** A shelf board, on the piece built as `design`. */
+  built(board: ChosenBoard, design: EditorDesign): boolean;
 }
 
 /**
  * The selection of one editor, and its one owner: to select something is one `change`, which writes all that goes together
  * and then tells `changes`. What cannot stay selected beside it, or is no longer there after an edit or an undo, lets go
- * here, before anyone who shows it hears of the change.
- *
- * `inRoom`: whether a part of the room is still there, by those who know what a room holds.
+ * here, before anyone who shows it hears of the change. Inside a piece it stays true to that piece: a bay it has, and in it
+ * a fitting that is a thing by itself (chosen-part.ts).
  */
 export function createSelection(model: Pick<EditorModel, 'scene' | 'activeCabinet' | 'select'>, changes: Changes,
-  inRoom: (part: NonNullable<RoomSelection>) => boolean): Selection {
+  { inRoom, built }: StillThere): Selection {
   let now = AT_FIRST;
 
   function letGo() {
-    const { wardrobes, activeWardrobe: piece } = model.scene, { chosen } = model.activeCabinet();
+    const { wardrobes, activeWardrobe } = model.scene, piece = model.activeCabinet(), { state, chosen } = piece;
+    const bay = Math.min(chosen.bay, state.n - 1);
+    /** Whether the bay `at` is in is what is worked in, with no divider or loose board of it chosen. */
+    const inBay = (at: { wardrobe: number; bay: number }) => wardrobes.length > 0 && now.focusOn && now.deep
+      && at.wardrobe === activeWardrobe && at.bay === bay && !(chosen.divider >= 0);
+    // A board stays chosen with the opening it belongs to, which is no thing by itself; a door while no fitting is chosen.
+    const board = now.board && now.board.item === chosen.item && inBay(now.board) && built(now.board, state) ? now.board : null;
+    const item = settledItem(state.secs[bay]!, chosen.item, !!board);
+    chooseInside(piece, { bay, item });
     now = {
-      ...now,
+      ...now, board,
       studioView: now.viewMode === 'studio' ? now.studioView : '3d',
       shapeEditing: now.shapeEditing && wardrobes.length > 0,
       room: now.room && !now.focusOn && inRoom(now.room) ? now.room : null,
-      leaf: chosenLeaf(now, piece, chosen) === null ? null : now.leaf,
-      board: boardHeld(now, piece, chosen),
+      leaf: now.leaf && item < 0 && inBay(now.leaf) ? now.leaf : null,
     };
   }
   changes.listen(letGo);

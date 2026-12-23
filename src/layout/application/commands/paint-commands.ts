@@ -1,9 +1,10 @@
 import type { PaintChange } from '../../../furniture/application/finish-change';
 import type { AccessoryFinish, HandleFinish, HandleSize, TargetZone } from '../../../design/domain/wardrobe/material-choices';
 import type { CollectionKey } from '../../../catalogue/domain/collection-items';
-import type { EditorScene } from '../../../editing/application/projects/editor-scene';
+import type { EditorCabinet, EditorScene } from '../../../editing/application/projects/editor-scene';
 import { DEFAULT_HANDLE } from '../../../catalogue/domain/wardrobe/handles';
 import { createPieceDesignCommands, createPieceWorkbench, type PieceDesignCommands } from '../../../furniture/application/commands/piece-design-commands';
+import { DecorRefused } from '../../../catalogue/domain/materials/decor-catalog';
 import { offeredItem, offeredItems, type ItemOffer } from '../../../catalogue/domain/offered-item';
 import type { ParameterLimits } from '../../../catalogue/domain/parameter-limits-port';
 import { materialItemIds, paletteMaterials } from '../../../catalogue/domain/material-items';
@@ -11,7 +12,7 @@ import { designerPalettes } from '../../../catalogue/domain/materials/designer-p
 import { unlistedThickness } from '../../../furniture/domain/boards/unlisted-thickness';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 
-type PaintPiece = (piece: PieceDesignCommands, design: EditorScene['wardrobes'][number]['state']) => unknown;
+type PaintPiece = (piece: PieceDesignCommands) => unknown;
 interface PaintOptions {
   checkpoint(): void; discardCheckpoint(): void; report(message: string): void;
   /** What a person has to know of a finish that was taken (`CommandEffects.announce`). */
@@ -54,7 +55,7 @@ export function createPaintCommands(studioCtx: StudioContext, getScene: () => Ed
   };
   /** A palette with an item the studio does not offer on any of `pieces` (its decors, handle, finishes and the front
    * style it means there: `materialItemIds`), said once. */
-  const refusesPalette = (id: string, pieces: readonly EditorScene['wardrobes'][number][]) => {
+  const refusesPalette = (id: string, pieces: readonly EditorCabinet[]) => {
     const palette = designerPalettes.find(p => p.id === id);
     if (!palette) return false;
     const offer = offeredItems(items, pieces.flatMap(p => materialItemIds(paletteMaterials(palette, p.state), p.state)));
@@ -62,7 +63,7 @@ export function createPaintCommands(studioCtx: StudioContext, getScene: () => Ed
     return !offer.ok;
   };
   /** A change whose decor, handle, finish or palette the studio does not offer on `pieces`. */
-  const refusedChange = (change: PaintChange, pieces: readonly EditorScene['wardrobes'][number][]) => {
+  const refusedChange = (change: PaintChange, pieces: readonly EditorCabinet[]) => {
     switch (change.kind) {
       case 'decor': return refuses('materials', change.id);
       case 'palette': return refusesPalette(change.id, pieces);
@@ -74,21 +75,25 @@ export function createPaintCommands(studioCtx: StudioContext, getScene: () => Ed
       case 'match': return false;
     }
   };
-  function paintPieces(pieces: readonly EditorScene['wardrobes'][number][], paint: PaintPiece): number {
+  /** A decor a piece or a part cannot take leaves it as it was. Any other error is a fault, and is heard. */
+  function unlessRefused(paint: () => unknown) {
+    try { paint(); } catch (error) { if (!(error instanceof DecorRefused)) throw error; }
+  }
+  function changePieces(pieces: readonly EditorCabinet[], change: (cabinet: EditorCabinet) => unknown): number {
     if (!pieces.length) return 0;
     // The whole piece: a door style or the gap round a door is a change too, kept outside its materials.
-    const look = (p: EditorScene['wardrobes'][number]) => JSON.stringify(p.state);
+    const look = (p: EditorCabinet) => JSON.stringify(p.state);
     const before = pieces.map(look);
     checkpoint();
-    for (const cabinet of pieces) {
-      try { paint(createPieceDesignCommands(createPieceWorkbench(studioCtx, () => cabinet, {}, { fittings, items, limits })), cabinet.state); } catch { /* This piece cannot take this decor: it stays as it was. */ }
-    }
+    for (const cabinet of pieces) unlessRefused(() => change(cabinet));
     const changed = pieces.flatMap((p, i) => look(p) === before[i] ? [] : [{ was: JSON.parse(before[i]!) as typeof p.state, now: p.state }]);
     if (!changed.length) discardCheckpoint();
     // Said once, however many of the pieces have boards the finish is not listed for.
     for (const text of new Set(changed.map(({ was, now }) => unlistedThickness(studioCtx, was, now)))) if (text) announce(text);
     return changed.length;
   }
+  const paintPieces = (pieces: readonly EditorCabinet[], paint: PaintPiece) =>
+    changePieces(pieces, cabinet => paint(createPieceDesignCommands(createPieceWorkbench(studioCtx, () => cabinet, {}, { fittings, items, limits }))));
   const everyPiece = (paint: PaintPiece) => paintPieces(getScene().wardrobes, paint);
   /** Puts the whole look of piece `id` on another: its boards, handles and fittings' finish. Undefined: no such piece. */
   function lookOf(id: number) {
@@ -99,7 +104,7 @@ export function createPaintCommands(studioCtx: StudioContext, getScene: () => Ed
       p.setLinkedDecors(false);
       for (const [zone, decor] of [['carcass', m.carcassDecorId], ['fronts', m.frontDecorId], ['drawers', m.drawerDecorId], ['backing', m.backingDecorId],
         ['worktop', m.worktopDecorId], ['backsplash', m.backsplashDecorId]] as const) {
-        if (decor) try { p.setDecor(zone, decor); } catch { /* A part this piece cannot take keeps its own board. */ }
+        if (decor) unlessRefused(() => p.setDecor(zone, decor));
       }
       if (m.linkedDecors) p.setLinkedDecors(true);
       p.setHandleFinish(m.handleFinish); p.setAccessoryFinish(m.internalAccessoryFinish);
@@ -127,10 +132,10 @@ export function createPaintCommands(studioCtx: StudioContext, getScene: () => Ed
       }
       return refusedChange(change, pieces) ? 0 : paintPieces(pieces, p => put(p, change));
     },
-    /** One appearance command on each of the picked pieces, in one undo step: what the Finish and Doors panels choose
-     * while several pieces are theirs (nothing selected, or Select several). Each piece keeps its own rules, and one
-     * that cannot take the change stays as it was. Returns how many changed. */
-    paintWith: (ids: readonly number[], paint: PaintPiece): number => paintPieces(getScene().wardrobes.filter(w => ids.includes(w.id)), paint),
+    /** `change` on each of the picked pieces, in one undo step: what the Finish and Fronts panels choose while several
+     * pieces are theirs (nothing selected, or Select several), by commands of the caller's. One that cannot take it
+     * stays as it was. Returns how many changed. */
+    changePieces: (ids: readonly number[], change: (cabinet: EditorCabinet) => unknown): number => changePieces(getScene().wardrobes.filter(w => ids.includes(w.id)), change),
     /** The finish on every piece. */
     paintEveryPiece: (change: PaintChange) => refusedChange(change, getScene().wardrobes) ? 0 : painted(everyPiece(p => put(p, change)), 'Painted'),
     /** One board decor on one part (carcass, fronts, drawers, back panels, worktop, backsplash) of every piece. */

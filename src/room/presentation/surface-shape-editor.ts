@@ -25,8 +25,8 @@ const HINT = 'Drag to reshape. Tap an edge for options.';
  * edges; the solid is what both sides allow. A drag previews live in the room and takes one undo step when it ends;
  * a second finger, Escape or a cancelled pointer puts it back (two fingers then pinch the drawing). Exact sizes are
  * typed below the drawing. */
-export function createSurfaceShapeEditor({ document, model, sceneCommands, history, listen, callbacks, backend: givenBackend }: SurfaceShapeEditorPorts) {
-  const backend = givenBackend ?? createSurfaceShapeBackend({ model, sceneCommands, callbacks });
+export function createSurfaceShapeEditor({ document, model, sceneCommands, history, redraws, changes, listen, callbacks, backend: givenBackend }: SurfaceShapeEditorPorts) {
+  const backend = givenBackend ?? createSurfaceShapeBackend({ model, sceneCommands, redraws, callbacks });
   const root = document.createElement('div');
   root.className = 'surface-shape';
   root.setAttribute('data-sheet-scroll', '');
@@ -47,7 +47,7 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
   const badge = $<HTMLElement>('.surface-shape-badge'), fieldsRoot = $<HTMLElement>('.surface-shape-fields');
   let ref: SurfaceRef | null = null, view: SurfaceView | null = null, pick: ShapePick = null, drag: Drag | null = null, guides: ShapeGuide[] = [];
   let fieldEditing = false;
-  const session = createShapeSession({ model, sceneCommands, history, callbacks, backend }), zoom = createDrawingZoom();
+  const session = createShapeSession({ model, sceneCommands, history, redraws, callbacks, backend }), zoom = createDrawingZoom();
   /** Pointers down on the drawing, for a pinch. */
   const pointers = new Map<number, Vec>();
   /** Set when a part or a side opens: its first drawing checks whether it needs zooming in. */
@@ -172,11 +172,12 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
     if (!s || !ref) return false;
     const projected = backend.project?.(s, points) ?? points;
     const healed = healProfile(projected), at = next && projected[next.index], target = ref, side = s.view;
-    if (!backend.write(target, healed, side)) return false;
-    pick = next && at ? (() => { const index = findPoint(healed, at); return index >= 0 ? { kind: next.kind, index } : null; })() : null;
-    backend.settle();
-    callbacks.refresh();
-    return true;
+    return changes.together(() => {
+      if (!backend.write(target, healed, side)) return false;
+      pick = next && at ? (() => { const index = findPoint(healed, at); return index >= 0 ? { kind: next.kind, index } : null; })() : null;
+      backend.settle();
+      return true;
+    });
   }
   function act(key: string) {
     const s = profile();
@@ -359,11 +360,12 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
     const input = e.target as HTMLInputElement, keyName = input.dataset.shapeField, s = profile();
     if (!keyName || !s || !ref) return;
     const value = input.valueAsNumber;
-    const changed = backend.field(keyName, value, s, pick);
-    if (changed !== undefined) {
-      if (changed) { backend.settle(); callbacks.refresh(); } else render();
-      return;
-    }
+    const changed = changes.together(() => {
+      const taken = backend.field(keyName, value, s, pick);
+      if (taken) backend.settle();
+      return taken;
+    });
+    if (changed !== undefined) { if (!changed) render(); return; }
     const snapped = autoProfileValue(value, v => applyShapeField(s, s.points, pick, keyName, v), s.bounds, { ...s.context, points: neighbours(s) });
     const next = applyShapeField(s, s.points, pick, keyName, snapped);
     if (!next || !commit(next)) { callbacks.report('That size does not fit here. Try a smaller change.'); render(); }

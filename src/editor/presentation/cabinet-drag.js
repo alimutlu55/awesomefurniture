@@ -9,8 +9,8 @@ import { sweptAngle } from '../../layout/presentation/turn-gesture';
 import { createWorktopRiders } from '../../layout/presentation/worktop-riders';
 import { caughtPlace, gapSides, pieceTravel } from '../../layout/presentation/cabinet-travel';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
-/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'changes' | 'camera' | 'inspector' | 'model' | 'picking' | 'interactionState' | 'cameraState' | 'resources' | 'sceneCommands' | 'renderState' | 'history' | 'cabinetGeometry'> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> & { wallGuide(segment: { a: { x: number; z: number }; b: { x: number; z: number } } | null): void; assist(sides: import('../../room/domain/scene-gaps').GapSide[] | null): void; } }} ports */
-export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, picking, interactionState, cameraState, resources, sceneCommands, renderState, history, changes, cabinetGeometry, callbacks }) {
+/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'camera' | 'inspector' | 'model' | 'picking' | 'interactionState' | 'cameraState' | 'resources' | 'sceneCommands' | 'renderState' | 'history' | 'cabinetGeometry'> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> & { wallGuide(segment: { a: { x: number; z: number }; b: { x: number; z: number } } | null): void; assist(sides: import('../../room/domain/scene-gaps').GapSide[] | null): void; } }} ports */
+export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, picking, interactionState, cameraState, resources, sceneCommands, renderState, history, cabinetGeometry, callbacks }) {
     requireStudioCtx(studioCtx, 'createCabinetDrag');
     const { cabinetSmartGuides } = createSceneSmartGuides({ studioCtx }), riders = createWorktopRiders({ studioCtx, model, renderState, placeDrawn });
     function beginRotation(e, handle) {
@@ -21,7 +21,7 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
         const w = model.activeCabinet(), p = e && picking.groundPoint(e);
         const polar = p ? Math.atan2(p.x - w.x, p.z - w.z) : null;
         // `from`: where the turn started, so a piece slid out from a wall comes back there.
-        interactionState.rotationGesture = { id: w.id, original: w.angle, from: { x: w.x, z: w.z }, snapshot: model.snapshot(), handle,
+        interactionState.rotationGesture = { id: w.id, original: w.angle, from: { x: w.x, z: w.z }, edit: history.begin(), handle,
             x: e?.clientX ?? null, polar, spatial: cameraState.el > .15, moved: false };
         riders.begin(w);
         handle.classList.add('rotating');
@@ -56,16 +56,11 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
         interactionState.rotationGesture = null;
         const w = model.scene.wardrobes.find(w => w.id === g.id);
         // A turn may have slid the piece out from a wall: undoing it puts it back where it started.
-        const start = { angle: g.original, ...g.from };
-        if (cancel) {
-            sceneCommands.restorePose(g.id, start);
-        }
-        else if (w.angle !== g.original) {
-            if (sceneCommands.settleCabinet(g.id)) sceneCommands.restorePose(g.id, start);
-            else history.checkpoint(g.snapshot);
-        }
+        const back = cancel || w.angle !== g.original && sceneCommands.settleCabinet(g.id);
+        if (back) sceneCommands.restorePose(g.id, { angle: g.original, ...g.from });
         resources.cv.style.cursor = 'grab';
-        changes.tell();
+        // The turn stays on between two presses, and a size may have been typed meanwhile: that was a step of its own.
+        if (back || w.angle === g.original) g.edit.drop(); else g.edit.keep();
     }
     function beginWardrobeDrag(e, axis, handle = null) {
         if (inspector.inside()) return;
@@ -92,7 +87,7 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
         const onWall = pieceOf(studioCtx, w).dragsOn(model.scene.studio, cameraState.el) === 'wall';
         const guides = axis === 'floor' && !onWall ? 'floor' : axis === 'y' ? 'y' : undefined;
         interactionState.wardrobeGesture = { id: w.id, origin, axis, handle, projected, guides, onWall, held: new Set(),
-            x: e.clientX, y: e.clientY, planeHeight, ground: picking.groundPoint(e, planeHeight), snapshot: model.snapshot(), moved: false, follows: false };
+            x: e.clientX, y: e.clientY, planeHeight, ground: picking.groundPoint(e, planeHeight), edit: history.begin(), moved: false, follows: false };
         riders.begin(w);
         resources.cv.style.cursor = 'grabbing';
         if (handle) {
@@ -139,16 +134,12 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
         callbacks.wallGuide(null);
         callbacks.assist(null);
         const w = model.scene.wardrobes.find(w => w.id === g.id);
-        if (cancel) {
-            sceneCommands.restorePose(g.id, g.origin);
-        }
-        else if (w.x !== g.origin.x || (w.y || 0) !== g.origin.y || w.z !== g.origin.z) {
-            // Dropped under a staircase or a sloped ceiling, it takes the ceiling's shape; too low there, it goes back.
-            if (sceneCommands.settleCabinet(g.id)) sceneCommands.restorePose(g.id, g.origin);
-            else history.checkpoint(g.snapshot);
-        }
+        const moved = !cancel && (w.x !== g.origin.x || (w.y || 0) !== g.origin.y || w.z !== g.origin.z);
+        // Dropped under a staircase or a sloped ceiling, it takes the ceiling's shape; too low there, it goes back.
+        const back = cancel || moved && sceneCommands.settleCabinet(g.id);
+        if (back) sceneCommands.restorePose(g.id, g.origin);
         resources.cv.style.cursor = 'grab';
-        changes.tell();
+        if (back || !moved) g.edit.drop(); else g.edit.keep();
     }
     return { beginRotation, rotateFromPointer, finishRotation, beginWardrobeDrag, moveWardrobeFromPointer, finishWardrobeDrag };
 }

@@ -6,7 +6,9 @@ export interface MeasurementBadgeBinding {
     id: string; selector: string; orientation: 'horizontal' | 'vertical';
     min?: number; max?: number; entry?: boolean;
     read(): number; begin(): void; preview(delta: number): number | null;
-    finish(cancel: boolean): boolean; refresh(): void;
+    /** Shows everywhere what the preview came to. The end of an edit shows itself, and shows nothing when nothing was
+     * previewed: a badge that was only tapped has to stay on the page for the click that opens it. */
+    show(): void; finish(cancel: boolean): boolean;
 }
 type EventSource = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
 interface Lifetime {
@@ -36,8 +38,9 @@ export function bindMeasurementBadges({ layer, boundary, windowEvents, lifetime,
     type Drag = { binding: MeasurementBadgeBinding; pointer: number; x: number; y: number; delta: number; applied: number; moved: boolean };
     let drag: Drag | null = null, entry: { cancel(): void } | null = null, pendingEntry: MeasurementBadgeBinding | null = null;
     let queued = false, suppressClick = 0, drained: number | null = null, cancelledClick = false;
-    const refresh = (b: MeasurementBadgeBinding, focused = false) => {
-        b.refresh(); const el = layer.querySelector<HTMLElement>(b.selector);
+    /** The badge says what its measurement is now. */
+    const sayValue = (b: MeasurementBadgeBinding, focused = false) => {
+        const el = layer.querySelector<HTMLElement>(b.selector);
         if (el) {
             const value = b.read(); el.setAttribute('role', 'slider');
             el.setAttribute('aria-valuenow', String(value)); el.setAttribute('aria-valuetext', lengthText(value) + unitSuffix());
@@ -51,7 +54,7 @@ export function bindMeasurementBadges({ layer, boundary, windowEvents, lifetime,
         drag.applied = drag.delta;
         const value = drag.binding.preview(drag.delta);
         if (value !== null) feedback.tick(value);
-        refresh(drag.binding);
+        drag.binding.show(); sayValue(drag.binding);
     };
     function typeValue(b: MeasurementBadgeBinding) {
         if (entry) return;
@@ -77,7 +80,7 @@ export function bindMeasurementBadges({ layer, boundary, windowEvents, lifetime,
             const changed = b.finish(cancel || !Number.isFinite(value)); active(null);
             el.classList.remove('is-editing');
             if (input.parentNode === el) el.replaceChildren(...content);
-            const next = refresh(b, true); if (changed) feedback.settle(next);
+            const next = sayValue(b, true); if (changed) feedback.settle(next);
         };
         entry = { cancel: () => finish(true) };
         input.onkeydown = e => {
@@ -97,7 +100,7 @@ export function bindMeasurementBadges({ layer, boundary, windowEvents, lifetime,
         // user action. Wait for the native click rather than focusing on pointerup.
         pendingEntry = !cancel && !g.moved && g.binding.entry ? g.binding : null;
         // Keep the pressed badge attached so the browser can deliver that click.
-        const next = pendingEntry ? layer.querySelector<HTMLElement>(g.binding.selector) : refresh(g.binding);
+        const next = pendingEntry ? layer.querySelector<HTMLElement>(g.binding.selector) : sayValue(g.binding);
         if (changed) feedback.settle(next);
         drained = cancel ? g.pointer : null; cancelledClick = cancel;
         suppressClick = performance.now() + 350;
@@ -155,7 +158,7 @@ export function bindMeasurementBadges({ layer, boundary, windowEvents, lifetime,
         const delta = e.key === 'Home' ? (b.min ?? value) - value : e.key === 'End' ? (b.max ?? value) - value
             : (e.key === 'ArrowUp' || e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 1 : .1);
         b.begin(); feedback.begin(value); const actual = b.preview(delta), changed = b.finish(false);
-        const next = refresh(b, true); if (changed) { if (actual !== null) feedback.tick(actual); feedback.settle(next); }
+        const next = sayValue(b, true); if (changed) { if (actual !== null) feedback.tick(actual); feedback.settle(next); }
     }, true);
     const cancel = () => { pendingEntry = null; finish(true); entry?.cancel(); };
     lifetime.listen(windowEvents, 'keydown', raw => {

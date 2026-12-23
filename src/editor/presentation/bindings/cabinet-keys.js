@@ -4,7 +4,6 @@
 import { quarterTurnCabinet } from '../../../layout/application/commands/cabinet-turn';
 import { cabinetPiece } from '../../../layout/domain/pieces/pieces';
 import { MODS } from '../../../furniture/domain/wardrobe/catalog.js';
-import { boardHeld, chosenLeaf } from '../../../editing/application/selection';
 import { takeOffDoor } from '../front-actions';
 import { nextStanding } from '../../../design/domain/interior/chosen-part';
 
@@ -12,19 +11,19 @@ import { nextStanding } from '../../../design/domain/interior/chosen-part';
 
 /** R: a quarter turn of the whole piece, one undo step. With no piece chosen, in the plan, with a part of the room chosen or
  * in Make, R is a fitting's letter instead.
- * @param {Pick<Ports, 'studioCtx' | 'dom' | 'interactionState' | 'selectionState' | 'model' | 'sceneCommands' | 'history' | 'changes' | 'make'>} ports
+ * @param {Pick<Ports, 'studioCtx' | 'dom' | 'interactionState' | 'selectionState' | 'model' | 'sceneCommands' | 'history' | 'make'>} ports
  * @param {KeyboardEvent} e */
 export function turnKey(ports, e) {
-    const { selectionState, model, sceneCommands, history, changes, make } = ports;
+    const { selectionState, sceneCommands, history, make } = ports;
     if (e.key.toLowerCase() !== 'r' || selectionState.studioView === '2d' || !selectionState.focusOn || selectionState.room || make?.active) return false;
     if (handElsewhere(ports, e)) return true;
     const cabinet = pieceToTurn(ports);
     if (!cabinet) return true;
     e.preventDefault();
     if (e.repeat) return true;
-    const snapshot = model.snapshot();
-    if (quarterTurnCabinet(cabinet, sceneCommands)) history.checkpoint(snapshot);
-    changes.tell();
+    const edit = history.begin();
+    quarterTurnCabinet(cabinet, sceneCommands);
+    edit.keep();
     return true;
 }
 
@@ -43,7 +42,7 @@ function handElsewhere({ dom, interactionState }, e) {
 function pieceToTurn(ports) {
     const { studioCtx, selectionState, model } = ports;
     const cabinet = model.scene.wardrobes.find(c => c.id === model.scene.activeWardrobe);
-    if (!cabinet || cabinet.chosen.item >= 0 || cabinet.chosen.divider >= 0 || chosenLeaf(selectionState, cabinet.id, cabinet.chosen)) return null;
+    if (!cabinet || cabinet.chosen.item >= 0 || cabinet.chosen.divider >= 0 || selectionState.leaf) return null;
     return cabinetPiece(studioCtx, cabinet).capabilities.turnable ? cabinet : null;
 }
 
@@ -106,13 +105,13 @@ export function walkKey({ model, selectionState }, e) {
  * @param {KeyboardEvent} e */
 export function deleteKey(ports, e) {
     const { model, selectionState, inspector, commands } = ports, { chosen } = model.activeCabinet();
-    const door = chosenLeaf(selectionState, model.scene.activeWardrobe, chosen);
+    const door = selectionState.leaf?.key;
     if (e.key !== 'Backspace' && !(e.key === 'Delete' && (door || chosen.divider >= 0 || chosen.item >= 0))) return false;
     e.preventDefault();
     if (!selectionState.focusOn) selectionState.toFurniture();
     else if (door) takeOffDoor(door, ports);
     else if (chosen.divider >= 0) commands.removeDivider();
-    else if (boardHeld(selectionState, model.scene.activeWardrobe, chosen)) inspector.itemAction('del');
+    else if (selectionState.board) inspector.itemAction('del');
     else commands.removeTop();
     return true;
 }

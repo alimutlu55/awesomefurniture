@@ -9,6 +9,8 @@ import { wardrobeDrawingProfile, wardrobeDrawingRoof } from '../domain/size-draw
 import type { ShapeEditorBackend } from '../../room/presentation/shape-editor-backend';
 import { shapeFields } from '../../room/presentation/surface-shape-fields';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry';
+import type { DesignHistory } from '../../editing/application/history/design-edits';
+import type { Redraws } from '../../editing/application/redraws';
 import { pieceOf } from '../domain/pieces/pieces';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
@@ -17,20 +19,21 @@ export interface WardrobeSizeBackendPorts {
   readonly studioCtx: StudioContext;
   model: Pick<EditorModel, 'activeCabinet' | 'scene' | 'snapshot' | 'restore'>;
   sceneCommands: Pick<ReturnType<typeof createSceneCommands>, 'setShape' | 'shapeEditProblem' | 'growFrontShape' | 'setCabinetSize' | 'previewTranslation'>;
-  history: { checkpoint(snapshot: string): void };
+  history: Pick<DesignHistory, 'begin'>;
+  redraws: Pick<Redraws, 'tell'>;
   blocked?(width: number, bay?: number): void;
-  rebuild(): void;
   report(message: string): void;
 }
 
 /** Adapts the existing wardrobe model and validated commands to the same drawing used by studio surfaces. */
-export function createWardrobeSizeBackend({ studioCtx, model, sceneCommands, history, rebuild, report, blocked }: WardrobeSizeBackendPorts): ShapeEditorBackend {
+export function createWardrobeSizeBackend({ studioCtx, model, sceneCommands, history, redraws, report, blocked }: WardrobeSizeBackendPorts): ShapeEditorBackend {
   requireStudioCtx(studioCtx, 'createWardrobeSizeBackend');
   let problem: string | null = null;
-  const atomic = (record: boolean, edit: () => boolean) => {
-    const before = model.snapshot();
-    if (!edit()) { model.restore(before); return false; }
-    if (record && model.snapshot() !== before) history.checkpoint(before);
+  /** `record`: as one undo step of its own, not as part of a drag. */
+  const atomic = (record: boolean, change: () => boolean) => {
+    const before = model.snapshot(), edit = record ? history.begin() : null;
+    if (!change()) { model.restore(before); return false; }
+    edit?.keep();
     return true;
   };
   const backend: ShapeEditorBackend = {
@@ -114,7 +117,7 @@ export function createWardrobeSizeBackend({ studioCtx, model, sceneCommands, his
         return !problem && sceneCommands.setShape(shape, false, !quiet);
       });
     },
-    preview: rebuild,
+    preview: () => { redraws.tell(); },
     settle() {},
   };
   return backend;

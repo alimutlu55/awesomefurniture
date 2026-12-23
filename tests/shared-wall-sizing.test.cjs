@@ -10,11 +10,10 @@ for (const cancel of [false, true]) for (const axis of ['length', 'height', 'thi
     test(`wall ${axis} shared slider ${cancel ? 'restores the original scene on cancel' : 'previews and commits one undo step'}`, t => {
         const f = roomRenderFixture(t, { wardrobes: 0 }), range = { handlers: {} };
         const before = f.model.snapshot();
-        bindSizeSlider({ range, lifetime: { listen: (el, type, fn) => el.handlers[type] = fn }, model: f.model,
-            history: { checkpoint: s => { f.checkpoints.push(s); f.history.checkpoint(s); } },
+        bindSizeSlider({ range, lifetime: { listen: (el, type, fn) => el.handlers[type] = fn }, history: f.history, changes: f.changes,
             preview: value => f.commands.editStudio(r => axis === 'length' ? setInsideLength(r, 'w1', value)
                 : setWallSize(r, 'w1', { [axis]: value }), false, true),
-            commit: () => f.commands.followCeilings(true), refresh() {} });
+            commit: () => f.commands.followCeilings(true) });
         const values = axis === 'length' ? [420, 440, 460] : axis === 'height' ? [245, 235, 225] : [14, 16, 18];
         for (const value of values) { range.valueAsNumber = value; range.handlers.input(); }
         const wall = f.model.scene.studio.walls.find(w => w.id === 'w1');

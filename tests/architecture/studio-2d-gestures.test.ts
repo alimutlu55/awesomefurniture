@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createSceneHistory } from '../../src/editing/application/history/scene-history';
 import { createStudio } from '../../src/design/domain/studio/studio-templates';
 import { cornerDegree, wallLine, type Studio } from '../../src/design/domain/studio/studio';
 import { studioProblems } from '../../src/layout/domain/studio/studio-validation';
@@ -16,6 +15,7 @@ import type { RoomSelection } from '../../src/editing/application/room-selection
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
+import { editsOf } from '../helpers/edits';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -24,7 +24,7 @@ globalThis.requestAnimationFrame = cb => { cb(0); return 0; };
 function fixture(studio: Studio = createStudio('wall'), zoom = 1, furniture = false) {
   const wardrobes = furniture ? [{ id: 1, name: 'Cabinet', x: 0, y: 0, z: 120, angle: 0, state: createEditorState(platform), chosen: nothingChosen() }] : [];
   const model = createEditorModel(platform, { studio, wardrobes, activeWardrobe: 1, nextWardrobeId: 2 }, () => crypto.randomUUID());
-  const history = createSceneHistory(() => model.snapshot(), s => model.restore(s));
+  const { history } = editsOf(model);
   const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => history.checkpoint(), report: () => {} });
   let transform = { width: 1200, height: 900, panX: 0, panZ: 150, zoom };
   let selection: RoomSelection = null;
@@ -33,8 +33,7 @@ function fixture(studio: Studio = createStudio('wall'), zoom = 1, furniture = fa
     getStudio: () => model.scene.studio!, getWardrobes: () => model.scene.wardrobes,
     getActiveWardrobe: () => model.scene.activeWardrobe, setActiveWardrobe: id => { model.scene.activeWardrobe = id; },
     getSelection: () => selection, setSelection: s => { selection = s; },
-    editStudio: commands.editStudio, snapshot: () => model.snapshot(), restore: s => model.restore(s),
-    checkpoint: s => history.checkpoint(s), committed: () => { commits++; }, refresh: () => {},
+    editStudio: commands.editStudio, history, followCeilings: () => { commits++; }, render: () => {},
     previewTranslation: commands.previewTranslation, settleCabinet: commands.settleCabinet,
     studioProblem: commands.studioProblem,
     previewStudio: (s, carry) => { model.scene.studio = s; if (carry) commands.carryWardrobes(carry, s); },

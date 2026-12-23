@@ -5,7 +5,7 @@ import { bindMeasurementBadges, decorateMeasurementBadge } from '../../src/kit/p
 function fixture(readOnly = false) {
     const listeners = new Map<object, Map<string, (e: Event) => void>>(), cleanups: (() => void)[] = [], frames: (() => void)[] = [];
     const attrs = new Map<string, string>(), classes = new Set<string>();
-    let input: any, capture = false, value = 100, origin = 100, commits = 0, ticks = 0, springs = 0, focused = 0, refreshes = 0;
+    let input: any, capture = false, value = 100, origin = 100, commits = 0, ticks = 0, springs = 0, focused = 0, shows = 0;
     const el: any = { dataset: {}, classList: { add: (s: string) => classes.add(s), remove: (s: string) => classes.delete(s), toggle: (s: string, on: boolean) => on ? classes.add(s) : classes.delete(s) },
         setAttribute: (k: string, v: string) => attrs.set(k, v), getAttribute: (k: string) => attrs.get(k), removeAttribute: (k: string) => attrs.delete(k),
         closest: () => el, matches: () => false, focus: () => focused++, childNodes: [{ text: '100 cm' }] as any[],
@@ -26,14 +26,14 @@ function fixture(readOnly = false) {
         resolve: () => ({ id: 'test', selector: '[data-measurement-badge]', orientation: 'horizontal', min: 50, max: 150, entry: true,
             read: () => value, begin: () => { origin = value; }, preview: delta => value = Math.min(150, Math.max(50, origin + delta)),
             finish: cancel => { if (cancel) value = origin; else if (value !== origin) { commits++; return true; } return false; },
-            refresh: () => { refreshes++; el.textContent = String(value); } }),
+            show: () => { shows++; el.textContent = String(value); } }),
     });
     const event = (extra = {}) => ({ target: el, button: 0, pointerId: 1, clientX: 0, clientY: 0,
         preventDefault() {}, stopImmediatePropagation() {}, stopPropagation() {}, ...extra } as unknown as Event);
     return { el, attrs, classes, layer, boundary, windowEvents,
         fire(target: object, name: string, extra = {}) { listeners.get(target)!.get(name)!(event(extra)); },
         flush() { frames.splice(0).forEach(fn => fn()); }, dispose() { cleanups.forEach(fn => fn()); }, input: () => input,
-        state: () => ({ value, commits, ticks, springs, focused, refreshes }) };
+        state: () => ({ value, commits, ticks, springs, focused, shows }) };
 }
 test('the reusable badge decorates semantics and coalesces pointer updates into one commit', () => {
     const f = fixture(); assert.equal(f.attrs.get('role'), 'slider'); assert.equal(f.attrs.get('aria-label'), 'Example width');
@@ -72,7 +72,7 @@ test('keyboard steps and limits use the same validation; blocked values never bo
 test('tap and keyboard open exact entry; Enter commits once and Escape cancels', () => {
     const f = fixture(); f.fire(f.layer, 'pointerdown'); f.fire(f.layer, 'pointerup');
     assert.equal(f.input(), undefined, 'wait for the keyboard-eligible click');
-    assert.equal(f.state().refreshes, 0, 'keep the pressed badge attached until click');
+    assert.equal(f.state().shows, 0, 'keep the pressed badge attached until click');
     f.fire(f.layer, 'click');
     f.input().value = '123.4'; f.input().onkeydown({ key: 'Enter', preventDefault() {}, stopPropagation() {} });
     f.input().onblur(); assert.equal(f.state().value, 123.4); assert.equal(f.state().commits, 1);

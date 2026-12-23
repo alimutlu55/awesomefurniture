@@ -19,7 +19,7 @@ const RULER = 4;
 
 /** Room edits reshape wardrobes live and commit as one undo step. A wall or ceiling shape's outline is drawn
  * in the Shape editor (surface-shape-editor.ts); on the model a shape keeps only its depth grip and edge lift. */
-export function createStudioEditor({ model, sceneCommands, history, picking, selectionState, changes, callbacks, studioCtx }: StudioEditorPorts) {
+export function createStudioEditor({ model, sceneCommands, history, redraws, picking, selectionState, changes, callbacks, studioCtx }: StudioEditorPorts) {
   requireStudioCtx(studioCtx, 'createStudioEditor');
   let drag: RoomDrag | null = null;
   const room = () => model.scene.studio;
@@ -124,7 +124,7 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
     e.preventDefault();
     e.stopPropagation();
     const ground = picking.groundPoint(e);
-    drag = { handle, pointer: e.pointerId, target, snapshot: model.snapshot(), original: studio, last: studio, client: { x: e.clientX, y: e.clientY }, ground: ground && { x: ground.x, z: ground.z },
+    drag = { handle, pointer: e.pointerId, target, edit: history.begin(), original: studio, last: studio, client: { x: e.clientX, y: e.clientY }, ground: ground && { x: ground.x, z: ground.z },
       moved: false, created: null, locks: { x: null, z: null, ray: null, join: null }, lock: null, lockUp: null, guides: [], reason: null, free: false, at: null,
       carry: handle.kind === 'wall' ? sceneCommands.standingAgainst(handle.id) : null };
     try { target.setPointerCapture(e.pointerId); } catch { /* the drag still works from the handle's own events */ }
@@ -167,9 +167,9 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
       model.scene.studio = result.room;
       if (g.carry?.list.length) sceneCommands.carryWardrobes(g.carry, result.room);
       // Wardrobes under a ceiling follow it live; their fittings are fitted when the drag ends.
-      if (sceneCommands.followCeilings(false) || g.carry?.list.length) { callbacks.rebuild(); return; }
+      if (sceneCommands.followCeilings(false) || g.carry?.list.length) { redraws.tell(); return; }
     }
-    callbacks.redraw();
+    redraws.tell('room');
   }
   /** Ends a drag. Returns whether anything moved: a tap on a surface is left to selection. */
   function end(cancel = false) {
@@ -177,21 +177,20 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
     if (!g) return false;
     drag = null;
     try { if (g.target.hasPointerCapture(g.pointer)) g.target.releasePointerCapture(g.pointer); } catch { /* released already */ }
-    if (cancel) { model.restore(g.snapshot); callbacks.refresh(); return g.moved; }
+    if (cancel) { g.edit.cancel(); return g.moved; }
     if (!g.moved) { click(g.handle); return false; }
-    if (JSON.stringify(g.last) !== JSON.stringify(JSON.parse(g.snapshot).studio ?? null)) {
-      history.checkpoint(g.snapshot);
+    changes.together(() => {
       sceneCommands.followCeilings(true);
-    }
-    if (g.created) selectionState.change({ room: { kind: 'wall', id: g.original.walls.at(-1)!.id } });
-    else callbacks.refresh();
+      g.edit.keep();
+      if (g.created) selectionState.change({ room: { kind: 'wall', id: g.original.walls.at(-1)!.id } });
+    });
     return true;
   }
   function click(h: RoomHandle) {
     if (h.kind === 'tilt') callbacks.openFields('surface-shape', 'outer');
     else if (h.kind === 'extend') {
       chosen('wall', sceneCommands.addStudioWall(selectedWall()?.id));
-    } else if (h.kind === 'corner' || h.kind === 'depth') callbacks.redraw();
+    } else if (h.kind === 'corner' || h.kind === 'depth') redraws.tell('room');
   }
   function nudge(h: RoomHandle, key: string, shift: boolean) {
     const n = shift ? 10 : 1, dir = key === 'ArrowRight' || key === 'ArrowUp' ? 1 : -1;

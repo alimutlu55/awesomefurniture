@@ -7,12 +7,11 @@ const { createStudioEditor } = require('../../src/layout/presentation/studio-edi
 const { createShapeInspector } = require('../../src/furniture/presentation/shape-inspector.ts');
 const { createCabinetRenderer } = require('../../src/view-3d/presentation/cabinet-renderer.js');
 const { createRenderState } = require('../../src/view-3d/presentation/render-state.js');
-const { createChanges } = require('../../src/editing/application/changes.ts');
 const { selectionOf } = require('./selection.ts');
 const { createInteractionState } = require('../../src/editing/presentation/interaction-state.js');
 const { createCameraState } = require('../../src/view-3d/presentation/camera-state.ts');
 const { rectangleStudio } = require('../../src/design/domain/studio/studio-templates.ts');
-const { createSceneHistory } = require('../../src/editing/application/history/scene-history.ts');
+const { editsOf } = require('./edits.ts');
 const { tightInFront } = require('../../src/checks/domain/drawings/walking-space.ts');
 const { drawingInputOf } = require('../../src/layout/application/scene-input.ts');
 const { createShapeSession } = require('../../src/room/presentation/surface-shape-session.ts');
@@ -73,11 +72,10 @@ exports.roomRenderFixture = function (t, { run = 'along', width = 1280, wardrobe
     const model = createEditorModel(platform, { studio, wardrobes: Array.from({ length: wardrobes }, (_, i) => ({
         id: i + 1, name: 'W' + (i + 1), x: i ? 140 : -60, y: 0, z: 30, angle: 0,
         state: { ...createEditorState(platform), w: i ? 80 : 160, n: 1 }, chosen: nothingChosen() })), activeWardrobe: wardrobes ? 1 : 0, nextWardrobeId: wardrobes + 1 });
-    const checkpoints = [], messages = [], history = createSceneHistory(() => model.snapshot(), s => model.restore(s));
-    const checkpoint = (s = model.snapshot()) => { checkpoints.push(s); history.checkpoint(s); };
-    const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint, report: m => messages.push(m) });
+    const messages = [], { history, changes, redraws, steps: checkpoints } = editsOf(model);
+    const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => { history.checkpoint(); }, report: m => messages.push(m) });
     commands.followCeilings();
-    const changes = createChanges(), selectionState = selectionOf(model, { room: { kind: 'ceiling', id: 'k1' } }, changes);
+    const selectionState = selectionOf(model, { room: { kind: 'ceiling', id: 'k1' } }, changes);
     const renderState = createRenderState(), interactionState = createInteractionState(), cameraState = createCameraState();
     const nodes = Object.fromEntries(['app', 'labels', 'left', 'view', 'c'].map(k => [k, new Node()]));
     Object.values(nodes).forEach(n => { n.root = true; });
@@ -98,28 +96,28 @@ exports.roomRenderFixture = function (t, { run = 'along', width = 1280, wardrobe
         screenPoint: p => ({ x: p.x + p.z * .4, y: -p.y + p.z * .3 }) };
     const disposers = [], lifetime = { cleanup: fn => disposers.push(fn) };
     let renderer;
-    const editor = createStudioEditor({ studioCtx: PLATFORM_STUDIO, model, sceneCommands: commands, picking, selectionState, changes,
-        history: { checkpoint }, callbacks: { leaveFurniture() { selectionState.change({ focusOn: false }); }, selectionChanged() {}, openFields() {}, report: m => messages.push(m),
-            redraw: () => renderer.redrawStudio(), rebuild: () => renderer.build(), refresh: changes.tell } });
+    const editor = createStudioEditor({ studioCtx: PLATFORM_STUDIO, model, sceneCommands: commands, picking, selectionState, changes, history, redraws,
+        callbacks: { leaveFurniture() { selectionState.change({ focusOn: false }); }, selectionChanged() {}, openFields() {}, report: m => messages.push(m) } });
     const inspector = { inside: () => false, updateItemBar() {}, crumbUI() {} };
     const shapeInspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom, model, sceneCommands: commands, picking, selectionState, offer: furnitureOffer(platformPort),
-        callbacks: { rebuild: () => renderer.build(), refresh: changes.tell } });
+        history, redraws, callbacks: {} });
     renderer = createCabinetRenderer({ studioCtx: PLATFORM_STUDIO, dom, model, resources, renderState, interactionState, selectionState, cameraState,
         inspector, shapeInspector, picking, studioEditor: editor, settings: { budget: 900 }, lifetime, shellState: {}, commands: {},
         tightInFront: (scene, id) => tightInFront(PLATFORM_STUDIO, drawingInputOf(scene), id) });
     changes.listen(() => { renderer.build(); });
+    redraws.listen(only => { if (only === 'room') renderer.redrawStudio(); else renderer.build(); });
     renderer.build();
     t.after(() => { disposers.forEach(fn => fn()); });
     /** The Shape editor's drag of one corner of the ceiling's outline: `move(index, to)` previews it, `end` commits. */
     const shaping = (ref = { kind: 'ceiling', id: 'k1' }) => {
-        const session = createShapeSession({ model, sceneCommands: commands, history: { checkpoint },
-            callbacks: { redraw: () => renderer.redrawStudio(), rebuild: () => renderer.build(), refresh: () => renderer.build(), report: m => messages.push(m), history() {} } });
+        const session = createShapeSession({ model, sceneCommands: commands, history, redraws,
+            callbacks: { report: m => messages.push(m), history() {} } });
         session.begin(ref);
         const start = surfaceProfile(model.scene.studio, ref).points;
         return { session, start, move: (index, to) => session.preview(start.map((p, k) => k === index ? { ...p, ...to } : p)), end: () => session.end(), cancel: () => session.cancel() };
     };
     const event = (pointerType = 'mouse', x = 0, y = 0) => ({ pointerId: 1, pointerType, button: 0, clientX: x, clientY: y,
         shiftKey: true, preventDefault() {}, stopPropagation() {} });
-    return { model, commands, editor, renderer, shapeInspector, inspector, interactionState, selectionState, changes, renderState, nodes, checkpoints, history, messages, shaping, event,
+    return { model, commands, editor, renderer, shapeInspector, inspector, interactionState, selectionState, changes, redraws, renderState, nodes, checkpoints, history, messages, shaping, event,
         point: p => { frontPoint = p; } };
 };

@@ -3,6 +3,9 @@ import { ROOM_PIECE_FAMILIES, roomOf, roomPieceKey, studioPiece } from '../domai
 import { Fixture } from '../domain/pieces/fixture-piece';
 import type { PieceKey, PieceTarget, Pose } from '../domain/pieces/piece-model';
 import { pieceAxes, piecePoint } from '../../kit/domain/pieces/piece-motion';
+import type { DesignHistory } from '../../editing/application/history/design-edits';
+import type { OpenEdit } from '../../editing/application/history/open-edit';
+import type { Redraws } from '../../editing/application/redraws';
 import type { RoomSelection } from '../../editing/application/room-selection';
 import type { Guide } from '../../room/presentation/studio-drag';
 import type { RoomHandle, RoomMeasure } from '../../room/presentation/studio-editor.ports';
@@ -16,7 +19,7 @@ type Point = { x: number; y: number; z: number };
 type Commands = Readonly<Pick<ReturnType<typeof import('../application/commands/piece-commands').createPieceCommands>,
   'dragPiece' | 'previewPiece' | 'commitPiece' | 'duplicatePiece' | 'removePiece'>>;
 interface Drag {
-  key: PieceKey; pointer: number; target: HTMLElement; snapshot: string; original: Studio;
+  key: PieceKey; pointer: number; target: HTMLElement; edit: OpenEdit; original: Studio;
   /** Where it was grabbed: on the floor, on its body, and on screen. */
   ground: Point | null; at: Point; client: { x: number; y: number };
   moved: boolean; lock: PieceTarget | null; guides: Guide[]; reason: string | null;
@@ -27,17 +30,13 @@ interface Drag {
 export interface RoomPieceEditorPorts {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
-  readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'scene' | 'snapshot' | 'restore'>;
+  readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'scene'>;
   readonly sceneCommands: Commands;
-  readonly history: { checkpoint(snapshot: string): void };
+  readonly history: Pick<DesignHistory, 'begin'>;
+  readonly redraws: Pick<Redraws, 'tell'>;
   readonly picking: { groundPoint(e: PointerEvent): Point | null; screenPoint(p: Point): { x: number; y: number } };
   readonly selection: () => RoomSelection;
-  readonly callbacks: {
-    select(next: RoomSelection): void;
-    /** The piece moved during a drag: redraw the room and its measures, nothing else. */
-    redraw(): void;
-    refresh(): void;
-  };
+  readonly callbacks: { select(next: RoomSelection): void };
 }
 
 /** The piece a 3D hit belongs to: its model is tagged `studio<Family>` with its id. */
@@ -54,7 +53,7 @@ const text = (v: number) => measureNumber(Math.round(v * 10) / 10) + unitSuffix(
  * its body across the floor (a bed, a rug) or along its wall (a toilet), lining up as its rules say (Shift moves freely),
  * goes as far as the room allows, says why it stopped and takes one undo step. A turnable piece has the wardrobe's turn
  * handle. Arrow keys slide it 1 cm (10 with Shift), R turns it, the toolbar duplicates and removes it. */
-export function createRoomPieceEditor({ model, sceneCommands, history, picking, selection, callbacks, studioCtx }: RoomPieceEditorPorts) {
+export function createRoomPieceEditor({ model, sceneCommands, history, redraws, picking, selection, callbacks, studioCtx }: RoomPieceEditorPorts) {
   requireStudioCtx(studioCtx, 'createRoomPieceEditor');
   const { fixtureMeasures } = createFixtureMeasures({ studioCtx });
   let drag: Drag | null = null;
@@ -67,7 +66,7 @@ export function createRoomPieceEditor({ model, sceneCommands, history, picking, 
     const studio = room()!;
     e.preventDefault();
     e.stopPropagation();
-    drag = { key, pointer: e.pointerId, target, snapshot: model.snapshot(), original: studio, ground: picking.groundPoint(e), at: { ...at },
+    drag = { key, pointer: e.pointerId, target, edit: history.begin(), original: studio, ground: picking.groundPoint(e), at: { ...at },
       client: { x: e.clientX, y: e.clientY }, moved: false, lock: null, guides: [], reason: null };
     try { target.setPointerCapture(e.pointerId); } catch { /* the canvas keeps the gesture */ }
     return drag;
@@ -117,7 +116,7 @@ export function createRoomPieceEditor({ model, sceneCommands, history, picking, 
       const raw = sweptAngle(g.turn, picking.groundPoint(e), e.clientX);
       g.moved = g.moved || Math.abs(raw - g.turn.angle) > 2;
       if (g.moved) sceneCommands.previewPiece(g.key, { action: 'turn', angle: raw, free: e.shiftKey });
-      callbacks.redraw();
+      redraws.tell('room');
       return;
     }
     if (!g.moved && Math.hypot(e.clientX - g.client.x, e.clientY - g.client.y) < 4) return;
@@ -128,7 +127,7 @@ export function createRoomPieceEditor({ model, sceneCommands, history, picking, 
     g.guides = [...result.guides];
     g.reason = result.reason;
     if (result.studio) model.scene.studio = result.studio;
-    callbacks.redraw();
+    redraws.tell('room');
   }
 
   /** Ends a drag: one undo step if it moved. Returns whether it moved, so a tap is left to selection. */
@@ -138,10 +137,9 @@ export function createRoomPieceEditor({ model, sceneCommands, history, picking, 
     drag = null;
     g.target.classList.remove('rotating');
     try { if (g.target.hasPointerCapture(g.pointer)) g.target.releasePointerCapture(g.pointer); } catch { /* released already */ }
-    if (cancel) { model.restore(g.snapshot); callbacks.refresh(); return g.moved; }
+    if (cancel) { g.edit.cancel(); return g.moved; }
     if (!g.moved) return false;
-    if (JSON.stringify(room()) !== JSON.stringify(g.original)) history.checkpoint(g.snapshot);
-    callbacks.refresh();
+    g.edit.keep();
     return true;
   }
 

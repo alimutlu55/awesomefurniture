@@ -4,7 +4,7 @@ import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/stu
 import { doorFace } from '../../furniture/domain/drawings/fronts';
 import { decorateMeasurementBadge } from '../../kit/presentation/components/measurement-badge';
 import { lengthText, unitSuffix } from '../../kit/presentation/length-unit-state';
-import { chosenLeaf, type Selection } from '../../editing/application/selection';
+import type { Selection } from '../../editing/application/selection';
 import { doorFrontKey, type FrontMotionState } from './front-motion-state';
 
 interface Label { visible?: boolean }
@@ -21,10 +21,11 @@ interface Ports {
  * True while a door of the piece is chosen. */
 export function createDoorDimensions({ studioCtx, dimLine, renderState, selectionState }: Ports) {
   requireStudioCtx(studioCtx, 'createDoorDimensions');
-  return (piece: Pick<EditorCabinet, 'id' | 'state' | 'chosen'> | null): boolean => {
-    const key = piece && chosenLeaf(selectionState, piece.id, piece.chosen), face = key ? doorFace(studioCtx, piece.state, key) : undefined;
-    if (!key || !face) return false;
-    const { id: wardrobe, state: design } = piece;
+  return (piece: Pick<EditorCabinet, 'id' | 'state'> | null): boolean => {
+    const { leaf } = selectionState;
+    if (!piece || leaf?.wardrobe !== piece.id) return false;
+    const { id: wardrobe, state: design } = piece, { key } = leaf, face = doorFace(studioCtx, design, key);
+    if (!face) return false;
     const at = (x: number, y: number) => new Vector3(x - design.w / 2, y, design.d / 2), front = doorFrontKey(wardrobe, key);
     const mark = (a: Vector3, b: Vector3, letter: string, value: number, side: 'width' | 'height') => {
       const el = dimLine(a, b, letter + ' ' + lengthText(value) + unitSuffix(), 'lbl dim space-ruler item-dimension item-' + side, side === 'width' ? 'under' : side);

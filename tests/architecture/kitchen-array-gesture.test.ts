@@ -10,6 +10,7 @@ import { kitchenSpans } from '../../src/furniture/domain/kitchen/kitchen-runs';
 import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { editsOf } from '../helpers/edits';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -17,19 +18,19 @@ const platform = studioContext(platformCatalog());
 function fixture(preset = 'oven-under') {
   const scene: EditorScene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [
     { id: 1, name: 'Hob and oven 1', x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign(PLATFORM_STUDIO, 'base', preset) }, chosen: nothingChosen() }] };
-  const model = createEditorModel(platform, scene), checkpoints: string[] = [], toasts: string[] = [], ticks: number[] = [];
-  let rebuilt = 0, finished = 0, added = 0;
+  const model = createEditorModel(platform, scene), { history, redraws, steps: checkpoints, told } = editsOf(model), toasts: string[] = [], ticks: number[] = [];
+  let added = 0;
   const sceneCommands = createSceneCommands(() => model.scene, { studioCtx: platformPort });
   const timers = new Map<number, () => void>();
   let nextTimer = 1;
   const gesture = createKitchenArrayGesture({ studioCtx: PLATFORM_STUDIO,
-    dom: {} as never, model, sceneCommands, history: { checkpoint: s => checkpoints.push(s) },
+    dom: {} as never, model, sceneCommands, history, redraws,
     lifetime: { timeout: (fn: () => void) => { timers.set(nextTimer, fn); return nextTimer++; }, cancelTimeout: (id: never) => { timers.delete(id); } },
     picking: { screenPoint: p => ({ x: 500 + p.x * 2, y: 400 - p.y * 2 }) },
     renderState: { Gr: new THREE.Object3D(), labs: [] },
-    callbacks: { added: () => added++, rebuild: () => rebuilt++, finished: () => finished++, toast: m => toasts.push(m), tick: n => ticks.push(n) },
+    callbacks: { added: () => added++, toast: m => toasts.push(m), tick: n => ticks.push(n) },
   });
-  return { model, gesture, checkpoints, toasts, ticks, timers, counts: () => ({ rebuilt, finished, added }) };
+  return { model, gesture, checkpoints, toasts, ticks, timers, told, counts: () => ({ added }) };
 }
 
 test('pulling a grip adds copies as the pull passes most of a unit width, and lets them go when pulled back', () => {
@@ -52,7 +53,8 @@ test('pulling a grip adds copies as the pull passes most of a unit width, and le
   assert.deepEqual(f.toasts, [], 'a pull that adds cabinets says nothing');
   const copy = f.model.scene.wardrobes[1]!;
   assert.ok(Math.abs(copy.x - 60) < 1e-6, 'right beside it');
-  assert.deepEqual(copy.state.secs, f.model.scene.wardrobes[0]!.state.secs, 'the hob and oven are copied');
+  const held = (piece: typeof copy) => piece.state.secs.map(items => items.map(({ id: _, ...item }) => item));
+  assert.deepEqual(held(copy), held(f.model.scene.wardrobes[0]!), 'the hob and oven are copied');
   assert.deepEqual(kitchenSpans(PLATFORM_STUDIO, f.model.scene.wardrobes).filter(s => s.kind === 'worktop').map(s => s.length), [120], 'one worktop over both');
 });
 
@@ -86,7 +88,7 @@ test('a pull with no copies records nothing; wardrobes never start a pull', () =
   f.gesture.end();
   assert.equal(f.checkpoints.length, 0);
   const w = createEditorModel(platform), g = createKitchenArrayGesture({ studioCtx: PLATFORM_STUDIO, dom: {} as never, model: w, sceneCommands: createSceneCommands(() => w.scene, { studioCtx: platformPort }),
-    history: { checkpoint: () => {} }, lifetime: { timeout: () => 0, cancelTimeout: () => {} }, picking: { screenPoint: () => ({ x: 0, y: 0 }) },
-    renderState: { Gr: new THREE.Object3D(), labs: [] }, callbacks: { rebuild() {}, finished() {}, added() {}, toast() {}, tick() {} } });
+    ...editsOf(w), lifetime: { timeout: () => 0, cancelTimeout: () => {} }, picking: { screenPoint: () => ({ x: 0, y: 0 }) },
+    renderState: { Gr: new THREE.Object3D(), labs: [] }, callbacks: { added() {}, toast() {}, tick() {} } });
   assert.equal(g.begin(0, 0, 1), false);
 });
