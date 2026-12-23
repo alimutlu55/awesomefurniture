@@ -35,15 +35,23 @@ h1:focus{outline:none}
 @media(max-width:700px){.preview-frame{width:86px;height:82px}.selecting .preview-frame{width:67px;height:70px}}
 @media(max-width:350px){.preview-frame{width:72px;height:74px}.selecting .preview-frame{width:54px;height:62px}}
 
-/* With a second page beside the designs: the way back to the design, the tabs of the two, and each page under them. */
+/* With a second page beside the designs: the way back to the design, one line above the tabs, and the two tabs, which are the
+ * top edge of the list they switch. */
 .back{display:flex;align-items:center;gap:7px;max-width:100%;margin:-6px 0 6px -8px;padding:0 10px 0 6px}.back span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .back::before{content:"";width:8px;height:8px;flex:none;border:solid currentColor;border-width:0 0 1.7px 1.7px;transform:rotate(45deg);margin:0 4px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;max-width:420px;padding:5px;border-radius:27px;background:#fffdf8;box-shadow:0 6px 22px rgba(69,57,35,.08)}
-.tabs button{padding:0 10px;border-radius:22px;color:var(--mute);font-size:15px;font-weight:550;line-height:1.1}.tabs button:hover{background:none}
-.tabs [aria-selected="true"],.tabs [aria-selected="true"]:hover{background:#31322c;color:#fff}
+:has(>.tabs)>header{min-height:44px;gap:4px;margin:0 -12px 8px 0;justify-content:flex-end}:has(>.tabs)>header :is(.sort,.search){flex:1;min-width:0;margin:0}
+:has(>.tabs)>header .search{padding:0 18px;border:0;border-radius:22px;background:color-mix(in srgb,var(--ink) 8%,transparent);
+ box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--ink) 12%,transparent);-webkit-appearance:none;appearance:none}
+@media(max-width:350px){:has(>.tabs)>header{gap:0}:has(>.tabs)>header .search{padding:0 8px 0 14px}}
+.search::placeholder{color:var(--mute);opacity:1}
+.tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+.tabs::after{content:"";position:absolute;left:0;bottom:-1.5px;width:50%;height:2px;border-radius:1px;background:var(--ink);transition:transform .28s cubic-bezier(.3,.7,.2,1)}
+.tabs:has(>:last-child[aria-selected="true"])::after{transform:translateX(100%)}
+.tabs button{min-height:52px;border-radius:10px 10px 0 0;color:color-mix(in srgb,var(--ink) 74%,transparent);font-size:15px;font-weight:500;line-height:1.1;letter-spacing:-.2px}
+.tabs button:hover{background:none;color:var(--ink)}.tabs button:active{background:var(--soft)}.tabs button:focus-visible{outline-offset:-4px}
+.tabs [aria-selected="true"]{color:var(--ink);font-weight:600}.tabs~div .list{border-top:0}
 .tabs i{display:inline-block;width:8px;height:8px;margin-left:3px;border-radius:50%;background:#c4623a;overflow:hidden;text-indent:20px;vertical-align:middle}
-:host([data-theme="dark"]) .tabs{background:#2d2a25}:host([data-theme="dark"]) .tabs [aria-selected="true"]{background:var(--ink);color:var(--panel)}
-.tabs+div header{justify-content:flex-end;min-height:56px;gap:8px;margin:0}.tabs+div .sort{flex:1;margin:0}
+@media(prefers-reduced-motion:reduce){.tabs::after{transition:none}}
 
 /* The studio entrance uses the same drafting paper as its workspace. */
 :host { --draft-paper:#f3f0e8; --draft-rule:rgba(87,69,43,.035); }

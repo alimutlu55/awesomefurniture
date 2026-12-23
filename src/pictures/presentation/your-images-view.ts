@@ -19,7 +19,9 @@ interface Ports {
 export function createYourImagesView({ page, lifetime, images, track = noopAnalytics.track }: Ports) {
   const element = page.createElement('section');
   element.className = 'ai-images';
-  element.innerHTML = `<style>${styles}</style><p class="ai-kept" tabindex="-1">Kept for ${IMAGE_DAYS} days, then deleted</p>`
+  const above = page.createElement('p');
+  above.className = 'ai-kept'; above.tabIndex = -1; above.textContent = `Kept for ${IMAGE_DAYS} days, then deleted`;
+  element.innerHTML = `<style>${styles}</style>`
     + '<div class="ai-trouble" role="status" hidden><p></p><button type="button">Try again</button></div>'
     + '<ul class="ai-cards"></ul>'
     + '<div class="ai-none" hidden><h2>No images yet.</h2><p>Open a design and tap “AI image” to create one.</p></div>';
@@ -42,7 +44,7 @@ export function createYourImagesView({ page, lifetime, images, track = noopAnaly
   /** Puts the keyboard on the card of an image, or on the first there is. */
   function land(id: string | null) {
     const card = [...list.children].find(item => (item as HTMLElement).dataset.id === id) ?? list.firstElementChild;
-    (card?.querySelector<HTMLElement>('button:not([disabled])') ?? element.querySelector<HTMLElement>('.ai-kept')!).focus();
+    (card?.querySelector<HTMLElement>('button:not([disabled])') ?? above).focus();
   }
 
   /** Fetches the pictures one after another, for as long as their cards are shown. */
@@ -78,7 +80,7 @@ export function createYourImagesView({ page, lifetime, images, track = noopAnaly
   images.subscribe(render);
 
   return {
-    title: 'Your images', element,
+    title: 'Your images', above, element,
     /** The page is on show, or not any more: then what was on it has been seen. */
     shown(on: boolean) {
       if (on === shown) return;

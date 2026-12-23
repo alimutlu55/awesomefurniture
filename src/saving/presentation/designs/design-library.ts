@@ -26,7 +26,7 @@ interface LibraryActions {
 }
 
 /** Parent destination only. It never mutates the live editor or owns persistence. With a page `beside` the designs, the two
- * share it: tabs stand where the heading is without one, under the way back to the current design. */
+ * share it: tabs are the top of the list, under the search and the way back to the current design. */
 export function mountDesignLibrary(document: Document, actions: LibraryActions, beside: PageBeside | null = null) {
   const host = document.createElement('div'); host.id = 'design-library'; host.hidden = true;
   host.dataset.theme = document.documentElement.dataset.theme ?? 'light';
@@ -41,8 +41,8 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
   const select = el('button', 'select', 'Select'); select.setAttribute('aria-pressed', 'false');
   const add = el('button', 'new', '＋'); add.setAttribute('aria-label', 'New design');
   const sort = el('p', 'sort', 'Recently edited');
-  header.append(beside ? sort : heading, select, add);
   const search = el('input', 'search'); search.type = 'search'; search.placeholder = 'Find a design'; search.setAttribute('aria-label', 'Find a design');
+  header.append(...(beside ? [sort, search] : [heading]), select, add);
   const message = el('p', 'message'); message.setAttribute('role', 'status');
   const retry = el('button', 'retry', 'Retry'); retry.hidden = true;
   const status = el('div', 'status'); status.setAttribute('role', 'status');
@@ -57,9 +57,9 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
   const rename = el('button', '', 'Rename'), duplicate = el('button', '', 'Duplicate'), remove = el('button', 'danger', 'Delete');
   bar.append(rename, duplicate, remove);
   const designs = el('div'), back = el('button', 'back'); back.hidden = true; back.setAttribute('data-i18n-preserve-attributes', 'aria-label');
-  designs.append(header, ...(beside ? [] : [sort]), search, message, retry, status, placeholder, list, empty, note);
-  const tabs = beside && createLibraryTabs(document, designs, beside, turned => { if (selecting) choose(false); actions.turned(turned); });
-  content.append(...(beside && tabs ? [back, tabs.element, designs, beside.element] : [designs])); page.append(content); shadow.append(page, bar);
+  designs.append(...(beside ? [] : [header, sort, search]), message, retry, status, placeholder, list, empty, note);
+  const tabs = beside && createLibraryTabs(document, { above: header, element: designs }, beside, turned => { if (selecting) choose(false); actions.turned(turned); });
+  content.append(...(beside && tabs ? [back, header, beside.above, tabs.element, designs, beside.element] : [designs])); page.append(content); shadow.append(page, bar);
   const dialog = createDesignDialog(document, shadow);
   document.body.append(host);
   const stopTranslation = bindLocalizedUi(shadow);
@@ -134,7 +134,8 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
       back.replaceChildren(name); back.setAttribute('aria-label', translate('Open') + ' ' + current.name);
     }
     select.hidden = !state.items.length; search.hidden = state.items.length <= 8;
-    sort.hidden = !state.items.length; empty.hidden = !!state.items.length;
+    // Beside the images one line holds the search or, with few designs, what they are sorted by.
+    sort.hidden = !state.items.length || (!!beside && !search.hidden); empty.hidden = !!state.items.length;
     if (!items.length && state.items.length) list.append(el('p', 'message', 'No designs match your search.'));
     note.textContent = state.localOnly ? 'Saved for your next visit in this browser.' : 'Your designs are saved. This browser holds your access.';
     note.hidden = !state.items.length;
