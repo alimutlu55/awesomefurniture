@@ -15,7 +15,10 @@
   },
   "ratelimits": [
     { "name": "AI_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } },
-    { "name": "API_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
+    { "name": "API_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } },
+    // The AI assistants' server (/mcp). Everyone who uses one assistant may call from the same few addresses, so an
+    // address has more room here than a person's browser has above.
+    { "name": "MCP_RATE_LIMITER", "namespace_id": "1003", "simple": { "limit": 600, "period": 60 } }
   ],
   // Workers logs for every request, kept (Cloudflare dashboard -> Workers -> Logs): payment and credit failures log
   // a request id there (src/infrastructure/credits/credit-http.ts). Set for each environment so both are the same.
@@ -38,7 +41,9 @@
       "triggers": { "crons": ["*/15 * * * *"] },
       "ratelimits": [
         { "name": "AI_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } },
-        { "name": "API_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
+        { "name": "API_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } },
+        // Its own number: limiters with the same namespace_id share their counts, across Workers too.
+        { "name": "MCP_RATE_LIMITER", "namespace_id": "2003", "simple": { "limit": 600, "period": 60 } }
       ]
     }
   },

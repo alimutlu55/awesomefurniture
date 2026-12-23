@@ -19,7 +19,8 @@ export async function protectRequest(request: Request, limiter: RequestLimiter):
   // Stripe retries signed server-to-server events; never subject it to browser challenges or visitor quotas.
   if (path === '/api/payments/stripe/webhook') return null;
   // Analytics batches have their own allowance, so a busy tab never uses up what saving and paying need.
-  // The agents' server builds a design on each call: its own allowance, so assistants never use up a person's.
+  // The agents' server builds a design on each call: its own allowance (MCP_RATE_LIMITER), so assistants never use up a
+  // person's, and larger, as everyone who uses one assistant may call from the same address.
   const key = (path === '/api/analytics' ? 'analytics:ip:' : mcp ? 'mcp:ip:' : 'api:ip:') + (request.headers.get('CF-Connecting-IP') ?? 'unknown');
   if (!(await limiter.limit({ key })).success) {
     return Response.json({ error: { code: 'RATE_LIMITED', message: 'Too many requests. Please try again in a minute.' } },

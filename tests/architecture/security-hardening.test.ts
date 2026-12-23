@@ -117,7 +117,7 @@ test('CSP reporting logs only a validated directive, never supplied URLs or payl
 
 test('static and API responses share security headers, with full CSP staged as report-only', async () => {
   const file = await readFile('public/_headers', 'utf8');
-  const env = { ...imageEnv, API_RATE_LIMITER: allowed, ASSETS: siteAssets(async () => new Response('editor')) };
+  const env = { ...imageEnv, API_RATE_LIMITER: allowed, MCP_RATE_LIMITER: allowed, ASSETS: siteAssets(async () => new Response('editor')) };
   for (const path of ['/', '/api/missing', '/.env']) {
     const response = await worker.fetch(new Request('https://furnidraw.com' + path), env);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) {

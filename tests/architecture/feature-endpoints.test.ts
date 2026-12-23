@@ -53,6 +53,7 @@ function fixtureEnv(): WorkerEnvironment {
     GEMINI_API_KEY: 'gemini-test-key', SUPABASE_URL: 'https://supabase.test', SUPABASE_SECRET_KEY: 'sb_secret_test',
     STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x',
     API_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    MCP_RATE_LIMITER: { limit: async () => ({ success: true }) },
     AI_RATE_LIMITER: { limit: async () => ({ success: true }) },
     ASSETS: { async fetch(request: Request) {
       const file = files.get(new URL(request.url).pathname);
