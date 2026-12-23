@@ -70,7 +70,9 @@ test('one piece says what is round it by number, the size of each part, how far 
   const { view } = await opened('u-kitchen'), base = await view({ piece: 2 });
   assert.deepEqual([base.around.left, base.around.right], [{ piece: 1, what: 'kitchen:corner', away: 0 }, { piece: 4, what: 'kitchen:cargo', away: 0 }]);
   assert.deepEqual(base.around.above.map((o: any) => [o.piece ?? o.opening, o.what, o.away]), [[3, 'sink', 3.8], [1, 'window', 9], [16, 'kitchen:upper', 56]]);
-  assert.deepEqual([base.fronts[0].width, base.fronts[0].height, base.leafCanBe.width], [49.7, 77.7, { most: 60 }]);
+  // Its doors were asked for after the sink: they hang under the fixed front the sink came with.
+  assert.deepEqual([base.fronts[0].width, base.fronts[0].height, base.leafCanBe.width], [49.7, 58.1, { most: 60 }]);
+  assert.deepEqual(base.fronts.filter((f: any) => f.name).map((f: any) => [f.name, f.opens, f.width, f.height]), [['False front', 'fixed', 99.7, 19.3]]);
   assert.deepEqual(base.canBe.width, [15, 150]);
   assert.equal(base.colours[base.dress.finishes.fronts].hex, '#16402b');
   for (const f of (await view({ piece: 9 })).inside) assert.ok(f.heightCanBe[0] <= f.height && f.height <= f.heightCanBe[1], JSON.stringify(f));

@@ -25,28 +25,26 @@ import { createFittingOptionsPresenter } from '../../furniture/presentation/fitt
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./inspector-presenter.ports').CreateInspectorPresenterPorts} ports */
-export function createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState, renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, changes, shapeInspector, studioPanel, kitchenPanel, roomPanels, offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, studioCtx }) {
+export function createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState, renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, changes, itemMenus, shapeInspector, studioPanel, kitchenPanel, roomPanels, offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, studioCtx }) {
     requireStudioCtx(studioCtx, 'createInspectorPresenter');
     const { updateFittingOptions } = createFittingOptionsPresenter({ studioCtx });
     const { syncDecorPicker } = createDecorPicker({ studioCtx });
     const { $, document } = dom;
     const syncCabinetSize = createCabinetSizeSync(studioCtx, dom, model);
-    const { renderAddChoices } = createAddMenuPresenter({ studioCtx, $, model, selectionState, geometry, addCabinet: (copy, template, wall, size) => addCabinet(copy, template, wall, size), roomProducts: () => studioPanel?.products() ?? '', kitchenProducts: () => kitchenPanel?.products() ?? '', offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, open: () => !!model.scene?.wardrobes?.length && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) });
+    const { renderAddChoices, syncAddChoices } = createAddMenuPresenter({ studioCtx, $, model, geometry, addCabinet: (copy, template, wall, size) => addCabinet(copy, template, wall, size), roomProducts: () => studioPanel?.products() ?? '', kitchenProducts: () => kitchenPanel?.products() ?? '', offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, open: () => !!model.scene?.wardrobes?.length && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) });
     const { editableItemClearance, editableDividerClearance, dividerUI } = createMeasurementInspector({ studioCtx, dom, geometry, shell, commands, rendering, model, history, callbacks: { get hidePop() {
                 return hidePop;
             }, get divWord() {
                 return divWord;
             } } });
-    const { closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, chosenShelf } = createItemActions({ studioCtx, dom, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, offer, callbacks: { get inside() {
+    const { closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, chosenShelf } = createItemActions({ changes, itemMenus, studioCtx, dom, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, offer, callbacks: { get inside() {
                 return inside;
             }, get divWord() {
                 return divWord;
             } } });
-    const { sideFor, dockPop, syncMin, placePop, showPop, popUI, swapPop } = createInspectorPanels({ studioCtx, dom, geometry, model, resources, cameraState, camera, selectionState, callbacks: { get hidePop() {
+    const { sideFor, dockPop, foldPanel, unfoldPanels, placePop, showPop, popUI, swapPop } = createInspectorPanels({ studioCtx, dom, geometry, model, resources, cameraState, camera, callbacks: { get hidePop() {
                 return hidePop;
-            }, get renderAddChoices() {
-                return renderAddChoices;
-            }, get itemUI() {
+            }, renderAddChoices, syncAddChoices, get itemUI() {
                 return itemUI;
             }, get dividerUI() {
                 return dividerUI;
@@ -56,8 +54,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
     const hidePop = () => {
         (document.querySelectorAll('.pop.show')).forEach(p => { animateMobileSheetClose(p); p.classList.remove('show'); });
     };
-    function selectCabinet(id, refresh = true) {
-        selectionState.shapeEditing = false;
+    function selectCabinet(id) {
         camera.camRelease();
         if (interactionState.wardrobeGesture) {
             interactions.finishWardrobeDrag();
@@ -67,25 +64,19 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         }
         interactions.cancelMovement();
         hidePop();
-        model.select(id);
-        const panel = $('#left'), traits = furnitureTraits(model.activeCabinet().state);
-        panel.toggleAttribute('data-shaped', traits.shaped);
-        model.choose({ item: -1, divider: -1, space: null });
-        selectionState.pillOn = false;
-        selectionState.deep = false;
-        if (refresh) update();
+        changes.together(() => {
+            selectionState.toFurniture({ piece: id, inside: { item: -1, divider: -1, space: null }, deep: false, shapeEditing: false });
+            $('#left').toggleAttribute('data-shaped', furnitureTraits(model.activeCabinet().state).shaped);
+        });
     }
     function addCabinet(copy = false, template, wall, size = {}) {
         const placement = !copy && !wall ? { ...catalogPlacement(model.scene.studio, resources.cam, resources.cv, cameraState.tgt), fallbackToRoom: true, ...size } : {};
-        const w = sceneCommands.addCabinet(copy, template, wall, placement);
-        if (!w) return false;
-        selectionState.room = null;
-        if (template && template !== 'regular') selectionState.shapeEditing = true;
-        hidePop();
-        selectionState.pillOn = true;
-        selectionState.deep = true;
-        update();
-        return true;
+        return changes.together(() => {
+            if (!sceneCommands.addCabinet(copy, template, wall, placement)) return false;
+            hidePop();
+            selectionState.toFurniture({ deep: true, ...(template && template !== 'regular' ? { shapeEditing: true } : {}) });
+            return true;
+        });
     }
     function wardrobeUI() {
         const select = $('#wardrobe-select');
@@ -106,16 +97,10 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         u.querySelector('small').textContent = String(history.undoCount || '');
         r.querySelector('small').textContent = String(history.redoCount || '');
     }
-    function selectSpaceAt(i, point) {
+    /** The space of bay `i` that `point` of the active piece is in, as it is chosen. */
+    function spaceUnder(i, point) {
         const s = model.activeCabinet().state, t = wardrobePanelThickness(studioCtx, s);
-        model.choose({ space: { i, x: point.x - (-s.w / 2 + t + geometry.widths().slice(0, i).reduce((a, b) => a + b + t, 0)), y: point.y } });
-    }
-    function measurementUI() {
-        const control = document.querySelector('#studio-measure');
-        if (control) {
-            control.setAttribute('aria-pressed', String(selectionState.showDimensions));
-            control.textContent = selectionState.showDimensions ? 'Hide wardrobe rulers' : 'Show wardrobe rulers';
-        }
+        return { i, x: point.x - (-s.w / 2 + t + geometry.widths().slice(0, i).reduce((a, b) => a + b + t, 0)), y: point.y };
     }
     function movementUI() {
         const mobileCancel = document.querySelector('.mobile-cancel-move');
@@ -134,8 +119,9 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         refreshContextualToolbar($('#toolbar'));
         syncResponsive();
         wardrobeUI();
-        measurementUI();
         const s = geometry.stats(), f = geometry.free(model.activeCabinet().chosen.bay), ws = geometry.widths(), mn = geometry.maxN();
+        // The limits first: a slider takes no size beyond them.
+        syncCabinetSize(model.activeCabinet().state, selectionState.editingSize);
         (/** @type {NodeListOf<HTMLInputElement>} */ ($('#sliders').querySelectorAll('input[data-dimension],input[id]'))).forEach(i => {
             const key = i.dataset.dimension || dom.controlId(i), cabinet = model.activeCabinet(), value = key === 'y' ? cabinet.y || 0 : cabinet.state[key];
             // Height above the floor is only for what hangs on a wall.
@@ -150,7 +136,6 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         const fill = /** @type {HTMLButtonElement} */ ($('#fill-gap')), room = sceneCommands.fillableSpace();
         fill.hidden = room < .05 || !!sceneCommands.fillOffer();
         if (!fill.hidden) fill.textContent = 'Fill the ' + measureNumber(room) + unitSuffix() + ' gap beside it';
-        syncCabinetSize(model.activeCabinet().state, selectionState.editingSize);
         for (const panel of [shapeInspector, studioPanel, kitchenPanel, roomPanels]) panel?.render();
         sectionsUI();
         syncDecorPicker($('#fins'), model.activeCabinet().state);
@@ -203,24 +188,14 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         return selectionState.deep || chosen.item >= 0 || chosen.divider >= 0;
     }
     function goUp(to) {
-        model.choose({ space: null, divider: -1 });
         if (interactionState.wardrobeGesture) {
             interactions.finishWardrobeDrag();
         }
         if (interactionState.rotationGesture) {
             interactions.finishRotation();
         }
-        model.choose({ item: -1 });
         hidePop();
-        if (to === 'wardrobe') {
-            selectionState.deep = false;
-            selectionState.pillOn = false;
-        }
-        else {
-            selectionState.deep = true;
-            selectionState.pillOn = true;
-        }
-        update(true);
+        selectionState.change({ inside: { item: -1, divider: -1, space: null }, deep: to !== 'wardrobe' });
     }
     function crumbUI() {
         let c = document.getElementById('crumb');
@@ -263,8 +238,6 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         }
     }
     function clearFocus() {
-        // Leaving the wardrobe ends any shape session: handles disappear with it.
-        selectionState.shapeEditing = false;
         elements.app.classList.remove('props-open');
         elements.app.classList.add('props-hidden');
         if (interactionState.wardrobeGesture) {
@@ -273,22 +246,9 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         if (interactionState.rotationGesture) {
             interactions.finishRotation();
         }
-        selectionState.focusOn = false;
-        selectionState.pillOn = false;
-        selectionState.deep = false;
-        model.choose({ item: -1, divider: -1, space: null });
         hidePop();
-        update(true);
-    }
-    /** Something changed, in the design or in what is chosen. Without `keep`, the furniture is what is worked on from now on. */
-    function update(keep) {
-        if (!keep) {
-            selectionState.viewMode = 'furniture';
-            selectionState.room = null;
-            selectionState.pendingStudioAction = null;
-            selectionState.focusOn = true;
-        }
-        changes.tell();
+        // Leaving the wardrobe ends any shape session: handles disappear with it.
+        selectionState.change({ inside: { item: -1, divider: -1, space: null }, focusOn: false, deep: false, shapeEditing: false });
     }
     /** Shows the design as it now is, and what is chosen in it. */
     function show() {
@@ -322,6 +282,11 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         showPop(null, '#pop2');
         $('#px').focus({ preventScroll: true });
     }
+    /** The design is another step of its history: what waited for a wall is over, and in Studio the room stays what is worked on. */
+    function steppedBack() {
+        if (selectionState.viewMode === 'studio') selectionState.change({ pendingStudioAction: null });
+        else selectionState.toFurniture();
+    }
     function undo() {
         if (interactionState.itemEdgeGesture) {
             interactions.finishItemEdgeResize(true);
@@ -337,8 +302,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             shell.toast('Nothing to undo');
             return;
         }
-        selectionState.pendingStudioAction = null;
-        update(selectionState.viewMode === 'studio');
+        steppedBack();
     }
     function redo() {
         if (interactionState.itemEdgeGesture) {
@@ -354,8 +318,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             shell.toast('Nothing to redo');
             return;
         }
-        selectionState.pendingStudioAction = null;
-        update(selectionState.viewMode === 'studio');
+        steppedBack();
     }
     function setCabinetPose(key, value) {
         if (sceneCommands.setCabinetPose(key, value)) hidePop();
@@ -429,5 +392,5 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         $('#ifin').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.f || null) === (it.f || null)));
         syncResizeFields(p);
     }
-    return { syncResponsive, selectCabinet, addCabinet, wardrobeUI, editableItemClearance, selectSpaceAt, measurementUI, editableDividerClearance, dividerUI, movementUI, reopenItemPanel, closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, ui, inside, goUp, crumbUI, clearFocus, update, sectionsUI, openPillMenu, renderAddChoices, undo, redo, setCabinetPose, sideFor, dockPop, syncMin, placePop, showPop, popUI, swapPop, itemUI, divWord, bar, hidePop };
+    return { syncResponsive, selectCabinet, addCabinet, wardrobeUI, editableItemClearance, spaceUnder, editableDividerClearance, dividerUI, movementUI, reopenItemPanel, closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, ui, inside, goUp, crumbUI, clearFocus, sectionsUI, openPillMenu, renderAddChoices, undo, redo, setCabinetPose, sideFor, dockPop, foldPanel, unfoldPanels, placePop, showPop, popUI, swapPop, itemUI, divWord, bar, hidePop };
 }

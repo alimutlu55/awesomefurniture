@@ -1,3 +1,5 @@
+const { createChanges } = require('../src/editing/application/changes.ts');
+const { selectionOf } = require('./helpers/selection.ts');
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -34,7 +36,7 @@ function fixture(t, width, shape = 'landing', wall = 'w1') {
         wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 30, angle: 0, state: { ...createEditorState(platform), w: 160 }, chosen: nothingChosen() }],
         activeWardrobe: 1, nextWardrobeId: 2 });
     const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort }); commands.followCeilings();
-    const selectionState = { focusOn: true, deep: false, pillOn: false, room: null };
+    const changes = createChanges(), selectionState = selectionOf(model, { viewMode: 'studio', focusOn: true }, changes);
     const interactionState = createInteractionState(), cameraState = createCameraState();
     const element = () => ({ dataset: {}, classList: { contains: () => true, add() {}, remove() {} }, append() {}, click() {}, setAttribute() {}, getRootNode: () => ({ querySelectorAll: () => [] }),
         querySelector(selector) {
@@ -52,8 +54,8 @@ function fixture(t, width, shape = 'landing', wall = 'w1') {
     let roomHit = { object: { userData: { studioCeiling: 'k1' } }, point: { x: 0, y: 150, z: 100 }, distance: 5 };
     const picking = { cast: (_e, objects) => objects === roomObjects ? roomHit : undefined, hitAt: () => -1, pieceAt: () => undefined,
         groundPoint: e => ({ x: e.clientX, z: e.clientY }), screenPoint: p => ({ x: p.x + p.z * .4, y: -p.y + p.z * .3 }) };
-    const inspector = { inside: () => false, hidePop() {}, update() {},
-        clearFocus() { selectionState.focusOn = selectionState.deep = selectionState.pillOn = false; } };
+    const inspector = { inside: () => false, hidePop() {},
+        clearFocus() { selectionState.change({ focusOn: false, deep: false }); } };
     const camera = createCameraController({ studioCtx: PLATFORM_STUDIO, dom, inspector, picking, cameraState, interactionState, renderState, resources, model,
         geometry: createWardrobeGeometry(PLATFORM_STUDIO, () => model.activeCabinet().state), cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes),
         viewport: { resize() {} }, clock: { now: () => 0 } });
@@ -61,13 +63,13 @@ function fixture(t, width, shape = 'landing', wall = 'w1') {
     const frameScene = camera.frameScene;
     camera.frameScene = (options) => { frames++; return frameScene(options); };
     const roomKeys = [];
-    const wiring = createRoomWiring({ studioCtx: PLATFORM_STUDIO, dom, model, sceneCommands: commands, history: { checkpoint() {} }, picking, selectionState,
+    const wiring = createRoomWiring({ studioCtx: PLATFORM_STUDIO, dom, model, sceneCommands: commands, history: { checkpoint() {} }, picking, selectionState, changes,
         listen: (_target, event, handler) => { if (event === 'keydown') roomKeys.push(handler); },
         late: { rendering: () => ({ studioPickables: () => roomObjects, redrawStudio() {}, build() {} }), inspector: () => inspector,
             report() {}, camera: () => camera, viewed: () => ({ placementWall: 'w3', placementAlong: 100 }) } });
-    const interactions = { ...createSceneSelection({ studioCtx: PLATFORM_STUDIO, dom, inspector, picking, camera, selectionState, renderState, model, resources, room: wiring.room }),
+    const interactions = { ...createSceneSelection({ studioCtx: PLATFORM_STUDIO, dom, inspector, picking, camera, selectionState, changes, renderState, model, resources, room: wiring.room }),
         cancelMovement() {} };
-    const handlers = {}, ports = { studioCtx: PLATFORM_STUDIO, dom, inspector, picking, camera, selectionState, renderState, model, resources, interactions, interactionState, touch: { pinch() {}, release() {}, followEdge() {}, stopFollowing() {} },
+    const handlers = {}, ports = { studioCtx: PLATFORM_STUDIO, dom, inspector, picking, camera, selectionState, changes, renderState, model, resources, interactions, interactionState, touch: { pinch() {}, release() {}, followEdge() {}, stopFollowing() {} },
         room: wiring.surface, lifetime: { listen: (_target, event, fn) => { handlers[event] = fn; } } };
     bindCanvasPointerdown(ports); bindCanvasPointerup(ports);
     const event = (pointerType = width === 375 ? 'touch' : 'mouse', x = 0, y = 0) => ({ button: 0, pointerId: 1, pointerType,
@@ -97,8 +99,7 @@ for (const width of [375, 1280]) {
     });
     test(`${width}px: Escape cancels a pending opening before its wall is selected`, t => {
         const f = fixture(t, width);
-        f.selectionState.viewMode = 'studio';
-        f.selectionState.focusOn = false;
+        f.selectionState.change({ viewMode: 'studio', focusOn: false });
         const snapshot = f.model.snapshot();
         f.wiring.actOnWall('door');
         f.escape();
@@ -109,8 +110,7 @@ for (const width of [375, 1280]) {
     });
     test(`${width}px: a room-level shape goes straight onto the wall in view, where the view looks`, t => {
         const f = fixture(t, width);
-        f.selectionState.viewMode = 'studio';
-        f.selectionState.focusOn = false;
+        f.selectionState.change({ viewMode: 'studio', focusOn: false });
         const before = f.model.scene.studio.ceilings.length;
         f.wiring.actOnWall('ceiling:pillar');
         assert.equal(f.selectionState.pendingStudioAction ?? null, null, 'nothing waits for a wall');
@@ -124,8 +124,7 @@ for (const width of [375, 1280]) {
     for (const action of ['door', 'window', 'archway']) {
         test(`${width}px: room-level ${action} waits for a chosen wall before changing the design`, t => {
             const f = fixture(t, width);
-            f.selectionState.viewMode = 'studio';
-            f.selectionState.focusOn = false;
+            f.selectionState.change({ viewMode: 'studio', focusOn: false });
             const snapshot = f.model.snapshot();
             f.wiring.actOnWall(action);
             assert.equal(f.model.snapshot(), snapshot);

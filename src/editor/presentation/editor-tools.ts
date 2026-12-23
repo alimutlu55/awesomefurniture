@@ -2,6 +2,7 @@ import { madeIn } from '../../catalogue/domain/wardrobe/front-style-items';
 import { type StudioContext, requireStudioCtx } from '../../catalogue/domain/studio-context';
 import type { DesignHistory } from '../../editing/application/history/design-edits';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
+import type { Changes } from '../../editing/application/changes';
 import type { PickLoad } from '../../furniture/presentation/piece-picker.ports';
 import { createSeveralCommands, type SeveralResult } from '../application/commands/several-commands';
 import { TOOL_ACTIONS } from '../../layout/domain/pieces/contextual-actions.js';
@@ -24,7 +25,8 @@ export interface EditorToolsPorts {
   readonly lifetime: MeasureToolPorts['lifetime'] & { cleanup(dispose: () => void): void };
   readonly picking: MeasureToolPorts['picking'] & { pieceAt(event: PointerEvent): number | undefined; pieceScreen(id: number): { x: number; y: number } | null };
   readonly selectionState: { viewMode: string; focusOn: boolean };
-  readonly inspector: { update(keep?: boolean): void; clearFocus(): void };
+  readonly changes: Pick<Changes, 'tell'>;
+  readonly inspector: { clearFocus(): void };
   readonly shell: { toast(message: string): void };
   /** The panels' Select: the pieces that take a finish (piece-picker.ts). */
   readonly finishPicker: { start(load: PickLoad): void; active(): boolean; tap(event: PointerEvent): boolean };
@@ -51,7 +53,7 @@ const FRONT_CHOICES: ReadonlySet<string> = new Set(['setHandleFinish', 'setHandl
  * lines them up, copies them, or opens Finish and Doors for them. With nothing selected the same two panels are for every
  * piece: `scope` says whose a panel's choice is.
  */
-export function createEditorTools({ dom, model, history, studioCtx, lifetime, picking, selectionState, inspector, shell, finishPicker, paintWith, openPanel, openAdd, share, feel }: EditorToolsPorts) {
+export function createEditorTools({ dom, model, history, studioCtx, lifetime, picking, selectionState, changes, inspector, shell, finishPicker, paintWith, openPanel, openAdd, share, feel }: EditorToolsPorts) {
   requireStudioCtx(studioCtx, 'createEditorTools');
   const { lineUpPieces, duplicatePieces } = createSeveralCommands({ studioCtx });
   const { takesDoorKind } = createDoorKinds({ studioCtx });
@@ -69,7 +71,7 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
     picked = picked.filter(id => pieces().some(piece => piece.id === id));
     return furniture() ? picked : null;
   }
-  function show() { marks.show(several() ?? []); inspector.update(true); }
+  function show() { marks.show(several() ?? []); changes.tell(); }
   function leave() { picked = null; show(); }
   /** Puts in what was worked out on a copy of the scene, as one undo step, and says what was done. */
   function apply(result: SeveralResult, done: (changed: number) => string) {

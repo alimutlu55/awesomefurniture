@@ -10,8 +10,9 @@ import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { MODS } from '../../src/furniture/domain/wardrobe/catalog.js';
 import { bindEscapeKey } from '../../src/editor/presentation/bindings/keyboard.js';
 import { createInteractionState } from '../../src/editing/presentation/interaction-state.js';
-import { createSelectionState } from '../../src/editing/presentation/selection-state.js';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { createChanges } from '../../src/editing/application/changes';
+import { selectionOf } from '../helpers/selection';
 
 type Held = { target?: string; shiftKey?: boolean; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean; repeat?: boolean };
 type Chosen = 'a door' | 'a board' | 'a fitting' | 'a divider' | 'a shelf' | 'its bay' | 'the piece' | 'nothing';
@@ -23,27 +24,23 @@ function editor(chosen: Chosen, make: { active: boolean } | null = null) {
   Object.assign(state, { n: 2, doors: 'hinged', secs: [
     [{ k: 'drawer', h: 22 }, { k: 'folded', h: 28 }, { k: 'void', h: 20 }, { k: 'short', h: 60 }], [{ k: 'drawer', h: 22 }], [], [], [], []],
     dividers: [{ i: 0, orientation: 'vertical', x: 45, y0: 155, y1: 200 }, { i: 1, orientation: 'horizontal', y: 120, x0: 0, x1: 95 }] });
-  const selection = createSelectionState(), interaction = createInteractionState(), classes = new Set<string>();
+  const interaction = createInteractionState(), classes = new Set<string>();
   const root = { activeElement: null as unknown }, wizard = { hidden: true };
   const app = { dataset: {} as Record<string, string>, classList: { contains: (name: string) => classes.has(name) }, getRootNode: () => root };
   const near = chosen !== 'nothing', inside = near && chosen !== 'the piece';
-  Object.assign(selection, { focusOn: near, deep: inside });
-  if (chosen === 'a door') selection.leaf = { wardrobe: 1, bay: 0, key: '0.0.0' };
-  if (chosen === 'a board') selection.board = { wardrobe: 1, bay: 0, item: 1, edge: 'top' };
-  if (chosen === 'a board' || chosen === 'a fitting') model.choose({ item: 1 });
-  if (chosen === 'a divider') model.choose({ divider: 0 });
-  if (chosen === 'a shelf') model.choose({ bay: 1, divider: 1 });
-
-  const effects = { checkpoint: () => { told.push('one undo step'); }, discardCheckpoint() {}, selectionChanged() {}, closeInspector() {}, report: (message: string) => { told.push(message); } };
+  const changes = createChanges(), selection = selectionOf(model, { focusOn: near, deep: inside, leaf: chosen === 'a door' ? { wardrobe: 1, bay: 0, key: '0.0.0' } : null,
+    board: chosen === 'a board' ? { wardrobe: 1, bay: 0, item: 1, edge: 'top' } : null,
+    inside: chosen === 'a shelf' ? { bay: 1, divider: 1 } : chosen === 'a divider' ? { divider: 0 } : chosen === 'a board' || chosen === 'a fitting' ? { item: 1 } : {} }, changes);
+  const effects = { checkpoint: () => { told.push('one undo step'); }, discardCheckpoint() {}, workInside() {}, closeInspector() {}, report: (message: string) => { told.push(message); } };
   const commands = createDesignCommands(PLATFORM_STUDIO, () => model.activeCabinet(), effects, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
   const fronts = { open: false };
   let listening: (event: unknown) => void = () => {};
   bindEscapeKey({
-    studioCtx: PLATFORM_STUDIO, model, commands, selectionState: selection, interactionState: interaction,
+    studioCtx: PLATFORM_STUDIO, model, commands, selectionState: selection, changes, interactionState: interaction,
     sceneCommands: createSceneCommands(() => model.scene, { studioCtx: PLATFORM_STUDIO, ...effects }), history: effects, make,
     dom: { window: {}, $: (id: string) => id === '#wizard' ? wizard : id === '#app' ? app : { click: () => { classes.delete('props-open'); told.push('panel closed'); } } },
     interactions: { cancelMovement: () => { interaction.drag = interaction.moveMode = null; }, keyboardMove: (key: string) => told.push('fitting carried ' + key.slice(5).toLowerCase()) },
-    inspector: { update() {}, hidePop() {}, clearFocus: () => told.push('piece let go'), itemAction: (what: string) => told.push('board: ' + what), goUp: (to: string) => told.push('up to the ' + to) },
+    inspector: { hidePop() {}, clearFocus: () => told.push('piece let go'), itemAction: (what: string) => told.push('board: ' + what), goUp: (to: string) => told.push('up to the ' + to) },
     planner: { closeWizard: () => { wizard.hidden = true; told.push('Auto design closed'); } }, shell: { toast: (message: string) => told.push(message) },
     doors: { back: () => { const was = fronts.open; fronts.open = false; if (was) told.push('Fronts closed'); return was; } },
     lifetime: { listen: (_target: unknown, _type: string, run: typeof listening) => { listening = run; } },
@@ -74,15 +71,15 @@ const DOES: Record<string, Partial<Record<Chosen, string>> & { else: string }> =
     'its bay': 'up to the wardrobe', else: 'piece let go' },
   // R turns the piece; with a part of it chosen it does nothing, and with no piece chosen it is the letter of the shoe shelves.
   'r': { 'its bay': 'one undo step, turned 90, kept', 'the piece': 'one undo step, turned 90, kept', 'nothing': 'one undo step, added drawer folded void short shoe drawer', else: 'nothing' },
-  'ArrowRight': { 'a board': 'bay 2, fitting none', 'a fitting': 'bay 2, fitting none', 'a shelf': 'bay 1', else: 'bay 2' },
-  'ArrowLeft': { 'a board': 'bay 2, fitting none', 'a fitting': 'bay 2, fitting none', 'a shelf': 'bay 1', else: 'bay 2' },
+  'ArrowRight': { 'a door': 'bay 2, door let go', 'a board': 'bay 2, fitting none, board let go', 'a fitting': 'bay 2, fitting none', 'a shelf': 'bay 1', else: 'bay 2' },
+  'ArrowLeft': { 'a door': 'bay 2, door let go', 'a board': 'bay 2, fitting none, board let go', 'a fitting': 'bay 2, fitting none', 'a shelf': 'bay 1', else: 'bay 2' },
   // Up from the folded clothes is the rail: free space is not a thing.
-  'ArrowUp': { 'a board': 'fitting 4, kept', 'a fitting': 'fitting 4, kept', else: 'fitting 1, kept' },
-  'ArrowDown': { 'a board': 'fitting 1, kept', 'a fitting': 'fitting 1, kept', 'a shelf': 'fitting 1, kept', else: 'fitting 4, kept' },
-  'Shift ArrowUp': { 'a board': 'fitting carried up, kept', 'a fitting': 'fitting carried up, kept', 'a divider': 'kept', 'a shelf': 'one undo step, shelf 121, kept', else: 'fitting 1, kept' },
-  'Shift ArrowDown': { 'a board': 'fitting carried down, kept', 'a fitting': 'fitting carried down, kept', 'a divider': 'kept', 'a shelf': 'one undo step, shelf 119, kept', else: 'fitting 4, kept' },
-  'Shift ArrowRight': { 'a board': 'fitting carried right, kept', 'a fitting': 'fitting carried right, kept', 'a divider': 'one undo step, divider 46, kept', 'a shelf': 'kept', else: 'bay 2' },
-  'Shift ArrowLeft': { 'a board': 'fitting carried left, kept', 'a fitting': 'fitting carried left, kept', 'a divider': 'one undo step, divider 44, kept', 'a shelf': 'kept', else: 'bay 2' },
+  'ArrowUp': { 'a door': 'fitting 1, door let go, kept', 'a board': 'fitting 4, board let go, kept', 'a fitting': 'fitting 4, kept', else: 'fitting 1, kept' },
+  'ArrowDown': { 'a door': 'fitting 4, door let go, kept', 'a board': 'fitting 1, board let go, kept', 'a fitting': 'fitting 1, kept', 'a shelf': 'fitting 1, kept', else: 'fitting 4, kept' },
+  'Shift ArrowUp': { 'a door': 'fitting 1, door let go, kept', 'a board': 'fitting carried up, kept', 'a fitting': 'fitting carried up, kept', 'a divider': 'kept', 'a shelf': 'one undo step, shelf 121, kept', else: 'fitting 1, kept' },
+  'Shift ArrowDown': { 'a door': 'fitting 4, door let go, kept', 'a board': 'fitting carried down, kept', 'a fitting': 'fitting carried down, kept', 'a divider': 'kept', 'a shelf': 'one undo step, shelf 119, kept', else: 'fitting 4, kept' },
+  'Shift ArrowRight': { 'a door': 'bay 2, door let go', 'a board': 'fitting carried right, kept', 'a fitting': 'fitting carried right, kept', 'a divider': 'one undo step, divider 46, kept', 'a shelf': 'kept', else: 'bay 2' },
+  'Shift ArrowLeft': { 'a door': 'bay 2, door let go', 'a board': 'fitting carried left, kept', 'a fitting': 'fitting carried left, kept', 'a divider': 'one undo step, divider 44, kept', 'a shelf': 'kept', else: 'bay 2' },
   // Both take out what is chosen, whatever it is. With nothing chosen in the bay Backspace takes its topmost fitting; Delete does nothing.
   'Backspace': { ...TAKEN_OUT, 'nothing': 'kept', else: 'one undo step, left drawer folded void drawer, kept' },
   'Delete': { ...TAKEN_OUT, else: 'nothing' },
@@ -101,7 +98,7 @@ for (const chosen of CHOSEN) test(`the keys with ${chosen} chosen`, () => {
 test('a sliding leaf stays, and so does what is behind it: it goes only with its piece\'s doors', () => {
   for (const key of ['Backspace', 'Delete']) {
     const e = editor('a door');
-    Object.assign(e.state, { fronts: { sliding: {} } }); e.selection.leaf!.key = 'sliding:0';
+    Object.assign(e.state, { fronts: { sliding: {} } }); e.selection.change({ leaf: { wardrobe: 1, bay: 0, key: 'sliding:0' } });
     assert.equal(e.press(key), 'kept', key);
   }
 });
@@ -166,9 +163,9 @@ test('R turns the piece once a press, and not while a hand is on something else'
 test('where R does not turn a piece it adds the shoe shelves, as every fitting letter does', () => {
   const shoes = 'one undo step, added drawer folded void short shoe drawer';
   const e = editor('the piece'), plan = editor('the piece');
-  e.selection.room = { kind: 'wall', id: 'w1' }; plan.selection.studioView = '2d';
+  e.selection.change({ focusOn: false, room: { kind: 'wall', id: 'w1' } }); plan.selection.change({ viewMode: 'studio', studioView: '2d' });
   assert.equal(e.press('r'), shoes, 'a wall chosen');
-  assert.equal(plan.press('r'), shoes, 'the plan');
+  assert.equal(plan.press('r'), 'nothing', 'in the plan no letter adds a fitting');
   assert.equal(editor('the piece', { active: true }).press('r'), shoes, 'Make open');
 });
 

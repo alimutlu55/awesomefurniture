@@ -22,16 +22,16 @@ function fixture(width=375) {
   }
   return nodes.get(id);
  };
- const state = createEditorState(platform), selectionState = {popMin:true,addKey:null};
+ const state = createEditorState(platform);
  const piece={state,chosen:nothingChosen()}, model = {activeCabinet:()=>piece};
  const geometry = createWardrobeGeometry(PLATFORM_STUDIO, ()=>state);
  const renders=[],frames=[],releases=[],opened=[];
  const cameraState={vz:1.4,vzT:1.4};
  const panels=createInspectorPanels({studioCtx: PLATFORM_STUDIO, dom:{width,$,document:{querySelector:$}},geometry,model,resources:{},cameraState,
-  camera:{frameBox:()=>frames.push('box'),frameScene:()=>frames.push('scene'),frameWardrobe:()=>frames.push('wardrobe'),camRelease:()=>releases.push(true)},selectionState,
+  camera:{frameBox:()=>frames.push('box'),frameScene:()=>frames.push('scene'),frameWardrobe:()=>frames.push('wardrobe'),camRelease:()=>releases.push(true)},
   callbacks:{hidePop:()=>['#pop2','#pop3','#pop4'].forEach(id=>$(id).classList.remove('show')),
-   renderAddChoices:()=>{selectionState.addKey=0;renders.push($('#pop2').dataset.addContext);},itemUI(){},dividerUI(){},openDoors:still=>opened.push(still)}});
- return {$,piece,selectionState,opened,renders,panels,frames,releases,cameraState};
+   renderAddChoices:()=>{renders.push($('#pop2').dataset.addContext);},syncAddChoices(){},itemUI(){},dividerUI(){},openDoors:still=>opened.push(still)}});
+ return {$,piece,opened,renders,panels,frames,releases,cameraState};
 }
 
 for(const width of [375,844,1440])for(const id of ['#pop3','#pop4'])test(`${width}px: opening ${id} Resize preserves zoom and releases automatic framing`,()=>{
@@ -62,9 +62,9 @@ test('opening Add item expands a collapsed inspector and clears furniture catalo
  const f=fixture();
  f.panels.showPop(null,'#pop2','wardrobe');
  assert.equal(f.$('#pop2').dataset.addContext,'wardrobe');
- f.selectionState.popMin=true;
+ f.panels.foldPanel(f.$('#pop2'));
+ assert.equal(f.$('#pop2').classList.contains('min'),true);
  f.panels.showPop(null,'#pop2');
- assert.equal(f.selectionState.popMin,false);
  assert.equal(f.$('#pop2').classList.contains('min'),false);
  assert.equal(f.$('#pop2').dataset.addContext,undefined);
  assert.equal(f.$('#ptitle').textContent,'Add fitting');
@@ -88,7 +88,7 @@ test('returning from item editing opens fittings instead of a stale scene catalo
  assert.equal(f.$('#pop3').classList.contains('show'),false);
  assert.equal(f.$('#pop2').classList.contains('show'),true);
  assert.equal(f.$('#pop2').dataset.addContext,undefined);
- assert.equal(f.selectionState.popMin,false);
+ assert.equal(f.$('#pop2').classList.contains('min'),false);
  assert.equal(f.$('#ptitle').textContent,'Add fitting');
  assert.deepEqual(f.renders,[undefined]);
 });

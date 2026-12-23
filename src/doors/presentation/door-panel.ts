@@ -84,7 +84,7 @@ export function createDoorPanel(studioCtx: StudioContext, ports: DoorPanelPorts)
   lifetime.listen(cards, 'click', e => {
     const card = (e.target as Element).closest<HTMLElement>('[data-column-doors]'), column = ports.column();
     // The doors the column has already are no change, and no undo step.
-    if (card && column && card.getAttribute('aria-pressed') !== 'true' && ports.commands.setColumnDoors(column, card.dataset.columnDoors as ColumnDoors) !== null) ports.redraw();
+    if (card && column && card.getAttribute('aria-pressed') !== 'true') ports.commands.setColumnDoors(column, card.dataset.columnDoors as ColumnDoors);
   });
   lifetime.listen(back, 'click', () => { ports.chooseColumn(null); });
   // The type the piece has already, chosen again: the columns still open are closed with it, and nothing else changes.
@@ -92,7 +92,7 @@ export function createDoorPanel(studioCtx: StudioContext, ports: DoorPanelPorts)
     const type = (e.target as Element).closest<HTMLElement>('[data-d]'), piece = ports.piece();
     if (!type || several() || !piece || type.getAttribute('aria-pressed') !== 'true') return;
     e.stopPropagation();
-    if (type.dataset.d !== 'none' && doorOffers(studioCtx, piece, ports.widths()).offers.length && ports.commands.putAllDoors() !== null) ports.redraw();
+    if (type.dataset.d !== 'none' && doorOffers(studioCtx, piece, ports.widths()).offers.length) ports.commands.putAllDoors();
   }, true);
   frame = win?.requestAnimationFrame(watch) ?? 0;
   lifetime.cleanup(() => { if (frame) win?.cancelAnimationFrame(frame); frame = 0; for (const el of [cards, back, why]) el.remove(); });

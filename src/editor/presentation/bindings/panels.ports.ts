@@ -12,15 +12,13 @@ readonly dom: ReturnType<typeof import('../../../kit/presentation/editor-dom.js'
 
 export interface BindPanelMinimizePorts {
 readonly dom: ReturnType<typeof import('../../../kit/presentation/editor-dom.js').createEditorDom>;
-readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'syncMin'>>;
-readonly selectionState: Pick<ReturnType<typeof import('../../../editing/presentation/selection-state.js').createSelectionState>, 'popMin'>;
+readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'foldPanel'>>;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>>;
 }
 
 export interface BindPanelHeaderDragPorts {
 readonly dom: ReturnType<typeof import('../../../kit/presentation/editor-dom.js').createEditorDom>;
-readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'dockPop' | 'sideFor'>>;
-readonly selectionState: Pick<ReturnType<typeof import('../../../editing/presentation/selection-state.js').createSelectionState>, 'popPos'>;
+readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'dockPop'>>;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>>;
 }
 

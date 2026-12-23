@@ -12,6 +12,7 @@ import { createShapeInspector } from '../../src/furniture/presentation/shape-ins
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { selectionOf } from '../helpers/selection';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -19,7 +20,7 @@ test('the inspector converts its centred picking plane to profile coordinates be
     const model = createEditorModel(platform); let checkpoints = 0;
     const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, model, dom: {} as never,
         sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint() { checkpoints++; } }),
-        picking: { frontPoint: () => ({ x: 30, y: 230 }) }, selectionState: { shapeEditing: true, focusOn: true },
+        picking: { frontPoint: () => ({ x: 30, y: 230 }) }, selectionState: selectionOf(model, { shapeEditing: true, focusOn: true }),
         callbacks: { refresh() {}, rebuild() {} }, offer: furnitureOffer(platformPort) });
     inspector.moveSplitCursor({} as PointerEvent, 'front');
     assert.equal(inspector.splitMarkers()[0]!.at, 130); assert.equal(checkpoints, 0);

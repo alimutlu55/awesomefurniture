@@ -19,7 +19,7 @@ export function bindTactileCanvas(ports: TactilePorts) {
  * (a fitting's size and gaps, a shelf's gaps, room parts) through the scene measurement adapter. Either way a
  * whole gesture or typed value is one undo step, and what the furniture cannot take is not taken. */
 function bindMeasurementEditing(ports: TactilePorts, edits: ReturnType<typeof createTactileEdits>) {
-    const { dom, model, history, inspector, interactionState, lifetime } = ports;
+    const { dom, model, history, changes, interactionState, lifetime } = ports;
     const app = dom.$('#app'), preview = createMeasurementPreview({ model, checkpoint: history.checkpoint, studioCtx: ports.studioCtx });
     const limit = (el: HTMLElement, name: string) => {
         const value = el.getAttribute(name);
@@ -32,7 +32,7 @@ function bindMeasurementEditing(ports: TactilePorts, edits: ReturnType<typeof cr
         const base = { id, selector: '[data-measurement-badge=' + JSON.stringify(id) + ']', entry: true,
             orientation: el.getAttribute('aria-orientation') === 'vertical' ? 'vertical' as const : 'horizontal' as const,
             ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }),
-            refresh: () => inspector.update(true) };
+            refresh: changes.tell };
         if (el.dataset.sceneMeasurement) {
             let ref: SceneMeasurement;
             try { ref = JSON.parse(decodeURIComponent(el.dataset.sceneMeasurement)); } catch { return null; }

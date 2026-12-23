@@ -115,7 +115,7 @@ test('the chosen piece is drawn again for everything that is chosen or shown in 
   const state = wardrobe(), key = (selection: object, interaction: object = {}, chosen: object = {}) =>
     wardrobeDesignFingerprint({ id: 1, state, chosen: { ...nothingChosen(), ...chosen } }, 1, { focusOn: true, ...selection }, interaction);
   const plain = key({});
-  for (const selection of [{ focusOn: false }, { shapeEditing: true }, { showDimensions: true }, { placingDoors: true }, { editingSize: 'w' }, { deep: true }, { pillOn: true }, { leaf: { key: 'a' } }, { board: 'b' }]) {
+  for (const selection of [{ focusOn: false }, { shapeEditing: true }, { placingDoors: true }, { editingSize: 'w' }, { deep: true }, { leaf: { key: 'a' } }, { board: 'b' }]) {
     assert.notEqual(key(selection), plain, JSON.stringify(selection));
   }
   assert.notEqual(key({}, { moveMode: true }), plain);

@@ -49,7 +49,7 @@ export function bindItemPanelClose({ dom, inspector }) {
     $('#ix').onclick = inspector.hidePop;
 }
 /** @param {import('./item.ports').BindItemPanelPorts} ports */
-export function bindItemPanel({ dom, interactions, inspector, selectionState, geometry, model, commands, lifetime }) {
+export function bindItemPanel({ dom, interactions, selectionState, geometry, model, commands, lifetime }) {
     const { $ } = dom;
     const align = $('#ialign');
     if (align?.insertAdjacentHTML && !$('#pop3')?.querySelector?.('#ihinge')) {
@@ -123,9 +123,7 @@ export function bindItemPanel({ dom, interactions, inspector, selectionState, ge
             commands.editItem(i, j, { stretch: true });
         }
         else if (d.ia === 'back') {
-            model.choose({ item: -1 });
-            selectionState.pillOn = true;
-            inspector.update();
+            selectionState.toFurniture({ inside: { item: -1 } });
         }
         else if (d.ia === 'del') {
             commands.deleteItem(i, j);

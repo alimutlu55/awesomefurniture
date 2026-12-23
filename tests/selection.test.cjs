@@ -7,7 +7,7 @@ const {createEditorGestures}=require('../src/editor/presentation/editor-gestures
 const {bindCanvasPointerdown,bindCanvasPointerup,bindCanvasLostpointercapture}=require('../src/editor/presentation/bindings/canvas.js');
 const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 function fixture(width=1200){
- const handlers={};const context=vm.createContext({handlers,allHits:'bays',allItemHits:'items',ihits:'items',ptrs:new Map(),focusOn:false,deep:false,pillOn:false,activeWardrobe:1,S:{w:200,doors:'none'},chosen:nothingChosen(),wardrobeGesture:null,rotationGesture:null,rotationClick:false,drag:null,hit:null,itemHit:null,panel:null,wardrobeDrag:false,camRelease(){},beginWardrobeDrag(){context.wardrobeDrag=true},cv:{addEventListener(name,fn){handlers[name]=fn},focus(){},setPointerCapture(){}},frontPoint(){return null},clearFocus(){context.focusOn=false;context.deep=false;context.chosen=nothingChosen()},cancelMovement(){},hidePop(){context.panel=null},update(){context.focusOn=true},showPop(e,p){context.panel=p},selectCabinet(id){context.activeWardrobe=id;context.S={w:200,doors:'none'};context.chosen=nothingChosen();context.deep=false;context.pillOn=false;context.panel=null;context.focusOn=true},cast(e,arr){return arr==='bays'?context.hit:context.itemHit}});
+ const handlers={};const context=vm.createContext({handlers,allHits:'bays',allItemHits:'items',ihits:'items',ptrs:new Map(),focusOn:false,deep:false,activeWardrobe:1,S:{w:200,doors:'none'},chosen:nothingChosen(),wardrobeGesture:null,rotationGesture:null,rotationClick:false,drag:null,hit:null,itemHit:null,panel:null,wardrobeDrag:false,camRelease(){},beginWardrobeDrag(){context.wardrobeDrag=true},cv:{addEventListener(name,fn){handlers[name]=fn},focus(){},setPointerCapture(){}},frontPoint(){return null},clearFocus(){context.focusOn=false;context.deep=false;context.chosen=nothingChosen()},cancelMovement(){},hidePop(){context.panel=null},showPop(e,p){context.panel=p},selectCabinet(id){context.activeWardrobe=id;context.S={w:200,doors:'none'};context.chosen=nothingChosen();context.deep=false;context.panel=null;context.focusOn=true},cast(e,arr){return arr==='bays'?context.hit:context.itemHit}});
  context.frames=0;context.releases=0;
  for(const name of ["frameBox","frameScene","frameWardrobe","frameFront"])context[name]=()=>context.frames++;
  context.camRelease=()=>context.releases++;
@@ -130,20 +130,20 @@ test('a second touch starts pinch before testing selected cabinet or divider geo
  assert.equal(c.ptrs.size,2);assert.equal(c.pd,100);assert.equal(c.moved,99);assert.equal(cancelled,1);assert.equal(c.drag,null);
 });
 test('empty bay follows the same first-click wardrobe and second-click section hierarchy',()=>{
- const {context:c,run}=fixture();c.itemHit=null;run('pick({})');assert.equal(c.deep,false);run('pick({})');assert.equal(c.deep,true);assert.equal(c.chosen.item,-1);assert.equal(c.pillOn,true);
+ const {context:c,run}=fixture();c.itemHit=null;run('pick({})');assert.equal(c.deep,false);run('pick({})');assert.equal(c.deep,true);assert.equal(c.chosen.item,-1);
 });
 
 test('a fitting behind the front of an empty opening cannot steal its selection',()=>{
  const {context:c,run}=fixture(); c.focusOn=true;
  c.hit.distance=100; c.itemHit.distance=130;
- run('pick({})'); assert.equal(c.chosen.item,-1); assert.equal(c.deep,true); assert.equal(c.pillOn,true);
+ run('pick({})'); assert.equal(c.chosen.item,-1); assert.equal(c.deep,true);
  c.itemHit.distance=100;
  run('pick({})'); assert.equal(c.chosen.item,0,'a fitting at the opening still selects normally');
 });
 
 test('a fitting in another bay cannot override the empty bay under the pointer',()=>{
  const {context:c,run,hit}=fixture(); c.focusOn=true; c.itemHit=hit(1,1,0);
- run('pick({})'); assert.equal(c.chosen.bay,0); assert.equal(c.chosen.item,-1); assert.equal(c.pillOn,true);
+ run('pick({})'); assert.equal(c.chosen.bay,0); assert.equal(c.chosen.item,-1);
 });
 
 test('pressing an empty opening never arms a drag of its selected fitting farther behind it',()=>{

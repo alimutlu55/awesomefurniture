@@ -125,11 +125,11 @@ test('the Remove command joins the rooms in one undo step, chooses the joined ro
   const platform = studioContext(platformCatalog());
   const edit = (secs: EditorItem[]) => {
     const state = piece(secs), on = pieceOf(state, { item: 0 });
-    const said: string[] = [], selected: unknown[] = [];
-    let steps = 0;
+    const said: string[] = [];
+    let steps = 0, worked = 0;
     const commands = createDesignCommands(PLATFORM_STUDIO, () => on,
-      { report: m => said.push(m), checkpoint: () => { steps++; }, selectionChanged: v => selected.push(v) }, { fittings: undefined, items: platform, limits: platform.limits });
-    return { state, on, said, selected, commands, steps: () => steps };
+      { report: m => said.push(m), checkpoint: () => { steps++; }, workInside: () => { worked++; } }, { fittings: undefined, items: platform, limits: platform.limits });
+    return { state, on, said, commands, steps: () => steps, worked: () => worked };
   };
   const joined = edit([{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }]);
   assert.equal(joined.commands.removeShelfBoard(top(0)), true);
@@ -142,7 +142,7 @@ test('the Remove command joins the rooms in one undo step, chooses the joined ro
   assert.deepEqual(freed.state.secs[0], []);
   assert.equal(freed.on.chosen.item, -1);
   assert.ok(freed.on.chosen.space?.i === 0, 'the free room is chosen');
-  assert.deepEqual(freed.selected, [{ pillOn: true, deep: true }]);
+  assert.equal(freed.worked(), 1, 'and its bay is what is worked in');
   assert.match(freed.said[0]!, /^Folded shelf: \d+ cm at most, so the room is left free\.$/);
   const kept = edit([{ k: 'shelf', h: 30 }, { k: 'drawer', h: 22 }]), was = JSON.stringify(kept.state.secs);
   assert.equal(kept.commands.removeShelfBoard(top(0)), false);
