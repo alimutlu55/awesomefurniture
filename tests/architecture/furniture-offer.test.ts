@@ -38,6 +38,7 @@ import { KITCHEN_MODULE, kitchenPresetCategory } from '../../src/furniture/domai
 import { completeProfile } from '../helpers/complete-profile';
 import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 import { worked } from '../helpers/worked';
+import { selectionOf } from '../helpers/selection';
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
@@ -190,7 +191,7 @@ function addSheet(offer: ReturnType<typeof readyMadeOffer>) {
     '#pop2': { dataset: { addContext: 'kitchen' }, querySelector: (selector: string) => selector === '.mobile-add-browser' ? browser : null, querySelectorAll: () => [] },
   };
   const state = createEditorState(platformPort);
-  createAddMenuPresenter({ studioCtx: PLATFORM_STUDIO, $: (id: string) => elements[id], model: { activeCabinet: () => ({ state, chosen: nothingChosen() }) } as never, selectionState: { addKey: null },
+  createAddMenuPresenter({ studioCtx: PLATFORM_STUDIO, $: (id: string) => elements[id], model: { activeCabinet: () => ({ state, chosen: nothingChosen() }) } as never,
     geometry: createWardrobeGeometry(PLATFORM_STUDIO, () => state) as never, addCabinet: () => {}, kitchenProducts: () => '<button data-product-category="kitchen" data-kitchen-card></button>',
     offer, startOf: preset => storagePieceSize(platformPort, preset) }).renderAddChoices();
   const attrs = (html: string, name: string) => [...html.matchAll(new RegExp(`${name}="([^"]*)"`, 'g'))].map(match => match[1]);
@@ -286,7 +287,7 @@ test('the Shape tool: minimal shows Regular, and a saved sloped wardrobe keeps i
     const nodes = new Map<string, { innerHTML: string; textContent: string; open: boolean }>();
     const $ = (selector: string) => nodes.get(selector) ?? nodes.set(selector, { innerHTML: '', textContent: '', open: false }).get(selector)!;
     const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom: { $ } as never, model, sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort }), picking: {} as never,
-      selectionState: { shapeEditing: false, focusOn: false }, callbacks: { refresh() {}, rebuild() {} }, offer: offer ?? readyMadeOffer(platformPort) });
+      selectionState: selectionOf(model), callbacks: { refresh() {}, rebuild() {} }, offer: offer ?? readyMadeOffer(platformPort) });
     if (template) inspector.chooseTemplate(template);
     inspector.render();
     const html = $('#shape-templates').innerHTML;

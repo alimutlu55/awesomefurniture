@@ -6,8 +6,8 @@ import * as THREE from 'three';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createItemActions } from '../../src/editor/presentation/item-actions.js';
-import { createSelectionState } from '../../src/editing/presentation/selection-state.js';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { selectionOf } from '../helpers/selection';
 
 type Chosen = 'a fitting' | 'the board under a fitting' | 'a divider' | 'a loose shelf' | 'its bay';
 const button = () => ({ title: '', disabled: false, hidden: false, dataset: {} as Record<string, string> });
@@ -18,12 +18,10 @@ function bar(chosen: Chosen, { width = 800, height = 600, floor = 200, far = 200
   const model = createEditorModel(PLATFORM_STUDIO), state = model.activeCabinet().state;
   Object.assign(state, { w: 100, h: 200, d: 60, n: 1, secs: [[{ k: 'drawer', h: 22, y: 0, x: 0, w: 96.4 }, { k: 'folded', h: 28, y: 22, x: 0, w: 96.4 }], [], [], [], [], []],
     dividers: [{ i: 0, orientation: 'vertical', x: 45, y0: 130, y1: 180 }, { i: 0, orientation: 'horizontal', y: 120, x0: 0, x1: 96.4 }] });
-  const selection = createSelectionState(), geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state), group = new THREE.Group();
-  Object.assign(selection, { focusOn: true, deep: true });
-  if (chosen === 'a fitting') model.choose({ item: 0 });
-  if (chosen === 'the board under a fitting') { model.choose({ item: 1 }); selection.board = { wardrobe: 1, bay: 0, item: 1, edge: 'top' }; }
-  if (chosen === 'a divider') model.choose({ divider: 0 });
-  if (chosen === 'a loose shelf') model.choose({ divider: 1 });
+  const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state), group = new THREE.Group();
+  const under = chosen === 'the board under a fitting', selection = selectionOf(model, { focusOn: true, deep: true,
+    inside: { item: chosen === 'a fitting' ? 0 : under ? 1 : -1, divider: chosen === 'a divider' ? 0 : chosen === 'a loose shelf' ? 1 : -1 },
+    board: under ? { wardrobe: 1, bay: 0, item: 1, edge: 'top' } : null });
   const cam = new THREE.OrthographicCamera(-400, width - 400, height - floor, -floor, 1, far);
   cam.position.set(0, 0, 500); cam.updateMatrixWorld(true);
   const buttons = { dup: button(), del: button(), typ: button() }, said: Record<string, string> = {}, kinds = ['drawer', 'folded', 'short', 'hob'].map(kind => ({ hidden: false, dataset: { itm: kind } }));
@@ -31,11 +29,10 @@ function bar(chosen: Chosen, { width = 800, height = 600, floor = 200, far = 200
   const el = { hidden: true, offsetWidth: 120, offsetHeight: 40, style: { transform: '' }, setAttribute: (name: string, value: string) => { said[name] = value; },
     querySelector: (selector: string) => buttons[/data-ib=(\w+)/.exec(selector)![1] as keyof typeof buttons], getBoundingClientRect: () => box(400, 100, 120, 40) };
   const menu = { hidden: true, offsetWidth: 90, offsetHeight: 160, style: { transform: '' }, querySelectorAll: () => kinds };
-  Object.assign(selection, { itemBar: el, itemTypeMenu: menu, ctxMenu: { hidden: true } });
   const interaction: Record<string, unknown> = { moveMode: null, drag: null, dividerGesture: null, wardrobeGesture: null, rotationGesture: null, itemEdgeGesture: null };
   const render = { Gr: group as THREE.Group | null, buildStamp: 1, overlayHeld: false }, page = { editing: false, inside: true };
   const actions = createItemActions({
-    studioCtx: PLATFORM_STUDIO, model, geometry, selectionState: selection, interactionState: interaction, renderState: render, commands: {}, interactions: {}, offer: { offersFitting: () => true },
+    studioCtx: PLATFORM_STUDIO, model, geometry, selectionState: selection, interactionState: interaction, renderState: render, itemMenus: { bar: el, types: menu, context: { hidden: true } }, commands: {}, interactions: {}, offer: { offersFitting: () => true },
     dom: { $: () => ({ getBoundingClientRect: () => box(0, 0, 900, 700) }), document: { querySelector: () => page.editing ? {} : null } }, resources: { cam, cv: { getBoundingClientRect: () => box(10, 20, width, height) } },
     callbacks: { inside: () => page.inside, divWord: (i: number) => state.dividers[i]!.orientation === 'horizontal' ? 'shelf' : 'divider' },
   } as unknown as Parameters<typeof createItemActions>[0]);
@@ -92,13 +89,13 @@ test('it is put away while nothing in the piece is chosen, while something is he
     return [b.seen(), b.menu.hidden];
   };
   assert.deepEqual(now(() => {}, 'its bay'), ['put away', true]);
-  assert.deepEqual(now(b => { b.selection.focusOn = false; }), ['put away', true]);
+  assert.deepEqual(now(b => { b.selection.change({ focusOn: false }); }), ['put away', true]);
   assert.deepEqual(now(b => { b.page.inside = false; }), ['put away', true]);
   assert.deepEqual(now(b => { b.page.editing = true; }), ['put away', true]);
   assert.deepEqual(now(b => { b.render.overlayHeld = true; }), ['put away', true]);
   for (const held of ['moveMode', 'drag', 'dividerGesture', 'wardrobeGesture', 'rotationGesture', 'itemEdgeGesture']) assert.deepEqual(now(b => { b.interaction[held] = {}; }), ['put away', true], held);
   // A fitting that is no more, a piece not drawn, or one behind the eye: only the bar goes.
-  assert.deepEqual(now(b => { b.model.choose({ item: 5 }); }), ['put away', true]);
+  assert.deepEqual(now(b => { b.selection.change({ inside: { item: 5 } }); }), ['put away', true]);
   assert.deepEqual(now(b => { b.render.Gr = null; }), ['put away', false]);
   assert.equal(bar('a fitting', { far: 100 }).seen(), 'put away');
 });
@@ -115,11 +112,11 @@ test('it follows another choice and a piece built anew; a size changed without t
   assert.equal(top(), 322, 'the piece is not built anew yet');
   b.render.buildStamp++;
   assert.equal(top(), 323);
-  b.model.choose({ item: 1 });
+  b.selection.change({ inside: { item: 1 } });
   assert.notEqual(top(), 323);
-  b.model.choose({ item: -1, divider: 0 });
+  b.selection.change({ inside: { item: -1, divider: 0 } });
   assert.equal(top(), 164);
-  b.model.choose({ divider: 1 });
+  b.selection.change({ inside: { divider: 1 } });
   assert.notEqual(top(), 164);
 });
 

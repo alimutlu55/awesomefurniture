@@ -1,3 +1,5 @@
+const { createChanges } = require('../src/editing/application/changes.ts');
+const { selectionOf } = require('./helpers/selection.ts');
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -21,7 +23,7 @@ const { fitting } = require('../src/design/domain/wardrobe/fittings.ts');
 const { PANEL } = require('./fixtures/platform-carcass.ts');
 const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
-const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
+const { chooseInside, nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 const platformPort = studioContext(platformCatalog());
 
 function fixture({ x = 0, y = 0, z = 30, angle = 0, w = 200, h = 230, d = 60, room = true, roomWidth = 400, roomDepth = 300 } = {}) {
@@ -53,7 +55,7 @@ for (const angle of [0, 17, 90, 180]) test(`Size drawer ranges agree with exact 
     assert.equal(f.history.undoCount, 0);
     assert.equal(limits.w[1], 218.2); assert.equal(limits.d[1], 60.8); assert.equal(limits.h[1], 300);
     assert.equal(range(), limits, 'unchanged constraints reuse the query result');
-    f.model.choose({ space: { i: 0, x: 20, y: 40 } });
+    chooseInside(f.model.activeCabinet(), { space: { i: 0, x: 20, y: 40 } });
     assert.equal(range(), limits, 'selection does not invalidate geometric limits');
     f.model.scene.studio.walls.forEach(w => w.height = 240.6);
     close(range().h[1], 240.6 + CEILING_CLEARANCE_TOLERANCE, 'room edits invalidate the limits using the shared ceiling tolerance');
@@ -254,7 +256,7 @@ test('a short wardrobe can reduce height without jumping up to 180 cm', () => {
 });
 
 function controls(f) {
-    const elements = new Map(), listeners = new Map(), selectionState = { editingSize: false };
+    const elements = new Map(), listeners = new Map(), changes = createChanges(), selectionState = selectionOf(f.model, {}, changes);
     const $ = id => {
         if (!elements.has(id)) elements.set(id, { value: '', get valueAsNumber() { return Number(this.value); },
             insertAdjacentHTML() {}, setAttribute(k, v) { this[k] = v; } });
@@ -263,10 +265,9 @@ function controls(f) {
     const sync = () => {
         for (const key of ['w', 'h', 'd']) { $('#' + key).value = f.cabinet().state[key]; $('#' + key + '-range').value = f.cabinet().state[key]; }
     };
-    bindCabinetDimensions({ studioCtx: platformPort, dom: { $ }, selectionState, model: f.model, sceneCommands: f.commands, history: f.history,
-        rendering: { build() {} }, inspector: { update: sync },
+    bindCabinetDimensions({ studioCtx: platformPort, dom: { $ }, selectionState, changes, model: f.model, sceneCommands: f.commands, history: f.history,
         lifetime: { listen: (el, type, fn) => { if (!listeners.has(el)) listeners.set(el, new Map()); listeners.get(el).set(type, fn); } } });
-    sync();
+    changes.listen(sync); sync();
     return { selectionState, $, emit: (id, type, value) => {
         const el = $(id); if (value !== undefined) el.value = value;
         listeners.get(el).get(type)({ target: el });

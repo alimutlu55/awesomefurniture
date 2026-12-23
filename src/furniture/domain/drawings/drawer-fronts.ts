@@ -18,10 +18,10 @@ export function drawerFronts(studioCtx: StudioContext, of: EditorDesign | readon
   return ('secs' in of ? cabinetBoards(studioCtx, of) : of).filter(b => b.name === 'Drawer front' && b.kind).map(b => ({ ...b, behindDoor: !!b.behindDoor }));
 }
 
-/** Every front of a piece cut from board and on show, on its own shape: its doors', its fittings', its drawers'. */
+/** Every front of a piece cut from board and on show, on its own shape: its doors', its false fronts', its fittings', its drawers'. */
 export function shownFronts(studioCtx: StudioContext, design: EditorDesign): readonly (MadeFront & FrontOwn)[] {
   const { fronts } = piecefronts(studioCtx, design);
-  return [...fronts.filter(f => f.leaf || f.item && !f.own).map(f => pieceFront(studioCtx, design, f)),
+  return [...fronts.filter(f => f.leaf || f.fixedTop !== undefined || f.item && !f.own).map(f => pieceFront(studioCtx, design, f)),
     ...(fittingsShowFronts(design) || !showsFronts({ ...design, doors: 'none' }) ? [] : drawerFronts(studioCtx, design).filter(b => !b.behindDoor))];
 }
 

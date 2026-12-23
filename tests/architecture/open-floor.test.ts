@@ -188,7 +188,7 @@ const settled = () => new Promise<void>(done => { setImmediate(done); });
 
 test('open floor · an edit that would leave something without its floor board is put back with the reason', async () => {
   const e = editor(piece({ openFloors: [1] }));
-  e.model.choose({ bay: 1 });
+  chooseInside(e.model.activeCabinet(), { bay: 1 });
   e.design.addMod('drawer');
   await settled();
   assert.equal(e.state().secs[1]!.length, 0);

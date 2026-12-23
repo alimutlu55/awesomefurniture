@@ -30,7 +30,7 @@ import { createTrouserRenderer } from './trouser-renderer';
 import { createCabinetBuildCache, sceneGeometryFingerprint, wardrobeDesignFingerprint } from './cabinet-build-cache.js';
 import { placeDrawn } from './cabinet-accents';
 import { createLabelLayout } from './label-layout.js';
-import { chosenLeaf } from '../../editing/presentation/selection-state.js';
+import { chosenLeaf } from '../../editing/application/selection';
 import { cornerCabinetWidths } from '../../furniture/domain/kitchen/corner-widths';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** Presentation behavior with explicit subsystem dependencies. */
@@ -52,7 +52,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     // The view cut open towards the camera: walls lower, and what is in the way of the piece or room in view steps aside.
     const cutaway = resources?.scene ? createViewCutaway(studioCtx, { scene: resources.scene, studio, runs: kitchenRuns, groups: () => renderState.wardrobeGroups,
         room: () => ({ studio: model.scene.studio, cabinets: model.scene.wardrobes }), mark: ids => { const view = $('#view'); if (view) view.dataset.hiddenWardrobes = ids; },
-        aim: () => ({ focus: cameraState.tgt, subject: roomPieceKey(studioEditor?.valid() ?? selectionState.room)
+        aim: () => ({ focus: cameraState.tgt, subject: roomPieceKey(selectionState.room)
             ?? (selectionState.focusOn && model.scene.wardrobes.length ? { family: 'cabinet', id: String(model.scene.activeWardrobe) } : null) }) }) : null;
     if (cutaway) lifetime.cleanup(() => cutaway.dispose());
     /** What the sun's shadows depend on; they are redrawn only when it changes, not as the camera moves. */
@@ -63,7 +63,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         return k;
     };
     const syncWallGhosting = () => {
-        const sel = studioEditor?.valid() ?? selectionState.room ?? null;
+        const sel = selectionState.room;
         // The 2D plan covers this view: nothing there to see through until the room is shown in 3D again.
         const seeThrough = selectionState.studioView !== '2d' && (sel?.kind === 'wall' || sel?.kind === 'opening');
         syncFurnitureTransparency(renderState.wardrobeGroups, seeThrough, resources?.scene);
@@ -90,7 +90,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     /** Redraws only the room and its handles: a wall drag never rebuilds the wardrobes. */
     function redrawStudio() {
         syncStudio();
-        studio?.select(studioEditor?.valid() ?? null);
+        studio?.select(selectionState.room);
         syncWallGhosting();
         overlay?.draw();
         positionLabels();
@@ -228,7 +228,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     /** @type {ReadonlyMap<number, string>} */
     let doorsBeside = new Map();
     const { buildCabinet, moveSplitHandles } = createCabinetLayoutRenderer({ studioCtx, maxReach: () => model.scene.maxReach, getWidthSegments: widthSegments, getSideRoom: sideRoom, dom, createDividerClearances, renderState,
-        geometry, resources, getRenderDesign: () => renderPiece.state, getChosen: () => renderPiece.chosen, chooseSpace: space => model.choose({ space }), box, prism, flatShape, shapeInspector, picking, label, garment, handbag,
+        geometry, resources, getRenderDesign: () => renderPiece.state, getChosen: () => renderPiece.chosen, chooseSpace: space => selectionState.change({ inside: { space } }), box, prism, flatShape, shapeInspector, picking, label, garment, handbag,
         trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState });
 
     let frontSceneKey, designsKey, cornerWidths = new Map();
@@ -330,10 +330,9 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     }
     /** Brings the picture up to date with the scene and with what is chosen in it. */
     function build() {
-        if (!model.scene.wardrobes.length) selectionState.shapeEditing = false;
         syncStudio();
         fitLight();
-        studio?.select(studioEditor?.valid() ?? null);
+        studio?.select(selectionState.room);
         const drawn = readScene(), selected = model.activeCabinet(), same = drawn === lastSceneFingerprint && !!buildCache.get(selected.id);
         lastSceneFingerprint = drawn;
         if (same) placeKept(); else drawPieces();

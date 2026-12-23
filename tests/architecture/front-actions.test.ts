@@ -9,7 +9,9 @@ import { createFrontMotionState, doorFrontKey } from '../../src/view-3d/presenta
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
-import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet, type EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { createChanges } from '../../src/editing/application/changes';
+import { selectionOf } from '../helpers/selection';
 const { leafToolState, partCapabilitiesFor } = createFrontActions({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());
 
@@ -54,7 +56,7 @@ test('per-leaf contextual actions: Open/Close, Style, Handle and Material act on
   const frontMotion = createFrontMotionState(), door = doorFrontKey(1, '0.0.0'), drawer = frontMotion.itemKey(1, d0);
   frontMotion.bind(new Map([[door, { geometry: 'door' }], [drawer, { geometry: 'drawer' }]]));
   const tool = leafToolState({ selectionState, model, frontMotion });
-  const click = () => leafAction('leaf-open', { selectionState, model, commands, openControls: () => {}, $: () => null, frontMotion, studioCtx: platform });
+  const click = () => leafAction('leaf-open', { selectionState, changes: createChanges(), model, commands, openControls: () => {}, $: () => null, frontMotion, studioCtx: platform });
 
   assert.equal(tool.label('leaf-open'), 'Open');
   assert.ok(click());
@@ -179,9 +181,11 @@ test('a door opens smoothly: from rest, with no leap in any frame, and settles o
 
 test('a door taken off is let go before the bar is drawn again: it never speaks of a door that is gone', () => {
   const state = { ...createEditorState(platform), w: 60, h: 230, d: 60, n: 1, doors: 'hinged' as const, secs: [[], [], [], [], [], []] };
-  const selectionState = { focusOn: true, deep: true, leaf: { wardrobe: 1, bay: 0, key: '0.0.0' } } as { leaf: unknown }, heldWhenDrawn: unknown[] = [];
-  const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => [56.4], run: fn => { fn(); heldWhenDrawn.push(selectionState.leaf); }, items: platform, limits: platform.limits });
-  const ports = { selectionState, model: { scene: { wardrobes: [{ id: 1, state, chosen: nothingChosen() }], activeWardrobe: 1 }, activeCabinet: () => ({ state, chosen: nothingChosen() }) }, commands, openControls() {}, $: () => null, frontMotion: createFrontMotionState(), studioCtx: platform } as never;
+  const piece = { id: 1, state, chosen: nothingChosen() } as unknown as EditorCabinet, model = { scene: { wardrobes: [piece], activeWardrobe: 1 } as unknown as EditorScene, activeCabinet: () => piece };
+  const changes = createChanges(), selectionState = selectionOf(model, { focusOn: true, deep: true, leaf: { wardrobe: 1, bay: 0, key: '0.0.0' } }, changes), heldWhenDrawn: unknown[] = [];
+  changes.listen(() => heldWhenDrawn.push(selectionState.leaf));
+  const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => [56.4], run: fn => { fn(); changes.tell(); }, items: platform, limits: platform.limits });
+  const ports = { selectionState, changes, model, commands, openControls() {}, $: () => null, frontMotion: createFrontMotionState(), studioCtx: platform } as never;
   assert.ok(leafAction('leaf-remove', ports));
   assert.deepEqual([state.doors, heldWhenDrawn, selectionState.leaf], ['none', [null], null]);
 });

@@ -149,11 +149,11 @@ test('typed shape sizes reshape wardrobes, one undo step each', t => {
 });
 
 test('room handle ownership preserves last-wardrobe cleanup and works in an empty room', t => {
-    const f = roomRenderFixture(t); f.selectionState.shapeEditing = true; f.renderer.build();
+    const f = roomRenderFixture(t); f.selectionState.change({ shapeEditing: true }); f.renderer.build();
     const depth = () => roomHandles(f).find(el => el.getAttribute('aria-label').startsWith('How far'));
     const old = wardrobeHandles(f), ceilingButton = depth();
     assert.ok(old.length > 0);
-    f.commands.removeCabinet(); f.renderer.build();
+    f.commands.removeCabinet(); f.changes.tell();
     assert.equal(f.selectionState.shapeEditing, false);
     assert.ok(old.every(el => !el.isConnected), 'orphaned wardrobe points and split markers disappear');
     assert.equal(depth(), ceilingButton); assert.ok(ceilingButton.isConnected);
@@ -163,10 +163,10 @@ test('room handle ownership preserves last-wardrobe cleanup and works in an empt
 });
 
 test('leaving wardrobe shape mode removes only its handles; deselecting the room removes room handles', t => {
-    const f = roomRenderFixture(t); f.selectionState.shapeEditing = true; f.renderer.build();
+    const f = roomRenderFixture(t); f.selectionState.change({ shapeEditing: true }); f.renderer.build();
     const depth = () => roomHandles(f).find(el => el.getAttribute('aria-label').startsWith('How far'));
     const old = wardrobeHandles(f), ceilingButton = depth();
-    f.selectionState.shapeEditing = false; f.renderer.build();
+    f.selectionState.change({ shapeEditing: false }); f.renderer.build();
     assert.ok(old.length > 0 && old.every(el => !el.isConnected)); assert.equal(depth(), ceilingButton);
     f.editor.select(null); f.renderer.build(); assert.equal(roomHandles(f).length, 0);
 });
@@ -174,7 +174,7 @@ test('leaving wardrobe shape mode removes only its handles; deselecting the room
 test('free front reshaping still works after roof editing while rear contact and collision limits remain enforced', t => {
     const f = roomRenderFixture(t, { run: 'across' }), roof = f.shaping();
     roof.move(0, { y: 90 }); roof.end();
-    f.editor.select(null); f.selectionState.shapeEditing = true; f.renderer.build();
+    f.editor.select(null); f.selectionState.change({ shapeEditing: true }); f.renderer.build();
     const button = wardrobeHandles(f).find(el => el.getAttribute('aria-label').startsWith('Break point 1,'));
     const rear = state(f).shape.top.map(p => p.y), start = rear[0];
     f.point({ x: -80, y: start }); button.onpointerdown(f.event());
@@ -185,7 +185,7 @@ test('free front reshaping still works after roof editing while rear contact and
     assert.ok(state(f).shape.top[0].y < 155, 'front still stops at its own ceiling');
     f.point({ x: -80, y: 125 }); button.onpointermove(f.event()); button.onpointerup(); fits(f);
     const edited = structuredClone(state(f).shape);
-    f.editor.select({ kind: 'ceiling', id: 'k1' }); f.selectionState.shapeEditing = false; f.renderer.build();
+    f.editor.select({ kind: 'ceiling', id: 'k1' }); f.selectionState.change({ shapeEditing: false }); f.renderer.build();
     const raise = f.shaping(); raise.move(0, { y: 100 }); raise.end();
     assert.deepEqual(state(f).shape, edited, 'a valid manual front shape survives raising the roof');
     const lower = f.shaping(); lower.move(0, { y: 60 }); lower.end();

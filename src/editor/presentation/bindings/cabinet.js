@@ -12,7 +12,7 @@ import { snapToleranceCm } from '../../../basics/domain/geometry/alignment';
  * Event bindings only: each binder reads controls and calls commands or presenters it is given. */
 /** @param {import('./cabinet.ports').BindCabinetDimensionsPorts} ports */
 export function bindCabinetDimensions(ports) {
-    const { dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime, studioCtx: catalog } = ports;
+    const { dom, changes, selectionState, model, sceneCommands, history, lifetime, studioCtx: catalog } = ports;
     const { cabinetSmartGuides } = createSceneSmartGuides({ studioCtx: catalog });
     const { $ } = dom;
     // Sliders and the canvas labels share one reversible, boundary-clamped resize.
@@ -54,21 +54,20 @@ export function bindCabinetDimensions(ports) {
                     edits.beginDimension(/** @type {'w' | 'h' | 'd'} */ (id));
                     edits.previewDimension(value - start); edits.finish();
                 }
-                if (model.snapshot() !== before) { history.checkpoint(before); inspector.update(); }
+                if (model.snapshot() !== before) { history.checkpoint(before); selectionState.toFurniture(); }
             }
             ( /** @type {HTMLInputElement} */(el)).value = read();
             range.value = read();
             range.setAttribute('aria-valuetext', measureNumber(Number(range.value)) + unitSuffix());
         };
-        const started = () => { selectionState.editingSize = /** @type {'w' | 'h' | 'd'} */ (id); };
+        const started = () => { selectionState.change({ editingSize: /** @type {'w' | 'h' | 'd'} */ (id) }); }, finished = () => { selectionState.change({ editingSize: false }); };
         let startValue = 0;
         bindSizeSlider({ range, lifetime, model, history,
             started: () => { started(); startValue = read(); if (!lift) edits.beginDimension(/** @type {'w' | 'h' | 'd'} */ (id)); },
-            finished: () => { if (!lift) edits.finish(); selectionState.editingSize = false; },
+            finished: () => { if (!lift) edits.finish(); finished(); },
             preview: value => lift ? previewLift(value, sliderCatch(range, mi, ma)) : edits.previewDimension(value - startValue, sliderCatch(range, mi, ma)),
-            refresh: () => inspector.update(true) });
-        bindSizeNumber({ input: /** @type {HTMLInputElement} */ (el), lifetime, commit,
-            started: () => { started(); rendering.build(); }, finished: () => { selectionState.editingSize = false; inspector.update(true); } });
+            refresh: changes.tell });
+        bindSizeNumber({ input: /** @type {HTMLInputElement} */ (el), lifetime, commit, started, finished });
     });
 }
 /** @param {import('./cabinet.ports').BindFinishSwatchesPorts} ports */
@@ -141,7 +140,7 @@ export function bindWardrobeAdd({ dom, inspector }) {
     $('#wardrobe-add').onclick = () => inspector.addCabinet();
 }
 /** @param {import('./cabinet.ports').BindResetAllPorts} ports */
-export function bindResetAll({ dom, inspector, shell, plannerState, sceneCommands, model }) {
+export function bindResetAll({ dom, inspector, selectionState, plannerState, sceneCommands }) {
     const { $ } = dom;
     $('#reset-all').onclick = () => {
         if (!sceneCommands.resetCabinet()) {
@@ -149,6 +148,6 @@ export function bindResetAll({ dom, inspector, shell, plannerState, sceneCommand
         }
         inspector.hidePop();
         plannerState.emptyDismissed = false;
-        inspector.update();
+        selectionState.toFurniture();
     };
 }

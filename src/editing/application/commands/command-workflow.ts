@@ -16,8 +16,8 @@ export function createCommandWorkflow(getDesign: () => EditorDesign, supplied: C
             if (!pending || !keep) pending = { keep };
         },
         checkpoint: supplied.checkpoint ?? (() => { }), discardCheckpoint: supplied.discardCheckpoint ?? (() => { }),
-        closeInspector: supplied.closeInspector ?? (() => { }), milestone: supplied.milestone ?? (() => { }),
-        selectionChanged: supplied.selectionChanged ?? (() => { }), requestUndo: supplied.requestUndo ?? (() => { }),
+        closeInspector: supplied.closeInspector ?? (() => { }), takenOut: supplied.takenOut ?? (() => { }), milestone: supplied.milestone ?? (() => { }),
+        workInside: supplied.workInside ?? (() => { }), requestUndo: supplied.requestUndo ?? (() => { }),
         resizeCabinet: supplied.resizeCabinet ?? (() => false),
     };
     return {

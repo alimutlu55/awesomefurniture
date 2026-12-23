@@ -232,7 +232,7 @@ export function bindResponsiveInspectors({ dom, inspector, model, lifetime, elem
     $('#divider-close').onclick = () => inspector.hidePop();
 }
 /** @param {import('./shell-bindings.ports').BindRemoveWardrobePorts} ports */
-export function bindRemoveWardrobe({ dom, interactions, inspector, shell, interactionState, selectionState, model, sceneCommands }) {
+export function bindRemoveWardrobe({ dom, interactions, inspector, changes, interactionState, selectionState, model, sceneCommands }) {
     const { $ } = dom;
     $('#remove-wardrobe').onclick = () => {
         if (!model.scene.wardrobes.length) {
@@ -245,12 +245,11 @@ export function bindRemoveWardrobe({ dom, interactions, inspector, shell, intera
             interactions.finishRotation();
         }
         interactions.cancelMovement();
-        sceneCommands.removeCabinet();
-        selectionState.shapeEditing = false;
-        inspector.hidePop();
-        selectionState.pillOn = true;
-        selectionState.deep = true;
-        inspector.update();
+        changes.together(() => {
+            sceneCommands.removeCabinet();
+            inspector.hidePop();
+            selectionState.toFurniture({ shapeEditing: false, deep: true });
+        });
     };
 }
 /** @param {import('./shell-bindings.ports').BindDividerDupPorts} ports */

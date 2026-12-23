@@ -19,6 +19,7 @@ import { FOOT_ROOM_CM, openFloorsOf } from '../../furniture/domain/wardrobe/open
 import { backFaceOf, besideInnerFrontDepth, fittingDepth, fittingSetbackOf, interiorFloorOf, partitionDepthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../furniture/domain/wardrobe/carcass';
 import { innerFrontFit, innerFrontThickness } from '../../furniture/domain/wardrobe/front-values';
 import { doorFit, fittingDepthOf, frontInside, partitionInside } from '../../furniture/domain/wardrobe/door-fit';
+import { fixedTopFronts } from '../../furniture/domain/kitchen/owned-fronts';
 import { measureNumber, unitSuffix } from '../../kit/presentation/editor-format.js';
 import { WardrobePlanner } from '../../furniture/domain/planner/wardrobe-planner.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../../furniture/domain/geometry/shared-board-spans';
@@ -170,6 +171,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
         const itemDims = (i, j) => drawItemDims(i, j, w, d, h, maxReach());
         const stock = wardrobePanelThickness(studioCtx, getRenderDesign()), open = openFloorsOf(getRenderDesign());
         let x = -w / 2 + stock, noFreeSpace = false;
+        const fixedFronts = fixedTopFronts(studioCtx, rd);
         ws.forEach((sw, i) => {
             // While the skeleton is edited on a phone, the model shows only the panels and their handles.
             const shapeFocus = shapeSheetOpen();
@@ -316,7 +318,8 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             }
             if (selected && getChosen().item < 0 && !(getChosen().divider >= 0) && !interactionState.moveMode && !selectionState.placingDoors)
                 placeSpaceAddButton({ dom, geometry, space: getChosen().space, chooseSpace, inspector, renderState, V, i, x, d, iy,
-                    covered: (px, py) => !!cabinet && (picking.frontBlocks(cabinet, px, py) || picking.slidingCovers(cabinet, px, py)), seam: doorFit(studioCtx, getRenderDesign()).reveal });
+                    covered: (px, py) => !!cabinet && (picking.frontBlocks(cabinet, px, py) || picking.slidingCovers(cabinet, px, py))
+                        || fixedFronts.some(f => px + rd.w / 2 > f.x0 && px + rd.w / 2 < f.x1 && py > f.y0 && py < f.y1), seam: doorFit(studioCtx, getRenderDesign()).reveal });
             if (chosenSpace) {
                 const from = chosenSpace.y0 - chosenSpace.foot; let glow;
                 if (chosenSpace.sloped) {
@@ -342,7 +345,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
                 x += stock;
             }
         });
-        if (renderState.renderActive && ((selectionState.showDimensions && !selectionState.placingDoors && selectionState.focusOn && getChosen().item < 0 && (!inspector.inside() || noFreeSpace)) || selectionState.editingSize)) {
+        if (renderState.renderActive && ((!selectionState.placingDoors && selectionState.focusOn && getChosen().item < 0 && (!inspector.inside() || noFreeSpace)) || selectionState.editingSize)) {
             const segments = getWidthSegments(), split = segments.length > 1;
             if (split) for (const s of segments) {
                 // Round the shared stops once, as the technical drawings do, so displayed mm add to the total.

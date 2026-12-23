@@ -186,7 +186,7 @@ function dragUp(scene: EditorScene, commands: ReturnType<typeof createSceneComma
   const Gr = new THREE.Group();
   Gr.position.set(piece.x, piece.y || 0, piece.z); Gr.rotation.y = piece.angle * Math.PI / 180; Gr.updateMatrixWorld(true);
   const drag = createCabinetDrag({ studioCtx: PLATFORM_STUDIO, model: { scene, snapshot: () => '', activeCabinet: () => piece }, history: { checkpoint() {} }, interactionState: {},
-    renderState: { Gr, hits: [] }, dom: {}, inspector: { inside: () => false, hidePop() {}, update() {} }, camera: { camRelease() {} }, cameraState: { el: tilt },
+    renderState: { Gr, hits: [] }, dom: {}, inspector: { inside: () => false, hidePop() {} }, changes: { tell() {} }, camera: { camRelease() {} }, cameraState: { el: tilt },
     resources: { cv: { style: {} } }, picking: { screenPoint, groundPoint, cast: () => ({ point: middle }) }, sceneCommands: commands,
     cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => scene.wardrobes), callbacks: { cancelMovement() {}, wallGuide() {}, assist() {} } } as never);
   const from = { x: piece.x, y: piece.y || 0, z: piece.z }, pointer = (y: number) => ({ clientX: 400, clientY: y, pointerType: 'mouse', shiftKey: true });

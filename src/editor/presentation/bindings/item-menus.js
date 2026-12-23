@@ -1,9 +1,7 @@
-import { MODS } from '../../../furniture/domain/wardrobe/catalog.js';
-import { createActionBar } from '../../../kit/presentation/action-bar.js';
 /** Item menus in the view: the item type menu, the context menu and the mobile Cancel move button.
  * Event bindings only: each binder reads controls and calls commands or presenters it is given. */
 /** @param {import('./item-menus.ports').BindItemMenusPorts} ports */
-export function bindItemMenus({ dom, inspector, picking, renderState, selectionState, resources, model, lifetime }) {
+export function bindItemMenus({ dom, inspector, itemMenus, picking, renderState, selectionState, resources, model, lifetime }) {
     const { $, document, window } = dom;
     const cancelMove = document.createElement('button');
     cancelMove.type = 'button';
@@ -13,26 +11,15 @@ export function bindItemMenus({ dom, inspector, picking, renderState, selectionS
     $('#view').append(cancelMove);
     lifetime.listen(cancelMove, 'click', () => $('#move-cancel').click());
     (function buildItemBar() {
-        selectionState.itemBar = createActionBar(document, 'Item actions', [{key:'dup',title:'Duplicate (Ctrl/Cmd+D)'},{key:'del',title:'Remove (Delete)'},{key:'typ',title:'Change type'}]);
-        dom.setId(selectionState.itemBar, 'item-bar');
-        selectionState.itemBar.hidden = true;
-        selectionState.itemTypeMenu = document.createElement('div');
-        dom.setId(selectionState.itemTypeMenu, 'item-type-menu');
-        selectionState.itemTypeMenu.hidden = true;
-        selectionState.itemTypeMenu.innerHTML = Object.entries(MODS).filter(([k]) => k !== 'void').map(([k, m]) => '<button type="button" data-itm="' + k + '">' + (k === 'short' ? 'Hanging rail' : m.n) + '</button>').join('');
-        selectionState.ctxMenu = document.createElement('div');
-        dom.setId(selectionState.ctxMenu, 'ctx-menu');
-        selectionState.ctxMenu.hidden = true;
-        selectionState.ctxMenu.setAttribute('role', 'menu');
-        selectionState.ctxMenu.innerHTML = [['dup', 'Duplicate', 'Ctrl/Cmd+D'], ['del', 'Remove', 'Del'], ['swap', 'Swap with another item', ''], ['al-l', 'Align left', ''], ['al-c', 'Centre', ''], ['al-r', 'Align right', ''], ['full', 'Full width', '']].map(([k, t, h]) => '<button type="button" role="menuitem" data-cm="' + k + '"' + (k === 'del' ? ' class="dl"' : '') + '>' + t + (h ? '<kbd>' + h + '</kbd>' : '') + '</button>').join('');
-        $('#view').append(selectionState.itemBar, selectionState.itemTypeMenu, selectionState.ctxMenu);
-        for (const el of [selectionState.itemBar, selectionState.itemTypeMenu, selectionState.ctxMenu]) {
+        const { bar, types, context } = itemMenus;
+        $('#view').append(bar, types, context);
+        for (const el of [bar, types, context]) {
             lifetime.listen(el, 'pointerdown', e => e.stopPropagation());
             lifetime.listen(el, 'mousedown', e => e.preventDefault());
             lifetime.listen(el, 'contextmenu', e => e.preventDefault());
         }
-        selectionState.itemBar.onclick = e => {
-            const b = e.target.closest(dom.selector('[data-ib]'));
+        bar.onclick = e => {
+            const b = /** @type {HTMLButtonElement | null} */ (/** @type {Element} */ (e.target).closest(dom.selector('[data-ib]')));
             if (!b || b.disabled) {
                 return;
             }
@@ -42,9 +29,9 @@ export function bindItemMenus({ dom, inspector, picking, renderState, selectionS
                 return;
             }
             if (k === 'typ') {
-                const was = !selectionState.itemTypeMenu.hidden;
+                const was = !types.hidden;
                 inspector.closeItemMenus();
-                selectionState.itemTypeMenu.hidden = was;
+                types.hidden = was;
                 if (!was) {
                     inspector.placeItemTypeMenu();
                 }
@@ -52,14 +39,14 @@ export function bindItemMenus({ dom, inspector, picking, renderState, selectionS
             }
             inspector.itemAction(k);
         };
-        selectionState.itemTypeMenu.onclick = e => {
-            const b = e.target.closest(dom.selector('[data-itm]'));
+        types.onclick = e => {
+            const b = /** @type {HTMLButtonElement | null} */ (/** @type {Element} */ (e.target).closest(dom.selector('[data-itm]')));
             if (b) {
                 inspector.itemAction('t-' + b.dataset.itm);
             }
         };
-        selectionState.ctxMenu.onclick = e => {
-            const b = e.target.closest(dom.selector('[data-cm]'));
+        context.onclick = e => {
+            const b = /** @type {HTMLButtonElement | null} */ (/** @type {Element} */ (e.target).closest(dom.selector('[data-cm]')));
             if (b) {
                 inspector.itemAction(b.dataset.cm);
             }
@@ -70,7 +57,7 @@ export function bindItemMenus({ dom, inspector, picking, renderState, selectionS
             }
         }, true);
         lifetime.listen(window, 'keydown', e => {
-            if (e.key === 'Escape' && ((!selectionState.itemTypeMenu.hidden) || (!selectionState.ctxMenu.hidden))) {
+            if (e.key === 'Escape' && ((!types.hidden) || (!context.hidden))) {
                 e.stopImmediatePropagation();
                 inspector.closeItemMenus();
             }
@@ -87,15 +74,12 @@ export function bindItemMenus({ dom, inspector, picking, renderState, selectionS
             }
             e.preventDefault();
             const u = m.object.userData;
-            model.choose({ bay: u.i, item: u.j, divider: -1 });
-            selectionState.deep = true;
-            selectionState.pillOn = false;
-            inspector.update();
+            selectionState.toFurniture({ inside: { bay: u.i, item: u.j, divider: -1 }, deep: true });
             inspector.showPop(e, '#pop3');
             inspector.closeItemMenus();
             const vr = $('#view').getBoundingClientRect();
-            selectionState.ctxMenu.hidden = false;
-            inspector.placeFloating(selectionState.ctxMenu, e.clientX - vr.left, e.clientY - vr.top);
+            context.hidden = false;
+            inspector.placeFloating(context, e.clientX - vr.left, e.clientY - vr.top);
         });
     })();
 }
