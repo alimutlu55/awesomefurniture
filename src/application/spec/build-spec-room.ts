@@ -6,9 +6,8 @@ import { paintWalls } from '../../domain/studio/studio-paint';
 import { setSkirting } from '../../domain/studio/skirting';
 import { moveFixture } from '../../domain/studio/fixtures/fixture-list';
 import { moveFurnishing, setFurnishingSize } from '../../domain/studio/furnishings/furnishing-edit';
-import { FINISHES, FIXTURES, fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
-import { FURNISHINGS, FURNISHING_FINISHES, furnishingKind } from '../../domain/studio/furnishings/furnishing-kinds';
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import { type AskedRoomPiece, type Family, KINDS, noSuchWall, nounOf, roomPieceProblem, wallId, whichRoomPiece } from './spec-room-piece-checks';
 
 /**
  * The parts of a spec's room that a person adds and changes in Studio, built by the editor's own room commands: wall
@@ -36,15 +35,11 @@ export interface RoomBuild {
 }
 export interface PieceNote { readonly piece: EditorCabinet; readonly said: string }
 
-const wallId = (n: number) => 'w' + n;
-const numbers = (scene: EditorScene) => (scene.studio?.walls ?? []).map(w => w.id.replace(/^w/, '')).join(', ');
-
 /** The wall a spec names, or a problem at `path` naming the walls there are. */
 function wallOf({ scene, problems }: RoomBuild, n: number | undefined, path: string): string | undefined {
-  if (n === undefined) return undefined;
-  if (scene.studio?.walls.some(w => w.id === wallId(n))) return wallId(n);
-  problems.push({ path, message: scene.studio ? `The room has no wall ${n}; its walls are ${numbers(scene)}.` : 'This needs a room: add one under "room".' });
-  return undefined;
+  const wrong = noSuchWall(scene.studio, n, path);
+  if (wrong) problems.push(wrong);
+  return wrong || n === undefined ? undefined : wallId(n);
 }
 
 /** The room's skirting board: its size, or none. */
@@ -70,104 +65,140 @@ export function buildPaint(build: RoomBuild, paint: SpecRoom['paint']): void {
   });
 }
 
-type Family = 'fixture' | 'furnishing';
-const KINDS = {
-  fixture: { list: FIXTURES, of: fixtureKind, at: 'room.fixtures', finishes: FINISHES },
-  furnishing: { list: FURNISHINGS, of: furnishingKind, at: 'room.furnishings', finishes: FURNISHING_FINISHES },
-} as const;
-
 /** Fixtures (on a wall) or furnishings (on the floor), each added by the editor's command, or one already there named by
  * `change`, then fitted, sized, turned and finished by the same edits its toolbar makes, or taken out. */
 export function buildRoomPieces(build: RoomBuild, family: Family, pieces: readonly SpecRoomPiece[] | undefined): void {
-  const { commands, scene, problems } = build, registry = KINDS[family];
+  const { commands, scene, problems } = build;
   // The ones already there keep the numbers the report gave them, whatever this spec takes out before.
   const there = [...((family === 'fixture' ? scene.studio?.fixtures : scene.studio?.furnishings) ?? [])];
   pieces?.forEach((p, k) => {
-    const path = `${registry.at}[${k}]`, room = scene.studio, existing = p.change === undefined ? undefined : there[p.change - 1];
-    if (p.change !== undefined && !existing) {
-      return problems.push({ path: path + '.change', message: there.length ? `The room has no ${family} ${p.change}; it has 1 to ${there.length}, as the report lists them.` : `The room has no ${family} to change.` });
-    }
-    const name = existing?.kind ?? p.kind, kind = name === undefined ? undefined : registry.of(name);
-    if (!kind || !name) return problems.push({ path: path + '.kind', message: `There is no ${family} "${p.kind}": use ${registry.list.map(x => `"${x.key}" (${x.name})`).join(', ')}.` });
-    if (!room) return problems.push({ path, message: `A ${kind.name.toLowerCase()} needs a room: add one under "room".` });
-    if (existing && p.kind !== undefined && p.kind !== existing.kind) return problems.push({ path: path + '.kind', message: 'One already in the room keeps its kind: take it out and add the other.' });
-    // One already there moves as a person moves it: a fixture along its own wall, a furnishing anywhere on the floor.
-    if (existing && family === 'fixture' && p.wall !== undefined && wallId(p.wall) !== (existing as { wall?: string }).wall) {
-      return problems.push({ path: path + '.wall', message: 'A fixture moves along its own wall ("at"): to put it on another wall, take it out and add one there.' });
-    }
-    if (existing && family === 'furnishing' && (p.wall !== undefined || p.at !== undefined)) {
-      return problems.push({ path: path + (p.wall !== undefined ? '.wall' : '.at'), message: 'A furnishing already in the room is moved with "place": its middle on the floor (x, z) and its turn.' });
-    }
-    if (p.place && family === 'fixture') return problems.push({ path: path + '.place', message: 'A fixture is fitted to a wall: give "wall" and "at".' });
-    if (p.place && (p.wall !== undefined || p.at !== undefined)) return problems.push({ path: path + '.place', message: 'A furnishing goes by a wall or at a place: give one.' });
+    const asked = whichRoomPiece(family, p, `${KINDS[family].at}[${k}]`, there, scene.studio);
+    if ('refused' in asked) return problems.push(asked.refused);
+    const misplaced = roomPieceProblem(asked), { existing } = asked;
+    if (misplaced) return problems.push(misplaced);
     if (existing && p.remove) return void (family === 'fixture' ? commands.removeStudioFixture(existing.id) : commands.removeStudioFurnishing(existing.id));
-    if (!existing && family === 'fixture' && p.wall === undefined) return problems.push({ path: path + '.wall', message: `A ${kind.name.toLowerCase()} is fitted to a wall: give "wall".` });
-    const before = problems.length, wall = existing && family === 'fixture' ? (existing as { wall: string }).wall : wallOf(build, p.wall, path + '.wall');
-    if (problems.length > before) return;
-    const types = kind.types.map(t => t.id);
-    if (p.type !== undefined && !types.includes(p.type)) return problems.push({ path: path + '.type', message: `A ${kind.name.toLowerCase()} comes as ${types.map(t => `"${t}"`).join(', ')}.` });
-    const face = wall ? wallFace(room, room.walls.find(w => w.id === wall)!) : null, near = face && p.at !== undefined ? face.start + p.at : undefined;
-    build.listen();
-    const id = existing?.id ?? (family === 'fixture' ? commands.addStudioFixture(name, wall, near) : commands.addStudioFurnishing(name, wall, near));
-    if (!id) return problems.push({ path, message: build.heard() ?? `There is no room for the ${kind.name.toLowerCase()}.` });
-    const key = { family, id } as const;
-    const edit = (at: string, done: boolean, fallback: string) => { if (!done) problems.push({ path: path + at, message: build.heard() ?? fallback }); return done; };
-    build.listen();
-    if (p.type !== undefined) commands.commitPiece(key, { action: 'type', id: p.type });
-    if (p.setup !== undefined) {
-      const setups = 'setups' in kind ? (kind.setups ?? []).map(s => s.id) : [];
-      if (family !== 'fixture' || !setups.includes(p.setup)) {
-        const noun = kind.name.toLowerCase();
-        return problems.push({ path: path + '.setup', message: setups.length ? `A ${noun} is fitted as ${setups.map(s => `"${s}"`).join(', ')}.` : `A ${noun} has no setups: choose its "type".` });
-      }
-      commands.setFixtureSetup(id, p.setup);
-    }
-    // One that is given a place goes there at the size it is given, in one edit: where it was first set down has no say in either.
-    const to = p.place && { x: p.place.x, z: p.place.z, angle: p.place.turn ?? scene.studio?.furnishings?.find(f => f.id === id)?.angle ?? 0 };
-    if (to && !existing) {
-      const size = Object.fromEntries((['width', 'depth', 'height'] as const).filter(axis => p[axis] !== undefined).map(axis => [axis, p[axis]]));
-      commands.editFurnishing(id, studio => { const sized = Object.keys(size).length ? setFurnishingSize(build.studioCtx, studio, id, size) : studio; return sized && moveFurnishing(sized, id, to); });
-      const now = scene.studio?.furnishings?.find(f => f.id === id);
-      if (!edit('.place', !!now && Math.abs(now.x - to.x) < .1 && Math.abs(now.z - to.z) < .1, 'It does not fit there: a wall or another piece is in the way.')) return;
-    }
-    const list = () => (family === 'fixture' ? scene.studio?.fixtures : scene.studio?.furnishings)?.find(x => x.id === id);
-    for (const axis of ['width', 'depth', 'height'] as const) {
-      const value = p[axis];
-      if (value === undefined || list()?.[axis] === value) continue;
-      build.listen();
-      commands.commitPiece(key, { action: 'size', axis, value });
-      if (!edit('.' + axis, list()?.[axis] === value, `A ${kind.name.toLowerCase()} cannot be ${value} cm in ${axis} there.`)) return;
-    }
-    if (p.turn !== undefined) {
-      if (family !== 'furnishing') return problems.push({ path: path + '.turn', message: 'A fixture stays square to its wall: only a furnishing is turned.' });
-      build.listen();
-      commands.turnStudioFurnishing(id, p.turn);
-    }
-    // Moved: a fixture already there along its wall, a furnishing to its place on the floor.
-    if (existing && family === 'fixture' && near !== undefined) {
-      build.listen();
-      commands.editFixture(id, studio => moveFixture(studio, id, near));
-      const now = scene.studio?.fixtures?.find(f => f.id === id);
-      if (!edit('.at', !!now && Math.abs(now.offset - near) < .1, 'It does not fit there on its wall.')) return;
-    }
-    if (to) {
-      build.listen();
-      commands.editFurnishing(id, studio => moveFurnishing(studio, id, to));
-      const now = scene.studio?.furnishings?.find(f => f.id === id);
-      if (!edit('.place', !!now && Math.abs(now.x - to.x) < .1 && Math.abs(now.z - to.z) < .1, 'It does not fit there: a wall or another piece is in the way.')) return;
-    }
-    for (const [group, choice] of Object.entries(p.finish ?? {})) {
-      const groups = kind.finishes as readonly string[];
-      if (!groups.includes(group)) return problems.push({ path: `${path}.finish.${group}`, message: `A ${kind.name.toLowerCase()}'s finishes are ${groups.map(g => `"${g}"`).join(', ') || 'none'}.` });
-      // The finishes of that group, from the registry the editor's swatches are drawn from.
-      const offered = (registry.finishes as Readonly<Record<string, readonly { id: string }[]>>)[group]!.map(f => f.id);
-      if (!offered.includes(choice)) return problems.push({ path: `${path}.finish.${group}`, message: `There is no ${group} finish "${choice}": use ${offered.map(f => `"${f}"`).join(', ')}.` });
-      commands.commitPiece(key, { action: 'finish', group, id: choice });
-    }
-    // Where it was asked for: the command puts it at the free spot nearest, so say when that is somewhere else.
-    const placed = list();
-    if (family === 'fixture' && near !== undefined && placed && 'offset' in placed && Math.abs(placed.offset - near) > 1) {
-      problems.push({ path: path + '.at', message: `There is no room for the ${kind.name.toLowerCase()} there: the nearest free place is at ${Math.round((placed.offset - face!.start) * 10) / 10} cm.` });
-    }
+    const piece = addRoomPiece(build, asked);
+    if ('refused' in piece) return problems.push(piece.refused);
+    const wrong = applySetup(build, piece) ?? placeRoomPiece(build, piece) ?? finishRoomPiece(build, piece) ?? notWhereAsked(build, piece);
+    if (wrong) problems.push(wrong);
   });
+}
+
+/** A fixture or furnishing that is in the room, as the spec asks for it. */
+interface RoomPiece extends AskedRoomPiece {
+  readonly id: string;
+  /** Where on its wall it was asked to stand: its middle, along the whole wall and from where the wall starts inside. */
+  readonly along: { readonly near: number; readonly start: number } | undefined;
+}
+interface FloorPlace { readonly x: number; readonly z: number; readonly angle: number }
+const AXES = ['width', 'depth', 'height'] as const;
+
+/** Adds one to the room by the editor's own command, near where it is asked for; one already there is only read. */
+function addRoomPiece(build: RoomBuild, asked: AskedRoomPiece): RoomPiece | { readonly refused: SpecProblem } {
+  const { family, p, path, room, existing, name } = asked, { commands } = build;
+  const wall = existing && family === 'fixture' ? (existing as { wall: string }).wall : p.wall === undefined ? undefined : wallId(p.wall);
+  const face = wall ? wallFace(room, room.walls.find(w => w.id === wall)!) : null, along = face && p.at !== undefined ? { near: face.start + p.at, start: face.start } : undefined;
+  build.listen();
+  const id = existing?.id ?? (family === 'fixture' ? commands.addStudioFixture(name, wall, along?.near) : commands.addStudioFurnishing(name, wall, along?.near));
+  return id ? { ...asked, id, along } : { refused: { path, message: build.heard() ?? `There is no room for the ${nounOf(asked)}.` } };
+}
+
+/** Its type, then how it is fitted: a fixture whose kind has setups. */
+function applySetup(build: RoomBuild, piece: RoomPiece): SpecProblem | null {
+  const { family, p, path, kind, id } = piece, { commands } = build;
+  build.listen();
+  if (p.type !== undefined) commands.commitPiece({ family, id }, { action: 'type', id: p.type });
+  if (p.setup === undefined) return null;
+  const setups = 'setups' in kind ? (kind.setups ?? []).map(s => s.id) : [], noun = nounOf(piece);
+  if (family !== 'fixture' || !setups.includes(p.setup)) {
+    return { path: path + '.setup', message: setups.length ? `A ${noun} is fitted as ${setups.map(s => `"${s}"`).join(', ')}.` : `A ${noun} has no setups: choose its "type".` };
+  }
+  commands.setFixtureSetup(id, p.setup);
+  return null;
+}
+
+/** Its size, its turn and where it stands. One that is given a place goes there at the size it is given, in one edit: where
+ * it was first set down has no say in either. */
+function placeRoomPiece(build: RoomBuild, piece: RoomPiece): SpecProblem | null {
+  // Read before it is turned, so a place without a turn of its own keeps the way it was set down.
+  const { p, existing, id } = piece, to = p.place && { x: p.place.x, z: p.place.z, angle: p.place.turn ?? build.scene.studio?.furnishings?.find(f => f.id === id)?.angle ?? 0 };
+  return (to && !existing ? setDownAt(build, piece, to) : null)
+    ?? sizeRoomPiece(build, piece) ?? turnRoomPiece(build, piece) ?? moveAlongWall(build, piece) ?? (to ? moveTo(build, piece, to) : null);
+}
+
+/** A new furnishing at its place, at the size it is given. */
+function setDownAt(build: RoomBuild, piece: RoomPiece, to: FloorPlace): SpecProblem | null {
+  const { p, id } = piece, size = Object.fromEntries(AXES.filter(axis => p[axis] !== undefined).map(axis => [axis, p[axis]]));
+  build.commands.editFurnishing(id, studio => {
+    const sized = Object.keys(size).length ? setFurnishingSize(build.studioCtx, studio, id, size) : studio;
+    return sized && moveFurnishing(sized, id, to);
+  });
+  return notAt(build, piece, to);
+}
+
+/** Each side of it that is given and is not so already. */
+function sizeRoomPiece(build: RoomBuild, piece: RoomPiece): SpecProblem | null {
+  const { family, p, path, id } = piece;
+  for (const axis of AXES) {
+    const value = p[axis];
+    if (value === undefined || inRoom(build, piece)?.[axis] === value) continue;
+    build.listen();
+    build.commands.commitPiece({ family, id }, { action: 'size', axis, value });
+    if (inRoom(build, piece)?.[axis] !== value) return { path: `${path}.${axis}`, message: build.heard() ?? `A ${nounOf(piece)} cannot be ${value} cm in ${axis} there.` };
+  }
+  return null;
+}
+
+/** The way it is turned: a furnishing. */
+function turnRoomPiece(build: RoomBuild, { family, p, path, id }: RoomPiece): SpecProblem | null {
+  if (p.turn === undefined) return null;
+  if (family !== 'furnishing') return { path: path + '.turn', message: 'A fixture stays square to its wall: only a furnishing is turned.' };
+  build.listen();
+  build.commands.turnStudioFurnishing(id, p.turn);
+  return null;
+}
+
+/** A fixture already there moved along its wall; a new one was added where it is asked for. */
+function moveAlongWall(build: RoomBuild, { family, path, existing, id, along }: RoomPiece): SpecProblem | null {
+  if (!existing || family !== 'fixture' || !along) return null;
+  build.listen();
+  build.commands.editFixture(id, studio => moveFixture(studio, id, along.near));
+  const now = build.scene.studio?.fixtures?.find(f => f.id === id);
+  return now && Math.abs(now.offset - along.near) < .1 ? null : { path: path + '.at', message: build.heard() ?? 'It does not fit there on its wall.' };
+}
+
+/** A furnishing moved to its place on the floor. */
+function moveTo(build: RoomBuild, piece: RoomPiece, to: FloorPlace): SpecProblem | null {
+  build.listen();
+  build.commands.editFurnishing(piece.id, studio => moveFurnishing(studio, piece.id, to));
+  return notAt(build, piece, to);
+}
+
+/** Its finishes, group by group, up to the first its kind does not have. */
+function finishRoomPiece(build: RoomBuild, piece: RoomPiece): SpecProblem | null {
+  const { family, p, path, kind, id } = piece, groups = kind.finishes as readonly string[];
+  for (const [group, choice] of Object.entries(p.finish ?? {})) {
+    if (!groups.includes(group)) return { path: `${path}.finish.${group}`, message: `A ${nounOf(piece)}'s finishes are ${groups.map(g => `"${g}"`).join(', ') || 'none'}.` };
+    // The finishes of that group, from the registry the editor's swatches are drawn from.
+    const offered = (KINDS[family].finishes as Readonly<Record<string, readonly { id: string }[]>>)[group]!.map(f => f.id);
+    if (!offered.includes(choice)) return { path: `${path}.finish.${group}`, message: `There is no ${group} finish "${choice}": use ${offered.map(f => `"${f}"`).join(', ')}.` };
+    build.commands.commitPiece({ family, id }, { action: 'finish', group, id: choice });
+  }
+  return null;
+}
+
+/** Where it was asked for: the command puts it at the free spot nearest, so say when that is somewhere else. */
+function notWhereAsked(build: RoomBuild, piece: RoomPiece): SpecProblem | null {
+  const { family, path, along } = piece, placed = inRoom(build, piece);
+  return family === 'fixture' && along && placed && 'offset' in placed && Math.abs(placed.offset - along.near) > 1
+    ? { path: path + '.at', message: `There is no room for the ${nounOf(piece)} there: the nearest free place is at ${Math.round((placed.offset - along.start) * 10) / 10} cm.` } : null;
+}
+
+/** It as the room has it now. */
+const inRoom = ({ scene }: RoomBuild, { family, id }: RoomPiece) => (family === 'fixture' ? scene.studio?.fixtures : scene.studio?.furnishings)?.find(x => x.id === id);
+
+/** Why a furnishing does not stand at `to` after an edit put it there: what the editor said. Null where it does. */
+function notAt(build: RoomBuild, { path, id }: RoomPiece, to: FloorPlace): SpecProblem | null {
+  const now = build.scene.studio?.furnishings?.find(f => f.id === id);
+  return now && Math.abs(now.x - to.x) < .1 && Math.abs(now.z - to.z) < .1 ? null : { path: path + '.place', message: build.heard() ?? 'It does not fit there: a wall or another piece is in the way.' };
 }
