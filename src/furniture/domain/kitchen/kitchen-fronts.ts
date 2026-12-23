@@ -69,9 +69,9 @@ export function cornerFrontSplit(x0: number, x1: number, hinge: 'left' | 'right'
 /** High-precision geometry of a blind-corner pull-out mechanism: its vertical pivot post on the blind side and two
  * swing-out kidney trays with their bases and steel gallery rails. Centimetres, in the caller's X/Y frame and 0..d depth. */
 export function cornerPulloutGeometry(cx: number, y: number, sw: number, hh: number, d: number, blind: { x0: number; x1: number }, doorSide: 'left' | 'right' = 'left') {
-  const postOffset = (CORNER_MECHANISM_ENTRY.rules.clearanceMm.side ?? 60) / 10;
-  const topDrop = (CORNER_MECHANISM_ENTRY.rules.clearanceMm.topDrop ?? 40) / 10;
-  const postSize = (CORNER_MECHANISM_ENTRY.display.model3d.primitives[0]?.sizeMm[0] ?? 22) / 10;
+  const postOffset = CORNER_MECHANISM_ENTRY.rules.clearanceMm.side / 10;
+  const topDrop = CORNER_MECHANISM_ENTRY.rules.clearanceMm.topDrop / 10;
+  const postSize = CORNER_MECHANISM_ENTRY.display.model3d.primitives[0]!.sizeMm[0] / 10;
   const halfPost = postSize / 2;
   const postX = (blind.x0 + blind.x1) / 2 + (doorSide === 'right' ? postOffset : -postOffset), postH = Math.max(8, hh - topDrop);
   const trayW = Math.max(16, sw * .68), trayD = Math.max(16, d - 2 * (hingePostDepth() + .6)), z0 = (d - trayD) / 2, z1 = (d + trayD) / 2;

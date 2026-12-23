@@ -1,3 +1,4 @@
+import { MAX_BAYS } from '../../../../design/domain/wardrobe/bays';
 import { installationKind, kitchenUnit } from '../../../../design/domain/kitchen/kitchen-units';
 import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
 import { MODS } from '../../wardrobe/catalog.js';
@@ -18,7 +19,7 @@ export function createSizesRules(ctx, deps) {
     void deps;
 
     const stock = () => wardrobePanelThickness(studioCtx, getDesign());
-    const maxN = () => Math.max(1, Math.min(6, Math.floor((getDesign().w - stock()) / (25 + stock()))));
+    const maxN = () => Math.max(1, Math.min(MAX_BAYS, Math.floor((getDesign().w - stock()) / (25 + stock()))));
     const itemMinW = it => it.front ? frontRailNeeds().width : MODS[it.k].w;
     /** A kind's lowest and highest height on this piece (fitting-size-values.ts). A long hang may be made as low as its
      * lowest; only a new one starts at the planner's long-garment drop (usualHeight). */

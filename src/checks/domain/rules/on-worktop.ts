@@ -5,7 +5,7 @@ import { type WorktopEdge, type WorktopStand, hasBoardRound, leastBoard, onWorkt
 import { placeFor } from '../../../layout/domain/kitchen/worktop-places';
 import { hobsBeside } from '../practice/practice-rules';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
-import type { BuildModel } from '../build-model';
+import type { BuildModel } from '../../../build/domain/build-model';
 import { type EngineFinding, type Fix, showPiece } from './engine-rules';
 import { roomOutline } from './room-outline';
 

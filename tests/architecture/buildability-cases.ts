@@ -10,7 +10,7 @@ import { createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/sh
 import { maxHeight } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { type MakePiece, makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { evaluate } from '../../src/checks/domain/rules/rule-packs';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { studioContext } from '../../src/catalogue/domain/studio-context';

@@ -35,7 +35,7 @@ export function drawerPull(studioCtx: StudioContext, design: PanelStockDesign & 
 }
 
 const DEGREE = Math.PI / 180;
-const openingDeg = (entry: typeof LIFT_FITTING_ENTRY) => entry.motion && 'maxAngleDeg' in entry.motion ? entry.motion.maxAngleDeg : 90;
+const openingDeg = (entry: typeof LIFT_FITTING_ENTRY | typeof APPLIANCE_KIT_ENTRY) => entry.motion.maxAngleDeg;
 /** How far a front that tilts opens, in radians, from the hardware it hangs on: a lift-up flap as far as its lift fitting
  * (LIFT_FITTING_ENTRY), a drop-down door as far as the appliance's own hinges let it fall (APPLIANCE_KIT_ENTRY). */
 export const tiltAngle = (edge: 'top' | 'bottom') => openingDeg(edge === 'top' ? LIFT_FITTING_ENTRY : APPLIANCE_KIT_ENTRY) * DEGREE;

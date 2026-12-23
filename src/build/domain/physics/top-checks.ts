@@ -1,4 +1,4 @@
-import type { MakePiece } from '../../../build/domain/make-parts';
+import type { MakePiece } from '../make-parts';
 import { bayAt } from '../../../furniture/domain/strength/contents';
 import type { LoadCheck } from './structure';
 import { type TopBend, topBends } from '../../../furniture/domain/strength/top-bending';

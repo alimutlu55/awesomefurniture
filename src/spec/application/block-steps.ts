@@ -1,3 +1,4 @@
+import { MAX_BAYS } from '../../design/domain/wardrobe/bays';
 import { MAX_LEAVES, MAX_SLIDING_LEAVES } from '../../design/domain/wardrobe/front-settings';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
@@ -171,7 +172,7 @@ export const BLOCK_STEPS: readonly SpecStepDef[] = [
   { key: 'move-fitting', does: 'Moves a fitting to an exact place, in its bay or another (`to`): its left edge `left` cm from the bay\'s left side inside, its underside `from` cm above the inside floor. '
       + 'What stands on it goes with it. Refused where it does not fit there at its own size, saying the nearest place.',
     fields: { bay: { is: 'bay' }, fitting: { is: 'fitting' },
-      to: { is: 'number', what: 'The bay it goes to, by number', min: 1, max: 6, whole: true, optional: true, range: design => ({ kind: 'range', min: 1, max: design.n, title: '', disabled: false }) },
+      to: { is: 'number', what: 'The bay it goes to, by number', min: 1, max: MAX_BAYS, whole: true, optional: true, range: design => ({ kind: 'range', min: 1, max: design.n, title: '', disabled: false }) },
       left: { is: 'number', what: 'Its left edge from the bay\'s left side inside, in cm', min: 0, max: 300, optional: true },
       from: { is: 'number', what: 'Its underside above the inside floor, in cm', min: 0, max: 400, optional: true } },
     tools: [], hand: 'A fitting dragged to another place or another bay.',

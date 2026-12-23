@@ -15,7 +15,7 @@ import { ROOM_TEMPLATES } from '../../src/ideas/domain/rooms/room-templates';
 import { plannedRefused, roomIsPlanned, setIsPlanned } from '../../src/spec/domain/sets/set-requirements';
 import { layoutSet, legRange } from '../../src/spec/domain/sets/set-layout';
 import { isPieceSlot, type FurnitureSet } from '../../src/spec/domain/sets/furniture-set';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { evaluate, RULE_PACKS } from '../../src/checks/domain/rules/rule-packs';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 const { makeReport } = createMakeReport({ studioCtx: PLATFORM_STUDIO });

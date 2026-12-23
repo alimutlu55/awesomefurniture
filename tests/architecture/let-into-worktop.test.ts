@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { partActions } from '../../src/assistants/app/agent-actions';
 import { createMisfit } from '../../src/build/application/projects/misfit';
 import { createOfferedFixes } from '../../src/checks/application/offered-fixes';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { engineBlockers } from '../../src/checks/domain/release-blockers';
 import { evaluate } from '../../src/checks/domain/rules/rule-packs';
 import { createSeveralCommands } from '../../src/editor/application/commands/several-commands';

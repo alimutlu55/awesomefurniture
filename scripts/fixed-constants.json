@@ -113,12 +113,6 @@
       "note": "The narrowest opening any drawer goes in (the drawer fittings' own least width), which an own runner must leave a box in."
     }
   },
-  "src/furniture/domain/kitchen/cargo-pullout.ts": {
-    "CARGO_MOVIX_SPECS": {
-      "reason": "platform-proven-limit",
-      "note": "Installation dimensions, travel and load rating of the platform GTV Cargo Movix hardware, taken from its manual. B21 moves product dimensions to the hardware variant registry."
-    }
-  },
   "src/layout/domain/kitchen/hood-places.ts": {
     "OFF_CENTRE": {
       "reason": "not-construction",

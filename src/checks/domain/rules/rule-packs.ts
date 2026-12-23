@@ -1,4 +1,4 @@
-import type { BuildModel } from '../build-model';
+import type { BuildModel } from '../../../build/domain/build-model';
 import { buildabilityPack } from './buildability-pack';
 import { clearancePack } from './clearance-pack';
 import { comfortPack } from './comfort-pack';

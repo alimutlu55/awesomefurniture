@@ -18,7 +18,7 @@ export const DOMINO_LEAST_BACKING_MM = 3;
  * (the joiner's tightest setting). Half its length goes into each board where the face board leaves 3 mm behind it; in a
  * thinner face board the face mortise is the deepest stop that does, and the end mortise the next stop that takes the rest.
  */
-export const DOMINO_ENTRY: HardwareEntry = {
+export const DOMINO_ENTRY = {
   key: 'domino',
   category: 'connector',
   name: 'Loose tenon',
@@ -69,7 +69,7 @@ export const DOMINO_ENTRY: HardwareEntry = {
     + ' length or two that add up to it, joining depth at least 3 mm less than the board (Festool DOMINO DF 500 manual; Festool'
     + ' catalogue, DOMINO tenons). Spacing, 50 mm in from each end and at most 300 mm apart, is the app\'s joint layout (common'
     + ' practice), not Festool\'s.',
-};
+} satisfies HardwareEntry;
 
 /** The groove a size 20 biscuit is sawn in, as Lamello gives it: a Ø100 × 4 mm cutter at the 12.3 mm depth setting. */
 const BISCUIT_CUTTER_MM = 100;
@@ -87,7 +87,7 @@ export const BISCUIT_SIZE = { length: 56, width: 23, thickness: 4 } as const;
  * Lamello Original wood biscuit, size 20: 56 × 23 × 4 mm beech, glued into a 4 mm groove sawn 12.3 mm deep in both boards.
  * A groove in a board's face needs that board at least 13 mm thick.
  */
-export const BISCUIT_ENTRY: HardwareEntry = {
+export const BISCUIT_ENTRY = {
   key: 'biscuit',
   category: 'connector',
   name: 'Biscuit',
@@ -137,4 +137,4 @@ export const BISCUIT_ENTRY: HardwareEntry = {
     + ' cutter, workpiece at least 71 mm wide, at least 13 mm thick for a groove in its face (Lamello System brochure and catalogue'
     + ' 26/27, technical data; Zeta P2 operating instructions, cutting depths). Spacing, 50 mm in from each end and at most 300 mm'
     + ' apart, is the app\'s joint layout (common practice), not Lamello\'s.',
-};
+} satisfies HardwareEntry;

@@ -6,7 +6,7 @@ import { withOwnProducts } from './own-product-fields';
  * Kitchen cargo pull-out system (chassis frame, wire/solid Arena baskets, separators, 3D front fixing brackets,
  * and slide locking screws). All dimensions in millimetres (mm).
  */
-export const CARGO_MECHANISM_ENTRY: HardwareEntry = {
+export const CARGO_MECHANISM_ENTRY = {
   key: 'cargoMechanism',
   category: 'mechanism',
   name: 'Cargo pull-out system with baskets, frame, runners and door brackets',
@@ -107,12 +107,12 @@ export const CARGO_MECHANISM_ENTRY: HardwareEntry = {
   source:
     'Side- and bottom-mounted cargo pull-out system (374 mm slide & bracket vertical spacing, 45 mm front setback, ' +
     '192 mm bracket span, 78 mm front screw centres, 103.5 × 36.5 mm 3D front mount, 15 kg rated load) — GTV Cargo Movix 150/200 manual.',
-};
+} satisfies HardwareEntry;
 
 /**
  * Blind-corner swing-out kidney tray mechanism (vertical pivot post on the blind side + two gallery trays).
  */
-export const CORNER_MECHANISM_ENTRY: HardwareEntry = withOwnProducts({
+export const CORNER_MECHANISM_ENTRY = withOwnProducts({
   key: 'cornerMechanism',
   category: 'mechanism',
   name: 'Corner pull-out mechanism, two swing trays',
@@ -166,12 +166,12 @@ export const CORNER_MECHANISM_ENTRY: HardwareEntry = withOwnProducts({
   },
   source:
     'Blind-corner swing-out kidney tray mechanism (Ø22 mm vertical pivot post inset 60 mm on blind side, two height-adjustable gallery trays at 28% and 66% clear height) — generic kitchen corner fitting practice.',
-});
+} satisfies HardwareEntry);
 
 /**
  * Concealed stay-lift flap mechanism for upward-opening wall cabinet fronts.
  */
-export const LIFT_FITTING_ENTRY: HardwareEntry = withOwnProducts({
+export const LIFT_FITTING_ENTRY = withOwnProducts({
   key: 'liftFitting',
   category: 'lift',
   name: 'Lift-up flap fitting',
@@ -227,12 +227,12 @@ export const LIFT_FITTING_ENTRY: HardwareEntry = withOwnProducts({
     listLine: { label: 'Lift-up flap fitting', unit: 'set', defaultSpec: 'damped stay lift, pair' },
   },
   source: 'Concealed spring-assisted stay-lift flap mechanism on System 32 side drillings (105° opening angle, variable torque adjustment) — generic wall-cabinet flap practice.',
-});
+} satisfies HardwareEntry);
 
 /**
  * Linear recessed aluminium LED lighting profile (60 mm back from front edge, 4 mm diffuser drop).
  */
-export const CABINET_LED_ENTRY: HardwareEntry = {
+export const CABINET_LED_ENTRY = {
   key: 'cabinetLed',
   category: 'lighting',
   name: 'Recessed LED profile',
@@ -272,12 +272,12 @@ export const CABINET_LED_ENTRY: HardwareEntry = {
     listLine: { label: 'Recessed LED profile', unit: 'm', defaultSpec: '60 mm front setback' },
   },
   source: 'Linear recessed aluminium LED channel 60 mm behind front edge (4 mm diffuser projection; cable route & driver confirmed on site) — generic cabinet lighting practice.',
-};
+} satisfies HardwareEntry;
 
 /**
  * Integrated appliance door fixing kit (fridge / dishwasher fascia coupling).
  */
-export const APPLIANCE_KIT_ENTRY: HardwareEntry = {
+export const APPLIANCE_KIT_ENTRY = {
   key: 'applianceKit',
   category: 'fixing',
   name: 'Appliance door fixing kit',
@@ -319,12 +319,12 @@ export const APPLIANCE_KIT_ENTRY: HardwareEntry = {
     listLine: { label: 'Appliance door fixing kit', unit: 'set', defaultSpec: 'with the appliance' },
   },
   source: 'Integrated appliance door slider / fixed-hinge coupling kit — supplied with the appliance; drill to manufacturer template.',
-};
+} satisfies HardwareEntry;
 
 /**
  * Plinth louvred appliance ventilation grille.
  */
-export const VENT_GRILLE_ENTRY: HardwareEntry = {
+export const VENT_GRILLE_ENTRY = {
   key: 'ventGrille',
   category: 'plinth',
   name: 'Ventilation grille',
@@ -363,4 +363,4 @@ export const VENT_GRILLE_ENTRY: HardwareEntry = {
     listLine: { label: 'Ventilation grille', unit: 'pc', defaultSpec: 'confirm cut-out/free area' },
   },
   source: 'Plinth louvred appliance ventilation grille (commonly ≥200 cm² free airflow area for integrated refrigeration/ovens) — generic kitchen installation practice.',
-};
+} satisfies HardwareEntry;

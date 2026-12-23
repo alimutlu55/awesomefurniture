@@ -1,3 +1,4 @@
+import { modelRevision } from '../../build/domain/model-revision';
 import type { DrawingInput } from '../../furniture/domain/placed-piece';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
 import type { Sheet } from '../../basics/domain/drawings/drawing';
@@ -5,7 +6,7 @@ import { drawingInputOf } from '../../layout/application/scene-input';
 import { derivingOnce } from '../../kit/domain/drawings/derive-once';
 import { technicalDrawings } from '../domain/technical-drawings';
 import { engineBlockers } from '../../checks/domain/release-blockers';
-import { type ManufacturingFinding, type ManufacturingValidation, modelRevision, validateForManufacture } from '../../checks/domain/drawings/manufacturing-validation';
+import { type ManufacturingFinding, type ManufacturingValidation, validateForManufacture } from '../../checks/domain/drawings/manufacturing-validation';
 import { type Mark } from './paper-marks';
 import { type SheetSetInfo, releaseStamp, sheetPresentation } from './sheet-marks';
 import { paginateDrawingSheets } from './table-marks';

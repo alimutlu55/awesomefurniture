@@ -5,7 +5,7 @@ import { withOwnProducts } from './own-product-fields';
  * Oval wardrobe hanging rail (30 × 15 mm / Ø24 mm equivalent, cut 4 mm shorter than clear bay width).
  * All dimensions in millimetres (mm).
  */
-export const RAIL_ENTRY: HardwareEntry = withOwnProducts({
+export const RAIL_ENTRY = withOwnProducts({
   key: 'rail',
   category: 'rail',
   name: 'Hanging rail, oval',
@@ -63,12 +63,12 @@ export const RAIL_ENTRY: HardwareEntry = withOwnProducts({
     },
   },
   source: 'Oval hanging rail 60 mm below top board, 530 mm minimum clear hanging depth, 1200 mm max span (900 mm for heavy coats) — common practice; check the maker\'s template.',
-});
+} satisfies HardwareEntry);
 
 /**
  * Rail end support flange/socket mounted to the carcass side or partition.
  */
-export const RAIL_SUPPORT_ENTRY: HardwareEntry = {
+export const RAIL_SUPPORT_ENTRY = {
   key: 'support',
   category: 'support',
   name: 'Rail end support',
@@ -123,12 +123,12 @@ export const RAIL_SUPPORT_ENTRY: HardwareEntry = {
     },
   },
   source: RAIL_ENTRY.source,
-};
+} satisfies HardwareEntry;
 
 /**
  * System 32 plug-in shelf support pin (Ø5 × 16 mm steel pin in 5 × 10 mm blind holes on the 37 mm line).
  */
-export const SHELF_PIN_ENTRY: HardwareEntry = withOwnProducts({
+export const SHELF_PIN_ENTRY = withOwnProducts({
   key: 'pin',
   category: 'support',
   name: 'Shelf support',
@@ -201,4 +201,4 @@ export const SHELF_PIN_ENTRY: HardwareEntry = withOwnProducts({
     },
   },
   source: 'System 32 Ø5 × 10 mm shelf pin rows on 37 mm setback lines; max shelf span 800 mm for 18 mm board, 1000 mm for 25 mm board — common practice; check the maker\'s template.',
-});
+} satisfies HardwareEntry);

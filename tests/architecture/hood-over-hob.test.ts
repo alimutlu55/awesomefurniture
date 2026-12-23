@@ -10,7 +10,7 @@ import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createSpecOffer } from '../../src/spec/application/spec-offer';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { evaluate } from '../../src/checks/domain/rules/rule-packs';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';

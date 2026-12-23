@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { startingScene } from '../../src/editing/application/projects/editor-scene';
 import { withMethod } from '../../src/furniture/domain/construction/piece-methods';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { evaluate, RULE_PACKS } from '../../src/checks/domain/rules/rule-packs';
 import { pieceOperations } from '../../src/documents/domain/plan-operations';
 import { presetChoice } from '../../src/furniture/domain/piece-presets';

@@ -11,7 +11,7 @@ import { createSpecOffer } from '../../src/spec/application/spec-offer';
 import { fixAsActions } from '../../src/spec/application/fix-actions';
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
 import { changeSpec, type AgentAction } from '../../src/assistants/app/agent-apply';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { evaluate } from '../../src/checks/domain/rules/rule-packs';
 import { holdsHood } from '../../src/design/domain/kitchen/hob-kinds';
 import { hobUnder, hobsOf } from '../../src/layout/domain/kitchen/hood-over-hob';

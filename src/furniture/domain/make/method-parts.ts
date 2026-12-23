@@ -125,13 +125,13 @@ const PLINTH_FRAME: MethodParts = {
 };
 
 /** The leg's foot, half across (cm): a front leg stands this far behind the back of the plinth board it is clipped to. */
-const legRadius = () => (LEG_ENTRY.rules.footprintMm ?? 0) / 20;
+const legRadius = () => LEG_ENTRY.rules.footprintMm / 20;
 /** A plinth clip, half across (cm). */
-const clipHalf = () => (PLINTH_CLIP_ENTRY.rules.footprintMm ?? 0) / 20;
+const clipHalf = () => PLINTH_CLIP_ENTRY.rules.footprintMm / 20;
 /** How far in from the front the front row of legs stands (cm): the leg's own inset, or behind the plinth board (its
  * setback, its thickness and the leg's foot), whichever is further, so a leg never stands in the board. */
 const frontRowInset = (studioCtx: StudioContext, design: EditorDesign) =>
-  Math.max((LEG_ENTRY.rules.edgeInsetMm ?? 50) / 10, plinthSetbackOf(design) + plinthBoardThickness(studioCtx, design) + legRadius());
+  Math.max(LEG_ENTRY.rules.edgeInsetMm / 10, plinthSetbackOf(design) + plinthBoardThickness(studioCtx, design) + legRadius());
 
 /** Adjustable legs: the sides stand on the plinth, the legs under the base, in a front and a rear row. Each base board
  * stands on its own legs: at the piece's ends, under each partition that runs over it, and beside the partition at
@@ -140,7 +140,7 @@ const frontRowInset = (studioCtx: StudioContext, design: EditorDesign) =>
  * front legs; a kitchen unit's board is its run's (kitchen-runs.ts), drawn and listed by the run. */
 const LEGS: MethodParts = {
   sidesFrom: plinthOf,
-  feetIn: () => (LEG_ENTRY.rules.edgeInsetMm ?? 50) / 10 - legRadius(),
+  feetIn: () => LEG_ENTRY.rules.edgeInsetMm / 10 - legRadius(),
   boards({ design, stock, board, across, studioCtx, floors }) {
     if (sharesRunPlinth(design)) return [];
     // Under a rounded bottom corner the plinth board stops where the underside curves up (bottom-profile.ts).
@@ -150,7 +150,7 @@ const LEGS: MethodParts = {
       'L1', 'x', { clipped: PLINTH_CLIP_ENTRY.assembly.stage })));
   },
   fittings({ design, boards, studioCtx }) {
-    const inset = (LEG_ENTRY.rules.edgeInsetMm ?? 50) / 10, r = legRadius(), near = .01, flat = flatBottom(studioCtx, design, plinthOf(design));
+    const inset = LEG_ENTRY.rules.edgeInsetMm / 10, r = legRadius(), near = .01, flat = flatBottom(studioCtx, design, plinthOf(design));
     const partitions = [...new Set(boards.filter(b => b.name === 'Partition').map(b => Math.round((b.x0 + b.x1) / 2 * 100) / 100))];
     // Legs are screwed under a base: a filler strip or an end panel, one board with no base, stands on none.
     const stations = boards.flatMap((b, i) => {

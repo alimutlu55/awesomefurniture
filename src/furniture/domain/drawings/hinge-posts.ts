@@ -18,9 +18,9 @@ import type { Front } from './fronts';
 interface Box { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number; readonly z0: number; readonly z1: number }
 type Carcass = Box & { readonly stock: string; readonly note?: string | undefined };
 
-const PLATE = PLATE_ENTRY.display.model3d.primitives[0]?.sizeMm ?? [42, 6, 42];
+const PLATE = PLATE_ENTRY.display.model3d.primitives[0]!.sizeMm;
 /** How deep a hinge post is: to the back of the hinge plate on its System 32 line. */
-export const hingePostDepth = () => ((PLATE_ENTRY.rules.systemLineMm ?? 37) + PLATE[2]! / 2) / 10;
+export const hingePostDepth = () => (PLATE_ENTRY.rules.systemLineMm + PLATE[2]! / 2) / 10;
 
 const thinX = (b: Box) => b.x1 - b.x0 < b.y1 - b.y0 && b.x1 - b.x0 < b.z1 - b.z0;
 const thinY = (b: Box) => b.y1 - b.y0 < b.x1 - b.x0 && b.y1 - b.y0 < b.z1 - b.z0;

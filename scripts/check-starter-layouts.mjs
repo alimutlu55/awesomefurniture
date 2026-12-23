@@ -4,7 +4,7 @@ import { starterLayouts } from '../src/ideas/application/projects/starter-layout
 import { readyMadeOffer } from '../src/ideas/domain/ready-made-offer.ts';
 import { createEditorMapper } from '../src/saving/application/editor-mapper.ts';
 import { drawingInputOf } from '../src/layout/application/scene-input.ts';
-import { buildModel } from '../src/checks/domain/build-model.ts';
+import { buildModel } from '../src/build/domain/build-model.ts';
 import { evaluate, RULE_PACKS } from '../src/checks/domain/rules/rule-packs.ts';
 import { createMakeReport } from '../src/spec/application/make-report.ts';
 import { createProjectCodec } from '../src/saving/infrastructure/serialization/project-codec.ts';

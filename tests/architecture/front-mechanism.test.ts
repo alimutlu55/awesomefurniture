@@ -10,7 +10,7 @@ import { verifyPiece } from '../../src/build/domain/make-verify';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { buildabilityPack } from '../../src/checks/domain/rules/buildability-pack';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 

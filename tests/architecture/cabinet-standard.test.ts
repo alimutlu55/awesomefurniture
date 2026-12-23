@@ -28,7 +28,7 @@ import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards'
 import { plinthOf } from '../../src/furniture/domain/wardrobe/carcass';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { evaluate, RULE_PACKS } from '../../src/checks/domain/rules/rule-packs';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { pieceOf } from '../helpers/worked';

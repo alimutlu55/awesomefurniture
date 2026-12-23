@@ -1,9 +1,9 @@
 import type { DrawingInput } from '../../furniture/domain/placed-piece';
 import type { CreditCurrency } from '../../catalogue/domain/credits/credit-catalog';
 import { type Inspection, inspect } from '../domain/inspect';
-import { buildModel } from '../domain/build-model';
-import { BUILDER_PROFILES } from '../domain/catalog/builder-profiles';
-import { type Quote, quote } from '../domain/catalog/quote';
+import { buildModel } from '../../build/domain/build-model';
+import { BUILDER_PROFILES } from '../../build/domain/cost/builder-profiles';
+import { type Quote, quote } from '../../build/domain/cost/quote';
 import { type SceneChange, diffScenes } from '../domain/scene-diff';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
 import { NO_EVENTS, type ProductEvents } from '../../usage/application/ports/product-events';

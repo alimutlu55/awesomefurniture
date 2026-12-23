@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { insetPolygon, type Point2 } from '../../src/basics/domain/geometry/polygon-offset';
 import { roundedRectangle } from '../../src/furniture/domain/drawings/board-shape';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { LIFT_FITTING_ENTRY } from '../../src/catalogue/domain/hardware/kitchen-hardware';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
@@ -127,7 +127,7 @@ test('polygon offset · a rounded front keeps a clean frame: no crossing where t
 test('flap load check · the lift fitting carries no invented rating: a flap is checked only against a product\'s own', () => {
   // Lift fittings are sold by the leaf's weight and height together (a maker's power factor), not by one weight: the
   // platform entry states none, so no flap is passed or failed against a guess.
-  assert.equal(LIFT_FITTING_ENTRY.rules.ratedLoadKg, undefined, 'no single weight rating on the platform lift fitting');
+  assert.ok(!('ratedLoadKg' in LIFT_FITTING_ENTRY.rules), 'no single weight rating on the platform lift fitting');
   const flap: EditorDesign = { ...createKitchenDesign(PLATFORM_STUDIO, 'upper', 'lift'), w: 80, h: 45, d: 35 };
   const model = buildModel(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'Wall flap', x: 0, y: 142, z: 0, angle: 0, design: flap }] });
   assert.equal(model.pieces[0]!.loads.some(l => l.kind === 'flap-load'), false, 'no flap check without a rating');

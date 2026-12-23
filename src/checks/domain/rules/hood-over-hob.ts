@@ -4,7 +4,7 @@ import { holdsHood, hobKindOf } from '../../../design/domain/kitchen/hob-kinds';
 import { type HoodUnit, hobUnder, hobsOf, leastHoodGap } from '../../../layout/domain/kitchen/hood-over-hob';
 import { centredOver, hasRoomAt, hobFor, hoodWidth, OFF_CENTRE, raisedOver } from '../../../layout/domain/kitchen/hood-places';
 import { worktopsOf } from '../../../layout/domain/kitchen/on-worktop';
-import type { BuildModel } from '../build-model';
+import type { BuildModel } from '../../../build/domain/build-model';
 import { type EngineFinding, type Fix, showPiece } from './engine-rules';
 
 /**

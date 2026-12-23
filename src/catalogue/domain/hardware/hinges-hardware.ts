@@ -79,7 +79,7 @@ const HINGE_VARIANTS: readonly HardwareVariantSpec[] = [
  * Concealed cabinet hinges (standard 110°, wide 155°, widest 170°, zero-protrusion 155°,
  * thick-door 95°, glass/mirror clamp 95°, blind-corner 95°). All dimensions in millimetres (mm).
  */
-export const HINGE_ENTRY: HardwareEntry = {
+export const HINGE_ENTRY = {
   key: 'hinge',
   category: 'hinge',
   name: 'Concealed hinge, 110°',
@@ -271,12 +271,12 @@ export const HINGE_ENTRY: HardwareEntry = {
     },
   },
   source: 'common practice; check the maker\'s template',
-};
+} satisfies HardwareEntry;
 
 /**
  * System 32 cruciform mounting plate for concealed hinges.
  */
-export const PLATE_ENTRY: HardwareEntry = {
+export const PLATE_ENTRY = {
   key: 'plate',
   category: 'hinge',
   name: 'Mounting plate',
@@ -350,4 +350,4 @@ export const PLATE_ENTRY: HardwareEntry = {
     },
   },
   source: HINGE_ENTRY.source,
-};
+} satisfies HardwareEntry;

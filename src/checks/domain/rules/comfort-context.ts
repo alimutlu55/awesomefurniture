@@ -2,7 +2,7 @@ import type { DrawingInput } from '../../../furniture/domain/placed-piece';
 import type { HeightStep } from '../../../layout/domain/catalog/height-steps';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
-import type { BuildModel, BuiltPiece } from '../build-model';
+import type { BuildModel, BuiltPiece } from '../../../build/domain/build-model';
 import type { Fix } from './engine-rules';
 
 /** What a comfort rule reads: the home as it is built. */

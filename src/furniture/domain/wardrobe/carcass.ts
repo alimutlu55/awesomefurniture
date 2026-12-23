@@ -39,7 +39,7 @@ export {
  * surrounding stock; a grooved back stands its lip in from the rear. The base reaches the rear and stops the partition
  * setback behind the front; partitions start at backFaceOf, but for one two grooved backs meet in, which reaches the rear; shelves start at backFaceOf and stop the fitting setback behind the front, plus door
  * intrusion. Intentional back/stock intersections are removed by recorded machining. */
-export const supportsNailedBack = (studioCtx: StudioContext, design: PanelStockDesign) => wardrobeBackThickness(studioCtx, design) * 10 <= (NAIL_ENTRY.rules.boardThicknessMm.max ?? 8);
+export const supportsNailedBack = (studioCtx: StudioContext, design: PanelStockDesign) => wardrobeBackThickness(studioCtx, design) * 10 <= NAIL_ENTRY.rules.boardThicknessMm.max;
 export function dividerBoardRect(studioCtx: StudioContext, design: PanelStockDesign, part: EditorDivider) {
   const thickness = wardrobeDividerThickness(studioCtx, design, part);
   if (part.orientation !== 'horizontal') return { x0: part.x! - thickness / 2, x1: part.x! + thickness / 2, y0: part.y0!, y1: part.y1! };

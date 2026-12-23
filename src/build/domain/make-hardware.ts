@@ -42,9 +42,9 @@ import { pieceMethodFittings } from '../../furniture/domain/make/method-parts';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 /** The System 32 line: holes for plates and pins sit 37 mm in from a board's front edge. */
-export const SYSTEM_LINE = (SHELF_PIN_ENTRY.rules.systemLineMm ?? 37) / 10;
+export const SYSTEM_LINE = SHELF_PIN_ENTRY.rules.systemLineMm / 10;
 /** One System 32 step: shelf pin rows are this far apart. */
-const PITCH = (SHELF_PIN_ENTRY.rules.pitchMm ?? 32) / 10;
+const PITCH = SHELF_PIN_ENTRY.rules.pitchMm / 10;
 const HANDLE_THROUGH_HOLE = HANDLE_ENTRY.drilling[0]!;
 const HANDLE_BACK_HOLE = HANDLE_ENTRY.drilling[1]!;
 
@@ -139,7 +139,7 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
     const cargoLockFix = CARGO_MECHANISM_ENTRY.fixings[1]!;
     const cargoFrontDrill = CARGO_MECHANISM_ENTRY.drilling[1]!;
     const cargoFrontFix = CARGO_MECHANISM_ENTRY.fixings[2]!;
-    const cargoFrontSetback = (cargoSlideDrill.lineMm ?? 45) / 10;
+    const cargoFrontSetback = cargoSlideDrill.lineMm / 10;
     for (const host of fixed) {
       const q = boards[host]!, upper = host === top;
       const axis = sideMounted && !upper ? 0 as const : 1 as const;
@@ -254,7 +254,7 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
     }
   });
   // Hanging rails with an end support at each side, cut 4 mm shorter than the bay.
-  const railCutShortMm = RAIL_ENTRY.rules.clearanceMm.endCutShort ?? 4;
+  const railCutShortMm = RAIL_ENTRY.rules.clearanceMm.endCutShort;
   for (const r of inside.filter(x => x.kind === 'rail')) {
     const y = r.y0, at: Vec3 = [(r.x0 + r.x1) / 2, y, design.d / 2];
     fittings.push({ kind: 'rail', at, axis: 0, boards: [], size: String(Math.round((r.x1 - r.x0) * 10) - railCutShortMm) });
@@ -313,14 +313,14 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
     for (const at of fixedPanelStations(slab)) fittings.push({ kind: 'screw', at, axis, boards: [0], size: FIXED_PANEL_SCREW_SIZE, purpose: 'front-fixing' });
   }
   if (piece.fixture === 'shelf' && boards.length === 1) {
-    const b = boards[0]!, count = 2 + Math.floor((Math.round((b.x1 - b.x0) * 10) - 1) / (SHELF_BRACKET_ENTRY.rules.maxSpacingMm ?? 800)), inset = Math.min(5, (b.x1 - b.x0) / 4);
+    const b = boards[0]!, count = 2 + Math.floor((Math.round((b.x1 - b.x0) * 10) - 1) / SHELF_BRACKET_ENTRY.rules.maxSpacingMm), inset = Math.min(5, (b.x1 - b.x0) / 4);
     for (let k = 0; k < count; k++) fittings.push({ kind: 'shelfBracket', at: [b.x0 + inset + (b.x1 - b.x0 - 2 * inset) * k / (count - 1), b.y0, b.z0], axis: 1, boards: [0], size: 'for ' + Math.round(design.d * 10) + ' deep' });
   }
   // Standing, hanging and fixing: what the piece's base methods set out (method-parts.ts: legs and their clips), hangers
   // on a wall unit, brackets on tall pieces.
   const unit = kitchen ? kitchenUnit(design.unit) : null;
   fittings.push(...pieceMethodFittings({ studioCtx, design, boards }));
-  const hangerDrop = (CABINET_HANGER_ENTRY.rules.clearanceMm.topDrop ?? 30) / 10;
+  const hangerDrop = CABINET_HANGER_ENTRY.rules.clearanceMm.topDrop / 10;
   // A wall shelf stands on its brackets (below); only a cabinet hangs on hangers.
   // A pair of hangers over each bay, the weight of what it holds shared between them, as a maker hangs a wide piece (one
   // bay: one pair, in the middle).
@@ -331,7 +331,7 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
       left += sw + stock;
     }
   }
-  const bracketInset = (WALL_BRACKET_ENTRY.rules.edgeInsetMm ?? 100) / 10;
+  const bracketInset = WALL_BRACKET_ENTRY.rules.edgeInsetMm / 10;
   if ((!kitchen && !hangsOnWall(design)) || (unit && !unit.worktop && hasPlinth(design))) for (const x of [bracketInset, design.w - bracketInset]) {
     const roof = boards.findIndex(b => b.name === 'Top' && b.x0 <= x && b.x1 >= x);
     if (roof >= 0) fittings.push({ kind: 'bracket', at: [x, heightsAt(boards[roof]!, x)[0], 0], axis: 2, boards: [roof] });

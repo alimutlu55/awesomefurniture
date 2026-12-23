@@ -9,7 +9,7 @@ import { standsInRuns, takesSlidingDoors } from '../../../design/domain/furnitur
 import { kitchenRuns } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { studioPlacementObstacles } from '../../../room/domain/studio-obstacles';
 import { wallAgainst } from '../../../room/domain/scene-gaps';
-import type { BuildModel } from '../build-model';
+import type { BuildModel } from '../../../build/domain/build-model';
 import { type EngineFinding, type Fix, showPiece } from './engine-rules';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';

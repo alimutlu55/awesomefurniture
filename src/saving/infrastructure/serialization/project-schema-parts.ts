@@ -1,5 +1,6 @@
 import { SHAPE_TEMPLATE_IDS } from '../../../design/domain/wardrobe/shape/outline';
 import { z } from 'zod';
+import { MAX_BAYS } from '../../../design/domain/wardrobe/bays';
 import { POSSESSIONS, possession } from '../../../design/domain/wardrobe/possessions';
 import { PIECE_ENVELOPE } from '../../../furniture/domain/piece-envelope';
 import { parameter, type ParameterKey } from '../../../furniture/domain/construction/parameters';
@@ -54,7 +55,7 @@ export const panelThicknessMm = construction('shelfThickness');
 /** Projects read, checked and written under the studio's items. */
 export const area = z.strictObject({x0:nonnegative,x1:positive,y0:nonnegative,y1:positive});
 export const editorLayout = z.strictObject({
-  cabinetId:count.positive(), weights:z.array(positive).length(6), reachStd:reach.optional(), engaged:z.boolean().optional(), reachLine:z.boolean().optional(),
+  cabinetId:count.positive(), weights:z.array(positive).length(MAX_BAYS), reachStd:reach.optional(), engaged:z.boolean().optional(), reachLine:z.boolean().optional(),
   doorHang:z.enum(['left','right']).optional(),
   proposal:z.strictObject({title:z.string(),summary:z.string()}).nullable(),
 });

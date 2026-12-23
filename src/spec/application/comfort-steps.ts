@@ -7,6 +7,7 @@ import { hangsOnWall } from '../../design/domain/furniture/piece-stand';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import { pullDownRail } from '../../furniture/domain/geometry/wardrobe-rules/lowered-fitting';
 import { kitchenUnit } from '../../design/domain/kitchen/kitchen-units';
+import { MAX_REACH } from '../../furniture/domain/wardrobe/max-reach';
 import { fitting, hasTrait } from '../../design/domain/wardrobe/fittings';
 import type { SpecStepDef, StepOffer, StepRun } from './spec-step-types';
 
@@ -20,7 +21,6 @@ const refuse = (message: string): never => { throw new Error(message); };
 const topOf = (design: EditorDesign, offer: StepOffer, at: StepRun['at']) => createWardrobeGeometry(offer.studioCtx, () => design).computeLayout(at.bay)[at.fitting];
 const followsPerson = (design: EditorDesign, offer: StepOffer) => design.unit === undefined ? !!followedHeight(offer.studioCtx, design) : !!kitchenUnit(design.unit).heightFor;
 
-const MAX_REACH = 250;
 /** The reach a pull-down rail in this place needs: the project's where that does, else the next 5 cm that does; none where none goes. */
 function pullsDownFor(design: EditorDesign, offer: StepOffer, at: StepRun['at']): number | undefined {
   const does = (reach: number) => !!pullDownRail(offer.studioCtx, design, at.bay, at.fitting, reach), own = design.profile.reach;

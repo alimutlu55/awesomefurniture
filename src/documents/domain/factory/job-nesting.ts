@@ -5,7 +5,7 @@ import {
   type SheetDimensions,
   type StockSheetSize,
 } from '../../../furniture/domain/make/stock-sheet';
-import type { BuildModel } from '../../../checks/domain/build-model';
+import type { BuildModel } from '../../../build/domain/build-model';
 import { programFileName, type PartProgram } from '../../../build/domain/factory/part-program';
 import type { FactoryJobTree, FactoryPart } from './product-tree';
 
