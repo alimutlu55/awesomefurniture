@@ -17,7 +17,9 @@ import { SHAPE_TEMPLATE_IDS } from '../../domain/wardrobe/shape/wardrobe-shape';
 
 
 /** The project schema's parts that do not depend on the studio: numbers, names, the piece's preferences and shape, a room's outline. */
-export const id = z.string().trim().min(1);
+/** An id only names a part. It comes from whoever saved the design, and a shared one is opened by others, so it holds nothing
+ * but the characters the app's own ids are made of. */
+export const id = z.string().trim().min(1).regex(/^[\w:./-]+$/, 'An id has only letters, digits and _ : . / -');
 export const finite = z.number().finite();
 export const positive = finite.positive();
 export const nonnegative = finite.nonnegative();
