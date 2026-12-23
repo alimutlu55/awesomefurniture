@@ -25,16 +25,14 @@ import { createFittingOptionsPresenter } from '../../furniture/presentation/fitt
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./inspector-presenter.ports').CreateInspectorPresenterPorts} ports */
-export function createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState, renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, shapeInspector, studioPanel, kitchenPanel, roomFields, offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, studioCtx }) {
+export function createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState, renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, changes, shapeInspector, studioPanel, kitchenPanel, roomPanels, offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, studioCtx }) {
     requireStudioCtx(studioCtx, 'createInspectorPresenter');
     const { updateFittingOptions } = createFittingOptionsPresenter({ studioCtx });
     const { syncDecorPicker } = createDecorPicker({ studioCtx });
     const { $, document } = dom;
     const syncCabinetSize = createCabinetSizeSync(studioCtx, dom, model);
     const { renderAddChoices } = createAddMenuPresenter({ studioCtx, $, model, selectionState, geometry, addCabinet: (copy, template, wall, size) => addCabinet(copy, template, wall, size), roomProducts: () => studioPanel?.products() ?? '', kitchenProducts: () => kitchenPanel?.products() ?? '', offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, open: () => !!model.scene?.wardrobes?.length && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) });
-    const { editableItemClearance, editableDividerClearance, dividerUI } = createMeasurementInspector({ studioCtx, dom, geometry, shell, commands, rendering, model, history, callbacks: { get histUI() {
-                return histUI;
-            }, get hidePop() {
+    const { editableItemClearance, editableDividerClearance, dividerUI } = createMeasurementInspector({ studioCtx, dom, geometry, shell, commands, rendering, model, history, callbacks: { get hidePop() {
                 return hidePop;
             }, get divWord() {
                 return divWord;
@@ -155,7 +153,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         fill.hidden = room < .05 || !!sceneCommands.fillOffer();
         if (!fill.hidden) fill.textContent = 'Fill the ' + measureNumber(room) + unitSuffix() + ' gap beside it';
         syncCabinetSize(model.activeCabinet().state, selectionState.editingSize);
-        for (const panel of [shapeInspector, studioPanel, kitchenPanel, roomFields]) panel?.render();
+        for (const panel of [shapeInspector, studioPanel, kitchenPanel, roomPanels]) panel?.render();
         sectionsUI();
         syncDecorPicker($('#fins'), model.activeCabinet().state);
         const sliding = slides(model.activeCabinet().state), doors = model.activeCabinet().state.doors; // Sliding doors: their own card (sliding-doors-panel.ts).
@@ -286,16 +284,21 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         hidePop();
         update(true);
     }
+    /** Something changed, in the design or in what is chosen. Without `keep`, the furniture is what is worked on from now on. */
     function update(keep) {
-        if (interactionState.drag || interactionState.moveMode) {
-            interactionState.ptrs.clear();
-            interactions.cancelMovement();
-        }
         if (!keep) {
             selectionState.viewMode = 'furniture';
             selectionState.room = null;
             selectionState.pendingStudioAction = null;
             selectionState.focusOn = true;
+        }
+        changes.tell();
+    }
+    /** Shows the design as it now is, and what is chosen in it. */
+    function show() {
+        if (interactionState.drag || interactionState.moveMode) {
+            interactionState.ptrs.clear();
+            interactions.cancelMovement();
         }
         commands.normalizeSelection(!!chosenShelf());
         // The doors Add fitting opened close once their piece is no longer the chosen one.
@@ -311,6 +314,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         itemUI();
         dividerUI();
     }
+    changes.listen(show);
     function sectionsUI() {
         const mn = geometry.maxN();
         $('#section-count').textContent = String(model.activeCabinet().state.n);
@@ -339,7 +343,6 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         }
         selectionState.pendingStudioAction = null;
         update(selectionState.viewMode === 'studio');
-        histUI();
     }
     function redo() {
         if (interactionState.itemEdgeGesture) {
@@ -357,13 +360,9 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         }
         selectionState.pendingStudioAction = null;
         update(selectionState.viewMode === 'studio');
-        histUI();
     }
     function setCabinetPose(key, value) {
-        if (sceneCommands.setCabinetPose(key, value)) {
-            hidePop();
-            update(true);
-        }
+        if (sceneCommands.setCabinetPose(key, value)) hidePop();
     }
     function itemUI(force = false) {
         const p = $('#pop3');
@@ -434,5 +433,5 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         $('#ifin').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.f || null) === (it.f || null)));
         syncResizeFields(p);
     }
-    return { syncResponsive, selectCabinet, addCabinet, wardrobeUI, histUI, editableItemClearance, selectSpaceAt, measurementUI, editableDividerClearance, dividerUI, movementUI, reopenItemPanel, closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, ui, inside, goUp, crumbUI, clearFocus, update, sectionsUI, openPillMenu, renderAddChoices, undo, redo, setCabinetPose, sideFor, dockPop, syncMin, placePop, showPop, popUI, swapPop, itemUI, divWord, bar, hidePop };
+    return { syncResponsive, selectCabinet, addCabinet, wardrobeUI, editableItemClearance, selectSpaceAt, measurementUI, editableDividerClearance, dividerUI, movementUI, reopenItemPanel, closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, ui, inside, goUp, crumbUI, clearFocus, update, sectionsUI, openPillMenu, renderAddChoices, undo, redo, setCabinetPose, sideFor, dockPop, syncMin, placePop, showPop, popUI, swapPop, itemUI, divWord, bar, hidePop };
 }

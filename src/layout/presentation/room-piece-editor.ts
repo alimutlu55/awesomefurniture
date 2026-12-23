@@ -37,7 +37,6 @@ export interface RoomPieceEditorPorts {
     /** The piece moved during a drag: redraw the room and its measures, nothing else. */
     redraw(): void;
     refresh(): void;
-    histUI(): void;
   };
 }
 
@@ -141,7 +140,7 @@ export function createRoomPieceEditor({ model, sceneCommands, history, picking, 
     try { if (g.target.hasPointerCapture(g.pointer)) g.target.releasePointerCapture(g.pointer); } catch { /* released already */ }
     if (cancel) { model.restore(g.snapshot); callbacks.refresh(); return g.moved; }
     if (!g.moved) return false;
-    if (JSON.stringify(room()) !== JSON.stringify(g.original)) { history.checkpoint(g.snapshot); callbacks.histUI(); }
+    if (JSON.stringify(room()) !== JSON.stringify(g.original)) history.checkpoint(g.snapshot);
     callbacks.refresh();
     return true;
   }
@@ -151,9 +150,7 @@ export function createRoomPieceEditor({ model, sceneCommands, history, picking, 
     const studio = room(), key = selectedKey(), piece = selected(studio);
     if (!studio || !key || !piece || (!across && (!out || piece.dragsOn(studio) !== 'floor'))) return false;
     const b = piece.body(studio), to = { ...piecePoint(b, across, piece.dragsOn(studio) === 'floor' ? out : 0), angle: b.angle };
-    if (!sceneCommands.commitPiece(key, { action: 'move', to, free: true })) return false;
-    callbacks.refresh();
-    return true;
+    return sceneCommands.commitPiece(key, { action: 'move', to, free: true });
   }
 
   /** The turn handle of a selected turnable piece, on its ring at the front left, as a wardrobe's is. */
@@ -168,9 +165,7 @@ export function createRoomPieceEditor({ model, sceneCommands, history, picking, 
     const studio = room(), piece = selected(studio);
     if (!studio || !piece?.capabilities.turnable || (key !== 'ArrowLeft' && key !== 'ArrowRight')) return false;
     const step = (shift ? 1 : TURN_KEY_STEP) * (key === 'ArrowLeft' ? -1 : 1);
-    if (!sceneCommands.commitPiece(piece.key, { action: 'turn', angle: piece.body(studio).angle + step, free: true })) return false;
-    callbacks.refresh();
-    return true;
+    return sceneCommands.commitPiece(piece.key, { action: 'turn', angle: piece.body(studio).angle + step, free: true });
   }
 
   /** Toolbar commands for the selected piece: Duplicate, Remove and, when it turns, Turn 90°. Whether it handled the key. */
@@ -184,7 +179,6 @@ export function createRoomPieceEditor({ model, sceneCommands, history, picking, 
       if (sceneCommands.removePiece(key)) select(null);
     } else if (action === 'turn' && piece.capabilities.turnable) sceneCommands.commitPiece(key, { action: 'turn' });
     else return false;
-    callbacks.refresh();
     return true;
   }
 

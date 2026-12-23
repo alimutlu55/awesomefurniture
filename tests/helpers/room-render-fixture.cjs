@@ -97,11 +97,11 @@ exports.roomRenderFixture = function (t, { run = 'along', width = 1280, wardrobe
     const disposers = [], lifetime = { cleanup: fn => disposers.push(fn) };
     let renderer;
     const editor = createStudioEditor({ studioCtx: PLATFORM_STUDIO, model, sceneCommands: commands, picking, selectionState,
-        history: { checkpoint }, callbacks: { selectionChanged() {}, openFields() {}, histUI() {}, report: m => messages.push(m),
+        history: { checkpoint }, callbacks: { selectionChanged() {}, openFields() {}, report: m => messages.push(m),
             redraw: () => renderer.redrawStudio(), rebuild: () => renderer.build(), refresh: () => renderer.build() } });
     const inspector = { inside: () => false, updateItemBar() {}, crumbUI() {}, measurementUI() {} };
     const shapeInspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom, model, sceneCommands: commands, picking, selectionState, offer: furnitureOffer(platformPort),
-        callbacks: { rebuild: () => renderer.build(), refresh: () => renderer.build(), histUI() {} } });
+        callbacks: { rebuild: () => renderer.build(), refresh: () => renderer.build() } });
     renderer = createCabinetRenderer({ studioCtx: PLATFORM_STUDIO, dom, model, resources, renderState, interactionState, selectionState, cameraState,
         inspector, shapeInspector, picking, studioEditor: editor, settings: { budget: 900 }, lifetime, shellState: {}, commands: {},
         tightInFront: (scene, id) => tightInFront(PLATFORM_STUDIO, drawingInputOf(scene), id) });

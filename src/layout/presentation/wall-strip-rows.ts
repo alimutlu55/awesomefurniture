@@ -16,8 +16,9 @@ export interface WallStripRowsPorts {
   readonly lifetime: Parameters<typeof bindSizeNumber>[0]['lifetime'];
   offers(): readonly WallStripOffer[];
   /** Puts a strip on, sets its width (cm) or takes it off (null): one undo step, or refused with the reason. */
-  set(side: StripSide, width?: number | null): void;
-  refresh(): void;
+  set(side: StripSide, width?: number | null): boolean;
+  /** Shows the rows again: a field whose number was refused goes back to the width the strip has. */
+  render(): void;
 }
 
 const cm = (mm: number) => mm / 10;
@@ -34,7 +35,7 @@ const row = (side: StripSide) => `<div class="strip-row" data-strip="${side}" hi
  * ceiling, where one is within reach or has a strip, and the strip's width while it is on. Where none is, what a strip is for
  * and how to get one, or why the piece takes none.
  */
-export function createWallStripRows({ studioCtx, document, lifetime, offers, set, refresh }: WallStripRowsPorts) {
+export function createWallStripRows({ studioCtx, document, lifetime, offers, set, render }: WallStripRowsPorts) {
   requireStudioCtx(studioCtx, 'createWallStripRows');
   const root = document.createElement('div');
   root.className = 'wall-strips';
@@ -43,7 +44,7 @@ export function createWallStripRows({ studioCtx, document, lifetime, offers, set
   const lines = STRIP_SIDES.map(side => {
     const line = root.querySelector<HTMLElement>(`[data-strip="${side}"]`)!, input = line.querySelector('input')!, toggle = line.querySelector<HTMLButtonElement>('.strip-switch')!;
     lifetime.listen(toggle, 'click', () => { set(side, toggle.getAttribute('aria-checked') === 'true' ? null : undefined); });
-    bindSizeNumber({ input, lifetime, commit: width => { if (Number.isFinite(width)) set(side, width); }, finished: refresh });
+    bindSizeNumber({ input, lifetime, commit: width => { if (Number.isFinite(width) && !set(side, width)) render(); }, finished: render });
     lifetime.listen(line, 'click', (event: Event) => {
       const width = (event.target as HTMLElement).closest<HTMLElement>('[data-strip-width]')?.dataset.stripWidth;
       if (width) set(side, Number(width));

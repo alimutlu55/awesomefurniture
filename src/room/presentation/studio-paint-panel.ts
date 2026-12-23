@@ -10,7 +10,6 @@ interface PaintPanelPorts {
     getStudio(): Studio | undefined;
     getSelection(): RoomSelection;
     editStudio(edit: (studio: Studio) => Studio | null): boolean;
-    refresh(): void;
     listen(target: EventTarget, event: string, handler: (e: Event) => void): void;
     /** Nothing is chosen and the room is painted: every wall takes the colour, shown from the first wall. */
     whole?(): boolean;
@@ -25,7 +24,7 @@ const MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11"
  * family with Popular first, and More last (the sheen, and this colour on every wall). A tap paints the selected wall at
  * once, one undo step. The makers' colours load the first time the panel opens.
  */
-export function createStudioPaintPanel({ document, getStudio, getSelection, editStudio, refresh, listen, whole = () => false }: PaintPanelPorts) {
+export function createStudioPaintPanel({ document, getStudio, getSelection, editStudio, listen, whole = () => false }: PaintPanelPorts) {
     const root = document.createElement('div');
     root.className = 'wall-paint-panel paint-picker';
     let paints: readonly PaintColour[] | null = null, built = '';
@@ -129,8 +128,7 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
     /** A change to the selected wall, or with `all` to every wall. */
     const paint = (change: WallPaint, all = false) => {
         const wall = selected();
-        if (wall && editStudio(studio => paintWalls(studio, wall.id, change, all || whole()))) refresh();
-        render();
+        if (wall) editStudio(studio => paintWalls(studio, wall.id, change, all || whole()));
     };
     /** More › All walls: every wall takes this wall's colour, paint and sheen, in one undo step. */
     const everyWall = () => {

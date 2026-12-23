@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const {createInspectorPresenter}=require('../src/editor/presentation/inspector-presenter.js');
 const {furnitureOffer}=require('../src/furniture/domain/furniture-offer.ts');
 const {createCameraController}=require('../src/view-3d/presentation/camera-controller.js');
+const {createChanges}=require('../src/editing/application/changes.ts');
 const {createCameraState}=require('../src/view-3d/presentation/camera-state.ts');
 const {createEditorState}=require('../src/furniture/application/projects/editor-state.ts');
 const {createDesignCommands}=require('../src/planner/application/commands/design-commands.ts');
@@ -34,7 +35,7 @@ function fixture(width=375,context) {
  const geometry=createWardrobeGeometry(PLATFORM_STUDIO, ()=>state),cameraState=createCameraState({reducedMotion:{matches:true}});
  const camera=createCameraController({studioCtx: PLATFORM_STUDIO, dom,model,geometry,cameraState,inspector:{},resources:{},renderState:{},interactionState:{},
   cabinetGeometry:createCabinetGeometry(PLATFORM_STUDIO, ()=>wardrobes),viewport:{resize(){}},clock:{now:()=>0}});
- const inspector=createInspectorPresenter({ studioCtx: platformPort, offer: furnitureOffer(platformPort), dom,model,geometry,cameraState,camera,studioPanel:{},elements:{},commands:{}});
+ const inspector=createInspectorPresenter({ studioCtx: platformPort, offer: furnitureOffer(platformPort), dom,model,geometry,cameraState,camera,studioPanel:{},elements:{},commands:{},changes:createChanges()});
  cameraState.dist=700;camera.resize();
  return {state,camera,cameraState,inspector,model,close(){inspector.hidePop();height=900;camera.resize();camera.cameraTick(2000,1/60);}};
 }

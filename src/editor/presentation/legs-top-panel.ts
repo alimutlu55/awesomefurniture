@@ -16,7 +16,6 @@ export interface LegsTopPanelPorts {
   readonly model: Pick<EditorModel, 'activeCabinet' | 'scene'>;
   readonly sceneCommands: Pick<ReturnType<typeof createSceneCommands>, 'setPieceStand' | 'setLegs' | 'setTop' | 'setWallStrip' | 'wallStripOffers'>;
   readonly lifetime: WallStripRowsPorts['lifetime'];
-  refresh(): void;
 }
 
 /** The section of the settings panel it is shown as (furniture.css). */
@@ -29,7 +28,7 @@ const TABS = [['legs', 'Legs'], ['top', 'Top'], ['sides', 'Sides']] as const;
  * the walls and the ceiling (Sides). A tab with nothing to choose on this piece is not there. Each press is one command, one
  * undo step; what refuses it says why. A piece whose base and top are its run's (a kitchen unit) has no such tool.
  */
-export function createLegsTopPanel({ studioCtx, dom, model, sceneCommands, lifetime, refresh }: LegsTopPanelPorts) {
+export function createLegsTopPanel({ studioCtx, dom, model, sceneCommands, lifetime }: LegsTopPanelPorts) {
   requireStudioCtx(studioCtx, 'createLegsTopPanel');
   const { syncTopFields } = createTopFields({ studioCtx }), { syncLegFields } = createLegFields({ studioCtx });
   const root = dom.document.createElement('section');
@@ -42,8 +41,8 @@ export function createLegsTopPanel({ studioCtx, dom, model, sceneCommands, lifet
   const showTab = bindPanelTabs(tabs, pages);
   legs.innerHTML = choiceRow('stand', 'Stands', 'stand-row') + legRows();
   top.innerHTML = topRows();
-  const strips = createWallStripRows({ studioCtx, document: dom.document, lifetime, refresh, offers: () => sceneCommands.wallStripOffers(),
-    set: (side, width) => { sceneCommands.setWallStrip(side, width); refresh(); } });
+  const strips = createWallStripRows({ studioCtx, document: dom.document, lifetime, render, offers: () => sceneCommands.wallStripOffers(),
+    set: (side, width) => sceneCommands.setWallStrip(side, width) });
   sides.append(strips.root);
   lifetime.listen(root, 'click', (event: Event) => {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
@@ -52,8 +51,6 @@ export function createLegsTopPanel({ studioCtx, dom, model, sceneCommands, lifet
     if (stand) sceneCommands.setPieceStand(stand);
     else if (legsEdit) sceneCommands.setLegs(legsEdit);
     else if (topEdit) sceneCommands.setTop(topEdit);
-    else return;
-    refresh();
   });
 
   /** Shows the chosen piece's, while the panel is open: what it offers takes a design built for each choice. */

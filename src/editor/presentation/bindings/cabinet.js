@@ -40,7 +40,7 @@ export function bindCabinetDimensions(ports) {
         // between the wall or its neighbours: one tap widens it to fill the room.
         if (id === 'w') {
             $('#sliders').insertAdjacentHTML('beforeend', '<small id="made-widths" class="room-field-hint" hidden></small><button type="button" id="fill-gap" class="fill-gap" hidden></button>');
-            lifetime.listen($('#fill-gap'), 'click', () => { if (sceneCommands.fillSpace()) inspector.update(true); });
+            lifetime.listen($('#fill-gap'), 'click', () => sceneCommands.fillSpace());
         }
         const el = $('#' + id);
         const range = /** @type {HTMLInputElement} */ ($('#' + id + '-range'));
@@ -74,11 +74,11 @@ export function bindCabinetDimensions(ports) {
 /** @param {import('./cabinet.ports').BindFinishSwatchesPorts} ports */
 export function bindFinishSwatches(ports) {
     // Select in the panels: the pieces a person taps take the finish together.
-    const { dom, commands, sceneCommands, model, inspector, picking, lifetime, studioCtx } = ports;
+    const { dom, commands, sceneCommands, model, picking, lifetime, studioCtx } = ports;
     const { bindDecorPicker } = createDecorPicker({ studioCtx });
     const picker = createPiecePicker({ view: dom.$('#view'), keys: dom.window, lifetime, pieceAt: e => picking.pieceAt(e), pieceScreen: id => picking.pieceScreen(id),
         activeId: () => model.scene.wardrobes.length ? model.scene.activeWardrobe : undefined, paint: (ids, change) => sceneCommands.paintSomePieces(ids, change),
-        closePanel: () => dom.$('#left-close')?.click(), refresh: () => inspector.update(true) });
+        closePanel: () => dom.$('#left-close')?.click() });
     lifetime.cleanup(() => picker.dispose());
     const all = { pick: load => picker.start(load), pieces: () => model.scene.wardrobes.length };
     // Fronts: its own section of the settings panel, after the doors (opened by the toolbar's `handles` tool).

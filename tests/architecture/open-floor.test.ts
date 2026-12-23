@@ -32,7 +32,7 @@ import { offersOpenFloor, openFloorProblem } from '../../src/furniture/domain/wa
 import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
-import { createReportingHistory } from '../../src/editor/presentation/reporting-history';
+import { createEditorEdits } from '../../src/editor/application/editor-edits';
 import { make, say } from './buildability-cases';
 import { PLATFORM_OFFER } from './platform-offer';
 import { alone } from './rule-fixtures';
@@ -174,10 +174,10 @@ test('open floor · saved with its section and read back; a design saved before 
   assert.ok(!('openFloors' in projectToScene(saved(piece()))!.wardrobes[0]!.state));
 });
 
-/** A scene with the editor's own history over it, so the edit gate is there (reporting-history.ts). */
+/** A scene with the editor's own way in for edits over it, so the edit gate is there (editor-edits.ts). */
 function editor(state: EditorState) {
   const model = createEditorModel(S, sceneOf(state)), refused: Misfit[] = [];
-  const { history } = createReportingHistory(S, model, undefined, m => { refused.push(m); });
+  const { history } = createEditorEdits(S, model, { refused: m => { refused.push(m); } });
   const effects = { checkpoint: () => history.checkpoint(model.snapshot()), discardCheckpoint: history.discardCheckpoint };
   return { model, history, refused, scene: createSceneCommands(() => model.scene, { studioCtx: S, ...effects }),
     design: createDesignCommands(S, () => model.scene.wardrobes[0]!.state, effects, { fittings: undefined, items: S, limits: S.limits }), state: () => model.scene.wardrobes[0]!.state };

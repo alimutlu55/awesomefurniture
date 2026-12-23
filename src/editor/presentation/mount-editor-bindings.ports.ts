@@ -19,11 +19,11 @@ readonly resources: ReturnType<typeof import('../../view-3d/presentation/viewpor
 readonly model: import('../../editing/application/projects/editor-model.js').EditorModel;
 readonly commands: Readonly<ReturnType<typeof import('../../planner/application/commands/design-commands.js').createDesignCommands>>;
 readonly sceneCommands: Readonly<ReturnType<typeof import('../../layout/application/commands/scene-commands.js').createSceneCommands>>;
-readonly history: Readonly<ReturnType<typeof import('../../editing/application/history/scene-history.js').createSceneHistory>>;
+readonly history: Readonly<import('../../editing/application/history/design-edits').DesignHistory>;
 readonly lifetime: Readonly<ReturnType<typeof import('../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>>;
 readonly elements: ReturnType<typeof import('../../kit/presentation/editor-dom.js').getEditorElements>;
-/** The room editor and its Size fields, for the contextual toolbar. */
-readonly room?: Pick<ReturnType<typeof import('./room-wiring').createRoomWiring>, 'editor' | 'fields' | 'surface' | 'resizePanel' | 'actOnWall' | 'paintPanel' | 'openShape'> | null;
+/** The room editor and its panel, for the contextual toolbar. */
+readonly room?: Pick<ReturnType<typeof import('./room-wiring').createRoomWiring>, 'editor' | 'surface' | 'resizePanel' | 'actOnWall' | 'openShape'> | null;
 /** Make: the selected piece taken down to its parts, opened from its toolbar. */
 readonly make?: Readonly<Pick<ReturnType<typeof import('../../documents/presentation/make/make-view').createMakeView>, 'open' | 'act' | 'pick' | 'active'>> | null;
 /** Show the existing technical drawings viewer from a toolbar control. */

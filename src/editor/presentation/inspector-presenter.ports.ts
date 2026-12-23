@@ -21,10 +21,12 @@ readonly model: Pick<import('../../editing/application/projects/editor-model.js'
 readonly commands: Readonly<Pick<ReturnType<typeof import('../../planner/application/commands/design-commands.js').createDesignCommands>, 'deleteItem' | 'removeShelfBoard' | 'duplicateItem' | 'normalizeSelection' | 'setDividerClearance' | 'setItemClearance'>>;
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../layout/application/commands/scene-commands.js').createSceneCommands>, 'addCabinet' | 'setCabinetPose' | 'fillableSpace' | 'fillOffer'>>;
 readonly history: Readonly<Pick<ReturnType<typeof import('../../editing/application/history/scene-history.js').createSceneHistory>, 'checkpoint' | 'redo' | 'redoCount' | 'undo' | 'undoCount'>>;
+/** What tells that the design changed, or what is chosen in it (design-edits.ts). */
+readonly changes: import('../../editing/application/changes').Changes;
 readonly shapeInspector: Readonly<Pick<ReturnType<typeof import('../../furniture/presentation/shape-inspector').createShapeInspector>, 'render'>>;
 readonly studioPanel?: Readonly<Pick<ReturnType<typeof import('../../layout/presentation/studio-panel').createStudioPanel>, 'render' | 'products'>> | null;
 readonly kitchenPanel?: Readonly<Pick<ReturnType<typeof import('../../furniture/presentation/kitchen-panel').createKitchenPanel>, 'render' | 'products'>>;
-readonly roomFields?: { render(): void } | null;
+readonly roomPanels?: { render(): void } | null;
 /** What the business offers for a new piece and what goes in one: the Add sheet, Add item and a fitting's type menu draw only that (furniture-offer.ts). */
 readonly offer: import('../../furniture/domain/furniture-offer').FurnitureOffer;
 /** The size a new storage piece starts at under the business, for the Add sheet's cards (`storagePieceSize`). */

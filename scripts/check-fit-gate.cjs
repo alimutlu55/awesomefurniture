@@ -1,4 +1,4 @@
-// The editor's gate in the real browser (reporting-history.ts, misfit.ts), at 1440×900 and 375×812: a size that would
+// The editor's gate in the real browser (after-edit.ts, misfit.ts), at 1440×900 and 375×812: a size that would
 // leave a piece unable to work (a drinks cabinet 60 cm high: the two hinges of its short glass doors need one place) is
 // put back with the reason said and no undo step; the next, sound, edit is kept and undone as one step, and can be redone
 // after one more refused edit. A design link with such a piece still opens, with a notice.

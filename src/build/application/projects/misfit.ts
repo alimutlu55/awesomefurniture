@@ -15,7 +15,7 @@ import { requireStudioCtx } from '../../../catalogue/domain/studio-context';
 
 /**
  * The editor's gate on what fits: whether an edit leaves a piece that cannot stand shut, open or shut again, from the same
- * proof every build is held to (build/domain/fit/fit-proof.ts). An edit that does is not kept (editor/reporting-history.ts), and
+ * proof every build is held to (build/domain/fit/fit-proof.ts). An edit that does is not kept (after-edit.ts), and
  * an agent's design with one is refused (spec/build-from-spec.ts). A bay open to the floor is held here too: an edit that
  * puts what needs a floor board in it, or a piece on a wall or on sliding doors with one, is not kept (open-floor-rules.ts).
  * So is a filler strip nothing can screw on from inside (make/strip-verify.ts).

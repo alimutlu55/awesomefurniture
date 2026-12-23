@@ -20,7 +20,7 @@ test('the inspector converts its centred picking plane to profile coordinates be
     const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, model, dom: {} as never,
         sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint() { checkpoints++; } }),
         picking: { frontPoint: () => ({ x: 30, y: 230 }) }, selectionState: { shapeEditing: true, focusOn: true },
-        callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: furnitureOffer(platformPort) });
+        callbacks: { refresh() {}, rebuild() {} }, offer: furnitureOffer(platformPort) });
     inspector.moveSplitCursor({} as PointerEvent, 'front');
     assert.equal(inspector.splitMarkers()[0]!.at, 130); assert.equal(checkpoints, 0);
     inspector.insertSplitPoint('front');

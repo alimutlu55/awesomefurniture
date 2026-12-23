@@ -54,7 +54,7 @@ function edgeGestureFixture(items,index=1,design={}){
   model:{activeCabinet:()=>({state:c.S}),scene:{activeWardrobe:1},snapshot:()=>JSON.stringify(c.S),restore:s=>{c.S=JSON.parse(s)}},
   picking:{frontBlocks:()=>false,frontPoint:e=>({x:e.clientX/10,y:-e.clientY/10}),screenPoint:p=>({x:p.x*10,y:-p.y*10})},
   camera:{camRelease(){}},cameraState:{tgt:{y:0}},interactionState,
-  history:{checkpoint:s=>history.push(s)},shellState:{G:{}},inspector:{update(){},histUI(){},itemUI(){}},
+  history:{checkpoint:s=>history.push(s)},shellState:{G:{}},inspector:{update(){},itemUI(){}},
   renderState:{Gr:{localToWorld:p=>p}},callbacks:{cancelMovement(){}}});
  const begin=(edge='bottom')=>api.beginItemEdgeResize({button:0,pointerId:1,pointerType:'touch',clientX:100,clientY:100,preventDefault(){},stopPropagation(){}},edge,handle);
  const move=delta=>api.moveItemEdgeResize({pointerId:1,clientX:100,clientY:100-delta*10});

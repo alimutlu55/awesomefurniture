@@ -3,7 +3,7 @@ import type { EditorScene } from '../../editing/application/projects/editor-scen
 import { createInstallationReconciliation } from '../../layout/application/projects/installation-reconciliation';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
-/** Why an edit was not kept: what would not have worked (reporting-history.ts). */
+/** Why an edit was not kept: what would not have worked (after-edit.ts). */
 export const editRefused = ({ piece, what }: Misfit): string => `${piece.name} would not work that way, so it was not changed: ${what}.`;
 
 /** What the editor says of a piece that cannot open, under the studio's items. */

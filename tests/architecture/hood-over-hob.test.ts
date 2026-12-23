@@ -21,7 +21,7 @@ import { hobUnder, hobsOf, leastHoodGap } from '../../src/layout/domain/kitchen/
 import { worktopsOf } from '../../src/layout/domain/kitchen/on-worktop';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
 import { createWorktopSettling } from '../../src/layout/application/projects/worktop-settling';
-import { createReportingHistory } from '../../src/editor/presentation/reporting-history';
+import { createEditorEdits } from '../../src/editor/application/editor-edits';
 import { setSizes } from '../../src/spec/application/build-spec-sets';
 import { practiceFindings } from '../../src/checks/domain/practice/practice-rules';
 import { outlineRoom } from '../../src/checks/domain/practice/read-room';
@@ -140,7 +140,7 @@ test('a hob that has its hood, or none at all: a new hood hangs where any wall c
 /** The kitchen with the editor's own history over it: what every edit passes is there. */
 function editor(keys: readonly string[], options: Parameters<typeof kitchen>[1] = {}) {
   const model = createEditorModel(studioCtx, kitchen(keys, options).scene), said: string[] = [];
-  const { history } = createReportingHistory(studioCtx, model, undefined, undefined, words => { said.push(...words); });
+  const { history } = createEditorEdits(studioCtx, model, { followed: words => { said.push(...words); } });
   const commands = createSceneCommands(() => model.scene, { studioCtx, checkpoint: () => history.checkpoint(model.snapshot()), discardCheckpoint: history.discardCheckpoint });
   const units = () => model.scene.wardrobes as EditorCabinet[], piece = (unit: string) => [...units()].reverse().find(one => one.state.unit === unit)!;
   const hood = () => units().find(one => one.state.secs.flat().some(item => item.k === 'hood'))!;

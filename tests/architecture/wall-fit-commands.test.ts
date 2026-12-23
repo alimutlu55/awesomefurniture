@@ -27,7 +27,7 @@ test('fit between walls · one tap: the carcass slides in, a strip at each wall,
     await settled();
     assert.deepEqual([e.strips(), e.edges(), doorsEqual(S, e.piece().state)], [{ left: 5, right: 5 }, [-105, 105], true]);
     assert.deepEqual([e.commands.fillOffer(), e.refused, e.gone], [null, [], []]);
-    e.sceneHistory.undo();
+    e.history.undo();
     assert.deepEqual(saved(e), was);
     assert.equal(e.model.scene.wardrobes.length, 1);
   }
@@ -100,7 +100,7 @@ test('up to the ceiling · as high as it can still be stood up, and a strip for 
   assert.deepEqual([e.piece().state.h, e.strips(), e.commands.ceilingOffer(), e.refused], [241.6, { top: 8.4 }, null, []]);
   // Make's plan builds it lying down and stands it up under that ceiling.
   assert.equal(assemblyPlan(makePiece(S, alone(e.piece().state), 1)!, { ceiling: 250 }).method.posture, 'lying');
-  e.sceneHistory.undo();
+  e.history.undo();
   assert.deepEqual(saved(e), was);
 });
 

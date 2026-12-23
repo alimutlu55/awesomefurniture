@@ -27,7 +27,7 @@ function room(studio: Studio, selection: Selection, wardrobe?: { x: number; z: n
   const editor = createStudioEditor({ studioCtx: PLATFORM_STUDIO, model, selectionState, history: { checkpoint: snapshot => steps.push(snapshot) },
     sceneCommands: createSceneCommands(() => model.scene, { studioCtx: PLATFORM_STUDIO, checkpoint() {}, report() {} }),
     picking: { groundPoint: e => view.onFloor ? { x: e.clientX, z: e.clientY } : null, screenPoint: p => ({ x: p.x + p.z * .4, y: p.z * .3 - p.y }) },
-    callbacks: { selectionChanged() {}, openFields() {}, histUI() {}, report() {}, redraw: tell('redrawn'), rebuild: tell('rebuilt'), refresh: tell('refreshed') } });
+    callbacks: { selectionChanged() {}, openFields() {}, report() {}, redraw: tell('redrawn'), rebuild: tell('rebuilt'), refresh: tell('refreshed') } });
   const at = (x: number, y: number, shiftKey = false) => ({ pointerId: 1, button: 0, clientX: x, clientY: y, shiftKey, preventDefault() {}, stopPropagation() {} }) as unknown as PointerEvent;
   const surface = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;
   const part = {

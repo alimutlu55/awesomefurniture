@@ -75,9 +75,9 @@ export function mountEditorBindings(ports) {
         finishPicker: { start: load => finishPicker.start(load), active: () => finishPicker.active(), tap: e => finishPicker.tap(e) },
         openPanel: (section, title) => { openControls(section); leftTitle.textContent = title; }, openAdd: () => shellBindings.openSceneAdd({ dom, inspector, shell }, 'furniture'), share: () => $('#share-menu').click(),
         feel: () => { if (!dom.matchMedia('(prefers-reduced-motion: reduce)').matches) try { dom.navigator.vibrate?.(5); } catch { /* Optional hardware capability. */ } } });
-    bindFitToRoomFields({ dom, model, sceneCommands, inspector, lifetime, shell, track });
+    bindFitToRoomFields({ dom, model, sceneCommands, lifetime, shell, track });
     const panelCommands = tools.scoped(commands), picker = tools.picker, measure = tools.measuring;
-    const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, inspector, picking, lifetime, studioCtx });
+    const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, picking, lifetime, studioCtx });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
     const piece = () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined, widths = () => geometry.widths(), redraw = () => inspector.update();
     createDoorPanel(studioCtx, { lifetime, piece, widths, redraw, panel: () => $('#hnds')?.querySelector('.hp-doors'), offerDoors: takes => offerDoors($('#fins'), takes), commands,
@@ -119,7 +119,7 @@ export function mountEditorBindings(ports) {
     bindPanelHeaderDrag({ dom, inspector, selectionState, lifetime });
     bindPropertiesPanelClose({ dom, inspector });
     bindAddPanel({ dom, inspector, model, commands, lifetime });
-    bindKneeSpaceCard({ dom, model, commands, inspector, lifetime });
+    bindKneeSpaceCard({ dom, model, commands, lifetime });
     bindItemResizeEscape({ dom, interactions, interactionState, lifetime });
     bindItemResizeBlur({ dom, interactions, lifetime });
     bindSwapMode({ dom, interactions }); bindMoveCancel({ dom, interactions });
@@ -313,7 +313,7 @@ export function mountEditorBindings(ports) {
         dom, model, sceneCommands, history, selectionState,
         callbacks: {
             clearFurnitureFocus: () => inspector.clearFocus(),
-            selectionChanged: () => { inspector.update(true); rendering.redrawStudio(); },
+            selectionChanged: () => inspector.update(true),
         },
         listen: lifetime.listen,
         observe: lifetime.observe,

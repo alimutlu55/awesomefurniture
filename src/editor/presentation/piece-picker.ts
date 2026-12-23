@@ -59,7 +59,7 @@ export function createPiecePicker(ports: PiecePickerPorts) {
   lifetime.listen(apply, 'click', () => {
     if (!load || !picked.length) return;
     ports.paint(picked, load.change);
-    stop(); ports.refresh();
+    stop();
   });
   lifetime.listen(bar.querySelector('[data-pick-close]')!, 'click', stop);
   lifetime.listen(ports.keys, 'keydown', e => { if ((e as KeyboardEvent).key === 'Escape' && load) stop(); });
