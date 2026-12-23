@@ -15,6 +15,6 @@ export function answerJobs<Job extends object>(answer: (catalog: Catalog, job: J
     }
     try {
       scope.postMessage({ id: data.id, result: catalog ? answer(catalog, data) : null });
-    } catch { scope.postMessage({ id: data.id, result: null }); /* The page does the job in place. */ }
+    } catch { scope.postMessage({ id: data.id, result: null }); /* No answer: the page does the job in place, or says that it failed. */ }
   };
 }

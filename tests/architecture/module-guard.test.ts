@@ -67,6 +67,12 @@ test('a type line that a module above adds may not be used below it, though no i
   const issues = hiddenTypeIssues(three.slice(0, 2), paths, root);
   assert.equal(issues.length, 1);
   assert.match(issues[0]!, /basics\/domain\/lists\.ts:3 needs a type line that furniture/);
+  // However the line is named, and a name declared for every file too.
+  for (const used of ["Lists['doors']", 'Lists["doors"]', 'typeof LEVEL']) {
+    write('src/basics/domain/lists.ts', `export interface Lists { boards: string }\nexport type Mine = ${used};\n`);
+    write('src/furniture/domain/level.d.ts', 'declare const LEVEL: string;\n');
+    assert.match(hiddenTypeIssues(three.slice(0, 2), [...paths, 'furniture/domain/level.d.ts'], root)[0] ?? '', /basics\/domain\/lists\.ts:2 needs a type line that furniture/, used);
+  }
 });
 
 test('each module has one job, said in one short line', () => {

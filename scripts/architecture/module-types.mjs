@@ -1,7 +1,8 @@
 /**
- * Whether a module uses a line that a module above it added to one of its types. A module may add to a type of a module
- * below it (`declare module`: collection-items.ts); no import tells when a lower module then uses that line. So the lower
- * files that name one are type checked with only the modules below the one that adds it.
+ * Whether a module uses a line that a module above it added to one of its types, or a name that one declares for every
+ * file. A module may add to a type of a module below it (`declare module`: collection-items.ts); no import tells when a
+ * lower module then uses that line. So the lower files that name one are type checked with only the modules below the one
+ * that adds it.
  */
 import { readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -9,20 +10,29 @@ import ts from 'typescript';
 import { moduleOf } from './module-guard.mjs';
 import { parseSource } from './source.mjs';
 
-/** What each module adds to types declared in other files: the names of the lines. @param {readonly string[]} files @param {(file: string) => string} textOf */
+/** The names a list of declarations gives. @param {readonly ts.Statement[]} statements @returns {string[]} */
+const declared = statements => statements.flatMap(statement => ts.isVariableStatement(statement) ? statement.declarationList.declarations.map(({ name }) => name.getText())
+  : (ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement) || ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) && statement.name ? [statement.name.text] : []);
+
+/** What a file adds to types declared in other files, and the names it declares for every file without an export. @param {ts.SourceFile} source @returns {string[]} */
+function addedBy(source) {
+  const own = ts.isExternalModule(source) ? [] : declared(source.statements);
+  return [...own, ...source.statements.flatMap(block => {
+    if (!ts.isModuleDeclaration(block) || !block.body || !ts.isModuleBlock(block.body)) return [];
+    if (ts.isGlobalScopeAugmentation(block)) return declared(block.body.statements);
+    return !ts.isStringLiteral(block.name) ? [] : block.body.statements.flatMap(type => !ts.isInterfaceDeclaration(type) ? []
+      : type.members.flatMap(({ name }) => name && (ts.isIdentifier(name) || ts.isStringLiteral(name)) ? [name.text] : []));
+  })];
+}
+
+/** What each module adds for other files to use without an import: the names. @param {readonly string[]} files @param {(file: string) => string} textOf */
 export function addedLines(files, textOf) {
   /** @type {Map<string, Set<string>>} */
   const added = new Map();
   for (const file of files) {
-    if (!file.endsWith('.ts') || !textOf(file).includes('declare module \'.')) continue;
-    for (const block of parseSource(file, textOf(file)).statements) {
-      if (!ts.isModuleDeclaration(block) || !ts.isStringLiteral(block.name) || !block.body || !ts.isModuleBlock(block.body)) continue;
-      const names = added.get(moduleOf(file)) ?? new Set();
-      added.set(moduleOf(file), names);
-      for (const type of block.body.statements) if (ts.isInterfaceDeclaration(type)) {
-        for (const { name } of type.members) if (name && (ts.isIdentifier(name) || ts.isStringLiteral(name))) names.add(name.text);
-      }
-    }
+    if (!file.endsWith('.ts') || (!file.endsWith('.d.ts') && !/^declare (module|global)\b/m.test(textOf(file)))) continue;
+    const names = addedBy(parseSource(file, textOf(file)));
+    if (names.length) added.set(moduleOf(file), new Set([...added.get(moduleOf(file)) ?? [], ...names]));
   }
   return added;
 }
@@ -37,7 +47,7 @@ export function hiddenTypeIssues(modules, files, root = '.') {
   const texts = new Map(files.filter(file => file.endsWith('.ts')).map(file => [file, readFileSync(pathOf(file), 'utf8')]));
   return [...addedLines([...texts.keys()], file => texts.get(file) ?? '')].flatMap(([name, lines]) => {
     const below = [...texts.keys()].filter(file => (height.get(moduleOf(file)) ?? 0) < (height.get(name) ?? 0));
-    const using = below.filter(file => [...lines].some(line => texts.get(file)?.includes(`'${line}'`)));
+    const named = new RegExp(`(?<![\\w-])(${[...lines].join('|')})(?![\\w-])`), using = below.filter(file => named.test(texts.get(file) ?? ''));
     if (!using.length) return [];
     const program = ts.createProgram({ rootNames: below.map(pathOf), options, host });
     return using.flatMap(file => program.getSemanticDiagnostics(program.getSourceFile(pathOf(file)))).map(({ file, start, messageText }) => {
