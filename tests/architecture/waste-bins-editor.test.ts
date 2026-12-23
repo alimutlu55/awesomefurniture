@@ -24,6 +24,7 @@ import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/spec/domain/desi
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { createAddSuggestions } from '../../src/editor/presentation/add-suggestions.js';
 import { worked } from '../helpers/worked';
+import { editsOf } from '../helpers/edits';
 
 const mapper = createEditorMapper({ studioCtx: PLATFORM_STUDIO }), { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: PLATFORM_STUDIO });
 const { limits } = PLATFORM_STUDIO, { describeScene } = createSceneDescriber({ studioCtx: PLATFORM_STUDIO });
@@ -58,8 +59,8 @@ test('waste bins · its width slider reaches the narrowest and the widest set, o
 
 test('waste bins · the Size panel settles on a set\'s cabinet too, typed or dragged past it', () => {
   const { scene, state } = editor('bins', { w: 50 }), activeCabinet = () => scene.wardrobes[0]!;
-  const model = { scene, activeCabinet, snapshot: () => JSON.stringify(activeCabinet()), restore: (before: string) => { Object.assign(state, JSON.parse(before).state); } };
-  const edits = createTactileEdits({ model, checkpoint() {}, studioCtx: PLATFORM_STUDIO });
+  const model = { scene, activeCabinet, snapshot: () => JSON.stringify(scene), restore: (before: string) => { Object.assign(state, JSON.parse(before).wardrobes[0].state); } };
+  const edits = createTactileEdits({ model, history: editsOf(model).history, studioCtx: PLATFORM_STUDIO });
   for (const [asked, given] of [[55, 50], [56, 60], [58, 60], [30, 40], [50, 50]] as const) {
     edits.beginDimension('w'); edits.previewDimension(asked - state.w); edits.finish();
     assert.equal(state.w, given, `${asked} asked`);

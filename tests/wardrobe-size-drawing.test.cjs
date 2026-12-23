@@ -9,6 +9,7 @@ const {createShapeSession}=require('../src/room/presentation/surface-shape-sessi
 const {applyShapeField}=require('../src/room/presentation/surface-shape-fields.ts');
 const {addPoint,stepEdge}=require('../src/basics/domain/geometry/profile-polygon.ts');
 const {wardrobeDrawingRoof}=require('../src/layout/domain/size-drawing-profile.ts');
+const { editsOf } = require('./helpers/edits.ts');
 const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
@@ -16,12 +17,10 @@ const platform = studioContext(platformCatalog());
 const platformPort = studioContext(platformCatalog());
 function fixture(){
  const model=createEditorModel(platform, {wardrobes:[{id:1,name:'Wardrobe',x:0,y:0,z:0,angle:0,state:createEditorState(platform), chosen: nothingChosen()}],activeWardrobe:1,nextWardrobeId:2});
- const checkpoints=[],messages=[];
- const history={checkpoint:s=>checkpoints.push(s)};
+ const messages=[],{history,changes,redraws,steps:checkpoints}=editsOf(model);
  const commands=createSceneCommands(()=>model.scene,{ studioCtx: platformPort, checkpoint:()=>history.checkpoint(model.snapshot()),report:m=>messages.push(m)});
- const backend=createWardrobeSizeBackend({studioCtx:PLATFORM_STUDIO,model,sceneCommands:commands,history,rebuild(){},report:m=>messages.push(m)});
- const callbacks={redraw(){},rebuild(){},refresh(){}};
- const session=createShapeSession({model,sceneCommands:commands,history,callbacks,backend});
+ const backend=createWardrobeSizeBackend({studioCtx:PLATFORM_STUDIO,model,sceneCommands:commands,history,redraws,report:m=>messages.push(m)});
+ const session=createShapeSession({model,sceneCommands:commands,history,redraws,changes,callbacks:{},backend});
  const ref={kind:'wall',id:'wardrobe:1'};
  return{model,commands,backend,session,ref,checkpoints,messages,state:()=>model.activeCabinet().state,read:view=>backend.read(ref,view)};
 }
@@ -58,7 +57,7 @@ test('a typed size the piece is not made in is refused with its own reason, and 
   assert.deepEqual(f.messages,['Keep the depth within the wardrobe size limits.']);
  }
  // The width's reason is the panel's own, beside the field (resize-recovery.ts).
- const blocked=[],backend=createWardrobeSizeBackend({studioCtx:PLATFORM_STUDIO,model:f.model,sceneCommands:f.commands,history:{checkpoint(){assert.fail('nothing to undo');}},rebuild(){},report:m=>f.messages.push(m),blocked:w=>blocked.push(w)});
+ const blocked=[],backend=createWardrobeSizeBackend({studioCtx:PLATFORM_STUDIO,model:f.model,sceneCommands:f.commands,history:{begin:()=>({keep(){assert.fail('nothing to undo');}})},redraws:{tell(){}},report:m=>f.messages.push(m),blocked:w=>blocked.push(w)});
  f.messages.length=0;
  for(const width of [1,5000])assert.equal(backend.field('width',width,f.read(),null),false);
  assert.deepEqual([blocked,f.messages],[[1,5000],[]]);

@@ -6,7 +6,6 @@ import { createEditorModel } from '../../src/ideas/application/projects/session-
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createCabinetSizeRange } from '../../src/layout/application/commands/cabinet-size-range';
 import { createTactileEdits } from '../../src/layout/application/commands/tactile-edits';
-import { createSceneHistory } from '../../src/editing/application/history/scene-history';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
@@ -15,6 +14,7 @@ import { rectangleStudio } from '../../src/design/domain/studio/studio-templates
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { editsOf } from '../helpers/edits';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
@@ -27,8 +27,8 @@ test('an empty wardrobe resizes to 20 cm and clamps smaller requests, with a 600
 });
 
 test('20 cm width previews support cancel and one-step undo', () => {
-    const model = createEditorModel(platformPort), history = createSceneHistory(model.snapshot, model.restore);
-    const before = model.snapshot(), edit = createTactileEdits({ studioCtx: platformPort, model, checkpoint: history.checkpoint });
+    const model = createEditorModel(platformPort), { history } = editsOf(model);
+    const before = model.snapshot(), edit = createTactileEdits({ studioCtx: platformPort, model, history });
     edit.beginDimension('w'); assert.equal(edit.previewDimension(-300), 20);
     edit.finish(true); assert.equal(model.snapshot(), before); assert.equal(history.undoCount, 0);
     edit.beginDimension('w'); edit.previewDimension(-180); edit.finish(); assert.equal(history.undoCount, 1);

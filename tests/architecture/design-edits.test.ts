@@ -160,3 +160,40 @@ test('who stops listening hears no more', () => {
   e.changes.tell(); stop(); e.changes.tell();
   assert.deepEqual(heard, [1]);
 });
+
+test('an edit a hand is on changes the design with every move, and is one step to undo once it is let go of', async () => {
+  const e = editor(), edit = e.history.begin();
+  for (const to of [4, 5]) { edit.restart(); assert.equal(e.design().n, 1, 'each try starts from the design as it was'); e.design().n = to; edit.show(); }
+  assert.deepEqual([e.heard, e.history.undoCount], [['told of 4', 'told of 5'], 0]);
+  assert.equal(edit.keep(), true);
+  assert.deepEqual([e.heard.at(-1), e.history.undoCount], ['told of 5', 1]);
+  await done();
+  assert.deepEqual(e.heard.slice(2), ['told of 5', 'first'], 'held to the rules like any other');
+  e.history.undo();
+  assert.equal(e.design().n, 1);
+});
+
+test('an edit given up, or that comes to nothing, is no step; whoever listens hears how the design stands', async () => {
+  const e = editor(), given = e.history.begin();
+  e.design().n = 4; given.cancel();
+  assert.deepEqual([e.design().n, e.heard], [1, ['told of 1']]);
+  const nothing = e.history.begin();
+  e.design().n = 4; e.design().n = 1; e.choose('door');
+  assert.equal(nothing.keep(), false, 'to choose something is no edit');
+  await done();
+  assert.deepEqual([e.design().chosen, e.heard, e.history.undoCount], ['door', ['told of 1', 'told of 1'], 0]);
+});
+
+test('an edit dropped leaves the design as it is, with no step of its own', () => {
+  const e = editor(), edit = e.history.begin();
+  e.history.checkpoint(); e.design().n = 4;
+  edit.drop();
+  assert.deepEqual([edit.keep(), e.design().n, e.heard, e.history.undoCount], [false, 4, ['told of 4'], 1]);
+});
+
+test('an edit ends once: what comes after it does nothing', () => {
+  const e = editor(), edit = e.history.begin();
+  e.design().n = 4; edit.keep();
+  e.design().n = 5; edit.restart(); edit.cancel(); edit.show();
+  assert.deepEqual([edit.keep(), e.design().n, e.heard, e.history.undoCount], [false, 5, ['told of 4'], 1]);
+});

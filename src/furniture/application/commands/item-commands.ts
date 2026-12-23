@@ -9,7 +9,6 @@ import { MODS } from '../../domain/wardrobe/catalog.js';
 import { hasTrait } from '../../../design/domain/wardrobe/fittings';
 import { chooseSet } from '../../domain/wardrobe/fitting-sets';
 import { layShoeTray } from '../../domain/wardrobe/shoe-tray';
-import { settledItem } from '../../../design/domain/interior/chosen-part';
 import { heightEdit, sectionAfterEdgeResize } from './item-edge-resize';
 import { kitchenFitHeight } from '../../domain/kitchen/kitchen-fit';
 import { createFrontEdit, keepFrontSettings } from './item-front-edit';
@@ -358,14 +357,5 @@ export function createItemCommands({ getDesign, chosen, choose, effects, rules, 
         getDesign().secs[i] = structuredClone(items);
         effects.changed(true);
     }
-    /** The selection kept true to the piece: a bay it has, and in it a fitting that is a thing (chosen-part.ts). */
-    function normalizeSelection(boardChosen = false) {
-        const state = getDesign(), mn = rules.maxN();
-        if (state.n > mn) {
-            state.n = mn;
-        }
-        const bay = Math.min(chosen().bay, state.n - 1);
-        choose({ bay, item: settledItem(state.secs[bay]!, chosen().item, boardChosen) });
-    }
-    return { applyItemEdgeSize, setItemClearance, addPossessionShelf, addMod, addMod0, duplicateItem, deleteItem, removeTop, setItemH, setItemW, editItem, clearSection, applyMove, restoreSection, normalizeSelection };
+    return { applyItemEdgeSize, setItemClearance, addPossessionShelf, addMod, addMod0, duplicateItem, deleteItem, removeTop, setItemH, setItemW, editItem, clearSection, applyMove, restoreSection };
 }

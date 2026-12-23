@@ -39,6 +39,7 @@ import { completeProfile } from '../helpers/complete-profile';
 import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 import { worked } from '../helpers/worked';
 import { selectionOf } from '../helpers/selection';
+import { editsOf } from '../helpers/edits';
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
@@ -287,7 +288,7 @@ test('the Shape tool: minimal shows Regular, and a saved sloped wardrobe keeps i
     const nodes = new Map<string, { innerHTML: string; textContent: string; open: boolean }>();
     const $ = (selector: string) => nodes.get(selector) ?? nodes.set(selector, { innerHTML: '', textContent: '', open: false }).get(selector)!;
     const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom: { $ } as never, model, sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort }), picking: {} as never,
-      selectionState: selectionOf(model), callbacks: { refresh() {}, rebuild() {} }, offer: offer ?? readyMadeOffer(platformPort) });
+      selectionState: selectionOf(model), ...editsOf(model), callbacks: {}, offer: offer ?? readyMadeOffer(platformPort) });
     if (template) inspector.chooseTemplate(template);
     inspector.render();
     const html = $('#shape-templates').innerHTML;

@@ -137,7 +137,7 @@ export interface Unstepped { readonly why: 'inner' | 'other' | 'person' | 'open'
 const inner = (by: string): Unstepped => ({ why: 'inner', by }), other = (by: string): Unstepped => ({ why: 'other', by }), persons = (by: string): Unstepped => ({ why: 'person', by });
 export const COMMANDS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
   run: inner('one undo step round another command'), watching: inner('says what sliding doors newly close off'),
-  normalizeSelection: inner('what is chosen, never the design'), restoreSection: inner('a drag put back when it is let go nowhere'),
+  restoreSection: inner('a drag put back when it is let go nowhere'),
   clampWidths: inner('bays kept within their limits after a size change'), fitColumns: inner('fittings kept in their bay after a size change'),
   compressBay: inner('a bay made to fit after a size change'), fitToShape: inner('fittings kept under a shaped top'), refitAfterSize: inner('the inside refitted after a size change'),
   moveSides: inner('shelves and fittings kept to the sides of a bay whose width changes'), sidesHeld: inner('whether a bay\'s width would leave a shelf no room'),

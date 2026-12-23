@@ -10,7 +10,7 @@ const { createWardrobeGeometry } = require('../src/furniture/domain/geometry/war
 const { createCabinetGeometry } = require('../src/layout/domain/geometry/cabinet-geometry.js');
 const { createEditorGestures } = require('../src/editor/presentation/editor-gestures.js');
 const { createInteractionState } = require('../src/editing/presentation/interaction-state.js');
-const { createChanges } = require('../src/editing/application/changes.ts');
+const { editsOf } = require('./helpers/edits.ts');
 const { selectionOf } = require('./helpers/selection.ts');
 const bindings = require('../src/editor/presentation/bindings/canvas.js');
 const { MODS } = require('../src/furniture/domain/wardrobe/catalog.js');
@@ -28,7 +28,7 @@ function fixture(width = 375) {
     const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state: design, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 });
     const state = () => model.activeCabinet().state, chosen = () => model.activeCabinet().chosen;
     model.snapshot(); // Assign stable identities before measuring cancellation against the original design.
-    const changes = createChanges(), selectionState = selectionOf(model, { focusOn: true, deep: true, inside: { divider: 0 } }, changes), interactionState = createInteractionState();
+    const { history, changes, redraws, steps: checkpoints } = editsOf(model), selectionState = selectionOf(model, { focusOn: true, deep: true, inside: { divider: 0 } }, changes), interactionState = createInteractionState();
     const nodes = new Map(), node = () => {
         const classes = new Set();
         return { dataset: {}, style: {}, matches: () => false, querySelector: () => null,
@@ -54,10 +54,10 @@ function fixture(width = 375) {
         spaceUnder: (i, p) => ({ i, x: p.x, y: p.y }),
         selectCabinet: () => { selectionState.change({ ...letGo, focusOn: true }); panel = null; }, clearFocus: () => { selectionState.change({ ...letGo, focusOn: false }); panel = null; } };
     const rendering = { holdOverlay() {}, clearPreview() {}, wallGuide() {}, assist() {}, build() {}, refreshDividerVisual() {} };
-    const geometry = createWardrobeGeometry(PLATFORM_STUDIO, state), checkpoints = [];
+    const geometry = createWardrobeGeometry(PLATFORM_STUDIO, state);
     const interactions = createEditorGestures({ studioCtx: PLATFORM_STUDIO, dom, camera, rendering, inspector, picking, model, cameraState, interactionState, renderState, selectionState, changes,
         geometry, cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes), commands: createDesignCommands(PLATFORM_STUDIO, () => model.activeCabinet(), {}, { fittings: undefined, items: platform, limits: platform.limits }),
-        sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort }), resources: { cv }, history: { checkpoint: s => checkpoints.push(s) } });
+        sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort }), resources: { cv }, history, redraws });
     const ports = { studioCtx: PLATFORM_STUDIO, dom, camera, rendering, inspector, picking, model, geometry, cameraState, interactionState, renderState, selectionState, changes, interactions,
         resources: { cv }, lifetime, touch: { release() {}, stopFollowing() {}, followEdge() {}, pinch() {}, turn() {} }, shell: { toast() {} } };
     for (const bind of [bindings.bindCanvasPointerdown, bindings.bindCanvasPointermove, bindings.bindCanvasPointerup,
@@ -71,7 +71,7 @@ function fixture(width = 375) {
         for (const id of [...lost]) { lost.delete(id); for (const fn of handlers.get('canvas:lostpointercapture') ?? []) fn({ pointerId: id }); }
     };
     const tap = (id, zone = 'background', type = 'touch') => { const e = event(id, zone, type); emit('pointerdown', e); emit('pointerup', e); };
-    return { state, chosen, model, fitting, picking, selectionState, interactionState, interactions, cv, emit, event, tap, captures, checkpoints, get panel() { return panel; } };
+    return { state, chosen, model, fitting, picking, selectionState, interactionState, interactions, cv, emit, event, tap, captures, history, checkpoints, get panel() { return panel; } };
 }
 
 for (const width of [375, 1280]) for (const selected of ['item', 'divider']) {
@@ -138,7 +138,7 @@ for (const ending of ['pointercancel', 'lostpointercapture', 'blur']) test(`${en
 test('a cancelled click finishing rotation cannot swallow the next background click', () => {
     const f = fixture();
     // A rotation begun from the toolbar is finished by the next press on the canvas.
-    f.interactionState.rotationGesture = { id: 1, original: 0, from: { x: 0, z: 0 } };
+    f.interactionState.rotationGesture = { id: 1, original: 0, from: { x: 0, z: 0 }, edit: f.history.begin() };
     const e = f.event(1, 'background'); f.emit('pointerdown', e); f.emit('pointercancel', e);
     f.tap(2);
     assert.equal(f.selectionState.focusOn, false);

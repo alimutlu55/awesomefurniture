@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createSceneHistory } from '../../src/editing/application/history/scene-history';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
 import { wallFace, wallLine, type Studio } from '../../src/design/domain/studio/studio';
@@ -13,6 +12,7 @@ import { bindSizeSlider } from '../../src/kit/presentation/size-control';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
+import { editsOf } from '../helpers/edits';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -28,13 +28,10 @@ const corner = (free: 'a' | 'b'): Studio => free === 'a' ? {
 function fixture(studio: Studio, wardrobes: ReturnType<typeof cabinet>[] = []) {
   const model = createEditorModel(platform, { studio, wardrobes, activeWardrobe: wardrobes[0]?.id ?? 0, nextWardrobeId: wardrobes.length + 1 });
   model.snapshot(); // Establish the stable identities a saved editor scene already has.
-  const checkpoints: string[] = [], messages: string[] = [];
-  const history = createSceneHistory(() => model.snapshot(), s => model.restore(s));
-  const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, report: m => messages.push(m), checkpoint: (s = model.snapshot()) => {
-    checkpoints.push(s); history.checkpoint(s);
-  } });
+  const messages: string[] = [], { history, changes, steps: checkpoints } = editsOf(model);
+  const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, report: m => messages.push(m), checkpoint: () => { history.checkpoint(); } });
   const length = () => wallFace(model.scene.studio!, model.scene.studio!.walls.find(w => w.id === 'w1')!)!.length;
-  return { model, commands, history, checkpoints, messages, length };
+  return { model, commands, history, changes, checkpoints, messages, length };
 }
 
 for (const free of ['a', 'b'] as const) test(`3280 to 3270 mm moves free end ${free}, preserving the inner corner and furniture`, () => {
@@ -88,8 +85,8 @@ test('an opening can block the preferred free end; the other end preserves its w
 for (const cancel of [false, true]) test(`wall length slider ${cancel ? 'cancellation restores the scene' : 'commits one undo step'}`, () => {
   const f = fixture(corner('a'), [cabinet(1, -94.5, -39)]), before = f.model.snapshot();
   const handlers: Record<string, () => void> = {}, range = { valueAsNumber: 328 };
-  bindSizeSlider({ range: range as HTMLInputElement, model: f.model, history: { checkpoint: s => { f.checkpoints.push(s); f.history.checkpoint(s); } },
-    lifetime: { listen: (_target, type, fn) => { handlers[type] = fn as () => void; } }, refresh() {},
+  bindSizeSlider({ range: range as HTMLInputElement, history: f.history, changes: f.changes,
+    lifetime: { listen: (_target, type, fn) => { handlers[type] = fn as () => void; } },
     preview: value => { f.commands.resizeWallLength('w1', value, false, true); } });
   for (const value of [327, 326, 329]) { range.valueAsNumber = value; handlers.input!(); assert.equal(f.length(), value); }
   assert.equal(f.checkpoints.length, 0);

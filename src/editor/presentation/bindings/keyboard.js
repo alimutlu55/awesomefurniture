@@ -1,5 +1,4 @@
 import { optionalControl } from '../../../kit/presentation/editor-dom.js';
-import { boardHeld, chosenLeaf } from '../../../editing/application/selection';
 import { deleteKey, letterKey, moveKey, turnKey, walkKey } from './cabinet-keys.js';
 /** Escape and other global keys.
  * Event bindings only: each binder reads controls and calls commands or presenters it is given. */
@@ -37,11 +36,11 @@ function releaseOne({ dom, interactions, inspector, planner, shell, interactionS
     }
     // In Fronts: a board being placed is dropped, a chosen door let go, then Fronts ends.
     else if (doors?.back()) { /* done */ }
-    else if (chosenLeaf(selectionState, model.scene.activeWardrobe, model.activeCabinet().chosen)) {
+    else if (selectionState.leaf) {
         // A chosen door leaf lets go first, back to the bay it closes.
         selectionState.toFurniture({ leaf: null });
     }
-    else if (boardHeld(selectionState, model.scene.activeWardrobe, model.activeCabinet().chosen)) {
+    else if (selectionState.board) {
         // A chosen shelf board lets go first, back to the room it lies over.
         selectionState.toFurniture({ board: null });
     }

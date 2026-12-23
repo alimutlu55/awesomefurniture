@@ -37,7 +37,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             }, get divWord() {
                 return divWord;
             } } });
-    const { closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, chosenShelf } = createItemActions({ changes, itemMenus, studioCtx, dom, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, offer, callbacks: { get inside() {
+    const { closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar } = createItemActions({ changes, itemMenus, studioCtx, dom, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, offer, callbacks: { get inside() {
                 return inside;
             }, get divWord() {
                 return divWord;
@@ -234,7 +234,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             add('Space', lvl > 1 ? () => goUp('section') : null);
         }
         if (lvl > 1) {
-            add(model.activeCabinet().chosen.divider >= 0 ? capWord(divWord(model.activeCabinet().chosen.divider)) : chosenShelf() ? 'Shelf' : 'Item');
+            add(model.activeCabinet().chosen.divider >= 0 ? capWord(divWord(model.activeCabinet().chosen.divider)) : selectionState.board ? 'Shelf' : 'Item');
         }
     }
     function clearFocus() {
@@ -256,7 +256,6 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             interactionState.ptrs.clear();
             interactions.cancelMovement();
         }
-        commands.normalizeSelection(!!chosenShelf());
         // The doors Add fitting opened close once their piece is no longer the chosen one.
         renderState.frontMotion.leaveDoors(selectionState.focusOn ? model.scene.activeWardrobe : null);
         rendering.build();

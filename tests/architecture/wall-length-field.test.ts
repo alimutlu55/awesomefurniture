@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { createRedraws } from '../../src/editing/application/redraws';
 import assert from 'node:assert/strict';
 import { createStudio } from '../../src/design/domain/studio/studio-templates';
 import { wallFace } from '../../src/design/domain/studio/studio';
@@ -12,9 +13,9 @@ function backend(withLength = true) {
     editStudio: () => true, followCeilings: () => false,
     ...withLength ? { resizeWallLength: (id: string, length: number) => { calls.push([id, length]); return true; } } : {},
   };
-  const callbacks = { redraw() {}, rebuild() {}, refresh() {}, report(m: string) { reports.push(m); }, history() {}, viewChanged() {} };
+  const callbacks = { report(m: string) { reports.push(m); }, history() {}, viewChanged() {} };
   const model = { scene: { studio, wardrobes: [] }, snapshot: () => '', restore() {} } as never;
-  return { studio, calls, reports, shape: createSurfaceShapeBackend({ model, sceneCommands, callbacks }) };
+  return { studio, calls, reports, shape: createSurfaceShapeBackend({ model, sceneCommands, redraws: createRedraws(), callbacks }) };
 }
 
 test('a wall with nothing picked offers its length inside the room, and typing it resizes the wall', () => {

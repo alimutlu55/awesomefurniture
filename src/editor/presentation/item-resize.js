@@ -3,8 +3,8 @@ import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass'
 import { INTERIOR_SNAP_CM, resolveAlignment, snapArmed, snapToleranceCm } from '../../basics/domain/geometry/alignment';
 import { edgeStopMessage } from '../../furniture/application/commands/item-edge-resize';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
-/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'changes' | 'geometry' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'history' | 'shellState' | 'inspector' | 'renderState'> & Partial<Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'shell'>> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> }} ports */
-export function createItemResize({ studioCtx, dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, shellState, changes, inspector, renderState, shell, callbacks }) {
+/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'geometry' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'history' | 'changes' | 'shellState' | 'inspector' | 'renderState'> & Partial<Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'shell'>> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> }} ports */
+export function createItemResize({ studioCtx, dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, changes, shellState, inspector, renderState, shell, callbacks }) {
     /** Say why an edge went no further. A drag keeps the reason and says it on release, where it is still true, and only for a limit that cannot be seen (a fitting's own least or most height, or the fitting beside it
      * at its least) once the pointer is a centimetre past it; a typed size or a key (`always`) says any stop at once. */
     requireStudioCtx(studioCtx, 'createItemResize');
@@ -29,7 +29,7 @@ export function createItemResize({ studioCtx, dom, geometry, model, picking, cam
         cameraState.tgtY = cameraState.tgt.y;
         cameraState.vsT = cameraState.vs;
         cameraState.vzT = cameraState.vz;
-        interactionState.itemEdgeGesture = { edge, handle, pointer: e.pointerId, lastX: e.clientX, lastY: e.clientY, pressX: e.clientX, pressY: e.clientY, delta: 0, moved: false, g, section: model.activeCabinet().chosen.bay, index: model.activeCabinet().chosen.item, wardrobe: model.scene.activeWardrobe, layout: geometry.resizeObstacles(model.activeCabinet().chosen.bay), original: JSON.parse(JSON.stringify(model.activeCabinet().state.secs[model.activeCabinet().chosen.bay])), snapshot: model.snapshot(), minW: geometry.itemMinW(it), minH: geometry.effectiveMin(it.k), maxH: geometry.effectiveMax(it.k) };
+        interactionState.itemEdgeGesture = { edge, handle, pointer: e.pointerId, lastX: e.clientX, lastY: e.clientY, pressX: e.clientX, pressY: e.clientY, delta: 0, moved: false, g, section: model.activeCabinet().chosen.bay, index: model.activeCabinet().chosen.item, wardrobe: model.scene.activeWardrobe, layout: geometry.resizeObstacles(model.activeCabinet().chosen.bay), original: JSON.parse(JSON.stringify(model.activeCabinet().state.secs[model.activeCabinet().chosen.bay])), edit: history.begin(), minW: geometry.itemMinW(it), minH: geometry.effectiveMin(it.k), maxH: geometry.effectiveMax(it.k) };
         interactionState.itemEdgeGesture.snap = buildSnapContext(interactionState.itemEdgeGesture);
         interactionState.itemEdgeGesture.guide = null;
         // A few screen pixels on the fitting's face, so an edge catches what its guide shows and holds through the release.
@@ -88,19 +88,18 @@ export function createItemResize({ studioCtx, dom, geometry, model, picking, cam
         a.handle.classList.remove('resizing');
         const labels = dom.$?.('#labels');
         if (labels) delete labels.dataset.assist;
-        if (cancel) {
-            model.restore(a.snapshot);
-        }
-        else if (model.snapshot() !== a.snapshot) {
-            history.checkpoint(a.snapshot);
-            shellState.G.tune = 1;
-        }
         if (a.handle.hasPointerCapture(a.pointer)) {
             a.handle.releasePointerCapture(a.pointer);
         }
-        changes.tell();
+        if (cancel) a.edit.cancel(); else tuned(() => a.edit.keep());
         if (!cancel && a.stopped) shell?.toast(a.stopped);
     }
+    /** Marks that a size was set by hand, if it was, before anyone is told of it. */
+    const tuned = keep => changes.together(() => {
+        const changed = keep();
+        if (changed) shellState.G.tune = 1;
+        return changed;
+    });
     function buildSnapContext(a) {
         const state = model.activeCabinet().state, stock = wardrobePanelThickness(studioCtx, state), ws = geometry.widths(), others = [];
         for (let i = 0; i < state.n; i++) {
@@ -192,7 +191,7 @@ export function createItemResize({ studioCtx, dom, geometry, model, picking, cam
         }
         const vertical = edge === 'top' || edge === 'bottom';
         const delta = edge === 'top' ? value - g.h : edge === 'bottom' ? g.h - value : edge === 'left' ? g.w - value : value - g.w;
-        const before = model.snapshot(), section = model.activeCabinet().chosen.bay, index = model.activeCabinet().chosen.item;
+        const section = model.activeCabinet().chosen.bay, index = model.activeCabinet().chosen.item;
         const a = { edge, g, section, index, delta, layout: geometry.resizeObstacles(section), original: model.activeCabinet().state.secs[section],
             minW: geometry.itemMinW(it), minH: geometry.effectiveMin(it.k), maxH: geometry.effectiveMax(it.k) };
         const free = geometry.itemEdgeSize(g, edge, delta, a.layout, index, a.minW, a.minH, a.maxH);
@@ -202,14 +201,9 @@ export function createItemResize({ studioCtx, dom, geometry, model, picking, cam
             inspector.itemUI();
             return;
         }
-        const applied = commands.applyItemEdgeSize({ edge, g, index: model.activeCabinet().chosen.item, section: model.activeCabinet().chosen.bay, layout: geometry.resizeObstacles(model.activeCabinet().chosen.bay), original: model.activeCabinet().state.secs[model.activeCabinet().chosen.bay] }, target);
-        if (applied && model.snapshot() !== before) {
-            if (recordHistory) history.checkpoint(before);
-            shellState.G.tune = 1;
-        }
-        else {
-            inspector.itemUI();
-        }
+        const edit = recordHistory ? history.begin() : null;
+        const applied = commands.applyItemEdgeSize({ edge, g, index, section, layout: a.layout, original: a.original }, target);
+        if (!applied || !tuned(() => !edit || edit.keep())) inspector.itemUI();
     }
     return { beginItemEdgeResize, moveItemEdgeResize, finishItemEdgeResize, buildSnapContext, snapPxPerCm, snapItemEdge, setManualItemSize };
 }

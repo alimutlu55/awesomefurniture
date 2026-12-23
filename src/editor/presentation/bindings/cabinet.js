@@ -16,8 +16,7 @@ export function bindCabinetDimensions(ports) {
     const { cabinetSmartGuides } = createSceneSmartGuides({ studioCtx: catalog });
     const { $ } = dom;
     // Sliders and the canvas labels share one reversible, boundary-clamped resize.
-    // The slider's transaction records history, so previews do not checkpoint again.
-    const edits = createTactileEdits({ model, checkpoint() {}, studioCtx: catalog });
+    const edits = createTactileEdits({ model, history, studioCtx: catalog });
     /** A few pixels of the slider's track in centimetres: a size that close to lining up catches, as its guide shows. */
     const sliderCatch = (range, min, max) => {
         const width = range.getBoundingClientRect?.().width || 0, coarse = !!range.ownerDocument?.defaultView?.matchMedia?.('(pointer: coarse)').matches;
@@ -48,13 +47,12 @@ export function bindCabinetDimensions(ports) {
         const lift = id === 'y', read = () => lift ? model.activeCabinet().y || 0 : model.activeCabinet().state[id];
         const commit = value => {
             if (Number.isFinite(value) && value !== read()) {
-                const before = model.snapshot(), start = read();
-                if (lift) previewLift(value);
-                else {
-                    edits.beginDimension(/** @type {'w' | 'h' | 'd'} */ (id));
-                    edits.previewDimension(value - start); edits.finish();
-                }
-                if (model.snapshot() !== before) { history.checkpoint(before); selectionState.toFurniture(); }
+                const edit = history.begin();
+                changes.together(() => {
+                    if (lift) previewLift(value);
+                    else { edits.beginDimension(/** @type {'w' | 'h' | 'd'} */ (id), edit); edits.previewDimension(value - read()); }
+                    if (lift ? edit.keep() : edits.finish()) selectionState.toFurniture();
+                });
             }
             ( /** @type {HTMLInputElement} */(el)).value = read();
             range.value = read();
@@ -62,11 +60,10 @@ export function bindCabinetDimensions(ports) {
         };
         const started = () => { selectionState.change({ editingSize: /** @type {'w' | 'h' | 'd'} */ (id) }); }, finished = () => { selectionState.change({ editingSize: false }); };
         let startValue = 0;
-        bindSizeSlider({ range, lifetime, model, history,
-            started: () => { started(); startValue = read(); if (!lift) edits.beginDimension(/** @type {'w' | 'h' | 'd'} */ (id)); },
+        bindSizeSlider({ range, lifetime, history, changes,
+            started: edit => { started(); startValue = read(); if (!lift) edits.beginDimension(/** @type {'w' | 'h' | 'd'} */ (id), edit); },
             finished: () => { if (!lift) edits.finish(); finished(); },
-            preview: value => lift ? previewLift(value, sliderCatch(range, mi, ma)) : edits.previewDimension(value - startValue, sliderCatch(range, mi, ma)),
-            refresh: changes.tell });
+            preview: value => lift ? previewLift(value, sliderCatch(range, mi, ma)) : edits.previewDimension(value - startValue, sliderCatch(range, mi, ma)) });
         bindSizeNumber({ input: /** @type {HTMLInputElement} */ (el), lifetime, commit, started, finished });
     });
 }

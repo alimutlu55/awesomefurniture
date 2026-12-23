@@ -16,11 +16,10 @@ function node(tagName) {
 for (const cancel of [false, true]) test(`shared ceiling sizing slider ${cancel ? 'cancels atomically' : 'commits its previews as one undo step'}`, t => {
     const f = roomRenderFixture(t), input = node(), label = node(); input.label = label;
     let control; label.replaceWith = next => control = next;
-    mountSizeControls({ dom: { document: { createElement: node } }, fields: [{ input, axis: 'height' }], model: f.model,
+    mountSizeControls({ dom: { document: { createElement: node } }, fields: [{ input, axis: 'height' }], history: f.history, changes: f.changes,
         lifetime: { listen: (el, event, fn) => el.handlers[event] = fn },
-        history: { checkpoint: s => { f.checkpoints.push(s); f.history.checkpoint(s); } },
         preview: (_input, value) => f.commands.editStudio(room => moveCeilingPoint(room, 'k1', 1, room.ceilings[0].profile[1].t, value), false, true),
-        commit: () => f.commands.followCeilings(true), refresh() {} });
+        commit: () => f.commands.followCeilings(true) });
     const before = f.model.snapshot(), range = control.children[1];
     for (const value of [185, 165, 145]) { range.valueAsNumber = value; range.handlers.input(); }
     assert.equal(f.model.scene.studio.ceilings[0].profile[1].y, 145);

@@ -1,20 +1,21 @@
 import { healProfile, type ProfileVertex } from '../../basics/domain/geometry/profile-polygon';
+import type { OpenEdit } from '../../editing/application/history/open-edit';
 import { type SurfaceRef, type SurfaceView } from '../domain/surface-profile';
 import { createSurfaceShapeBackend } from './shape-editor-backend';
 import type { SurfaceShapeEditorPorts } from './surface-shape-editor.ports';
 
 /** One drag of a shape: the room before it, live previews that reshape the wardrobes under it, and the end,
  * which heals the outline and takes one undo step, or a cancel that puts everything back. */
-type SessionPorts = Pick<SurfaceShapeEditorPorts, 'model' | 'sceneCommands' | 'history' | 'callbacks' | 'backend'>;
-export function createShapeSession({ model, sceneCommands, history, callbacks, backend: givenBackend }: SessionPorts) {
-  const backend = givenBackend ?? createSurfaceShapeBackend({ model, sceneCommands, callbacks });
-  let active: { ref: SurfaceRef; view: SurfaceView | undefined; snapshot: string; last: ProfileVertex[] } | null = null;
+type SessionPorts = Pick<SurfaceShapeEditorPorts, 'model' | 'sceneCommands' | 'history' | 'redraws' | 'callbacks' | 'backend'>;
+export function createShapeSession({ model, sceneCommands, history, redraws, callbacks, backend: givenBackend }: SessionPorts) {
+  const backend = givenBackend ?? createSurfaceShapeBackend({ model, sceneCommands, redraws, callbacks });
+  let active: { ref: SurfaceRef; view: SurfaceView | undefined; edit: OpenEdit; last: ProfileVertex[] } | null = null;
   return {
     /** `view`: which side is being shaped (its main outline when left out). */
     begin(ref: SurfaceRef, view?: SurfaceView) {
       const s = backend.read(ref, view);
       if (!s) return false;
-      active = { ref, view, snapshot: model.snapshot(), last: s.points };
+      active = { ref, view, edit: history.begin(), last: s.points };
       return true;
     },
     /** Shows `points` in the room, quietly. False when the room refuses them (the last preview stays). */
@@ -22,7 +23,7 @@ export function createShapeSession({ model, sceneCommands, history, callbacks, b
       if (!active) return false;
       const { ref, view } = active;
       const previous = backend.restorePreview ? model.snapshot() : null;
-      if (backend.restorePreview) model.restore(active.snapshot);
+      if (backend.restorePreview) active.edit.restart();
       if (!backend.write(ref, points, view, false, true)) {
         if (previous) model.restore(previous);
         return false;
@@ -37,19 +38,17 @@ export function createShapeSession({ model, sceneCommands, history, callbacks, b
       if (!g) return null;
       active = null;
       const healed = healProfile(g.last);
-      if (backend.restorePreview) model.restore(g.snapshot);
+      if (backend.restorePreview) g.edit.restart();
       backend.write(g.ref, healed, g.view, false, false);
-      if (model.snapshot() !== g.snapshot) history.checkpoint(g.snapshot);
       backend.settle();
-      callbacks.refresh();
+      g.edit.keep();
       return healed;
     },
     cancel() {
       const g = active;
       if (!g) return;
       active = null;
-      model.restore(g.snapshot);
-      callbacks.refresh();
+      g.edit.cancel();
     },
     /** Forgets a drag that never moved: nothing to put back. */
     drop() { active = null; },

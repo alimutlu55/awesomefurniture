@@ -17,6 +17,7 @@ import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { selectionOf } from '../helpers/selection';
+import { editsOf } from '../helpers/edits';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -25,13 +26,13 @@ const platform = studioContext(platformCatalog());
 function scene(wardrobes: Partial<EditorCabinet>[] = [{}]) {
   const model = createEditorModel(platform, { wardrobes: wardrobes.map((w, i) => ({ id: i + 1, name: 'W' + (i + 1), x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platform), ...w, chosen: nothingChosen() })), activeWardrobe: 1, nextWardrobeId: wardrobes.length + 1 }, () => crypto.randomUUID());
   const messages: string[] = [];
-  let checkpoints = 0;
-  const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, report: m => messages.push(m), checkpoint: () => { checkpoints++; } });
+  const { history, redraws, steps } = editsOf(model);
+  const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, report: m => messages.push(m), checkpoint: () => { history.checkpoint(); } });
   const overlapping = () => {
     const c = createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
     return model.scene.wardrobes.filter(w => c.cabinetCollides(w)).map(w => w.id);
   };
-  return { model, commands, messages, overlapping, checkpoints: () => checkpoints, w: (id = 1) => model.scene.wardrobes.find(x => x.id === id)! };
+  return { model, commands, messages, overlapping, history, redraws, checkpoints: () => steps.length, w: (id = 1) => model.scene.wardrobes.find(x => x.id === id)! };
 }
 
 test('a wardrobe in the under-stairs room takes the stairs\' shape as the room is placed', () => {
@@ -138,7 +139,7 @@ test('a handle stops at the ceiling, can move back down, and commits one undo st
   const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO,
     dom: {} as never, model: s.model, sceneCommands: s.commands,
     picking: { frontPoint: () => pointer }, selectionState: selectionOf(s.model, { focusOn: true }),
-    callbacks: { refresh() {}, rebuild() {} }, offer: furnitureOffer(platformPort),
+    history: s.history, redraws: s.redraws, callbacks: {}, offer: furnitureOffer(platformPort),
   });
   const event = { pointerId: 1, preventDefault() {}, stopPropagation() {} } as PointerEvent;
   const target = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;

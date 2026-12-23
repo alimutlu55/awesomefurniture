@@ -14,7 +14,10 @@ import { addCeiling } from '../../room/domain/studio-ceiling';
 import { roomPartAction } from '../../room/presentation/room-part-actions';
 import { surfaceProfile } from '../../room/domain/surface-profile';
 import type { StudioEditorPorts } from '../../room/presentation/studio-editor.ports';
+import type { SurfaceShapeEditorPorts } from '../../room/presentation/surface-shape-editor.ports';
 import type { Changes } from '../../editing/application/changes';
+import type { DesignHistory } from '../../editing/application/history/design-edits';
+import type { Redraws } from '../../editing/application/redraws';
 import type { Selection } from '../../editing/application/selection';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
@@ -23,21 +26,22 @@ interface RoomWiringPorts {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
     readonly dom: ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>;
-    readonly model: StudioEditorPorts['model'];
+    readonly model: StudioEditorPorts['model'] & SurfaceShapeEditorPorts['model'];
     readonly sceneCommands: StudioEditorPorts['sceneCommands'] & import('../../layout/presentation/room-piece-editor').RoomPieceEditorPorts['sceneCommands']
         & Parameters<typeof createFixturePanel>[0]['sceneCommands']
         & Parameters<typeof createFurnishingPanel>[0]['sceneCommands']
         & Pick<ReturnType<typeof import('../../layout/application/commands/scene-commands').createSceneCommands>, 'resizeWallLength' | 'addPiece' | 'previewPiece' | 'commitPiece'>;
-    readonly history: { checkpoint(snapshot: string): void };
+    readonly history: Pick<DesignHistory, 'begin'>;
+    readonly redraws: Redraws;
     readonly picking: {
         groundPoint(e: PointerEvent, height?: number): THREE.Vector3 | null; screenPoint(p: THREE.Vector3): { x: number; y: number };
         cast(e: PointerEvent, objects: THREE.Object3D[]): THREE.Intersection | undefined;
     };
     readonly selectionState: Pick<Selection, 'room' | 'focusOn' | 'viewMode' | 'studioView' | 'pendingStudioAction' | 'change'>;
-    readonly changes: Pick<Changes, 'tell' | 'together'>;
+    readonly changes: Pick<Changes, 'together'>;
     /** Late-bound editor parts: called only after the editor is mounted. */
     readonly late: {
-        rendering(): { redrawStudio(): void; studioPickables(): THREE.Object3D[]; build(): void };
+        rendering(): { studioPickables(): THREE.Object3D[] };
         inspector(): { clearFocus(): void };
         report(message: string): void;
         /** The wall the view looks at, and where along it, for something added with nothing selected. */
@@ -53,30 +57,26 @@ interface RoomWiringPorts {
 }
 
 /** The room editor, its Size fields and its keys, connected to the rest of the editor. */
-export function createRoomWiring({ dom, model, sceneCommands, history, picking, selectionState, changes, late, listen, studioCtx }: RoomWiringPorts) {
+export function createRoomWiring({ dom, model, sceneCommands, history, picking, selectionState, changes, redraws, late, listen, studioCtx }: RoomWiringPorts) {
     requireStudioCtx(studioCtx, 'createRoomWiring');
     let fields: ReturnType<typeof createStudioFields> | null = null;
     let resizePanel: ReturnType<typeof createStudioResizePanel> | null = null;
     let paintPanel: ReturnType<typeof createStudioPaintPanel> | null = null;
     let fixturePanel: ReturnType<typeof createFixturePanel> | null = null;
     let furnishingPanel: ReturnType<typeof createFurnishingPanel> | null = null;
-    const refresh = changes.tell;
     /** Shows the room as it now is, and what is chosen in it, in every panel of the room. */
     function show() {
         fields?.render(); paintPanel?.render(); fixturePanel?.render(); furnishingPanel?.render();
         if (shape.active() && !shape.dragging()) shape.render();
     }
     /** The Shape editor: the selected wall or ceiling shape face on, in the room panel. */
-    const shape = createSurfaceShapeEditor({ document: dom.document as Document, model, sceneCommands, history, listen, callbacks: {
-        redraw: () => late.rendering().redrawStudio(),
-        rebuild: () => late.rendering().build(),
-        refresh,
+    const shape = createSurfaceShapeEditor({ document: dom.document as Document, model, sceneCommands, history, redraws, changes, listen, callbacks: {
         report: m => late.report(m),
         history: step => dom.$(step === 'undo' ? '#undo2' : '#redo2').click(),
         viewChanged: () => frameShape(),
     } });
     const room = createStudioEditor({ studioCtx,
-        model, sceneCommands, history, selectionState, changes,
+        model, sceneCommands, history, redraws, selectionState, changes,
         picking: { groundPoint: (e, h) => picking.groundPoint(e, h), screenPoint: p => picking.screenPoint(new THREE.Vector3(p.x, p.y, p.z)) },
         callbacks: {
             // Selecting a room part leaves the wardrobe that was selected.
@@ -95,15 +95,18 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
                 // The room's own Paint gives way to a chosen part; a wall's keeps to walls.
                 if (resizePanel?.showing('wall-paint') && room.selection() && (resizePanel.whole() || room.selection()?.kind !== 'wall')) resizePanel.close();
             },
-            redraw: () => { late.rendering().redrawStudio(); fields?.render(); if (shape.active() && !shape.dragging()) shape.render(); },
-            rebuild: () => { late.rendering().build(); fields?.render(); },
-            openFields,
-            refresh, report: m => late.report(m),
+            openFields, report: m => late.report(m),
         },
     });
-    const pieces = createRoomPieceEditor({ studioCtx, model, sceneCommands, history, selection: room.selection,
+    const pieces = createRoomPieceEditor({ studioCtx, model, sceneCommands, history, redraws, selection: room.selection,
         picking: { groundPoint: e => picking.groundPoint(e), screenPoint: p => picking.screenPoint(new THREE.Vector3(p.x, p.y, p.z)) },
-        callbacks: { select: next => room.select(next), redraw: () => { late.rendering().redrawStudio(); fields?.render(); }, refresh } });
+        callbacks: { select: next => room.select(next) } });
+    // While a part of the room is dragged its sizes follow in the panel; the drawing of a shape follows its own drag itself.
+    redraws.listen(() => {
+        if (shape.dragging()) return;
+        fields?.render();
+        if (shape.active()) shape.render();
+    });
     const onPiece = () => roomPieceKey(room.selection()) !== null;
     /** The room editor with the room-piece tool: a selected toilet's or bed's measures, guides, handles, drags and commands are its own. */
     const editor: typeof room = { ...room,
@@ -145,11 +148,11 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
     }
     fields = createStudioFields({ studioCtx,
         document: dom.document as Document, getStudio: () => model.scene.studio, getSelection: editor.selection,
-        editStudio: edit => sceneCommands.editStudio(edit), refresh, listen,
+        editStudio: edit => sceneCommands.editStudio(edit), changes, listen,
         editPiece: (key, edit, preview) => preview ? sceneCommands.previewPiece(key, edit) : sceneCommands.commitPiece(key, edit),
         valid: r => !sceneCommands.studioProblem(r),
         resizeWallLength: (id, length, preview) => sceneCommands.resizeWallLength(id, length, !preview, preview),
-        resize: { model, history, preview: edit => sceneCommands.editStudio(edit, false, true), commit: () => sceneCommands.followCeilings(true),
+        resize: { history, preview: edit => sceneCommands.editStudio(edit, false, true), commit: () => sceneCommands.followCeilings(true),
             active: () => dom.$('#left').dataset.roomResize !== undefined && dom.$('#left').dataset.contextSection === 'resize' },
         rendered: () => resizePanel?.sync(),
     });

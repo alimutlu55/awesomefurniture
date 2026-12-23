@@ -15,6 +15,7 @@ import { rectangleStudio } from '../../src/design/domain/studio/studio-templates
 import { createCabinetDrag } from '../../src/editor/presentation/cabinet-drag.js';
 import { createInteractionState } from '../../src/editing/presentation/interaction-state.js';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { editsOf } from '../helpers/edits';
 
 interface Seen { from?: 'above' | 'level'; hung?: 'facing' | 'at the side'; beside?: number; y?: number; edgeOn?: boolean; room?: boolean; offFloor?: boolean }
 type At = { shiftKey?: boolean; altKey?: boolean; touch?: boolean };
@@ -28,14 +29,14 @@ function piece(axis: 'floor' | 'x' | 'y' | 'z', { from = 'above', hung, beside, 
   const model = createEditorModel(PLATFORM_STUDIO, { wardrobes: [{ id: 1, name: 'A', y, ...start, state },
     ...beside === undefined ? [] : [{ id: 2, name: 'B', x: 100 + beside, y, z: 0, angle: 0, state: structuredClone(state) }]] as never,
     ...studio ? { studio } : {}, activeWardrobe: 1, nextWardrobeId: 3 });
-  const one = model.activeCabinet(), group = new THREE.Group(), shadow = new THREE.Mesh(undefined, new THREE.MeshBasicMaterial({ opacity: .4 })), steps: string[] = [];
+  const one = model.activeCabinet(), group = new THREE.Group(), shadow = new THREE.Mesh(undefined, new THREE.MeshBasicMaterial({ opacity: .4 })), { history, steps } = editsOf(model);
   shadow.userData.floorShadow = shadow.material.opacity; group.add(shadow, new THREE.Object3D());
   group.position.set(one.x, one.y || 0, one.z); group.rotation.y = one.angle * Math.PI / 180; group.updateMatrixWorld(true);
   const shown = { gaps: null as string[] | null, wall: null as object | null, closed: 0 }, view = { inside: false, offFloor }, interaction = createInteractionState() as { wardrobeGesture: { follows: boolean } | null };
   const tilt = from === 'above' ? 2 : 0, across = edgeOn ? .1 : 4, near = hung ? 1 : 0;
   const drag = createCabinetDrag({
-    studioCtx: PLATFORM_STUDIO, model, interactionState: interaction, history: { checkpoint: (was: string) => steps.push(was) }, dom: {}, camera: { camRelease() {} }, cameraState: { el: from === 'above' ? 1 : .1 },
-    resources: { cv: { style: {} } }, inspector: { inside: () => view.inside, hidePop: () => { shown.closed++; } }, changes: { tell() {} }, renderState: { Gr: group, hits: [] },
+    studioCtx: PLATFORM_STUDIO, model, interactionState: interaction, history, dom: {}, camera: { camRelease() {} }, cameraState: { el: from === 'above' ? 1 : .1 },
+    resources: { cv: { style: {} } }, inspector: { inside: () => view.inside, hidePop: () => { shown.closed++; } }, renderState: { Gr: group, hits: [] },
     picking: { screenPoint: (p: THREE.Vector3) => ({ x: p.x * across + p.z * near, y: p.z * tilt - p.y * 4 }), cast: () => null,
       groundPoint: (e: { clientX: number; clientY: number }) => view.offFloor ? null : { x: e.clientX / 4, z: e.clientY / 2 } },
     sceneCommands: createSceneCommands(() => model.scene, { studioCtx: PLATFORM_STUDIO, checkpoint() {}, report() {} }), cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes),
@@ -45,7 +46,9 @@ function piece(axis: 'floor' | 'x' | 'y' | 'z', { from = 'above', hung, beside, 
   drag.beginWardrobeDrag(at(0, 0), axis);
   /** Where the piece is with the pointer that many pixels from where it took hold. */
   const to = (x: number, y: number, held?: At) => { drag.moveWardrobeFromPointer(at(x, y, held)); const w = model.activeCabinet(); return [w.x, w.y || 0, w.z].map(round); };
-  return { to, drag, model, group, shadow, steps, shown, view, interaction };
+  /** Another width, as an edit of its own. */
+  const type = (w: number) => { history.checkpoint(); model.activeCabinet().state.w = w; };
+  return { to, type, drag, model, group, shadow, steps, shown, view, interaction };
 }
 
 const round = (n: number) => Math.round(n * 1000) / 1000 + 0, tenth = (n: number) => Math.round(n * 10) / 10 + 0;
@@ -143,4 +146,14 @@ test('a part of it chosen on the way puts it back; with nothing held a move does
   p.view.inside = true;
   assert.deepEqual([p.to(80, 0), p.interaction.wardrobeGesture, p.shown.gaps, p.steps], [[0, 0, 0], null, null, []]);
   assert.deepEqual(p.to(80, 0), [0, 0, 0]);
+});
+test('a turn that is given up, or turned nothing, leaves a size typed meanwhile as the one step it was', () => {
+  for (const cancel of [true, false]) {
+    const p = piece('floor'), handle = { classList: { add() {} }, setAttribute() {} } as unknown as HTMLElement;
+    p.drag.finishWardrobeDrag(true);
+    p.drag.beginRotation(undefined as never, handle);
+    p.type(120);
+    p.drag.finishRotation(cancel);
+    assert.deepEqual([p.model.activeCabinet().state.w, p.steps.length], [120, 1], cancel ? 'given up' : 'turned nothing');
+  }
 });
