@@ -50,7 +50,8 @@ export function searchStorageLayouts(studioCtx: StudioContext,cfg:PlannerConfig,
  }
  const requested=CATEGORIES.filter(k=>c.demand[k]>0),rail=(k:typeof CATEGORIES[number])=>k==='short'||k==='long';
  // The least height each category takes, millimetres.
- const least=Object.fromEntries(CATEGORIES.map(k=>[k,k==='short'?1000:k==='long'?c.longDrop+R.hookAllowance+R.hemClearance:k==='pants'?224:k==='folded'?224:k==='small'?128:shelfPossession(k)?shelfPossession(k)!.holder.height*10:192])) as Demand;
+ const least=Object.fromEntries(CATEGORIES.map(k=>[k,k==='short'?1000:k==='long'?c.longDrop+R.hookAllowance+R.hemClearance:
+  k==='pants'?224:k==='folded'?224:k==='small'?128:shelfPossession(k)?shelfPossession(k)!.holder.height*10:192])) as Demand;
  const progress=(s:State)=>{
   const coverage=requested.reduce((n,k)=>n+Math.min(1,s.capacity[k]/c.demand[k]),0)/Math.max(1,requested.length);
   const hosts=(sp:OpenSpace,k:typeof CATEGORIES[number],h=sp.h)=>h>=least[k]&&sp.w>=(rail(k)?450:250)&&sp.y+least[k]+c.base-(rail(k)?60:0)<=c.reach;
