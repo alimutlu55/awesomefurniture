@@ -1,3 +1,8 @@
+/**
+ * What one fitting of a kitchen unit shows, and what stands behind it (fronts.ts piecefronts): a blind corner's door, its
+ * blind panel and its swing-out trays; a pull-out frame's front and its baskets; a side-hung front's leaves; any other front
+ * as one panel. Centimetres from the unit's left face and its bottom.
+ */
 import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
 import { fitting, hasTrait } from '../wardrobe/fittings';
 import { leafKey, resolveFronts } from '../wardrobe/front-styles';
@@ -10,13 +15,8 @@ import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, hingedLeaves }
 import { onCargoFrame, pulloutRoomOf } from '../kitchen/kitchen-seats';
 import { setTravel, wasteBinsBody } from '../fit/waste-bins-body';
 import type { Front, PiecefrontsResult } from './fronts';
-
 import type { StudioContext } from '../catalog/studio-context';
-/**
- * What one fitting of a kitchen unit shows, and what stands behind it (fronts.ts piecefronts): a blind corner's door, its
- * blind panel and its swing-out trays; a pull-out frame's front and its baskets; a side-hung front's leaves; any other front
- * as one panel. Centimetres from the unit's left face and its bottom.
- */
+
 /** The lists a piece's fronts and insides are written into, in the order they are drawn. */
 export type FrontLists = Pick<PiecefrontsResult, 'fronts' | 'inside' | 'cornerPullouts' | 'cargoPullouts'>;
 /** A bay as its fronts are read: its index, where its inside starts from the piece's left face, its fittings as laid out. */

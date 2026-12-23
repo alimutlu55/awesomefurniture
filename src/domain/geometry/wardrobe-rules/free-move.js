@@ -1,9 +1,10 @@
-import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
 /**
  * The steps of a free move (movement.js planFreeMove): a fitting dropped anywhere in a bay. Where it lands and at what size,
  * what it saves of that, what the fittings left behind keep of their place, what is wrong with the bays then, and how the
  * place is said. Part of the wardrobe rules (see ../wardrobe-geometry.js). Centimetres, from the bay's left and its base board.
  */
+import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
+
 /** @typedef {{ x0: number; x1: number; y0: number; y1: number }} Box What a drop meets: a fitting or a board. */
 /** @typedef {{ x0: number; x1: number; relY0: number; relY1: number }} Laid A fitting as its bay lays it out (layout.js). */
 /** @typedef {NonNullable<ReturnType<typeof WardrobePlanner.placeItem>>} Place Where it goes, and what it snapped to there. */
@@ -79,8 +80,8 @@ export function landingOf(drop, here) {
     return place && !stuck ? asItIs : refitAround(drop) ?? asItIs;
 }
 
-/** The fitting as it is saved in its new place: a height or width of its own only where it is not the usual one, the side it
- * stands at when it meets one, else how far from the left it stands (in the middle: neither).
+/** The fitting as it is saved in its new place: another height only where it was refitted, a width only where it does not
+ * fill the bay, then the side it stands at when it meets one, else how far from the left it stands (in the middle: neither).
  * @param {EditorItem} it @param {Landing} landing @param {number} bw The bay's clear width. @returns {EditorItem} */
 export function placedItem(it, { place, w, h }, bw) {
     const next = { ...it };
