@@ -1,4 +1,4 @@
-import { VENT_GRILLE_SIZES_MM } from '../../../design/domain/make/make-construction';
+import { VENT_GRILLE_WIDTH_MM } from '../../../design/domain/make/make-construction';
 import type { HardwareEntry } from './hardware-types';
 import { withOwnProducts } from './own-product-fields';
 
@@ -330,7 +330,7 @@ export const VENT_GRILLE_ENTRY: HardwareEntry = {
   name: 'Ventilation grille',
   unit: 'pc',
   mountsOn: ['plinth'],
-  sizesMm: VENT_GRILLE_SIZES_MM,
+  sizesMm: [VENT_GRILLE_WIDTH_MM.min, VENT_GRILLE_WIDTH_MM.max],
   variants: [{ key: 'vent-grille', name: 'Ventilation grille', sizeLabel: 'confirm cut-out/free area' }],
   defaultVariant: 'vent-grille',
   variantChoice: 'parts',

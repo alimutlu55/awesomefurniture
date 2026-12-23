@@ -218,9 +218,7 @@ export const TOP_CONSTRUCTION_MM = {
 } as const;
 /** A vent grille's width when it is switched on, in whole millimetres: from the narrowest to the widest it is sold in (D5);
  * the grille entry's sizes are read from here (kitchen-hardware.ts). */
-/** The widths a plinth grille is sold in, and the range a plinth's opening for one is chosen in. */
-export const VENT_GRILLE_SIZES_MM = [450, 600] as const;
-export const VENT_GRILLE_WIDTH_MM = { min: VENT_GRILLE_SIZES_MM[0], max: VENT_GRILLE_SIZES_MM[1], step: 1 } as const;
+export const VENT_GRILLE_WIDTH_MM = { min: 450, max: 600, step: 1 } as const;
 const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM, ...INTERIOR_CONSTRUCTION_MM, ...KITCHEN_CONSTRUCTION_MM,
   ventGrilleWidthMm: VENT_GRILLE_WIDTH_MM, ...STOCK_CONSTRUCTION_MM, ...EDGE_CONSTRUCTION_MM, ...CORNER_CONSTRUCTION_MM,
   ...CARCASS_CONSTRUCTION_MM, ...STRIP_CONSTRUCTION_MM, ...TOP_CONSTRUCTION_MM } as const;
