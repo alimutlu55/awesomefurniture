@@ -1,6 +1,6 @@
-import type { EditorState } from '../../../editing/application/projects/editor-scene';
 import type { CommandEffects } from '../../../editing/application/commands/command-effects';
-import type { EditorDivider } from '../../../design/domain/wardrobe/editor-design';
+import type { EditorDesign, EditorDivider } from '../../../design/domain/wardrobe/editor-design';
+import type { PieceWorkbench } from '../../../furniture/application/commands/piece-design-commands';
 import { planBaySplit } from '../../../furniture/domain/geometry/wardrobe-rules/bay-split';
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry.js';
 import { fittingsShowFronts } from '../../../design/domain/furniture/furniture-traits';
@@ -15,7 +15,7 @@ import { leafKey, resolveFronts } from '../../../furniture/domain/wardrobe/front
 import { frontsKept } from '../../../furniture/domain/wardrobe/fronts-kept';
 import { HINGE_LEAST_EDGE } from '../../../furniture/domain/wardrobe/hinge-rules';
 import { setOpenFloors } from '../../../furniture/domain/wardrobe/open-floor';
-import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
+import { requireStudioCtx } from '../../../catalogue/domain/studio-context';
 
 /**
  * A board put in an opening whose doors would be too large, where the person puts it: a divider in one too wide, a fixed
@@ -46,26 +46,26 @@ const LEAST_SIDE = 25;
 /** The shortest divider (wardrobe-rules/dividers.js). */
 const LEAST_DIVIDER = 15;
 interface Target { readonly openings: readonly DoorOpening[]; readonly area: DoorArea }
-type Plan = { readonly state: EditorState } | { readonly reason: string };
+type Plan = { readonly state: EditorDesign } | { readonly reason: string };
 type Effects = Required<Pick<CommandEffects, 'checkpoint' | 'changed' | 'report'>>;
 
-export function createOpeningBoardCommands({ studioCtx, getDesign, effects }: { readonly studioCtx: StudioContext; getDesign(): EditorState; readonly effects: Effects }) {
+export function createOpeningBoardCommands({ studioCtx, getDesign, choose, effects }: Pick<PieceWorkbench, 'studioCtx' | 'getDesign' | 'choose'> & { readonly effects: Effects }) {
   requireStudioCtx(studioCtx, 'createOpeningBoardCommands');
-  const rulesOf = (state: EditorState) => createWardrobeGeometry(studioCtx, () => state);
+  const rulesOf = (state: EditorDesign) => createWardrobeGeometry(studioCtx, () => state);
 
   /** The opening named `key` when doors do not fit it, with no doors or with ones that have become too large. */
-  function target(state: EditorState, key: string): Target | undefined {
+  function target(state: EditorDesign, key: string): Target | undefined {
     const { misfits, faults } = doorOffers(studioCtx, state, rulesOf(state).widths());
     const found = [...misfits, ...faults].find(o => o.key === key);
     return found && found.openings.every(o => o.bay === found.openings[0]!.bay) ? found : undefined;
   }
-  const bayLeft = (state: EditorState, bay: number, widths: readonly number[]) => {
+  const bayLeft = (state: EditorDesign, bay: number, widths: readonly number[]) => {
     const stock = wardrobePanelThickness(studioCtx, state);
     return widths.slice(0, bay).reduce((x, w) => x + w + stock, stock);
   };
 
   /** `state` with the board in, its doors left as they are, or why it cannot stand there. */
-  function withBoard(state: EditorState, { openings, area }: Target, kind: OpeningBoard, at: number): Plan {
+  function withBoard(state: EditorDesign, { openings, area }: Target, kind: OpeningBoard, at: number): Plan {
     const rules = rulesOf(state), widths = rules.widths(), i = openings[0]!.bay, bw = widths[i]!, floor = interiorFloorOf(studioCtx, state);
     const items = rules.computeLayout(i).map((q, j) => ({ x0: q.x0, x1: q.x1, y0: q.relY0, y1: q.relY1, name: fitting(state.secs[i]?.[j]?.k)?.name ?? 'Fitting', item: true, upright: false }));
     const boards = state.dividers.filter(d => d.i === i).map(d => ({ ...dividerBoardRect(studioCtx, state, d), name: d.orientation === 'vertical' ? 'Divider' : 'Shelf', item: false, upright: d.orientation === 'vertical' }));
@@ -94,11 +94,11 @@ export function createOpeningBoardCommands({ studioCtx, getDesign, effects }: { 
         const whole = !items.some(q => q.y1 <= low + .01 || q.y0 >= high - .01) && !boards.some(q => q.upright);
         if (fittingsShowFronts(state) || !whole) return stopped(block ?? { name: 'Shelf' });
         const split = planBaySplit(studioCtx, state, i, x);
-        return 'reason' in split ? { reason: split.reason } : { state: { ...split.design, sel: i, item: -1, divider: -1, space: null } };
+        return 'reason' in split ? { reason: split.reason } : { state: split.design };
       }
       added.push(...mine.map(([y0, y1]) => rules.clampDivider({ i, orientation: 'vertical' as const, x, y0, y1, area: { x0: 0, x1: bw, y0, y1 } })));
     }
-    const next: EditorState = { ...structuredClone(state), space: null, proposal: null };
+    const next: EditorDesign = { ...structuredClone(state), proposal: null };
     next.dividers = [...next.dividers, ...added];
     const checked = rulesOf(next);
     if (!next.dividers.every((d, n) => d.i !== i || checked.dividerValid(d, n))) return { reason: 'There is no room for a board here.' };
@@ -107,7 +107,7 @@ export function createOpeningBoardCommands({ studioCtx, getDesign, effects }: { 
   }
 
   /** Doors over the opening made into doors over each part of it: their style, handles and decor stay. */
-  function partDoors(before: EditorState, state: EditorState, from: Target, at: number, kind: OpeningBoard): Plan {
+  function partDoors(before: EditorDesign, state: EditorDesign, from: Target, at: number, kind: OpeningBoard): Plan {
     const old = before.doors === 'none' ? undefined : cabinetDoors(studioCtx, before, rulesOf(before).widths()).find(d => d.of > 0 && d.openings.some(o => o.bay === from.openings[0]!.bay && o.row === from.openings[0]!.row));
     // A bay made two has its doors parted already (leavesOfSplitBay).
     if (!old || state.n !== before.n) return { state };
@@ -122,7 +122,7 @@ export function createOpeningBoardCommands({ studioCtx, getDesign, effects }: { 
     return 'reason' in made ? made : { state: { ...state, fronts: made.fronts, doors: made.doors } };
   }
 
-  function range(state: EditorState, { area: { x0, x1, y0, y1 } }: Target, kind: OpeningBoard): [number, number] {
+  function range(state: EditorDesign, { area: { x0, x1, y0, y1 } }: Target, kind: OpeningBoard): [number, number] {
     const [low, high, least] = kind === 'divider' ? [x0, x1, LEAST_SIDE + wardrobePanelThickness(studioCtx, state)] : [y0, y1, HINGE_LEAST_EDGE + horizontalDividerCenterOffset(wardrobeShelfThickness(studioCtx, state))];
     return [Math.ceil((low + least) * 10) / 10, Math.floor((high - least) * 10) / 10];
   }
@@ -151,7 +151,8 @@ export function createOpeningBoardCommands({ studioCtx, getDesign, effects }: { 
     if ('reason' in plan) { effects.report(plan.reason); return false; }
     effects.checkpoint();
     const { n, wt, secs, dividers, fronts, doors } = plan.state;
-    Object.assign(state, { n, wt, secs, dividers, fronts, doors, item: -1, divider: -1, space: null, proposal: null });
+    Object.assign(state, { n, wt, secs, dividers, fronts, doors, proposal: null });
+    choose({ item: -1, divider: -1, space: null });
     setOpenFloors(state, plan.state.openFloors);
     effects.changed();
     return true;

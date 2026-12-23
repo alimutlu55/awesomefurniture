@@ -6,7 +6,7 @@ import { createSceneCommands } from '../../src/layout/application/commands/scene
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { parameter, parameterRange } from '../../src/furniture/domain/construction/parameters';
 import { pieceConstruction } from '../../src/setup/domain/construction/piece-construction';
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
@@ -55,9 +55,9 @@ const make = (design: EditorDesign) => {
 const doors = (design: EditorDesign) => cabinetBoards(PLATFORM_STUDIO, design).filter(b => b.stock === 'door');
 const leaves = (design: EditorDesign) => piecefronts(PLATFORM_STUDIO, design).fronts.filter(f => f.opens === 'side' && !f.label);
 const boughtHinges = (design: EditorDesign) => make(design).buy.filter(b => b.kind === 'hinge').map(b => [b.size, b.qty]);
-const stateOf = (design: EditorDesign) => ({ ...design, sel: 0, item: -1, divider: -1, space: null, open: false });
+const stateOf = (design: EditorDesign) => ({ ...design });
 const roundTrip = (design: EditorDesign) => {
-  const scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: stateOf(design) }] };
+  const scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: stateOf(design), chosen: nothingChosen() }] };
   return projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'Fronts'), scene))))!.wardrobes[0]!.state;
 };
 
@@ -163,7 +163,7 @@ test('fronts · the range is the hinges’: 1.6–2.8 cm, 3.0 refused with the h
   assert.deepEqual(parameterRange(PLATFORM_STUDIO, assign(base(), 2.6), 'frontThickness'), range, 'a 26 mm door keeps the way back to 16 mm');
 
   const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
-    state: { ...createEditorState(platform), ...closedKitchen('base', PLATFORM_STUDIO) } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
+    state: { ...createEditorState(platform), ...closedKitchen('base', PLATFORM_STUDIO) }, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
   const messages: string[] = [];
   const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, report: m => messages.push(m) });
   assert.equal(commands.setKitchenConstruction('frontThickness', 3), false);
@@ -172,7 +172,7 @@ test('fronts · the range is the hinges’: 1.6–2.8 cm, 3.0 refused with the h
 
 test('fronts · the kitchen field without stock-backed fronts sets the thickness alone, as before', () => {
   const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
-    state: { ...createEditorState(platform), ...closedKitchen('base', PLATFORM_STUDIO) } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
+    state: { ...createEditorState(platform), ...closedKitchen('base', PLATFORM_STUDIO) }, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
   const front = resolveMaterials(model.scene.wardrobes[0]!.state).frontDecorId;
   assert.equal(createSceneCommands(() => model.scene, { studioCtx: platformPort }).setKitchenConstruction('frontThickness', 2.2), true);
   const state = model.scene.wardrobes[0]!.state;

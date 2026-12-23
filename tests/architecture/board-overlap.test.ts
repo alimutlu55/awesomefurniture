@@ -16,6 +16,8 @@ import { KITCHEN_UNITS } from '../../src/design/domain/kitchen/kitchen-units';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -85,8 +87,8 @@ test('Auto design never puts one board through another, as designed or resized a
     proposals.forEach((p, k) => {
       for (const [axis, by] of [['w', 0], ['h', -30], ['w', 40]] as const) {
         const s = make();
-        createDesignCommands(PLATFORM_STUDIO, () => s, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never);
-        if (by) createSceneCommands(() => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: s }], activeWardrobe: 1, nextWardrobeId: 2 }) as never, { studioCtx: platformPort }).setCabinetSize(axis, (s[axis] ?? 0) + by);
+        createDesignCommands(PLATFORM_STUDIO, worked(() => s), {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never);
+        if (by) createSceneCommands(() => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: s, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 }) as never, { studioCtx: platformPort }).setCabinetSize(axis, (s[axis] ?? 0) + by);
         assertClear(s, `${w} × ${h}, needs ${n}, upper ${upper}, proposal ${k} (${p.title})${by ? `, then ${axis} ${by > 0 ? '+' : ''}${by}` : ''}`);
         designs++;
       }
@@ -100,7 +102,7 @@ test('a sloped or stepped wardrobe, as Auto design fills it, has no board throug
     const make = () => wardrobe(w, 240, shaped(template));
     generateDesignedLayouts(PLATFORM_STUDIO, createWardrobeGeometry(PLATFORM_STUDIO, () => make()).plannerConfig()).forEach((p, k) => {
       const s = make();
-      createDesignCommands(PLATFORM_STUDIO, () => s, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never);
+      createDesignCommands(PLATFORM_STUDIO, worked(() => s), {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never);
       assertClear(s, `${template} ${w}, proposal ${k}`);
     });
   }

@@ -11,6 +11,7 @@ const { createWardrobeGeometry } = require('../src/furniture/domain/geometry/war
 const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const { furnitureOffer } = require('../src/furniture/domain/furniture-offer.ts');
+const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 const platform = studioContext(platformCatalog());
 test('Add to wall does not include the All tab or force wardrobe items', () => {
     // 1. Verify CSS does not force button[data-category="all"] to display:flex
@@ -63,7 +64,7 @@ test('Add to wall does not include the All tab or force wardrobe items', () => {
     };
 
     const state = createEditorState(platform);
-    const model = { activeCabinet: () => ({ state }) };
+    const model = { activeCabinet: () => ({ state, chosen: nothingChosen() }) };
     const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
     const selectionState = { addKey: null };
 

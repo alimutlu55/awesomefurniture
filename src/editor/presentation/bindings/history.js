@@ -28,11 +28,11 @@ export function bindEditShortcuts({ dom, inspector, selectionState, model, comma
             e.preventDefault();
             inspector.redo();
         }
-        else if (k === 'd' && selectionState.focusOn && model.activeCabinet().state.divider >= 0) {
+        else if (k === 'd' && selectionState.focusOn && model.activeCabinet().chosen.divider >= 0) {
             e.preventDefault();
             commands.duplicateDivider();
         }
-        else if (k === 'd' && selectionState.focusOn && model.activeCabinet().state.item >= 0) {
+        else if (k === 'd' && selectionState.focusOn && model.activeCabinet().chosen.item >= 0) {
             e.preventDefault();
             commands.duplicateItem();
         }

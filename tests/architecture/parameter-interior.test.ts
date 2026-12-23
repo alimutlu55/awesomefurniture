@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { param, parameter, parameterRange } from '../../src/furniture/domain/construction/parameters';
 import { pieceConstruction } from '../../src/setup/domain/construction/piece-construction';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
@@ -32,10 +32,10 @@ const platformPort = studioContext(platformCatalog());
 const RAIL_KEYS = ['railDrop', 'minHangingDepth'] as const;
 const SHELF_KEYS = ['kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap'] as const;
 type Key = typeof RAIL_KEYS[number] | typeof SHELF_KEYS[number];
-const kitchen = (unit = 'base') => Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_STUDIO, unit as never)) as EditorState;
-const scene = (state: EditorState): EditorScene =>
-  ({ wardrobes: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-const save = (state: EditorState) => createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), scene(state)));
+const kitchen = (unit = 'base') => Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_STUDIO, unit as never)) as EditorDesign;
+const scene = (state: EditorDesign): EditorScene =>
+  ({ wardrobes: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 });
+const save = (state: EditorDesign) => createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), scene(state)));
 const reopen = (json: string) => projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json))!.wardrobes[0]!.state;
 const assign = (design: EditorDesign, key: Key, value: number) => {
   const next = parameter(key).assign!(design, value, PLATFORM_STUDIO);

@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import assert from 'node:assert/strict';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { alone } from './rule-fixtures';
@@ -6,7 +7,6 @@ import { createDesignCommands } from '../../src/planner/application/commands/des
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { makePiece } from '../../src/build/domain/make-parts';
@@ -16,27 +16,29 @@ import { createProjectCodec } from '../../src/saving/infrastructure/serializatio
 import { cabinetDoorLeaves, cabinetDoors, cabinetOpenings, doorSpaces } from '../../src/furniture/domain/wardrobe/door-layout';
 import { doorOffers, putDoors } from '../../src/doors/domain/door-offers';
 import { hangDoorsProblem } from '../../src/doors/domain/door-plans';
+import { type ChosenInside, nothingChosen } from '../../src/editing/application/projects/editor-scene';
+import { worked } from '../helpers/worked';
 
 /**
  * A divider makes columns wherever it stands (the owner, 2026-12-22: "a divider doesn't have to be from ground"): from the
  * board or front under it to the board or front over it. How tall the divider is, or the piece, never changes the columns;
  * whether a door can hang there is for the build check (door-build.ts).
  */
-type Board = EditorState['dividers'][number];
-const rules = (s: EditorState) => createWardrobeGeometry(PLATFORM_STUDIO, () => s);
-const widths = (s: EditorState): number[] => rules(s).widths();
+type Board = EditorDesign['dividers'][number];
+const rules = (s: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => s);
+const widths = (s: EditorDesign): number[] => rules(s).widths();
 const r = (v: number) => Number.isFinite(v) ? Math.round(v * 10) / 10 : 'top';
 const upright = (x: number, y0: number, y1 = 300): Board => ({ i: 0, orientation: 'vertical', x, y0, y1, want: y1 });
 /** One bay, 230 cm tall, with these fittings from the floor up and an upright over them. */
-function wardrobe(w: number, items: EditorState['secs'][number] = [], more: Partial<EditorState> = {}): EditorState {
+function wardrobe(w: number, items: EditorDesign['secs'][number] = [], more: Partial<EditorDesign> = {}): EditorDesign {
   return { ...createEditorState(PLATFORM_STUDIO), w, h: 230, d: 60, n: 1, doors: 'none', secs: [items, [], [], [], [], []], dividers: [], ...more };
 }
-const place = (s: EditorState, ...boards: Board[]) => { s.dividers = boards.map(b => b.orientation === 'vertical' ? rules(s).clampDivider(b) as Board : b); return s; };
-const spaces = (s: EditorState) => doorSpaces(PLATFORM_STUDIO, s, widths(s)).map(o => [r(o.x0), r(o.x1), r(o.y0), r(o.y1)]);
-const offered = (s: EditorState) => doorOffers(PLATFORM_STUDIO, s, widths(s));
+const place = (s: EditorDesign, ...boards: Board[]) => { s.dividers = boards.map(b => b.orientation === 'vertical' ? rules(s).clampDivider(b) as Board : b); return s; };
+const spaces = (s: EditorDesign) => doorSpaces(PLATFORM_STUDIO, s, widths(s)).map(o => [r(o.x0), r(o.x1), r(o.y0), r(o.y1)]);
+const offered = (s: EditorDesign) => doorOffers(PLATFORM_STUDIO, s, widths(s));
 const drawer = { k: 'drawer' as const, h: 25 };
 /** Every door offered, hung. */
-function closed(s: EditorState): EditorState {
+function closed(s: EditorDesign): EditorDesign {
   const made = putDoors(PLATFORM_STUDIO, s, widths(s));
   assert.ok(!('reason' in made), 'reason' in made ? made.reason : '');
   return { ...s, fronts: made.fronts, doors: made.doors };
@@ -90,8 +92,8 @@ test('two dividers standing one on the other part the doors as one, the whole he
   assert.deepEqual(spaces(s), [[.1, 46.7, 8.2, 'top'], [46.9, 149.9, 8.2, 'top']]);
 });
 
-const commandsOf = (s: EditorState) => createDesignCommands(PLATFORM_STUDIO, () => s, {}, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
-const sceneOf = (s: EditorState) => createSceneCommands(() => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: s }], activeWardrobe: 1, nextWardrobeId: 2 }) as never, { studioCtx: PLATFORM_STUDIO });
+const commandsOf = (s: EditorDesign, chosen: Partial<ChosenInside> = {}) => createDesignCommands(PLATFORM_STUDIO, worked(() => s, chosen), {}, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
+const sceneOf = (s: EditorDesign) => createSceneCommands(() => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: s, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 }) as never, { studioCtx: PLATFORM_STUDIO });
 
 test('the doors beside a divider that stops short reach the top still when the piece is made taller or lower', () => {
   for (const h of [220, 215, 235, 240]) {
@@ -104,8 +106,7 @@ test('the doors beside a divider that stops short reach the top still when the p
 
 test('a drawer taken out from under a divider, or put in over it, takes no door off', () => {
   const s = closed(place(wardrobe(150, [drawer]), upright(75, 25))), doors = seen(s).length;
-  Object.assign(s, { sel: 0, item: 0, divider: -1, space: null });
-  commandsOf(s).deleteItem(0, 0);
+  commandsOf(s, { item: 0 }).deleteItem(0, 0);
   assert.equal(s.secs[0]!.length, 0);
   assert.equal(seen(s).length, doors, 'the drawer is gone, its doors are not');
   const low = closed(place(wardrobe(110), { ...upright(55, 0, 100), want: 100 })), hung = seen(low).length;
@@ -120,7 +121,7 @@ test('a divider the whole height parts the doors as it always did', () => {
 });
 
 test('a kitchen cabinet with a divider over its drawer has two columns over the drawer front', () => {
-  const s: EditorState = { ...createEditorState(PLATFORM_STUDIO), ...createKitchenDesign(PLATFORM_STUDIO, 'base'), w: 100, doors: 'none' };
+  const s: EditorDesign = { ...createEditorState(PLATFORM_STUDIO), ...createKitchenDesign(PLATFORM_STUDIO, 'base'), w: 100, doors: 'none' };
   s.secs = [[{ k: 'drawer', h: 20 }], [], [], [], [], []];
   place(s, upright(40, 20));
   const got = spaces(s);
@@ -132,11 +133,11 @@ test('a kitchen cabinet with a divider over its drawer has two columns over the 
 
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const { parseProject } = createProjectCodec({ studioCtx: PLATFORM_STUDIO });
-const saved = (s: EditorState) => sceneToProject(createProject('p', 'P'), { wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state: s }], activeWardrobe: 1, nextWardrobeId: 2 });
+const saved = (s: EditorDesign) => sceneToProject(createProject('p', 'P'), { wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state: s, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 });
 /** As it was saved before dividers that stop short parted the doors. */
-const savedBefore = (s: EditorState) => { const doc = structuredClone(saved(s)); for (const w of doc.wardrobes) delete w.dividersPartDoors; return doc; };
-const opened = (doc: ReturnType<typeof saved>): EditorState => projectToScene(doc)!.wardrobes[0]!.state;
-const seen = (s: EditorState) => cabinetDoorLeaves(PLATFORM_STUDIO, s, widths(s)).map(l => ({ at: [r(l.x0), r(l.x1), r(l.y0), r(l.y1)], hinge: l.hinge, of: l.of, style: l.style, handle: l.handle }));
+const savedBefore = (s: EditorDesign) => { const doc = structuredClone(saved(s)); for (const w of doc.wardrobes) delete w.dividersPartDoors; return doc; };
+const opened = (doc: ReturnType<typeof saved>): EditorDesign => projectToScene(doc)!.wardrobes[0]!.state;
+const seen = (s: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, s, widths(s)).map(l => ({ at: [r(l.x0), r(l.x1), r(l.y0), r(l.y1)], hinge: l.hinge, of: l.of, style: l.style, handle: l.handle }));
 
 test('doors saved over a drawer and the divider on it open as they were hung, and saving them again changes nothing', () => {
   for (const fronts of [undefined, { openByDefault: true, leaves: { '0.0': { leaves: 2, style: 'shaker' as const } } }]) {
@@ -158,8 +159,7 @@ test('a wardrobe whose doors were put on after a divider parted them opens with 
 
 test('a divider put on the drawer behind a pair of doors leaves the doors as they are', () => {
   const s = wardrobe(110, [drawer], { doors: 'hinged' }), before = seen(s);
-  Object.assign(s, { sel: 0, item: -1, divider: -1, space: { i: 0, x: 50, y: 120 } });
-  commandsOf(s).addSpaceDivider();
+  commandsOf(s, { space: { i: 0, x: 50, y: 120 } }).addSpaceDivider();
   assert.equal(s.dividers.length, 1);
   assert.deepEqual(seen(s), before);
 });

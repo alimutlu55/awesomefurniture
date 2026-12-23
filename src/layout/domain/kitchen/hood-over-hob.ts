@@ -47,7 +47,7 @@ export function standing(tops: readonly KitchenSpan[], unit: HoodUnit): Hob {
 }
 function builtIn(studioCtx: StudioContext, tops: readonly KitchenSpan[], unit: HoodUnit): Hob[] {
   const { state } = unit, top = tops.find(span => span.units.includes(unit.id)), lefts = sectionOrigins(studioCtx, state), { u } = unitAxes(unit.angle);
-  const { computeLayout } = createWardrobeGeometry(studioCtx, () => ({ ...state, sel: 0, item: -1, divider: -1, space: null }));
+  const { computeLayout } = createWardrobeGeometry(studioCtx, () => state);
   return state.secs.slice(0, state.n).flatMap((items, bay) => computeLayout(bay).flatMap((at, i) => {
     if (!isHobFitting(items[i]!.k)) return [];
     const s = lefts[bay]! + (at.x0 + at.x1) / 2 - state.w / 2, y = top ? top.y + top.height : unit.y + state.h;

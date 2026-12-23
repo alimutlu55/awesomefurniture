@@ -9,8 +9,8 @@ import { createBoardFocus } from '../../furniture/presentation/board-focus';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** The least distance, in pixels, between the centres of a fitting's opposite resize handles (44 px targets). */
 const HANDLE_GAP = 52;
-/** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'studioCtx' | 'dom' | 'model' | 'renderState' | 'interactionState' | 'interactions' | 'shell' | 'inspector' | 'resources' | 'selectionState'> & { getRenderDesign(): import('../../design/domain/wardrobe/editor-design').EditorDesign & { sel: number; item: number; divider: number; space?: any } } & { callbacks: Pick<ReturnType<typeof import('./cabinet-renderer.js').createCabinetRenderer>, 'dimensionStroke' | 'drawSnapGuides'> } & { geometry: ReturnType<typeof createWardrobeGeometry> }} ports */
-export function createViewportHandles({ studioCtx, dom, geometry, callbacks, model, renderState, interactionState, interactions, shell, inspector, resources, selectionState, getRenderDesign }) {
+/** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'studioCtx' | 'dom' | 'model' | 'renderState' | 'interactionState' | 'interactions' | 'shell' | 'inspector' | 'resources' | 'selectionState'> & { getRenderDesign(): import('../../design/domain/wardrobe/editor-design').EditorDesign; getChosen(): import('../../editing/application/projects/editor-scene').ChosenInside } & { callbacks: Pick<ReturnType<typeof import('./cabinet-renderer.js').createCabinetRenderer>, 'dimensionStroke' | 'drawSnapGuides'> } & { geometry: ReturnType<typeof createWardrobeGeometry> }} ports */
+export function createViewportHandles({ studioCtx, dom, geometry, callbacks, model, renderState, interactionState, interactions, shell, inspector, resources, selectionState, getRenderDesign, getChosen }) {
     requireStudioCtx(studioCtx, 'createViewportHandles');
     const { chosenBoard } = createBoardFocus({ studioCtx });
     const { $, document } = dom;
@@ -121,11 +121,11 @@ export function createViewportHandles({ studioCtx, dom, geometry, callbacks, mod
         if (!$('#item-resize-handles').children.length) {
             return;
         }
-        const g = selectionState.focusOn && getRenderDesign().item >= 0 && !interactionState.drag?.started && !interactionState.moveMode && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) ? geometry.itemGeom(getRenderDesign().sel, getRenderDesign().item) : null;
+        const g = selectionState.focusOn && getChosen().item >= 0 && !interactionState.drag?.started && !interactionState.moveMode && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) ? geometry.itemGeom(getChosen().bay, getChosen().item) : null;
         const front = g && renderState.Gr.worldToLocal(resources.cam.position.clone()).z > getRenderDesign().d / 2;
         const r = resources.cv.getBoundingClientRect(), at = {};
         // A chosen shelf board has one handle: the edge it lies on.
-        const board = front ? chosenBoard(selectionState, model.scene.activeWardrobe, model.activeCabinet().state, renderState.buildStamp) : null;
+        const board = front ? chosenBoard(selectionState, model.scene.activeWardrobe, model.activeCabinet(), renderState.buildStamp) : null;
         renderState.itemEdgeHandles.forEach(handle => {
             handle.hidden = !front || (!!board && handle.dataset.edge !== board.edge);
             if (handle.hidden) {

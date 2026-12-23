@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
+import { worked } from '../helpers/worked';
 import { createMethodChoices } from '../../src/furniture/application/commands/method-commands';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
@@ -113,7 +114,7 @@ test('a top stands out only over its sides, level, and in one length', () => {
 });
 test('sliding doors run behind the carcass edge, so the top stands out from there', () => {
   const { design } = pieceOf();
-  assert.ok(createDesignCommands(S, () => design as never, { report: () => {} } as never, { fittings: undefined, items: S, limits: S.limits }).setSlidingDoors({}));
+  assert.ok(createDesignCommands(S, worked(() => design), {}, { fittings: undefined, items: S, limits: S.limits }).setSlidingDoors({}));
   const next = topped(design, { thicknessMm: 25, frontMm: 20 });
   near(top(next)[0]!.z1, design.d + 2); assert.deepEqual(verifyPiece(S, made(next)), []); assert.deepEqual(fitDefects(S, made(next)), []);
 });

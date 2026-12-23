@@ -1,4 +1,5 @@
 import { offeredItem, type ItemOffer } from '../../../catalogue/domain/offered-item';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import type { ParameterLimits } from '../../../catalogue/domain/parameter-limits-port';
 import { parameterRange } from '../../domain/construction/parameters';
 import { DEFAULT_BOARD_MM } from '../../../design/domain/make/board-stock';
@@ -8,13 +9,12 @@ import { hasCarcass, hasDrawers, isDrawerBoxFitting, isStockBacked } from '../..
 import { boardFinishZones, decorAllowedOnPiece, resolveMaterials, withBoardFinish, withOwnBoardFinish } from '../../../catalogue/domain/materials/configured-materials';
 import type { BoardDecorSKU } from '../../../catalogue/domain/materials/decor-types';
 import { wardrobeBackThickness } from '../../domain/wardrobe/carcass';
-import type { EditorState } from '../../../editing/application/projects/editor-scene';
 import { createStockLimits } from './stock-limits';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { requireStudioCtx } from '../../../catalogue/domain/studio-context';
 
 export type BoardDecorCommandResult =
-  | { readonly ok: true; readonly state: EditorState }
+  | { readonly ok: true; readonly state: EditorDesign }
   | { readonly ok: false; readonly message?: string | undefined };
 
 /** A piece's board finishes changed under the studio's items and the business's limits. */
@@ -29,7 +29,7 @@ export function createBoardFinishes({ studioCtx }: { readonly studioCtx: StudioC
    * result keeps to the business's limit on every stock thickness it changes (`stockLimitRefusal`, B77).
    */
   function resolveCabinetBoardDecor(
-    design: EditorState,
+    design: EditorDesign,
     group: string,
     id: string,
     items: ItemOffer,
@@ -42,7 +42,7 @@ export function createBoardFinishes({ studioCtx }: { readonly studioCtx: StudioC
   }
 
   function chooseBoardDecor(
-    design: EditorState, group: string, id: string, items: ItemOffer, options: { readonly own?: boolean },
+    design: EditorDesign, group: string, id: string, items: ItemOffer, options: { readonly own?: boolean },
   ): BoardDecorCommandResult {
     const zone = boardFinishZones(design).find(z => z === group);
     if (!zone) return { ok: false };
@@ -84,7 +84,7 @@ export function createBoardFinishes({ studioCtx }: { readonly studioCtx: StudioC
    * materials the business offers, from the caller (B78), as `applyBoardMaterial` takes them.
    */
   function resolveDrawerStockForFitting(
-    design: EditorState, kind: string, limits: Pick<ParameterLimits, 'refusal'>, offered: readonly BoardDecorSKU[],
+    design: EditorDesign, kind: string, limits: Pick<ParameterLimits, 'refusal'>, offered: readonly BoardDecorSKU[],
   ): BoardDecorCommandResult {
     if (!isDrawerBoxFitting(kind) || !isStockBacked(design)) return { ok: true, state: design };
     const check = ensureDrawerStock(studioCtx, design, offered);
@@ -95,7 +95,7 @@ export function createBoardFinishes({ studioCtx }: { readonly studioCtx: StudioC
 
   /** Validate drawer stock when replacing a section or applying a layout proposal that may introduce drawers. */
   function resolveDrawerStockForItems(
-    design: EditorState, items: readonly { readonly k: string }[], limits: Pick<ParameterLimits, 'refusal'>, offered: readonly BoardDecorSKU[],
+    design: EditorDesign, items: readonly { readonly k: string }[], limits: Pick<ParameterLimits, 'refusal'>, offered: readonly BoardDecorSKU[],
   ): BoardDecorCommandResult {
     const drawer = items.find(it => isDrawerBoxFitting(it.k));
     return drawer ? resolveDrawerStockForFitting(design, drawer.k, limits, offered) : { ok: true, state: design };

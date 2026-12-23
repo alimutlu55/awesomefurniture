@@ -1,4 +1,5 @@
 import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -12,7 +13,6 @@ import { placePieces } from '../../src/layout/domain/room-pieces';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { STOP_90 } from '../../src/furniture/domain/wardrobe/hinges';
 import { hinge, TIGHT_SIDE } from '../../src/furniture/domain/wardrobe/hinge-rules';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -22,10 +22,10 @@ const platformPort = studioContext(platformCatalog());
 /** The hinge chosen for each leaf by where it is (P1-07): zero-protrusion over pull-outs, 155° beside another piece,
  * else 110°, stopped square beside a wall (door-beside-wall.test.ts); a leaf's own setting wins. */
 
-const alone = (design: EditorState): DrawingInput => ({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] });
+const alone = (design: EditorDesign): DrawingInput => ({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] });
 const hinges = (input: DrawingInput) => hardwareList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, input)).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!)).map(r => [r[0], Number(r[2])]);
 const bought = (input: DrawingInput) => makePiece(PLATFORM_STUDIO, input, input.pieces[0]!.id)!.buy.filter(b => b.kind === 'hinge').map(b => [b.size, b.qty]);
-function wardrobe(change: Partial<EditorState> = {}) {
+function wardrobe(change: Partial<EditorDesign> = {}) {
   const s = createEditorState(platformPort);
   Object.assign(s, { w: 60, n: 1, wt: [1, 1, 1, 1, 1, 1], doors: 'hinged', secs: [[], [], [], [], [], []] }, change);
   return s;

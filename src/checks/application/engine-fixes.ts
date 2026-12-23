@@ -2,7 +2,7 @@ import type { SlidingFronts } from '../../design/domain/wardrobe/front-settings'
 import type { FixAction, PlacedAt } from '../domain/rules/engine-rules';
 import type { Construction } from '../../design/domain/make/make-construction';
 import type { PieceDesignCommands } from '../../furniture/application/commands/piece-design-commands';
-import type { EditorScene } from '../../editing/application/projects/editor-scene';
+import { bayAlone, type EditorScene } from '../../editing/application/projects/editor-scene';
 
 /**
  * Applies a finding's fix with the editor's own commands, so a fix is exactly what a person could do by hand: one undo
@@ -54,8 +54,7 @@ export function applyFix(action: FixAction, ports: FixPorts): boolean {
     case 'split-bay':
       if (action.bay < 0 || action.bay >= piece.state.n) return false;
       ports.select(piece.id);
-      piece.state.sel = action.bay;
-      piece.state.item = -1; piece.state.divider = -1; piece.state.space = null;
+      piece.chosen = bayAlone(action);
       ports.splitSelectedBay();
       return true;
     case 'thicker-shelves':

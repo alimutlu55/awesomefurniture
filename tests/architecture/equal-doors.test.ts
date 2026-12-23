@@ -8,7 +8,7 @@ import { createDesignCommands } from '../../src/planner/application/commands/des
 import { createMakeCommands } from '../../src/build/application/commands/make-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { chooseInside, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createPieceDescriber } from '../../src/spec/application/describe-piece';
 import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
@@ -23,6 +23,7 @@ import { createEqualDoorsOffer } from '../../src/furniture/presentation/equal-do
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
 import { PLATFORM_OFFER } from './platform-offer';
 import { alone, wardrobe } from './rule-fixtures';
+import { worked } from '../helpers/worked';
 
 const S = PLATFORM_STUDIO;
 const mm = (cm: number) => Math.round(cm * 1000) / 100;
@@ -215,14 +216,14 @@ function inRoom(w: number, n: number, over: Partial<EditorDesign> = {}) {
   let steps = 0;
   const effects = { report: (m: string) => { said.push(m); }, checkpoint: () => { steps++; } };
   const commands = createSceneCommands(() => scene, { studioCtx: S, ...effects });
-  const cabinet = commands.addCabinet(false, 'regular', undefined, { w, h: 220 })!, state = cabinet.state as EditorState;
-  const design = createDesignCommands(S, () => state, effects, { fittings: undefined, items: S, limits: S.limits });
+  const cabinet = commands.addCabinet(false, 'regular', undefined, { w, h: 220 })!, state = cabinet.state as EditorDesign;
+  const design = createDesignCommands(S, () => cabinet, effects, { fittings: undefined, items: S, limits: S.limits });
   const make = createMakeCommands(S, () => scene, { checkpoint: effects.checkpoint, limits: S.limits, report: effects.report, materials: S.offered('materials').map(e => e.item), methods: S });
   for (let k = 1; k < n; k++) design.changeSections(1);
   Object.assign(state, over);
   assert.equal(state.n, n);
   assert.ok(design.layOutDoors(over.dividers ? 'space' : 'bay') !== null, said.join());
-  return { state, said, commands, design, make, id: cabinet.id, step: (act: () => void) => { const was = steps; act(); return steps - was; } };
+  return { state, said, commands, design, make, id: cabinet.id, chooseBay: (bay: number) => chooseInside(cabinet, { bay }), step: (act: () => void) => { const was = steps; act(); return steps - was; } };
 }
 
 test('equal doors · one tap makes them equal in one step, once; a wardrobe with no two doors side by side says so', () => {
@@ -270,11 +271,11 @@ test('equal doors · the shelves and uprights behind equal doors go with them, w
 });
 
 test('equal doors · an upright between two doors of one bay goes to where they meet; a board put in behind equal doors leaves them so', () => {
-  const { state, design, said } = inRoom(160, 2, { wt: [105, 50, 100, 100, 100, 100], dividers: [upright(0, 52, 215)] });
+  const { state, design, said, chooseBay } = inRoom(160, 2, { wt: [105, 50, 100, 100, 100, 100], dividers: [upright(0, 52, 215)] });
   assert.equal(design.makeDoorsEqual(), true, said.join());
   const doors = leavesAt(state), x = state.dividers[0]!.x!;
   assert.ok(doors.length === 3 && spread(doors) <= 1.001 && x !== 52, `${doors} at ${x}`);
-  state.sel = 1;
+  chooseBay(1);
   design.addShelfBoard();
   assert.deepEqual(leavesAt(state, 30), doors);
   assert.deepEqual(leavesAt(state, 150), doors);
@@ -311,12 +312,12 @@ test('equal doors · several pieces are made equal in one step; one that cannot 
   let steps = 0;
   const commands = createSceneCommands(() => scene, { studioCtx: S, report() {}, checkpoint: () => { steps++; } });
   const ids = [4, 4, 1].map(n => {
-    const { id, state } = commands.addCabinet(false, 'regular', undefined, { w: n * 55, h: 220 })!, design = createDesignCommands(S, () => state as EditorState, {}, { fittings: undefined, items: S, limits: S.limits });
+    const { id, state } = commands.addCabinet(false, 'regular', undefined, { w: n * 55, h: 220 })!, design = createDesignCommands(S, worked(() => state as EditorDesign), {}, { fittings: undefined, items: S, limits: S.limits });
     for (let k = 1; k < n; k++) design.changeSections(1);
     design.layOutDoors('bay');
     return id;
   });
-  const states = () => ids.map(id => scene.wardrobes.find(w => w.id === id)!.state as EditorState), one = JSON.stringify(states()[2]);
+  const states = () => ids.map(id => scene.wardrobes.find(w => w.id === id)!.state as EditorDesign), one = JSON.stringify(states()[2]);
   steps = 0;
   assert.equal(commands.paintWith(ids, piece => piece.makeDoorsEqual()), 2);
   assert.equal(steps, 1);
@@ -332,7 +333,7 @@ test('equal doors · an agent sets them equal and reads back whether they are, t
     assert.ok(spec.ok, JSON.stringify(!spec.ok && spec.problems));
     return createEditorMapper({ studioCtx: S }).projectToScene(spec.project)!.wardrobes[0]!.state;
   };
-  const { describeDress } = createPieceDescriber({ studioCtx: S }), read = (d: EditorState) => describeDress(d, true).equalDoors;
+  const { describeDress } = createPieceDescriber({ studioCtx: S }), read = (d: EditorDesign) => describeDress(d, true).equalDoors;
   const plain = state([]), equal = state([{ do: 'equal-doors' }, { do: 'equal-doors' }]);
   assert.equal(read(plain), false);
   assert.equal(read(equal), true);

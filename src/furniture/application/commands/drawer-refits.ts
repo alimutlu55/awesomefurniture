@@ -1,9 +1,9 @@
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { interiorFloorOf } from '../../domain/wardrobe/carcass';
 import { topThickness } from '../../domain/wardrobe/top-values';
 import { keepSizing, stretchStacks } from '../../domain/wardrobe/drawer-stacks';
 import { overlaysDrawers } from '../../domain/wardrobe/drawer-fronts';
-import type { EditorState } from '../../../editing/application/projects/editor-scene';
 
 /** Drawers set out by their fronts, through a change of the piece's height. */
 export function createDrawerRefits({ studioCtx }: { readonly studioCtx: StudioContext }) {
@@ -15,7 +15,7 @@ export function createDrawerRefits({ studioCtx }: { readonly studioCtx: StudioCo
    * except in a `fresh` one, built at its preset's height and made the height asked for: its fronts over the carcass are
    * set out there.
    */
-  function refitDrawers(before: EditorState, state: EditorState, refit: () => void, fresh = false) {
+  function refitDrawers(before: EditorDesign, state: EditorDesign, refit: () => void, fresh = false) {
     const top = state.h - interiorFloorOf(studioCtx, state) - topThickness(studioCtx, state);
     state.secs = stretchStacks(studioCtx, { ...before, secs: state.secs }, highest => Math.min(0, top - ((highest.y ?? NaN) + highest.h)) || 0);
     refit();

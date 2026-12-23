@@ -1,4 +1,5 @@
 import type { ShapeTemplateId, WardrobeShape } from '../../../design/domain/wardrobe/shape/outline';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import type { ShapeFrame } from '../../../furniture/application/shape-edits';
 import { noopAnalytics, type TrackEvent } from '../../../usage/application/analytics-port';
 import { createKitchenConstructionCommands } from './kitchen-construction';
@@ -9,7 +10,7 @@ import { createWallStripCommands } from './wall-strip-commands';
 import { hangingHeight } from '../../../furniture/domain/catalog/starting-values';
 import { growRearWithFront } from '../../../furniture/application/commands/front-growth';
 import { ceilingClearance, CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
-import { type EditorCabinet, type EditorScene, type EditorState, startingScene } from '../../../editing/application/projects/editor-scene';
+import { chooseInside, nothingChosen, type EditorCabinet, type EditorScene, startingScene } from '../../../editing/application/projects/editor-scene';
 import { createEditorState, emptyCabinet, createCabinetStates } from '../../../furniture/application/projects/editor-state';
 import type { CreationSize } from './place-created-cabinet';
 import { studioBounds } from '../../../design/domain/studio/studio';
@@ -38,12 +39,13 @@ import { furnitureModule } from '../../../furniture/domain/furniture';
 import { furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
+import type { RoomUnder } from '../projects/room-under';
 import type { PresetAsk } from '../../../furniture/domain/new-storage-piece';
 import { furnitureOffer } from '../../../furniture/domain/furniture-offer';
 import { kitchenPreset } from '../../../furniture/domain/kitchen/kitchen-design';
 import type { BuiltInStudioId } from '../../../design/domain/studio/studio-templates';
 interface SceneCommandOptions {
-    initialDesign?: (preset?: string, empty?: boolean, asked?: PresetAsk) => EditorState;
+    initialDesign?: (preset?: string, empty?: boolean, asked?: PresetAsk) => EditorDesign;
     checkpoint?: () => void;
     discardCheckpoint?: () => void;
     report?: (message: string) => void;
@@ -51,6 +53,9 @@ interface SceneCommandOptions {
      * no place; a finish not listed in a thickness the piece has; why a top was not set. Not given: `report` says it. */
     announce?: (message: string) => void;
     track?: TrackEvent;
+    /** Asked of every place a sink or hob is put at. Not given: worktop all round is all a place is asked for, and a new one
+     * keeps its width (a trial in memory, or a design given before that is opened as it was given). */
+    roomUnder?: RoomUnder | undefined;
     /** What the studio offers (materials for stock-backed fronts, the kitchen presets `addKitchenUnit` adds) and what a
      * new piece is stamped with: the business's, always given (B78). */
     studioCtx: StudioContext;
@@ -58,7 +63,7 @@ interface SceneCommandOptions {
     startingRoom?: BuiltInStudioId | undefined;
 }
 export function createSceneCommands(getScene: () => EditorScene, { studioCtx, initialDesign = (preset, empty, asked) => createEditorState(studioCtx, preset, empty, asked), checkpoint = () => { },
-    discardCheckpoint = () => { }, report = () => { }, announce = report, track = noopAnalytics.track, startingRoom }: SceneCommandOptions) {
+    discardCheckpoint = () => { }, report = () => { }, announce = report, track = noopAnalytics.track, roomUnder, startingRoom }: SceneCommandOptions) {
     const { resetCabinetState } = createCabinetStates({ studioCtx });
     let spare: EditorCabinet | null = null;
     const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= emptyCabinet(createEditorState(studioCtx));
@@ -68,7 +73,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
     const collision = createCabinetGeometry(studioCtx, () => getScene().wardrobes, () => studioObstacles(getScene().studio));
     const geometry = createWardrobeGeometry(studioCtx, () => active().state, undefined, { fittings });
     const keepFronts = createKeepFronts({ studioCtx, getDesign: () => active().state });
-    const design = createPieceDesignCommands(createPieceWorkbench(studioCtx, () => active().state, { report, announce }, { fittings, items: studioCtx, limits: studioCtx.limits }));
+    const design = createPieceDesignCommands(createPieceWorkbench(studioCtx, active, { report, announce }, { fittings, items: studioCtx, limits: studioCtx.limits }));
     const studio = createStudioCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report });
     const ceilings = createCeilingCommands(studioCtx, getScene, report, { fittings, items: studioCtx, limits: studioCtx.limits });
     /** A kitchen unit added from Add furniture goes into the middle of the room (the room in view), inside its walls (the piece's
@@ -76,7 +81,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
      * the walls are asked, never the other pieces: the person moves it where they want it. Searching every wall for room
      * worked out every board of every piece for each place tried, which froze a full kitchen for many seconds. */
     const placeAlone = (cabinet: EditorCabinet, placement: CreationSize = {}) => {
-        createPieceDesignCommands(createPieceWorkbench(studioCtx, () => cabinet.state, { report }, { fittings, items: studioCtx, limits: studioCtx.limits })).fitToShape();
+        createPieceDesignCommands(createPieceWorkbench(studioCtx, () => cabinet, { report }, { fittings, items: studioCtx, limits: studioCtx.limits })).fitToShape();
         const scene = getScene(), bounds = scene.studio ? studioBounds(scene.studio) : null;
         // Inside the room's walls, as near its middle as they allow (the piece's own rule); only the walls are asked. In a
         // plan of several rooms, the room of the wall in view.
@@ -92,7 +97,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
     };
     /** A platform preset, else a card of a business's own unit type it offers (B73); an own one it does not offer is none. */
     const presetOf = (key: string) => kitchenPreset(key) ?? offer.kitchenPresets.find(entry => entry.id === key)?.item;
-    const kitchen = createKitchenCommands(getScene, { checkpoint, report, announce, placeAlone, presetOf, offered: () => offer.kitchenPresets.map(entry => entry.item), studioCtx });
+    const kitchen = createKitchenCommands(getScene, { checkpoint, report, announce, placeAlone, presetOf, offered: () => offer.kitchenPresets.map(entry => entry.item), roomUnder, studioCtx });
     /** Adds a unit of a kitchen preset the business offers (B23); one it does not offer is refused, with a message. */
     const addKitchenUnit: typeof kitchen.addKitchenUnit = (presetKey, placement) => {
         const preset = presetOf(presetKey);
@@ -211,7 +216,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             const start = createFromTemplate(template, { studioCtx, w: state.w, h: state.h, maxN: geometry.maxN(), thickness: stock, plinth: plinthOf(state) });
             const next = structuredClone(state);
             if (empty) {
-                Object.assign(next, { n: start.n, wt: start.wt, sel: Math.min(state.sel, start.n - 1) });
+                Object.assign(next, { n: start.n, wt: start.wt });
                 delete next.openFloors;
                 hangOnBays(studioCtx, state, next, 'anew');
             }
@@ -235,6 +240,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             checkpoint();
             keepFronts(() => {
                 Object.assign(state, next);
+                if (empty) chooseInside(cabinet, { bay: Math.min(cabinet.chosen.bay, start.n - 1) });
                 if (!next.openFloors) delete state.openFloors;
                 if (template === 'regular') delete state.shape;
                 state.proposal = null;
@@ -257,6 +263,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             }
             checkpoint();
             Object.assign(cabinet.state, state);
+            cabinet.chosen = nothingChosen();
             // Whoever it was said uses it still does.
             return true;
         },

@@ -7,7 +7,7 @@ import { expandedEndPanels } from '../../domain/kitchen/explicit-panel-fit';
 import { ceilingClearance } from '../../domain/studio/studio-clearance';
 import { resolveShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { endPanelDesign, rememberEndPanels } from '../../domain/kitchen/end-panels';
-import type { EditorCabinet, EditorScene } from '../../../editing/application/projects/editor-scene';
+import { bayAlone, nothingChosen, type EditorCabinet, type EditorScene } from '../../../editing/application/projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { studioObstacles } from '../../../room/domain/studio-obstacles';
 import { createKitchenCover, createKitchenDesign, createKitchenFiller } from '../../../furniture/domain/kitchen/kitchen-design';
@@ -23,6 +23,7 @@ import { roomHeight } from '../../../design/domain/studio/studio';
 import { CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
 import { holdsHood } from '../../../design/domain/kitchen/hob-kinds';
 import { withStartingHob } from '../../../furniture/domain/kitchen/kitchen-collections';
+import type { RoomUnder } from '../projects/room-under';
 import { createHoodCommands } from './hood-commands';
 import { createWorktopCommands } from './worktop-commands';
 
@@ -35,6 +36,8 @@ export interface KitchenPlacement { readonly placementWall?: string; readonly pl
   readonly size?: { readonly w?: number | undefined; readonly d?: number | undefined }; readonly at?: Pose; readonly ownPlace?: boolean }
 
 interface KitchenCommandOptions {
+  /** What a sink's or hob's place is asked (worktop-commands.ts). */
+  roomUnder?: RoomUnder | undefined;
   checkpoint?: () => void;
   report?: (message: string) => void;
   /** What a person has to know of it (scene-commands.ts). */
@@ -53,7 +56,7 @@ interface KitchenCommandOptions {
  * Kitchen units go together: a new unit stands beside the selected one (or the last one added), a wall unit
  * hangs over a base unit, and duplicates line up along the run. Each add is one undo step.
  */
-export function createKitchenCommands(getScene: () => EditorScene, { checkpoint = () => {}, report = () => {}, announce = report, placeAlone, presetOf, offered = () => [], studioCtx }: KitchenCommandOptions) {
+export function createKitchenCommands(getScene: () => EditorScene, { checkpoint = () => {}, report = () => {}, announce = report, placeAlone, presetOf, offered = () => [], roomUnder, studioCtx }: KitchenCommandOptions) {
   const collision = createCabinetGeometry(studioCtx, () => getScene().wardrobes, () => studioObstacles(getScene().studio));
   const active = () => getScene().wardrobes.find(w => w.id === getScene().activeWardrobe);
   const maxTop = () => Math.max(
@@ -109,11 +112,9 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
 
   /** A unit's piece name: its unit type's (its own, with its code, B73) and its id. */
   const named = (design: UnitTypeDesign, id: number) => unitTypeName(unitTypeOf(studioCtx, design)) + ' ' + id;
-  /** A copy of a unit's design with nothing chosen inside it (no item, divider or space). */
+  /** A copy of a unit's design, without the panels its place gave it. */
   const copyOf = (original: EditorCabinet) => ({ ...furnitureModule(original.state).duplicate(original.state),
-    leftPanelThickness: undefined, rightPanelThickness: undefined, endPanelThickness: undefined, endPanelSides: undefined,
-    item: -1, divider: -1, space: null, open: false });
-  const unselected = { sel: 0, item: -1, divider: -1, space: null, open: false };
+    leftPanelThickness: undefined, rightPanelThickness: undefined, endPanelThickness: undefined, endPanelSides: undefined });
 
   /** A new unit of a preset, stamped, not yet standing anywhere. `anchor`: the unit of the kitchen it is added to. */
   function freshUnit(preset: CabinetPreset, id: number, anchor: EditorCabinet | null = null, empty?: boolean): EditorCabinet {
@@ -128,10 +129,10 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
     // A standalone board (such as a wall shelf) added to an existing kitchen inherits its materials so it matches the fronts right away.
     const design = isSingleBoardUnit(stamped) && !installationKind(raw) && anchor && isKitchenUnit(anchor) && anchor.state.materials
       ? { ...stamped, fin: anchor.state.fin, materials: structuredClone(anchor.state.materials) } : stamped;
-    return { id, name, x: 0, y: elevation, z: 0, angle: 0, state: { ...withStartingHob(studioCtx, design), ...typed, ...unselected } };
+    return { id, name, x: 0, y: elevation, z: 0, angle: 0, state: { ...withStartingHob(studioCtx, design), ...typed }, chosen: nothingChosen() };
   }
   const onWorktop = createWorktopCommands(getScene, { studioCtx, checkpoint, report: announce, add, placeNear, placeAlone: cabinet => placeAlone(cabinet),
-    fresh: (preset, id) => freshUnit(preset, id), presets: offered });
+    fresh: (preset, id) => freshUnit(preset, id), roomUnder, presets: offered });
 
   const hoods = createHoodCommands(getScene, { studioCtx, checkpoint, report: announce, add });
 
@@ -156,7 +157,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
         const pane = freshUnit(preset, id);
         for (const side of [1, -1] as const) {
           const design = endPanelDesign(studioCtx, anchor.state, side, width);
-          const state = { ...design, ...(pane.state.unitType ? { unitType: pane.state.unitType } : {}), ...unselected };
+          const state = { ...design, ...(pane.state.unitType ? { unitType: pane.state.unitType } : {}) };
           const panel = { ...pane, state, ...besidePose(anchor, state.w, state.d, side, anchor.y) };
           if (fits(panel)) return add(panel);
         }
@@ -166,7 +167,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       // A sink or hob is put on a worktop however it is added: the selected run's, else the nearest.
       if (isWorktopFixture(fresh.state)) {
         Object.assign(fresh.state, Object.fromEntries(Object.entries(size ?? {}).filter(([, value]) => value !== undefined)));
-        return exact ? add(at(fresh, exact)) : onWorktop.addOnWorktop(fresh, besideOnWorktop());
+        return exact ? add(at(fresh, exact)) : onWorktop.addOnWorktop(fresh, besideOnWorktop(), size?.w === undefined);
       }
       // A hood goes over a hob that has none, however it is added; with no such hob it hangs where any wall unit does.
       if (holdsHood(fresh.state) && !ownPlace) {
@@ -180,7 +181,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
         const run = runOf(source);
         for (const side of [1, -1] as const) {
           const neighbour = side === 1 ? run[run.length - 1]! : run[0]!;
-          const state = { ...createKitchenFiller(studioCtx, neighbour.state), ...(fresh.state.unitType ? { unitType: fresh.state.unitType } : {}), ...unselected };
+          const state = { ...createKitchenFiller(studioCtx, neighbour.state), ...(fresh.state.unitType ? { unitType: fresh.state.unitType } : {}) };
           const candidate = { ...fresh, state };
           const placed = at(candidate, besidePanel(studioCtx, neighbour, candidate, side));
           if (fits(placed)) return placed;
@@ -198,7 +199,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       const original = getScene().wardrobes.find(unit => unit.id === idToCopy);
       if (!original || !isKitchenUnit(original)) return null;
       const id = getScene().nextWardrobeId, state = copyOf(original);
-      const copy: EditorCabinet = { ...structuredClone(original), id, name: named(state, id), state };
+      const copy: EditorCabinet = { ...structuredClone(original), id, name: named(state, id), state, chosen: bayAlone(original.chosen) };
       if (isWorktopFixture(state)) return onWorktop.addOnWorktop(copy, original);
       const placed = placeNear(original, copy);
       if (!placed) { report('There is no room for another cabinet beside this one.'); return null; }
@@ -217,7 +218,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       const run = runOf(original), end = side > 0 ? run[run.length - 1]! : run[0]!;
       for (const pose of arrayPoses(studioCtx, original, count, side, end)) {
         const id = scene.nextWardrobeId + copies.length, state = copyOf(original);
-        const copy = at({ ...structuredClone(original), id, name: named(state, id), state }, pose);
+        const copy = at({ ...structuredClone(original), id, name: named(state, id), state, chosen: bayAlone(original.chosen) }, pose);
         // Copies line up end to end, so each only has to clear the room and the other furniture.
         if (!fits(copy)) break;
         copies.push(copy);
@@ -290,7 +291,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
         const id = scene.nextWardrobeId, state = copyOf(original);
         state.w = unblockedW;
         state.secs[0] = state.secs[0]!.filter(it => (fitting(it.k)?.fits.minWidth ?? 0) <= unblockedW - 2 * wardrobePanelThickness(studioCtx, state));
-        const narrowed = at({ ...structuredClone(original), id, name: named(state, id), state }, besidePanel(studioCtx, end, { ...original, state: { ...original.state, w: unblockedW } }, side, y));
+        const narrowed = at({ ...structuredClone(original), id, name: named(state, id), state, chosen: bayAlone(original.chosen) }, besidePanel(studioCtx, end, { ...original, state: { ...original.state, w: unblockedW } }, side, y));
         if (!fits(narrowed)) return null;
         if (recordHistory) checkpoint();
         applyMaxReach(narrowed.state, scene.maxReach);
@@ -306,9 +307,8 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
           ? createKitchenFiller(studioCtx, end.state, coverW)
           : createKitchenCover(studioCtx, end.state, coverW);
         const state = { ...inherited,
-          leftPanelThickness: undefined, rightPanelThickness: undefined, endPanelThickness: undefined, endPanelSides: undefined,
-          sel: 0, item: -1, divider: -1, space: null, open: false };
-        const cover = at({ ...structuredClone(end), id, name: 'Corner cover ' + id, state }, besidePanel(studioCtx, end, { ...end, state }, side));
+          leftPanelThickness: undefined, rightPanelThickness: undefined, endPanelThickness: undefined, endPanelSides: undefined };
+        const cover = at({ ...structuredClone(end), id, name: 'Corner cover ' + id, state, chosen: nothingChosen() }, besidePanel(studioCtx, end, { ...end, state }, side));
         if (!fits(cover)) return null;
         if (recordHistory) checkpoint();
         applyMaxReach(cover.state, scene.maxReach);

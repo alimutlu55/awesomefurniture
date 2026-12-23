@@ -3,8 +3,8 @@ import { createInstallationReconciliation } from '../../layout/application/proje
 import { installationKind } from '../../design/domain/kitchen/kitchen-units';
 import { withFrontTypesPlaced, withPlacedFrontTypesUnset } from '../../furniture/domain/kitchen/fitting-fronts';
 import type { ProjectDocument } from '../../design/domain/project/project';
-import { type EditorScene, type EditorState, startingScene } from '../../editing/application/projects/editor-scene';
-import type { EditorItem, EditorDivider } from '../../design/domain/wardrobe/editor-design';
+import { nothingChosen, type EditorScene, startingScene } from '../../editing/application/projects/editor-scene';
+import type { EditorDesign, EditorItem, EditorDivider } from '../../design/domain/wardrobe/editor-design';
 import type { StoragePurpose } from '../../design/domain/wardrobe/wardrobe';
 import { defaultNeeds } from '../../design/domain/wardrobe/possessions';
 import { type BuiltInStudioId } from '../../design/domain/studio/studio-templates';
@@ -98,7 +98,7 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
      return {i,orientation:d.orientation,x0:d.x,x1:d.x+d.length,y:horizontalDividerOrdinate(d.y)};
     }));
     const openFloors=w.sections.flatMap((s,i)=>s.openFloor?[i]:[]);
-    const state:EditorState={
+    const state:EditorDesign={
      w:w.dimensions.width,h:w.dimensions.height,d:w.dimensions.depth,n:w.sections.length,
      wt:layout?structuredClone(layout.weights):w.sections.map(s=>s.width).concat(Array(6).fill(100)).slice(0,6),
      secs,dividers,...(openFloors.length?{openFloors}:{}),fin:w.finish,doors:w.doors==='solid'?'hinged':w.doors,
@@ -108,10 +108,9 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
      // Projects saved before a possession existed get its default count.
      profile:{...profile,needs:{...defaultNeeds(),...profile.needs},...(layout?.reachStd===undefined?{}:{reachStd:layout.reachStd}),...(layout?.engaged===undefined?{}:{engaged:layout.engaged})},
      proposal:layout?structuredClone(layout.proposal):null,...(layout?.reachLine===undefined?{}:{reachLine:layout.reachLine}),...(layout?.doorHang===undefined?{}:{doorHang:layout.doorHang}),
-     sel:0,item:-1,divider:-1,space:null,open:false,
     };
     // A hung front's type that is its fitting's follows its fitting again.
-    return {id:layout?.cabinetId??index+1,name:w.name,x:w.position.x,y:w.position.y,z:w.position.z,angle:w.rotation,state:withPlacedFrontTypesUnset(studioCtx, state)};
+    return {id:layout?.cabinetId??index+1,name:w.name,x:w.position.x,y:w.position.y,z:w.position.z,angle:w.rotation,state:withPlacedFrontTypesUnset(studioCtx, state),chosen:nothingChosen()};
    });
    const scene = {wardrobes,activeWardrobe:wardrobes[0]!.id,nextWardrobeId:Math.max(...wardrobes.map(w=>w.id))+1,...(project.studio?{studio:structuredClone(project.studio)}:{}),...reach};
    reconcileInstallation(scene);

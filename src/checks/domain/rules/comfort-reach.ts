@@ -24,7 +24,7 @@ const reachIn = ({ input: { maxReach } }: ComfortContext) => maxReach === undefi
 
 /** The fittings of a piece's bays that `wanted` says yes to, with their top and rail over the room's floor. */
 function standing({ studioCtx }: ComfortContext, { piece: { design, y } }: BuiltPiece, wanted: (kind: string) => boolean) {
-  const geometry = createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
+  const geometry = createWardrobeGeometry(studioCtx, () => design);
   return design.secs.slice(0, design.n).map((items, bay) => {
     if (!items.some(item => wanted(item.k))) return [];
     const places = geometry.computeLayout(bay) as { y0: number; y1: number }[];

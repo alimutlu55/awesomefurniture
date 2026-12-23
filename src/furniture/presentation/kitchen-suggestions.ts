@@ -1,4 +1,5 @@
 import { fitting, hasTrait, type FittingKind } from '../../design/domain/wardrobe/fittings';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { addKinds, fittingFit, type FitDesign } from '../domain/fitting-fit';
 import { kitchenUnit, type KitchenUnitKey } from '../../design/domain/kitchen/kitchen-units';
 import { unitTypeOf } from '../domain/kitchen/kitchen-unit-types';
@@ -6,13 +7,13 @@ import { kitchenInside } from '../domain/kitchen/kitchen-design';
 import { kitchenOffers, takesWholeFront, wholeFrontProblem, withinMadeWidth } from '../domain/kitchen/kitchen-fit';
 import { setShortfall, setsOf } from '../domain/wardrobe/fitting-sets';
 import { wardrobePanelThickness, type PanelStockDesign } from '../domain/wardrobe/carcass';
-import type { EditorState } from '../../editing/application/projects/editor-scene';
 import type { createWardrobeGeometry } from '../domain/geometry/wardrobe-geometry.js';
 import { measureNumber, unitSuffix } from '../../kit/presentation/editor-format.js';
+import type { ChosenInside } from '../../editing/application/projects/editor-scene';
 import type { OffersFitting } from '../domain/wardrobe/fitting-offer';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
-type Rules = Pick<ReturnType<typeof createWardrobeGeometry>, 'chosenSpace' | 'effectiveMin' | 'itemFeasible' | 'sectionSpaceMeasurements' | 'spaceSpan'>;
+type Rules = Pick<ReturnType<typeof createWardrobeGeometry>, 'spaceAt' | 'effectiveMin' | 'itemFeasible' | 'sectionSpaceMeasurements' | 'spaceSpan'>;
 
 /** The fittings suggested for a kitchen unit, from what the studio offers. */
 export function createKitchenSuggestions({ studioCtx }: { readonly studioCtx: StudioContext }) {
@@ -21,9 +22,9 @@ export function createKitchenSuggestions({ studioCtx }: { readonly studioCtx: St
   /** Add item cards for a space in a kitchen unit: the fittings its unit allows and the business offers, ranked by the fittings registry
    * (`kitchen.score`), with the reason it gives and a hint when one does not fit. A unit's sink or hob is
    * suggested once: a second one goes last. Same shape as the wardrobe suggestions (add-suggestions.js). */
-  function kitchenSuggestions(design: Pick<EditorState, 'sel' | 'n' | 'd' | 'secs' | 'space' | 'dividers' | 'unit' | 'unitType' | 'product' | 'w' | 'h' | 'wt' | 'shape'> & PanelStockDesign,
-    rules: Rules, offersFitting: OffersFitting, more = false) {
-    const sp = rules.sectionSpaceMeasurements(design.sel), w = sp.w, free = sp.h, unit = kitchenUnit(design.unit);
+  function kitchenSuggestions(design: Pick<EditorDesign, 'n' | 'd' | 'secs' | 'dividers' | 'unit' | 'unitType' | 'product' | 'w' | 'h' | 'wt' | 'shape'> & PanelStockDesign,
+    { bay, space }: Pick<ChosenInside, 'bay' | 'space'>, rules: Rules, offersFitting: OffersFitting, more = false) {
+    const sp = rules.sectionSpaceMeasurements(bay, space), w = sp.w, free = sp.h, unit = kitchenUnit(design.unit);
     const inside = kitchenInside(design.h, unit.key as KitchenUnitKey);
     const has = (k: FittingKind) => design.secs.slice(0, design.n).some(items => items.some(it => it.k === k));
     // What goes inside a kitchen unit (fitting-fit.ts addKinds), leaving out what can never go in this one: its fit rules over
@@ -31,13 +32,13 @@ export function createKitchenSuggestions({ studioCtx }: { readonly studioCtx: St
     // set sizes (waste bins) stays, greyed with what it needs: the next cabinet width may take it.
     const inSets = (k: FittingKind) => setsOf(k).length > 0 && takesWholeFront(k, unit.key as KitchenUnitKey);
     const offered = addKinds(studioCtx, design as FitDesign).filter(a => offersFitting(a.kind) && a.more === more && (inSets(a.kind)
-      || fittingFit(studioCtx, design as FitDesign, a.kind, design.sel).ok
+      || fittingFit(studioCtx, design as FitDesign, a.kind, bay).ok
       && withinMadeWidth(a.kind, w) && kitchenOffers(a.kind, unit.key as KitchenUnitKey, inside, rules.effectiveMin(a.kind)))), kinds = offered.map(a => a.kind);
     const list: { k: string; o: number; fit: boolean; s: number; why: string; hint: string; warn: boolean; more?: boolean; label?: string }[] = offered.map(({ kind: k }, o) => {
       const def = fitting(k)!, mn = rules.effectiveMin(k), H = free;
       // A dishwasher or corner pull-out in a base unit is its whole front; an oven or cargo is made in set widths.
-      const whole = wholeFrontProblem(k, unit.key as KitchenUnitKey, H, inside), placed = fittingFit(studioCtx, design as FitDesign, k, design.sel, w);
-      const fit = placed.ok && rules.itemFeasible(k, w) && mn <= H + .01 && !whole && !!rules.spaceSpan(design.sel, sp, mn, def.fits.minWidth);
+      const whole = wholeFrontProblem(k, unit.key as KitchenUnitKey, H, inside), placed = fittingFit(studioCtx, design as FitDesign, k, bay, w);
+      const fit = placed.ok && rules.itemFeasible(k, w) && mn <= H + .01 && !whole && !!rules.spaceSpan(bay, sp, mn, def.fits.minWidth);
       const needs = (cm: number, what: string) => 'Needs ' + measureNumber(cm) + unitSuffix() + ' ' + what;
       const tooWide = !withinMadeWidth(k, w) ? 'Made up to ' + measureNumber(def.fits.maxWidth!) + unitSuffix() + ' wide' : '';
       const set = setShortfall(studioCtx, design, k, w), offSize = set?.what === 'depth' ? needs(set.need, 'depth')
@@ -55,7 +56,7 @@ export function createKitchenSuggestions({ studioCtx }: { readonly studioCtx: St
     list.push({ k: 'shelf', o: list.length, fit: shelf, s: 48, why: 'One shelf board across this space', hint: shelf ? '' : 'Needs 15 cm height', warn: false, label: 'Shelf' });
     const divider = (w - wardrobePanelThickness(studioCtx, design)) / 2 >= 25;
     list.push({ k: 'divider', o: list.length, fit: divider, s: w >= 80 ? 35 : 10, why: 'Splits this space side by side', hint: divider ? '' : 'Space too narrow', warn: false });
-    const intent = '<b>Inside the ' + unitTypeOf(studioCtx, design).name.toLowerCase() + '.</b> Drawers, doors and shelves' + worktopClause(kinds.filter(k => fittingFit(studioCtx, design as FitDesign, k, design.sel).ok)) + '.';
+    const intent = '<b>Inside the ' + unitTypeOf(studioCtx, design).name.toLowerCase() + '.</b> Drawers, doors and shelves' + worktopClause(kinds.filter(k => fittingFit(studioCtx, design as FitDesign, k, bay).ok)) + '.';
     return { list, intent };
   }
   return { kitchenSuggestions };

@@ -2,6 +2,7 @@
 // business starts its pieces on it, a finish put on afterwards, and a piece saved on it in a studio that offers it no more.
 // No person and no agent chooses a runner.
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { putOnRunner } from '../helpers/drawer-runner';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +11,7 @@ import { siteEntry } from '../../scripts/lib/site-entry';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { startingScene } from '../../src/editing/application/projects/editor-scene';
 import { agentCatalog } from '../../src/assistants/app/agent-catalog';
 import { partActions } from '../../src/assistants/app/agent-actions';
 import { createSpecOffer } from '../../src/spec/application/spec-offer';
@@ -27,6 +28,7 @@ import { designerPalettes } from '../../src/catalogue/domain/materials/designer-
 import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
+import { worked } from '../helpers/worked';
 
 const HIDDEN = 'hidden-mount', HEAVY = 'hidden-mount-60', USUAL = 'bottom-mount', BIRCH = 'riga-wood-riga-lacquer', THIN = `${BIRCH}-board-12`;
 
@@ -54,14 +56,14 @@ const both = (id: string) => ({ wardrobe: id, kitchen: id });
 function piece(ctx: StudioContext, id = 'chest', runner?: string) {
   const scene = startingScene(), said: string[] = [];
   const scenes = createSceneCommands(() => scene, { studioCtx: ctx, report: m => said.push(m) });
-  const state = (id === 'drawers' ? scenes.addKitchenUnit(id) : scenes.addCabinet(false, 'regular', undefined, presetChoice(ctx, id)))!.state as EditorState;
+  const state = (id === 'drawers' ? scenes.addKitchenUnit(id) : scenes.addCabinet(false, 'regular', undefined, presetChoice(ctx, id)))!.state as EditorDesign;
   if (runner) putOnRunner(ctx, state, runner);
-  const design = createDesignCommands(ctx, () => state, { report: m => said.push(m), checkpoint: () => {} }, { fittings: undefined, items: ctx, limits: ctx.limits });
+  const design = createDesignCommands(ctx, worked(() => state), { report: m => said.push(m), checkpoint: () => {} }, { fittings: undefined, items: ctx, limits: ctx.limits });
   return { ctx, state, scene, design, said, made: () => makePiece(ctx, alone(state), 1)! };
 }
 const walls = (mp: ReturnType<ReturnType<typeof piece>['made']>) => [...new Set(mp.boards.filter(b => /^Box (side|back|front)$/.test(b.name)).map(b => `${b.decorId} ${Math.round(b.cut.thickness * 10)}`))];
 /** The piece's room saved and opened again in studio `ctx`. */
-function opened({ ctx: saved, scene }: ReturnType<typeof piece>, ctx: StudioContext): EditorState {
+function opened({ ctx: saved, scene }: ReturnType<typeof piece>, ctx: StudioContext): EditorDesign {
   const file = createProjectCodec({ studioCtx: saved }).serializeProject(createEditorMapper({ studioCtx: saved }).sceneToProject({ schemaVersion: 1, id: 'p', name: 'Piece', units: 'cm', wardrobes: [] }, scene));
   return createEditorMapper({ studioCtx: ctx }).projectToScene(createProjectCodec({ studioCtx: ctx }).deserializeProject(file))!.wardrobes[0]!.state;
 }
@@ -79,7 +81,7 @@ for (const [id, runner, size] of [['chest', HIDDEN, undefined], ['drawers', HIDD
 
 test('boxes the runner carries stay as they are', () => {
   const { ctx, state, made } = piece(PLATFORM_STUDIO);
-  state.construction = { ...state.construction, drawerThicknessMm: 16 } as NonNullable<EditorState['construction']>;
+  state.construction = { ...state.construction, drawerThicknessMm: 16 } as NonNullable<EditorDesign['construction']>;
   const board = walls(made());
   putOnRunner(ctx, state, HIDDEN);
   assert.deepEqual([walls(made()), pieceMethods(state)['drawer-box']], [board, 'knock-down']);
@@ -144,7 +146,7 @@ test('a piece saved on a hidden runner opens on it where it is offered no more, 
     assert.equal(runnerProduct(ctx, state).key, runner);
     assert.equal(JSON.stringify(made().boards), JSON.stringify(saved.made().boards));
     assert.equal(JSON.stringify(made().fittings), JSON.stringify(saved.made().fittings));
-    const design = createDesignCommands(ctx, () => state, { report: assert.fail, checkpoint: () => {} }, { fittings: undefined, items: ctx, limits: ctx.limits });
+    const design = createDesignCommands(ctx, worked(() => state), { report: assert.fail, checkpoint: () => {} }, { fittings: undefined, items: ctx, limits: ctx.limits });
     assert.ok(design.finishCabinet('egger-w1100-st9'));
     assert.deepEqual([walls(made()), verifyPiece(ctx, made())], [[`${BIRCH} 15`], []]);
     assert.deepEqual(createPieceDescriber({ studioCtx: ctx }).describeDress(state, false).drawerBoxes, { wallsMm: [15], board: BIRCH, built: 'dowelled' });

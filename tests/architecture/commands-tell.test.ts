@@ -12,9 +12,10 @@ import type { WardrobeShape } from '../../src/design/domain/wardrobe/shape/outli
 import { setRoomHeight } from '../../src/room/domain/room-part-tools';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
 import { room, wardrobe } from '../helpers/piece-in-room';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 
 function editor() {
-  const scene = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 30, angle: 0, state: wardrobe({ w: 120, h: 200, n: 2 }) }], activeWardrobe: 1, nextWardrobeId: 2, studio: room(600) } as EditorScene;
+  const scene = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 30, angle: 0, state: wardrobe({ w: 120, h: 200, n: 2 }), chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2, studio: room(600) } as EditorScene;
   const model = createEditorModel(S, scene), told: string[] = [], said: string[] = [], edits = createEditorEdits(S, model);
   edits.changes.listen(() => { told.push(model.snapshot()); });
   const effects = { checkpoint: () => edits.history.checkpoint(), discardCheckpoint: edits.history.discardCheckpoint, report: (message: string) => { said.push(message); } };

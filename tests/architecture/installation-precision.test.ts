@@ -4,7 +4,7 @@ import { closedKitchen } from '../helpers/closed-kitchen';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installationDrawingFixture } from '../../scripts/installation-drawing-fixture.mjs';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { drawingInputOf } from '../../src/layout/application/scene-input';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { cornerCabinetWidths } from '../../src/furniture/domain/kitchen/corner-widths';
@@ -80,8 +80,8 @@ test('construction dimensions and service intent survive validated save/reopen',
 });
 
 test('100 mm plinth keeps carcass height and fittings; fixtures follow the exact new worktop level', () => {
-  const base = { id: 1, name: 'Base', x: 0, y: 0, z: 0, angle: 0, state: { ...closedKitchen('base', PLATFORM_STUDIO), sel: 0, item: -1, divider: -1, space: null, open: false } };
-  const sink = { ...base, id: 2, y: 90, state: { ...base.state, ...closedKitchen('sink-top', PLATFORM_STUDIO) } };
+  const base = { id: 1, name: 'Base', x: 0, y: 0, z: 0, angle: 0, state: { ...closedKitchen('base', PLATFORM_STUDIO) }, chosen: nothingChosen() };
+  const sink = { ...base, id: 2, y: 90, state: { ...base.state, ...closedKitchen('sink-top', PLATFORM_STUDIO) }, chosen: nothingChosen() };
   const scene: EditorScene = { wardrobes: [base, sink], activeWardrobe: 1, nextWardrobeId: 3 };
   let undo = 0; const cmd = createSceneCommands(() => scene, { studioCtx: platformPort, checkpoint: () => { undo++; } });
   assert.equal(cmd.setKitchenConstruction('plinthHeight', 10), true);
@@ -191,8 +191,8 @@ test('cabinets slide tangentially along contact faces without friction or gettin
 });
 
 test('cover and filler units allow explicit panel sizing when space is available', () => {
-  const base = { id: 30, name: 'Wall cabinet 30', x: -115.9, y: 152.6, z: -50.5, angle: 0, state: { ...createEditorState(platform), ...closedKitchen('upper', PLATFORM_STUDIO), w: 60, h: 117.4, d: 35 } };
-  const cover = { id: 52, name: 'Corner cover 52', x: -155.4, y: 152.6, z: -50.5, angle: 0, state: { ...createEditorState(platform), ...closedKitchen('upper', PLATFORM_STUDIO), ...createKitchenCover(PLATFORM_STUDIO, closedKitchen('upper', PLATFORM_STUDIO), 18), w: 18, h: 117.4, d: 35 } };
+  const base = { id: 30, name: 'Wall cabinet 30', x: -115.9, y: 152.6, z: -50.5, angle: 0, state: { ...createEditorState(platform), ...closedKitchen('upper', PLATFORM_STUDIO), w: 60, h: 117.4, d: 35 }, chosen: nothingChosen() };
+  const cover = { id: 52, name: 'Corner cover 52', x: -155.4, y: 152.6, z: -50.5, angle: 0, state: { ...createEditorState(platform), ...closedKitchen('upper', PLATFORM_STUDIO), ...createKitchenCover(PLATFORM_STUDIO, closedKitchen('upper', PLATFORM_STUDIO), 18), w: 18, h: 117.4, d: 35 }, chosen: nothingChosen() };
   const scene: EditorScene = { wardrobes: [base, cover], activeWardrobe: 52, nextWardrobeId: 100 };
   const cmds = createSceneCommands(() => scene, { studioCtx: platformPort });
 

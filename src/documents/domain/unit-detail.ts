@@ -166,7 +166,7 @@ function insideView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly M
   const topOf = (studioCtx: StudioContext, f: typeof fronts[number]) => Number.isFinite(f.y1) ? f.y1 : Math.max(...doorTop(studioCtx, d, f.x0, f.x1).map(p => p.y));
   if (isKitchen(d)) for (const f of fronts) out.push(rect(mm(f.x0), mm(f.y0), mm(f.x1), mm(topOf(studioCtx, f)), 'hidden'),
     { ...note(at((f.x0 + f.x1) / 2, (f.y0 + topOf(studioCtx, f)) / 2), f.name.replace(/ (door|front)$/, '')), small: true });
-  const geometry = createWardrobeGeometry(studioCtx, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null })), widths = geometry.widths(), stock = wardrobePanelThickness(studioCtx, d), lift = plinthOf(d), iy = lift + stock;
+  const geometry = createWardrobeGeometry(studioCtx, () => d), widths = geometry.widths(), stock = wardrobePanelThickness(studioCtx, d), lift = plinthOf(d), iy = lift + stock;
   const clearWidths: Item[] = [], openFloors = openFloorsOf(d);
   let bayL = stock;
   widths.forEach((sw, i) => {
@@ -193,7 +193,7 @@ function insideView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly M
  * front on the right. Boards cut through are hatched, the side beyond is a thin outline; the worktop and the run's plinth
  * where a kitchen unit has them. Along the bottom: back board, shelf setback, carcass front, front; on the left the heights. */
 function sectionView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly MountedBoard[], pieces: readonly PlacedPiece[]): Item[] {
-  const d = p.design, out: Item[] = [], stock = wardrobePanelThickness(studioCtx, d), cx = stock + createWardrobeGeometry(studioCtx, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null })).widths()[0]! / 2;
+  const d = p.design, out: Item[] = [], stock = wardrobePanelThickness(studioCtx, d), cx = stock + createWardrobeGeometry(studioCtx, () => d).widths()[0]! / 2;
   const top = Math.max(...resolveShape(studioCtx, d).top.map(q => q.y)), side = boards.find(b => b.name === 'Side'), under = top - topThickness(studioCtx, d);
   // A board cut to a front-to-back slope is drawn as its side profile (board-grain.ts), the rest as their boxes.
   const profile = (b: Board, stroke: 'thin' | 'cut', fill?: 'hatch'): Item => ({ kind: 'line', stroke, closed: true, ...(fill ? { fill } : {}),

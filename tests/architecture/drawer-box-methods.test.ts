@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { startingScene } from '../../src/editing/application/projects/editor-scene';
 import { DRAWER_BOX, drawerBoxMakingOf } from '../../src/catalogue/domain/construction/drawer-box-methods';
 import { choiceRefusal } from '../../src/furniture/domain/construction/method-choice';
 import { METHODS } from '../../src/furniture/domain/construction/methods';
@@ -23,10 +23,10 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { alone } from './rule-fixtures';
 
 const room = () => { const scene = startingScene(); return createSceneCommands(() => scene, { studioCtx: PLATFORM_STUDIO, report: () => {} }); };
-const chest = () => structuredClone(room().addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, 'chest'))!.state) as EditorState;
-const wardrobe = (...items: { k: string; h: number }[]): EditorDesign => ({ ...structuredClone(room().addCabinet(false, 'regular')!.state) as EditorState,
+const chest = () => structuredClone(room().addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, 'chest'))!.state) as EditorDesign;
+const wardrobe = (...items: { k: string; h: number }[]): EditorDesign => ({ ...structuredClone(room().addCabinet(false, 'regular')!.state) as EditorDesign,
   w: 60, h: 220, n: 1, wt: [1], doors: 'none', secs: [items] as EditorDesign['secs'] });
-const kitchen = () => structuredClone(room().addKitchenUnit('drawers')!.state) as EditorState;
+const kitchen = () => structuredClone(room().addKitchenUnit('drawers')!.state) as EditorDesign;
 const PIECES: readonly (readonly [string, () => EditorDesign])[] = [
   ['a chest of drawers', chest],
   ['a wardrobe\'s drawers', () => wardrobe({ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'long', h: 150 })],

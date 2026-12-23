@@ -19,6 +19,7 @@ import { createItemCommands } from '../../src/furniture/application/commands/ite
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { choosing, pieceOf } from '../helpers/worked';
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
@@ -235,7 +236,7 @@ test('cargo commands · editItem updates cargo tiers, basketStyle, and cargoMoun
     sectionLayoutValid: () => true,
   };
   const commands = createItemCommands({ studioCtx: PLATFORM_STUDIO, materials: () => platformPort.offered('materials').map(entry => entry.item), 
-    getDesign: () => design,
+    ...choosing(pieceOf(design)),
     run: (fn: () => void) => fn(),
     effects,
     rules: rules as any,

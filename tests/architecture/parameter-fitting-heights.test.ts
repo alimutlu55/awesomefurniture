@@ -21,9 +21,10 @@ import { createProjectCodec } from '../../src/saving/infrastructure/serializatio
 import { editorState, parameterDesigns } from '../fixtures/parameter-designs';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { completeProfile } from '../helpers/complete-profile';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
-const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Heights'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
+const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Heights'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d), chosen: nothingChosen() }] });
 const withHeights = (d: EditorDesign, heights: Record<string, { min?: number; max?: number }>): EditorDesign =>
   ({ ...d, construction: { ...d.construction, fittingHeightsMm: heights } } as EditorDesign);
 const keysOf = (kind: HeightSetKind) => fittingHeightKeys(kind) as { min: ParameterKey; max: ParameterKey };

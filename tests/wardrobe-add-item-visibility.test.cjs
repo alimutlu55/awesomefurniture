@@ -10,17 +10,17 @@ const platform = studioContext(platformCatalog());
 
 function fixture(t, width, wardrobes = 1) {
     const f = roomRenderFixture(t, { width, wardrobes });
-    const state = () => f.model.activeCabinet().state;
-    f.inspector.inside = () => f.selectionState.deep || state().item >= 0;
+    const state = () => f.model.activeCabinet().state, chosen = () => f.model.activeCabinet().chosen;
+    f.inspector.inside = () => f.selectionState.deep || chosen().item >= 0;
     f.inspector.editableItemClearance = () => {};
     f.inspector.editableDividerClearance = () => {};
     const opened = [];
-    f.inspector.openPillMenu = () => opened.push({ wardrobe: f.model.scene.activeWardrobe, section: state().sel });
+    f.inspector.openPillMenu = () => opened.push({ wardrobe: f.model.scene.activeWardrobe, section: chosen().bay });
     f.selectionState.room = null;
     f.selectionState.focusOn = true;
     const buttons = () => f.nodes.labels.children.filter(el => el.classList.contains('add'));
     const build = () => { f.renderer.build(); return buttons(); };
-    return { ...f, state, opened, buttons, build, geometry: createWardrobeGeometry(PLATFORM_STUDIO, state) };
+    return { ...f, state, chosen, opened, buttons, build, geometry: createWardrobeGeometry(PLATFORM_STUDIO, state) };
 }
 
 for (const width of [375, 1280]) {
@@ -34,9 +34,9 @@ for (const width of [375, 1280]) {
         assert.equal(f.model.snapshot(), before, 'rendering the control leaves the design untouched');
         button.onpointerdown(); button.onclick({ isTrusted: true, detail: 1, stopPropagation() {} });
         assert.deepEqual(f.opened, [{ wardrobe: 1, section: 0 }]);
-        assert.ok(f.geometry.sectionSpaceMeasurements(0).h >= 15, 'opening Add targets usable space below the roof sliver');
+        assert.ok(f.geometry.sectionSpaceMeasurements(0, f.chosen().space).h >= 15, 'opening Add targets usable space below the roof sliver');
         const current = JSON.parse(f.model.snapshot()), original = JSON.parse(before);
-        current.wardrobes[0].state.space = original.wardrobes[0].state.space;
+        current.wardrobes[0].chosen.space = original.wardrobes[0].chosen.space;
         assert.deepEqual(current, original, 'opening Add item changes only its target space');
     });
 
@@ -57,8 +57,8 @@ for (const width of [375, 1280]) {
 
     test(`${width}px: Add item targets only the selected wardrobe and section`, t => {
         const f = fixture(t, width, 2);
-        const commands = createDesignCommands(PLATFORM_STUDIO, f.state, {}, { fittings: undefined, items: platform, limits: platform.limits });
-        commands.changeSections(1); f.state().sel = 1;
+        const commands = createDesignCommands(PLATFORM_STUDIO, f.model.activeCabinet, {}, { fittings: undefined, items: platform, limits: platform.limits });
+        commands.changeSections(1); f.model.choose({ bay: 1 });
         const [button] = f.build();
         assert.equal(f.buttons().length, 1);
         assert.equal(button.getAttribute('aria-label'), 'Add fitting to section 2');
@@ -89,17 +89,17 @@ for (const width of [375, 1280]) {
     test(`${width}px: item editing, divider editing and item movement suppress Add item`, t => {
         const f = fixture(t, width);
         f.selectionState.deep = f.selectionState.pillOn = true;
-        const commands = createDesignCommands(PLATFORM_STUDIO, f.state, {}, { fittings: undefined, items: platform, limits: platform.limits });
-        commands.addMod('drawer'); f.state().secs[0][0].h = 22; f.state().item = 0;
+        const commands = createDesignCommands(PLATFORM_STUDIO, f.model.activeCabinet, {}, { fittings: undefined, items: platform, limits: platform.limits });
+        commands.addMod('drawer'); f.state().secs[0][0].h = 22; f.model.choose({ item: 0 });
         assert.equal(f.build().length, 0);
-        f.state().item = -1;
+        f.model.choose({ item: -1 });
         assert.equal(f.build().length, 1);
         f.buttons()[0].onclick({ detail: 0, stopPropagation() {} });
         commands.addMod('shelf');
         assert.equal(f.state().dividers.length, 1);
-        f.state().divider = 0;
+        f.model.choose({ divider: 0 });
         assert.equal(f.build().length, 0);
-        f.state().divider = -1;
+        f.model.choose({ divider: -1 });
         f.interactionState.moveMode = 'move';
         assert.equal(f.build().length, 0);
         f.interactionState.moveMode = false;
@@ -141,22 +141,22 @@ test('a tapped roof sliver keeps Add item available in usable space in the same 
     const f = fixture(t, 375), space = f.geometry.sectionSpaceMeasurements(0);
     assert.ok(space.h < 15);
     const c = f.geometry.spaceCentre(0, space);
-    f.state().space = { i: 0, x: c.x, y: c.y };
+    f.model.choose({ space: { i: 0, x: c.x, y: c.y } });
     const [button] = f.build(); assert.equal(f.buttons().length, 1);
     button.onclick({ detail: 0, stopPropagation() {} });
-    assert.ok(f.geometry.sectionSpaceMeasurements(0).h >= 15);
-    assert.equal(f.state().space.i, 0);
+    assert.ok(f.geometry.sectionSpaceMeasurements(0, f.chosen().space).h >= 15);
+    assert.equal(f.chosen().space.i, 0);
 });
 
 for (const width of [375, 1280]) {
     test(`${width}px: selecting a frame panel still offers Add item in the usable space`, t => {
         const f = fixture(t, width);
         for (const point of [{ i: 0, x: -1, y: 100 }, { i: 0, x: 50, y: f.state().h }]) {
-            f.state().space = point;
+            f.model.choose({ space: point });
             const [button] = f.build();
             assert.equal(f.buttons().length, 1);
             button.onpointerdown(); button.onclick({ isTrusted: true, detail: 1, stopPropagation() {} });
-            assert.ok(f.geometry.sectionSpaceMeasurements(0).h >= 15);
+            assert.ok(f.geometry.sectionSpaceMeasurements(0, f.chosen().space).h >= 15);
         }
     });
 
@@ -165,7 +165,7 @@ for (const width of [375, 1280]) {
         f.model.scene.studio = null; f.state().shape = undefined;
         const before = f.model.snapshot();
         assert.equal(f.build().length, 1);
-        const commands = createDesignCommands(PLATFORM_STUDIO, f.state, { checkpoint: () => f.history.checkpoint(f.model.snapshot()) }, { fittings: undefined, items: platform, limits: platform.limits });
+        const commands = createDesignCommands(PLATFORM_STUDIO, f.model.activeCabinet, { checkpoint: () => f.history.checkpoint(f.model.snapshot()) }, { fittings: undefined, items: platform, limits: platform.limits });
         commands.addMod('drawer'); f.build();
         assert.equal(f.state().secs[0].length, 1);
         assert.equal(f.geometry.sectionLayoutValid(0), true);

@@ -8,7 +8,7 @@ import { createBoardFinishes } from '../../src/furniture/application/commands/bo
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { checkParameterChoice } from '../../src/setup/domain/business-profile';
 import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
 import { parameter, parameterRange } from '../../src/furniture/domain/construction/parameters';
@@ -22,6 +22,7 @@ import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-desig
 import { hingeFor, resolveHinge } from '../../src/furniture/domain/wardrobe/hinges';
 import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { alone } from './rule-fixtures';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 
 /** B13 with the joinery sample studio installed (one catalog per process): front stock, finish choice, own thick hinge. */
 
@@ -38,7 +39,7 @@ const stampedKitchen = () => {
   assert.ok(!skipped.some(s => s.key === 'frontThickness'), JSON.stringify(skipped));
   return design;
 };
-const joineryWardrobe = (): EditorState => {
+const joineryWardrobe = (): EditorDesign => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const wardrobe = createSceneCommands(() => scene, { studioCtx: testStudio }).addCabinet();
   assert.ok(wardrobe);
@@ -71,7 +72,7 @@ test('fronts · the joinery profile needs its wardrobe default: a new wardrobe s
 });
 
 test('fronts · choosing an 18 mm front for stock-backed 22 mm kitchen fronts sets them to 18 mm', () => {
-  const kitchen = { ...createEditorState(testStudio), ...stampedKitchen() } as EditorState;
+  const kitchen = { ...createEditorState(testStudio), ...stampedKitchen() } as EditorDesign;
   const chosen = resolveCabinetBoardDecor(kitchen, 'fronts', OAK, studioContext(testCatalog), studioContext(testCatalog).limits);
   assert.ok(chosen.ok, chosen.ok ? '' : chosen.message);
   assert.equal(chosen.state.materials?.frontDecorId, OAK);
@@ -129,7 +130,7 @@ test('fronts · an own thick-door hinge follows the same order: pull-outs and ne
 
 test('fronts · stock-backed kitchen fronts keep their stock when the kitchen field changes them', () => {
   const model = createEditorModel(testStudio, { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
-    state: { ...createEditorState(testStudio), ...stampedKitchen() } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
+    state: { ...createEditorState(testStudio), ...stampedKitchen() }, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
   const messages: string[] = [];
   const commands = createSceneCommands(() => model.scene, { report: m => messages.push(m), studioCtx: studioContext(testCatalog) });
   assert.equal(commands.setKitchenConstruction('frontThickness', 1.9), true);
@@ -140,7 +141,7 @@ test('fronts · stock-backed kitchen fronts keep their stock when the kitchen fi
 
 test('fronts · the kitchen field reads the materials its catalog port offers', () => {
   const model = createEditorModel(testStudio, { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
-    state: { ...createEditorState(testStudio), ...stampedKitchen() } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
+    state: { ...createEditorState(testStudio), ...stampedKitchen() }, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
   const state = () => model.scene.wardrobes[0]!.state;
   const studio = createSceneCommands(() => model.scene, { studioCtx: studioContext(testCatalog) });
   assert.equal(studio.setKitchenConstruction('frontThickness', 1.9), true);

@@ -21,15 +21,15 @@ interface Tools { make?: boolean; picking?: boolean; fronts?: boolean; measuring
 /** The picture with a wardrobe on it: a drawer (0), folded clothes on a board (1), and a divider. The pointer is over `under`; the
  * front of the piece is a centimetre a pixel, its middle at x 0. */
 function picture(chosen: Chosen, under: Under, tools: Tools = {}) {
-  const model = createEditorModel(PLATFORM_STUDIO), state = model.activeCabinet().state, told: string[] = [];
+  const model = createEditorModel(PLATFORM_STUDIO), piece = model.activeCabinet(), { state } = piece, told: string[] = [];
   Object.assign(state, { w: 100, h: 200, n: 1, secs: [[{ k: 'drawer', h: 22 }, { k: 'folded', h: 28 }], [], [], [], [], []], dividers: [{ i: 0, orientation: 'horizontal', y: 120, x0: 0, x1: 96.4 }] });
   const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
   const tell = (what: string) => () => { told.push(what); };
   const selection = createSelectionState(), interaction = createInteractionState() as Gestures;
   Object.assign(selection, { focusOn: chosen !== 'nothing', deep: chosen !== 'nothing' && chosen !== 'the piece', shapeEditing: !!tools.shaping });
-  if (chosen === 'the divider') state.divider = 0;
-  if (chosen === 'the fitting') state.item = 0;
-  if (chosen === 'the board') { state.item = 1; selection.board = { wardrobe: 1, bay: 0, item: 1, edge: 'top' }; }
+  if (chosen === 'the divider') model.choose({ divider: 0 });
+  if (chosen === 'the fitting') model.choose({ item: 0 });
+  if (chosen === 'the board') { model.choose({ item: 1 }); selection.board = { wardrobe: 1, bay: 0, item: 1, edge: 'top' }; }
   const thing = (data: object, distance = 100) => ({ distance, object: { userData: data, visible: true } });
   const j = chosen === 'the board' ? 1 : 0;
   const opening = under === 'nothing' || under === 'its frame' || under === 'a wall' ? undefined : thing({ wardrobe: under === 'another piece' ? 2 : 1, i: 0 });
@@ -47,7 +47,7 @@ function picture(chosen: Chosen, under: Under, tools: Tools = {}) {
     lifetime: { listen: (_on: unknown, type: string, run: (event: object) => void) => { listening[type] = run; } },
     camera: { camRelease: () => {}, panBy: (x: number, y: number) => told.push(`view shifted ${x},${y}`) },
     rendering: { clearSettling: () => { panel.settled = true; } }, shell: { toast: (message: string) => told.push(message) },
-    inspector: { inside: () => selection.deep || state.item >= 0 || state.divider >= 0, hidePop: () => { if (panel.shown) told.push('panel closed'); panel.shown = false; } },
+    inspector: { inside: () => selection.deep || piece.chosen.item >= 0 || piece.chosen.divider >= 0, hidePop: () => { if (panel.shown) told.push('panel closed'); panel.shown = false; } },
     picking: { cast: (_e: unknown, among: unknown) => among === allHits ? opening : among === ihits ? fitting : undefined, frontPoint: (e: { clientX: number; clientY: number }) => ({ x: e.clientX, y: e.clientY }),
       frontBlocks: () => !!tools.behindDoor, pieceAt: () => under === 'its frame' ? 1 : undefined },
     touch: { release: () => {}, stopFollowing: () => {}, turn: (x: number, y: number) => told.push(`view turned by finger ${x},${y}`), 

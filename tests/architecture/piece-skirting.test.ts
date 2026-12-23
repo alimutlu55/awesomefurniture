@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import * as THREE from 'three';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { withMethod } from '../../src/furniture/domain/construction/piece-methods';
 import { assemblyPlan } from '../../src/build/domain/assembly-plan';
 import { makePiece } from '../../src/build/domain/make-parts';
@@ -24,7 +23,7 @@ const room = (wide: number): Studio => {
   assert.equal(plan.refused, undefined);
   return plan.studio;
 };
-const wardrobe = (over: Partial<EditorState> = {}): EditorState => ({ ...createEditorState(S), w: 200, h: 220, d: 60, n: 2, secs: [[], [], [], [], [], []], doors: 'hinged', ...over }) as EditorState;
+const wardrobe = (over: Partial<EditorDesign> = {}): EditorDesign => ({ ...createEditorState(S), w: 200, h: 220, d: 60, n: 2, secs: [[], [], [], [], [], []], doors: 'hinged', ...over }) as EditorDesign;
 const standing = (design: EditorDesign, over: Partial<SkirtedPiece> = {}): SkirtedPiece => ({ x: 0, y: 0, z: 30, angle: 0, design, ...over });
 /** The stretches as a tape reads them along each wall: the side of the piece, and from where to where in millimetres. */
 const read = (studio: Studio, stretches: ReturnType<typeof skirtingTakenOff>) => stretches.map(s => {
@@ -66,8 +65,8 @@ test('legs in sight stand clear of the skirting behind them; a metal frame, clos
 });
 
 test('a kitchen base unit stands on its legs over the skirting; an end panel beside it stands on the floor, so it comes off there', () => {
-  const studio = room(400), state = createKitchenDesign(S, 'base') as EditorState, half = state.w * 5;
-  const taken = (over: Partial<EditorState>) => read(studio, roomSkirtingTakenOff(S, studio, [{ id: 1, x: 0, y: 0, z: state.d / 2, angle: 0, state: { ...state, ...over } }]));
+  const studio = room(400), state = createKitchenDesign(S, 'base') as EditorDesign, half = state.w * 5;
+  const taken = (over: Partial<EditorDesign>) => read(studio, roomSkirtingTakenOff(S, studio, [{ id: 1, x: 0, y: 0, z: state.d / 2, angle: 0, state: { ...state, ...over } }]));
   assert.deepEqual(taken({}), []);
   assert.deepEqual(taken({ rightPanelThickness: 1.8 }), [['back', 2000 + half, 2018 + half]]);
 });

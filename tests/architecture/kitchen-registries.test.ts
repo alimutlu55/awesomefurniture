@@ -1,4 +1,5 @@
 import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +15,6 @@ import { frontRevealFallbackMm, frontRevealOf, isFrontRevealIn } from '../../src
 import { HINGE_ENTRY } from '../../src/catalogue/domain/hardware/hardware-registry';
 import { DOOR_LIMITS } from '../../src/furniture/domain/wardrobe/door-leaf';
 import { hinge } from '../../src/furniture/domain/wardrobe/hinge-rules';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -24,8 +24,8 @@ const platform = studioContext(platformCatalog());
 /** Kitchen fronts read the front registries (P1-17): the one leaf rule, the reveal, the hinges and handles, and styles. */
 
 /** A kitchen unit with its doors put on (a unit starts open): what these tests of its fronts start from. */
-const kitchen = (unit: string, preset?: string) => Object.assign(createEditorState(platform), closedKitchen(unit as never, PLATFORM_STUDIO, preset)) as EditorState;
-const input = (design: EditorState) => ({ pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design }] });
+const kitchen = (unit: string, preset?: string) => Object.assign(createEditorState(platform), closedKitchen(unit as never, PLATFORM_STUDIO, preset)) as EditorDesign;
+const input = (design: EditorDesign) => ({ pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design }] });
 
 test('kitchen doors split by the one leaf rule (D1/D8)', () => {
   assert.equal(hingedLeaves(0, DOOR_LIMITS.width).length, 1, 'a 60 cm front is one leaf, as before');
@@ -41,7 +41,7 @@ test('the kitchen reveal is the registry\'s 3 mm, and the fronts can set another
   wide.fronts = { reveal: 4 };
   assert.equal(frontRevealOf(plain), .3);
   assert.equal(frontRevealOf(wide), .4);
-  const width = (s: EditorState) => { const pieces = placePieces(PLATFORM_STUDIO, input(s)); const b = pieceBoards(PLATFORM_STUDIO, pieces[0]!, pieces).find(x => x.stock === 'front' || x.stock === 'door')!; return b.x1 - b.x0; };
+  const width = (s: EditorDesign) => { const pieces = placePieces(PLATFORM_STUDIO, input(s)); const b = pieceBoards(PLATFORM_STUDIO, pieces[0]!, pieces).find(x => x.stock === 'front' || x.stock === 'door')!; return b.x1 - b.x0; };
   assert.ok(Math.abs(width(plain) - width(wide) - .1) < 1e-9, 'a 4 mm reveal cuts the front 1 mm narrower');
 });
 

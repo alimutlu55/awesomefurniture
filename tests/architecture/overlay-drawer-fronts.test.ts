@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createFrontCommands } from '../../src/doors/application/commands/front-commands';
-import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { startingScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { PIECE_PRESETS, presetChoice } from '../../src/furniture/domain/piece-presets';
@@ -22,13 +22,14 @@ import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
 import { alone } from './rule-fixtures';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { worked } from '../helpers/worked';
 
 const platform = studioContext(platformCatalog());
-const widths = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null }) as never).widths() as number[];
+const widths = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => d).widths() as number[];
 const piece = (id: string) => {
   const scene = startingScene(), said: string[] = [];
   const commands = createSceneCommands(() => scene, { studioCtx: platform, report: m => said.push(m) });
-  return { state: commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, id))!.state as EditorState, said, commands };
+  return { state: commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, id))!.state as EditorDesign, said, commands };
 };
 const clean = (d: EditorDesign) => assert.deepEqual(JOINT_SYSTEMS.flatMap(joints => verifyPiece(PLATFORM_STUDIO, makePiece(PLATFORM_STUDIO, alone({ ...d, construction: { back: 'nailed', ...d.construction, joints } }), 1)!).map(x => `${joints} ${x.kind}: ${x.what}`)), []);
 
@@ -49,8 +50,7 @@ test('overlay drawer fronts · a door put over a drawer makes it an inner front 
   const { state, said } = piece('sideboard');
   // A drawer in the last bay, behind its pair of doors.
   const bay = state.n - 1;
-  Object.assign(state, { sel: bay, item: -1, divider: -1, space: { i: bay, x: widths(state)[bay]! / 2, y: 5 } });
-  createDesignCommands(PLATFORM_STUDIO, () => state, { report: m => said.push(m) }, { fittings: undefined, items: platform, limits: platform.limits }).addMod('drawer');
+  createDesignCommands(PLATFORM_STUDIO, worked(() => state, { bay, space: { i: bay, x: widths(state)[bay]! / 2, y: 5 } }), { report: m => said.push(m) }, { fittings: undefined, items: platform, limits: platform.limits }).addMod('drawer');
   const inBay = () => drawerFronts(PLATFORM_STUDIO, state).filter(f => f.x0 > widths(state).slice(0, bay).reduce((a, b) => a + b, 0));
   assert.equal(inBay().length, 1, said.join('; '));
   const behind = () => inBay()[0]!;

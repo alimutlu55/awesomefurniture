@@ -1,8 +1,8 @@
 import { slidingLeafKey } from './front-motion-state';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { registerFront } from './front-animation';
 import { Group } from 'three';
 import type { Material, Object3D } from 'three';
-import type { EditorState } from '../../editing/application/projects/editor-scene';
 import { panelBuilder, type BoxBuilder, type PrismBuilder } from './frame-geometry';
 import { createDecorMaterial } from './cabinet-materials';
 import { decorateFront } from './front-surface';
@@ -36,7 +36,7 @@ export function createSlidingDoorRenderer({ studioCtx }: { readonly studioCtx: S
    * Each leaf runs along x as far as slidingOpenShift says it goes. The one whose key is `chosen` gets `chosenLook`. The figure
    * runs on over the leaves and an aluminium leaf's panels where they are cut from one panel (`figure`, running-figure.ts).
    */
-  function renderSlidingDoors(design: EditorState, group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Resources, panel: Material, hardware: Material,
+  function renderSlidingDoors(design: EditorDesign, group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Resources, panel: Material, hardware: Material,
       chosen: string | null, chosenLook: (outline: readonly { x: number; y: number }[], on: Object3D, z: number) => void,
       figure?: RunningFigure): Object3D[] {
       const setup = slidingSetup(studioCtx, design), leaves = slidingLeaves(studioCtx, design), shift = slidingOpenShift(leaves), build = panelBuilder(box, prism);

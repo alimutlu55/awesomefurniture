@@ -5,7 +5,7 @@ import type { StudioContext } from '../../../catalogue/domain/studio-context';
 type Ports = {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
-    getDesign(): import('../../../editing/application/projects/editor-scene').EditorState;
+    getDesign(): import('../../../design/domain/wardrobe/editor-design').EditorDesign;
     effects: Pick<Required<import('../../../editing/application/commands/command-effects').CommandEffects>, 'report' | 'milestone' | 'changed'>;
     rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'widths' | 'bayMinW' | 'itemMinW' | 'itemFeasible' | 'used' | 'ih' | 'effectiveMin' | 'computeLayout' | 'okItem' | 'overflow' | 'narrowToFit' | 'dividerValid' | 'clampDivider'>;
 };

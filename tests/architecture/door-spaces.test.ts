@@ -11,7 +11,7 @@ import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/ward
 import { isKitchen } from '../../src/design/domain/furniture/furniture-traits';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
-const ws = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null })).widths() as number[];
+const ws = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => d).widths() as number[];
 
 test('no wardrobe fitting owns a front', () => {
   for (const f of FITTINGS) if (!('kitchen' in f)) assert.equal(ownsFront(f.key), false, f.key);

@@ -1,8 +1,8 @@
 import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import type { StudioContext } from '../../src/catalogue/domain/studio-context';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import * as THREE from 'three';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { makePiece } from '../../src/build/domain/make-parts';
@@ -14,7 +14,7 @@ import { alone } from './rule-fixtures';
 
 /** B49: a drawer's own front behind the doors as the drawings cut it, Make sets it out and the 3D view draws it. Each
  * list holds one thickness per inner front (cm); `z` is where the drawings put the first one, from the back. */
-export function innerFrontThicknesses(state: EditorState, known: StudioContext = PLATFORM_STUDIO) {
+export function innerFrontThicknesses(state: EditorDesign, known: StudioContext = PLATFORM_STUDIO) {
   const placed = placePieces(known, alone(state));
   const cut = pieceBoards(known, placed[0]!, placed).filter(b => b.name === 'Drawer front');
   const make = makePiece(known, alone(state), 1)!.boards.filter(b => b.name === 'Drawer front');
@@ -53,7 +53,7 @@ export function innerFrontThicknesses(state: EditorState, known: StudioContext =
 }
 
 /** The handoff's piece: a 100 cm wardrobe, two bays, hinged doors, three drawers in its first bay. */
-export const drawersBehindDoors = (state: EditorState): EditorState => Object.assign(state, {
+export const drawersBehindDoors = (state: EditorDesign): EditorDesign => Object.assign(state, {
   w: 100, n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'hinged',
   secs: [[{ k: 'drawer', h: 20 }, { k: 'drawer', h: 20 }, { k: 'drawer', h: 20 }], [], [], [], [], []],
 });

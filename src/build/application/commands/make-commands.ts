@@ -10,7 +10,7 @@ import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design
 import { thickerProblem, thickerShelves } from '../../../furniture/domain/strength/thicker-shelves';
 import type { BoardDecorSKU } from '../../../catalogue/domain/materials/decor-types';
 import { supportsNailedBack } from '../../../furniture/domain/wardrobe/carcass';
-import type { EditorScene, EditorState } from '../../../editing/application/projects/editor-scene';
+import type { EditorScene } from '../../../editing/application/projects/editor-scene';
 import { keepDoorsEqual } from '../../../furniture/domain/wardrobe/equal-doors';
 import { fitPanelThickness, type ThicknessTarget } from '../../../furniture/domain/make/panel-thickness';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
@@ -32,7 +32,7 @@ interface MakeCommandOptions {
 /** Save a piece's construction in one undo step. Defaults need no saved override. */
 export function createMakeCommands(studioCtx: StudioContext, getScene: () => EditorScene, { checkpoint, limits, report, materials, methods }: MakeCommandOptions) {
   const { chooseMethod } = createMethodChoices({ studioCtx });
-  const save = (state: EditorState, candidate: EditorDesign | null) => {
+  const save = (state: EditorDesign, candidate: EditorDesign | null) => {
     if (!candidate) return false;
     checkpoint();
     Object.assign(state, candidate);

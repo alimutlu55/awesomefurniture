@@ -9,7 +9,7 @@ import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { buildRoom } from '../../src/spec/application/build-spec-plan';
 import { setEntries } from '../../src/spec/application/build-spec-sets';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { designInput } from '../../src/checks/application/engine-service';
+import { drawingInputOf } from '../../src/layout/application/scene-input';
 import { CATALOG_TOPICS } from '../../src/assistants/app/agent-catalog-topics';
 import { startDesign } from '../../src/assistants/app/agent-designs';
 import { appSpecOffer } from '../../src/app/audience';
@@ -32,7 +32,7 @@ function faults(spec: DesignSpec): string[] {
   const built = buildFromSpec(spec, 'room', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
   const scene = projectToScene(built.project)!;
-  return roomFaults(PLATFORM_STUDIO, scene.wardrobes, evaluate(PLATFORM_STUDIO, buildModel(PLATFORM_STUDIO, designInput(scene)), RULE_PACKS).findings);
+  return roomFaults(PLATFORM_STUDIO, scene.wardrobes, evaluate(PLATFORM_STUDIO, buildModel(PLATFORM_STUDIO, drawingInputOf(scene)), RULE_PACKS).findings);
 }
 /** A gallery room as it was before it was put right: `undo` takes away what does so. */
 function before(room: keyof typeof BUILT_IN_LAYOUTS, undo: (text: string) => string): DesignSpec {

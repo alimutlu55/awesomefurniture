@@ -1,11 +1,11 @@
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { equalDoors } from '../../domain/wardrobe/equal-doors';
-import type { EditorState } from '../../../editing/application/projects/editor-scene';
 import type { CommandEffects } from '../../../editing/application/commands/command-effects';
 
 type Ports = {
   readonly studioCtx: StudioContext;
-  getDesign(): EditorState;
+  getDesign(): EditorDesign;
   run(fn: () => void): void;
   effects: Pick<Required<CommandEffects>, 'report'>;
 };

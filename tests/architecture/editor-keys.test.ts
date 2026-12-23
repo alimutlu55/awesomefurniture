@@ -30,12 +30,12 @@ function editor(chosen: Chosen, make: { active: boolean } | null = null) {
   Object.assign(selection, { focusOn: near, deep: inside });
   if (chosen === 'a door') selection.leaf = { wardrobe: 1, bay: 0, key: '0.0.0' };
   if (chosen === 'a board') selection.board = { wardrobe: 1, bay: 0, item: 1, edge: 'top' };
-  if (chosen === 'a board' || chosen === 'a fitting') state.item = 1;
-  if (chosen === 'a divider') state.divider = 0;
-  if (chosen === 'a shelf') Object.assign(state, { sel: 1, divider: 1 });
+  if (chosen === 'a board' || chosen === 'a fitting') model.choose({ item: 1 });
+  if (chosen === 'a divider') model.choose({ divider: 0 });
+  if (chosen === 'a shelf') model.choose({ bay: 1, divider: 1 });
 
   const effects = { checkpoint: () => { told.push('one undo step'); }, discardCheckpoint() {}, selectionChanged() {}, closeInspector() {}, report: (message: string) => { told.push(message); } };
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => model.activeCabinet().state, effects, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, () => model.activeCabinet(), effects, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
   const fronts = { open: false };
   let listening: (event: unknown) => void = () => {};
   bindEscapeKey({
@@ -49,7 +49,7 @@ function editor(chosen: Chosen, make: { active: boolean } | null = null) {
     lifetime: { listen: (_target: unknown, _type: string, run: typeof listening) => { listening = run; } },
   } as unknown as Parameters<typeof bindEscapeKey>[0]);
 
-  const seen = () => ({ turned: model.activeCabinet().angle, bay: state.sel + 1, fitting: state.item + 1, fittings: state.secs.flat().map(item => item.k),
+  const seen = () => ({ turned: model.activeCabinet().angle, bay: model.activeCabinet().chosen.bay + 1, fitting: model.activeCabinet().chosen.item + 1, fittings: state.secs.flat().map(item => item.k),
     divider: state.dividers.find(d => d.orientation === 'vertical')?.x, shelf: state.dividers.find(d => d.orientation === 'horizontal')?.y,
     doors: piecefronts(PLATFORM_STUDIO, state).fronts.map(front => front.leaf).join(' '), door: !!selection.leaf, board: !!selection.board });
   function press(key: string, { target = 'CANVAS', ...held }: Held = {}) {

@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const { createInspectorPanels } = require('../src/editor/presentation/inspector-panels.js');
 const { createEditorState } = require('../src/furniture/application/projects/editor-state.ts');
 const { createWardrobeGeometry } = require('../src/furniture/domain/geometry/wardrobe-geometry.js');
+const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 
 const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
@@ -22,15 +23,15 @@ function fixture(width=375) {
   return nodes.get(id);
  };
  const state = createEditorState(platform), selectionState = {popMin:true,addKey:null};
- const model = {activeCabinet:()=>({state})};
+ const piece={state,chosen:nothingChosen()}, model = {activeCabinet:()=>piece};
  const geometry = createWardrobeGeometry(PLATFORM_STUDIO, ()=>state);
  const renders=[],frames=[],releases=[],opened=[];
  const cameraState={vz:1.4,vzT:1.4};
  const panels=createInspectorPanels({studioCtx: PLATFORM_STUDIO, dom:{width,$,document:{querySelector:$}},geometry,model,resources:{},cameraState,
   camera:{frameBox:()=>frames.push('box'),frameScene:()=>frames.push('scene'),frameWardrobe:()=>frames.push('wardrobe'),camRelease:()=>releases.push(true)},selectionState,
   callbacks:{hidePop:()=>['#pop2','#pop3','#pop4'].forEach(id=>$(id).classList.remove('show')),
-   renderAddChoices:()=>{selectionState.addKey=state.sel;renders.push($('#pop2').dataset.addContext);},itemUI(){},dividerUI(){},openDoors:still=>opened.push(still)}});
- return {$,selectionState,opened,renders,panels,frames,releases,cameraState};
+   renderAddChoices:()=>{selectionState.addKey=0;renders.push($('#pop2').dataset.addContext);},itemUI(){},dividerUI(){},openDoors:still=>opened.push(still)}});
+ return {$,piece,selectionState,opened,renders,panels,frames,releases,cameraState};
 }
 
 for(const width of [375,844,1440])for(const id of ['#pop3','#pop4'])test(`${width}px: opening ${id} Resize preserves zoom and releases automatic framing`,()=>{
@@ -41,6 +42,20 @@ for(const width of [375,844,1440])for(const id of ['#pop3','#pop4'])test(`${widt
  assert.equal(f.frames.length,0);
  assert.equal(f.releases.length,1,'canvas resizing must not restart the previous camera fit');
  assert.equal(f.cameraState.vzT,1.4,'opening the Size panel retains the current zoom');
+});
+
+test('the Add panel tells the free height of the space that was tapped, not of the highest one',()=>{
+ const f=fixture(), {state}=f.piece;
+ state.dividers=[{i:0,orientation:'horizontal',x0:0,x1:state.w,y:60}];
+ const [low,high]=createWardrobeGeometry(PLATFORM_STUDIO,()=>state).sectionSpaces(0).sort((a,b)=>a.y0-b.y0), told=space=>{
+  f.piece.chosen={...nothingChosen(),space:space&&{i:0,x:(space.x0+space.x1)/2,y:(space.y0+space.y1)/2}};
+  f.panels.showPop(null,'#pop2');
+  return Number(/H ([\d.]+)/.exec(f.$('#section-meta').textContent)[1]);
+ };
+ assert.ok(high.h>low.h+10);
+ assert.ok(Math.abs(told(low)-low.h-low.foot)<.06);
+ assert.ok(Math.abs(told(high)-high.h)<.06);
+ assert.equal(told(null),told(high),'with no space chosen: the highest');
 });
 
 test('opening Add item expands a collapsed inspector and clears furniture catalogue context',()=>{

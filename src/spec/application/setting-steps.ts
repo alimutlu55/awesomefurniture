@@ -1,7 +1,7 @@
 import { STRIP_SIDES, type StripSide } from '../../design/domain/wardrobe/wall-strips';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { AccessoryFinish, HandleFinish, HandleKind, HandleSize } from '../../design/domain/wardrobe/material-choices';
 import { type FrontOverlay, type FrontStyle, type LeafHandleOverride, MAX_SLIDING_LEAVES, SLIDING_TRACKS, type SlidingFronts } from '../../design/domain/wardrobe/front-settings';
-import type { EditorState } from '../../editing/application/projects/editor-scene';
 import { createMethodChoices } from '../../furniture/application/commands/method-commands';
 import { createLegOffer } from '../../furniture/application/commands/leg-offer';
 import { createTopChanges, type TopOffer } from '../../furniture/application/commands/top-commands';
@@ -44,27 +44,27 @@ import { hasDoor } from './door-here';
  * command, so it is refused where the editor refuses it, with the editor's reason.
  */
 const ids = (offer: StepOffer, collection: Parameters<StepOffer['studioCtx']['offered']>[0]) => offer.studioCtx.offered(collection).map(entry => entry.id);
-const currentStyle = (design: EditorState) => design.fronts?.style ?? DEFAULT_FRONT.style;
-const handleKind = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorState, given: GivenFields, bay = 0) => {
+const currentStyle = (design: EditorDesign) => design.fronts?.style ?? DEFAULT_FRONT.style;
+const handleKind = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorDesign, given: GivenFields, bay = 0) => {
   if (typeof given.kind === 'string' && given.kind !== 'piece') return given.kind;
   const own = typeof given.door === 'string' ? design.fronts?.leaves?.[given.door]?.handle
     : typeof given.fitting === 'number' ? design.secs[bay]?.[given.fitting - 1]?.handle : undefined;
   return own?.kind ?? resolveHandle(offer.studioCtx, resolveMaterials(design)).kind.key;
 };
 /** A handle's sizes as names: centre-to-centre millimetres, or "full". */
-const handleSizes = (design: EditorState, offer: StepOffer, bay: number, given: GivenFields) =>
+const handleSizes = (design: EditorDesign, offer: StepOffer, bay: number, given: GivenFields) =>
   ((offer.studioCtx.get('handles', handleKind(offer, design, given, bay))?.item.sizes ?? []) as readonly HandleSize[]).map(String);
 const handleSize = { is: 'choice', what: 'Its size: centre-to-centre mm, or "full"', means: { full: 'As long as the front it is on.' }, of: handleSizes, optional: true, acceptNumber: true } as const;
 const sizeOf = (value: string | number | undefined): HandleSize | undefined => value === undefined ? undefined : value === 'full' ? 'full' : Number(value);
 /** A piece whose doors hang on it: a door style, overlay and reveal mean something only there. */
-const hasFronts = (design: EditorState, offer: StepOffer): true | string => pieceCapabilities(offer.studioCtx, design).doors === true ? true : 'It has no doors of its own.';
-const doorKinds = (design: EditorState, offer: StepOffer) =>
+const hasFronts = (design: EditorDesign, offer: StepOffer): true | string => pieceCapabilities(offer.studioCtx, design).doors === true ? true : 'It has no doors of its own.';
+const doorKinds = (design: EditorDesign, offer: StepOffer) =>
   ['none', 'hinged', 'glass', ...(takesSlidingDoors(design) && ids(offer, 'sliding-leaf-builds').length ? ['sliding'] : [])];
 /** A piece whose fronts are made in its style: one that takes doors, or shows a drawer's front of ours. */
-const hasStyledFronts = (design: EditorState, offer: StepOffer): true | string => showsFronts(design) ? true : hasFronts(design, offer);
+const hasStyledFronts = (design: EditorDesign, offer: StepOffer): true | string => showsFronts(design) ? true : hasFronts(design, offer);
 /** A piece with a fitting that carries its own front: a drawer, a pull-out, a dishwasher. */
-const hasCarriedFronts = (design: EditorState): true | string => carriedFronts(design) ? true : 'Nothing in it has a front of its own.';
-const slides = (design: EditorState) => !!design.fronts?.sliding;
+const hasCarriedFronts = (design: EditorDesign): true | string => carriedFronts(design) ? true : 'Nothing in it has a front of its own.';
+const slides = (design: EditorDesign) => !!design.fronts?.sliding;
 /** A handle's settings are each left out where they stay: an example names the handle. */
 const handleSample: SpecStepDef['sample'] = (_design, _at, offer) => { const kind = ids(offer, 'handles')[0]; return kind === undefined ? {} : { kind }; };
 /** A front's own handle as a step gives it. */
@@ -76,7 +76,7 @@ const handleOf = (value: Readonly<Record<string, string | number>>): LeafHandleO
 const leafKeyOf = (at: { door: string; leaf: string; leafGiven: boolean }) => at.leafGiven ? at.leaf : at.door;
 const kebab = (key: string) => key.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
 /** The door styles the piece's fronts are not made in as they are finished now (madeStyle), each with what they would be made as. */
-const stylesNotMade = (design: EditorState, offer: StepOffer, door?: string) => {
+const stylesNotMade = (design: EditorDesign, offer: StepOffer, door?: string) => {
   const styled = { ...design, materials: resolveMaterials(design) };
   const at = door ? parseLeafKey(door) : undefined, leaves = design.fronts?.leaves;
   const own = door && at ? leaves?.[door]?.decor ?? leaves?.[leafKey(at.bay, at.row)]?.decor : undefined;
@@ -94,24 +94,24 @@ const STRIP_MEANS: Readonly<Record<StripSide, string>> = { left: 'To the wall on
 const TOP_EDGE_MEANS = { square: 'As it is cut.', rounded: 'Rounded over at the top, and underneath too where it stands out.', slanted: 'Cut away underneath, so a thick top looks thin; it has to stand out.' };
 const SIZING_MEANS: Readonly<Record<DrawerSizing, string>> = { equal: 'All of one height.', growing: 'Each a little taller than the one over it.' };
 /** What a piece's top may be, as Legs & top offers it (commands/top-commands.ts), in the words a step takes. */
-const topOptions = (design: EditorState, offer: StepOffer, row: keyof TopOffer) => createTopChanges({ studioCtx: offer.studioCtx }).topOffer(design)[row];
+const topOptions = (design: EditorDesign, offer: StepOffer, row: keyof TopOffer) => createTopChanges({ studioCtx: offer.studioCtx }).topOffer(design)[row];
 /** A thickness this piece can give its top as it stands: another than it has, where one goes. */
-const topSample = (design: EditorState, offer: StepOffer) => {
+const topSample = (design: EditorDesign, offer: StepOffer) => {
   const { topOffer, topChange } = createTopChanges({ studioCtx: offer.studioCtx }), rows = topOffer(design).thickness;
   const thickness = (rows.find(o => !o.chosen && 'design' in topChange(design, { thicknessMm: o.mm })) ?? rows.find(o => o.chosen))?.key;
   return thickness === undefined ? {} : { thickness };
 };
-const topValues = (row: keyof TopOffer) => (design: EditorState, offer: StepOffer) => topOptions(design, offer, row).map(o => o.key);
-const topRefused = (row: keyof TopOffer) => (design: EditorState, offer: StepOffer) =>
+const topValues = (row: keyof TopOffer) => (design: EditorDesign, offer: StepOffer) => topOptions(design, offer, row).map(o => o.key);
+const topRefused = (row: keyof TopOffer) => (design: EditorDesign, offer: StepOffer) =>
   Object.fromEntries(topOptions(design, offer, row).flatMap(o => o.blocked ? [[o.key, o.blocked]] : []));
 /** The piece as legs would first carry it, for what they offer it; one on legs as it is. */
-const onSomeLegs = (design: EditorState, offer: StepOffer) => onFurnitureLegs(design) ? { design } : withLegs(offer.studioCtx, design);
-const stoodHeights = (design: EditorState, offer: StepOffer, style: unknown) => {
+const onSomeLegs = (design: EditorDesign, offer: StepOffer) => onFurnitureLegs(design) ? { design } : withLegs(offer.studioCtx, design);
+const stoodHeights = (design: EditorDesign, offer: StepOffer, style: unknown) => {
   const leg = offeredLegs(offer.studioCtx).find(l => l.key === style) ?? pieceVariant(offer.studioCtx, design, FURNITURE_LEG_ENTRY);
   return legHeights(offer.studioCtx, design, leg).map(mm => String(mm / 10));
 };
 /** The heights the piece cannot stand at as it is, each with why. */
-const legsRefused = (design: EditorState, offer: StepOffer): Record<string, string> => {
+const legsRefused = (design: EditorDesign, offer: StepOffer): Record<string, string> => {
   const stood = onSomeLegs(design, offer);
   if ('refusal' in stood) return Object.fromEntries(stoodHeights(design, offer, undefined).map(cm => [cm, stood.refusal]));
   return Object.fromEntries(createLegOffer({ studioCtx: offer.studioCtx }).legOffer(stood.design).heights.flatMap(h => h.blocked ? [[String(h.mm / 10), h.blocked]] : []));
@@ -138,7 +138,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     run: ({ design, commands, value }) => {
       if (value.kind === 'sliding') { commands.setSlidingDoors({}); return; }
       if (slides(design)) commands.setSlidingDoors(null);
-      commands.setDoors(value.kind as EditorState['doors']);
+      commands.setDoors(value.kind as EditorDesign['doors']);
     } },
   { key: 'door-style', sets: true, does: 'Sets how the piece\'s doors and drawer fronts are made (Slab, Shaker…), as Fronts does.',
     fields: { style: { is: 'choice', what: 'The door style', of: (_d, offer) => ids(offer, 'front-styles'), topic: 'door-styles', notes: stylesNotMade } }, tools: ['piece:handles'], applies: hasStyledFronts,

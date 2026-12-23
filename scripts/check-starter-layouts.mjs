@@ -3,7 +3,7 @@ import { buildStarterDesign } from '../src/ideas/application/projects/build-star
 import { starterLayouts } from '../src/ideas/application/projects/starter-layouts.ts';
 import { readyMadeOffer } from '../src/ideas/domain/ready-made-offer.ts';
 import { createEditorMapper } from '../src/saving/application/editor-mapper.ts';
-import { designInput } from '../src/checks/application/engine-service.ts';
+import { drawingInputOf } from '../src/layout/application/scene-input.ts';
 import { buildModel } from '../src/checks/domain/build-model.ts';
 import { evaluate, RULE_PACKS } from '../src/checks/domain/rules/rule-packs.ts';
 import { createMakeReport } from '../src/spec/application/make-report.ts';
@@ -43,7 +43,7 @@ for (const { id, label, item } of rooms) {
     assert.ok(report.pieces.length, id);
     for (const piece of scene.wardrobes) assert.deepEqual(doubledBoards(studioCtx, piece.state), [], id + ' / ' + piece.name);
     pieces += report.pieces.length;
-    const { findings } = evaluate(studioCtx, buildModel(studioCtx, designInput(scene)), RULE_PACKS);
+    const { findings } = evaluate(studioCtx, buildModel(studioCtx, drawingInputOf(scene)), RULE_PACKS);
     // Advice too, where a room the app lays out itself ought to give none: comfort, and room to walk past.
     assert.deepEqual(roomFaults(studioCtx, scene.wardrobes, findings, UNEVEN_DOORS[id]), [], id);
     const issues = findings.filter(f => f.severity === 'blocking' || f.severity === 'warning');
@@ -66,7 +66,7 @@ if (process.argv.includes('--make')) {
   for (const { id } of FURNITURE_SETS) {
     const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room, sets: [{ set: id, against: 1, from: 0 }] }), 'check', { offer: PLATFORM_OFFER });
     assert.ok(built.ok, id);
-    const scene = projectToScene(built.project), { findings } = evaluate(studioCtx, buildModel(studioCtx, designInput(scene)), RULE_PACKS);
+    const scene = projectToScene(built.project), { findings } = evaluate(studioCtx, buildModel(studioCtx, drawingInputOf(scene)), RULE_PACKS);
     assert.deepEqual(roomFaults(studioCtx, scene.wardrobes, findings), [], id);
     assert.deepEqual(findings.filter(f => (f.severity === 'blocking' || f.severity === 'warning') && f.pack !== 'practice').map(f => f.title), [], id);
   }

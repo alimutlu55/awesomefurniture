@@ -13,7 +13,7 @@ import { createSceneCommands } from '../../src/layout/application/commands/scene
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { reconcileInstallation } = createInstallationReconciliation({ studioCtx: PLATFORM_STUDIO });
@@ -21,7 +21,7 @@ const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
 const unit = (id: number, x: number, z = 0, angle = 0, preset = 'base') => ({ id, name: 'Unit ' + id, x, y: 0, z, angle,
-  state: { ...createEditorState(platform), ...handleless(createKitchenDesign(PLATFORM_STUDIO, 'base', preset)) } });
+  state: { ...createEditorState(platform), ...handleless(createKitchenDesign(PLATFORM_STUDIO, 'base', preset)) }, chosen: nothingChosen() });
 // Repositioning is tested only as an explicitly requested domain planning operation.
 const reposition = (boxes: ReturnType<typeof unit>[], obstacles: Parameters<typeof planInstallationLayout>[2] = []) => planInstallationLayout(PLATFORM_STUDIO, boxes, obstacles, true);
 const sceneOf = (wardrobes: ReturnType<typeof unit>[]): EditorScene => ({ wardrobes, activeWardrobe: 2, nextWardrobeId: 10 });
@@ -140,7 +140,7 @@ test('floor run reflow preserves upper/appliance alignment; an isolated upper mo
   const planned = reposition([...boxes, upper]);
   near(planned.boxes[3]!.z - upper.z, 1.5);
   const cabinet = unit(1, 0), wallUnit = { ...unit(2, 0), y: 140 }; wallUnit.state.leftPanelThickness = 1.8;
-  const wall = { id: 'wall', x: -35, y: 100, z: 0, angle: 0, state: { w: 10, h: 170, d: 200 } };
+  const wall = { id: 'wall', x: -35, y: 100, z: 0, angle: 0, state: { w: 10, h: 170, d: 200 }, chosen: nothingChosen() };
   const result = reposition([cabinet, wallUnit], [wall]);
   assert.equal(result.valid, true); near(result.boxes[0]!.x, 0); near(result.boxes[1]!.x, 1.8);
 });

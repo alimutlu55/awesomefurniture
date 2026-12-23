@@ -73,7 +73,7 @@ export function frontsOut(studioCtx: StudioContext, design: PlacedPiece['design'
     return [{ what, across: [f.x0, f.x1], up: [f.y0, top(f)], out: comes, needs: r1(comes + proud) }];
   });
   if (!design.secs.slice(0, design.n).some(bay => bay.some(q => hasTrait(q.k, 'pullout')))) return out;
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing);
+  const geometry = createWardrobeGeometry(studioCtx, () => design);
   const extension = r1(pullOutReach(studioCtx, design, true));
   const inner = bayExtents(studioCtx, design).flatMap((bay, i) => (geometry.computeLayout(i) as readonly { readonly y0: number; readonly y1: number }[]).flatMap((q, j): FrontOut[] => {
     if (!hasTrait(design.secs[i]![j]!.k, 'pullout') || out.some(f => f.across[0] < bay.x1 - LINE && f.across[1] > bay.x0 + LINE && f.up[0] < q.y1 - LINE && f.up[1] > q.y0 + LINE)) return [];

@@ -1,6 +1,7 @@
 // A drawer's own front (its style and handle, not the piece's): set by the fitting's command, saved, cut and counted by Make
 // and the lists, drawn in 3D, and read back by agents; a drawer behind a door stays a plain board.
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,25 +23,26 @@ import { sketchToDesign } from '../../src/furniture/domain/sketch/sketch-design'
 import { PUSH_TO_OPEN } from '../../src/catalogue/domain/wardrobe/handles';
 import { runSpecSteps } from '../../src/spec/application/spec-steps';
 import { createPieceDescriber } from '../../src/spec/application/describe-piece';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import type { ItemEdit } from '../../src/furniture/application/commands/command-types';
 import { renderFittings } from './front-style-probe';
 import { PLATFORM_OFFER } from './platform-offer';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
+import { worked } from '../helpers/worked';
 
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const materials = () => ({ ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false });
 /** One bay with two drawers and a shelf over them. */
 const chest = (doors: 'none' | 'hinged' = 'none') => ({ ...createEditorState(PLATFORM_STUDIO), n: 1, w: 90, h: 120, wt: [1, 1, 1, 1, 1, 1], doors, materials: materials(),
-  secs: [[{ k: 'drawer', h: 24, id: 'a' }, { k: 'drawer', h: 24, id: 'b' }, { k: 'shelf', h: 30, id: 'c' }], [], [], [], [], []], dividers: [] }) as unknown as EditorState;
-const drawers = () => { const unit = Object.assign(createEditorState(PLATFORM_STUDIO), closedKitchen('base', PLATFORM_STUDIO, 'drawers')) as EditorState; unit.materials = { ...unit.materials, ...materials() }; return unit; };
-const one = (design: EditorState) => ({ pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design }] });
-const edit = (design: EditorState, index: number, change: ItemEdit) => {
+  secs: [[{ k: 'drawer', h: 24, id: 'a' }, { k: 'drawer', h: 24, id: 'b' }, { k: 'shelf', h: 30, id: 'c' }], [], [], [], [], []], dividers: [] }) as unknown as EditorDesign;
+const drawers = () => { const unit = Object.assign(createEditorState(PLATFORM_STUDIO), closedKitchen('base', PLATFORM_STUDIO, 'drawers')) as EditorDesign; unit.materials = { ...unit.materials, ...materials() }; return unit; };
+const one = (design: EditorDesign) => ({ pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design }] });
+const edit = (design: EditorDesign, index: number, change: ItemEdit) => {
   const said: string[] = [];
-  createDesignCommands(PLATFORM_STUDIO, () => design, { toast: (m: string) => said.push(m) } as never, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits }).editItem(0, index, change);
+  createDesignCommands(PLATFORM_STUDIO, worked(() => design), { toast: (m: string) => said.push(m) } as never, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits }).editItem(0, index, change);
   return said;
 };
-const handles = (design: EditorState) => makePiece(PLATFORM_STUDIO, one(design), 1)!.fittings.filter(f => f.kind === 'handle').length;
-const listed = (design: EditorState) => hardwareList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, one(design))).flatMap(t => t.rows).filter(r => r[0] === 'Handle').map(r => r.join(' '));
+const handles = (design: EditorDesign) => makePiece(PLATFORM_STUDIO, one(design), 1)!.fittings.filter(f => f.kind === 'handle').length;
+const listed = (design: EditorDesign) => hardwareList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, one(design))).flatMap(t => t.rows).filter(r => r[0] === 'Handle').map(r => r.join(' '));
 
 for (const [name, make] of [['a wardrobe', chest], ['a kitchen drawer unit', drawers]] as const) {
   test(`${name}: one drawer's own style and handle change that drawer alone, in Make, the lists and 3D`, () => {
@@ -96,11 +98,11 @@ test('its own style and handle are saved, copied with it, and gone when it becom
   edit(design, 0, { style: 'shaker', handle: { kind: 'bow', finish: 'matte_black' } });
   const own = { style: design.secs[0]![0]!.style, handle: design.secs[0]![0]!.handle };
   const codec = createProjectCodec({ studioCtx: PLATFORM_STUDIO });
-  const saved = codec.serializeProject(sceneToProject(createProject('p', 'P'), { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: design }], activeWardrobe: 1, nextWardrobeId: 2 }));
+  const saved = codec.serializeProject(sceneToProject(createProject('p', 'P'), { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: design, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 }));
   const back = projectToScene(codec.deserializeProject(saved))!.wardrobes[0]!.state.secs[0]!;
   assert.deepEqual({ style: back[0]!.style, handle: back[0]!.handle }, own);
   assert.equal('style' in back[1]!, false, 'the one beside it follows the piece');
-  createDesignCommands(PLATFORM_STUDIO, () => design, {}, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits }).duplicateItem(0, 0);
+  createDesignCommands(PLATFORM_STUDIO, worked(() => design), {}, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits }).duplicateItem(0, 0);
   assert.equal(design.secs[0]!.filter(it => it.style === 'shaker' && it.handle?.kind === 'bow').length, 2);
   edit(design, 0, { kind: 'shelf' });
   assert.deepEqual([design.secs[0]![0]!.style, design.secs[0]![0]!.handle], [undefined, undefined]);

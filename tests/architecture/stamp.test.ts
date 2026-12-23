@@ -4,7 +4,7 @@ import test from 'node:test';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { type EditorCabinet, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -26,7 +26,7 @@ test('the public catalog resolved from its source leaves fresh pieces and neighb
     const extend = (x: number, z = 0, angle = 0) => {
       const unit = (id: number, x: number, z: number, angle: number): EditorCabinet => ({
         id, name: 'Base ' + id, x, y: 0, z, angle,
-        state: { ...createKitchenDesign(port(), 'base'), sel: 0, item: -1, divider: -1, space: null, open: false },
+        state: { ...createKitchenDesign(port(), 'base') }, chosen: nothingChosen(),
       });
       const scene = { wardrobes: [unit(1, 0, 0, 0), unit(2, x, z, angle)], activeWardrobe: 1, nextWardrobeId: 3 };
       return createSceneCommands(() => scene, { studioCtx: port() }).extendKitchenRun(1);

@@ -13,7 +13,7 @@ import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-desig
 
 // A chosen door's facts (P1-11) say what the hardware list says for that leaf, and what the rules say about it.
 const input = (design: EditorDesign) => ({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] });
-const keys = (design: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, design, createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths()).map(l => leafKey(l.bay, l.row, l.leaf));
+const keys = (design: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, design, createWardrobeGeometry(PLATFORM_STUDIO, () => design).widths()).map(l => leafKey(l.bay, l.row, l.leaf));
 const rows = (design: EditorDesign) => hardwareList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, input(design))).flatMap(t => t.rows);
 
 for (const [name, design] of [

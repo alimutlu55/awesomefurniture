@@ -3,8 +3,9 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
+const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 const platform = studioContext(platformCatalog());
-const state=()=>({w:200,h:230,d:60,n:2,wt:[100,100,100,100,100,100],secs:[[{k:'drawer',h:22}],[{k:'drawer',h:22}]],dividers:[],sel:0,item:0,profile:{longDrop:160,reach:185,allowLift:false,needs:{short:24,long:6,pants:12,folded:30,shoes:8,small:30}},fin:'Oak',doors:'none'});
+const state=()=>({w:200,h:230,d:60,n:2,wt:[100,100,100,100,100,100],secs:[[{k:'drawer',h:22}],[{k:'drawer',h:22}]],dividers:[],profile:{longDrop:160,reach:185,allowLift:false,needs:{short:24,long:6,pants:12,folded:30,shoes:8,small:30}},fin:'Oak',doors:'none'});
 test('domain geometry checks movement without browser or changing the design',async()=>{
  await platformLoaded;
  const {createWardrobeGeometry}=await import('../src/furniture/domain/geometry/wardrobe-geometry.js');
@@ -17,15 +18,15 @@ test('domain geometry checks movement without browser or changing the design',as
 test('cabinet collision rules use explicit scene inputs and stop tunnelling',async()=>{
  await platformLoaded;
  const {createCabinetGeometry}=await import('../src/layout/domain/geometry/cabinet-geometry.js');
- const cabinets=[{id:1,x:0,y:0,z:0,angle:0,state:state()},{id:2,x:250,y:0,z:0,angle:0,state:state()}];
+ const cabinets=[{id:1,x:0,y:0,z:0,angle:0,state:state(),chosen:nothingChosen()},{id:2,x:250,y:0,z:0,angle:0,state:state(),chosen:nothingChosen()}];
  const geometry=createCabinetGeometry(PLATFORM_STUDIO, ()=>cabinets),pose=geometry.safeCabinetTranslation(cabinets[0],{x:1000,y:0,z:0});
  assert.ok(pose.x<=50);assert.ok(pose.x>49.9);assert.equal(cabinets[0].x,0);
 });
 test('application resize command rejects overlaps without touching the design',async()=>{
  await platformLoaded;
  const {createDesignCommands}=await import('../src/planner/application/commands/design-commands.js');
- const design=state();design.n=1;design.w=103.6;design.secs=[[{k:'drawer',h:22,w:50,x:0,y:0},{k:'drawer',h:22,w:50,x:50,y:0}]];
- const commands=createDesignCommands(PLATFORM_STUDIO, ()=>design, {}, { fittings: undefined, items: platform, limits: platform.limits }),before=structuredClone(design);
+ const design=state(),piece={state:design,chosen:nothingChosen()};design.n=1;design.w=103.6;design.secs=[[{k:'drawer',h:22,w:50,x:0,y:0},{k:'drawer',h:22,w:50,x:50,y:0}]];
+ const commands=createDesignCommands(PLATFORM_STUDIO, ()=>piece, {}, { fittings: undefined, items: platform, limits: platform.limits }),before=structuredClone(design);
  const geometry=(await import('../src/furniture/domain/geometry/wardrobe-geometry.js')).createWardrobeGeometry(PLATFORM_STUDIO, ()=>design);
  const g=geometry.itemGeom(0,0);
  assert.equal(commands.applyItemEdgeSize({g,edge:'right',index:0,section:0,layout:geometry.computeLayout(0),original:design.secs[0]},{w:60,x:0}),false);
@@ -34,19 +35,19 @@ test('application resize command rejects overlaps without touching the design',a
 test('application commands add shelves and fittings in free spaces without a DOM',async()=>{
  await platformLoaded;
  const {createDesignCommands}=await import('../src/planner/application/commands/design-commands.js');
- const design=state();design.n=1;design.secs=[[],[],[],[],[],[]];design.item=-1;
- const events=[],commands=createDesignCommands(PLATFORM_STUDIO,()=>design, {report:m=>events.push(m)}, { fittings: undefined, items: platform, limits: platform.limits });
+ const design=state(),piece={state:design,chosen:nothingChosen()};design.n=1;design.secs=[[],[],[],[],[],[]];
+ const events=[],commands=createDesignCommands(PLATFORM_STUDIO, ()=>piece, {report:m=>events.push(m)}, { fittings: undefined, items: platform, limits: platform.limits });
  commands.addSpaceDivider();assert.equal(design.dividers.length,1);
  commands.addShelfBoard();assert.equal(design.dividers.length,2);
  assert.equal(design.dividers[1].orientation,'horizontal');
  commands.addMod('drawer');assert.equal(design.secs[0].length,1);
- assert.equal(design.secs[0][0].k,'drawer');assert.equal(design.item,-1);
+ assert.equal(design.secs[0][0].k,'drawer');assert.equal(piece.chosen.item,-1);
  assert.ok(!events.includes('Drawer added'));
 });
 test('application commands clamp reachable height and keep accessibility rules',async()=>{
  await platformLoaded;
  const {createDesignCommands}=await import('../src/planner/application/commands/design-commands.js');
- const design=state(),commands=createDesignCommands(PLATFORM_STUDIO, ()=>design, {}, { fittings: undefined, items: platform, limits: platform.limits });
+ const design=state(),piece={state:design,chosen:nothingChosen()},commands=createDesignCommands(PLATFORM_STUDIO, ()=>piece, {}, { fittings: undefined, items: platform, limits: platform.limits });
  assert.equal(commands.setWardrobeReach(999),true);assert.equal(design.profile.reach,210);
  design.profile.accessible=true;
  assert.equal(commands.setWardrobeReach(150),false);assert.equal(design.profile.reach,210);
@@ -64,8 +65,8 @@ test('scene history commits a whole gesture once, bounds undo and clears redo on
 test('scene commands duplicate independent cabinets and reject collision on resize',async()=>{
  await platformLoaded;
  const {createSceneCommands}=await import('../src/layout/application/commands/scene-commands.js');
- const initial=state();initial.divider=-1;initial.space=null;
- const scene={wardrobes:[{id:1,name:'Bedroom',x:0,y:0,z:0,angle:90,state:initial}],activeWardrobe:1,nextWardrobeId:2};
+ const initial=state();
+ const scene={wardrobes:[{id:1,name:'Bedroom',x:0,y:0,z:0,angle:90,state:initial,chosen:nothingChosen()}],activeWardrobe:1,nextWardrobeId:2};
  const commands=createSceneCommands(()=>scene,{ studioCtx: platform, initialDesign:()=>structuredClone(initial)});
  const copy=commands.addCabinet(true);assert.equal(copy.angle,90);copy.state.secs[0][0].h=30;
  assert.equal(initial.secs[0][0].h,22);assert.equal(scene.activeWardrobe,2);
@@ -80,15 +81,15 @@ test('scene commands duplicate independent cabinets and reject collision on resi
 test('item property commands refuse overlap and restore every layout property',async()=>{
  await platformLoaded;
  const {createDesignCommands}=await import('../src/planner/application/commands/design-commands.js');
- const design=state();design.n=1;design.w=103.6;design.secs=[[{k:'drawer',h:22,w:50,x:0,y:0},{k:'drawer',h:22,w:50,x:50,y:0}]];
- const commands=createDesignCommands(PLATFORM_STUDIO, ()=>design, {}, { fittings: undefined, items: platform, limits: platform.limits }),before=structuredClone(design.secs);
+ const design=state(),piece={state:design,chosen:nothingChosen()};design.n=1;design.w=103.6;design.secs=[[{k:'drawer',h:22,w:50,x:0,y:0},{k:'drawer',h:22,w:50,x:50,y:0}]];
+ const commands=createDesignCommands(PLATFORM_STUDIO, ()=>piece, {}, { fittings: undefined, items: platform, limits: platform.limits }),before=structuredClone(design.secs);
  assert.equal(commands.editItem(0,0,{fullWidth:true}),false);assert.deepEqual(design.secs,before);
  assert.equal(commands.editItem(0,0,{finish:'Walnut'}),true);assert.equal(design.secs[0][0].f,'Walnut');
 });
 test('live cabinet size previews enforce collisions without recording history',async()=>{
  await platformLoaded;
  const {createSceneCommands}=await import('../src/layout/application/commands/scene-commands.js');
- const scene={wardrobes:[{id:1,x:0,y:0,z:0,angle:0,state:state()},{id:2,x:230,y:0,z:0,angle:0,state:state()}],activeWardrobe:1,nextWardrobeId:3};
+ const scene={wardrobes:[{id:1,x:0,y:0,z:0,angle:0,state:state(),chosen:nothingChosen()},{id:2,x:230,y:0,z:0,angle:0,state:state(),chosen:nothingChosen()}],activeWardrobe:1,nextWardrobeId:3};
  let checkpoints=0;const commands=createSceneCommands(()=>scene,{ studioCtx: platform, checkpoint:()=>checkpoints++});
  assert.equal(commands.setCabinetSize('h',240,false),true);assert.equal(scene.wardrobes[0].state.h,240);
  assert.equal(commands.setCabinetSize('w',300,false),false);assert.equal(scene.wardrobes[0].state.w,200);
@@ -100,7 +101,7 @@ test('camera module can animate a view using presentation ports without mounting
  await platformLoaded;
  const THREE=await import('three');
  const {createCameraController}=await import('../src/view-3d/presentation/camera-controller.js');
- const view={az:0,el:.1,dist:500,tgt:new THREE.Vector3(0,100,0),tgtY:100,vs:0,vsT:0,vz:1,vzT:1,camGoal:null,zoomTarget:null,zoomAnchor:null,zoomFocus:null,reducedCameraMotion:{matches:true},activeCabinet:()=>({x:0,y:0,z:0,angle:0}),S:{w:200,h:200,d:60,item:-1,divider:-1},focusOn:false,inside:()=>false};
+ const view={az:0,el:.1,dist:500,tgt:new THREE.Vector3(0,100,0),tgtY:100,vs:0,vsT:0,vz:1,vzT:1,camGoal:null,zoomTarget:null,zoomAnchor:null,zoomFocus:null,reducedCameraMotion:{matches:true},activeCabinet:()=>({x:0,y:0,z:0,angle:0}),S:{w:200,h:200,d:60},focusOn:false,inside:()=>false};
  Object.assign(view,createCameraController(require('./helpers/editor-fixture.cjs').dependencies(view)));
  view.cameraZoom(.5);assert.equal(view.dist,250);assert.equal(view.zoomTarget,null);
 });
@@ -135,7 +136,7 @@ test('cabinet reset clears the interior and keeps sideboard dimensions, position
  const {createEditorModel}=await import('../src/ideas/application/projects/session-start.js');
  const model=createEditorModel(platform),cabinet=model.activeCabinet(),state=cabinet.state;
  Object.assign(cabinet,{name:'Sideboard',x:50,y:10,z:25,angle:90});
- Object.assign(state,{w:180,h:75,d:45,reachLine:true,open:true});
+ Object.assign(state,{w:180,h:75,d:45,reachLine:true});
  state.secs[0]=[{k:'drawer',h:22}];
  const before=model.snapshot(),checkpoints=[];
  const commands=createSceneCommands(()=>model.scene,{ studioCtx: platform, checkpoint:()=>checkpoints.push(model.snapshot())});
@@ -143,7 +144,7 @@ test('cabinet reset clears the interior and keeps sideboard dimensions, position
  assert.deepEqual([state.w,state.h,state.d],[180,75,45]);
  assert.deepEqual([cabinet.name,cabinet.x,cabinet.y,cabinet.z,cabinet.angle],['Sideboard',50,10,25,90]);
  assert.ok(state.secs.every(items=>items.length===0));
- assert.equal(state.reachLine,true);assert.equal(state.open,false);
+ assert.equal(state.reachLine,true);
  assert.deepEqual(checkpoints,[before]);
  model.restore(checkpoints[0]);assert.equal(model.snapshot(),before);
 });

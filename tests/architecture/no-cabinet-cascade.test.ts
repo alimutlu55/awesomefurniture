@@ -9,7 +9,7 @@ import { createProject } from '../../src/design/domain/project/project';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { planInstallationLayout } from '../../src/layout/domain/kitchen/installation-layout';
 import { handleless } from '../helpers/handleless';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
@@ -17,7 +17,7 @@ const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
 const unit = (id: number, x: number, z = 0, angle = 0, preset = 'base') => ({ id, name: 'Cabinet ' + id, x, y: 0, z, angle,
-  state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'base', preset) } });
+  state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'base', preset) }, chosen: nothingChosen() });
 const sceneOf = (wardrobes: ReturnType<typeof unit>[], activeWardrobe = 1): EditorScene => ({ wardrobes, activeWardrobe, nextWardrobeId: 10 });
 const poses = (scene: EditorScene) => scene.wardrobes.map(p => [p.id, p.x, p.y, p.z, p.angle]);
 const corner = () => {

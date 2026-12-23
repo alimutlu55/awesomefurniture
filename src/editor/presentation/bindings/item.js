@@ -76,7 +76,7 @@ export function bindItemPanel({ dom, interactions, inspector, selectionState, ge
         if (!b || dom.controlId(b) === 'ix') {
             return;
         }
-        const i = model.activeCabinet().state.sel, a = model.activeCabinet().state.secs[i], j = model.activeCabinet().state.item, it = a[j], d = b.dataset;
+        const i = model.activeCabinet().chosen.bay, a = model.activeCabinet().state.secs[i], j = model.activeCabinet().chosen.item, it = a[j], d = b.dataset;
         if (!it) {
             return;
         }
@@ -123,7 +123,7 @@ export function bindItemPanel({ dom, interactions, inspector, selectionState, ge
             commands.editItem(i, j, { stretch: true });
         }
         else if (d.ia === 'back') {
-            model.activeCabinet().state.item = -1;
+            model.choose({ item: -1 });
             selectionState.pillOn = true;
             inspector.update();
         }
@@ -145,5 +145,5 @@ export function populateStoragePurposes({ dom, }) {
 /** @param {import('./item.ports').BindItemPurposePorts} ports */
 export function bindItemPurpose({ dom, model, commands }) {
     const { $ } = dom;
-    $('#ipurpose').onchange = e => commands.editItem(model.activeCabinet().state.sel, model.activeCabinet().state.item, { purpose: /** @type {import('../../../design/domain/wardrobe/wardrobe').StoragePurpose} */ (( /** @type {HTMLInputElement} */(e.target)).value) });
+    $('#ipurpose').onchange = e => commands.editItem(model.activeCabinet().chosen.bay, model.activeCabinet().chosen.item, { purpose: /** @type {import('../../../design/domain/wardrobe/wardrobe').StoragePurpose} */ (( /** @type {HTMLInputElement} */(e.target)).value) });
 }

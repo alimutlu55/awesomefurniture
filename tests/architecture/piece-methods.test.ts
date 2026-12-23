@@ -1,4 +1,5 @@
 import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +11,7 @@ import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-
 import { createProject } from '../../src/design/domain/project/project';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
@@ -48,8 +49,8 @@ test('piece methods · constructionOf and isDefaultConstruction carry constructi
 
 function savedWith(construction: object | undefined) {
   const scene = startingScene();
-  const state = { ...createInitialDesign(), ...(construction ? { construction: constructionOf({ construction }) } : {}) } as EditorState;
-  scene.wardrobes.push({ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state });
+  const state = { ...createInitialDesign(), ...(construction ? { construction: constructionOf({ construction }) } : {}) } as EditorDesign;
+  scene.wardrobes.push({ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() });
   return sceneToProject(createProject('one', 'Bedroom'), scene);
 }
 
