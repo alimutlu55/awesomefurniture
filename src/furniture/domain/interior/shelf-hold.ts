@@ -19,7 +19,7 @@ const NEAR = .6;
 export function pinsRefusal(studioCtx: StudioContext, design: EditorDesign, index: number): string | null {
   const d = design.dividers?.[index];
   if (!d || d.orientation !== 'horizontal') return 'Only a shelf rests on pins';
-  const editing = { ...design, sel: d.i, item: -1, divider: -1, space: null }, g = createWardrobeGeometry(studioCtx, () => editing);
+  const g = createWardrobeGeometry(studioCtx, () => design);
   const r = g.dividerRect(d) as Rect, width = (g.widths() as number[])[d.i] ?? 0;
   const reach = Math.max(...(SHELF_PIN_ENTRY.drilling[0]?.stationsMm ?? [64]).map(Math.abs)) / 10 + 1;
   const across = (q: Pick<Rect, 'x0' | 'x1'>) => q.x0 < r.x1 - NEAR && q.x1 > r.x0 + NEAR;

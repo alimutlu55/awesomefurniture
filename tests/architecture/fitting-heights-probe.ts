@@ -2,13 +2,14 @@ import { type StudioContext, studioContext } from '../../src/catalogue/domain/st
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { fittingFit } from '../../src/furniture/domain/fitting-fit';
 import { createItemCommands } from '../../src/furniture/application/commands/item-commands';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { fitting, type FittingDef, type HeightSetKind } from '../../src/design/domain/wardrobe/fittings';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { choosing, pieceOf } from '../helpers/worked';
+import { type ChosenInside } from '../../src/editing/application/projects/editor-scene';
 const platform = studioContext(platformCatalog());
 
 /** B50 probes: a piece for each kind with height settings, with saved heights, and what the editor's paths give it. */
@@ -24,7 +25,7 @@ export function narrowed(kind: HeightSetKind): { min: number; max: number } {
 
 /** A piece the kind goes in, emptied: a two-bay wardrobe (pull-down rails allowed), else the tallest kitchen unit it fits
  * in, as wide as the kind allows. Saved heights for `kind` when given. */
-export function pieceFor(kind: HeightSetKind, heights?: Heights, known: StudioContext = PLATFORM_STUDIO): EditorState {
+export function pieceFor(kind: HeightSetKind, heights?: Heights, known: StudioContext = PLATFORM_STUDIO): EditorDesign {
   const def = fitting(kind) as FittingDef;
   const construction = heights ? { fittingHeightsMm: { [kind]: heights } } : undefined;
   let design: EditorDesign;
@@ -40,24 +41,24 @@ export function pieceFor(kind: HeightSetKind, heights?: Heights, known: StudioCo
     const base = createInitialDesign();
     design = { ...base, w: 120, n: 2, wt: [1, 1, 1, 1, 1, 1], secs: base.secs.map(() => []), profile: { ...base.profile, allowLift: true } };
   }
-  return { ...structuredClone(design), ...(construction ? { construction } : {}), sel: 0, item: -1, divider: -1, space: null } as EditorState;
+  return { ...structuredClone(design), ...(construction ? { construction } : {}) } as EditorDesign;
 }
 
-/** The editor's item commands and wardrobe rules on one piece, with what they reported. */
-export function editorOn(state: EditorState, known: StudioContext = PLATFORM_STUDIO) {
+/** The editor's item commands and wardrobe rules on one piece, with what they reported; `chosen` is what is chosen in it. */
+export function editorOn(state: EditorDesign, known: StudioContext = PLATFORM_STUDIO, chosen: Partial<ChosenInside> = {}) {
+  const piece = pieceOf(state, chosen);
   const rules = createWardrobeGeometry(known, () => state as never);
   const reports: string[] = [];
   const effects = { changed: () => {}, report: (m: string) => { reports.push(m); }, milestone: () => {}, closeInspector: () => {},
     requestUndo: () => {}, checkpoint: () => {} };
-  const commands = createItemCommands({ studioCtx: known, materials: () => platform.offered('materials').map(entry => entry.item), getDesign: () => state, run: fn => fn(), effects: effects as never, rules: rules as never,
+  const commands = createItemCommands({ studioCtx: known, materials: () => platform.offered('materials').map(entry => entry.item), ...choosing(piece), run: fn => fn(), effects: effects as never, rules: rules as never,
     callbacks: { addShelfBoard: () => {} } as never, limits: platform.limits });
-  return { rules, commands, reports };
+  return { rules, commands, reports, piece };
 }
 
 /** The height Add item gives a new `kind` in the piece's first (empty) space, or undefined when it adds none. */
-export function addedHeight(state: EditorState, kind: HeightSetKind, known: StudioContext = PLATFORM_STUDIO): number | undefined {
+export function addedHeight(state: EditorDesign, kind: HeightSetKind, known: StudioContext = PLATFORM_STUDIO): number | undefined {
   const { commands } = editorOn(state, known);
-  Object.assign(state, { sel: 0, item: -1, space: null });
   const before = state.secs[0]!.length;
   commands.addMod(kind);
   return state.secs[0]!.length > before ? state.secs[0]!.at(-1)!.h : undefined;
@@ -66,13 +67,12 @@ export function addedHeight(state: EditorState, kind: HeightSetKind, known: Stud
 /** What the editor offers for `kind` in the piece's first space, emptied (B50's acceptance table): the height Add item
  * gives it; the top-edge drag's and the height field's lowest and highest for one item standing there; and whether the
  * move check refuses it 1 cm under its lowest height and keeps it at it. */
-export function editorPaths(piece: EditorState, kind: HeightSetKind, known: StudioContext = PLATFORM_STUDIO) {
+export function editorPaths(piece: EditorDesign, kind: HeightSetKind, known: StudioContext = PLATFORM_STUDIO) {
   const state = structuredClone(piece);
   state.secs[0] = [];
   const add = addedHeight(state, kind, known);
-  const { rules, commands } = editorOn(state, known), mn = rules.effectiveMin(kind), mx = rules.effectiveMax(kind);
+  const { rules, commands } = editorOn(state, known, { item: 0 }), mn = rules.effectiveMin(kind), mx = rules.effectiveMax(kind);
   state.secs[0] = [{ k: kind, h: add ?? mn, purpose: fitting(kind)!.purpose }];
-  Object.assign(state, { sel: 0, item: 0 });
   // The height field moves the top edge by the edge rule, which replaces the section: read the fitting afresh each time.
   const g = rules.itemGeom(0, 0)!, it = () => state.secs[0]![0]!;
   const drag = (delta: number) => rules.itemEdgeSize(g, 'top', delta, rules.resizeObstacles(0), 0, rules.itemMinW(it()), mn, mx).h;

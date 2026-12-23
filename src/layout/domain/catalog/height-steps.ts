@@ -89,7 +89,7 @@ export function raisedAbove(studioCtx: StudioContext, input: DrawingInput, above
 /** Whether a loose board of the person's own, which a new height leaves where it is, still has its place `h` cm high. */
 function boardsStay(studioCtx: StudioContext, design: EditorDesign): boolean {
   if (!design.dividers.length) return true;
-  const next = { ...design, sel: 0, item: -1, divider: -1, space: null }, rules = createWardrobeGeometry(studioCtx, () => next);
+  const next = { ...design }, rules = createWardrobeGeometry(studioCtx, () => next);
   next.dividers = design.dividers.map(board => rules.clampDivider(board));
   return next.dividers.every((board, j) => rules.dividerValid(board, j));
 }

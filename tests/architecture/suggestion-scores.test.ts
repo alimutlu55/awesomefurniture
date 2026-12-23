@@ -1,28 +1,29 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createAddSuggestions } from '../../src/editor/presentation/add-suggestions.js';
 import { fittingScore, type SuggestedSpace, whyItDoesNotFit } from '../../src/furniture/presentation/suggestion-scores';
+import { worked } from '../helpers/worked';
 
 /**
  * What Add item offers for a space of a wardrobe or storage piece, as a person reads it: every card in the order the menu
  * keeps them, its score (the higher is suggested first), the reason on it, and what it needs where it does not fit.
  */
 
-interface Asked { readonly cuts?: readonly number[]; readonly at?: number; readonly preset?: string; readonly offers?: (kind: string) => boolean; readonly profile?: object; readonly size?: Partial<EditorState> }
+interface Asked { readonly cuts?: readonly number[]; readonly at?: number; readonly preset?: string; readonly offers?: (kind: string) => boolean; readonly profile?: object; readonly size?: Partial<EditorDesign> }
 /** The cards for one space of a one-bay piece, 100 cm wide and 230 cm high unless it is a preset: `cuts` are the shelf
  * boards across it, `at` which space, counted from the floor. */
 function offered({ cuts = [], at = 0, preset, offers = () => true, profile = {}, size = {} }: Asked) {
-  const state: EditorState = { ...createEditorState(PLATFORM_STUDIO, preset, true), ...(preset ? {} : { w: 100, h: 230, n: 1 }), ...size };
+  const state: EditorDesign = { ...createEditorState(PLATFORM_STUDIO, preset, true), ...(preset ? {} : { w: 100, h: 230, n: 1 }), ...size };
   state.profile = { ...createEditorState(PLATFORM_STUDIO).profile, ...profile };
   const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state), width = geometry.widths()[0]!;
   state.dividers = cuts.map(y => ({ i: 0, orientation: 'horizontal', x0: 0, x1: width, y }));
   const space = geometry.sectionSpaces(0).sort((a, b) => a.y0 - b.y0)[at]!;
-  state.space = { i: 0, x: (space.x0 + space.x1) / 2, y: (space.y0 + space.y1) / 2 };
-  const { list, intent } = createAddSuggestions(PLATFORM_STUDIO, () => state, geometry, offers).addSuggestions();
+  const chosen = { i: 0, x: (space.x0 + space.x1) / 2, y: (space.y0 + space.y1) / 2 };
+  const { list, intent } = createAddSuggestions(PLATFORM_STUDIO, worked(() => state, { space: chosen }), geometry, offers).addSuggestions();
   return { intent, cards: list.map(card => `${card.k} ${card.fit ? card.s : 'does not fit'}: ${[card.why, card.hint].filter(Boolean).join(' / ')}`) };
 }
 

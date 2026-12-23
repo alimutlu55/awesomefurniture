@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { PARAMETERS, param, parameter } from '../../src/furniture/domain/construction/parameters';
 import { automaticEndPanels } from '../../src/layout/domain/kitchen/end-panels';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
@@ -22,7 +22,7 @@ const platformPort = studioContext(platformCatalog());
 
 /** B54 in the public app: an end panel with no thickness of its own is the carcass board (1.8 cm), a grille switched on
  * sets only the size typed, the three new values fall back to 18, 600 and 100 mm, and a saved value survives save and load. */
-const stateOf = (design: EditorDesign) => ({ ...design, sel: 0, item: -1, divider: -1, space: null, open: false });
+const stateOf = (design: EditorDesign) => ({ ...design });
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   return { scene, commands: createSceneCommands(() => scene, { studioCtx: platformPort }) };
@@ -105,7 +105,7 @@ test('end panels · a pane made beside a unit keeps none of the unit\'s panel or
 
 test('end panels and vent grille · saved values survive save and load; a project with none reads the fallbacks', () => {
   const roundTrip = (design: EditorDesign) => {
-    const scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state: stateOf(design) }] };
+    const scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state: stateOf(design), chosen: nothingChosen() }] };
     return projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'Panels'), scene))))!.wardrobes[0]!.state;
   };
   const design = assigned(assigned(assigned(createKitchenDesign(PLATFORM_STUDIO, 'base', 'fridge-under'), 'endPanelDefaultThickness', 25), 'ventGrilleWidth', 450), 'ventGrilleHeight', 80);

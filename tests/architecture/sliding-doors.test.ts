@@ -1,10 +1,10 @@
 import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import type { SlidingFronts } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { slidingFilm } from '../../src/build/domain/sliding-film';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
@@ -25,7 +25,7 @@ const platformPort = studioContext(platformCatalog());
  * access check says which pull-outs the doors keep shut and how to free them.
  */
 
-function wardrobe(sliding: SlidingFronts, change: Partial<EditorState> = {}) {
+function wardrobe(sliding: SlidingFronts, change: Partial<EditorDesign> = {}) {
   const state = createEditorState(platformPort);
   Object.assign(state, { w: 240, h: 240, d: 64, n: 3, wt: [1, 1, 1, 1, 1, 1], dividers: [], doors: 'hinged', secs: [[], [], [], [], [], []] }, change);
   state.fronts = { ...state.fronts, sliding };
@@ -65,7 +65,7 @@ test('one groove under the top and one in the base for each track, on its leaves
 
 test('Make routes the track grooves, drills nothing into them and builds every gear in every joint system', () => {
   for (const set of SETS) for (const joints of JOINT_SYSTEMS) {
-    const d = wardrobe(set, { construction: { joints, back: 'grooved' } } as Partial<EditorState>), mp = makePiece(PLATFORM_STUDIO, alone(d), 1)!;
+    const d = wardrobe(set, { construction: { joints, back: 'grooved' } } as Partial<EditorDesign>), mp = makePiece(PLATFORM_STUDIO, alone(d), 1)!;
     const name = `${JSON.stringify(set)} with ${joints}`, { system } = slidingSetup(PLATFORM_STUDIO, d);
     assert.deepEqual(verifyPiece(PLATFORM_STUDIO, mp).map(f => f.what), [], name);
     const tracks = mp.grooves.filter(g => ['Top', 'Base'].includes(mp.boards[g.board]!.name) && g.lo[2] > d.d / 2);
@@ -86,14 +86,14 @@ test('Make routes the track grooves, drills nothing into them and builds every g
 });
 
 test('a drawer on the base passes over a flush track: nothing to catch', () => {
-  const d = wardrobe({}, { secs: [[{ k: 'drawer', h: 22 }], [], [], [], [], []] } as Partial<EditorState>);
+  const d = wardrobe({}, { secs: [[{ k: 'drawer', h: 22 }], [], [], [], [], []] } as Partial<EditorDesign>);
   const a = slidingAccess(PLATFORM_STUDIO, d)!;
   assert.ok(a.pullouts.length > 0);
   assert.ok(a.pullouts.every(p => p.overTrack === 0), 'no track stands on the base');
 });
 
 test('a drawer the doors keep shut gets a remedy that frees it', () => {
-  const apply = (d: EditorState, r: SlidingRemedy): EditorState => {
+  const apply = (d: EditorDesign, r: SlidingRemedy): EditorDesign => {
     const next = structuredClone(d);
     if (r.kind === 'bay-widths') next.wt = [...r.widths, ...next.wt.slice(r.widths.length)];
     else if (r.kind === 'leaves') next.fronts = { ...next.fronts, sliding: { ...next.fronts?.sliding, leaves: r.leaves } };
@@ -102,7 +102,7 @@ test('a drawer the doors keep shut gets a remedy that frees it', () => {
   };
   let checked = 0;
   for (const n of [2, 3]) for (const leaves of [2, 3]) {
-    const d = wardrobe({ leaves }, { n, secs: Array.from({ length: 6 }, (_, i) => i < n ? [{ k: 'drawer', h: 22 }] : []) } as Partial<EditorState>);
+    const d = wardrobe({ leaves }, { n, secs: Array.from({ length: 6 }, (_, i) => i < n ? [{ k: 'drawer', h: 22 }] : []) } as Partial<EditorDesign>);
     if (slidingProblem(PLATFORM_STUDIO, d)) continue;
     for (const p of slidingAccess(PLATFORM_STUDIO, d)!.pullouts.filter(q => !q.opens)) {
       const remedies = slidingRemedies(PLATFORM_STUDIO, d, p);

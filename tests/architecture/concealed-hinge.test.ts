@@ -18,6 +18,7 @@ import { createFrontActions, openAction } from '../../src/editor/presentation/fr
 import { slidingPart } from '../../src/view-3d/presentation/drawer-slide';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
 const { leafToolState } = createFrontActions({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());
@@ -147,7 +148,7 @@ test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, moves
   const scene = { poseKey: '', pieces: [cabinet] };
   pivots.forEach(p => Object.assign(p.userData, { state: design, wardrobe: 1 }));
   const frontMotion = createFrontMotionState(), animate = createFrontAnimation(PLATFORM_STUDIO, frontMotion);
-  const model = { scene: { wardrobes: [{ id: 1, state: design }], activeWardrobe: 1 }, activeCabinet: () => ({ state: design }) } as never;
+  const chosen = { ...nothingChosen(), item: 0 }, model = { scene: { wardrobes: [{ id: 1, state: design, chosen }], activeWardrobe: 1 }, activeCabinet: () => ({ state: design, chosen }) } as never;
   const tool = leafToolState({ selectionState: { leaf: null } as never, model, frontMotion });
   const toggleDrawer = () => assert.ok(openAction('open-drawer', { studioCtx: PLATFORM_STUDIO, model, frontMotion }));
   const step = (advance = 1) => animate(pivots, scene, advance);
@@ -156,7 +157,6 @@ test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, moves
   const bay0Doors = doorPivots.filter(p => p.userData.bay === 0);
   const bay1Doors = doorPivots.filter(p => p.userData.bay === 1);
   const keyOf = (p: THREE.Object3D) => doorFrontKey(1, p.userData.leaf);
-  design.sel = 0; design.item = 0;
   step();
   toggleDrawer();
   step();

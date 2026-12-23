@@ -44,7 +44,7 @@ test('nearby guides hold briefly, release beyond the screen threshold and offer 
 });
 
 function interior() {
-    const state = { ...createEditorState(platform), w: 200, h: 240, n: 2, sel: 0, item: 0 };
+    const state = { ...createEditorState(platform), w: 200, h: 240, n: 2 };
     state.secs = [[{ k: 'drawer', w: 30, h: 20, x: 10, y: 20 }], [{ k: 'sdrawer', w: 30, h: 20, x: 10, y: 50 }]];
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: 90, y: 119.9 },
         { i: 1, orientation: 'horizontal', x0: 0, x1: 90, y: 120 }];

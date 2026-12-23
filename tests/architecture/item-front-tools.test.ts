@@ -36,7 +36,7 @@ function holding(kind: string, decor?: string): EditorDesign {
   const unit = def.kitchen ? (['base', 'tall', 'upper'] as const).find(u => fittingFit(PLATFORM_STUDIO, closedKitchen(u, PLATFORM_STUDIO), kind, 0, def.fits.minWidth ?? 0).ok) as KitchenUnitKey | undefined : undefined;
   const base = unit ? { ...closedKitchen(unit, PLATFORM_STUDIO), w } : { ...createEditorState(platform), n: 1, w: 100, h: 230, d: 60, doors: 'none' as const, wt: [1] };
   const h = unit ? kitchenInside(base.h, unit) : def.height;
-  return { ...base, item: -1, dividers: [], secs: [[{ k: kind, h, ...(decor ? { decor } : {}) }]] } as unknown as EditorDesign;
+  return { ...base, dividers: [], secs: [[{ k: kind, h, ...(decor ? { decor } : {}) }]] } as unknown as EditorDesign;
 }
 
 // `holding` puts a fitting in the first kitchen unit it names, else in a wardrobe: one case per fitting.

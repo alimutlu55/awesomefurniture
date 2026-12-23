@@ -39,9 +39,9 @@ export function bindAddPanel({ dom, inspector, model, commands, lifetime }) {
         if (!b || dom.controlId(b) === 'px') {
             return;
         }
-        const i = model.activeCabinet().state.sel, d = b.dataset;
+        const i = model.activeCabinet().chosen.bay, d = b.dataset;
         if (d.r !== undefined) {
-            model.activeCabinet().state.item = +d.r;
+            model.choose({ item: +d.r });
             inspector.update();
             inspector.swapPop('#pop3');
             inspector.itemUI();
@@ -60,7 +60,7 @@ export function bindAddPanel({ dom, inspector, model, commands, lifetime }) {
         }
         else if (d.a === 'divider') {
             commands.addSpaceDivider();
-            if (model.activeCabinet().state.divider >= 0) {
+            if (model.activeCabinet().chosen.divider >= 0) {
                 inspector.showPop(null, '#pop4');
             }
         }

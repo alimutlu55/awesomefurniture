@@ -2,7 +2,7 @@ import type { DrawingInput, DrawingPiece } from '../../src/furniture/domain/plac
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import type { Sheet } from '../../src/basics/domain/drawings/drawing';
 import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
 import { placePieces } from '../../src/layout/domain/room-pieces';
@@ -108,8 +108,8 @@ test('saved label adjustments use geometry snapshots, ignore selection changes a
   const scene = drawingFixture('l') as unknown as EditorScene, design = drawingInput(scene) as DrawingInput;
   const data = new Map<string, string>(), storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => data.set(k, v) } as unknown as Storage;
   const store = annotationStore(design, storage); store.offsets['tag:K1'] = { x: 4, y: 8 }; assert.equal(store.save(), true);
-  const changedSelection = structuredClone(design); Object.assign(changedSelection.pieces[0]!.design, { sel: 3, item: 1, open: true });
-  assert.deepEqual(annotationStore(changedSelection, storage).offsets['tag:K1'], { x: 4, y: 8 });
+  const chosen = structuredClone(scene); chosen.wardrobes[0]!.chosen = { ...nothingChosen(), bay: 1, item: 1 };
+  assert.deepEqual(annotationStore(drawingInput(chosen) as DrawingInput, storage).offsets['tag:K1'], { x: 4, y: 8 });
   const moved = structuredClone(design); Object.assign(moved.pieces[0]!, { x: 500 });
   assert.equal(annotationStore(moved, storage).offsets['tag:K1'], undefined, 'stale adjustments are not applied to changed geometry');
   const session = annotationStore(design, undefined); session.offsets['tag:K1'] = { x: 2, y: 0 }; assert.equal(session.save(), false);

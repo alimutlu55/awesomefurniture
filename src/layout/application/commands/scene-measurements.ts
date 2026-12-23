@@ -1,5 +1,5 @@
 import { furnitureOffer } from '../../../furniture/domain/furniture-offer';
-import type { EditorScene } from '../../../editing/application/projects/editor-scene';
+import { chooseInside, type EditorScene } from '../../../editing/application/projects/editor-scene';
 import { createSceneCommands } from './scene-commands';
 import { createPieceDesignCommands, createPieceWorkbench } from '../../../furniture/application/commands/piece-design-commands';
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry';
@@ -24,9 +24,9 @@ export type SceneMeasurement =
 /** Domain-specific adapters for the reusable badge. Every mutation is silent;
  * its caller owns preview rollback and the single gesture checkpoint. */
 export function createSceneMeasurements(studioCtx: StudioContext, scene: () => EditorScene) {
-    const state = () => scene().wardrobes.find(c => c.id === scene().activeWardrobe)!.state;
+    const piece = () => scene().wardrobes.find(c => c.id === scene().activeWardrobe)!, state = () => piece().state;
     const options = { fittings: furnitureOffer(studioCtx).fittingLimit, items: studioCtx, limits: studioCtx.limits };
-    const geometry = createWardrobeGeometry(studioCtx, state), design = createPieceDesignCommands(createPieceWorkbench(studioCtx, state, {}, options)), commands = createSceneCommands(scene, { studioCtx });
+    const geometry = createWardrobeGeometry(studioCtx, state), design = createPieceDesignCommands(createPieceWorkbench(studioCtx, piece, {}, options)), commands = createSceneCommands(scene, { studioCtx });
     function read(ref: SceneMeasurement): number | null {
         if (ref.kind === 'studio') {
             const room = scene().studio;
@@ -108,7 +108,7 @@ export function createSceneMeasurements(studioCtx: StudioContext, scene: () => E
         else if (ref.kind === 'board-gap') design.setDividerClearance(ref.index, ref.side, value);
         else if (ref.axis === 'd') commands.setCabinetSize('d', depthForFitting(studioCtx, value, state()), false);
         else if (ref.kind === 'item-size') {
-            state().sel = ref.section; state().item = ref.index;
+            chooseInside(piece(), { bay: ref.section, item: ref.index });
             if (ref.axis === 'w') design.setItemW(value); else design.setItemH(value);
             if (!geometry.sectionLayoutValid(ref.section)) return false;
         } else {

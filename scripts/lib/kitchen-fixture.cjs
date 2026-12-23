@@ -14,14 +14,15 @@ async function mountKitchen(page, base, { unit, preset, edit = '' }) {
     const { createEditorState } = await import('/src/furniture/application/projects/editor-state.ts'); const { studioContext } = await import('/src/catalogue/domain/studio-context.ts');
     const { platformCatalog } = await import('/src/setup/domain/platform-catalog.ts'); const { createKitchenDesign } = await import('/src/furniture/domain/kitchen/kitchen-design.ts');
     const THREE = f.THREE = await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name);
+    const { nothingChosen } = await import('/src/editing/application/projects/editor-scene.ts');
     const platform = studioContext(platformCatalog());
-    const state = { ...createEditorState(platform), ...createKitchenDesign(platform, unit, preset), item: -1 };
+    const state = { ...createEditorState(platform), ...createKitchenDesign(platform, unit, preset) };
     new Function('design', edit)(state);
     f.y = unit === 'upper' ? 142 : 0;
     const original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
     THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); f.camera = this; };
     try { f.editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: {
-      wardrobes: [{ id: 1, name: 'K', x: 0, y: f.y, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 } }); }
+      wardrobes: [{ id: 1, name: 'K', x: 0, y: f.y, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 } }); }
     finally { THREE.PerspectiveCamera.prototype.updateProjectionMatrix = original; }
   }, [unit, preset ?? unit, edit]);
   await page.waitForTimeout(600);

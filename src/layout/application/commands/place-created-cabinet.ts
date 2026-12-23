@@ -1,6 +1,6 @@
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { furnitureModule } from '../../../furniture/domain/furniture';
-import type { EditorCabinet, EditorScene } from '../../../editing/application/projects/editor-scene';
+import { chooseInside, type EditorCabinet, type EditorScene } from '../../../editing/application/projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry';
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry';
 import { studioPlacementObstacles, studioObstacles } from '../../../room/domain/studio-obstacles';
@@ -70,7 +70,7 @@ export function createCabinetPlacement({ studioCtx }: { readonly studioCtx: Stud
         state.h = cap;
       }
       state.n = Math.max(1, Math.min(state.n, createWardrobeGeometry(studioCtx, () => state).maxN()));
-      state.sel = Math.min(state.sel, state.n - 1);
+      chooseInside(candidate, { bay: Math.min(candidate.chosen.bay, state.n - 1) });
       if ((!roomFallback || size.h === undefined) && ceilings.follow(candidate, false)) return null;
       const shape = resolveShape(studioCtx, state);
       if (shapeProblems(shape, w, wardrobePanelThickness(studioCtx, state), plinthOf(state)).length || ceilingClearance(studio, { ...candidate, w, d })(shape)) return null;

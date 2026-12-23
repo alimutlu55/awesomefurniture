@@ -36,6 +36,7 @@ import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-desig
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 const { renderPieceMethods } = createMethodModels({ studioCtx: PLATFORM_STUDIO });
 const { renderCabinetFrame } = createFrameGeometry({ studioCtx: PLATFORM_STUDIO });
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
@@ -49,9 +50,9 @@ const withPlinth = (design: EditorDesign, cm: number) => {
   return next;
 };
 const hinged = (): EditorDesign => ({ ...createInitialDesign(), doors: 'hinged' });
-const stateOf = (design: EditorDesign) => ({ ...design, sel: 0, item: -1, divider: -1, space: null, open: false });
+const stateOf = (design: EditorDesign) => ({ ...design });
 const roundTrip = (design: EditorDesign) => {
-  const scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: stateOf(design) }] };
+  const scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: stateOf(design), chosen: nothingChosen() }] };
   return projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'Plinth'), scene))))!.wardrobes[0]!.state;
 };
 

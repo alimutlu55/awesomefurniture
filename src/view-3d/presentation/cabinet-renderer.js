@@ -39,13 +39,13 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     shapeInspector, studioEditor, kitchenArray, tightInFront }) {
     requireStudioCtx(studioCtx, 'createCabinetRenderer');
     const { $, document } = dom;
-    let renderDesign = model.activeCabinet().state;
-    const geometry = createWardrobeGeometry(studioCtx, () => renderDesign, () => settings.budget);
+    let renderPiece = model.activeCabinet();
+    const geometry = createWardrobeGeometry(studioCtx, () => renderPiece.state, () => settings.budget);
     const { addRotationIndicator, addWardrobeActions, updateMoveIcons, addWardrobeMoveHandles, updateItemResizeHandles } = createViewportHandles({ studioCtx, dom, geometry, callbacks: { get dimensionStroke() {
                 return dimensionStroke;
             }, get drawSnapGuides() {
                 return drawSnapGuides;
-            } }, model, renderState, interactionState, interactions, shell, inspector, resources, selectionState, getRenderDesign: () => renderDesign });
+            } }, model, renderState, interactionState, interactions, shell, inspector, resources, selectionState, getRenderDesign: () => renderPiece.state, getChosen: () => renderPiece.chosen });
     // The room around the wardrobes: rebuilt with them when it changes; its walls fade every frame.
     // Optional: renderer tests build this without a 3D scene.
     const { studio, kitchenRuns } = createRoomLayers({ studioCtx, scene: resources?.scene, resources, lifetime, renderState });
@@ -107,7 +107,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
                 return dimensionStroke;
             }, get bindRuler() {
                 return bindRuler;
-            } }, renderState, resources, interactionState, getRenderDesign: () => renderDesign });
+            } }, renderState, resources, interactionState, getRenderDesign: () => renderPiece.state });
     const { rulerScreenPlacement, bindRuler, drawScreenRuler, finishScreenRuler, dimensionStroke, label } = createDimensionRenderer({ studioCtx, dom, renderState, resources });
     function theme() {
         const c = getComputedStyle(document.documentElement);
@@ -179,7 +179,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     }
     /** @returns {[import('three').Vector3,import('three').Vector3,number][]} */
     function dividerClearancePoints(index, baseX) {
-        const m = geometry.dividerMeasurements(index), V = THREE.Vector3, front = fittingDepthOf(studioCtx, renderDesign).z1 - renderDesign.d / 2;
+        const m = geometry.dividerMeasurements(index), V = THREE.Vector3, front = fittingDepthOf(studioCtx, renderPiece.state).z1 - renderPiece.state.d / 2;
         const midX = baseX + (m.x0 + m.x1) / 2, midY = geometry.interiorFloor() + (m.y0 + m.y1) / 2;
         return m.hor ? [[new V(midX, geometry.interiorFloor() + m.low, front), new V(midX, geometry.interiorFloor() + m.y0, front), m.before],
             [new V(midX, geometry.interiorFloor() + m.y1, front), new V(midX, geometry.interiorFloor() + m.high, front), m.after]]
@@ -201,9 +201,9 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         });
     }
     function refreshDividerVisual(index) {
-        const d = renderDesign.dividers?.[index], v = renderState.dividerVisuals[index];
+        const d = renderPiece.state.dividers?.[index], v = renderState.dividerVisuals[index];
         if (!d || !v) return;
-        if (!v.panel || renderDesign.shape || renderDesign.doors !== 'none') { build(); return; }
+        if (!v.panel || renderPiece.state.shape || renderPiece.state.doors !== 'none') { build(); return; }
         const r = geometry.dividerRect(d), pos = new THREE.Vector3(v.baseX + (r.x0 + r.x1) / 2, geometry.interiorFloor() + (r.y0 + r.y1) / 2, -.5);
         const delta = pos.clone().sub(v.panel.position);
         v.panel.position.copy(pos); v.hit.position.x = pos.x; v.hit.position.y = pos.y; v.outline.position.add(delta);
@@ -228,7 +228,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     /** @type {ReadonlyMap<number, string>} */
     let doorsBeside = new Map();
     const { buildCabinet, moveSplitHandles } = createCabinetLayoutRenderer({ studioCtx, maxReach: () => model.scene.maxReach, getWidthSegments: widthSegments, getSideRoom: sideRoom, dom, createDividerClearances, renderState,
-        geometry, resources, getRenderDesign: () => renderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag,
+        geometry, resources, getRenderDesign: () => renderPiece.state, getChosen: () => renderPiece.chosen, chooseSpace: space => model.choose({ space }), box, prism, flatShape, shapeInspector, picking, label, garment, handbag,
         trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState });
 
     let frontSceneKey, designsKey, cornerWidths = new Map();
@@ -265,7 +265,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
             return kept;
         }
         buildCache.disposeWardrobe(cabinet.id, sharedMaterials(), sharedGeometries());
-        renderDesign = cabinet.state;
+        renderPiece = cabinet;
         renderState.renderCabinet = cabinet;
         renderState.renderActive = active;
         renderState.dividerVisuals = [];
@@ -310,11 +310,11 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     }
     /** Marks what is chosen in the active piece, on a picture that is kept. */
     function markChosen() {
-        const { sel, item, divider } = renderDesign, active = model.scene.activeWardrobe;
+        const { bay, item, divider } = renderPiece.chosen, active = model.scene.activeWardrobe;
         for (const { userData } of renderState.allItemHits) {
-            if (userData.o) userData.o.visible = userData.s = userData.wardrobe === active && userData.i === sel && userData.j === item;
+            if (userData.o) userData.o.visible = userData.s = userData.wardrobe === active && userData.i === bay && userData.j === item;
         }
-        renderState.outs.forEach((outline, i) => { outline.visible = i === sel && !selectionState.focusOn; });
+        renderState.outs.forEach((outline, i) => { outline.visible = i === bay && !selectionState.focusOn; });
         renderState.dividerVisuals.forEach((v, i) => {
             if (!v) return;
             v.outline.visible = divider === i;
@@ -325,7 +325,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     function nameChosen() {
         const { wardrobes, activeWardrobe } = model.scene, app = dom.$('#app');
         app.toggleAttribute('data-no-wardrobe', !wardrobes.length);
-        const leaf = wardrobes.length ? chosenLeaf(selectionState, activeWardrobe, renderDesign) : null;
+        const leaf = wardrobes.length ? chosenLeaf(selectionState, activeWardrobe, renderPiece.chosen) : null;
         if (leaf) app.dataset.leaf = leaf; else delete app.dataset.leaf;
     }
     /** Brings the picture up to date with the scene and with what is chosen in it. */
@@ -338,7 +338,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         lastSceneFingerprint = drawn;
         if (same) placeKept(); else drawPieces();
         kitchenRuns?.sync(model.scene.wardrobes);
-        renderDesign = selected.state;
+        renderPiece = selected;
         ({ Gr: renderState.Gr, hits: renderState.hits, outs: renderState.outs, ihits: renderState.ihits, itemGroups: renderState.itemGroups, dividerVisuals: renderState.dividerVisuals } =
             buildCache.get(selected.id) ?? { Gr: new THREE.Group(), hits: [], outs: [], ihits: [], itemGroups: [], dividerVisuals: [] });
         if (same) markChosen(); else { nameChosen(); WardrobePlanner.configure(geometry.plannerConfig()); resources.contact.visible = false; }

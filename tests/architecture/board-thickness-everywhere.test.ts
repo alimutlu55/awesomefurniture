@@ -48,6 +48,8 @@ import { spanSlab } from '../../src/view-3d/presentation/furniture-parts';
 import { alone } from './rule-fixtures';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
+import { pieceOf, worked } from '../helpers/worked';
 const { renderPieceMethods } = createMethodModels({ studioCtx: PLATFORM_STUDIO });
 const { renderCabinetFrame, renderUpright } = createFrameGeometry({ studioCtx: PLATFORM_STUDIO });
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
@@ -320,26 +322,26 @@ test('19 mm commands & interactions: section split/merge, accordion shelves, div
   // Section split/merge at 19 mm
   const splitState = { ...createEditorState(platformPort), ...make19mmWardrobe({ w: 120, n: 1, wt: [100, 100, 100, 100, 100, 100] }) };
   const geo = createWardrobeGeometry(PLATFORM_STUDIO, () => splitState);
-  const plan = planSectionChange(splitState, 1, geo.plannerConfig());
+  const plan = planSectionChange(splitState, 0, 1, geo.plannerConfig());
   const [left, right, ...more] = plan!.layout!.sections.map(section => section.width);
   assert.deepEqual(more, []);
   near(left! + right! + 3 * 1.9, 120, 1e-4, '19 mm split preserves outer width');
 
   // Accordion shelf at 19 mm
   const accState = { ...createEditorState(platformPort), ...make19mmWardrobe({ w: 100, n: 1 }) };
-  assert.equal(changeAccordionShelf(accState, 0, 40, 100, 1), true);
+  assert.equal(changeAccordionShelf(pieceOf(accState), 0, 40, 100, 1), true);
   assert.equal(accState.dividers.length, 1);
   const accRect = dividerBoardRect(PLATFORM_STUDIO, accState, accState.dividers[0]!);
   near(accRect.y1 - accRect.y0, 1.9, 1e-4, 'accordion shelf is 19 mm thick');
 
   // Divider commands at 19 mm + canonical reload without editorDivider has 0 mm drift
   const divState = { ...createEditorState(platformPort), ...make19mmWardrobe({ w: 100, n: 1 }) };
-  const cmds = createDesignCommands(PLATFORM_STUDIO, () => divState, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
+  const cmds = createDesignCommands(PLATFORM_STUDIO, worked(() => divState), {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
   cmds.addShelfBoard();
   assert.equal(divState.dividers.length, 1);
   const beforeRect = dividerBoardRect(PLATFORM_STUDIO, divState, divState.dividers[0]!);
   const project = sceneToProject(createProject('reload-19mm', 'Reload 19mm'), {
-    wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: divState }],
+    wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: divState, chosen: nothingChosen() }],
     activeWardrobe: 1, nextWardrobeId: 2,
   });
   // Strip editorDivider to exercise canonical reload path

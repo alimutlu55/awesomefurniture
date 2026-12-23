@@ -1,6 +1,6 @@
 import { PLATFORM_STUDIO } from './platform-catalog';
 import { applyFix } from '../../src/checks/application/engine-fixes';
-import { designInput } from '../../src/checks/application/engine-service';
+import { drawingInputOf } from '../../src/layout/application/scene-input';
 import { createHeightFit } from '../../src/layout/application/commands/height-fit';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
@@ -19,14 +19,14 @@ import { evaluate } from '../../src/checks/domain/rules/rule-packs';
 /** The Comfort check over a scene, and its fixes taken both ways: by a tap in the panel and as an agent's actions. */
 const studioCtx = PLATFORM_STUDIO, offer = createSpecOffer(studioCtx), { projectToScene } = createEditorMapper({ studioCtx }), { parseDesignSpec } = createDesignSpecCodec({ studioCtx });
 
-export const comfortOf = (scene: EditorScene): readonly EngineFinding[] => evaluate(studioCtx, buildModel(studioCtx, designInput(scene)), [comfortPack]).findings;
+export const comfortOf = (scene: EditorScene): readonly EngineFinding[] => evaluate(studioCtx, buildModel(studioCtx, drawingInputOf(scene)), [comfortPack]).findings;
 
 /** A scene with its commands, and what was said and how many undo steps were taken. */
 export function editing(scene: EditorScene = startingScene()) {
   const said: string[] = [], undo: string[] = [], held = { scene }, report = (message: string) => { said.push(message); }, checkpoint = () => { undo.push(JSON.stringify(held.scene)); };
   const active = () => held.scene.wardrobes.find(piece => piece.id === held.scene.activeWardrobe)!;
   const scenes = createSceneCommands(() => held.scene, { studioCtx, report, checkpoint });
-  const design = createDesignCommands(studioCtx, () => active().state, { report, checkpoint }, { fittings: undefined, items: studioCtx, limits: studioCtx.limits });
+  const design = createDesignCommands(studioCtx, () => active(), { report, checkpoint }, { fittings: undefined, items: studioCtx, limits: studioCtx.limits });
   return { held, said, undo, scenes, design };
 }
 

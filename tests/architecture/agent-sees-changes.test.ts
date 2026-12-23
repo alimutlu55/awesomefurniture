@@ -4,7 +4,7 @@ import test from 'node:test';
 import { type PartRef, partActions } from '../../src/assistants/app/agent-actions';
 import { type AgentAction, changeSpec } from '../../src/assistants/app/agent-apply';
 import { checkSpecFor } from '../../src/assistants/app/agent-design';
-import { designInput } from '../../src/checks/application/engine-service';
+import { drawingInputOf } from '../../src/layout/application/scene-input';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createSpecOffer } from '../../src/spec/application/spec-offer';
@@ -29,7 +29,7 @@ const VALUES = 3, PIECES: Readonly<Partial<Record<PracticeDesign, readonly numbe
 const read = (scene: EditorScene, piece?: number) => JSON.stringify(piece ? view.viewPiece(scene, piece) : [view.viewRoom(scene), wholeDesign(reader.readDesign(scene))]);
 /** Everything as it stands and is cut; a room's door that says nothing of its own hangs on the left and opens in. */
 const built = (scene: EditorScene) => {
-  const pieces = placedOnce(S, designInput(scene)), openings = scene.studio?.openings.map(o => ({ ...o, hinge: o.hinge ?? 'left', swing: o.swing ?? 'in' }));
+  const pieces = placedOnce(S, drawingInputOf(scene)), openings = scene.studio?.openings.map(o => ({ ...o, hinge: o.hinge ?? 'left', swing: o.swing ?? 'in' }));
   return JSON.stringify([{ ...scene.studio, openings }, pieces.map(p => [p.x, p.y, p.z, p.angle, pieceBoards(S, p, pieces)])]);
 };
 type Tree = Readonly<Record<string, unknown>>;

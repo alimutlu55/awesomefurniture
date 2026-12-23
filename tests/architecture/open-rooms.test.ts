@@ -8,6 +8,7 @@ import { openRooms, type OpenRect } from '../../src/furniture/domain/geometry/op
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 import { interiorOf, openingAt } from '../../src/furniture/domain/interior/interior';
 import { editorOn } from './fitting-heights-probe';
+import { chooseInside } from '../../src/editing/application/projects/editor-scene';
 
 const area = (q: OpenRect) => (q.x1 - q.x0) * (q.y1 - q.y0);
 const overlaps = (a: OpenRect, b: OpenRect) => a.x0 < b.x1 - 1e-9 && b.x0 < a.x1 - 1e-9 && a.y0 < b.y1 - 1e-9 && b.y0 < a.y1 - 1e-9;
@@ -39,7 +40,7 @@ test('open rooms: an empty rectangle is one room; a full one has none; edges are
  * board over two cubbies, shelves across the top. The stack's upright and the hang's edge do not line up. */
 function reportedBay() {
   const base = createInitialDesign();
-  const state: any = { ...structuredClone(base), w: 135, n: 1, wt: [1, 1, 1, 1, 1, 1], secs: base.secs.map(() => []), sel: 0, item: -1, divider: -1, space: null };
+  const state: any = { ...structuredClone(base), w: 135, n: 1, wt: [1, 1, 1, 1, 1, 1], secs: base.secs.map(() => []) };
   const bw = editorOn(state).rules.widths()[0];
   state.dividers = [
     { i: 0, orientation: 'vertical', x: 45, y0: 0, y1: 80 },
@@ -56,16 +57,14 @@ function reportedBay() {
 }
 
 test('a space beside a stack reaches from the board under it to the shelf over it, and takes a long hang (phone report)', () => {
-  const state = reportedBay(), { rules, commands, reports } = editorOn(state), floor = rules.interiorFloor();
+  const state = reportedBay(), { rules, commands, reports, piece } = editorOn(state), floor = rules.interiorFloor();
   // Tapped in the upper right, beside the short hang.
-  state.space = { i: 0, x: 90, y: floor + 130 };
-  const space = rules.sectionSpaceMeasurements(0);
+  const tapped = (y: number) => ({ i: 0, x: 90, y: floor + y }), space = rules.sectionSpaceMeasurements(0, tapped(130));
   assert.deepEqual([r1(space.x0), r1(space.x1), r1(space.y0 - floor), r1(space.y1 - floor)], [45.9, 131.4, 40.9, 174.1]);
   assert.equal(r1(space.h), 133.2);
   // Tapped lower down in the same column: the same space.
-  state.space = { i: 0, x: 90, y: floor + 60 };
-  assert.deepEqual(rules.sectionSpaceMeasurements(0), space);
-  state.space = { i: 0, x: 90, y: floor + 130 };
+  assert.deepEqual(rules.sectionSpaceMeasurements(0, tapped(60)), space);
+  chooseInside(piece, { space: tapped(130) });
   commands.addMod('long');
   assert.deepEqual(reports, []);
   const added = state.secs[0].at(-1);

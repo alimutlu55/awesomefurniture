@@ -11,7 +11,7 @@ import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { makePiece } from '../../src/build/domain/make-parts';
 import type { EditorDesign, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { chooseInside } from '../../src/editing/application/projects/editor-scene';
 
 /**
  * Part natures (part-natures.ts): every fitting kind says what it is, physically, and keeps what that promises, in a piece
@@ -41,10 +41,10 @@ const DEBT = {
 
 const defs = FITTINGS as readonly FittingDef[];
 const natures = Object.keys(NATURES) as Nature[];
-const state = (design: EditorDesign): EditorState => ({ ...structuredClone(design), sel: 0, item: -1, divider: -1, space: null }) as EditorState;
+const state = (design: EditorDesign): EditorDesign => ({ ...structuredClone(design) }) as EditorDesign;
 
 /** A piece `kind` goes in, emptied: the first kitchen unit that takes it, as wide as the kind is made, else a wardrobe. */
-function pieceFor(def: FittingDef): EditorState {
+function pieceFor(def: FittingDef): EditorDesign {
   for (const unit of ['base', 'tall', 'upper'] as const) {
     const base = createKitchenDesign(PLATFORM_STUDIO, unit), w = Math.max(Math.min(base.w, def.fits.maxWidth ?? Infinity), def.fits.minWidth + 4);
     const design = { ...base, w, doors: 'none' as const, secs: base.secs.map(() => []) };
@@ -98,15 +98,14 @@ test('part natures · only a thing is chosen: the normaliser, the keyboard and a
   }
   // The editor's one normaliser (every selection change passes it: inspector-presenter.js update), in a real piece.
   for (const def of defs) {
-    const piece = pieceFor(def);
-    piece.secs[0] = [one(def)];
-    Object.assign(piece, { sel: 0, item: 0 });
-    const { commands } = editorOn(piece);
+    const design = pieceFor(def);
+    design.secs[0] = [one(def)];
+    const { commands, piece } = editorOn(design, undefined, { item: 0 });
     commands.normalizeSelection();
-    assert.equal(piece.item, NATURES[def.nature].chosen ? 0 : -1, `${def.key}: left chosen by the normaliser`);
-    Object.assign(piece, { item: 0 });
+    assert.equal(piece.chosen.item, NATURES[def.nature].chosen ? 0 : -1, `${def.key}: left chosen by the normaliser`);
+    chooseInside(piece, { item: 0 });
     commands.normalizeSelection(true);
-    assert.equal(piece.item, 0, `${def.key}: kept under a chosen board`);
+    assert.equal(piece.chosen.item, 0, `${def.key}: kept under a chosen board`);
   }
 });
 

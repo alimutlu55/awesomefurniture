@@ -1,15 +1,16 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import type { EditorCabinet, EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 
 /** What a new size and a new piece do on their way: a size that turns out not to fit is taken back whole, its checkpoint with
  * it, before anything is said; a piece added is said to have changed before it is put in as one undo step. */
-const wardrobe = (change: Partial<EditorState> = {}): EditorState => ({ ...createEditorState(PLATFORM_STUDIO), w: 200, h: 240, d: 60, n: 2, wt: [100, 100, 100, 100, 100, 100],
+const wardrobe = (change: Partial<EditorDesign> = {}): EditorDesign => ({ ...createEditorState(PLATFORM_STUDIO), w: 200, h: 240, d: 60, n: 2, wt: [100, 100, 100, 100, 100, 100],
   secs: [[], [], [], [], [], []], dividers: [], ...change });
-const at = (id: number, x: number, state: EditorState): EditorCabinet => ({ id, name: 'Piece ' + id, x, y: 0, z: 0, angle: 0, state });
+const at = (id: number, x: number, state: EditorDesign): EditorCabinet => ({ id, name: 'Piece ' + id, x, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() });
 const sceneOf = (...wardrobes: EditorCabinet[]): EditorScene => ({ wardrobes, activeWardrobe: 1, nextWardrobeId: 9 });
 /** A wall behind the pieces, with a soffit 30 cm up over its first two metres. */
 const lowAtTheEnd = (scene: EditorScene): EditorScene => ({ ...scene, studio: { template: 'custom', corners: [{ id: 'a', x: -300, z: -36 }, { id: 'b', x: 300, z: -36 }],

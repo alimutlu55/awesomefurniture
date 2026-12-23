@@ -18,7 +18,7 @@ const TABLE = { least: 50, most: 85 } as const;
  * at the front, with nothing in them up to a board at a table's height. */
 export function seatsOnABoard(studioCtx: StudioContext, design: EditorDesign): number[] {
   if (hangsOnWall(design)) return [];
-  const geometry = createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })), widths = geometry.widths() as number[];
+  const geometry = createWardrobeGeometry(studioCtx, () => design), widths = geometry.widths() as number[];
   const floor = interiorFloorOf(studioCtx, design), open = openFloorsOf(design), top = design.h - wardrobePanelThickness(studioCtx, design);
   const shut = new Set(cabinetDoors(studioCtx, design, widths).filter(d => d.of > 0).flatMap(d => d.openings.filter(o => o.y0 < TABLE.least).map(o => o.bay)));
   return widths.flatMap((width, bay) => {

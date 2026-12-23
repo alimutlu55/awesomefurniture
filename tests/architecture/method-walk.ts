@@ -13,7 +13,7 @@ import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
 import { createProject } from '../../src/design/domain/project/project';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { businessProfileSchema } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { completeProfile } from '../helpers/complete-profile';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
@@ -85,7 +85,7 @@ export function walkMethodFamily(
 
       // 3. The codec saves and reads it.
       const scene = startingScene();
-      stamped.forEach((state, i) => scene.wardrobes.push({ id: i + 1, name: `Piece ${i + 1}`, x: i * 300, y: 0, z: 0, angle: 0, state: state as EditorState }));
+      stamped.forEach((state, i) => scene.wardrobes.push({ id: i + 1, name: `Piece ${i + 1}`, x: i * 300, y: 0, z: 0, angle: 0, state: state as EditorDesign, chosen: nothingChosen() }));
       const read = deserializeProject(serializeProject(sceneToProject(createProject('walk', 'Walk'), scene), registry), registry);
       read.wardrobes.forEach((wardrobe, i) => {
         assert.equal(savedMethod(wardrobe, registry.family(family)), savedMethod(stamped[i]!, registry.family(family)), `${where}: 3. the codec saves and reads it`);

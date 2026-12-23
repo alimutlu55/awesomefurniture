@@ -4,7 +4,7 @@ import { axisGuide, type GuideFrame, type SmartGuide } from '../../kit/presentat
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 type Geometry = Pick<ReturnType<typeof import('../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>,
     'widths' | 'interiorFloor' | 'ceilingTop' | 'computeLayout' | 'dividerRect' | 'clampDivider'>;
-type State = import('../../editing/application/projects/editor-scene').EditorState;
+type State = import('../../design/domain/wardrobe/editor-design').EditorDesign;
 export interface GuideRect { x0: number; x1: number; y0: number; y1: number }
 
 /** The guides drawn while a fitting or board moves inside a piece, under the studio's items. */

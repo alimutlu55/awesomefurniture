@@ -38,7 +38,6 @@ const EPS = .01, TOUCH = .05, SAME = .1;
 const REACH = 2.5;
 const tenth = (v: number) => Math.round(v * 10) / 10;
 const fine = (v: number) => Math.round(v * 1000) / 1000;
-const neutral = (design: EditorDesign, bay: number) => ({ ...design, sel: bay, item: -1, divider: -1, space: null });
 const owns = (ref: ShelfBoardRef) => (b: InteriorBoard) => 'item' in b.owner && b.owner.item === ref.item && b.owner.edge === ref.edge;
 
 /** The boards of `ref` in a bay as built: one, or several stretches where a loose board takes part of the line. */
@@ -80,7 +79,7 @@ export function removeShelfBoard(studioCtx: StudioContext, design: EditorDesign,
   const before = interiorOf(studioCtx, design)[ref.bay], sec = design.secs[ref.bay] ?? [], me = sec[ref.item], own = shelfBoardsOf(before, ref);
   if (!before || !me || !hasTrait(me.k, 'opening') || own.length !== 1) return { ok: false, reason: 'This shelf is part of the fitting it belongs to.' };
   const board = own[0]!, kept = before.boards.filter(b => b !== board);
-  const geometry = createWardrobeGeometry(studioCtx, () => neutral(design, ref.bay)), floor: number = geometry.interiorFloor();
+  const geometry = createWardrobeGeometry(studioCtx, () => design), floor: number = geometry.interiorFloor();
   const lay = geometry.computeLayout(ref.bay) as (Rect & { relY0: number; relY1: number })[], at = lay[ref.item]!;
   // Every fitting stays where it stands: taking a board out must not let a stack close up.
   const pinned = sec.map((it, j) => ({ ...it, y: fine(lay[j]!.relY0) }));
@@ -126,7 +125,7 @@ export function removeShelfBoard(studioCtx: StudioContext, design: EditorDesign,
   }
 
   const built = (studioCtx: StudioContext, secs: EditorItem[], dividers: EditorDivider[]) => {
-    const made = { ...neutral(design, ref.bay), secs: design.secs.map((s, i) => i === ref.bay ? secs : s), dividers };
+    const made = { ...design, secs: design.secs.map((s, i) => i === ref.bay ? secs : s), dividers };
     const rules = createWardrobeGeometry(studioCtx, () => made);
     return { made, rules, bay: interiorOf(studioCtx, made)[ref.bay]! };
   };

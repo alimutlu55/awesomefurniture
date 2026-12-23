@@ -1,5 +1,5 @@
-import type { EditorState } from '../../editing/application/projects/editor-scene';
 import type { FieldChoices } from '../../catalogue/domain/construction/field-choices';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { offeredItem } from '../../catalogue/domain/offered-item';
 import { fittingFit } from '../../furniture/domain/fitting-fit';
 import { fitting, type FittingKind } from '../../design/domain/wardrobe/fittings';
@@ -11,7 +11,7 @@ import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 export const LISTED_VALUES = 30;
 
 /** What a number field takes on this piece: its own range or list where it has one (B76), else its min–max. */
-export function allowedRange(field: Extract<StepField, { is: 'number' }>, design: EditorState, offer: StepOffer): FieldChoices {
+export function allowedRange(field: Extract<StepField, { is: 'number' }>, design: EditorDesign, offer: StepOffer): FieldChoices {
   return field.range?.(design, offer) ?? { kind: 'range', min: field.min, max: field.max, title: '', disabled: false };
 }
 
@@ -33,7 +33,7 @@ export function createStepValues({ studioCtx }: { readonly studioCtx: StudioCont
 
   /** Why a choice's value is refused, with what it takes instead. */
   function choiceProblem(name: string, field: Extract<StepField, { is: 'choice' }>, fields: Readonly<Record<string, unknown>>,
-    allowed: readonly string[], design: EditorState, offer: StepOffer, bay: number, why?: string): string {
+    allowed: readonly string[], design: EditorDesign, offer: StepOffer, bay: number, why?: string): string {
     const given = fields[name], takes = `${field.what}: ${listedValues(field, allowed, fields)}.${why && !(name === 'kind' && field.topic === 'fittings') ? ` "${given}": ${why}` : ''}`;
     if (!allowed.length && field.none) return field.none;
     if (typeof given !== 'string') return takes;

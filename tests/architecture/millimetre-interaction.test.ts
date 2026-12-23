@@ -13,6 +13,7 @@ import { createCabinetDrag } from '../../src/editor/presentation/cabinet-drag.js
 import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry.js';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -21,8 +22,8 @@ function fixture(kitchen = false) {
   const state = { ...createEditorState(platform), w: 100, h: kitchen ? 86 : 200, d: 60, n: 1,
     ...(kitchen ? { product: 'kitchen' as const, unit: 'base' as const } : {}) };
   const model = createEditorModel(platform, { wardrobes: [
-    { id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state },
-    { id: 2, name: 'B', x: 101, y: 0, z: 0, angle: 0, state: structuredClone(state) },
+    { id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() },
+    { id: 2, name: 'B', x: 101, y: 0, z: 0, angle: 0, state: structuredClone(state), chosen: nothingChosen() },
   ], activeWardrobe: 1, nextWardrobeId: 3 });
   const history = createSceneHistory(model.snapshot, model.restore);
   return { model, history, edits: createTactileEdits({ studioCtx: platformPort, model, checkpoint: history.checkpoint }) };

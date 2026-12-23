@@ -19,6 +19,7 @@ const { surfaceProfile } = require('../../src/room/domain/surface-profile.ts');
 const { studioContext } = require('../../src/catalogue/domain/studio-context.ts');
 const { furnitureOffer } = require('../../src/furniture/domain/furniture-offer.ts');
 const { platformCatalog } = require('../../src/setup/domain/platform-catalog.ts');
+const { nothingChosen } = require('../../src/editing/application/projects/editor-scene.ts');
 const platform = studioContext(platformCatalog());
 const platformPort = studioContext(platformCatalog());
 
@@ -70,7 +71,7 @@ exports.roomRenderFixture = function (t, { run = 'along', width = 1280, wardrobe
         : [{ t: 0, y: 100 }, { t: 160, y: 260 }] }];
     const model = createEditorModel(platform, { studio, wardrobes: Array.from({ length: wardrobes }, (_, i) => ({
         id: i + 1, name: 'W' + (i + 1), x: i ? 140 : -60, y: 0, z: 30, angle: 0,
-        state: { ...createEditorState(platform), w: i ? 80 : 160, n: 1 } })), activeWardrobe: wardrobes ? 1 : 0, nextWardrobeId: wardrobes + 1 });
+        state: { ...createEditorState(platform), w: i ? 80 : 160, n: 1 }, chosen: nothingChosen() })), activeWardrobe: wardrobes ? 1 : 0, nextWardrobeId: wardrobes + 1 });
     const checkpoints = [], messages = [], history = createSceneHistory(() => model.snapshot(), s => model.restore(s));
     const checkpoint = (s = model.snapshot()) => { checkpoints.push(s); history.checkpoint(s); };
     const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint, report: m => messages.push(m) });

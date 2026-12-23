@@ -1,9 +1,10 @@
 import { STRIP_SIDES, type StripSide } from '../../../design/domain/wardrobe/wall-strips';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { startingStrip } from '../../../furniture/domain/catalog/starting-values';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { stripWidthKeyOf } from '../../../furniture/domain/construction/strip-parameters';
 import { setWallStrips, stripProblem, withStrip } from '../../../furniture/domain/wardrobe/wall-strips';
-import type { EditorCabinet, EditorScene, EditorState } from '../../../editing/application/projects/editor-scene';
+import type { EditorCabinet, EditorScene } from '../../../editing/application/projects/editor-scene';
 import { createStripsFollow } from '../projects/strips-follow';
 
 interface WallStripOptions {
@@ -23,7 +24,7 @@ export interface WallStripOffer {
 
 const TENTH = .1 - 1e-6;
 /** How many things stand in a piece: a strip never costs one of them. */
-export const held = ({ n, secs, dividers }: EditorState) => n + dividers.length + secs.slice(0, n).reduce((sum, bay) => sum + bay.length, 0);
+export const held = ({ n, secs, dividers }: EditorDesign) => n + dividers.length + secs.slice(0, n).reduce((sum, bay) => sum + bay.length, 0);
 /** Puts a piece back as it was before an edit that did not come off, its design the same object the editor holds. */
 export function putBack(cabinet: EditorCabinet, before: EditorCabinet): void {
   const { state } = cabinet;

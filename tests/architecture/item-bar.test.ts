@@ -20,10 +20,10 @@ function bar(chosen: Chosen, { width = 800, height = 600, floor = 200, far = 200
     dividers: [{ i: 0, orientation: 'vertical', x: 45, y0: 130, y1: 180 }, { i: 0, orientation: 'horizontal', y: 120, x0: 0, x1: 96.4 }] });
   const selection = createSelectionState(), geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state), group = new THREE.Group();
   Object.assign(selection, { focusOn: true, deep: true });
-  if (chosen === 'a fitting') state.item = 0;
-  if (chosen === 'the board under a fitting') { state.item = 1; selection.board = { wardrobe: 1, bay: 0, item: 1, edge: 'top' }; }
-  if (chosen === 'a divider') state.divider = 0;
-  if (chosen === 'a loose shelf') state.divider = 1;
+  if (chosen === 'a fitting') model.choose({ item: 0 });
+  if (chosen === 'the board under a fitting') { model.choose({ item: 1 }); selection.board = { wardrobe: 1, bay: 0, item: 1, edge: 'top' }; }
+  if (chosen === 'a divider') model.choose({ divider: 0 });
+  if (chosen === 'a loose shelf') model.choose({ divider: 1 });
   const cam = new THREE.OrthographicCamera(-400, width - 400, height - floor, -floor, 1, far);
   cam.position.set(0, 0, 500); cam.updateMatrixWorld(true);
   const buttons = { dup: button(), del: button(), typ: button() }, said: Record<string, string> = {}, kinds = ['drawer', 'folded', 'short', 'hob'].map(kind => ({ hidden: false, dataset: { itm: kind } }));
@@ -98,7 +98,7 @@ test('it is put away while nothing in the piece is chosen, while something is he
   assert.deepEqual(now(b => { b.render.overlayHeld = true; }), ['put away', true]);
   for (const held of ['moveMode', 'drag', 'dividerGesture', 'wardrobeGesture', 'rotationGesture', 'itemEdgeGesture']) assert.deepEqual(now(b => { b.interaction[held] = {}; }), ['put away', true], held);
   // A fitting that is no more, a piece not drawn, or one behind the eye: only the bar goes.
-  assert.deepEqual(now(b => { b.state.item = 5; }), ['put away', true]);
+  assert.deepEqual(now(b => { b.model.choose({ item: 5 }); }), ['put away', true]);
   assert.deepEqual(now(b => { b.render.Gr = null; }), ['put away', false]);
   assert.equal(bar('a fitting', { far: 100 }).seen(), 'put away');
 });
@@ -115,11 +115,11 @@ test('it follows another choice and a piece built anew; a size changed without t
   assert.equal(top(), 322, 'the piece is not built anew yet');
   b.render.buildStamp++;
   assert.equal(top(), 323);
-  b.state.item = 1;
+  b.model.choose({ item: 1 });
   assert.notEqual(top(), 323);
-  b.state.item = -1; b.state.divider = 0;
+  b.model.choose({ item: -1, divider: 0 });
   assert.equal(top(), 164);
-  b.state.divider = 1;
+  b.model.choose({ divider: 1 });
   assert.notEqual(top(), 164);
 });
 

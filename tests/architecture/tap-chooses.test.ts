@@ -9,6 +9,7 @@ import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/ward
 import { createSceneSelection } from '../../src/editor/presentation/scene-selection.js';
 import { createSelectionState } from '../../src/editing/presentation/selection-state.js';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { chooseInside } from '../../src/editing/application/projects/editor-scene';
 
 /** What the pointer meets: things of the furniture and of the room, with how far off they are. */
 interface Under {
@@ -22,7 +23,8 @@ type View = 'studio' | 'furniture';
 /** Two wardrobes, the first with a drawer, folded clothes and a divider in its first section; `chosen`: the first is. */
 function editor(chosen: boolean, { view = 'studio-3d' as View | 'studio-3d', panelOpen = false, room = true, takesWalls = true } = {}) {
   const model = createEditorModel(PLATFORM_STUDIO), one = model.activeCabinet(), state = one.state, told: string[] = [];
-  Object.assign(state, { w: 200, h: 200, n: 2, sel: 1, secs: [[{ k: 'drawer', h: 22 }, { k: 'folded', h: 28 }], [], [], [], [], []], dividers: [{ i: 0, orientation: 'horizontal', y: 120, x0: 0, x1: 90 }] });
+  Object.assign(state, { w: 200, h: 200, n: 2, secs: [[{ k: 'drawer', h: 22 }, { k: 'folded', h: 28 }], [], [], [], [], []], dividers: [{ i: 0, orientation: 'horizontal', y: 120, x0: 0, x1: 90 }] });
+  model.choose({ bay: 1 });
   model.scene.wardrobes.push({ ...structuredClone(one), id: 2, x: 300 });
   const selection = createSelectionState(), geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
   Object.assign(selection, { focusOn: chosen, viewMode: view === 'studio-3d' ? 'both' : view, pendingStudioAction: 'window' });
@@ -45,8 +47,8 @@ function editor(chosen: boolean, { view = 'studio-3d' as View | 'studio-3d', pan
     if (among === render.ihits) return fitting && { object: render.ihits[0] };
     return wall === undefined ? undefined : { distance: wall, object: 'wall' };
   };
-  const reset = () => { Object.assign(state, { item: -1, divider: -1, space: null }); selection.deep = selection.pillOn = false; };
-  const inside = () => selection.deep || state.item >= 0 || state.divider >= 0;
+  const reset = () => { chooseInside(one, { item: -1, divider: -1, space: null }); selection.deep = selection.pillOn = false; };
+  const inside = () => selection.deep || one.chosen.item >= 0 || one.chosen.divider >= 0;
   const resources = { cv: { style: { cursor: '' } } };
   const { pick, hover } = createSceneSelection({
     studioCtx: PLATFORM_STUDIO, model, renderState: render, selectionState: selection, resources, camera: { camRelease() {}, frameScene: () => told.push('everything shown') },
@@ -55,16 +57,16 @@ function editor(chosen: boolean, { view = 'studio-3d' as View | 'studio-3d', pan
       leafAt: () => under.door && { wardrobe: under.door.piece ?? 1, bay: under.door.bay, key: 'leaf' } },
     inspector: { inside, update() { shown.times++; }, hidePop() {}, showPop: (_e: unknown, panel: string) => told.push('panel ' + panel), clearFocus: () => { reset(); selection.focusOn = false; },
       selectCabinet: (id: number, refresh = true) => { reset(); selection.focusOn = true; model.select(id); if (refresh) shown.times++; },
-      selectSpaceAt: (bay: number, at: THREE.Vector3) => { model.activeCabinet().state.space = { i: bay, x: Math.round(at.x), y: Math.round(at.y) } as never; } },
+      selectSpaceAt: (bay: number, at: THREE.Vector3) => { model.choose({ space: { i: bay, x: Math.round(at.x), y: Math.round(at.y) } }); } },
     room: room ? { pickables: () => [], pick: () => { if (takesWalls) selection.room = { kind: 'wall', id: 'w1' }; return takesWalls; } } : undefined,
   } as unknown as Parameters<typeof createSceneSelection>[0]);
   /** What is chosen after a tap there, in words. */
   const tap = (now: Under) => {
     under = now; told.length = 0;
     pick({ clientX: now.at?.x ?? 0, clientY: now.at?.y ?? 0, timeStamp: now.time ?? 0, pointerType: now.touch ? 'touch' : 'mouse' } as never);
-    const piece = model.activeCabinet(), { sel, item, divider, space } = piece.state;
-    const what = selection.room ? 'the wall' : !selection.focusOn ? 'nothing' : [piece.id === 1 ? 'the piece' : 'the other piece', ...selection.leaf ? ['door of bay ' + sel] : selection.board ? [`${selection.board.edge} board of ${item}`]
-      : divider >= 0 ? ['divider ' + divider] : item >= 0 ? ['fitting ' + item] : selection.deep ? ['bay ' + sel] : [], ...space ? [`at ${space.x},${space.y}`] : []].join(', ');
+    const piece = model.activeCabinet(), { bay, item, divider, space } = piece.chosen;
+    const what = selection.room ? 'the wall' : !selection.focusOn ? 'nothing' : [piece.id === 1 ? 'the piece' : 'the other piece', ...selection.leaf ? ['door of bay ' + bay] : selection.board ? [`${selection.board.edge} board of ${item}`]
+      : divider >= 0 ? ['divider ' + divider] : item >= 0 ? ['fitting ' + item] : selection.deep ? ['bay ' + bay] : [], ...space ? [`at ${space.x},${space.y}`] : []].join(', ');
     return [what, ...told].join('; ');
   };
   const rest = (now: Under) => { under = now; hover({} as never); return resources.cv.style.cursor; };
@@ -78,7 +80,7 @@ test('with nothing chosen a tap chooses the piece, and the space tapped for what
   assert.equal(editor(false).tap({ opening: {}, fitting: {} }), 'the piece');
   const other = editor(true);
   assert.equal(other.tap({ opening: { piece: 2, bay: 1 }, fitting: { piece: 2 }, at: { x: 40, y: 90 } }), 'the other piece, at 40,90');
-  assert.equal(other.model.activeCabinet().state.sel, 1);
+  assert.equal(other.model.activeCabinet().chosen.bay, 1);
 });
 test('in the chosen piece it chooses the space, a fitting, a divider or a door', () => {
   const e = editor(true);
@@ -95,7 +97,7 @@ test('in the chosen piece it chooses the space, a fitting, a divider or a door',
   assert.equal(e.selection.pillOn, false, 'the add button of the bay goes');
   e.state.secs[1]!.push({ k: 'drawer', h: 22 } as never);
   assert.equal(e.tap({ opening: { bay: 1 }, fitting: { bay: 1 } }), 'the piece, fitting 0');
-  assert.equal(e.state.sel, 1, 'in its own bay');
+  assert.equal(e.model.activeCabinet().chosen.bay, 1, 'in its own bay');
   assert.equal(editor(false).tap({ opening: {}, door: { bay: 1 } }), 'the piece', 'nor of one that is not chosen yet');
 });
 test('an open panel shows what is chosen now', () => {

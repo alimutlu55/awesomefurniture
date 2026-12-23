@@ -38,7 +38,7 @@ export function kitchenItemFrontRect(studioCtx: StudioContext, design: EditorDes
 
 /** Every fitting's front rectangle in a kitchen unit, with its bay and its index there. */
 export function kitchenItemFrontRects(studioCtx: StudioContext, design: EditorDesign): (Rect & { readonly bay: number; readonly index: number })[] {
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing), stock = wardrobePanelThickness(studioCtx, design);
+  const geometry = createWardrobeGeometry(studioCtx, () => design), stock = wardrobePanelThickness(studioCtx, design);
   const out: (Rect & { bay: number; index: number })[] = [];
   let bayL = stock;
   (geometry.widths() as number[]).forEach((sw, bay) => {

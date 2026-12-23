@@ -60,7 +60,7 @@ export function cornerProblem(studioCtx: StudioContext, design: EditorDesign, co
   const within = partitionPositions(studioCtx, design).find(x => (corners.topLeft || corners.bottomLeft) && x < r + 1e-9 || (corners.topRight || corners.bottomRight) && x + t > design.w - r - 1e-9);
   if (within !== undefined) return 'A partition stands where the corner curves: move it further in, or make the corner smaller.';
   // Nothing inside reaches into the curve: every fitting under the corner's underside, every loose board clear of it.
-  const geometry = createWardrobeGeometry(studioCtx, () => ({ ...next, sel: 0, item: -1, divider: -1, space: null }));
+  const geometry = createWardrobeGeometry(studioCtx, () => next);
   const bays = geometry.widths().map((_, i) => i).filter(i => i === 0 || i === geometry.widths().length - 1);
   if (bays.some(i => !geometry.sectionLayoutValid(i))) return 'A fitting reaches into the corner: lower it, or make the corner smaller.';
   // What pulls out runs on both uprights (a drawer on its runners): it keeps its whole box, none of it cut to the curve.

@@ -18,10 +18,7 @@ export function createImageSpecifications({ studioCtx }: { readonly studioCtx: S
   /** Full resolved geometry, rather than the smaller intent spec used to create a design. */
   function imageDesignSpecification(scene: EditorScene) {
     const project = sceneToProject({ schemaVersion: 1, id: 'render', name: 'Design', units: 'cm', wardrobes: [] }, scene);
-    const input = { studio: scene.studio, pieces: scene.wardrobes.map(({ state, ...piece }) => {
-      const { sel: _sel, item: _item, divider: _divider, space: _space, open: _open, ...design } = state;
-      return { ...piece, design };
-    }) };
+    const input = { studio: scene.studio, pieces: scene.wardrobes.map(({ state: design, chosen: _chosen, ...piece }) => ({ ...piece, design })) };
     return {
       schemaVersion: 1 as const,
       units: 'cm' as const,

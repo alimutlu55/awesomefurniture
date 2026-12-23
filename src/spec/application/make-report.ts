@@ -1,5 +1,5 @@
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
-import { designInput } from '../../checks/application/engine-service';
+import { drawingInputOf } from '../../layout/application/scene-input';
 import { derivingOnce } from '../../kit/domain/drawings/derive-once';
 import { placedOnce } from '../../layout/domain/room-pieces';
 import { hardwareList } from '../../build/domain/drawings/hardware-list';
@@ -58,7 +58,7 @@ export function createMakeReport({ studioCtx }: { readonly studioCtx: StudioCont
   const makeReport = (scene: EditorScene): MakeReport => derivingOnce(() => reportOf(scene));
 
   function reportOf(scene: EditorScene): MakeReport {
-    const input = designInput(scene), placed = placedOnce(studioCtx, input), ceiling = scene.studio ? roomHeight(scene.studio) : undefined;
+    const input = drawingInputOf(scene), placed = placedOnce(studioCtx, input), ceiling = scene.studio ? roomHeight(scene.studio) : undefined;
     const pieces = placed.flatMap((piece, index) => {
       const made = makePlacedPiece(studioCtx, piece, placed);
       if (!made) return [];

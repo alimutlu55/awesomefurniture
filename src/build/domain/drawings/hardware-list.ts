@@ -100,7 +100,7 @@ export function hardwareList(studioCtx: StudioContext, pieces: readonly PlacedPi
       else if (resolveLeafHandle(studioCtx, resolveMaterials(d), b.handle).none) add(p, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1);
     }
     // Fittings: what each is built with, sized to its place.
-    const editing = { ...d, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing);
+    const geometry = createWardrobeGeometry(studioCtx, () => d);
     geometry.widths().forEach((_, i) => geometry.computeLayout(i).forEach((pos, j) => {
       const it = d.secs[i]![j]!;
       for (const h of (fitting(it.k)?.hardware ?? []) as readonly FittingHardware[]) {

@@ -16,20 +16,21 @@ import { requireStudioCtx } from '../../catalogue/domain/studio-context';
  *   possession?: string, label?: string }} SuggestionCard */
 /** The wardrobe rules the cards ask.
  * @typedef {Pick<ReturnType<typeof import('../../furniture/domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>,
- *   'chosenSpace' | 'edgeGap' | 'effectiveMin' | 'itemFeasible' | 'fitShortfall' | 'sectionSpaceMeasurements' | 'spaceSpan'>} SuggestionRules */
+ *   'spaceAt' | 'edgeGap' | 'effectiveMin' | 'itemFeasible' | 'fitShortfall' | 'sectionSpaceMeasurements' | 'spaceSpan'>} SuggestionRules */
 /** The space the cards are asked for: the piece it is in, the piece's rules, the space as they measured it (`measured`) and
  * as the scores ask about it (`space`).
  * @typedef {object} AskedSpace
- * @property {ReturnType<import('../../furniture/domain/geometry/wardrobe-rules/context.js').GeometryContext['getDesign']>} design
+ * @property {import('../../editing/application/projects/editor-scene').WorkedPiece['state']} design
+ * @property {number} bay
  * @property {SuggestionRules} rules
  * @property {ReturnType<SuggestionRules['sectionSpaceMeasurements']>} measured
  * @property {import('../../furniture/presentation/suggestion-scores').SuggestedSpace} space */
 /** Whether fitting `k` goes in the space at its least height: in the space itself, or in a gap at the side of the bay. A rail
  * that faces the front here (`front`) needs its own width.
  * @param {AskedSpace} asked @param {import('../../design/domain/wardrobe/fittings').FittingKind} k @param {boolean} front @param {number} least */
-function fitsSpace({ design, rules, measured }, k, front, least) {
+function fitsSpace({ bay, rules, measured }, k, front, least) {
     return rules.itemFeasible(k, measured.w)
-        && ((least <= measured.h + .01 && !!rules.spaceSpan(design.sel, measured, least, front ? frontRailNeeds().width : MODS[k].w)) || !!rules.edgeGap(k));
+        && ((least <= measured.h + .01 && !!rules.spaceSpan(bay, measured, least, front ? frontRailNeeds().width : MODS[k].w)) || !!rules.edgeGap(bay, k));
 }
 /** What fitting `k`'s card says of the space: its score there and why, or what it needs. `front`: its rail faces the front here.
  * @param {AskedSpace} asked @param {import('../../design/domain/wardrobe/fittings').FittingKind} k @param {boolean} front */
@@ -58,12 +59,12 @@ function possessionCard({ width, height, high }, { holder, menu }) {
 /** Add item menu content for the selected space: which fittings fit, ranked, with the reason and the
  * hint shown on each card, and a one-line description of the space. This is presentation copy; the
  * sizing rules it asks come from the wardrobe rules (furniture/domain/geometry/wardrobe-rules).
- * @param {import('../../furniture/domain/geometry/wardrobe-rules/context.js').GeometryContext['getDesign']} getDesign
+ * @param {() => import('../../editing/application/projects/editor-scene').WorkedPiece} worked The piece, with the space chosen in it.
  * @param {SuggestionRules} rules
  * @param {(kind: string) => boolean} offersFitting Whether the business offers a fitting (`FurnitureOffer.offersFitting`).
  * @param {import('../../catalogue/domain/studio-context').StudioContext} studioCtx The studio's items, by id.
  * @param {() => boolean} [open] Whether the piece's fronts are open, so what is behind its doors is in reach. */
-export function createAddSuggestions(studioCtx, getDesign, rules, offersFitting, open = () => false) {
+export function createAddSuggestions(studioCtx, worked, rules, offersFitting, open = () => false) {
     requireStudioCtx(studioCtx, 'createAddSuggestions');
     const { kitchenSuggestions } = createKitchenSuggestions({ studioCtx });
     /** The cards for what suits the piece (`more` false), or for every other kind that fits it, under More (fitting-fit.ts,
@@ -71,10 +72,10 @@ export function createAddSuggestions(studioCtx, getDesign, rules, offersFitting,
      * @param {boolean} [more] @returns {{ list: SuggestionCard[], intent: string }} */
     function suggestions(more = false) {
         // A kitchen unit offers kitchen fittings, ranked by the registry.
-        const design = getDesign();
-        if (isKitchen(design)) return kitchenSuggestions(design, rules, offersFitting, more);
-        const preset = piecePreset(studioCtx, design.piecePreset), measured = rules.sectionSpaceMeasurements(design.sel);
-        const space = suggestedSpace(measured, interiorFloorOf(studioCtx, design), design.profile), asked = { design, rules, measured, space };
+        const { state: design, chosen: { bay, space: at } } = worked();
+        if (isKitchen(design)) return kitchenSuggestions(design, { bay, space: at }, rules, offersFitting, more);
+        const preset = piecePreset(studioCtx, design.piecePreset), measured = rules.sectionSpaceMeasurements(bay, at);
+        const space = suggestedSpace(measured, interiorFloorOf(studioCtx, design), design.profile), asked = { design, bay, rules, measured, space };
         // What suits the piece, or what else fits it under More (fitting-fit.ts, D4).
         const kinds = addKinds(studioCtx, design).filter(a => offersFitting(a.kind) && a.more === more).map(a => a.kind);
         /** @type {SuggestionCard[]} */

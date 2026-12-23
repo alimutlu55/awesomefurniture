@@ -104,7 +104,7 @@ function drawerInside(d: DrawerBox, boards: readonly Board[]): { areaM2: number;
 
 /** Where each bay starts, from the piece's left face, and how wide it is inside. Centimetres. */
 export function bayExtents(studioCtx: StudioContext, design: EditorDesign): { x0: number; x1: number }[] {
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, widths: number[] = createWardrobeGeometry(studioCtx, () => editing).widths();
+  const widths: number[] = createWardrobeGeometry(studioCtx, () => design).widths();
   const stock = wardrobePanelThickness(studioCtx, design);
   let x = stock;
   return widths.map(w => { const bay = { x0: x, x1: x + w }; x += w + stock; return bay; });
@@ -119,7 +119,7 @@ export const bayAt = (studioCtx: StudioContext, design: EditorDesign, x: number)
  */
 export function piecesContents(studioCtx: StudioContext, design: EditorDesign, boards: readonly Board[], built: Built = {}): Content[] {
   if (!design.secs?.length) return [];
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing);
+  const geometry = createWardrobeGeometry(studioCtx, () => design);
   const widths: number[] = geometry.widths(), out: Content[] = [], stock = wardrobePanelThickness(studioCtx, design), floor = interiorFloorOf(studioCtx, design);
   const drawers = built.drawers ?? [], frames = (built.fittings ?? []).flatMap(f => f.cargo && f.kind === 'support' ? [{ at: f.at, cargo: f.cargo }] : []);
   const mass = (load: StorageLoad, areaM2: number, metres: number, clearCm: number) => storedMass(load, areaM2, metres, clearCm);

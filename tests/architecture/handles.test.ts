@@ -1,4 +1,5 @@
 import type { HandleSize } from '../../src/design/domain/wardrobe/material-choices';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { Box3, MeshStandardMaterial, Vector3 } from 'three';
@@ -16,10 +17,11 @@ import { placePieces } from '../../src/layout/domain/room-pieces';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { designerPalettes } from '../../src/catalogue/domain/materials/designer-palettes';
 import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());
 
@@ -48,13 +50,13 @@ test('handles · kinds, sizes and finishes are complete', () => {
   assert.match(HANDLE_SOURCE, /common practice; check the maker's template/);
 });
 
-const scene = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
+const scene = (state: EditorDesign): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 });
 const save = (s: EditorScene) => createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), s));
 
 test('handles · every design saved before handle kinds keeps a 128 mm bar in its own finish', () => {
-  const fixtures: EditorState[] = [createEditorState(platform),
+  const fixtures: EditorDesign[] = [createEditorState(platform),
     ...designerPalettes.map(p => Object.assign(createEditorState(platform), { materials: structuredClone(p.materials) })),
-    ...KITCHEN_PRESETS.map(p => Object.assign(createEditorState(platform), createKitchenDesign(PLATFORM_STUDIO, p.unit as never, p.key)) as EditorState)];
+    ...KITCHEN_PRESETS.map(p => Object.assign(createEditorState(platform), createKitchenDesign(PLATFORM_STUDIO, p.unit as never, p.key)) as EditorDesign)];
   for (const state of fixtures) {
     const json = save(scene(state)), back = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json))!.wardrobes[0]!.state;
     const handle = resolveHandle(PLATFORM_STUDIO, back.materials);
@@ -67,7 +69,7 @@ test('handles · every design saved before handle kinds keeps a 128 mm bar in it
 test('handles · choosing one is one undo step, saves, and the 128 mm bar is never written', () => {
   const state = createEditorState(platform);
   let steps = 0;
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { checkpoint: () => { steps++; } }, { fittings: undefined, items: platform, limits: platform.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state), { checkpoint: () => { steps++; } }, { fittings: undefined, items: platform, limits: platform.limits });
   assert.ok(commands.setHandle('knob'));
   assert.equal(steps, 1);
   assert.deepEqual([state.materials!.handleKind, state.materials!.handleSize], ['knob', undefined]);

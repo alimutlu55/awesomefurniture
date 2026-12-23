@@ -9677,12 +9677,7 @@
       "materials.handleFinish": "brushed_brass",
       "materials.internalAccessoryFinish": "anodized_champagne",
       "materials.linkedDecors": true,
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:sideboard": {
       "w": 180,
@@ -9761,12 +9756,7 @@
       "drawerFronts": "overlay",
       "fronts.leaves.0.0.leaves": 0,
       "fronts.leaves.1.0.leaves": 2,
-      "fronts.leaves.2.0.leaves": 2,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.2.0.leaves": 2
     },
     "piece:tv-unit": {
       "w": 200,
@@ -9840,12 +9830,7 @@
       "drawerFronts": "overlay",
       "construction.joints": "confirmat",
       "construction.back": "nailed",
-      "construction.topThicknessMm": 25,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "construction.topThicknessMm": 25
     },
     "piece:shoe-cabinet": {
       "w": 80,
@@ -9918,12 +9903,7 @@
       "materials.internalAccessoryFinish": "anodized_champagne",
       "materials.linkedDecors": true,
       "drawerFronts": "overlay",
-      "fronts.leaves.0.0.leaves": 2,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.0.0.leaves": 2
     },
     "piece:dressing-hanging": {
       "w": 100,
@@ -10002,12 +9982,7 @@
       "materials.frontDecorId": "egger-h1318-st10",
       "materials.handleFinish": "brushed_brass",
       "materials.internalAccessoryFinish": "anodized_champagne",
-      "materials.linkedDecors": true,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "materials.linkedDecors": true
     },
     "piece:dressing-double": {
       "w": 100,
@@ -10085,12 +10060,7 @@
       "materials.frontDecorId": "egger-h1318-st10",
       "materials.handleFinish": "brushed_brass",
       "materials.internalAccessoryFinish": "anodized_champagne",
-      "materials.linkedDecors": true,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "materials.linkedDecors": true
     },
     "piece:dressing-drawers": {
       "w": 60,
@@ -10187,12 +10157,7 @@
       "materials.frontDecorId": "egger-h1318-st10",
       "materials.handleFinish": "brushed_brass",
       "materials.internalAccessoryFinish": "anodized_champagne",
-      "materials.linkedDecors": true,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "materials.linkedDecors": true
     },
     "piece:dressing-shoes": {
       "w": 60,
@@ -10301,12 +10266,7 @@
       "materials.frontDecorId": "egger-h1318-st10",
       "materials.handleFinish": "brushed_brass",
       "materials.internalAccessoryFinish": "anodized_champagne",
-      "materials.linkedDecors": true,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "materials.linkedDecors": true
     },
     "piece:bookcase": {
       "w": 80,
@@ -10412,12 +10372,7 @@
       "materials.frontDecorId": "egger-h1318-st10",
       "materials.handleFinish": "brushed_brass",
       "materials.internalAccessoryFinish": "anodized_champagne",
-      "materials.linkedDecors": true,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "materials.linkedDecors": true
     },
     "piece:bookcase-cupboard": {
       "w": 80,
@@ -10534,12 +10489,7 @@
       "fronts.leaves.0.1.leaves": 0,
       "fronts.leaves.1.0.leaves": 1,
       "fronts.leaves.1.0.hinge": "right",
-      "fronts.leaves.1.1.leaves": 0,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.1.1.leaves": 0
     },
     "piece:wall-shelves": {
       "w": 80,
@@ -10598,12 +10548,7 @@
       "materials.handleFinish": "brushed_brass",
       "materials.internalAccessoryFinish": "anodized_champagne",
       "materials.linkedDecors": true,
-      "stands": "wall",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "stands": "wall"
     },
     "piece:wall-cupboard": {
       "w": 80,
@@ -10661,12 +10606,7 @@
       "construction.back": "nailed",
       "construction.shelfThicknessMm": 25,
       "stands": "wall",
-      "fronts.leaves.0.0.leaves": 2,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.0.0.leaves": 2
     },
     "piece:display-cabinet": {
       "w": 80,
@@ -10766,12 +10706,7 @@
       "fronts.leaves.0.0.decor": "agc-glass-planibel-grey-float",
       "fronts.leaves.1.0.leaves": 1,
       "fronts.leaves.1.0.hinge": "right",
-      "fronts.leaves.1.0.decor": "agc-glass-planibel-grey-float",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.1.0.decor": "agc-glass-planibel-grey-float"
     },
     "piece:drinks-cabinet": {
       "w": 100,
@@ -10891,12 +10826,7 @@
       "fronts.leaves.1.0.leaves": 0,
       "fronts.leaves.1.1.leaves": 1,
       "fronts.leaves.1.1.hinge": "right",
-      "fronts.leaves.1.1.decor": "agc-glass-planibel-grey-float",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.1.1.decor": "agc-glass-planibel-grey-float"
     },
     "piece:desk": {
       "w": 140,
@@ -10981,12 +10911,7 @@
       "materials.linkedDecors": true,
       "stands": "floor",
       "drawerFronts": "overlay",
-      "openFloors[0]": 1,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "openFloors[0]": 1
     },
     "piece:storage-bench": {
       "w": 120,
@@ -11060,12 +10985,7 @@
       "drawerFronts": "overlay",
       "construction.joints": "confirmat",
       "construction.back": "nailed",
-      "construction.topThicknessMm": 25,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "construction.topThicknessMm": 25
     },
     "piece:window-seat": {
       "w": 160,
@@ -11150,12 +11070,7 @@
       "drawerFronts": "overlay",
       "construction.joints": "confirmat",
       "construction.back": "nailed",
-      "construction.topThicknessMm": 25,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "construction.topThicknessMm": 25
     },
     "piece:lockers": {
       "w": 120,
@@ -11227,12 +11142,7 @@
       "materials.internalAccessoryFinish": "anodized_champagne",
       "materials.linkedDecors": true,
       "fronts.leaves.0.0.leaves": 1,
-      "fronts.leaves.1.0.leaves": 1,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.1.0.leaves": 1
     },
     "piece:tall-cupboard": {
       "w": 60,
@@ -11310,12 +11220,7 @@
       "materials.handleFinish": "brushed_brass",
       "materials.internalAccessoryFinish": "anodized_champagne",
       "materials.linkedDecors": true,
-      "fronts.leaves.0.0.leaves": 1,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.0.0.leaves": 1
     },
     "piece:toy-storage": {
       "w": 120,
@@ -11378,12 +11283,7 @@
       "materials.frontDecorId": "egger-h1318-st10",
       "materials.handleFinish": "brushed_brass",
       "materials.internalAccessoryFinish": "anodized_champagne",
-      "materials.linkedDecors": true,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "materials.linkedDecors": true
     },
     "piece:changing-unit": {
       "w": 80,
@@ -11455,12 +11355,7 @@
       "materials.handleFinish": "brushed_brass",
       "materials.internalAccessoryFinish": "anodized_champagne",
       "materials.linkedDecors": true,
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:bathroom-tall": {
       "w": 40,
@@ -11533,12 +11428,7 @@
       "materials.internalAccessoryFinish": "anodized_champagne",
       "materials.linkedDecors": true,
       "stands": "wall",
-      "fronts.leaves.0.0.leaves": 1,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.0.0.leaves": 1
     },
     "piece:mirror-cabinet": {
       "w": 60,
@@ -11600,12 +11490,7 @@
       "materials.linkedDecors": true,
       "stands": "wall",
       "fronts.leaves.0.0.leaves": 2,
-      "fronts.leaves.0.0.decor": "agc-glass-mirox-silver-mnge",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.0.0.decor": "agc-glass-mirox-silver-mnge"
     }
   }
 }

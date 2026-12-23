@@ -3,10 +3,10 @@ import { createFrontCommands } from './front-commands';
 import { createOpeningBoardCommands } from './opening-boards';
 
 /** What the doors add to a piece's commands: hanging, shaping and styling them, and the board that parts an opening too large for one. */
-export function createDoorCommands({ studioCtx, getDesign, effects, rules, run, options: { items, limits } }: PieceWorkbench) {
+export function createDoorCommands({ studioCtx, getDesign, choose, effects, rules, run, options: { items, limits } }: PieceWorkbench) {
   return {
     ...createFrontCommands({ studioCtx, getDesign, widths: () => rules.widths(), run, report: message => effects.report(message), items, limits }),
-    ...createOpeningBoardCommands({ studioCtx, getDesign, effects }),
+    ...createOpeningBoardCommands({ studioCtx, getDesign, choose, effects }),
   };
 }
 export type DoorCommands = ReturnType<typeof createDoorCommands>;

@@ -12,7 +12,7 @@ import { createStudio, rectangleStudio } from '../../src/design/domain/studio/st
 import { boundedRoomPolygons } from '../../src/room/domain/room-polygons';
 import { containsPoint } from '../../src/basics/domain/geometry/profile-clearance';
 import { pieceOf, roomOf } from '../../src/layout/domain/pieces/pieces';
-import type { EditorCabinet, EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import type { KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -23,7 +23,7 @@ const unit = (id: number, unitKey: KitchenUnitKey, x: number, z = 0, angle = 0, 
   const design = createKitchenDesign(PLATFORM_STUDIO, unitKey, preset === 'sink' ? undefined : preset);
   // A base cabinet that holds a sink fitting (a sink on its own is a fixture unit: see kitchen.test.ts).
   if (preset === 'sink') design.secs[0] = [{ k: 'sink', h: 74.4 }];
-  return { id, name: 'U' + id, x, y: unitKey === 'upper' ? 142 : 0, z, angle, state: { ...design, w, sel: 0, item: -1, divider: -1, space: null, open: false } };
+  return { id, name: 'U' + id, x, y: unitKey === 'upper' ? 142 : 0, z, angle, state: { ...design, w }, chosen: nothingChosen() };
 };
 const scene = (...wardrobes: EditorCabinet[]): EditorScene => ({ wardrobes, activeWardrobe: wardrobes[0]?.id ?? 0, nextWardrobeId: Math.max(0, ...wardrobes.map(w => w.id)) + 1 });
 const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} ≠ ${b}`);

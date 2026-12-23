@@ -32,6 +32,7 @@ import type { EditorScene } from '../../src/editing/application/projects/editor-
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { parameter } from '../../src/furniture/domain/construction/parameters';
 import { fittingHeightsOf } from '../../src/furniture/domain/wardrobe/fitting-size-values';
+import { worked } from '../helpers/worked';
 const platformPort = studioContext(platformCatalog());
 
 /**
@@ -44,8 +45,8 @@ const LAUNDRY = ['washer', 'dryer'] as const;
 /** An empty unit of `unitKey` with Add item's commands, as the editor holds it. */
 function unit(unitKey: KitchenUnitKey) {
   // The plain unit: it starts empty.
-  const state = { ...createKitchenDesign(PLATFORM_STUDIO, unitKey, unitKey), sel: 0, item: -1, divider: -1, space: null, open: false }, said: string[] = [];
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { report: message => said.push(message) }, { fittings: undefined, items: platformPort, limits: platformPort.limits });
+  const state = { ...createKitchenDesign(PLATFORM_STUDIO, unitKey, unitKey) }, said: string[] = [];
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state), { report: message => said.push(message) }, { fittings: undefined, items: platformPort, limits: platformPort.limits });
   const cards = () => createAddSuggestions(PLATFORM_STUDIO, () => state as never, createWardrobeGeometry(PLATFORM_STUDIO, () => state as never, () => 0) as never, PLATFORM_OFFER.offersFitting).addSuggestions().list;
   return { state, commands, cards, said, inside: kitchenInside(state.h, unitKey) };
 }

@@ -14,8 +14,7 @@ import { ownsFront } from '../../../design/domain/wardrobe/fittings';
 import { assertDecorZone, defaultMaterials, resolveMaterials, withHandleFinish, withAccessoryFinish, withHandle } from '../../../catalogue/domain/materials/configured-materials';
 import { getDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import { designerPalettes } from '../../../catalogue/domain/materials/designer-palettes';
-import type { EditorState } from '../../../editing/application/projects/editor-scene';
-import type { EditorProfile } from '../../../design/domain/wardrobe/editor-design';
+import type { EditorDesign, EditorProfile } from '../../../design/domain/wardrobe/editor-design';
 import { boundedProfile } from '../../domain/wardrobe/profile-limits';
 import { createBoardFinishes } from './board-finish-command';
 import { createStockLimits } from './stock-limits';
@@ -23,7 +22,7 @@ import type { StudioContext } from '../../../catalogue/domain/studio-context';
 type Ports = {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
-    getDesign(): import('../../../editing/application/projects/editor-scene').EditorState;
+    getDesign(): import('../../../design/domain/wardrobe/editor-design').EditorDesign;
     effects: Pick<Required<import('../../../editing/application/commands/command-effects').CommandEffects>, 'checkpoint' | 'changed' | 'announce'> & { report?: (message: string) => void };
     run(fn: () => void): void;
     /** What the business offers: a decor, palette decor, handle, handle finish or accessory finish it does not offer is
@@ -72,7 +71,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
     }
     /** A legacy finish (Oak, White...) as its decors, handle and fittings' finishes: refused when the business does not
      * offer one of them. */
-    function setFinish(finish: EditorState['fin']) {
+    function setFinish(finish: EditorDesign['fin']) {
         const materials = defaultMaterials(finish), boxes = boxesStayIn(studioCtx, getDesign(), materials.carcassDecorId);
         if (!offersAll(materials)) return false;
         run(() => { getDesign().fin = finish; getDesign().materials = { ...materials, ...(boxes ? { drawerDecorId: boxes } : {}) }; });
@@ -80,7 +79,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
     }
     /** Puts a finish on the piece in one undo step, and says so when it has boards in a thickness that finish is not
      * listed in: the finish is taken, the person knows to ask. */
-    function putFinish(next: Partial<EditorState>) {
+    function putFinish(next: Partial<EditorDesign>) {
         const design = getDesign(), unlisted = unlistedThickness(studioCtx, design, { ...design, ...next });
         run(() => { Object.assign(getDesign(), next); });
         if (unlisted) effects.announce(unlisted);
@@ -161,7 +160,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         const backed = (materials: ConfiguredMaterialsState, backingId: string | undefined) => backingId
             ? withBacking(materials, offered.find(item => item.id === backingId) ?? getDecor(studioCtx, backingId), offered) : materials;
         if (isStockBacked(design)) {
-            let candidate: EditorState = { ...design, materials: { ...resolveMaterials(design), linkedDecors: false } };
+            let candidate: EditorDesign = { ...design, materials: { ...resolveMaterials(design), linkedDecors: false } };
             for (const [zone, decorId] of zoneEntries) {
                 if (!decorId) continue;
                 const result = applyBoardMaterial(studioCtx, candidate, zone, decorId, offered);
@@ -194,10 +193,10 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
     /** A palette's result written whole, once the business allows every stock thickness it changes (B77): a refused
      * palette changes nothing and says one message. It dresses the doors a piece has; it never hangs doors where the
      * person put none. */
-    function dress(design: EditorState, changes: Pick<EditorState, 'materials'> & Partial<Pick<EditorState, 'secs' | 'dividers' | 'construction' | 'frontThickness'>>) {
+    function dress(design: EditorDesign, changes: Pick<EditorDesign, 'materials'> & Partial<Pick<EditorDesign, 'secs' | 'dividers' | 'construction' | 'frontThickness'>>) {
         const doors = design.product !== 'kitchen' && design.doors !== 'none'
             ? { doors: getDecor(studioCtx, changes.materials!.frontDecorId).category === 'glass_mirror' ? 'glass' as const : 'hinged' as const } : {};
-        const next = { ...changes, ...doors, open: false };
+        const next = { ...changes, ...doors };
         const refusal = stockLimitRefusal(limits, design, { ...design, ...next });
         if (refusal) { effects.report?.(refusal.message); return false; }
         putFinish(next);

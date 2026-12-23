@@ -1,4 +1,4 @@
-import { designInput } from '../../checks/application/engine-service';
+import { drawingInputOf } from '../../layout/application/scene-input';
 import type { EditorCabinet, EditorScene } from '../../editing/application/projects/editor-scene';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
@@ -59,7 +59,7 @@ export function createPieceView({ studioCtx }: { readonly studioCtx: StudioConte
   const viewPiece = (scene: EditorScene, n: number) => derivingOnce(() => {
     const cabinet = scene.wardrobes[n - 1];
     if (!cabinet) return null;
-    const { state } = cabinet, input = designInput(scene), read = readPieces(studioCtx, input, undefined, new Set([n]))[0]!, piece = dressedPiece(read, describePiece(scene, cabinet, n - 1));
+    const { state } = cabinet, input = drawingInputOf(scene), read = readPieces(studioCtx, input, undefined, new Set([n]))[0]!, piece = dressedPiece(read, describePiece(scene, cabinet, n - 1));
     const loads = piece.inside.length ? loadsOf(input, cabinet.id) : null;
     const view = {
       ...countRoom(state), ...piece, height: r1(state.h), canBe: pieceSizes(scene, cabinet), around: surroundings(studioCtx, input)({ piece: n }),
@@ -72,7 +72,7 @@ export function createPieceView({ studioCtx }: { readonly studioCtx: StudioConte
 
   /** The room's plan, with what is round each door, window, fixture and piece of loose furniture. */
   const viewRoom = (scene: EditorScene) => derivingOnce(() => {
-    const { room, ceilings } = describeRoom(scene), round = surroundings(studioCtx, designInput(scene));
+    const { room, ceilings } = describeRoom(scene), round = surroundings(studioCtx, drawingInputOf(scene));
     return { ceilings, room: room && {
       ...room, walls: room.walls.map(w => ({ ...w, openings: w.openings.map(o => ({ ...o, around: round({ opening: Number(o.opening) }) })) })),
       fixtures: room.fixtures.map(f => ({ ...f, around: round({ fixture: f.fixture }) })), furnishings: room.furnishings.map(f => ({ ...f, around: round({ furnishing: f.furnishing }) })),

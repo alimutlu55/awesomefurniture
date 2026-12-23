@@ -85,7 +85,7 @@ const LEAST_ROOM = 5;
 /** `piece` as placed among `all` the pieces of the room, along the walls of `studio`. */
 export function readPiece(studioCtx: StudioContext, piece: PlacedPiece, all: readonly PlacedPiece[], studio?: Studio): PieceReading {
   const design = piece.design, y = piece.y, faces = cornerFaceWidths(studioCtx, piece, all), boards = pieceBoards(studioCtx, piece, all);
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing);
+  const geometry = createWardrobeGeometry(studioCtx, () => design);
   const floor: number = geometry.interiorFloor(), widths = geometry.widths() as number[], origins = sectionOrigins(studioCtx, design);
   const place = placeOf(studioCtx, piece, all, studio);
   const span = (b: Rect): Extent => ({ across: [r2(b.x0), r2(b.x1)], up: [r2(y + b.y0), r2(y + b.y1)] });

@@ -70,9 +70,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         model.select(id);
         const panel = $('#left'), traits = furnitureTraits(model.activeCabinet().state);
         panel.toggleAttribute('data-shaped', traits.shaped);
-        model.activeCabinet().state.item = -1;
-        model.activeCabinet().state.divider = -1;
-        model.activeCabinet().state.space = null;
+        model.choose({ item: -1, divider: -1, space: null });
         selectionState.pillOn = false;
         selectionState.deep = false;
         if (refresh) update();
@@ -110,7 +108,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
     }
     function selectSpaceAt(i, point) {
         const s = model.activeCabinet().state, t = wardrobePanelThickness(studioCtx, s);
-        s.space = { i, x: point.x - (-s.w / 2 + t + geometry.widths().slice(0, i).reduce((a, b) => a + b + t, 0)), y: point.y };
+        model.choose({ space: { i, x: point.x - (-s.w / 2 + t + geometry.widths().slice(0, i).reduce((a, b) => a + b + t, 0)), y: point.y } });
     }
     function measurementUI() {
         const control = document.querySelector('#studio-measure');
@@ -137,7 +135,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         syncResponsive();
         wardrobeUI();
         measurementUI();
-        const s = geometry.stats(), f = geometry.free(model.activeCabinet().state.sel), ws = geometry.widths(), mn = geometry.maxN();
+        const s = geometry.stats(), f = geometry.free(model.activeCabinet().chosen.bay), ws = geometry.widths(), mn = geometry.maxN();
         (/** @type {NodeListOf<HTMLInputElement>} */ ($('#sliders').querySelectorAll('input[data-dimension],input[id]'))).forEach(i => {
             const key = i.dataset.dimension || dom.controlId(i), cabinet = model.activeCabinet(), value = key === 'y' ? cabinet.y || 0 : cabinet.state[key];
             // Height above the floor is only for what hangs on a wall.
@@ -177,9 +175,10 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             });
         }
         $('#open').disabled = !opensAFront(studioCtx, cabState);
-        const effF = model.activeCabinet().state.item < 0 ? geometry.sectionSpaceMeasurements(model.activeCabinet().state.sel).h : (model.activeCabinet().state.secs[model.activeCabinet().state.sel][model.activeCabinet().state.item]?.w ? geometry.itemFreeAbove(model.activeCabinet().state.sel, model.activeCabinet().state.item) : f);
+        const { bay, item, space } = model.activeCabinet().chosen;
+        const effF = item < 0 ? geometry.sectionSpaceMeasurements(bay, space).h : (cabState.secs[bay][item]?.w ? geometry.itemFreeAbove(bay, item) : f);
         /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#toolbar [data-m],#pop2 [data-m],#pill-menu [data-m]')).forEach(b => {
-            const m = b.dataset.m, bad = (geometry.effectiveMin(m) > effF && !geometry.edgeGap(m)) || !geometry.itemFeasible(m, ws[model.activeCabinet().state.sel]);
+            const m = b.dataset.m, bad = (geometry.effectiveMin(m) > effF && !geometry.edgeGap(bay, m)) || !geometry.itemFeasible(m, ws[bay]);
             b.classList.toggle('no', bad);
             b.setAttribute('aria-disabled', String(bad));
             b.title = MODS[m].n + ' · ' + measureNumber(geometry.usualHeight(m)) + unitSuffix() + ' tall · shortcut ' + MODS[m].k + (bad ? ' · no room in this section' : '');
@@ -200,19 +199,18 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         $('#quests').innerHTML = shell.Q.map(q => `<li class="q ${shellState.G.done[q[0]] ? 'done' : ''}"><span class="ck">${shellState.G.done[q[0]] ? '✓' : ''}</span><span>${q[1]}<small>${q[2]}</small></span><em>+${q[3]}</em></li>`).join('');
     }
     function inside() {
-        const state = model.activeCabinet().state;
-        return selectionState.deep || state.item >= 0 || state.divider >= 0;
+        const { chosen } = model.activeCabinet();
+        return selectionState.deep || chosen.item >= 0 || chosen.divider >= 0;
     }
     function goUp(to) {
-        model.activeCabinet().state.space = null;
-        model.activeCabinet().state.divider = -1;
+        model.choose({ space: null, divider: -1 });
         if (interactionState.wardrobeGesture) {
             interactions.finishWardrobeDrag();
         }
         if (interactionState.rotationGesture) {
             interactions.finishRotation();
         }
-        model.activeCabinet().state.item = -1;
+        model.choose({ item: -1 });
         hidePop();
         if (to === 'wardrobe') {
             selectionState.deep = false;
@@ -255,13 +253,13 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             }
             c.append(b);
         };
-        const w = model.activeCabinet().name, lvl = model.activeCabinet().state.item >= 0 || model.activeCabinet().state.divider >= 0 ? 2 : selectionState.deep ? 1 : 0;
+        const w = model.activeCabinet().name, lvl = model.activeCabinet().chosen.item >= 0 || model.activeCabinet().chosen.divider >= 0 ? 2 : selectionState.deep ? 1 : 0;
         add(w, lvl ? () => goUp('wardrobe') : null, true);
         if (lvl > 0) {
             add('Space', lvl > 1 ? () => goUp('section') : null);
         }
         if (lvl > 1) {
-            add(model.activeCabinet().state.divider >= 0 ? capWord(divWord(model.activeCabinet().state.divider)) : chosenShelf() ? 'Shelf' : 'Item');
+            add(model.activeCabinet().chosen.divider >= 0 ? capWord(divWord(model.activeCabinet().chosen.divider)) : chosenShelf() ? 'Shelf' : 'Item');
         }
     }
     function clearFocus() {
@@ -278,9 +276,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         selectionState.focusOn = false;
         selectionState.pillOn = false;
         selectionState.deep = false;
-        model.activeCabinet().state.item = -1;
-        model.activeCabinet().state.divider = -1;
-        model.activeCabinet().state.space = null;
+        model.choose({ item: -1, divider: -1, space: null });
         hidePop();
         update(true);
     }
@@ -307,7 +303,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         shell.check();
         ui();
         histUI();
-        if (model.activeCabinet().state.item < 0 && $('#pop3').classList.contains('show')) {
+        if (model.activeCabinet().chosen.item < 0 && $('#pop3').classList.contains('show')) {
             swapPop('#pop2');
         }
         popUI();
@@ -320,7 +316,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         $('#section-count').textContent = String(model.activeCabinet().state.n);
         $('#sec-minus').disabled = model.activeCabinet().state.n <= 1;
         $('#sec-plus').disabled = model.activeCabinet().state.n >= mn;
-        syncKneeSpaceCard(dom, model.activeCabinet().state);
+        syncKneeSpaceCard(dom, model.activeCabinet());
     }
     function openPillMenu(btn) {
         showPop(null, '#pop2');
@@ -369,15 +365,15 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         if (!force && !p.classList.contains('show') && !$('#app').classList.contains('v-item') && !document.querySelector('.contextual-control-popover:not([hidden])')) {
             return;
         }
-        const a = model.activeCabinet().state.secs[model.activeCabinet().state.sel], it = a[model.activeCabinet().state.item];
+        const a = model.activeCabinet().state.secs[model.activeCabinet().chosen.bay], it = a[model.activeCabinet().chosen.item];
         if (!it) {
             hidePop();
             return;
         }
         movementUI();
         // The most its top edge reaches by the edge rule: the room, then what the fittings above give (edge-resize.ts).
-        const m = MODS[it.k], at = model.activeCabinet().state, mx = geometry.itemEdgeSize(geometry.itemGeom(at.sel, at.item), 'top', Infinity,
-            geometry.resizeObstacles(at.sel), at.item, geometry.itemMinW(it), geometry.effectiveMin(it.k), geometry.effectiveMax(it.k)).h;
+        const m = MODS[it.k], at = model.activeCabinet().chosen, mx = geometry.itemEdgeSize(geometry.itemGeom(at.bay, at.item), 'top', Infinity,
+            geometry.resizeObstacles(at.bay), at.item, geometry.itemMinW(it), geometry.effectiveMin(it.k), geometry.effectiveMax(it.k)).h;
         $('#iback').textContent = '← Add another item';
         $('#ititle').textContent = p.dataset.contextSection === 'resize' ? 'Size' : itemName(it);
         $('#ipurpose').innerHTML = compatiblePurposes(it.k).map(value => '<option value="' + value + '">' + PURPOSE[value] + '</option>').join('');
@@ -386,11 +382,11 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         $('#ih').min = String(Math.min(it.h, geometry.effectiveMin(it.k)));
         $('#ih').max = String(mx);
         {
-            const g = geometry.itemGeom(model.activeCabinet().state.sel, model.activeCabinet().state.item), f1 = v => String(Math.round(v * 10) / 10), mnw = geometry.itemMinW(it), full = g.w >= g.bw - .05, maxWidth = geometry.itemEdgeSize(g, geometry.widthEdgeFor(g), geometry.widthEdgeFor(g) === 'left' ? -Infinity : Infinity, geometry.resizeObstacles(model.activeCabinet().state.sel), model.activeCabinet().state.item, mnw, geometry.effectiveMin(it.k), mx).w;
+            const g = geometry.itemGeom(model.activeCabinet().chosen.bay, model.activeCabinet().chosen.item), f1 = v => String(Math.round(v * 10) / 10), mnw = geometry.itemMinW(it), full = g.w >= g.bw - .05, maxWidth = geometry.itemEdgeSize(g, geometry.widthEdgeFor(g), geometry.widthEdgeFor(g) === 'left' ? -Infinity : Infinity, geometry.resizeObstacles(model.activeCabinet().chosen.bay), model.activeCabinet().chosen.item, mnw, geometry.effectiveMin(it.k), mx).w;
             $('#iw').value = f1(g.w);
             $('#iw').min = String(Math.min(mnw, g.w));
             $('#iw').max = f1(maxWidth);
-            ( /** @type {HTMLInputElement} */(p.querySelector('[data-iwfull]'))).disabled = full || geometry.sectionDividers(model.activeCabinet().state.sel).some(d => {
+            ( /** @type {HTMLInputElement} */(p.querySelector('[data-iwfull]'))).disabled = full || geometry.sectionDividers(model.activeCabinet().chosen.bay).some(d => {
                 const r = geometry.dividerRect(d);
                 return g.y0 < geometry.interiorFloor() + r.y1 - .01 && g.y1 > geometry.interiorFloor() + r.y0 + .01;
             });
@@ -398,7 +394,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
                 ( /** @type {HTMLInputElement} */(b)).disabled = full;
                 b.classList.toggle('on', !full && (Number.isFinite(it.x) ? (g.gapL < .05 ? 'l' : g.gapR < .05 ? 'r' : Math.abs(g.gapL - g.gapR) < .05 ? 'c' : '') : (it.ax || 'c')) === ( /** @type {HTMLElement} */(b)).dataset.al);
             });
-            const q = geometry.itemMeasurements(model.activeCabinet().state.sel, model.activeCabinet().state.item), A = WardrobePlanner.accessInfo(it, g.y0, geometry.plannerConfig()), f = measureNumber;
+            const q = geometry.itemMeasurements(model.activeCabinet().chosen.bay, model.activeCabinet().chosen.item), A = WardrobePlanner.accessInfo(it, g.y0, geometry.plannerConfig()), f = measureNumber;
             const rows = [['Free above (next fitting / top)', f(q.freeTop) + unitSuffix()], ['Free below (next fitting / base)', f(q.freeBelow) + unitSuffix()], ['Section side gaps (left / right)', f(g.gapL) + ' / ' + f(g.gapR) + unitSuffix()], ['X · left → right edge', f(g.x0) + ' → ' + f(g.x1) + unitSuffix()], ['Y · bottom → top from floor', f(g.y0) + ' → ' + f(g.y1) + unitSuffix()], ['Z · back → front', f(g.z0) + ' → ' + f(g.z1) + unitSuffix()]];
             if (hasTrait(it.k, 'hanging')) {
                 rows.push(['Rail above floor', f(A.railHeight) + unitSuffix()]);
@@ -421,14 +417,14 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         }
         const ihinge = /** @type {HTMLElement | null} */ (p.querySelector?.('#ihinge'));
         if (ihinge) {
-            const at = model.activeCabinet().state, side = fittingHingeSide(studioCtx, at, at.sel, at.item);
+            const { state, chosen } = model.activeCabinet(), side = fittingHingeSide(studioCtx, state, chosen.bay, chosen.item);
             ihinge.hidden = !hasTrait(it.k, 'sideHandle');
             ihinge.querySelectorAll('[data-hinge]').forEach(b => {
                 const on = b.getAttribute('data-hinge') === side;
                 b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
             });
         }
-        updateFittingOptions(p, model.activeCabinet().state, geometry.computeLayout);
+        updateFittingOptions(p, model.activeCabinet(), geometry.computeLayout);
         $('#itype').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === it.k));
         $('#ifin').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.f || null) === (it.f || null)));
         syncResizeFields(p);

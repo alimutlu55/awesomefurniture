@@ -10,13 +10,14 @@ import { extendFromCorner, mergeCorners, moveWall, setInsideLength, suggestWall,
 import { studioProblems } from '../../src/layout/domain/studio/studio-validation';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
 /** Building a room by hand: inside lengths, adding walls and openings, joining wall ends. */
 
 function scene() {
-  const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platform) }], activeWardrobe: 1, nextWardrobeId: 2 }, () => crypto.randomUUID());
+  const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platform), chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 }, () => crypto.randomUUID());
   const messages: string[] = [];
   let checkpoints = 0;
   const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, report: m => messages.push(m), checkpoint: () => { checkpoints++; } });

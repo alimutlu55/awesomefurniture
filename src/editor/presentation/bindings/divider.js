@@ -11,7 +11,7 @@ export function bindDividerGap({ dom, rendering, inspector, shell, geometry, mod
     [0, 1].forEach(k => {
         const input = $('#dgap' + k), side = k ? 'after' : 'before';
         const commit = () => {
-            const index = model.activeCabinet().state.divider, value = ( /** @type {HTMLInputElement} */(input)).valueAsNumber;
+            const index = model.activeCabinet().chosen.divider, value = ( /** @type {HTMLInputElement} */(input)).valueAsNumber;
             if (!model.activeCabinet().state.dividers?.[index]) {
                 return;
             }
@@ -54,7 +54,7 @@ export function bindDividerHeight({ dom, inspector, model, commands, shell }) {
     const { $ } = dom;
     const input = $('#dheight');
     const commit = () => {
-        const index = model.activeCabinet().state.divider, value = ( /** @type {HTMLInputElement} */(input)).valueAsNumber;
+        const index = model.activeCabinet().chosen.divider, value = ( /** @type {HTMLInputElement} */(input)).valueAsNumber;
         if (!model.activeCabinet().state.dividers?.[index]) return;
         if (!Number.isFinite(value)) {
             shell.toast('Enter a height in centimetres');

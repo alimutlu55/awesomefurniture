@@ -81,7 +81,7 @@ export function createPaintCommands(studioCtx: StudioContext, getScene: () => Ed
     const before = pieces.map(look);
     checkpoint();
     for (const cabinet of pieces) {
-      try { paint(createPieceDesignCommands(createPieceWorkbench(studioCtx, () => cabinet.state, {}, { fittings, items, limits })), cabinet.state); } catch { /* This piece cannot take this decor: it stays as it was. */ }
+      try { paint(createPieceDesignCommands(createPieceWorkbench(studioCtx, () => cabinet, {}, { fittings, items, limits })), cabinet.state); } catch { /* This piece cannot take this decor: it stays as it was. */ }
     }
     const changed = pieces.flatMap((p, i) => look(p) === before[i] ? [] : [{ was: JSON.parse(before[i]!) as typeof p.state, now: p.state }]);
     if (!changed.length) discardCheckpoint();

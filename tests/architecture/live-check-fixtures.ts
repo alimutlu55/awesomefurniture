@@ -1,7 +1,7 @@
 import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { drawingInputOf } from '../../src/layout/application/scene-input';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import type { Catalog } from '../../src/setup/domain/resolve-catalog';
 import { PLATFORM_CATALOG } from '../helpers/platform-catalog';
@@ -27,7 +27,7 @@ export interface LiveCheck {
 /** The scene the editor holds for `input`: the release is made from a scene, the evaluation from its input. */
 export function sceneOf(input: DrawingInput): EditorScene {
   return { studio: input.studio, activeWardrobe: input.pieces[0]?.id ?? 0, nextWardrobeId: Math.max(0, ...input.pieces.map(p => p.id)) + 1,
-    wardrobes: input.pieces.map(p => ({ id: p.id, name: p.name ?? '', x: p.x, y: p.y, z: p.z, angle: p.angle, state: p.design as EditorScene['wardrobes'][number]['state'] })) };
+    wardrobes: input.pieces.map(p => ({ id: p.id, name: p.name ?? '', x: p.x, y: p.y, z: p.z, angle: p.angle, state: p.design as EditorScene['wardrobes'][number]['state'], chosen: nothingChosen() })) };
 }
 
 export function liveCheck(input: DrawingInput, piece: number, catalog: Catalog = PLATFORM_CATALOG): LiveCheck {

@@ -1,4 +1,5 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
@@ -6,19 +7,19 @@ import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/ward
 import { cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
 import { doorOffers, putDoors } from '../../src/doors/domain/door-offers';
 import { createOpeningBoardCommands } from '../../src/doors/application/commands/opening-boards';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { choosing, pieceOf } from '../helpers/worked';
 
 /** A divider or a fixed shelf put in an opening doors do not fit, where the person puts it (opening-boards.ts). */
 
-const widths = (s: EditorState) => createWardrobeGeometry(PLATFORM_STUDIO, () => s).widths();
-const piece = (over: Partial<EditorState> = {}): EditorState => ({ ...createEditorState(PLATFORM_STUDIO), w: 200, h: 220, d: 60, n: 1, doors: 'none', secs: [[], [], [], [], [], []], dividers: [], ...over });
-function commands(s: EditorState) {
+const widths = (s: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => s).widths();
+const piece = (over: Partial<EditorDesign> = {}): EditorDesign => ({ ...createEditorState(PLATFORM_STUDIO), w: 200, h: 220, d: 60, n: 1, doors: 'none', secs: [[], [], [], [], [], []], dividers: [], ...over });
+function commands(s: EditorDesign) {
   const said: string[] = [], steps: string[] = [];
   const effects = { checkpoint: () => { steps.push(JSON.stringify(s)); }, changed: () => { /* drawn by the editor */ }, report: (m: string) => { said.push(m); }, requestUndo: () => { /* unused */ } };
-  return { said, steps, ...createOpeningBoardCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => s, effects }) };
+  return { said, steps, ...createOpeningBoardCommands({ studioCtx: PLATFORM_STUDIO, ...choosing(pieceOf(s)), effects }) };
 }
-const offers = (s: EditorState) => doorOffers(PLATFORM_STUDIO, s, widths(s));
-const hung = (s: EditorState) => cabinetDoors(PLATFORM_STUDIO, s, widths(s)).filter(d => d.of > 0).map(d => [Math.round(d.x1 - d.x0), d.of]);
+const offers = (s: EditorDesign) => doorOffers(PLATFORM_STUDIO, s, widths(s));
+const hung = (s: EditorDesign) => cabinetDoors(PLATFORM_STUDIO, s, widths(s)).filter(d => d.of > 0).map(d => [Math.round(d.x1 - d.x0), d.of]);
 
 test('a divider goes where it was put and no door comes with it: both sides then offer theirs', () => {
   const s = piece(), c = commands(s);

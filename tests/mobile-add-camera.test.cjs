@@ -12,6 +12,7 @@ const {createWardrobeGeometry}=require('../src/furniture/domain/geometry/wardrob
 const {createCabinetGeometry}=require('../src/layout/domain/geometry/cabinet-geometry.js');
 const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
+const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 const platform = studioContext(platformCatalog());
 const platformPort = studioContext(platformCatalog());
 
@@ -30,7 +31,7 @@ function fixture(width=375,context) {
   querySelectorAll:()=>['#pop2','#pop3','#pop4'].map($).filter(p=>p.classList.contains('show'))};
  const dom={width,$,document};
  $('#pop2').classList.add('show');if(context)$('#pop2').dataset.addContext=context;
- const state=createEditorState(platform),wardrobes=[{id:1,x:0,y:0,z:0,angle:0,state}];
+ const state=createEditorState(platform),wardrobes=[{id:1,x:0,y:0,z:0,angle:0,state,chosen:nothingChosen()}];
  const model={scene:{wardrobes,activeWardrobe:1},activeCabinet:()=>wardrobes[0]};
  const geometry=createWardrobeGeometry(PLATFORM_STUDIO, ()=>state),cameraState=createCameraState({reducedMotion:{matches:true}});
  const camera=createCameraController({studioCtx: PLATFORM_STUDIO, dom,model,geometry,cameraState,inspector:{},resources:{},renderState:{},interactionState:{},
@@ -41,7 +42,7 @@ function fixture(width=375,context) {
 }
 
 for(const kind of ['drawer','short','shelf'])test(`mobile: adding ${kind} and closing the catalogue retains the camera pose`,()=>{
- const f=fixture(),commands=createDesignCommands(PLATFORM_STUDIO, ()=>f.state, {}, { fittings: undefined, items: platform, limits: platform.limits }),before=f.camera.camNow();
+ const f=fixture(),commands=createDesignCommands(PLATFORM_STUDIO, ()=>f.model.activeCabinet(), {}, { fittings: undefined, items: platform, limits: platform.limits }),before=f.camera.camNow();
  commands.addMod(kind);
  assert.ok(f.state.secs.flat().length||f.state.dividers.length,'The fitting was placed');
  f.close();

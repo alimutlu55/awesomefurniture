@@ -3,25 +3,25 @@ import { collectRenderAssets, disposeCabinetGroup } from './render-disposal';
 import { drawnSettings } from '../../design/domain/design-settings';
 
 /** What the selection adds to the drawing of the piece it is in. */
-const selectionKey = (state, selection, interaction) => [
+const selectionKey = (chosen, selection, interaction) => [
     !!selection?.focusOn, !!selection?.shapeEditing, !!selection?.showDimensions, !!interaction?.moveMode, !!selection?.placingDoors, !!selection?.editingSize,
-    selection?.deep, selection?.pillOn, selection?.leaf?.key, selection?.board, state.sel, state.item, state.divider, state.space
+    selection?.deep, selection?.pillOn, selection?.leaf?.key, selection?.board, chosen
 ];
 
 /** All pieces of a scene as drawn, and what is selected in the active one. A piece's place on the floor is left out. */
 export function sceneGeometryFingerprint(scene, selectionState, interactionState) {
     if (!scene?.wardrobes) return '';
     const { activeWardrobe: active, wardrobes } = scene;
-    return JSON.stringify([active, wardrobes.map(({ id, state }) =>
-        [id, drawnSettings(state), id === active ? selectionKey(state, selectionState, interactionState) : null])]);
+    return JSON.stringify([active, wardrobes.map(({ id, state, chosen }) =>
+        [id, drawnSettings(state), id === active ? selectionKey(chosen, selectionState, interactionState) : null])]);
 }
 
 /** One piece as drawn, and what is selected in it. */
-export function wardrobeDesignFingerprint({ id, state }, activeId, selectionState, interactionState) {
+export function wardrobeDesignFingerprint({ id, state, chosen }, activeId, selectionState, interactionState) {
     // Without focus the former active piece already has the plain, unselected layout.
     const selected = id === activeId && (selectionState?.focusOn || selectionState?.shapeEditing || selectionState?.editingSize
         || selectionState?.placingDoors || selectionState?.leaf || selectionState?.board || interactionState?.moveMode);
-    return JSON.stringify([id, drawnSettings(state), selected ? selectionKey(state, selectionState, interactionState) : null]);
+    return JSON.stringify([id, drawnSettings(state), selected ? selectionKey(chosen, selectionState, interactionState) : null]);
 }
 
 export function createCabinetBuildCache({ resources, boards, clothes, bags, trousers }) {

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import type { EditorCabinet, EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
@@ -33,7 +33,7 @@ const base = createKitchenDesign(PLATFORM_STUDIO, 'base', 'base');
 const kitchenScene = (): EditorScene => ({ wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 });
 const unit = (id: number, x: number, z = 0, angle = 0): EditorCabinet => ({
   id, name: 'Base ' + id, x, y: 0, z, angle,
-  state: { ...createKitchenDesign(testStudio, 'base'), sel: 0, item: -1, divider: -1, space: null, open: false },
+  state: { ...createKitchenDesign(testStudio, 'base') }, chosen: nothingChosen(),
 });
 const savedPlinth = { ...base, plinthHeight: 10 };
 assert.equal(param(PLATFORM_STUDIO, savedPlinth, 'plinthHeight'), 10);
@@ -77,7 +77,7 @@ test('reset replaces stock-backed construction together with the cabinet finish'
     const stamped = stampNewPiece(withStamp(known, priorDefaults.catalog), original);
     assert.deepEqual(stamped.skipped, []);
     const cabinet = unit(1, 0);
-    cabinet.state = { ...stamped.design, sel: 0, item: -1, divider: -1, space: null, open: false };
+    cabinet.state = stamped.design;
     const scene: EditorScene = { wardrobes: [cabinet], activeWardrobe: 1, nextWardrobeId: 2 };
     const project = createProject('reset-stock', 'Reset stock');
     const save = () => serializeProject(sceneToProject(project, scene));

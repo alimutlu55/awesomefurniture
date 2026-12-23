@@ -1,4 +1,5 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
@@ -14,7 +15,6 @@ import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { frontsProblems, leafKey } from '../../src/furniture/domain/wardrobe/front-styles';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -56,7 +56,7 @@ test('hinges · one rule counts and places them', () => {
   assert.equal(definitions.length, 1, 'one definition of hingesFor:\n' + definitions.join('\n'));
 });
 
-function wardrobe(kind?: string): EditorState {
+function wardrobe(kind?: string): EditorDesign {
   const s = createEditorState(platform);
   Object.assign(s, { w: 200, n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'hinged', secs: [[], [], [], [], [], []] });
   if (kind) s.fronts = { leaves: Object.fromEntries([0, 1].map(b => [leafKey(b, 0), { hingeKind: kind as never }])) };
@@ -90,7 +90,7 @@ test('hinges · a door takes as many as its height asks for and as many as carry
 
   // On a piece: every leaf's count is the one Make drills and buys, and what the engine weighs is within the rating.
   const MIRROR = 'agc-glass-mirox-silver-mnge';
-  const cases: [string, EditorState][] = [['chipboard', wardrobe()], ['a mirror leaf', Object.assign(wardrobe(), { fronts: { leaves: { '0.0.0': { decor: MIRROR } } } })],
+  const cases: [string, EditorDesign][] = [['chipboard', wardrobe()], ['a mirror leaf', Object.assign(wardrobe(), { fronts: { leaves: { '0.0.0': { decor: MIRROR } } } })],
     ['26 mm fronts', Object.assign(wardrobe(), { frontThickness: 2.6 })], ['low and wide', Object.assign(wardrobe(), { h: 90, frontThickness: 2.6 })]];
   for (const [name, s] of cases) {
     const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: s }] }, made = makePiece(PLATFORM_STUDIO, input, 1)!;

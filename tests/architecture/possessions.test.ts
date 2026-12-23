@@ -20,6 +20,7 @@ import { possessionFields, withPossessionFields, POSSESSION_FIELDS_MARKER } from
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 const platformPort = studioContext(platformCatalog());
 
 /**
@@ -77,7 +78,7 @@ test('saved projects · every possession round trips as a need and as a purpose'
   const { createProject } = await import('../../src/design/domain/project/project');
   const { createProjectCodec } = await import('../../src/saving/infrastructure/serialization/project-codec');
   const state = createEditorState(platformPort);
-  Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0, dividers: [] });
+  Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], dividers: [] });
   state.profile.needs = Object.fromEntries(POSSESSIONS.map((p, i) => [p.key, i + 1])) as never;
   state.secs[0] = SHELF_POSSESSIONS.map((p, i) => ({ k: 'shelf', h: p.holder.height, purpose: p.key, x: 0, y: 10 + i * 40, w: 100 } as never));
   const scene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
@@ -142,14 +143,14 @@ for (const p of SHELF_POSSESSIONS) {
 
   test(`${p.key} · Add item suggests it, adds its shelf, and the drawing knows it`, () => {
     const state = createEditorState(platformPort);
-    Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0 });
+    Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100] });
     const rules = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
-    const entry = createAddSuggestions(PLATFORM_STUDIO, () => state, rules, PLATFORM_OFFER.offersFitting).addSuggestions().list.find((x: any) => x.possession === p.key);
+    const entry = createAddSuggestions(PLATFORM_STUDIO, worked(() => state), rules, PLATFORM_OFFER.offersFitting).addSuggestions().list.find((x: any) => x.possession === p.key);
     assert.ok(entry, 'listed in Add item');
     assert.equal(entry.fit, true);
     assert.equal(entry.why, p.menu.why);
     const messages: string[] = [];
-    const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { report: m => messages.push(m) }, { fittings: undefined, items: platformPort, limits: platformPort.limits });
+    const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state), { report: m => messages.push(m) }, { fittings: undefined, items: platformPort, limits: platformPort.limits });
     commands.addPossessionShelf(p.key);
     const added = state.secs[0]!.at(-1)!;
     assert.equal(added.purpose, p.key);

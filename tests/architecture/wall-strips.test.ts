@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { cabinetBoards, type MountedBoard } from '../../src/furniture/domain/boards/cabinet-boards';
 import { frontRevealOf } from '../../src/furniture/domain/wardrobe/front-values';
 import type { EditorDesign, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
@@ -38,12 +38,13 @@ import { createMakeExport, partsListCsv } from '../../src/documents/presentation
 import { alone } from './rule-fixtures';
 import { constructionCases } from './construction-cases';
 import { make, say } from './buildability-cases';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 
 const S = PLATFORM_STUDIO, r = (n: number) => Math.round(n * 1000) / 1000;
 const drawer = (): EditorItem => ({ k: 'drawer', h: 22 });
 /** A wardrobe of three bays with doors all over, 210 cm wide: what stands in a 220 cm alcove with a strip each side. */
-const wardrobe = (over: Partial<EditorState> = {}): EditorState => ({ ...createEditorState(S), w: 210, h: 230, d: 60, n: 3,
-  secs: [[drawer()], [], [], [], [], []], doors: 'hinged', ...over }) as EditorState;
+const wardrobe = (over: Partial<EditorDesign> = {}): EditorDesign => ({ ...createEditorState(S), w: 210, h: 230, d: 60, n: 3,
+  secs: [[drawer()], [], [], [], [], []], doors: 'hinged', ...over }) as EditorDesign;
 const strips = (d: EditorDesign, part: 'face' | 'batten') => cabinetBoards(S, d).filter(b => b.strip?.part === part);
 const both: WallStrips = { left: 5, right: 5 };
 const bays = (i: number) => sectionWidths(S, wardrobe())[i]!;
@@ -75,20 +76,20 @@ test('strips · with a strip to the ceiling the side strips run up to it and it 
 });
 
 test('strips · without a front of board over the carcass a strip is carcass board, flush with the front edge where nothing stands before it', () => {
-  const at = (over: Partial<EditorState>) => strips(wardrobe({ wallStrips: both, ...over }), 'face')[0]!;
-  const open = at({ doors: 'none', secs: [[], [], [], [], [], []] }), inset = at({ fronts: { overlay: 'inset' } } as Partial<EditorState>), glass = at({ doors: 'glass' });
+  const at = (over: Partial<EditorDesign>) => strips(wardrobe({ wallStrips: both, ...over }), 'face')[0]!;
+  const open = at({ doors: 'none', secs: [[], [], [], [], [], []] }), inset = at({ fronts: { overlay: 'inset' } } as Partial<EditorDesign>), glass = at({ doors: 'glass' });
   assert.deepEqual([open.stock, r(open.z1), r(open.x1)], ['carcass', 60, 0]);
   assert.deepEqual([inset.stock, r(inset.z1)], ['front', 60]);
   assert.deepEqual([glass.stock, glass.z1 > 60], ['carcass', true], 'beside glass doors it stands on their plane, in the carcass board');
-  assert.equal(at({ fronts: { sliding: {} } } as Partial<EditorState>).z1 <= 60, true, 'sliding doors run inside');
+  assert.equal(at({ fronts: { sliding: {} } } as Partial<EditorDesign>).z1 <= 60, true, 'sliding doors run inside');
 });
 
 test('strips · which pieces take which', () => {
-  const at = (over: Partial<EditorState>) => strips(wardrobe({ wallStrips: { ...both, top: 5 }, ...over }), 'face').map(b => b.strip!.side);
+  const at = (over: Partial<EditorDesign>) => strips(wardrobe({ wallStrips: { ...both, top: 5 }, ...over }), 'face').map(b => b.strip!.side);
   assert.deepEqual(at({}), ['left', 'right', 'top']);
-  assert.deepEqual(at({ corners: { topLeft: { curve: 'round', size: 20 } } } as unknown as Partial<EditorState>), ['right'], 'none beside or over a rounded corner');
-  assert.deepEqual(at({ product: 'kitchen' } as Partial<EditorState>), [], 'a kitchen unit has its installation strips');
-  assert.deepEqual(at({ stands: 'wall' } as Partial<EditorState>), []);
+  assert.deepEqual(at({ corners: { topLeft: { curve: 'round', size: 20 } } } as unknown as Partial<EditorDesign>), ['right'], 'none beside or over a rounded corner');
+  assert.deepEqual(at({ product: 'kitchen' } as Partial<EditorDesign>), [], 'a kitchen unit has its installation strips');
+  assert.deepEqual(at({ stands: 'wall' } as Partial<EditorDesign>), []);
   assert.deepEqual(at({ wallStrips: { left: 2.9, right: 15.1 } }), [], 'a gap no strip closes');
 });
 
@@ -114,9 +115,9 @@ test('strips · a piece with them is built, stands shut, opens, and every screw 
     const d = withMethod(wardrobe(), family, m.key);
     if (!methodRefusal(d, family)) assert.deepEqual(brought(d), [], `${family} ${m.key}`);
   }
-  for (const doors of ['none', 'hinged', 'glass'] as const) for (const overlay of ['full', 'half', 'inset']) assert.deepEqual(brought(wardrobe({ doors, fronts: { overlay } } as Partial<EditorState>)), [], `${doors} ${overlay}`);
-  for (const v of HINGE_ENTRY.variants!) assert.deepEqual(brought(wardrobe({ fronts: { leaves: Object.fromEntries([0, 1, 2].flatMap(i => ['0', '1'].map(l => [`${i}.0.${l}`, { hingeKind: v.key }]))) } } as unknown as Partial<EditorState>)), [], `hinge ${v.key}`);
-  assert.deepEqual(brought(wardrobe({ fronts: { sliding: {} } } as Partial<EditorState>)), [], 'sliding doors');
+  for (const doors of ['none', 'hinged', 'glass'] as const) for (const overlay of ['full', 'half', 'inset']) assert.deepEqual(brought(wardrobe({ doors, fronts: { overlay } } as Partial<EditorDesign>)), [], `${doors} ${overlay}`);
+  for (const v of HINGE_ENTRY.variants!) assert.deepEqual(brought(wardrobe({ fronts: { leaves: Object.fromEntries([0, 1, 2].flatMap(i => ['0', '1'].map(l => [`${i}.0.${l}`, { hingeKind: v.key }]))) } } as unknown as Partial<EditorDesign>)), [], `hinge ${v.key}`);
+  assert.deepEqual(brought(wardrobe({ fronts: { sliding: {} } } as Partial<EditorDesign>)), [], 'sliding doors');
 });
 
 test('strips · a storage piece and a shaped top with them are built too; a shelf under the top that leaves no room for a driver is said', () => {
@@ -146,7 +147,7 @@ test('strips · held: dowels in blind holes behind the face, screws from inside 
 });
 
 test('strips · the step in words: the batten\'s dowels from the banded edge, then held to the wall, its line drawn, cut to and screwed on from inside', () => {
-  const step = (over: Partial<EditorState>) => assemblyPlan(make(wardrobe(over))!).steps.at(-1)!;
+  const step = (over: Partial<EditorDesign>) => assemblyPlan(make(wardrobe(over))!).steps.at(-1)!;
   const said = step({ wallStrips: { ...both, top: 5 } }), glued = said.fixes.filter(f => f.kind === 'dowel'), screwed = said.fixes.filter(f => f.kind === 'screw');
   assert.equal(said.stage, 'wall-strips');
   assert.deepEqual(glued.map(f => f.at!.line), [8, 8, 9].map(mm => ({ from: 'banded edge', mm })), 'whichever way it lies, and with the part to cut away still on');
@@ -238,9 +239,9 @@ test('strips · a business sets how wide a new one is, the range it offers and w
 
 test('strips · saved with the piece and read back; a design saved before has none, and a width no strip has is refused', () => {
   const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: S }), { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: S });
-  const text = (state: EditorState) => serializeProject(sceneToProject(createProject('p', 'Room'),
-    { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene));
-  const reopened = (state: EditorState) => projectToScene(deserializeProject(text(state)))!.wardrobes[0]!.state;
+  const text = (state: EditorDesign) => serializeProject(sceneToProject(createProject('p', 'Room'),
+    { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene));
+  const reopened = (state: EditorDesign) => projectToScene(deserializeProject(text(state)))!.wardrobes[0]!.state;
   const wallStrips = { left: 5, right: 4.9, top: 10 };
   assert.deepEqual(reopened(wardrobe({ wallStrips })).wallStrips, wallStrips);
   assert.ok(!text(wardrobe()).includes('wallStrips') && !('wallStrips' in reopened(wardrobe())));

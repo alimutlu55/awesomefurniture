@@ -1,10 +1,11 @@
 // The Design check on a piece as wide as the space between its walls (engine/rules/wall-to-wall.ts): it cannot be put in,
 // said as a warning, with the fit that cures it as a tap and as an agent's action.
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { designInput } from '../../src/checks/application/engine-service';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { drawingInputOf } from '../../src/layout/application/scene-input';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { inspect } from '../../src/checks/domain/inspect';
 import { doorsEqual } from '../../src/furniture/domain/wardrobe/equal-doors';
@@ -12,8 +13,8 @@ import { asAgent, tap } from '../helpers/comfort';
 import { editor, r, room, wardrobe } from '../helpers/piece-in-room';
 
 const S = PLATFORM_STUDIO;
-const scene = (over: Partial<EditorState>, wide = 220, x = 0): EditorScene => editor(wardrobe(over), room(wide), x).model.scene;
-const found = (s: EditorScene) => inspect(S, designInput(s), { profiles: [] }).evaluation.findings.filter(f => f.id.startsWith('buildability:wall-to-wall'));
+const scene = (over: Partial<EditorDesign>, wide = 220, x = 0): EditorScene => editor(wardrobe(over), room(wide), x).model.scene;
+const found = (s: EditorScene) => inspect(S, drawingInputOf(s), { profiles: [] }).evaluation.findings.filter(f => f.id.startsWith('buildability:wall-to-wall'));
 
 test('wall to wall · a piece that touches both walls is warned about, never blocked; less than 3 mm in all is touching', () => {
   const [told, ...more] = found(scene({ w: 220 }));
@@ -31,7 +32,7 @@ test('wall to wall · nothing to say with a strip, one wall, no room, or of a ki
   const kitchen = scene({ w: 220 }, 80);
   Object.assign(kitchen.wardrobes[0]!, { state: { ...createKitchenDesign(S, 'base'), w: 80 } });
   assert.equal(found(kitchen).length, 0);
-  const hung = scene({ w: 120, h: 40, n: 2, stands: 'wall' } as Partial<EditorState>, 120);
+  const hung = scene({ w: 120, h: 40, n: 2, stands: 'wall' } as Partial<EditorDesign>, 120);
   hung.wardrobes[0]!.y = 150;
   assert.equal(found(hung).length, 1);
   assert.equal(found(tap(hung, found(hung)[0]!.fixes[0]!.action).scene).length, 0);

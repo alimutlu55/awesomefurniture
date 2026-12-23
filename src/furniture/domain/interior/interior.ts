@@ -45,7 +45,7 @@ const overlap = (a: Rect, b: Rect) => a.x0 < b.x1 - EPS && b.x0 < a.x1 - EPS && 
 /** Every bay of a wardrobe or storage piece, as built. A kitchen unit answers with no bays. */
 export function interiorOf(studioCtx: StudioContext, design: EditorDesign): InteriorBay[] {
   if (fittingsShowFronts(design)) return [];
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing);
+  const geometry = createWardrobeGeometry(studioCtx, () => design);
   const floor: number = geometry.interiorFloor();
   return (geometry.widths() as number[]).map((width, index) => {
     const items = design.secs[index] ?? [], { lay, panels } = bayPanels(studioCtx, design, geometry, index);

@@ -1,4 +1,5 @@
 import { leafSwing } from '../../src/furniture/domain/drawings/leaf-swing';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,9 +8,10 @@ import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createEngineReport } from '../../src/spec/application/engine-report';
-import { createEngineService, designInput } from '../../src/checks/application/engine-service';
+import { drawingInputOf } from '../../src/layout/application/scene-input';
+import { createEngineService } from '../../src/checks/application/engine-service';
 import { createOfferedFixes } from '../../src/checks/application/offered-fixes';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
 import { swing } from '../../src/checks/domain/drawings/manufacturing-rules/swing';
@@ -38,7 +40,7 @@ const S = PLATFORM_STUDIO, { projectToScene } = createEditorMapper({ studioCtx: 
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: S });
 
 /** A wardrobe, 60 cm wide unless told, with one door, hinged on its left, `from` cm from the left wall of a wide room. */
-function besideWall(from: number, change: (state: EditorState) => void = () => {}, width = 60): EditorScene {
+function besideWall(from: number, change: (state: EditorDesign) => void = () => {}, width = 60): EditorScene {
   const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 400, depth: 300 }, wardrobes: [{ against: 1, from, width, doors: 'hinged' }] }), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
   const scene = projectToScene(built.project)! as EditorScene, { state } = scene.wardrobes[0]!;
@@ -46,7 +48,7 @@ function besideWall(from: number, change: (state: EditorState) => void = () => {
   change(state);
   return scene;
 }
-const placed = (scene: EditorScene) => placePieces(S, designInput(scene));
+const placed = (scene: EditorScene) => placePieces(S, drawingInputOf(scene));
 /** What every reader says of the first piece's first door: its hinge and how far it opens. */
 function read(scene: EditorScene) {
   const pieces = placed(scene), piece = pieces.find(p => p.id === scene.wardrobes[0]!.id)!, design = piece.design, made = makePlacedPiece(S, piece, pieces)!;
@@ -62,9 +64,9 @@ function read(scene: EditorScene) {
     make: made.motions.flatMap(m => m?.kind === 'swing' ? [degrees(m.angle)] : []),
     view: pivots.flatMap(p => p.userData.frontMotion?.motion.kind === 'swing' ? [degrees(p.userData.frontMotion.motion.angle)] : []),
     plan: leafSwing(S, piece, f).angle,
-    said: readPiece(S, piece, pieces, designInput(scene).studio).fronts.map(q => q.stopsAt90 ?? false),
+    said: readPiece(S, piece, pieces, drawingInputOf(scene).studio).fronts.map(q => q.stopsAt90 ?? false),
     listed: rows.filter(r => /hinge|stop/i.test(r[0]!)).map(r => r[0]!),
-    swings: swing(S, designInput(scene), pieces),
+    swings: swing(S, drawingInputOf(scene), pieces),
   };
 }
 const name = (role: string) => hinge(S, role).name, size = (role: string) => hinge(S, role).size;
@@ -94,7 +96,7 @@ test('the stop starts where the wall is nearer than the door reaches past square
   // A 60 cm leaf at 110° stands 20.5 cm past its hinge, its bar handle 3 cm more.
   assert.deepEqual([22, 25].map(from => read(besideWall(from)).plan), [90, 110]);
   // Without a handle the leaf alone needs the room.
-  const pushed = (state: EditorState) => { state.materials = { ...state.materials, handleFinish: PUSH_TO_OPEN } as never; };
+  const pushed = (state: EditorDesign) => { state.materials = { ...state.materials, handleFinish: PUSH_TO_OPEN } as never; };
   assert.deepEqual([19, 22].map(from => read(besideWall(from, pushed)).plan), [90, 110]);
 });
 
@@ -118,7 +120,7 @@ test('over a basket it is the zero-protrusion hinge, stopped the same', () => {
 });
 
 test('against the wall Design check asks for 40 mm, and its button puts that strip on in one undo step, as an agent\'s action does', () => {
-  const scene = besideWall(0), id = scene.wardrobes[0]!.id, found = (s: EditorScene) => evaluate(S, buildModel(S, designInput(s)), [manufacturingPack]).findings.filter(f => f.id.includes('swing:'));
+  const scene = besideWall(0), id = scene.wardrobes[0]!.id, found = (s: EditorScene) => evaluate(S, buildModel(S, drawingInputOf(s)), [manufacturingPack]).findings.filter(f => f.id.includes('swing:'));
   const [f, ...more] = found(scene);
   assert.ok(f);
   assert.deepEqual(more, []);
@@ -133,7 +135,7 @@ test('against the wall Design check asks for 40 mm, and its button puts that str
     const { state } = after.wardrobes[0]!;
     assert.deepEqual([state.wallStrips, state.w], [{ left: 4 }, 56], 'the carcass gives way to the strip, its other side stays');
     assert.deepEqual(found(after), [], 'the door opens square');
-    assert.deepEqual(evaluate(S, buildModel(S, designInput(after)), RULE_PACKS).findings.filter(q => /left over|filler/.test(q.title + q.why)), [], 'and nothing asks for the strip that is there');
+    assert.deepEqual(evaluate(S, buildModel(S, drawingInputOf(after)), RULE_PACKS).findings.filter(q => /left over|filler/.test(q.title + q.why)), [], 'and nothing asks for the strip that is there');
     assert.equal(read(after).plan, 90);
   }
 });
@@ -145,7 +147,7 @@ test('where the inside needs the piece as wide as it is, the strip stays in word
   const shown = (scene: EditorScene) => {
     const service = createEngineService({ studioCtx: S, currency: () => 'eur' });
     service.refresh(scene);
-    const told = createEngineReport({ studioCtx: S }).engineReport(designInput(scene), 'eur', { includePrices: false, asActions: true }).findings.filter(f => f.title.includes('then meets wall'));
+    const told = createEngineReport({ studioCtx: S }).engineReport(drawingInputOf(scene), 'eur', { includePrices: false, asActions: true }).findings.filter(f => f.title.includes('then meets wall'));
     return { panel: service.current()!.evaluation.findings.filter(f => f.id.includes('swing:')), told };
   };
   const scene = besideWall(0, state => { state.secs[0]!.push({ k: 'short', h: 100, y: 0, purpose: 'short' }); }, 49), { panel: [f, ...more], told } = shown(scene);
@@ -157,7 +159,7 @@ test('where the inside needs the piece as wide as it is, the strip stays in word
   assert.match(f.why, /a filler at least 40 mm wide beside it gives its handle room/);
   assert.deepEqual(told.map(t => [t.fixes, t.apply]), [[[], undefined]]);
   // Said as the rule alone, a finding gets the words of the button it loses.
-  const input = designInput(scene), bare = { ...f, why: 'A door opens clear of walls', fixes: [strip, ...f.fixes] }, all = { revision: '', ready: true, counts: { blocking: 0, warning: 1, advice: 0 } };
+  const input = drawingInputOf(scene), bare = { ...f, why: 'A door opens clear of walls', fixes: [strip, ...f.fixes] }, all = { revision: '', ready: true, counts: { blocking: 0, warning: 1, advice: 0 } };
   assert.deepEqual(createOfferedFixes({ studioCtx: S }).offered(input, { ...all, findings: [bare] }).findings, [{ ...bare, why: 'A door opens clear of walls. Add a 40 mm filler strip.', fixes: f.fixes }]);
   // Where it goes on, it is offered to both.
   const goes = shown(besideWall(0));

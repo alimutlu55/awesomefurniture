@@ -135,7 +135,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             } };
         const sceneCommands = edits.telling(withDesignAnalytics(createSceneCommands(() => model.scene, { checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
             report: message => shell.toast(message), track, studioCtx: catalog, startingRoom }), track));
-        const commands = createDesignCommands(specOffered.studioCtx, () => model.activeCabinet().state, {
+        const commands = createDesignCommands(specOffered.studioCtx, () => model.activeCabinet(), {
             getBudget: () => settings.budget, report: (message, action) => shell.toast(message, action), changed: keep => inspector.update(keep),
             checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
             closeInspector: () => inspector.hidePop(), milestone: key => shellState.G[key] = 1,
@@ -164,7 +164,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                     planner.openWizard();
                 }
                 else if (session.openPanel === 'properties') {
-                    inspector.showPop(null, model.activeCabinet().state.divider >= 0 ? '#pop4' : model.activeCabinet().state.item >= 0 ? '#pop3' : '#pop2');
+                    inspector.showPop(null, model.activeCabinet().chosen.divider >= 0 ? '#pop4' : model.activeCabinet().chosen.item >= 0 ? '#pop3' : '#pop2');
                 }
             },
             resizeSurface: (width, height) => {

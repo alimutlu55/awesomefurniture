@@ -52,6 +52,6 @@ function planContents(offer: SpecOffer, cabinet: EditorCabinet, path: string): r
   const fittings = { fittings: offer.fittingLimit };
   const geometry = createWardrobeGeometry(offer.studioCtx, () => cabinet.state, undefined, fittings), best = generateDesignedLayouts(offer.studioCtx, geometry.plannerConfig())[0];
   if (!best) return [{ path, message: 'Auto design found no layout for this wardrobe. Make it larger or ask for less.' }];
-  createDesignCommands(offer.studioCtx, () => cabinet.state, {}, { ...fittings, items: offer.studioCtx, limits: offer.limits }).applyProposal(best as never);
+  createDesignCommands(offer.studioCtx, () => cabinet, {}, { ...fittings, items: offer.studioCtx, limits: offer.limits }).applyProposal(best as never);
   return [];
 }

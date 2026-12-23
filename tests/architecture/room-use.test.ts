@@ -8,6 +8,7 @@ import { interiorOf } from '../../src/furniture/domain/interior/interior';
 import { horizontalDividerOrdinate } from '../../src/furniture/domain/wardrobe/carcass';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 const platform = studioContext(platformCatalog());
 
 /** A room between boards put to a use (Add item › Folded shelf, Boxes, Shoes in a chosen room): the use takes the room as
@@ -16,12 +17,11 @@ const platform = studioContext(platformCatalog());
 
 /** A piece with shelf boards put in by hand `at` cm above the base board, and the room starting at `from` chosen. */
 function shelved(at: number[], from: number) {
-  const design = wardrobe({ w: 104, h: 220, d: 60, n: 1, wt: [1], doors: 'none' as const, secs: [[]],
+  const state = wardrobe({ w: 104, h: 220, d: 60, n: 1, wt: [1], doors: 'none' as const, secs: [[]],
     dividers: at.map(y => ({ i: 0, orientation: 'horizontal' as const, x0: 0, x1: 100.4, y: horizontalDividerOrdinate(y) })) });
-  const state = Object.assign(design, { sel: 0, item: -1, divider: -1, space: null as { i: number; x: number; y: number } | null });
   const rules = createWardrobeGeometry(PLATFORM_STUDIO, () => state), said: string[] = [];
-  state.space = { i: 0, x: 50, y: rules.interiorFloor() + from + 5 };
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state as never, { report: m => said.push(m) }, { fittings: undefined, items: platform, limits: platform.limits });
+  const space = { i: 0, x: 50, y: rules.interiorFloor() + from + 5 };
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state, { space }), { report: m => said.push(m) }, { fittings: undefined, items: platform, limits: platform.limits });
   return { state, rules, commands, said };
 }
 

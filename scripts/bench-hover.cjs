@@ -17,8 +17,9 @@ const base = process.argv[2] || 'http://127.0.0.1:5173';
   const THREE = await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name), f = window.bench = { THREE };
   const original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
   THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); f.camera = this; };
+  const { nothingChosen } = await import('/src/editing/application/projects/editor-scene.ts');
   const bay = () => [{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'long', h: 150 }, { k: 'shelf', h: 24 }];
-  const piece = (id, x) => ({ id, name: 'W' + id, x, y: 0, z: 0, angle: 0, state: { ...createEditorState(studioContext(platformCatalog())), n: 4, w: 200, h: 230, d: 60, wt: [1, 1, 1, 1], doors: 'none', dividers: [], item: -1, sel: 0, secs: [bay(), bay(), bay(), bay()] } });
+  const piece = (id, x) => ({ id, name: 'W' + id, x, y: 0, z: 0, angle: 0, state: { ...createEditorState(studioContext(platformCatalog())), n: 4, w: 200, h: 230, d: 60, wt: [1, 1, 1, 1], doors: 'none', dividers: [], secs: [bay(), bay(), bay(), bay()] }, chosen: nothingChosen() });
   try { f.editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: { wardrobes: [piece(1, 0), piece(2, 220), piece(3, -220)], activeWardrobe: 1, nextWardrobeId: 4 } }); }
   finally { THREE.PerspectiveCamera.prototype.updateProjectionMatrix = original; }
  });
@@ -31,7 +32,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5173';
  // Choose the first wardrobe (its side), then reach inside (a drawer).
  let p = await at(199.1, 115); await page.mouse.click(p.x, p.y); await page.waitForTimeout(400);
  p = await at(25, 21); await page.mouse.click(p.x, p.y); await page.waitForTimeout(800);
- const inside = await page.evaluate(() => window.bench.editor.scene().wardrobes[0].state.item);
+ const inside = await page.evaluate(() => window.bench.editor.scene().wardrobes[0].chosen.item);
  const a = await at(5, 15), b = await at(195, 220);
  const result = await page.evaluate(([a, b]) => {
   const cv = document.querySelector('#editor').shadowRoot.querySelector('canvas'), pts = [];

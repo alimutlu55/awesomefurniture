@@ -1,4 +1,5 @@
 import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +11,6 @@ import { frontsProblems, leafKey, savedFronts } from '../../src/furniture/domain
 import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
 import { alone } from './rule-fixtures';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -19,16 +19,16 @@ const platform = studioContext(platformCatalog());
 /** Doors planned in one go (door-plans.ts): a layout for the whole piece, or one door dragged over spaces, on the piece
  * reported: two bays of four spaces, three fixed shelves in each. */
 
-const widths = (s: EditorState) => createWardrobeGeometry(PLATFORM_STUDIO, () => s).widths();
-function grid(doors: EditorState['doors'] = 'none', h = 140): EditorState {
-  const s: EditorState = { ...createEditorState(platform), w: 100, h, d: 40, n: 2, doors };
+const widths = (s: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => s).widths();
+function grid(doors: EditorDesign['doors'] = 'none', h = 140): EditorDesign {
+  const s: EditorDesign = { ...createEditorState(platform), w: 100, h, d: 40, n: 2, doors };
   const ws = widths(s), step = (h - 44) / 3;
   s.dividers = [0, 1].flatMap(i => [1, 2, 3].map(k => ({ i, orientation: 'horizontal' as const, x0: 0, x1: ws[i]!, y: Math.round(-2 + k * step) })));
   return s;
 }
-const doors = (s: EditorState) => cabinetDoors(PLATFORM_STUDIO, s, widths(s)).filter(d => d.of > 0)
+const doors = (s: EditorDesign) => cabinetDoors(PLATFORM_STUDIO, s, widths(s)).filter(d => d.of > 0)
   .map(d => d.openings.map(o => leafKey(o.bay, o.row)).join('+') + ': ' + d.of);
-function apply(s: EditorState, r: ReturnType<typeof layDoors>): EditorState {
+function apply(s: EditorDesign, r: ReturnType<typeof layDoors>): EditorDesign {
   assert.ok(!('reason' in r), 'reason' in r ? r.reason : '');
   return { ...s, fronts: r.fronts, doors: r.doors };
 }

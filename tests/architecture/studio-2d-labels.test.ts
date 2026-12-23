@@ -5,7 +5,7 @@ import { createStudio } from '../../src/design/domain/studio/studio-templates';
 import { stepStudioWall } from '../../src/room/domain/studio-plan';
 import { door2DPlan, wall2DPlan, type Point2D } from '../../src/room/domain/studio-plan';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorCabinet } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet } from '../../src/editing/application/projects/editor-scene';
 import { createFurniturePlan } from '../../src/layout/presentation/studio-2d-furniture';
 import { createTransform, renderRooms, renderWalls } from '../../src/room/presentation/studio-2d-canvas';
 import { layoutPlanLabels, polygonOverlapsRect, rectanglesOverlap, renderPlanLabels, type LabelRect } from '../../src/layout/presentation/studio-2d-labels';
@@ -14,7 +14,7 @@ import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
 
 const cabinet = (id: number, x: number, z: number, angle: number, width: number, depth = 60): EditorCabinet => ({
-  id, name: `C${id}`, x, y: 0, z, angle, state: { ...createEditorState(platform), w: width, d: depth },
+  id, name: `C${id}`, x, y: 0, z, angle, state: { ...createEditorState(platform), w: width, d: depth }, chosen: nothingChosen(),
 });
 const rectangles = (markup: string) => [...markup.matchAll(/<polygon points="([^"]+)"/g)].map(m => m[1]!.split(' ').map(p => {
   const [x, z] = p.split(',').map(Number); return { x: x!, z: z! };

@@ -17,6 +17,7 @@ const { createWardrobeGeometry } = require('../src/furniture/domain/geometry/war
 const { createKitchenDesign, KITCHEN_PRESETS } = require('../src/furniture/domain/kitchen/kitchen-design.ts');
 const { setCabinetWidths, widestKitchenWidth } = require('../src/furniture/domain/kitchen/kitchen-fit.ts');
 const { kitchenUnit } = require('../src/design/domain/kitchen/kitchen-units.ts');
+const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 
 /**
  * Every front and pull-out as the editor draws it is opened with Open / close and shut again: it opens, and it goes all
@@ -28,11 +29,11 @@ const { kitchenUnit } = require('../src/design/domain/kitchen/kitchen-units.ts')
  */
 const ALL = process.env.FRONTS === 'all', [AT, OF] = (process.env.SHARD ?? '0/1').split('/').map(Number);
 const port = studioContext(platformCatalog());
-const single = state => ({ wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
+const single = state => ({ wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 });
 
 const kitchen = () => KITCHEN_PRESETS.flatMap(p => {
   const at = createKitchenDesign(PLATFORM_STUDIO, p.unit, p.key), [lo, hi] = kitchenUnit(p.unit).sizes.w;
-  const inside = createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...at, sel: 0, item: -1, divider: -1, space: null })).widths();
+  const inside = createWardrobeGeometry(PLATFORM_STUDIO, () => at).widths();
   // Waste bins are bought in fixed widths: the editor offers only the cabinet widths one of them goes in.
   const most = Math.min(hi, widestKitchenWidth(PLATFORM_STUDIO, at, inside)), made = setCabinetWidths(PLATFORM_STUDIO, at, inside);
   return [...new Set(ALL ? [lo, 17, 18.2, 19, 20, 24, 30, 37.3, 45, 60, 75, 90, 120, hi] : [at.w])].filter(w => w >= lo && w <= most && (!made || made.some(m => w >= m.min && w <= m.max)))

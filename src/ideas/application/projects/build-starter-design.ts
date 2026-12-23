@@ -8,7 +8,7 @@ import type { SpecOffer } from '../../../spec/application/spec-offer';
 import { createEditorMapper } from '../../../saving/application/editor-mapper';
 import { DEFAULT_STARTING_ROOM } from '../../../design/domain/studio/studio-templates';
 import { piecePreset, presetChoice } from '../../../furniture/domain/piece-presets';
-import { type EditorScene, startingScene } from '../../../editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene, startingScene } from '../../../editing/application/projects/editor-scene';
 import { startingKitchenPreset } from '../../../furniture/domain/kitchen/kitchen-collections';
 import type { BuiltInStudioId } from '../../../design/domain/studio/studio-templates';
 import type { DesignSpec } from '../../../spec/domain/design-spec';
@@ -59,7 +59,7 @@ export function createFirstPieces({ studioCtx }: { readonly studioCtx: StudioCon
     wardrobe: room => {
       // A business that offers no plain wardrobe but storage pieces starts with the first of them (B81: minimal's dressings).
       const preset = furnitureOffer(studioCtx).firstPreset;
-      const scene: EditorScene = { wardrobes: [{ id: 1, name: `${preset?.name ?? 'Wardrobe'} 1`, x: 0, y: 0, z: 0, angle: 0, state: createEditorState(studioCtx, preset?.id) }],
+      const scene: EditorScene = { wardrobes: [{ id: 1, name: `${preset?.name ?? 'Wardrobe'} 1`, x: 0, y: 0, z: 0, angle: 0, state: createEditorState(studioCtx, preset?.id), chosen: nothingChosen() }],
         activeWardrobe: 1, nextWardrobeId: 2 };
       // The room is placed as a person places one: its wardrobe wall behind the piece. A room it does not fit leaves it on the floor.
       if (room) createSceneCommands(() => scene, { studioCtx }).placeStudio(room);

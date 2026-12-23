@@ -1,10 +1,11 @@
 import { test } from 'node:test';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import type { CommandEffects } from '../../src/editing/application/commands/command-effects';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { startingScene } from '../../src/editing/application/projects/editor-scene';
 import { buildModel } from '../../src/checks/domain/build-model';
 import { BUILDER_PROFILES } from '../../src/checks/domain/catalog/builder-profiles';
 import { boardEurM2 } from '../../src/catalogue/domain/engine/catalog/price-list';
@@ -22,16 +23,17 @@ import { boardBox, boardUVs } from '../../src/view-3d/presentation/board-geometr
 import { createCabinetMaterials, createDecorMaterial } from '../../src/view-3d/presentation/cabinet-materials';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { alone } from './rule-fixtures';
+import { worked } from '../helpers/worked';
 
 const BIRCH = 'riga-wood-riga-lacquer', THIN = 'riga-wood-riga-lacquer-board-12';
 const room = () => { const scene = startingScene(); return createSceneCommands(() => scene, { studioCtx: PLATFORM_STUDIO, report: () => {} }); };
-const chest = () => structuredClone(room().addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, 'chest'))!.state) as EditorState;
+const chest = () => structuredClone(room().addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, 'chest'))!.state) as EditorDesign;
 /** A chest whose drawer boxes are cut from `id`, as the choice is saved. */
-const boxesOf = (id: string): EditorState => {
+const boxesOf = (id: string): EditorDesign => {
   const design = chest();
-  return { ...design, materials: { ...resolveMaterials(design), drawerDecorId: id }, construction: { ...design.construction, stockBacked: ['drawer'] } } as EditorState;
+  return { ...design, materials: { ...resolveMaterials(design), drawerDecorId: id }, construction: { ...design.construction, stockBacked: ['drawer'] } } as EditorDesign;
 };
-const made = (design: EditorState) => makePiece(PLATFORM_STUDIO, alone(design), 1)!;
+const made = (design: EditorDesign) => makePiece(PLATFORM_STUDIO, alone(design), 1)!;
 
 test('birch plywood · one board in two thicknesses, for drawer boxes alone, and its edges are left as they are', () => {
   const [board, thin] = [BIRCH, THIN].map(id => decorCatalog.find(d => d.id === id)!);
@@ -72,7 +74,7 @@ test('birch plywood · a piece whose runners do not carry it is not offered it, 
   assert.deepEqual(ids, decorCatalog.filter(d => d.allowedZones.includes('drawers') && d.construction !== 'plywood').map(d => d.id));
   const said: string[] = [], state = { design };
   const effects = { checkpoint() {}, changed() {}, announce() {}, report: (m: string) => said.push(m) } as unknown as CommandEffects;
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state.design, effects, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state.design), effects, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
   assert.equal(commands.setOwnDecor('drawers', BIRCH), false);
   assert.match(said.join(), /15 mm is outside 16/);
   // Nor is it a front: a drawer's own finish is its front's.

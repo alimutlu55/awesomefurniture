@@ -1,4 +1,5 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { createFrontMotionState, doorFrontKey } from '../../src/view-3d/presentation/front-motion-state';
 import { createFrontAnimation } from '../../src/view-3d/presentation/front-animation';
 import { HINGES } from '../../src/furniture/domain/wardrobe/hinge-rules';
@@ -6,7 +7,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, Mesh, BoxGeometry, MeshBasicMaterial } from 'three';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { cabinetOpenings } from '../../src/furniture/domain/wardrobe/door-layout';
 import { PANEL, PLINTH } from '../fixtures/platform-carcass';
 import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
@@ -16,8 +16,8 @@ import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
-function design(): EditorState {
-    return Object.assign(createEditorState(platformPort), { w: 200, h: 230, n: 1, wt: [1], secs: [[]], dividers: [], doors: 'hinged' as const, open: false });
+function design(): EditorDesign {
+    return Object.assign(createEditorState(platformPort), { w: 200, h: 230, n: 1, wt: [1], secs: [[]], dividers: [], doors: 'hinged' as const });
 }
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-5, `${a} ≈ ${b}`);
 

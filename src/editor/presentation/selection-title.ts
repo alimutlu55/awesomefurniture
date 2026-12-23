@@ -95,18 +95,18 @@ export function createSelectionTitle({ studioCtx, model, selectionState, inspect
       return { ...roomPart(studio, chosen), up: true };
     }
     if (!all.length) return room();
-    const piece = model.activeCabinet(), state = piece.state, focused = selectionState.focusOn;
+    const piece = model.activeCabinet(), { state, chosen: at } = piece, focused = selectionState.focusOn;
     if (selection === 'make') return { name: 'Make', detail: piece.name };
-    const inside = 'In ' + piece.name, bay = geometry.widths()[state.sel];
+    const inside = 'In ' + piece.name, bay = geometry.widths()[at.bay];
     if (selection === 'placing' || selection === 'leaf') {
-      return doorsTitle(state, geometry.widths(), selection, chosenLeaf(selectionState, model.scene.activeWardrobe, state), doors.placing());
+      return doorsTitle(state, geometry.widths(), selection, chosenLeaf(selectionState, model.scene.activeWardrobe, at), doors.placing());
     }
     if (selection === 'divider') return { name: 'Divider', detail: piece.name, up: true };
     if (selection === 'shelf') return { name: 'Shelf', detail: bay ? inside + ' · ' + lengthWithUnit(bay) + ' wide' : piece.name, up: true };
     if (selection === 'item') {
-      const item = state.secs[state.sel]?.[state.item], width = geometry.widths()[state.sel];
+      const item = state.secs[at.bay]?.[at.item];
       const name = item ? fitting(item.k)?.menu?.label ?? (MODS as Record<string, { n: string }>)[item.k]?.n ?? 'Fitting' : 'Fitting';
-      return { name, detail: item && width ? inside + ' · ' + sizes(width, item.h) : piece.name, up: true };
+      return { name, detail: item && bay ? inside + ' · ' + sizes(bay, item.h) : piece.name, up: true };
     }
     return { name: piece.name, detail: sizes(state.w, state.h, state.d), up: focused };
   }
@@ -115,11 +115,11 @@ export function createSelectionTitle({ studioCtx, model, selectionState, inspect
     if (selectionState.room && selectionState.viewMode === 'studio') { selectionState.room = null; inspector.update(true); return; }
     if (tools.several()) { tools.leave(); return; }
     if (!pieces().length) return;
-    const state = model.activeCabinet().state, active = model.scene.activeWardrobe;
+    const { chosen } = model.activeCabinet(), active = model.scene.activeWardrobe;
     if (doors.back()) return;
-    if (chosenLeaf(selectionState, active, state)) { selectionState.leaf = null; inspector.update(); }
-    else if (boardHeld(selectionState, active, state)) { selectionState.board = null; inspector.update(); }
-    else if (state.item >= 0 || state.divider >= 0) inspector.goUp('section');
+    if (chosenLeaf(selectionState, active, chosen)) { selectionState.leaf = null; inspector.update(); }
+    else if (boardHeld(selectionState, active, chosen)) { selectionState.board = null; inspector.update(); }
+    else if (chosen.item >= 0 || chosen.divider >= 0) inspector.goUp('section');
     else if (selectionState.deep && selectionState.focusOn) inspector.goUp('wardrobe');
     else inspector.clearFocus();
   }

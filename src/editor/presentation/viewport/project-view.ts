@@ -1,5 +1,5 @@
 import type { ProjectDocument } from '../../../design/domain/project/project';
-import type { EditorScene } from '../../../editing/application/projects/editor-scene';
+import { chooseInside, nothingChosen, type EditorScene } from '../../../editing/application/projects/editor-scene';
 import type { EditorSession } from '../../../editing/application/editor-session';
 
 /** Resolve canonical IDs into the working scene's transient selection only. */
@@ -10,12 +10,12 @@ export function applyViewportSession(project: ProjectDocument, scene: EditorScen
  if(!cabinet||!wardrobe||!selection)return {focusOn:false,deep:false,pillOn:false};
  scene.activeWardrobe=cabinet.id;
  const sectionIndex=wardrobe.sections.findIndex(s=>s.id===selection.sectionId);
- const state=cabinet.state;state.sel=Math.max(0,sectionIndex);state.item=-1;state.divider=-1;state.space=null;
+ cabinet.chosen={...nothingChosen(),bay:Math.max(0,sectionIndex)};
  const section=wardrobe.sections[sectionIndex];
  if(section){
-  state.item=section.items.findIndex(it=>it.id===selection.itemId);
   const divider=section.dividers.findIndex(d=>d.id===selection.dividerId);
-  if(divider>=0)state.divider=state.dividers.map((d,i)=>({d,i})).filter(({d})=>d.i===sectionIndex)[divider]?.i??-1;
+  chooseInside(cabinet,{item:section.items.findIndex(it=>it.id===selection.itemId),
+   ...(divider>=0?{divider:cabinet.state.dividers.map((d,i)=>({d,i})).filter(({d})=>d.i===sectionIndex)[divider]?.i??-1}:{})});
  }
- return {focusOn:true,deep:sectionIndex>=0,pillOn:sectionIndex>=0&&state.item<0&&state.divider<0};
+ return {focusOn:true,deep:sectionIndex>=0,pillOn:sectionIndex>=0&&cabinet.chosen.item<0&&cabinet.chosen.divider<0};
 }

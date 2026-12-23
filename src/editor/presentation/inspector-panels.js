@@ -12,9 +12,9 @@ export function createInspectorPanels({ studioCtx, dom, geometry, model, resourc
     requireStudioCtx(studioCtx, 'createInspectorPanels');
     const { $ } = dom;
     function sideFor() {
-        const ws = geometry.widths(), i = model.activeCabinet().state.sel;
+        const ws = geometry.widths(), i = model.activeCabinet().chosen.bay;
         let x, y;
-        const g = model.activeCabinet().state.item >= 0 ? geometry.itemGeom(i, model.activeCabinet().state.item) : null;
+        const g = model.activeCabinet().chosen.item >= 0 ? geometry.itemGeom(i, model.activeCabinet().chosen.item) : null;
         if (g) {
             x = (g.x0 + g.x1) / 2;
             y = (g.y0 + g.y1) / 2;
@@ -93,17 +93,17 @@ export function createInspectorPanels({ studioCtx, dom, geometry, model, resourc
         if (!p.classList.contains('show')) {
             return;
         }
-        const ws = geometry.widths(), i = model.activeCabinet().state.sel, iw = ws.reduce((a, b) => a + b), w = ws[i], one = model.activeCabinet().state.n < 2;
+        const ws = geometry.widths(), { bay: i, space: at } = model.activeCabinet().chosen, iw = ws.reduce((a, b) => a + b), w = ws[i], one = model.activeCabinet().state.n < 2;
         const titles = { ceilings: 'Ceiling', fixtures: 'Fixtures', furnishings: 'Furnishings', room: 'Walls', studio: 'Add', wall: 'Add', wardrobe: 'Add wardrobe', kitchen: 'Add cabinet', furniture: 'Add furniture' };
         $('#ptitle').textContent = titles[p.dataset.addContext] ?? 'Add fitting';
-        const space = geometry.sectionSpaceMeasurements(i);
+        const space = geometry.sectionSpaceMeasurements(i, at);
         $('#section-meta').textContent = 'Space · W ' + measureNumber(space.w) + ' × H ' + measureNumber(space.h + space.foot) + ' × D ' + measureNumber(space.dep) + unitSuffix() + ' free';
         $('#pfree').textContent = measureNumber(geometry.free(i)) + unitSuffix() + ' free';
         const content = dom.document.querySelector('#pcont');
         if (content) {
             content.innerHTML = model.activeCabinet().state.secs[i].length ? model.activeCabinet().state.secs[i].map((it, j) => '<button type="button" data-r="' + j + '"><span>' + esc(itemName(it)) + '</span><small>' + measureNumber(it.h) + unitSuffix() + '</small></button>').reverse().join('') : '<p class="sub">Empty · Add fitting</p>';
         }
-        if (selectionState.addKey !== model.activeCabinet().state.sel) {
+        if (selectionState.addKey !== model.activeCabinet().chosen.bay) {
             callbacks.renderAddChoices();
         }
     }

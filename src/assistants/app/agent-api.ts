@@ -1,6 +1,6 @@
 import { createSceneDescriber, type SceneReport } from '../../spec/application/describe-scene';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
-import { designInput } from '../../checks/application/engine-service';
+import { drawingInputOf } from '../../layout/application/scene-input';
 import { type EngineReport, createEngineReport } from '../../spec/application/engine-report';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import type { ProjectDocument } from '../../design/domain/project/project';
@@ -160,7 +160,7 @@ export function createAgentApi(
         return inspectSpecFor(studioCtx, spec, currency, { sketch: getFeatures().on('sketch'), includePrices });
       }
       const editor = current();
-      return editor && editor.scene().wardrobes.length ? engineReport(designInput(editor.scene()), currency, { includePrices }) : null;
+      return editor && editor.scene().wardrobes.length ? engineReport(drawingInputOf(editor.scene()), currency, { includePrices }) : null;
     },
     /** Make's report of a spec, or of the design shown now: each piece's parts, the hardware to buy, whether it can be
      * built and how it goes together; null when there is none. */

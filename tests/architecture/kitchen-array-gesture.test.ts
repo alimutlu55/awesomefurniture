@@ -7,7 +7,7 @@ import { createEditorModel } from '../../src/ideas/application/projects/session-
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { kitchenSpans } from '../../src/furniture/domain/kitchen/kitchen-runs';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
@@ -16,7 +16,7 @@ const platform = studioContext(platformCatalog());
 /** A kitchen unit selected in a model, seen square on at 2 px per centimetre, with the gesture wired to fakes. */
 function fixture(preset = 'oven-under') {
   const scene: EditorScene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [
-    { id: 1, name: 'Hob and oven 1', x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign(PLATFORM_STUDIO, 'base', preset), sel: 0, item: -1, divider: -1, space: null, open: false } }] };
+    { id: 1, name: 'Hob and oven 1', x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign(PLATFORM_STUDIO, 'base', preset) }, chosen: nothingChosen() }] };
   const model = createEditorModel(platform, scene), checkpoints: string[] = [], toasts: string[] = [], ticks: number[] = [];
   let rebuilt = 0, finished = 0, added = 0;
   const sceneCommands = createSceneCommands(() => model.scene, { studioCtx: platformPort });

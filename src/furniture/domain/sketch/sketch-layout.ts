@@ -5,7 +5,7 @@ import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 
 /** The editor's own geometry rules for a design (read afresh on every call, so it follows the design as it is filled). */
-export const sketchGeometry = (studioCtx: StudioContext, design: EditorDesign) => createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
+export const sketchGeometry = (studioCtx: StudioContext, design: EditorDesign) => createWardrobeGeometry(studioCtx, () => design);
 
 /** How far up and across what a space keeps reaches: its fittings' tops and its boards' far faces and ends. */
 export function keptReach(cell: SketchCell, thickness = SKETCH_BOARD, shelfThickness = thickness): { top: number; right: number } {

@@ -15,6 +15,7 @@ import { evaluate } from '../../src/checks/domain/rules/rule-packs';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 const platform = studioContext(platformCatalog());
 
 /** What the buildability tests share (buildability*.test.ts): a piece made, what verifyPiece says of it, Auto design's proposals. */
@@ -30,7 +31,7 @@ export function proposals(w: number, h: number, d: number, template: 'regular' |
     if (template !== 'regular') { const start = createFromTemplate(template, { studioCtx: PLATFORM_STUDIO, w, h, maxN: 6 }); Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) }); }
     return s;
   };
-  return generateDesignedLayouts(PLATFORM_STUDIO, createWardrobeGeometry(PLATFORM_STUDIO, () => blank()).plannerConfig()).slice(0, 2).map(p => { const s = blank(); createDesignCommands(PLATFORM_STUDIO, () => s, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never); return s; });
+  return generateDesignedLayouts(PLATFORM_STUDIO, createWardrobeGeometry(PLATFORM_STUDIO, () => blank()).plannerConfig()).slice(0, 2).map(p => { const s = blank(); createDesignCommands(PLATFORM_STUDIO, worked(() => s), {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never); return s; });
 }
 
 /** Auto design at 60 and at 300 cm under one shape of top, with and without doors: every proposal buildable in every joint system. */
