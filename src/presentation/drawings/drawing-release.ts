@@ -2,6 +2,7 @@ import type { EditorScene } from '../../application/projects/editor-scene';
 import type { Sheet } from '../../domain/drawings/drawing';
 import type { DrawingInput } from '../../domain/drawings/room-pieces';
 import { drawingInputOf } from '../../application/engine/scene-input';
+import { derivingOnce } from '../../domain/drawings/derive-once';
 import { technicalDrawings } from '../../domain/drawings/technical-drawings';
 import { engineBlockers } from '../../domain/engine/release-blockers';
 import { type ManufacturingFinding, type ManufacturingValidation, modelRevision, validateForManufacture } from '../../domain/drawings/manufacturing-validation';
@@ -35,9 +36,12 @@ export function createDrawingRelease({ studioCtx }: { readonly studioCtx: Studio
    * The drawing set of a scene, checked for manufacture and failing closed: every page is laid out against one model
    * revision; annotations the layout could not place clear of the drawing are findings too, and so is every blocker the
    * assembly gate holds (`engineBlockers`: drilling, buildability); the set ends with the Manufacturing check; and unless
-   * nothing blocks it, every page carries NOT FOR MANUFACTURE.
+   * nothing blocks it, every page carries NOT FOR MANUFACTURE. One pass: the sheets, the lists and both checks read each
+   * piece's boards and Make, derived once (derive-once.ts).
    */
-  function releaseDrawings(scene: EditorScene, project: string, date: string): DrawingRelease {
+  const releaseDrawings = (scene: EditorScene, project: string, date: string): DrawingRelease => derivingOnce(() => released(scene, project, date));
+
+  function released(scene: EditorScene, project: string, date: string): DrawingRelease {
     const input = drawingInputOf(scene), revision = modelRevision(input), pages = paginateDrawingSheets(drawingSheets(input));
     // The check sheet's length depends on the findings, and the findings on the layout: lay out again if it grows.
     let checkPages = 1;

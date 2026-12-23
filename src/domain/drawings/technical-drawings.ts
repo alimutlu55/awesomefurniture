@@ -4,7 +4,8 @@ import { serviceDrawings } from './service-drawings';
 import { DRAWING_PRESETS, type DrawingOptions } from './view-policy';
 import { constructionIssues, alignmentIssues } from './drawing-issues';
 import { mm, type PieceRow, type Sheet } from './drawing';
-import { type DrawingInput, type PlacedPiece, pieceName, placePieces, wallGeometry } from './room-pieces';
+import { derivingOnce } from './derive-once';
+import { type DrawingInput, type PlacedPiece, pieceName, placedOnce, wallGeometry } from './room-pieces';
 import { planClearances } from './plan-clearances';
 import { planView, planPieceShown } from './plan-view';
 import { pieceElevation, wallElevation } from './wall-elevation';
@@ -37,10 +38,16 @@ function row(studioCtx: StudioContext, p: PlacedPiece, letters: ReadonlyMap<stri
  * The technical drawings of a design, for a carpenter to build and fit from: the plan of the room with every piece
  * marked and dimensioned to the walls, then an elevation of every room wall (A, B, C…, marked
  * on the plan where it is seen from), then a front elevation of each piece standing free. Millimetres throughout.
+ * One pass: the sheets and the lists read each piece's boards and Make, derived once (derive-once.ts).
  */
 export function technicalDrawings(studioCtx: StudioContext, input: DrawingInput, options: DrawingOptions = {}): Sheet[] {
+  return derivingOnce(() => sheetsOf(studioCtx, input, options));
+}
+
+function sheetsOf(studioCtx: StudioContext, input: DrawingInput, options: DrawingOptions): Sheet[] {
   const studio = continuousStudio(input.studio);
-  const pieces = placePieces(studioCtx, { studio, pieces: input.pieces }), letters = new Map<string, string>();
+  // Placed in the walls run together, as `studio` has them (room-pieces.ts placePieces).
+  const pieces = placedOnce(studioCtx, input), letters = new Map<string, string>();
   for (const w of studio?.walls ?? []) {
     if (wallGeometry(studio!, w)) {
       letters.set(w.id, String.fromCharCode(65 + letters.size));
