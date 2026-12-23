@@ -28,7 +28,7 @@ import type { BusinessProfile } from '../../src/setup/domain/business-profile';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { createProject } from '../../src/design/domain/project/project';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { goldenWardrobes } from './rule-fixtures';
 import { walkMethodFamily, type WalkProfile } from './method-walk';
 import { completeProfile } from '../helpers/complete-profile';
@@ -173,7 +173,7 @@ test('the public app · the base family: each kind reads its default, nothing is
   const { sceneToProject } = createEditorMapper({ studioCtx: known });
   const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: known });
   [createInitialDesign(), createKitchenDesign(known, 'base')].forEach((state, i) =>
-    scene.wardrobes.push({ id: i + 1, name: `Piece ${i + 1}`, x: i * 300, y: 0, z: 0, angle: 0, state: state as EditorState }));
+    scene.wardrobes.push({ id: i + 1, name: `Piece ${i + 1}`, x: i * 300, y: 0, z: 0, angle: 0, state: state as EditorDesign, chosen: nothingChosen() }));
   const json = serializeProject(sceneToProject(createProject('one', 'Bedroom'), scene));
   assert.equal(json.includes('"methods"'), false, 'saved with no methods key');
   assert.equal(serializeProject(deserializeProject(json)), json, 'read and saved again, byte for byte');

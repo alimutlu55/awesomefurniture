@@ -2,7 +2,6 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
@@ -16,6 +15,7 @@ import { stocksOf } from '../../src/catalogue/domain/materials/material-stocks';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { parameterDesigns } from '../fixtures/parameter-designs';
 import { alone } from './rule-fixtures';
+import { worked } from '../helpers/worked';
 
 /**
  * B72 on the public app: for every platform design (parameter-designs.ts), saving the drawer bottom's stock and a
@@ -25,7 +25,7 @@ import { alone } from './rule-fixtures';
  */
 const items = studioContext(platformCatalog());
 const offered = items.offered('materials').map(entry => entry.item);
-const commands = (state: EditorState) => createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items, limits: items.limits });
+const commands = (state: EditorDesign) => createDesignCommands(PLATFORM_STUDIO, worked(() => state), {}, { fittings: undefined, items, limits: items.limits });
 /** Every board's decor: Make's parts (drawer boxes included) and the drawings' boards. */
 const ids = (design: EditorDesign) => [
   ...(makePiece(PLATFORM_STUDIO, alone(design), 1)?.boards ?? []).map(b => `${b.name}:${b.decorId}`),
@@ -50,12 +50,12 @@ test('saved stocks · platform designs: a saved drawer bottom is the stock today
   let saved = 0, withDrawers = 0;
   for (const [key, design] of designs) {
     const backing = stocksOf(decorCatalog, resolveMaterials(design).carcassDecorId, 'backing')[0];
-    const choices: (readonly [string, (state: EditorState) => boolean])[] = [
-      ...(backing ? [[`backing ${backing.id}`, (state: EditorState) => commands(state).setDecor('backing', backing.id)]] as const : []),
-      ...designerPalettes.map(p => [`palette ${p.id}`, (state: EditorState) => commands(state).applyDesignerPalette(p.id)] as const),
+    const choices: (readonly [string, (state: EditorDesign) => boolean])[] = [
+      ...(backing ? [[`backing ${backing.id}`, (state: EditorDesign) => commands(state).setDecor('backing', backing.id)]] as const : []),
+      ...designerPalettes.map(p => [`palette ${p.id}`, (state: EditorDesign) => commands(state).applyDesignerPalette(p.id)] as const),
     ];
     for (const [what, apply] of choices) {
-      const state = structuredClone(design) as EditorState;
+      const state = structuredClone(design) as EditorDesign;
       if (!apply(state) || !state.materials?.backingDecorId) continue;
       const m = state.materials;
       assert.equal(m.drawerBottomDecorId, legacyDrawerBottomStock(PLATFORM_STUDIO, m.backingDecorId!), `${key} · ${what}`);

@@ -15,16 +15,18 @@ readonly interactionState: Pick<ReturnType<typeof import('../../editing/presenta
 readonly renderState: Pick<ReturnType<typeof import('../../view-3d/presentation/render-state.js').createRenderState>, 'Gr' | 'buildStamp' | 'overlayHeld' | 'frontMotion'>;
 readonly selectionState: Pick<ReturnType<typeof import('../../editing/presentation/selection-state.js').createSelectionState>, 'addKey' | 'board' | 'ctxMenu' | 'deep' | 'focusOn' | 'itemBar' | 'itemBarCache' | 'itemTypeMenu' | 'pillOn' | 'popMin' | 'responsivePanel' | 'showDimensions' | 'shapeEditing' | 'editingSize' | 'room' | 'viewMode' | 'pendingStudioAction'>;
 readonly shellState: Pick<ReturnType<typeof import('../../editing/presentation/shell-state.js').createShellState>, 'G'>;
-readonly geometry: Readonly<Pick<ReturnType<typeof import('../../furniture/domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'interiorFloor' | 'boardFit' | 'currentLayout' | 'computeLayout' | 'boardCopy' | 'dividerMeasurements' | 'dividerRect' | 'fittingCopy' | 'edgeGap' | 'effectiveMax' | 'effectiveMin' | 'fitShortfall' | 'free' | 'ih' | 'itemEdgeSize' | 'itemFeasible' | 'itemFreeAbove' | 'itemGeom' | 'itemMeasurements' | 'itemMinW' | 'itemYBounds' | 'maxN' | 'planCfg' | 'planItemMove' | 'plannerConfig' | 'resizeObstacles' | 'sectionDividers' | 'chosenSpace' | 'sectionSpaceMeasurements' | 'spaceSpan' | 'stats' | 'usualHeight' | 'widthEdgeFor' | 'widths'>>;
+readonly geometry: Readonly<Pick<ReturnType<typeof import('../../furniture/domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'interiorFloor' | 'boardFit' | 'currentLayout' | 'computeLayout' | 'boardCopy' | 'dividerMeasurements' | 'dividerRect' | 'fittingCopy' | 'edgeGap' | 'effectiveMax' | 'effectiveMin' | 'fitShortfall' | 'free' | 'ih' | 'itemEdgeSize' | 'itemFeasible' | 'itemFreeAbove' | 'itemGeom' | 'itemMeasurements' | 'itemMinW' | 'itemYBounds' | 'maxN' | 'planCfg' | 'planItemMove' | 'plannerConfig' | 'resizeObstacles' | 'sectionDividers' | 'spaceAt' | 'sectionSpaceMeasurements' | 'spaceSpan' | 'stats' | 'usualHeight' | 'widthEdgeFor' | 'widths'>>;
 readonly resources: Pick<ReturnType<typeof import('../../view-3d/presentation/viewport-resources.js').createViewportResources>, 'cam' | 'cv'>;
-readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet' | 'scene' | 'select' | 'snapshot'>;
+readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'choose' | 'activeCabinet' | 'scene' | 'select' | 'snapshot'>;
 readonly commands: Readonly<Pick<ReturnType<typeof import('../../planner/application/commands/design-commands.js').createDesignCommands>, 'deleteItem' | 'removeShelfBoard' | 'duplicateItem' | 'normalizeSelection' | 'setDividerClearance' | 'setItemClearance'>>;
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../layout/application/commands/scene-commands.js').createSceneCommands>, 'addCabinet' | 'setCabinetPose' | 'fillableSpace' | 'fillOffer'>>;
 readonly history: Readonly<Pick<ReturnType<typeof import('../../editing/application/history/scene-history.js').createSceneHistory>, 'checkpoint' | 'redo' | 'redoCount' | 'undo' | 'undoCount'>>;
+/** What tells that the design changed, or what is chosen in it (design-edits.ts). */
+readonly changes: import('../../editing/application/changes').Changes;
 readonly shapeInspector: Readonly<Pick<ReturnType<typeof import('../../furniture/presentation/shape-inspector').createShapeInspector>, 'render'>>;
 readonly studioPanel?: Readonly<Pick<ReturnType<typeof import('../../layout/presentation/studio-panel').createStudioPanel>, 'render' | 'products'>> | null;
 readonly kitchenPanel?: Readonly<Pick<ReturnType<typeof import('../../furniture/presentation/kitchen-panel').createKitchenPanel>, 'render' | 'products'>>;
-readonly roomFields?: { render(): void } | null;
+readonly roomPanels?: { render(): void } | null;
 /** What the business offers for a new piece and what goes in one: the Add sheet, Add item and a fitting's type menu draw only that (furniture-offer.ts). */
 readonly offer: import('../../furniture/domain/furniture-offer').FurnitureOffer;
 /** The size a new storage piece starts at under the business, for the Add sheet's cards (`storagePieceSize`). */

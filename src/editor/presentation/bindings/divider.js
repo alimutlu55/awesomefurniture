@@ -11,7 +11,7 @@ export function bindDividerGap({ dom, rendering, inspector, shell, geometry, mod
     [0, 1].forEach(k => {
         const input = $('#dgap' + k), side = k ? 'after' : 'before';
         const commit = () => {
-            const index = model.activeCabinet().state.divider, value = ( /** @type {HTMLInputElement} */(input)).valueAsNumber;
+            const index = model.activeCabinet().chosen.divider, value = ( /** @type {HTMLInputElement} */(input)).valueAsNumber;
             if (!model.activeCabinet().state.dividers?.[index]) {
                 return;
             }
@@ -23,7 +23,6 @@ export function bindDividerGap({ dom, rendering, inspector, shell, geometry, mod
             const before = model.snapshot(), changed = commands.setDividerClearance(index, side, value);
             if (changed) {
                 history.checkpoint(before);
-                inspector.histUI();
                 rendering.refreshDividerVisual(index);
                 const cur = geometry.dividerMeasurements(index);
                 if (cur && Math.abs(cur[side] - value) > .15) {
@@ -55,15 +54,14 @@ export function bindDividerHeight({ dom, inspector, model, commands, shell }) {
     const { $ } = dom;
     const input = $('#dheight');
     const commit = () => {
-        const index = model.activeCabinet().state.divider, value = ( /** @type {HTMLInputElement} */(input)).valueAsNumber;
+        const index = model.activeCabinet().chosen.divider, value = ( /** @type {HTMLInputElement} */(input)).valueAsNumber;
         if (!model.activeCabinet().state.dividers?.[index]) return;
         if (!Number.isFinite(value)) {
             shell.toast('Enter a height in centimetres');
             inspector.dividerUI();
             return;
         }
-        commands.setDividerHeight(index, value);
-        inspector.update(true);
+        if (!commands.setDividerHeight(index, value)) inspector.dividerUI();
     };
     input.addEventListener('change', commit);
     input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });

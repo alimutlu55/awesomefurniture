@@ -1,11 +1,12 @@
 import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { completeProfile } from '../helpers/complete-profile';
+import { worked } from '../helpers/worked';
 
 /** B77 with a listed limit (own file: it installs a catalog for the whole process): fronts 1.8 or 2.5 cm, with own front
  * materials in 18, 22 and 25 mm. Choosing the 22 mm one is refused; the 25 mm one is taken. */
@@ -31,8 +32,8 @@ const testStudio = studioContext(testCatalog);
 const catalog = studioContext(testCatalog);
 
 test('material limits · list: fronts 1.8 or 2.5 cm refuse a 22 mm front material and take a 25 mm one', () => {
-  const state = { ...createEditorState(testStudio), doors: 'hinged' } as EditorState, said: string[] = [];
-  const commands = createDesignCommands(testStudio, () => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
+  const state = { ...createEditorState(testStudio), doors: 'hinged' } as EditorDesign, said: string[] = [];
+  const commands = createDesignCommands(testStudio, worked(() => state), { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
   assert.ok(state.construction?.stockBacked?.includes('front'));
   assert.equal(commands.setDecor('fronts', 'b:listed:oak-22'), false);
   assert.deepEqual(said, ['Listed Joinery: Front thickness is 1.8 or 2.5 cm here.']);

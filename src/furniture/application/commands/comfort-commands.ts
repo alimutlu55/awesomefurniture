@@ -1,4 +1,3 @@
-import type { EditorState } from '../../../editing/application/projects/editor-scene';
 import type { CommandEffects } from '../../../editing/application/commands/command-effects';
 import { loweredFittings, pullDownRail } from '../../domain/geometry/wardrobe-rules/lowered-fitting';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
@@ -6,7 +5,7 @@ import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/
 
 interface Ports {
   readonly studioCtx: StudioContext;
-  getDesign(): EditorState;
+  getDesign(): EditorDesign;
   run(fn: () => void): void;
   readonly effects: Required<Pick<CommandEffects, 'refused'>>;
 }
@@ -19,8 +18,8 @@ export function createComfortCommands({ studioCtx, getDesign, run, effects }: Po
     if (!next) { effects.refused(reason); return false; }
     run(() => {
       const design = getDesign();
-      design.secs[bay] = next.secs[bay]! as EditorState['secs'][number];
-      design.dividers = next.dividers as EditorState['dividers'];
+      design.secs[bay] = next.secs[bay]! as EditorDesign['secs'][number];
+      design.dividers = next.dividers as EditorDesign['dividers'];
       design.profile = next.profile;
     });
     return true;

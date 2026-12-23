@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { furnitureModule } from '../../src/furniture/domain/furniture';
-import { type EditorCabinet, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
@@ -12,7 +12,7 @@ const platform = studioContext(platformCatalog());
 
 const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < .15, `${what}: ${a} ≠ ${b}`);
 const piece = (id: number, x: number, w: number, h = 230, d = 60): EditorCabinet =>
-  ({ id, name: 'Piece ' + id, x, y: 0, z: 0, angle: 0, state: Object.assign(createEditorState(platform), { w, h, d }) });
+  ({ id, name: 'Piece ' + id, x, y: 0, z: 0, angle: 0, state: Object.assign(createEditorState(platform), { w, h, d }), chosen: nothingChosen() });
 function scene(...pieces: EditorCabinet[]) {
   const s = startingScene();
   s.wardrobes = pieces; s.activeWardrobe = pieces[0]!.id; s.nextWardrobeId = pieces.length + 1; s.studio = undefined;

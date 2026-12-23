@@ -6,18 +6,19 @@ const {createWardrobeGeometry}=require('../src/furniture/domain/geometry/wardrob
 const {createDesignCommands}=require('../src/planner/application/commands/design-commands.ts');
 const {createItemResize}=require('../src/editor/presentation/item-resize.js');
 const {createSceneHistory}=require('../src/editing/application/history/scene-history.ts');
+const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 
 const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 function fixture(){
- let state={...createEditorState(platform),product:'kitchen',unit:'upper',w:60,h:42,d:58,n:1,wt:[100],sel:0,item:0,
+ let state={...createEditorState(platform),product:'kitchen',unit:'upper',w:60,h:42,d:58,n:1,wt:[100],
   secs:[[{k:'flap',h:38}]],dividers:[]};
- const model={activeCabinet:()=>({state}),snapshot:()=>JSON.stringify(state),restore:s=>{state=JSON.parse(s);}};
+ const piece={get state(){return state;},chosen:{...nothingChosen(),item:0}},model={activeCabinet:()=>piece,snapshot:()=>JSON.stringify(state),restore:s=>{state=JSON.parse(s);}};
  const geometry=createWardrobeGeometry(PLATFORM_STUDIO, ()=>state);
- const commands=createDesignCommands(PLATFORM_STUDIO, ()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits });
+ const commands=createDesignCommands(PLATFORM_STUDIO, ()=>piece, {}, { fittings: undefined, items: platform, limits: platform.limits });
  const history=createSceneHistory(model.snapshot,model.restore);
- const resize=createItemResize({studioCtx: PLATFORM_STUDIO, model,geometry,commands,history,shellState:{G:{}},inspector:{itemUI(){},histUI(){}}});
+ const resize=createItemResize({studioCtx: PLATFORM_STUDIO, model,geometry,commands,history,shellState:{G:{}},inspector:{itemUI(){}}});
  return {model,geometry,commands,history,resize,item:()=>state.secs[0][0]};
 }
 

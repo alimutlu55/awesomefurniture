@@ -46,7 +46,7 @@ export function createAddMenuPresenter({ studioCtx, $, model, selectionState, ge
     const { piecePresetButtons } = createPiecePresetArt({ studioCtx });
     const { kneeSpaceCard, placeOfCard } = createKneeSpaceCard({ studioCtx });
     const catalog = { room: /** @type {import('./furniture-catalog').CatalogState['room']} */ ('all'), category: null };
-    const addMenu = createAddSuggestions(studioCtx, () => model.activeCabinet().state, geometry, offer.offersFitting, open);
+    const addMenu = createAddSuggestions(studioCtx, () => model.activeCabinet(), geometry, offer.offersFitting, open);
     /** @type {(() => void) | undefined} */
     let reopenCatalog;
     function fittingChoices(categories, shapes, shapeButton) {
@@ -79,12 +79,12 @@ export function createAddMenuPresenter({ studioCtx, $, model, selectionState, ge
         (/** @type {HTMLButtonElement | null} */ (categories.querySelector('[data-auto-design]')))?.addEventListener('click', () => $('#launch-wizard').click());
         const cards = forSpace.map(x => '<button type="button" '+attr(x)+' data-product-category="'+group(x.k)+'" aria-disabled="'+!x.fit+'" class="'+(!x.fit?'no':x.warn?'warn':'')+'" title="'+esc(nm(x)+(x.hint?' · '+x.hint:''))+'">'+productArt(x.k)+'<span>'+nm(x)+'</span></button>');
         // Knee space, among them though it is not a fitting (knee-space-card.ts); in no category of its own.
-        const design = model.activeCabinet().state;
-        cards.splice(placeOfCard(design, list.length), 0, ...kneeSpaceCard(design));
+        const piece = model.activeCabinet();
+        cards.splice(placeOfCard(piece.state, list.length), 0, ...kneeSpaceCard(piece));
         return cards.join('');
     }
     function renderAddChoices() {
-        selectionState.addKey = model.activeCabinet().state.sel;
+        selectionState.addKey = model.activeCabinet().chosen.bay;
         const browser = $('#pop2').querySelector('.mobile-add-browser');
         const categories = browser.querySelector('.mobile-add-categories'), products = browser.querySelector('.mobile-add-products');
         const context = $('#pop2').dataset.addContext, furniture = context === 'furniture';

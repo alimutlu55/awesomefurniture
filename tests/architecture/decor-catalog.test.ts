@@ -31,6 +31,7 @@ import { kitchenShelfSpan } from '../../src/furniture/domain/kitchen/kitchen-she
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 
 const { imageDesignSpecification } = createImageSpecifications({ studioCtx: PLATFORM_STUDIO });
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
@@ -69,7 +70,7 @@ test('catalog contains verified distinct brands/structures with explicit stock a
 
 test('commands update linked or contrasting IDs atomically, refresh immediately and preserve selections in validated persistence', () => {
   const model = createEditorModel(platform); let changed = 0, checkpoints = 0;
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => model.activeCabinet().state, { changed: () => { changed++; }, checkpoint: () => { checkpoints++; } }, { fittings: undefined, items: platform, limits: platform.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, () => model.activeCabinet(), { changed: () => { changed++; }, checkpoint: () => { checkpoints++; } }, { fittings: undefined, items: platform, limits: platform.limits });
   commands.setDecor('carcass', 'egger-h3170-st12');
   assert.equal(model.activeCabinet().state.materials!.frontDecorId, 'egger-h3170-st12');
   commands.setLinkedDecors(false);
@@ -221,7 +222,7 @@ test('material library: 8 families, code search, zone priorities, palettes and s
 test('whole cabinet changes both finishes in one undo step and preserves hardware and door layout', () => {
   const state = fixture().activeCabinet().state;
   let checkpoints = 0;
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state,
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state),
     { changed() {}, checkpoint() { checkpoints++; } }, { fittings: undefined, items: platform, limits: platform.limits });
   assert.equal(commands.finishCabinet('egger-w1100-st9'), true);
   assert.equal(state.materials!.frontDecorId, 'egger-w1100-st9');

@@ -1,5 +1,5 @@
 import type { DrawingInput } from '../../furniture/domain/placed-piece';
-import { designInput } from '../../checks/application/engine-service';
+import { drawingInputOf } from '../../layout/application/scene-input';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
@@ -31,7 +31,7 @@ export function createChangeReader({ studioCtx }: { readonly studioCtx: StudioCo
   const { describePiece, describeRoom } = createSceneDescriber({ studioCtx });
   /** A state of the design, read as far as telling it from another needs. */
   function look(scene: EditorScene): DesignLook {
-    const input = designInput(scene);
+    const input = drawingInputOf(scene);
     return { scene, input, outline: outlineRoom(studioCtx, input), studio: JSON.stringify(scene.studio ?? null) };
   }
   const read = (at: DesignLook, ids: readonly number[]): Map<number, DesignPiece> => {

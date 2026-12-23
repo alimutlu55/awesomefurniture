@@ -45,6 +45,5 @@ export function bindSceneReset({ dom, selectionState, interactionState, plannerS
         planner.syncPreferences();
         camera.frameScene({ instant: true });
         camera.resize();
-        inspector.histUI();
     });
 }

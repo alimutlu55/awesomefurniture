@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const {createInspectorPresenter}=require('../src/editor/presentation/inspector-presenter.js');
 const {furnitureOffer}=require('../src/furniture/domain/furniture-offer.ts');
 const {createCameraController}=require('../src/view-3d/presentation/camera-controller.js');
+const {createChanges}=require('../src/editing/application/changes.ts');
 const {createCameraState}=require('../src/view-3d/presentation/camera-state.ts');
 const {createEditorState}=require('../src/furniture/application/projects/editor-state.ts');
 const {createDesignCommands}=require('../src/planner/application/commands/design-commands.ts');
@@ -11,6 +12,7 @@ const {createWardrobeGeometry}=require('../src/furniture/domain/geometry/wardrob
 const {createCabinetGeometry}=require('../src/layout/domain/geometry/cabinet-geometry.js');
 const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
+const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 const platform = studioContext(platformCatalog());
 const platformPort = studioContext(platformCatalog());
 
@@ -29,18 +31,18 @@ function fixture(width=375,context) {
   querySelectorAll:()=>['#pop2','#pop3','#pop4'].map($).filter(p=>p.classList.contains('show'))};
  const dom={width,$,document};
  $('#pop2').classList.add('show');if(context)$('#pop2').dataset.addContext=context;
- const state=createEditorState(platform),wardrobes=[{id:1,x:0,y:0,z:0,angle:0,state}];
+ const state=createEditorState(platform),wardrobes=[{id:1,x:0,y:0,z:0,angle:0,state,chosen:nothingChosen()}];
  const model={scene:{wardrobes,activeWardrobe:1},activeCabinet:()=>wardrobes[0]};
  const geometry=createWardrobeGeometry(PLATFORM_STUDIO, ()=>state),cameraState=createCameraState({reducedMotion:{matches:true}});
  const camera=createCameraController({studioCtx: PLATFORM_STUDIO, dom,model,geometry,cameraState,inspector:{},resources:{},renderState:{},interactionState:{},
   cabinetGeometry:createCabinetGeometry(PLATFORM_STUDIO, ()=>wardrobes),viewport:{resize(){}},clock:{now:()=>0}});
- const inspector=createInspectorPresenter({ studioCtx: platformPort, offer: furnitureOffer(platformPort), dom,model,geometry,cameraState,camera,studioPanel:{},elements:{},commands:{}});
+ const inspector=createInspectorPresenter({ studioCtx: platformPort, offer: furnitureOffer(platformPort), dom,model,geometry,cameraState,camera,studioPanel:{},elements:{},commands:{},changes:createChanges()});
  cameraState.dist=700;camera.resize();
  return {state,camera,cameraState,inspector,model,close(){inspector.hidePop();height=900;camera.resize();camera.cameraTick(2000,1/60);}};
 }
 
 for(const kind of ['drawer','short','shelf'])test(`mobile: adding ${kind} and closing the catalogue retains the camera pose`,()=>{
- const f=fixture(),commands=createDesignCommands(PLATFORM_STUDIO, ()=>f.state, {}, { fittings: undefined, items: platform, limits: platform.limits }),before=f.camera.camNow();
+ const f=fixture(),commands=createDesignCommands(PLATFORM_STUDIO, ()=>f.model.activeCabinet(), {}, { fittings: undefined, items: platform, limits: platform.limits }),before=f.camera.camNow();
  commands.addMod(kind);
  assert.ok(f.state.secs.flat().length||f.state.dividers.length,'The fitting was placed');
  f.close();

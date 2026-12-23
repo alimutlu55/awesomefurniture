@@ -2,14 +2,16 @@ import { resizeRecovery } from './resize-recovery';
 import { createSurfaceShapeEditor } from '../../room/presentation/surface-shape-editor';
 import { createWardrobeSizeBackend, type WardrobeSizeBackendPorts } from '../../layout/presentation/wardrobe-size-backend';
 import type { SurfaceShapeEditorPorts } from '../../room/presentation/surface-shape-editor.ports';
+import type { DesignHistory } from '../../editing/application/history/design-edits';
 import { furnitureTraits } from '../../design/domain/furniture/furniture-traits';
 
-export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, listen, callbacks, offer, planInBackground, allowed, studioCtx: known }: Omit<WardrobeSizeBackendPorts, 'rebuild' | 'report'> & {
+export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, listen, callbacks, offer, planInBackground, allowed, studioCtx: known }: Omit<WardrobeSizeBackendPorts, 'rebuild' | 'report' | 'history'> & {
+  history: Pick<DesignHistory, 'checkpoint' | 'replaceWith'>;
   dom: ReturnType<typeof import('../../kit/presentation/editor-dom').createEditorDom>;
   sceneCommands: WardrobeSizeBackendPorts['sceneCommands'] & SurfaceShapeEditorPorts['sceneCommands'];
   offer: import('../../spec/application/spec-offer').SpecOffer;
   planInBackground: import('./background-work.ports').BackgroundWork['planInBackground'];
-  allowed(state: import('../../editing/application/projects/editor-scene').EditorState): boolean;
+  allowed(state: import('../../design/domain/wardrobe/editor-design').EditorDesign): boolean;
   listen: SurfaceShapeEditorPorts['listen'];
   callbacks: SurfaceShapeEditorPorts['callbacks'];
 }) {
@@ -23,7 +25,7 @@ export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, l
   const placement = dom.document.createElement('div');
   placement.className = 'surface-shape-placement';
   drawing.root.querySelector('.surface-shape-stage')!.after(hint,placement);
-  const recovery = resizeRecovery(drawing.root, { model, history, listen, callbacks, offer, planInBackground, allowed });
+  const recovery = resizeRecovery(drawing.root, { model, history, listen, offer, planInBackground, allowed });
   function render() {
     recovery.check();
     const panel = dom.$('#left');

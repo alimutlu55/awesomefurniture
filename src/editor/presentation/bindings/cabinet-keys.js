@@ -6,6 +6,7 @@ import { quarterTurnCabinet } from '../../../layout/application/commands/cabinet
 import { cabinetPiece } from '../../../layout/domain/pieces/pieces';
 import { MODS } from '../../../furniture/domain/wardrobe/catalog.js';
 import { chosenLeaf } from '../../../editing/presentation/selection-state.js';
+import { takeOffDoor } from '../front-actions';
 import { nextStanding } from '../../../design/domain/interior/chosen-part';
 
 /** @typedef {import('./keyboard.ports').BindEscapeKeyPorts} Ports */
@@ -43,7 +44,7 @@ function handElsewhere({ dom, interactionState }, e) {
 function pieceToTurn(ports) {
     const { studioCtx, selectionState, model } = ports;
     const cabinet = model.scene.wardrobes.find(c => c.id === model.scene.activeWardrobe);
-    if (!cabinet || cabinet.state.item >= 0 || cabinet.state.divider >= 0 || chosenLeaf(selectionState, cabinet.id, cabinet.state)) return null;
+    if (!cabinet || cabinet.chosen.item >= 0 || cabinet.chosen.divider >= 0 || chosenLeaf(selectionState, cabinet.id, cabinet.chosen)) return null;
     return cabinetPiece(studioCtx, cabinet).capabilities.turnable ? cabinet : null;
 }
 
@@ -52,15 +53,15 @@ function pieceToTurn(ports) {
  * @param {KeyboardEvent} e */
 export function moveKey({ model, interactions, commands }, e) {
     if (!e.shiftKey) return false;
-    const { state } = model.activeCabinet(), arrow = e.key.startsWith('Arrow');
-    if (arrow && state.item >= 0) {
+    const { state, chosen } = model.activeCabinet(), arrow = e.key.startsWith('Arrow');
+    if (arrow && chosen.item >= 0) {
         e.preventDefault();
         interactions.keyboardMove(e.key);
         return true;
     }
-    if (arrow && state.divider >= 0) {
+    if (arrow && chosen.divider >= 0) {
         e.preventDefault();
-        nudgeBoard(commands, state, e.key);
+        nudgeBoard(commands, state, chosen.divider, e.key);
         return true;
     }
     return false;
@@ -69,14 +70,14 @@ export function moveKey({ model, interactions, commands }, e) {
 /** Which way each arrow moves a board: across it. */
 const ACROSS = { horizontal: { ArrowUp: 1, ArrowDown: -1 }, vertical: { ArrowRight: 1, ArrowLeft: -1 } };
 
-/** A selected divider or shelf moves 1 cm with the arrows across it (up and down for a shelf); one along it does nothing.
+/** Divider or shelf `index` moves 1 cm with the arrows across it (up and down for a shelf); one along it does nothing.
  * @param {Ports['commands']} commands
  * @param {ReturnType<Ports['model']['activeCabinet']>['state']} state
- * @param {string} key */
-function nudgeBoard(commands, state, key) {
-    const divider = state.dividers?.[state.divider], hor = divider?.orientation === 'horizontal';
+ * @param {number} index @param {string} key */
+function nudgeBoard(commands, state, index, key) {
+    const divider = state.dividers?.[index], hor = divider?.orientation === 'horizontal';
     const dir = ACROSS[hor ? 'horizontal' : 'vertical'][key];
-    if (divider && dir) commands.run(() => commands.moveDividerTo(state.divider, (hor ? divider.y : divider.x) + dir));
+    if (divider && dir) commands.run(() => commands.moveDividerTo(index, (hor ? divider.y : divider.x) + dir));
 }
 
 /** An arrow: left and right to the next bay, round from the last to the first; up and down the bay over the things in it.
@@ -84,19 +85,18 @@ function nudgeBoard(commands, state, key) {
  * @param {KeyboardEvent} e */
 export function walkKey({ model, selectionState, inspector }, e) {
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-        const { state } = model.activeCabinet();
-        state.sel = (state.sel + (e.key === 'ArrowRight' ? 1 : state.n - 1)) % state.n;
-        state.item = -1;
+        const { state: { n }, chosen } = model.activeCabinet();
+        model.choose({ bay: (chosen.bay + (e.key === 'ArrowRight' ? 1 : n - 1)) % n, item: -1 });
         selectionState.deep = selectionState.pillOn = true;
         inspector.update();
         return true;
     }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
-        const { state } = model.activeCabinet(), items = state.secs[state.sel];
+        const { state, chosen } = model.activeCabinet(), items = state.secs[chosen.bay];
         if (items.length) {
             // A space is not a thing in the bay (chosen-part.ts).
-            state.item = nextStanding(items, state.item, e.key === 'ArrowUp' ? 1 : -1);
+            model.choose({ item: nextStanding(items, chosen.item, e.key === 'ArrowUp' ? 1 : -1) });
             inspector.update();
         }
         return true;
@@ -104,15 +104,19 @@ export function walkKey({ model, selectionState, inspector }, e) {
     return false;
 }
 
-/** Backspace takes out what is chosen, or the topmost thing of the bay when nothing is; Delete only what is chosen. A shelf
- * board goes as the board it is.
- * @param {Pick<Ports, 'model' | 'selectionState' | 'inspector' | 'commands'>} ports
+/** Backspace and Delete take out what is chosen, and only that: a door, a divider or loose shelf, a shelf board as the board it
+ * is, a fitting. With nothing chosen in the bay Backspace takes its topmost fitting, and Delete is not the piece's.
+ * @param {Pick<Ports, 'model' | 'selectionState' | 'inspector' | 'commands' | 'redraw'>} ports
  * @param {KeyboardEvent} e */
-export function deleteKey({ model, selectionState, inspector, commands }, e) {
-    if (e.key !== 'Backspace' && !(e.key === 'Delete' && model.activeCabinet().state.item >= 0)) return false;
+export function deleteKey(ports, e) {
+    const { model, selectionState, inspector, commands } = ports, { chosen } = model.activeCabinet();
+    const door = chosenLeaf(selectionState, model.scene.activeWardrobe, chosen);
+    if (e.key !== 'Backspace' && !(e.key === 'Delete' && (door || chosen.divider >= 0 || chosen.item >= 0))) return false;
     e.preventDefault();
     if (!selectionState.focusOn) inspector.update();
-    else if (boardHeld(selectionState, model.scene.activeWardrobe, model.activeCabinet().state)) inspector.itemAction('del');
+    else if (door) takeOffDoor(door, ports);
+    else if (chosen.divider >= 0) commands.removeDivider();
+    else if (boardHeld(selectionState, model.scene.activeWardrobe, chosen)) inspector.itemAction('del');
     else commands.removeTop();
     return true;
 }

@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import { ZodError } from 'zod';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { createProject } from '../../src/design/domain/project/project';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 
 /**
  * A saved piece whose parts disagree with each other is refused with everything that is wrong with it, always in the same
@@ -24,7 +24,7 @@ type Saved = Record<string, any>;
 /** The pieces saved together, as their file holds them. */
 function saved(...designs: Partial<EditorDesign>[]): Saved {
   const wardrobes = designs.map((design, i) => ({ id: i + 1, name: 'P' + (i + 1), x: i * 400, y: 0, z: 0, angle: 0,
-    state: { ...createEditorState(PLATFORM_STUDIO), ...structuredClone(design) } as EditorState }));
+    state: { ...createEditorState(PLATFORM_STUDIO), ...structuredClone(design) } as EditorDesign, chosen: nothingChosen() }));
   return JSON.parse(serializeProject(sceneToProject(createProject('p', 'P'), { wardrobes, activeWardrobe: 1, nextWardrobeId: designs.length + 1 })));
 }
 /** Everything a saved file is refused with, in order: `path: message`; none when it opens. */

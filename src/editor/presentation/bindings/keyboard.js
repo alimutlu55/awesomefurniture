@@ -38,17 +38,17 @@ function releaseOne({ dom, interactions, inspector, planner, shell, interactionS
     }
     // In Fronts: a board being placed is dropped, a chosen door let go, then Fronts ends.
     else if (doors?.back()) { /* done */ }
-    else if (chosenLeaf(selectionState, model.scene.activeWardrobe, model.activeCabinet().state)) {
+    else if (chosenLeaf(selectionState, model.scene.activeWardrobe, model.activeCabinet().chosen)) {
         // A chosen door leaf lets go first, back to the bay it closes.
         selectionState.leaf = null;
         inspector.update();
     }
-    else if (boardHeld(selectionState, model.scene.activeWardrobe, model.activeCabinet().state)) {
+    else if (boardHeld(selectionState, model.scene.activeWardrobe, model.activeCabinet().chosen)) {
         // A chosen shelf board lets go first, back to the room it lies over.
         selectionState.board = null;
         inspector.update();
     }
-    else if (model.activeCabinet().state.item >= 0 || model.activeCabinet().state.divider >= 0) {
+    else if (model.activeCabinet().chosen.item >= 0 || model.activeCabinet().chosen.divider >= 0) {
         inspector.goUp('section');
     }
     else if (selectionState.deep && selectionState.focusOn) {

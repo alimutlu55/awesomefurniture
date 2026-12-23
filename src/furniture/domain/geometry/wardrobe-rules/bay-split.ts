@@ -82,7 +82,7 @@ export function planBaySplit<Design extends EditorDesign>(studioCtx: StudioConte
     proposal: null };
   setOpenFloors(candidate, openFloorsSplit(design, i));
   hangOnBays(studioCtx, design, candidate, { split: i });
-  const geometry = createWardrobeGeometry(studioCtx, () => ({ ...candidate, sel: i, item: -1, divider: -1, space: null }));
+  const geometry = createWardrobeGeometry(studioCtx, () => candidate);
   for (let k = 0; k < candidate.n; k++) if (!geometry.sectionLayoutValid(k)) return { ok: false, reason: 'The fittings would not fit the bays once split' };
   if (!candidate.dividers.every((d, k) => geometry.dividerValid(d, k))) return { ok: false, reason: 'The dividers would not fit the bays once split' };
   return { ok: true, design: candidate };

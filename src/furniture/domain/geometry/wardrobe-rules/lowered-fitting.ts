@@ -23,7 +23,7 @@ interface Rect { readonly x0: number; readonly x1: number; readonly y0: number; 
 
 const EPS = .01;
 const tenth = (cm: number) => Math.round(cm * 10) / 10;
-const geometryOf = (studioCtx: StudioContext, design: EditorDesign) => createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
+const geometryOf = (studioCtx: StudioContext, design: EditorDesign) => createWardrobeGeometry(studioCtx, () => design);
 const across = (a: Rect, b: Rect) => a.x0 < b.x1 - EPS && b.x0 < a.x1 - EPS;
 const meets = (a: Rect, b: Rect) => across(a, b) && a.y0 < b.y1 - EPS && b.y0 < a.y1 - EPS;
 

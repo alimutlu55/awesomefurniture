@@ -5,7 +5,7 @@ import { measureNumber, unitSuffix } from '../../kit/presentation/editor-format.
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'studioCtx' | 'dom' | 'renderState' | 'resources' | 'interactionState'>
- *   & { getRenderDesign(): import('../../design/domain/wardrobe/editor-design').EditorDesign & { sel: number; item: number; divider: number; open: boolean; space?: any } }
+ *   & { getRenderDesign(): import('../../design/domain/wardrobe/editor-design').EditorDesign }
  *   & { callbacks: Pick<ReturnType<typeof import('./cabinet-renderer.js').createCabinetRenderer>, 'label' | 'dimensionStroke' | 'bindRuler'> }
  *   & { geometry: ReturnType<typeof createWardrobeGeometry> }} ports */
 export function createMovementOverlays({ studioCtx, dom, geometry, callbacks, renderState, resources, interactionState, getRenderDesign }) {

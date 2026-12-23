@@ -15,15 +15,18 @@ import { dividerRoofPatches } from '../../src/furniture/domain/wardrobe/shape/ro
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
+import { choosing, pieceOf } from '../helpers/worked';
 const { roofDividerMesh } = createRoofDividerMesh({ studioCtx: PLATFORM_STUDIO });
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
 function fixture() {
-  const state = { ...createEditorState(platformPort), w: 200, h: 240, d: 80, n: 1, sel: 0,
+  const state = { ...createEditorState(platformPort), w: 200, h: 240, d: 80, n: 1,
     shape: { template: 'custom' as const, top: [{ x: 0, y: 240 }, { x: 200, y: 240 }], back: [140, 140] } };
   state.secs = [[], [], [], [], [], []];
-  return { state, commands: createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }), rules: createWardrobeGeometry(PLATFORM_STUDIO, () => state) };
+  const piece = pieceOf(state);
+  return { state, choose: choosing(piece).choose, commands: createDesignCommands(PLATFORM_STUDIO, () => piece, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }), rules: createWardrobeGeometry(PLATFORM_STUDIO, () => state) };
 }
 
 test('a newly added divider fills the roof across its depth, following the exact underside', () => {
@@ -45,7 +48,7 @@ test('a newly added divider fills the roof across its depth, following the exact
 
 test('shortened dividers retain a flat chosen height and automatic fitting survives saved sessions', () => {
   const { state, commands } = fixture(); commands.addSpaceDivider();
-  const scene = { wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
+  const scene = { wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 };
   const project = sceneToProject(createProject('roof-divider', 'Roof divider'), scene);
   const restored = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(project)));
   assert.ok(restored); assert.equal(restored.wardrobes[0]!.state.dividers[0]!.roofFit, true);
@@ -55,9 +58,9 @@ test('shortened dividers retain a flat chosen height and automatic fitting survi
 });
 
 test('dividers below a shelf stop at its underside and fill the roof after moving into open space', () => {
-  const { state, commands } = fixture();
+  const { state, commands, choose } = fixture();
   state.dividers.push({ i: 0, orientation: 'horizontal', x0: 0, x1: 196.4, y: 70 });
-  state.space = { i: 0, x: 35, y: 30 }; commands.addSpaceDivider();
+  choose({ space: { i: 0, x: 35, y: 30 } }); commands.addSpaceDivider();
   const divider = state.dividers[1]!;
   assert.equal(divider.roofFit, false); assert.equal(divider.y1, 70 - PANEL / 2);
   state.dividers[0]!.x1 = 110; commands.moveDividerTo(1, 150);

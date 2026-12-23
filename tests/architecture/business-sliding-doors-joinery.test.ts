@@ -23,7 +23,7 @@ const LOW_RAIL = 'b:joinery:low-rail';
 function framedPiece() {
   const model = createEditorModel(port), said: string[] = [], state = model.activeCabinet().state;
   Object.assign(state, { w: 200, h: 224, d: 64, doors: 'hinged' });
-  const design = createDesignCommands(testStudio, () => model.activeCabinet().state, { report: (m: string) => { said.push(m); } }, { fittings: undefined, items: port, limits: port.limits });
+  const design = createDesignCommands(testStudio, () => model.activeCabinet(), { report: (m: string) => { said.push(m); } }, { fittings: undefined, items: port, limits: port.limits });
   assert.ok(design.setSlidingDoors({ build: 'aluminium' }), said.join(' | '));
   return { state: () => model.activeCabinet().state, design, said };
 }

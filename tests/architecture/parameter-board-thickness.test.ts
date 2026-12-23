@@ -27,6 +27,8 @@ import { alone } from './rule-fixtures';
 import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { completeProfile } from '../helpers/complete-profile';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
+import { worked } from '../helpers/worked';
 const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());
 
@@ -238,7 +240,7 @@ test('drawer-only construction survives constructionOf and save/load, and shelfD
 
   const doc = sceneToProject(createProject('drawer', 'Drawer'), {
     activeWardrobe: 1, nextWardrobeId: 2,
-    wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...drawerOnly } }],
+    wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...drawerOnly }, chosen: nothingChosen() }],
   });
   const roundTripped = projectToScene(deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(doc)))!.wardrobes[0]!.state;
   assert.equal(constructionOf(roundTripped).drawerThicknessMm, 19);
@@ -385,7 +387,7 @@ test('linked front edits validate carcass and independent shelf families togethe
     assert.equal(swapped.value.materials?.linkedDecors, true);
     const doc = sceneToProject(createProject('linked', 'Linked'), {
       activeWardrobe: 1, nextWardrobeId: 2,
-      wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...swapped.value } }],
+      wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...swapped.value }, chosen: nothingChosen() }],
     });
     assert.doesNotThrow(() => deserializeProject(serializeProject(doc)));
   }
@@ -397,7 +399,7 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
     ...createEditorState(platform),
     ...parameter('carcassThickness').assign!(createInitialDesign(), 25, PLATFORM_STUDIO)!,
   };
-  const legacyCommands = createDesignCommands(PLATFORM_STUDIO, () => legacy25, {}, { fittings: undefined, items: platform, limits: platform.limits });
+  const legacyCommands = createDesignCommands(PLATFORM_STUDIO, worked(() => legacy25), {}, { fittings: undefined, items: platform, limits: platform.limits });
   assert.equal(legacyCommands.setOwnDecor('carcass', 'egger-w1100-st9'), true);
   assert.equal(legacy25.materials?.carcassDecorId, 'egger-w1100-st9');
   assert.equal(legacy25.construction?.panelThicknessMm, 25);
@@ -409,7 +411,7 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
   };
   const before = structuredClone(stockBacked19);
   const reports: string[] = [];
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => stockBacked19, { report: msg => reports.push(msg) }, { fittings: undefined, items: platform, limits: platform.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => stockBacked19), { report: msg => reports.push(msg) }, { fittings: undefined, items: platform, limits: platform.limits });
   assert.equal(commands.setOwnDecor('carcass', 'egger-w1100-st9'), false);
   assert.equal(commands.setDecor('carcass', 'egger-w1100-st9'), false);
   assert.equal(commands.applyDesignerPalette('warm-japandi'), false);
@@ -428,7 +430,7 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
       frontProfile: 'micro_shaker', integratedLed: true, linkedDecors: true,
     },
   };
-  const paletteCommands = createDesignCommands(PLATFORM_STUDIO, () => stockBacked18, {}, { fittings: undefined, items: platform, limits: platform.limits });
+  const paletteCommands = createDesignCommands(PLATFORM_STUDIO, worked(() => stockBacked18), {}, { fittings: undefined, items: platform, limits: platform.limits });
   assert.equal(paletteCommands.applyDesignerPalette('warm-japandi'), true);
   assert.equal(stockBacked18.materials?.carcassDecorId, 'egger-f416-st10');
   assert.equal(stockBacked18.materials?.frontDecorId, 'egger-h3157-st12');
@@ -441,7 +443,7 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
   assert.equal(stockBacked18.secs[0]![0]!.decorId, 'egger-f416-st10');
   const paletteDoc = sceneToProject(createProject('pal', 'Palette'), {
     activeWardrobe: 1, nextWardrobeId: 2,
-    wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: stockBacked18 }],
+    wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: stockBacked18, chosen: nothingChosen() }],
   });
   assert.doesNotThrow(() => createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(paletteDoc)));
 
@@ -457,7 +459,7 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
 test('drawer walls are made of thinner board than the cabinet: from 12 mm, where a cabinet and its shelves start at 18', () => {
   const { deserializeProject, serializeProject } = createProjectCodec({ studioCtx: PLATFORM_STUDIO }), { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
   const opened = (design: EditorDesign) => projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('walls', 'Walls'), {
-    activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...design } }],
+    activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...design }, chosen: nothingChosen() }],
   }))))!.wardrobes[0]!.state;
   const kitchen = createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers'), walls = (mm: number): EditorDesign => ({ ...kitchen, construction: { ...constructionOf(kitchen), drawerThicknessMm: mm } });
   for (const mm of [12, 15, 16]) {

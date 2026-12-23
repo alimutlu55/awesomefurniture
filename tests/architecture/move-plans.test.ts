@@ -14,7 +14,7 @@ type Design = Partial<EditorDesign>;
 type Plan = { valid: boolean; unchanged?: boolean; reason: string; secs?: EditorItem[][]; index?: number; moved?: EditorItem; layouts?: Record<number, { x0: number; relY0: number }[]> };
 /** The rules over a design nothing may change. */
 const rules = (design: Design) => {
-  const now = frozen(structuredClone({ ...createInitialDesign(), doors: 'none', dividers: [], ...design, sel: 0, item: 0, divider: -1, space: null }));
+  const now = frozen(structuredClone({ ...createInitialDesign(), doors: 'none', dividers: [], ...design }));
   return createWardrobeGeometry(PLATFORM_STUDIO, () => now as never);
 };
 const free = (design: Design, from: [number, number], to: number, want: object | undefined, opts: object = { free: true }) => rules(design).planFreeMove({ i: from[0], j: from[1] }, to, want, opts) as Plan;

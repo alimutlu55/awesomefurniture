@@ -37,7 +37,7 @@ export function bindItemMenus({ dom, inspector, picking, renderState, selectionS
                 return;
             }
             const k = b.dataset.ib;
-            if (model.activeCabinet().state.divider >= 0 && (k === 'dup' || k === 'del')) {
+            if (model.activeCabinet().chosen.divider >= 0 && (k === 'dup' || k === 'del')) {
                 $(k === 'dup' ? '#divider-dup' : '#divider-remove').click();
                 return;
             }
@@ -87,11 +87,9 @@ export function bindItemMenus({ dom, inspector, picking, renderState, selectionS
             }
             e.preventDefault();
             const u = m.object.userData;
-            model.activeCabinet().state.divider = -1;
+            model.choose({ bay: u.i, item: u.j, divider: -1 });
             selectionState.deep = true;
             selectionState.pillOn = false;
-            model.activeCabinet().state.sel = u.i;
-            model.activeCabinet().state.item = u.j;
             inspector.update();
             inspector.showPop(e, '#pop3');
             inspector.closeItemMenus();

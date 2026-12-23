@@ -59,11 +59,12 @@ export function createMergedFittings({ studioCtx }: { readonly studioCtx: Studio
   requireStudioCtx(studioCtx, 'createMergedFittings');
   const { withoutRetiredFixtures } = createRetiredFixtures({ studioCtx });
 
-  /** A document as it is read, before it is checked: designs saved by the reverted fixtures build (retired-fixtures.ts),
-   * with a setting that is gone (retired-settings.ts), with a cupboard (retired-shelves.ts) and before kinds merged, in this form; with the cupboards taken out of each piece,
-   * which the migration after the check gives their doors and shelves back (project-migrations.ts). */
+  /** A document as it is read, before it is checked: designs saved with a setting that is gone (retired-settings.ts), by the
+   * reverted fixtures build (retired-fixtures.ts), with a cupboard (retired-shelves.ts) and before kinds merged, in this form;
+   * with the cupboards taken out of each piece, which the migration after the check gives their doors and shelves back
+   * (project-migrations.ts). A setting that is gone goes first: what reads a room after it takes one as it is checked. */
   function readSaved(document: unknown): ReadDocument {
-    const read = readCupboards(withoutRetiredSettings(withoutRetiredFixtures(document)));
+    const read = readCupboards(withoutRetiredFixtures(withoutRetiredSettings(document)));
     return { ...read, document: withMergedFittings(read.document) };
   }
   const asRead = (document: unknown): unknown => readSaved(document).document;

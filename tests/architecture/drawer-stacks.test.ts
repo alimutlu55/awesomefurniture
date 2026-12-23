@@ -9,7 +9,7 @@ import { createSceneCommands } from '../../src/layout/application/commands/scene
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createPieceDescriber } from '../../src/spec/application/describe-piece';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { startingScene } from '../../src/editing/application/projects/editor-scene';
 import { drawerFronts } from '../../src/furniture/domain/drawings/drawer-fronts';
 import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { furnitureModule } from '../../src/furniture/domain/furniture';
@@ -30,6 +30,7 @@ import { createDesignSpecCodec } from '../../src/spec/infrastructure/serializati
 import { createDrawersTab } from '../../src/doors/presentation/drawers-tab';
 import { PLATFORM_OFFER } from './platform-offer';
 import { alone } from './rule-fixtures';
+import { worked } from '../helpers/worked';
 
 const S = PLATFORM_STUDIO;
 const preset = (id: string) => PIECE_PRESETS.find(p => p.id === id) as PiecePreset;
@@ -56,8 +57,8 @@ function sound(design: EditorDesign, label: string) {
 function piece(id: string) {
   const scene = startingScene(), said: string[] = [];
   const commands = createSceneCommands(() => scene, { studioCtx: S, report: (m: string) => said.push(m) });
-  const state = commands.addCabinet(false, 'regular', undefined, presetChoice(S, id))!.state as EditorState;
-  const design = createDesignCommands(S, () => state, { report: m => said.push(m) }, { fittings: undefined, items: S, limits: S.limits });
+  const state = commands.addCabinet(false, 'regular', undefined, presetChoice(S, id))!.state as EditorDesign;
+  const design = createDesignCommands(S, worked(() => state), { report: m => said.push(m) }, { fittings: undefined, items: S, limits: S.limits });
   return { state, said, commands, design };
 }
 const drawersOf = (state: EditorDesign, bay = 0) => state.secs[bay]!.map(it => [it.y, it.h]);

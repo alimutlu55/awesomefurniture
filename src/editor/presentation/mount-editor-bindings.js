@@ -60,7 +60,7 @@ export function mountEditorBindings(ports) {
         preview: (input, value) => {
             const id = dom.controlId(input);
             if (id === 'ih' || id === 'iw') interactions.setManualItemSize(id === 'ih' ? 'top' : 'right', value, false);
-            else commands.setDividerClearance(model.activeCabinet().state.divider, id === 'dgap0' ? 'before' : 'after', value);
+            else commands.setDividerClearance(model.activeCabinet().chosen.divider, id === 'dgap0' ? 'before' : 'after', value);
         }
     });
     bindColorSchemeChange({ dom, rendering, lifetime });
@@ -75,14 +75,14 @@ export function mountEditorBindings(ports) {
         finishPicker: { start: load => finishPicker.start(load), active: () => finishPicker.active(), tap: e => finishPicker.tap(e) },
         openPanel: (section, title) => { openControls(section); leftTitle.textContent = title; }, openAdd: () => shellBindings.openSceneAdd({ dom, inspector, shell }, 'furniture'), share: () => $('#share-menu').click(),
         feel: () => { if (!dom.matchMedia('(prefers-reduced-motion: reduce)').matches) try { dom.navigator.vibrate?.(5); } catch { /* Optional hardware capability. */ } } });
-    bindFitToRoomFields({ dom, model, sceneCommands, inspector, lifetime, shell, track });
+    bindFitToRoomFields({ dom, model, sceneCommands, lifetime, shell, track });
     const panelCommands = tools.scoped(commands), picker = tools.picker, measure = tools.measuring;
-    const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, inspector, picking, lifetime, studioCtx });
+    const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, picking, lifetime, studioCtx });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
     const piece = () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined, widths = () => geometry.widths(), redraw = () => inspector.update();
     createDoorPanel(studioCtx, { lifetime, piece, widths, redraw, panel: () => $('#hnds')?.querySelector('.hp-doors'), offerDoors: takes => offerDoors($('#fins'), takes), commands,
         column: () => selectionState.doorColumn, chooseColumn: key => { selectionState.doorColumn = key; } });
-    const doors = createDoorMode(studioCtx, { view: $('#view'), toolbar: $('#toolbar'), lifetime, selectionState, piece, pieceId: () => model.scene.activeWardrobe, widths, redraw, refresh: () => toolbar.sync(),
+    const doors = createDoorMode(studioCtx, { view: $('#view'), toolbar: $('#toolbar'), lifetime, selectionState, piece, pieceId: () => model.scene.activeWardrobe, chooseInside: change => model.choose(change), widths, redraw, refresh: () => toolbar.sync(),
         closeFronts: () => renderState.frontMotion.closeCabinet(model.scene.activeWardrobe), frontPoint: picking.frontPoint, frontScreen: picking.frontScreen, leafAt: picking.leafAt,
         panelOpen: () => elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === 'handles' && !tools.several(), panelBox: () => $('#left')?.getBoundingClientRect(),
         openPanel: () => openControls('handles'), closePanel: () => { if (elements.app.classList.contains('props-open')) $('#left-close').click(); },
@@ -114,12 +114,12 @@ export function mountEditorBindings(ports) {
     bindWardrobeSelect({ dom, inspector }); bindWardrobeAdd({ dom, inspector });
     bindCanvasGestureEscape({ dom, touch, interactions, interactionState, resources, lifetime, room: room?.surface, kitchenArray });
     bindResetAll({ dom, inspector, shell, plannerState, sceneCommands, model });
-    bindEscapeKey({ studioCtx, dom, interactions, inspector, planner, shell, interactionState, selectionState, model, commands, sceneCommands, history, make, doors, lifetime });
+    bindEscapeKey({ studioCtx, dom, interactions, inspector, planner, shell, interactionState, selectionState, model, commands, sceneCommands, history, make, doors, redraw: () => rendering.build(), lifetime });
     bindPanelMinimize({ dom, inspector, selectionState, lifetime });
     bindPanelHeaderDrag({ dom, inspector, selectionState, lifetime });
     bindPropertiesPanelClose({ dom, inspector });
     bindAddPanel({ dom, inspector, model, commands, lifetime });
-    bindKneeSpaceCard({ dom, model, commands, inspector, lifetime });
+    bindKneeSpaceCard({ dom, model, commands, lifetime });
     bindItemResizeEscape({ dom, interactions, interactionState, lifetime });
     bindItemResizeBlur({ dom, interactions, lifetime });
     bindSwapMode({ dom, interactions }); bindMoveCancel({ dom, interactions });
@@ -191,16 +191,16 @@ export function mountEditorBindings(ports) {
                 return;
             }
             e.preventDefault();
-            const g = geometry.itemGeom(model.activeCabinet().state.sel, model.activeCabinet().state.item);
+            const g = geometry.itemGeom(model.activeCabinet().chosen.bay, model.activeCabinet().chosen.item);
             if (!g) {
                 return;
             }
-            const it = model.activeCabinet().state.secs[model.activeCabinet().state.sel][model.activeCabinet().state.item], target = geometry.itemEdgeSize(g, edge, (e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? .5 : 1), geometry.resizeObstacles(model.activeCabinet().state.sel), model.activeCabinet().state.item, geometry.itemMinW(it), geometry.effectiveMin(it.k), geometry.effectiveMax(it.k));
+            const it = model.activeCabinet().state.secs[model.activeCabinet().chosen.bay][model.activeCabinet().chosen.item], target = geometry.itemEdgeSize(g, edge, (e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? .5 : 1), geometry.resizeObstacles(model.activeCabinet().chosen.bay), model.activeCabinet().chosen.item, geometry.itemMinW(it), geometry.effectiveMin(it.k), geometry.effectiveMax(it.k));
             commands.run(() => {
-                if (commands.applyItemEdgeSize({ edge, g, index: model.activeCabinet().state.item, section: model.activeCabinet().state.sel, layout: geometry.resizeObstacles(model.activeCabinet().state.sel), original: model.activeCabinet().state.secs[model.activeCabinet().state.sel] }, target)) {
+                if (commands.applyItemEdgeSize({ edge, g, index: model.activeCabinet().chosen.item, section: model.activeCabinet().chosen.bay, layout: geometry.resizeObstacles(model.activeCabinet().chosen.bay), original: model.activeCabinet().state.secs[model.activeCabinet().chosen.bay] }, target)) {
                     shellState.G.tune = 1;
                 }
-                if (target.stop) shell.toast(edgeStopMessage(target.stop, model.activeCabinet().state.secs[model.activeCabinet().state.sel], model.activeCabinet().state.item));
+                if (target.stop) shell.toast(edgeStopMessage(target.stop, model.activeCabinet().state.secs[model.activeCabinet().chosen.bay], model.activeCabinet().chosen.item));
             });
         };
         return handle;
@@ -272,8 +272,8 @@ export function mountEditorBindings(ports) {
         }
         inspector.hidePop();
         // Size measures and reshapes the whole piece, outside any selected interior space. A chosen door stays chosen.
-        const whole = key === 'resize' && !leafContext(selectionState, model) && (selectionState.deep || model.activeCabinet().state.space);
-        if (whole) { selectionState.deep = false; model.activeCabinet().state.space = null; }
+        const whole = key === 'resize' && !leafContext(selectionState, model) && (selectionState.deep || model.activeCabinet().chosen.space);
+        if (whole) { selectionState.deep = false; model.choose({ space: null }); }
         const traits = furnitureTraits(model.activeCabinet().state);
         const editShape = false;
         const shapeChanged = !!selectionState.shapeEditing !== editShape;
@@ -293,7 +293,7 @@ export function mountEditorBindings(ports) {
         if (key === 'resize' || key === 'legs-top') inspector.update(true);
     };
     const resize = createResizePresenter({
-        getSelection: () => model.activeCabinet().state,
+        getSelection: () => model.activeCabinet().chosen,
         prepare: target => {
             const panel = $({wardrobe:'#left',item:'#pop3',divider:'#pop4'}[target]);
             panel.dataset.sheetPosition = 'compact';
@@ -313,7 +313,7 @@ export function mountEditorBindings(ports) {
         dom, model, sceneCommands, history, selectionState,
         callbacks: {
             clearFurnitureFocus: () => inspector.clearFocus(),
-            selectionChanged: () => { inspector.update(true); rendering.redrawStudio(); },
+            selectionChanged: () => inspector.update(true),
         },
         listen: lifetime.listen,
         observe: lifetime.observe,
@@ -343,13 +343,13 @@ export function mountEditorBindings(ports) {
             }
             if (allowStudio && selectionState.viewMode === 'studio') return roomPartContext(model.scene.studio, selectionState.room);
             if (!selectionState.focusOn || !model.scene.wardrobes.length) return title.unselected();
-            return leafContext(selectionState, model) ?? (doors.placing() ? 'placing' : partContext(model.activeCabinet().state));
+            return leafContext(selectionState, model) ?? (doors.placing() ? 'placing' : partContext(model.activeCabinet()));
         },
         getRoomPiece: () => allowStudio && selectionState.viewMode === 'studio' && !make?.active ? selectedPiece(studioCtx, model.scene.studio, selectionState.room) : undefined,
         getCapabilities: selection => partCapabilitiesFor(selection, { selectionState, model }),
-        replacements: () => Object.entries(MODS).filter(([key]) => key !== 'void' && offersItemType(model.activeCabinet().state, key, offer.offersFitting)).map(([key,value]) => ['t-' + key,value.n]),
+        replacements: () => Object.entries(MODS).filter(([key]) => key !== 'void' && offersItemType(model.activeCabinet(), key, offer.offersFitting)).map(([key,value]) => ['t-' + key,value.n]),
         controls: key => {
-            const divider = model.activeCabinet().state.divider >= 0;
+            const divider = model.activeCabinet().chosen.divider >= 0;
             if (key === 'stores') {
                 if (divider) return [];
                 inspector.itemUI(true);
@@ -364,7 +364,7 @@ export function mountEditorBindings(ports) {
             if (!selectionState.focusOn && model.scene.wardrobes.length && !make?.active) inspector.update();
             if (key === 'make' || key === 'sketch' || key === 'drawings') { if (key === 'make') make?.open(); else if (key === 'sketch') sketch?.openRedraw(); else openDrawings?.(trigger); return; }
             if (make?.active) { make.act(key); return; }
-            const state = model.activeCabinet().state;
+            const { state, chosen } = model.activeCabinet();
             if (key === 'resize') {
                 if (elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === 'resize') {
                     animateMobileSheetClose($('#left')); elements.app.classList.add('props-hidden'); elements.app.classList.remove('props-open'); return;
@@ -375,12 +375,12 @@ export function mountEditorBindings(ports) {
             if (key === 'new') { const kind = furnitureKind(state); shellBindings.openSceneAdd({ dom, inspector, shell }, offer.offersKind(kind) ? kind : 'furniture'); return; }
             if (key === 'add-item') { inspector.showPop(null, '#pop2'); return; }
             if (key === 'duplicate') {
-                if (state.divider >= 0) commands.duplicateDivider();
-                else if (state.item >= 0) inspector.itemAction('dup');
+                if (chosen.divider >= 0) commands.duplicateDivider();
+                else if (chosen.item >= 0) inspector.itemAction('dup');
                 else inspector.addCabinet(true);
             } else if (key === 'remove') {
-                if (state.divider >= 0) $('#divider-remove').click();
-                else if (state.item >= 0) inspector.itemAction('del');
+                if (chosen.divider >= 0) $('#divider-remove').click();
+                else if (chosen.item >= 0) inspector.itemAction('del');
                 else $('#remove-wardrobe').click();
             } else if (key === 'shelf-held') flipShelfHold({ selectionState, model, commands });
             else if (key === 'reset') $('#reset-all').click();

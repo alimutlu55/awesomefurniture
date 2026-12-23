@@ -5,7 +5,7 @@ import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass'
 import { fittingDepthOf } from '../../furniture/domain/wardrobe/door-fit';
 import { measureNumber, capWord, esc, unitSuffix } from '../../kit/presentation/editor-format.js';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
-/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'studioCtx' | 'dom' | 'geometry' | 'shell' | 'commands' | 'rendering' | 'model' | 'history'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'histUI' | 'hidePop' | 'divWord'> }} ports */
+/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'studioCtx' | 'dom' | 'geometry' | 'shell' | 'commands' | 'rendering' | 'model' | 'history'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'hidePop' | 'divWord'> }} ports */
 export function createMeasurementInspector({ studioCtx, dom, geometry, model, callbacks }) {
     requireStudioCtx(studioCtx, 'createMeasurementInspector');
     const { $ } = dom;
@@ -23,7 +23,7 @@ export function createMeasurementInspector({ studioCtx, dom, geometry, model, ca
         sceneMeasurementBadge(el, { kind: 'board-gap', index, side }, label, m[side], m.hor ? 'vertical' : 'horizontal');
     }
     function dividerUI(force = false) {
-        const d = model.activeCabinet().state.dividers?.[model.activeCabinet().state.divider], panel = $('#pop4');
+        const d = model.activeCabinet().state.dividers?.[model.activeCabinet().chosen.divider], panel = $('#pop4');
         if (!force && !panel.classList.contains('show') && !$('#app').classList.contains('v-div') && !dom.document.querySelector('.contextual-control-popover:not([hidden])')) {
             return;
         }
@@ -37,7 +37,7 @@ export function createMeasurementInspector({ studioCtx, dom, geometry, model, ca
             heightRow.hidden = !vertical;
             heightRow.style.display = vertical ? '' : 'none';
             if (vertical) /** @type {HTMLInputElement} */ ($('#dheight')).value = String(d.y1 - d.y0);
-            const w = callbacks.divWord(model.activeCabinet().state.divider);
+            const w = callbacks.divWord(model.activeCabinet().chosen.divider);
             $('#divider-title').textContent = panel.dataset.contextSection === 'resize' ? 'Size' : capWord(w);
             $('#divider-remove').title = 'Remove this ' + w;
             $('#divider-close').setAttribute('aria-label', 'Close ' + w + ' settings');
@@ -45,15 +45,15 @@ export function createMeasurementInspector({ studioCtx, dom, geometry, model, ca
             panel.querySelector('.item-actions')?.setAttribute('aria-label', capWord(w) + ' actions');
         }
         {
-            const dup = $('#divider-dup'), spot = geometry.boardCopy(model.activeCabinet().state.divider);
+            const dup = $('#divider-dup'), spot = geometry.boardCopy(model.activeCabinet().chosen.divider);
             dup.disabled = spot == null;
-            dup.title = spot == null ? 'No room for another ' + callbacks.divWord(model.activeCabinet().state.divider) + ' in this piece' : 'Duplicate this ' + callbacks.divWord(model.activeCabinet().state.divider);
+            dup.title = spot == null ? 'No room for another ' + callbacks.divWord(model.activeCabinet().chosen.divider) + ' in this piece' : 'Duplicate this ' + callbacks.divWord(model.activeCabinet().chosen.divider);
         }
         {
-            const m = geometry.dividerMeasurements(model.activeCabinet().state.divider);
+            const m = geometry.dividerMeasurements(model.activeCabinet().chosen.divider);
             if (m) {
                 const stock = wardrobePanelThickness(studioCtx, model.activeCabinet().state);
-                const w = callbacks.divWord(model.activeCabinet().state.divider), hor = m.hor, f = measureNumber, names = hor ? ['Gap below', 'Gap above'] : ['Gap left', 'Gap right'], ws = geometry.widths(), bayL = stock + ws.slice(0, d.i).reduce((a, b) => a + b + stock, 0);
+                const w = callbacks.divWord(model.activeCabinet().chosen.divider), hor = m.hor, f = measureNumber, names = hor ? ['Gap below', 'Gap above'] : ['Gap left', 'Gap right'], ws = geometry.widths(), bayL = stock + ws.slice(0, d.i).reduce((a, b) => a + b + stock, 0);
                 [0, 1].forEach(k => {
                     const input = $('#dgap' + k);
                     $('#dgap' + k + '-l').textContent = names[k];

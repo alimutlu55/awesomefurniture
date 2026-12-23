@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const {designFixture,gestureFixture}=require('./helpers/editor-fixture.cjs');
 const {createWardrobeGeometry}=require('../src/furniture/domain/geometry/wardrobe-geometry.js');
+const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 const context=createWardrobeGeometry(PLATFORM_STUDIO, ()=>({}));
 const g={x0:12,x1:62,bayL:2,bw:100,w:50,h:30,y0:20,y1:50};
 const resize=(edge,delta,neighbors=[])=>context.itemEdgeSize(g,edge,delta,neighbors,-1,25,15,40);
@@ -46,15 +47,15 @@ function model(secs){
 }
 
 function edgeGestureFixture(items,index=1,design={}){
- const c=model(items);Object.assign(c.S,{d:60,doors:'none',open:true,sel:0,item:index,dividers:[],profile:{longDrop:160},proposal:null},design);
+ const c=model(items);Object.assign(c.S,{d:60,doors:'none',dividers:[],profile:{longDrop:160},proposal:null},design);c.chosen={...c.chosen,item:index};
  const {createItemResize}=require('../src/editor/presentation/item-resize.js');
  const history=[],interactionState={},labels={dataset:{}};
  const handle={classList:{add(){},remove(){}},setPointerCapture(){},hasPointerCapture(){return false}};
  const api=createItemResize({studioCtx: PLATFORM_STUDIO, dom:{$:()=>labels},geometry:c,commands:c,
-  model:{activeCabinet:()=>({state:c.S}),scene:{activeWardrobe:1},snapshot:()=>JSON.stringify(c.S),restore:s=>{c.S=JSON.parse(s)}},
+  model:{activeCabinet:()=>({state:c.S,chosen:c.chosen}),scene:{activeWardrobe:1},snapshot:()=>JSON.stringify(c.S),restore:s=>{c.S=JSON.parse(s)}},
   picking:{frontBlocks:()=>false,frontPoint:e=>({x:e.clientX/10,y:-e.clientY/10}),screenPoint:p=>({x:p.x*10,y:-p.y*10})},
   camera:{camRelease(){}},cameraState:{tgt:{y:0}},interactionState,
-  history:{checkpoint:s=>history.push(s)},shellState:{G:{}},inspector:{update(){},histUI(){},itemUI(){}},
+  history:{checkpoint:s=>history.push(s)},shellState:{G:{}},inspector:{update(){},itemUI(){}},
   renderState:{Gr:{localToWorld:p=>p}},callbacks:{cancelMovement(){}}});
  const begin=(edge='bottom')=>api.beginItemEdgeResize({button:0,pointerId:1,pointerType:'touch',clientX:100,clientY:100,preventDefault(){},stopPropagation(){}},edge,handle);
  const move=delta=>api.moveItemEdgeResize({pointerId:1,clientX:100,clientY:100-delta*10});
@@ -206,9 +207,9 @@ test('cancelled resizing restores the item',()=>{
  for(const width of [390,1200]){
   const calls=[];
   const item={k:'drawer',h:22};
-  const state={sel:0,item:0,doors:'none',secs:[[item]]};
+  const chosen={...nothingChosen(),item:0},state={doors:'none',secs:[[item]]};
   const handle={classList:{add(){},remove(){}},setPointerCapture(){},hasPointerCapture(){return false}};
-  const api=createItemResize({studioCtx: PLATFORM_STUDIO, dom:{width},geometry:{itemGeom:()=>({...g,freeTop:50}),resizeObstacles:()=>[],itemMinW:()=>25,effectiveMin:()=>15,effectiveMax:()=>30,widths:()=>[200],ih:()=>190,interiorFloor:()=>9.8},model:{activeCabinet:()=>({state}),scene:{activeWardrobe:1},snapshot:()=> 'original'},picking:{frontBlocks:()=>false,frontPoint:()=>({x:0,y:0})},camera:new Proxy({},{get:(_,name)=>()=>{calls.push(name)}}),cameraState:{tgt:{y:100},vs:0,vz:1},interactionState:{},commands:{},history:{},shellState:{},inspector:{update(){}},renderState:{},callbacks:{cancelMovement(){}}});
+  const api=createItemResize({studioCtx: PLATFORM_STUDIO, dom:{width},geometry:{itemGeom:()=>({...g,freeTop:50}),resizeObstacles:()=>[],itemMinW:()=>25,effectiveMin:()=>15,effectiveMax:()=>30,widths:()=>[200],ih:()=>190,interiorFloor:()=>9.8},model:{activeCabinet:()=>({state,chosen}),scene:{activeWardrobe:1},snapshot:()=> 'original'},picking:{frontBlocks:()=>false,frontPoint:()=>({x:0,y:0})},camera:new Proxy({},{get:(_,name)=>()=>{calls.push(name)}}),cameraState:{tgt:{y:100},vs:0,vz:1},interactionState:{},commands:{},history:{},shellState:{},inspector:{update(){}},renderState:{},callbacks:{cancelMovement(){}}});
   api.beginItemEdgeResize({button:0,pointerId:1,clientX:100,clientY:100,preventDefault(){},stopPropagation(){}},'right',handle);
   assert.deepEqual(calls,['camRelease']);
   api.finishItemEdgeResize();

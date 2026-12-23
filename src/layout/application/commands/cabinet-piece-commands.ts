@@ -1,6 +1,7 @@
 import type { ShapeTemplateId, WardrobeShape } from '../../../design/domain/wardrobe/shape/outline';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { createInstallationReconciliation } from '../projects/installation-reconciliation';
-import type { EditorCabinet, EditorScene, EditorState } from '../../../editing/application/projects/editor-scene';
+import { bayAlone, nothingChosen, type EditorCabinet, type EditorScene } from '../../../editing/application/projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry';
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry';
 import { standsInRuns } from '../../../design/domain/furniture/furniture-traits';
@@ -31,7 +32,7 @@ interface CabinetCommandOptions {
   discardCheckpoint(): void;
   report(message: string): void;
   active(): EditorCabinet;
-  initialDesign(preset?: string, empty?: boolean, asked?: PresetAsk): EditorState;
+  initialDesign(preset?: string, empty?: boolean, asked?: PresetAsk): EditorDesign;
   collision: ReturnType<typeof createCabinetGeometry>;
   ceilings: ReturnType<typeof createCeilingCommands>;
   geometry: ReturnType<typeof createWardrobeGeometry>;
@@ -47,7 +48,7 @@ interface CabinetCommandOptions {
   limits: ParameterLimits;
   /** How high a piece hangs when hung, to its underside (cm; the business's, catalog/starting-values.ts hangingHeight): a
    * new piece whose preset hangs it first (wall shelves, a mirror cabinet) is hung there, as Legs & top hangs one. */
-  hangingHeight?(design: EditorState): number | undefined;
+  hangingHeight?(design: EditorDesign): number | undefined;
 }
 
 /** Cabinet construction and installation adapters for the shared piece commands. */
@@ -91,7 +92,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
   function resize(key: string, value: number, recordHistory: boolean, cabinet: EditorCabinet, onBlocked?: (bay: number) => void): boolean {
         const state = cabinet.state, selected = cabinet.id === getScene().activeWardrobe;
         const geometry = selected ? options.geometry : createWardrobeGeometry(studioCtx, () => state);
-        const design = selected ? options.design : createPieceDesignCommands(createPieceWorkbench(studioCtx, () => state, { report }, { fittings, items, limits }));
+        const design = selected ? options.design : createPieceDesignCommands(createPieceWorkbench(studioCtx, () => cabinet, { report }, { fittings, items, limits }));
         const piece = pieceOf(studioCtx, cabinet), size = askedSize(key, value, piece.limits(), design, geometry);
         if (!size) return false;
         const { requested } = size;
@@ -140,7 +141,8 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty, size);
         const built = structuredClone(state), asked = creationAsked(state, size, copy ? original : undefined);
         if (!copy) startDesign(state, asked, template);
-        const cabinet: EditorCabinet = { id, name: 'Wardrobe ' + id, x: 0, y: copy ? (original.y || 0) : startingHeight(state, size, options.hangingHeight), z: original.z, angle: copy ? original.angle : 0, state };
+        const cabinet: EditorCabinet = { id, name: 'Wardrobe ' + id, x: 0, y: copy ? (original.y || 0) : startingHeight(state, size, options.hangingHeight), z: original.z, angle: copy ? original.angle : 0, state,
+            chosen: copy ? original.chosen : nothingChosen() };
         if (scene.wardrobes.length) cabinet.x = Math.round((bounds.x + bounds.w / 2 + collision.cabinetBounds(cabinet).hw + 15) * 10) / 10;
         const placed = placeCreatedCabinet(scene, cabinet, copy, wall, asked);
         if (!placed) {
@@ -148,7 +150,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             return null;
         }
         if (!copy) settleBays(placed.state, built, wall);
-        fitInside(placed.state, built, copy, createPieceDesignCommands(createPieceWorkbench(studioCtx, () => placed.state, { report }, { fittings, items, limits })).fitToShape);
+        fitInside(placed.state, built, copy, createPieceDesignCommands(createPieceWorkbench(studioCtx, () => placed, { report }, { fittings, items, limits })).fitToShape);
         if (!copy && size.preset) namePiece(placed, size.preset);
         checkpoint();
         applyMaxReach(placed.state, scene.maxReach);
@@ -164,10 +166,8 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         const removed = scene.wardrobes.splice(index, 1)[0]!;
         if (scene.activeWardrobe === id) {
             scene.activeWardrobe = scene.wardrobes[Math.min(index, scene.wardrobes.length - 1)]?.id ?? 0;
-            const state = active().state;
-            state.item = -1;
-            state.divider = -1;
-            state.space = null;
+            const next = active();
+            next.chosen = bayAlone(next.chosen);
         }
         return removed.name;
     },

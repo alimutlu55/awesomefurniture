@@ -1,6 +1,7 @@
+import { chooseInside, nothingChosen, type ChosenInside } from '../../editing/application/projects/editor-scene';
 import type { TargetZone } from '../../design/domain/wardrobe/material-choices';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { createDesignCommands } from '../../planner/application/commands/design-commands';
-import type { EditorState } from '../../editing/application/projects/editor-scene';
 import type { SpecProblem, SpecStep } from '../domain/design-spec';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import { boardFinishZones, FINISH_ZONE_MEANS } from '../../catalogue/domain/materials/configured-materials';
@@ -45,14 +46,14 @@ import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 export type { StepOffer, SpecStepDef } from './spec-step-types';
 
 /** The boards a part takes, each once: its thickness follows the part (`boardChoices`), as in the Finish panel. */
-const decors = (zone: (design: EditorState) => readonly TargetZone[]) => (design: EditorState, offer: StepOffer) => {
+const decors = (zone: (design: EditorDesign) => readonly TargetZone[]) => (design: EditorDesign, offer: StepOffer) => {
   const items = boardChoices(offer.studioCtx.offered('materials').map(entry => entry.item)), zones = zone(design);
   // A board for drawers alone is offered where the piece's drawer boxes can be cut from it.
   const boxes = zones.includes('drawers') ? new Set(drawerBoards(offer.studioCtx, design, items)) : undefined;
   return items.filter(decor => decor.allowedZones.some(z => zones.includes(z) && (z !== 'drawers' || boxes!.has(decor)))).map(decor => decor.id);
 };
 /** What a drawer's own front may be made of: every board for fronts or for drawers but one for their boxes alone. */
-const drawerFrontDecors = (_design: EditorState, offer: StepOffer) => boardChoices(offer.studioCtx.offered('materials').map(entry => entry.item))
+const drawerFrontDecors = (_design: EditorDesign, offer: StepOffer) => boardChoices(offer.studioCtx.offered('materials').map(entry => entry.item))
   .filter(decor => !forBoxesAlone(decor) && decor.allowedZones.some(z => z === 'fronts' || z === 'drawers')).map(decor => decor.id);
 /** A finish made for another part is refused with the one of its colour this part takes: a back is a thin board with an id of its own. */
 function ofThatPart(offer: StepOffer, part: string, id: string) {
@@ -63,7 +64,7 @@ function ofThatPart(offer: StepOffer, part: string, id: string) {
 }
 const SHELF_HOLDS = { pins: 'On pins in drilled holes: it lifts out and can be moved up or down.', fixed: 'Screwed to the sides: it stays where it is.' };
 /** Why a bay with a floor board keeps it. */
-const floorKept = (design: EditorState, offer: StepOffer, bay: number) => openFloorsOf(design).has(bay) ? undefined : openFloorProblem(offer.studioCtx, design, bay);
+const floorKept = (design: EditorDesign, offer: StepOffer, bay: number) => openFloorsOf(design).has(bay) ? undefined : openFloorProblem(offer.studioCtx, design, bay);
 const BAY_FLOORS = { board: 'A floor board, as every bay starts with.', open: 'No floor board: the bay is open to the room\'s floor.' };
 const DOOR_HANGS = { ...HINGE_SIDES, auto: 'Each door hangs on the side nearer the piece\'s end.' };
 const NEIGHBOURS: Readonly<Record<DoorSide, string>> = { up: 'The door right above it.', down: 'The door right below it.', left: 'The door beside it on the left.', right: 'The door beside it on the right.' };
@@ -72,7 +73,7 @@ const HUNG_TYPES = Object.fromEntries(HUNG_FRONT_TYPES.map(k => [k, frontTypeMea
 export function createSpecSteps({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createSpecSteps');
   /** Apply the stops last so a sketch or a door split cannot overwrite their leaf settings. */
-  function fitOpeningStops(design: EditorState, keys: readonly string[], path: string): SpecProblem[] {
+  function fitOpeningStops(design: EditorDesign, keys: readonly string[], path: string): SpecProblem[] {
     const hung = piecefronts(studioCtx, design).fronts.filter(f => f.opens === 'side' && !f.label && !f.own);
     const leaves = { ...design.fronts?.leaves };
     for (const key of keys) {
@@ -85,7 +86,7 @@ export function createSpecSteps({ studioCtx }: { readonly studioCtx: StudioConte
   return { fitOpeningStops };
 }
 
-const widths = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorState) => createWardrobeGeometry(offer.studioCtx, () => design).widths();
+const widths = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorDesign) => createWardrobeGeometry(offer.studioCtx, () => design).widths();
 
 /** The layout that is not one of Fronts': a shelf board in every bay first (door-rows.ts). */
 const ROWS = 'rows';
@@ -126,13 +127,13 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     run: ({ commands }) => { commands.splitBay(); } },
   { key: 'add-fitting', does: 'Adds a fitting to a bay\'s free space, as Fittings does: it goes in at its usual height where it fits.',
     fields: { bay: { is: 'bay' }, kind: { is: 'choice', what: 'The fitting', of: addedKinds, refused: addedKindsRefused, topic: 'fittings' } }, tools: ['piece:add-item'], fits: takesFitting,
-    run: ({ design, commands, offer, at, value }) => {
+    run: ({ design, choose, commands, offer, at, value }) => {
       const kind = value.kind as FittingKind, before = design.secs[at.bay]!.length;
       commands.addMod(kind);
       if (design.secs[at.bay]!.length > before) return;
       // No room where one goes first (on top of what is there): it goes in the open space that has it.
       const space = spaceFor(design, offer, at.bay, kind);
-      if (space) { design.space = space; commands.addMod(kind); }
+      if (space) { choose({ space }); commands.addMod(kind); }
     } },
   { key: 'add-shelf', does: 'Adds a loose shelf board in a bay\'s open space.',
     fields: { bay: { is: 'bay' } }, tools: ['piece:add-item'], fits: takesShelf,
@@ -241,25 +242,25 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     run: ({ commands, at, value }) => { commands.setDividerHold(at.board, value.held as never); } },
   { key: 'duplicate-board', does: 'Adds a copy of a loose board that stands as it does: a shelf as far over it as it is from what is under it, or at the same height in the next space or bay; a partition as far to its side.',
     fields: { board: { is: 'board' } }, tools: ['board:duplicate'],
-    run: ({ design, commands, at }) => { design.divider = at.board; commands.duplicateDivider(); } },
+    run: ({ choose, commands, at }) => { choose({ divider: at.board }); commands.duplicateDivider(); } },
   { key: 'remove-board', does: 'Takes a loose board out; the two rooms it parted join.',
     fields: { board: { is: 'board' } }, tools: ['board:remove'],
-    run: ({ design, commands, at }) => { design.divider = at.board; commands.removeDivider(); } },
+    run: ({ choose, commands, at }) => { choose({ divider: at.board }); commands.removeDivider(); } },
 ];
 
 /** The column of the front the space is in, by the key Fronts names it by, or why no door closes that space. */
-function columnOf(design: EditorState, offer: StepOffer, door: string): string {
+function columnOf(design: EditorDesign, offer: StepOffer, door: string): string {
   const ws = widths(offer, design), column = doorColumns(offer.studioCtx, design, ws).find(c => c.openings.some(o => leafKey(o.bay, o.row) === door));
   if (column) return column.key;
   const space = doorSpaces(offer.studioCtx, design, ws).find(o => leafKey(o.bay, o.row) === door);
   throw new Error((space && noDoorProblem(offer.studioCtx, design, ws, [space])) ?? 'No door closes that space.');
 }
-const inRows = (design: EditorState, offer: Pick<StepOffer, 'studioCtx'>) => tallerThanADoor(design) && !shutByFittings(design, offer);
+const inRows = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>) => tallerThanADoor(design) && !shutByFittings(design, offer);
 /** The fronts of its drawers, pull-outs and appliances close all of it: doors asked of it are there as they can be. */
-const shutByFittings = (design: EditorState, offer: Pick<StepOffer, 'studioCtx'>) => design.secs.slice(0, design.n).some(bay => bay.length) && takesNoDoors(offer.studioCtx, design, widths(offer, design));
+const shutByFittings = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>) => design.secs.slice(0, design.n).some(bay => bay.length) && takesNoDoors(offer.studioCtx, design, widths(offer, design));
 /** Doors asked for with a piece too tall for one door hang in two rows, or else bay by bay, where its inside lets them;
  * else it stays as asked. */
-export function hangWhereTooTall(design: EditorState, offer: StepOffer): void {
+export function hangWhereTooTall(design: EditorDesign, offer: StepOffer): void {
   if (!inRows(design, offer) || !(doorTooTall(design, offer) || doorLayoutRefusals(offer.studioCtx, design, widths(offer, design)).bay)) return;
   for (const layout of [ROWS, 'bay']) {
     const trial = structuredClone(design);
@@ -269,7 +270,7 @@ export function hangWhereTooTall(design: EditorState, offer: StepOffer): void {
 /** Doors asked for with a wardrobe the app plans itself: hung on its bays while they are empty and kept as the plan's boards
  * go in behind them, as they are for a person who hangs doors before Auto design. Read from the boards they would be parted
  * at a divider that ends halfway up, which holds no hinge over it. In rows where that is too tall; doors set one by one stay. */
-export function hangOverPlan(design: EditorState, offer: StepOffer): void {
+export function hangOverPlan(design: EditorDesign, offer: StepOffer): void {
   const { doors, fronts } = design;
   if (doors === 'none' || fronts?.sliding || Object.keys(fronts?.leaves ?? {}).length) return;
   const bare = { ...design, secs: design.secs.map(() => []), dividers: [] };
@@ -291,7 +292,7 @@ export const MAX_SPEC_STEPS = 60;
 const stepDef = (key: unknown) => SPEC_STEPS.find(step => step.key === key);
 
 /** The checked fields of a step, or the problems of the ones that are wrong, each at its own path. */
-export function readStep(def: SpecStepDef, step: SpecStep, design: EditorState, offer: StepOffer, path: string) {
+export function readStep(def: SpecStepDef, step: SpecStep, design: EditorDesign, offer: StepOffer, path: string) {
   const problems: SpecProblem[] = [], value: Record<string, string | number> = {};
   let bay = 0, item = -1, board = -1, door = '', leaf = '', leafGiven = false;
   for (const key of Object.keys(step)) {
@@ -342,11 +343,12 @@ export function readStep(def: SpecStepDef, step: SpecStep, design: EditorState, 
  * command refuses, or that changes nothing, is a problem at its path with what the editor said. Stops at the first
  * step that fails: the ones after it were written for a design that was not reached.
  */
-export function runSpecSteps(design: EditorState, steps: readonly SpecStep[], offer: StepOffer, path: string, piece?: PieceContext): SpecProblem[] {
+export function runSpecSteps(design: EditorDesign, steps: readonly SpecStep[], offer: StepOffer, path: string, piece?: PieceContext): SpecProblem[] {
   const said: string[] = [];
-  const commands = createDesignCommands(offer.studioCtx, () => design,
+  // The steps choose for themselves: what the person has chosen in the piece stays chosen.
+  const worked = { state: design, chosen: nothingChosen() }, choose = (change: Partial<ChosenInside>) => { chooseInside(worked, change); };
+  const commands = createDesignCommands(offer.studioCtx, () => worked,
     { report: message => { said.push(message); } }, { fittings: offer.fittingLimit, items: offer.studioCtx, limits: offer.limits });
-  const chosen = { sel: design.sel, item: design.item, divider: design.divider, space: design.space };
   const active = piece?.scene.activeWardrobe;
   try {
     for (const [index, step] of steps.entries()) {
@@ -355,15 +357,15 @@ export function runSpecSteps(design: EditorState, steps: readonly SpecStep[], of
       const read = readStep(def, step, design, offer, at);
       if (read.problems.length) return read.problems;
       // The command works on what is chosen, as the toolbar's does: the step's bay and fitting are chosen first.
-      Object.assign(design, { sel: read.at.board >= 0 ? design.dividers[read.at.board]!.i : read.at.bay, item: read.at.fitting, divider: -1, space: null });
-      const before = JSON.stringify({ ...design, ...chosen }), heard = said.length;
+      choose({ bay: read.at.board >= 0 ? design.dividers[read.at.board]!.i : read.at.bay, item: read.at.fitting, divider: -1, space: null });
+      const before = JSON.stringify(design), heard = said.length;
       if (def.room && !piece) return [{ path: at, message: `"${def.key}" is set on a piece standing in its room: give it in the piece's steps.` }];
       const fits = def.fits?.(design, read.at, offer, piece) ?? true;
       if (fits !== true) return [{ path: at, message: fits }];
       if (piece) piece.scene.activeWardrobe = piece.cabinet.id;
       piece?.listen();
-      const asItWas = () => JSON.stringify({ ...design, ...chosen }) === before, told = () => said.slice(heard).at(-1) ?? piece?.heard();
-      try { def.run({ design, commands, offer, at: read.at, value: read.value, piece }); } catch (error) {
+      const asItWas = () => JSON.stringify(design) === before, told = () => said.slice(heard).at(-1) ?? piece?.heard();
+      try { def.run({ design, choose, commands, offer, at: read.at, value: read.value, piece }); } catch (error) {
         // A command that did nothing and said why gives the reason itself; else the step says what came out instead.
         return [{ path: at, message: (asItWas() ? told() : undefined) ?? (error as Error).message }];
       }
@@ -375,13 +377,12 @@ export function runSpecSteps(design: EditorState, steps: readonly SpecStep[], of
     }
     return [];
   } finally {
-    Object.assign(design, chosen);
     if (piece && active !== undefined) piece.scene.activeWardrobe = active;
   }
 }
 
 /** Takes what a room command left the piece as into the design the steps run on, and stands that design in the piece. */
-function keepDesign(design: EditorState, piece: PieceContext) {
+function keepDesign(design: EditorDesign, piece: PieceContext) {
   const next = piece.cabinet.state as unknown as Record<string, unknown>, held = design as unknown as Record<string, unknown>;
   for (const key of Object.keys(held)) if (!(key in next)) delete held[key];
   Object.assign(held, next);

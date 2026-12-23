@@ -14,7 +14,7 @@ test('switching back to Regular keeps the active reshape session and its handles
   const model = createEditorModel(platform), selectionState = { shapeEditing: true, focusOn: true };
   const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom: {} as never, model,
     sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort }), picking: {} as never, selectionState,
-    callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: furnitureOffer(platformPort),
+    callbacks: { refresh() {}, rebuild() {} }, offer: furnitureOffer(platformPort),
   });
   inspector.chooseTemplate('sloped');
   inspector.chooseTemplate('regular');

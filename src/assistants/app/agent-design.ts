@@ -12,7 +12,7 @@ import { type MakeReport, createMakeReport } from '../../spec/application/make-r
 import { notReachedGuide } from '../application/agent-reach';
 import type { SceneReport } from '../../spec/application/describe-scene';
 import { createEditorMapper } from '../../saving/application/editor-mapper';
-import { designInput } from '../../checks/application/engine-service';
+import { drawingInputOf } from '../../layout/application/scene-input';
 import { type EngineReport, createEngineReport } from '../../spec/application/engine-report';
 import { PERSON_HEIGHT, WORKING_HEIGHTS, workingHeight } from '../../design/domain/ergonomics/working-heights';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
@@ -307,7 +307,7 @@ export function inspectSpecFor(studioCtx: StudioContext, value: unknown, currenc
   options: { readonly sketch?: boolean; readonly includePrices: boolean }): EngineReport | AgentProblems | null {
   const { result, project } = checkSpecFor(studioCtx, value, { sketch: options.sketch ?? false }), scene = project ? createEditorMapper({ studioCtx }).projectToScene(project) : null;
   if (!result.ok) return result;
-  return scene ? createEngineReport({ studioCtx }).engineReport(designInput(scene), currency, { includePrices: options.includePrices }) : null;
+  return scene ? createEngineReport({ studioCtx }).engineReport(drawingInputOf(scene), currency, { includePrices: options.includePrices }) : null;
 }
 
 /** Make's report of a spec (make-report.ts): each piece's parts, whether it can be built and how it goes together, and

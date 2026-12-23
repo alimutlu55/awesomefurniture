@@ -10,14 +10,14 @@ import { kitchenUnit } from '../../src/design/domain/kitchen/kitchen-units';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
 import { wallLine, type Studio } from '../../src/design/domain/studio/studio';
 import { createViewCutaway } from '../../src/view-3d/presentation/view-cutaway';
-import type { EditorCabinet } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet } from '../../src/editing/application/projects/editor-scene';
 import type { PieceRef } from '../../src/room/domain/view-cutaway';
 
 const room = rectangleStudio(400, 320);
 /** A kitchen unit with its back against a wall, `along` cm from the wall's corner a, as the editor places it. */
 function unit(id: number, key: Parameters<typeof kitchen>[0], wallId: string, along: number): EditorCabinet {
   const state = kitchen(key), w = room.walls.find(x => x.id === wallId)!, line = wallLine(room, w)!, out = w.thickness / 2 + state.d / 2;
-  return { id, name: String(id), x: line.a.x + line.ux * along + line.nx * out, y: kitchenUnit(key).elevation, z: line.a.z + line.uz * along + line.nz * out, angle: line.angle, state };
+  return { id, name: String(id), x: line.a.x + line.ux * along + line.nx * out, y: kitchenUnit(key).elevation, z: line.a.z + line.uz * along + line.nz * out, angle: line.angle, state, chosen: nothingChosen() };
 }
 
 /** The view over a room of cabinets, with the room's own view and the kitchen runs standing in as recorders. */

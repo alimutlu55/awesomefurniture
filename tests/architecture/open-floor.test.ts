@@ -9,7 +9,7 @@ import { createSketchCommands } from '../../src/ideas/application/commands/sketc
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
-import type { EditorCabinet, EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { chooseInside, type EditorCabinet, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createCabinetStates, createEditorState } from '../../src/furniture/application/projects/editor-state';
 import type { Misfit } from '../../src/build/application/projects/misfit';
 import { METHODS } from '../../src/furniture/domain/construction/methods';
@@ -32,20 +32,22 @@ import { offersOpenFloor, openFloorProblem } from '../../src/furniture/domain/wa
 import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
-import { createReportingHistory } from '../../src/editor/presentation/reporting-history';
+import { createEditorEdits } from '../../src/editor/application/editor-edits';
 import { make, say } from './buildability-cases';
 import { PLATFORM_OFFER } from './platform-offer';
 import { alone } from './rule-fixtures';
+import { pieceOf } from '../helpers/worked';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 
 const S = PLATFORM_STUDIO;
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: S });
 const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: S });
 const drawer = (): EditorItem => ({ k: 'drawer', h: 22 });
 /** A wardrobe of three bays, the middle one empty, drawers either side: on its plinth unless `over` says. */
-const piece = (over: Partial<EditorState> = {}): EditorState => ({ ...createEditorState(S), w: 180, h: 200, n: 3,
-  secs: [[drawer()], [], [drawer()], [], [], []], ...over }) as EditorState;
+const piece = (over: Partial<EditorDesign> = {}): EditorDesign => ({ ...createEditorState(S), w: 180, h: 200, n: 3,
+  secs: [[drawer()], [], [drawer()], [], [], []], ...over }) as EditorDesign;
 /** Drawers either side of a 60 cm knee space, standing on the floor: a desk 140 cm wide. */
-const kneeSpace = (): EditorState => ({ ...createEditorState(S, 'desk'), wt: [36.4, 60, 36.4, 1, 1, 1], openFloors: [1] }) as EditorState;
+const kneeSpace = (): EditorDesign => ({ ...createEditorState(S, 'desk'), wt: [36.4, 60, 36.4, 1, 1, 1], openFloors: [1] }) as EditorDesign;
 const stand = { floor: (d: EditorDesign) => ({ ...d, stands: 'floor' as const }), plinth: (d: EditorDesign) => withMethod(d, 'base', 'plinth-frame'), legs: (d: EditorDesign) => withMethod(d, 'base', 'legs') };
 const boards = (d: EditorDesign, name: string) => cabinetBoards(S, d).filter(b => b.name === name);
 const r = (n: number) => Math.round(n * 100) / 100;
@@ -75,7 +77,7 @@ test('open floor · it is built with every carcass, joint, base and back method:
 });
 
 test('open floor · its clear height is measured from the room\'s floor: in the view, in Make and on the drawing', () => {
-  const d = kneeSpace(), space = createWardrobeGeometry(S, () => ({ ...d, sel: 1 })).sectionSpaceMeasurements(1);
+  const d = kneeSpace(), space = createWardrobeGeometry(S, () => d).sectionSpaceMeasurements(1, null);
   assert.equal(r(space.h + space.foot), 73.2, 'the desk is 75 cm high, its top 1.8');
   const heights = (design: EditorDesign) => pieceMeasures(make(design)!).filter(m => m.a[0] === m.b[0] && m.a[0] > 40 && m.a[0] < 100 && m.a[1] !== m.b[1]).map(m => r(m.length));
   assert.deepEqual([heights(d), heights({ ...d, openFloors: undefined })], [[73.2], [71.4]]);
@@ -110,11 +112,11 @@ test('open floor · no door is offered or hung over its foot', () => {
 });
 
 /** The design commands on one piece, with what they said and how many undo steps they took. */
-function editing(state: EditorState) {
-  const said: string[] = [];
+function editing(state: EditorDesign, bay = 0) {
+  const said: string[] = [], piece = pieceOf(state, { bay });
   let steps = 0;
-  const commands = createDesignCommands(S, () => state, { report: m => { said.push(m); }, checkpoint: () => { steps++; } }, { fittings: undefined, items: S, limits: S.limits });
-  return { state, said, commands, steps: () => steps };
+  const commands = createDesignCommands(S, () => piece, { report: m => { said.push(m); }, checkpoint: () => { steps++; } }, { fittings: undefined, items: S, limits: S.limits });
+  return { state, said, commands, steps: () => steps, chooseBay: (to: number) => chooseInside(piece, { bay: to }) };
 }
 
 test('open floor · set and taken back, one undo step each; refused with the reason and nothing changed', () => {
@@ -130,28 +132,28 @@ test('open floor · set and taken back, one undo step each; refused with the rea
 });
 
 test('open floor · it follows its bay as bays are split, added and joined', () => {
-  const empty = [[], [], [], [], [], []], split = editing(piece({ openFloors: [1], w: 240, sel: 0, secs: empty }));
+  const empty = [[], [], [], [], [], []], split = editing(piece({ openFloors: [1], w: 240, secs: empty }));
   const now = () => [split.state.n, split.state.openFloors];
   split.commands.splitBay();
   assert.deepEqual(now(), [4, [2]], 'a bay before it split: it moves on');
-  split.state.sel = 2;
+  split.chooseBay(2);
   split.commands.splitBay();
   assert.deepEqual(now(), [5, [2, 3]], 'split itself: both halves are open');
   split.commands.changeSections(-1);
   assert.deepEqual(now(), [4, [2]], 'joined again: still open');
   split.commands.changeSections(1);
   assert.deepEqual(now(), [5, [2, 3]], 'and parted by Sections');
-  split.state.sel = 3;
+  split.chooseBay(3);
   split.commands.changeSections(-1);
-  split.state.sel = 0;
+  split.chooseBay(0);
   split.commands.changeSections(-1);
   assert.deepEqual(now(), [3, [1]], 'two bays before it joined: it moves back');
-  split.state.sel = 1;
+  split.chooseBay(1);
   split.commands.changeSections(-1);
   assert.deepEqual(now(), [2, undefined], 'joined with a bay that has a floor board');
   assert.match(split.said.at(-1)!, /floor board/);
   const folded = (id: string): EditorItem => ({ id, k: 'folded', purpose: 'folded', h: 22.8 });
-  const kept = editing(piece({ openFloors: [1], sel: 1, w: 123.6, profile: { ...piece().profile, needs: { short: 0, long: 0, pants: 0, folded: 12, shoes: 0, small: 0 }, growth: 0, upper: 'none' } as never, secs: [[folded('a')], [], [folded('b')], [], [], []] }));
+  const kept = editing(piece({ openFloors: [1], w: 123.6, profile: { ...piece().profile, needs: { short: 0, long: 0, pants: 0, folded: 12, shoes: 0, small: 0 }, growth: 0, upper: 'none' } as never, secs: [[folded('a')], [], [folded('b')], [], [], []] }), 1);
   kept.commands.changeSections(-1);
   assert.deepEqual([kept.state.n, kept.state.openFloors, kept.state.secs[1]!.map(it => it.id)], [2, undefined, ['b']], 'what stood in the other one stands on a floor board still');
 });
@@ -164,8 +166,8 @@ test('open floor · Auto design gives the bay its floor board back where its lay
   assert.equal(openFloorProblem(S, e.state, 1) === undefined || !openFloorsOf(e.state).size, true, 'never open under what stands on it');
 });
 
-const sceneOf = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name: 'Piece 1', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 }) as EditorScene;
-const saved = (state: EditorState) => deserializeProject(serializeProject(sceneToProject(createProject('p', 'Piece'), sceneOf(state))));
+const sceneOf = (state: EditorDesign): EditorScene => ({ wardrobes: [{ id: 1, name: 'Piece 1', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 }) as EditorScene;
+const saved = (state: EditorDesign) => deserializeProject(serializeProject(sceneToProject(createProject('p', 'Piece'), sceneOf(state))));
 
 test('open floor · saved with its section and read back; a design saved before has every floor board', () => {
   const project = saved(piece({ openFloors: [1] }));
@@ -174,18 +176,19 @@ test('open floor · saved with its section and read back; a design saved before 
   assert.ok(!('openFloors' in projectToScene(saved(piece()))!.wardrobes[0]!.state));
 });
 
-/** A scene with the editor's own history over it, so the edit gate is there (reporting-history.ts). */
-function editor(state: EditorState) {
+/** A scene with the editor's own way in for edits over it, so the edit gate is there (editor-edits.ts). */
+function editor(state: EditorDesign) {
   const model = createEditorModel(S, sceneOf(state)), refused: Misfit[] = [];
-  const { history } = createReportingHistory(S, model, undefined, m => { refused.push(m); });
+  const { history } = createEditorEdits(S, model, { refused: m => { refused.push(m); } });
   const effects = { checkpoint: () => history.checkpoint(model.snapshot()), discardCheckpoint: history.discardCheckpoint };
   return { model, history, refused, scene: createSceneCommands(() => model.scene, { studioCtx: S, ...effects }),
-    design: createDesignCommands(S, () => model.scene.wardrobes[0]!.state, effects, { fittings: undefined, items: S, limits: S.limits }), state: () => model.scene.wardrobes[0]!.state };
+    design: createDesignCommands(S, () => model.scene.wardrobes[0]!, effects, { fittings: undefined, items: S, limits: S.limits }), state: () => model.scene.wardrobes[0]!.state };
 }
 const settled = () => new Promise<void>(done => { setImmediate(done); });
 
 test('open floor · an edit that would leave something without its floor board is put back with the reason', async () => {
-  const e = editor(piece({ openFloors: [1], sel: 1 }));
+  const e = editor(piece({ openFloors: [1] }));
+  e.model.choose({ bay: 1 });
   e.design.addMod('drawer');
   await settled();
   assert.equal(e.state().secs[1]!.length, 0);
@@ -202,11 +205,11 @@ test('open floor · duplicated with the piece, and gone when a piece with none o
   const copy = commands.addCabinet(true)!;
   assert.deepEqual(copy.state.openFloors, [1]);
   const { resetCabinetState } = createCabinetStates({ studioCtx: S });
-  assert.equal((resetCabinetState(piece({ openFloors: [1] }), preset => createEditorState(S, preset)) as EditorState).openFloors, undefined);
+  assert.equal((resetCabinetState(piece({ openFloors: [1] }), preset => createEditorState(S, preset)) as EditorDesign).openFloors, undefined);
 });
 
 test('open floor · into Sketch and back: the piece is the piece, its base drawn with a gap', () => {
-  const desk = kneeSpace(), cabinet = { id: 1, name: 'Desk 1', x: 0, y: 0, z: 0, angle: 0, state: desk } as EditorCabinet;
+  const desk = kneeSpace(), cabinet = { id: 1, name: 'Desk 1', x: 0, y: 0, z: 0, angle: 0, state: desk, chosen: nothingChosen() } as EditorCabinet;
   const sketches = createSketchCommands({ active: () => cabinet, checkpoint: () => {}, studioCtx: S }), read = sketches.read();
   assert.ok(read.ok);
   const drawing = drawingFromSketch(read.sketch, { x: 0 }, SKETCH_BOARD, plinthOf(desk));
@@ -219,7 +222,7 @@ test('open floor · into Sketch and back: the piece is the piece, its base drawn
 });
 
 test('open floor · in Sketch the gap goes with its section: made wider, parted by an upright, joined with the drawers beside it', () => {
-  const read = createSketchCommands({ active: () => ({ id: 1, name: 'Desk', x: 0, y: 0, z: 0, angle: 0, state: kneeSpace() }) as EditorCabinet, checkpoint: () => {}, studioCtx: S }).read();
+  const read = createSketchCommands({ active: () => ({ id: 1, name: 'Desk', x: 0, y: 0, z: 0, angle: 0, state: kneeSpace(), chosen: nothingChosen() }) as EditorCabinet, checkpoint: () => {}, studioCtx: S }).read();
   assert.ok(read.ok);
   const start = drawingFromSketch(read.sketch, { x: 0 }, SKETCH_BOARD, 0), open = (d: SketchDrawing) => recognize(d).cells.filter(c => c.cell.floor === 'open').map(c => [c.rect.x0, c.rect.x1]);
   const [left, right] = start.panels.filter(p => p.axis === 'v').slice(2), y = { from: left!.from, to: left!.to };

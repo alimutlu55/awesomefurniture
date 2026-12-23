@@ -49,7 +49,7 @@ export function withBayShelves<Design extends EditorDesign>(
   const stock = backed ? resolveBoardStock(materials, resolveMaterials(design).carcassDecorId, mm, 'carcass') : undefined;
   if (stock?.ok === false) return null;
   const candidate = structuredClone(design), items = candidate.secs[bay] ?? [];
-  const lay = createWardrobeGeometry(studioCtx, () => ({ ...design, sel: bay, item: -1, divider: -1, space: null })).computeLayout(bay) as BoardRect[];
+  const lay = createWardrobeGeometry(studioCtx, () => design).computeLayout(bay) as BoardRect[];
   for (const board of interiorOf(studioCtx, design)[bay]?.boards ?? []) {
     const loose = 'divider' in board.owner ? candidate.dividers[board.owner.divider] : undefined;
     const item = 'item' in board.owner ? items[board.owner.item] : undefined, part = loose ?? item, grows = fine(mm / 10 - (board.y1 - board.y0));

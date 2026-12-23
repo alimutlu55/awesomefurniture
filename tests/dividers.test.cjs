@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
 const {designFixture,gestureFixture}=require('./helpers/editor-fixture.cjs');
 function fixture(items=[]){
- const c=vm.createContext({S:{w:200,h:230,d:60,n:3,wt:[100,100,100],secs:[[],items,[]],sel:1,item:-1,dividers:[]},G:{},frontBlocks(){return false},act(fn){fn()},toast(){},deep:true,pillOn:true});
+ const c=vm.createContext({S:{w:200,h:230,d:60,n:3,wt:[100,100,100],secs:[[],items,[]],dividers:[]},chosen:{bay:1},G:{},frontBlocks(){return false},act(fn){fn()},toast(){},deep:true,pillOn:true});
  designFixture(c);
  return{c,run:code=>vm.runInContext(code,c)};
 }
@@ -14,8 +14,8 @@ test('divider in space above a rail preserves existing items and whole-section w
 });
 test('clicked side determines which newly divided space is selected',()=>{
  const {c,run}=fixture([{k:'drawer',h:22}]);run('addSpaceDivider()');
- c.S.space={i:1,x:50,y:100};const right=run('sectionSpaceMeasurements(1)');assert.ok(right.x0>32);
- c.S.space={i:1,x:10,y:100};const left=run('sectionSpaceMeasurements(1)');near(left.x0,0);assert.ok(left.x1<32);
+ const right=run('sectionSpaceMeasurements(1,{i:1,x:50,y:100})');assert.ok(right.x0>32);
+ const left=run('sectionSpaceMeasurements(1,{i:1,x:10,y:100})');near(left.x0,0);assert.ok(left.x1<32);
 });
 test('divider boundaries reject crossing items while allowing support below and touching faces',()=>{
  const {c,run}=fixture([{k:'drawer',h:22},{k:'short',h:106}]);run('addSpaceDivider()');
@@ -187,11 +187,11 @@ test('a shelf or fitting a few millimetres away is not attached: it stays where 
  near(c.S.dividers[0].y,80);near(c.S.secs[1][0].y,101.4);near(c.S.dividers[1].y0,101.4);
  // A fitting moved leaves a fitting 0.5 cm above it where it was.
  const f=fixture([{k:'drawer',h:40,w:30,x:0,y:0},{k:'shelf',h:20,w:20,x:5,y:40.5}]);
- f.c.S.item=0;f.run('applyMove(planFreeMove({i:1,j:0},1,{x:30,y:0}))');
+ f.c.chosen.item=0;f.run('applyMove(planFreeMove({i:1,j:0},1,{x:30,y:0}))');
  const shelf=f.c.S.secs[1].find(it=>it.k==='shelf');near(shelf.x,5);near(shelf.y,40.5);
 });
 test('a divider made shorter keeps its length when a slope cuts it on the way and comes back',()=>{
- const c=vm.createContext({S:{w:200,h:230,d:60,n:1,wt:[100,100,100,100,100,100],secs:[[],[],[],[],[],[]],sel:0,item:-1,dividers:[],shape:{template:'sloped',top:[{x:0,y:100},{x:200,y:230}]}},G:{},act(fn){fn()},toast(){},deep:true,pillOn:true});
+ const c=vm.createContext({S:{w:200,h:230,d:60,n:1,wt:[100,100,100,100,100,100],secs:[[],[],[],[],[],[]],dividers:[],shape:{template:'sloped',top:[{x:0,y:100},{x:200,y:230}]}},G:{},act(fn){fn()},toast(){},deep:true,pillOn:true});
  designFixture(c);const run=code=>vm.runInContext(code,c);
  c.S.dividers=[{i:0,orientation:'vertical',x:150,y0:0,y1:120,want:120,area:{x0:0,x1:196.4,y0:0,y1:218.4}}];
  run('moveDividerTo(0,20)');assert.ok(c.S.dividers[0].y1<120,'cut by the slope near the low side');
@@ -227,21 +227,21 @@ test('live shelf dragging reverses down and up with attached dividers, cancels a
 test('a fitting moved takes along what stands on it: a divider and a fitting placed on its top',()=>{
  const {c,run}=fixture([{k:'drawer',h:40,w:30,x:0,y:0},{k:'shelf',h:20,w:20,x:5,y:40}]);
  c.S.dividers=[{i:1,orientation:'vertical',x:27,y0:40,y1:TOP,area:{x0:0,x1:30,y0:40,y1:TOP}}];
- c.S.item=0;const plan=run('planFreeMove({i:1,j:0},1,{x:30,y:0})');assert.equal(plan.valid,true);
+ c.chosen.item=0;const plan=run('planFreeMove({i:1,j:0},1,{x:30,y:0})');assert.equal(plan.valid,true);
  run('applyMove(planFreeMove({i:1,j:0},1,{x:30,y:0}))');
  const drawer=c.S.secs[1].find(it=>it.k==='drawer'),shelf=c.S.secs[1].find(it=>it.k==='shelf');
  assert.ok(drawer.x>20,'the drawer moved: '+drawer.x);
  near(c.S.dividers[0].x,27+drawer.x);near(c.S.dividers[0].y0,40);near(shelf.x,5+drawer.x);near(shelf.y,40);
 });
 test('a divider added under a sloped top reaches the top where it stands, and follows it as it slides',()=>{
- const c=vm.createContext({S:{w:200,h:230,d:60,n:1,wt:[100,100,100,100,100,100],secs:[[],[],[],[],[],[]],sel:0,item:-1,dividers:[],shape:{template:'room',top:[{x:0,y:230},{x:110,y:140},{x:200,y:140}]}},G:{},act(fn){fn()},toast(){},deep:true,pillOn:true});
+ const c=vm.createContext({S:{w:200,h:230,d:60,n:1,wt:[100,100,100,100,100,100],secs:[[],[],[],[],[],[]],dividers:[],shape:{template:'room',top:[{x:0,y:230},{x:110,y:140},{x:200,y:140}]}},G:{},act(fn){fn()},toast(){},deep:true,pillOn:true});
  designFixture(c);const run=code=>vm.runInContext(code,c),top=x=>run(`ceilingIn(0,${x-.9},${x+.9})`);
- c.S.space={i:0,x:150,y:60};run('addSpaceDivider()');
+ c.chosen.space={i:0,x:150,y:60};run('addSpaceDivider()');
  const d=()=>c.S.dividers[0];near(d().y1,top(d().x));assert.ok(d().y1>run('ceilingIn(0,0,196.4)')+1,'taller than the section\'s lowest point');
  for(const x of [70,40,10]){ run(`moveDividerTo(0,${x})`);near(d().y1,top(x)); }
 });
 test('a shelf cut by a sloped top is measured, outlined and handled where it is built',()=>{
- const c=vm.createContext({S:{w:200,h:230,d:60,n:2,wt:[100,100,100,100,100,100],secs:[[],[],[],[],[],[]],sel:0,item:-1,shape:{template:'sloped',top:[{x:0,y:230},{x:200,y:120}]},
+ const c=vm.createContext({S:{w:200,h:230,d:60,n:2,wt:[100,100,100,100,100,100],secs:[[],[],[],[],[],[]],shape:{template:'sloped',top:[{x:0,y:230},{x:200,y:120}]},
   dividers:[{i:0,orientation:'horizontal',x0:0,x1:96.4,y:172,area:{x0:0,x1:96.4,y0:0,y1:216.4}}]},G:{},act(fn){fn()},toast(){},deep:true,pillOn:true});
  designFixture(c);const run=code=>vm.runInContext(code,c);
  const r=run('visibleRect(S.dividers[0])');assert.ok(r.x1<96.4-5,'shorter than its stored width: '+r.x1);near(r.x0,0);

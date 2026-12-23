@@ -849,7 +849,7 @@
       {"unit": "bins"},
       {"unit": "base", "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
       {"unit": "drawers"},
-      {"unit": "sink-top", "against": 3, "from": 94},
+      {"unit": "sink-top", "against": 3, "from": 94, "width": 60},
       {"unit": "hob-top", "against": 3, "from": 214},
       {"unit": "hood", "against": 3, "from": 214},
       {

@@ -17,7 +17,7 @@ import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /** The piece with each fixed rail faced as its new hanging depth asks, as a resize faces them (interior-values.ts
  * faceRails: front only where the clear depth is short and the rail is wide enough; never removed). */
 function withRailsFaced(studioCtx: StudioContext, design: ParameterDesign): ParameterDesign {
-  const widths: number[] = createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths();
+  const widths: number[] = createWardrobeGeometry(studioCtx, () => design).widths();
   design.secs.slice(0, design.n).forEach((bay, i) => faceRails(studioCtx, design, bay, widths[i] ?? 0));
   return design;
 }

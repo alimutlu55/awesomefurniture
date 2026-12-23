@@ -30,6 +30,7 @@ import { CODEC_CASES, editorState, parameterDesigns } from '../fixtures/paramete
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
@@ -42,7 +43,7 @@ const baseline = JSON.parse(readFileSync('tests/fixtures/parameter-baseline.json
 const savedBaseline = JSON.parse(readFileSync('tests/fixtures/parameter-saved.json', 'utf8')) as { saved: Record<string, string>; cases: Record<string, unknown> };
 const designs = parameterDesigns();
 const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} is not ${b}`);
-const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Parameters'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
+const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Parameters'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d), chosen: nothingChosen() }] });
 
 /** How high a hood hangs over each kind of hob: a business's only, as the starting values are. */
 const HOODS = ['inductionHoodGap', 'ceramicHoodGap', 'gasHoodGap'] as const;

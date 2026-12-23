@@ -1,4 +1,5 @@
 import { createHeightFit, heightRefusal, keepFitted } from '../../layout/application/commands/height-fit';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { followedHeight } from '../../layout/domain/catalog/height-steps';
 import { worktopOn } from '../../furniture/domain/catalog/suited-height';
 import { standsInRuns } from '../../design/domain/furniture/furniture-traits';
@@ -7,7 +8,6 @@ import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe
 import { pullDownRail } from '../../furniture/domain/geometry/wardrobe-rules/lowered-fitting';
 import { kitchenUnit } from '../../design/domain/kitchen/kitchen-units';
 import { fitting, hasTrait } from '../../design/domain/wardrobe/fittings';
-import type { EditorState } from '../../editing/application/projects/editor-scene';
 import type { SpecStepDef, StepOffer, StepRun } from './spec-step-types';
 
 /**
@@ -17,12 +17,12 @@ import type { SpecStepDef, StepOffer, StepRun } from './spec-step-types';
  */
 const r1 = (cm: number) => Math.round(cm * 10) / 10;
 const refuse = (message: string): never => { throw new Error(message); };
-const topOf = (design: EditorState, offer: StepOffer, at: StepRun['at']) => createWardrobeGeometry(offer.studioCtx, () => design).computeLayout(at.bay)[at.fitting];
-const followsPerson = (design: EditorState, offer: StepOffer) => design.unit === undefined ? !!followedHeight(offer.studioCtx, design) : !!kitchenUnit(design.unit).heightFor;
+const topOf = (design: EditorDesign, offer: StepOffer, at: StepRun['at']) => createWardrobeGeometry(offer.studioCtx, () => design).computeLayout(at.bay)[at.fitting];
+const followsPerson = (design: EditorDesign, offer: StepOffer) => design.unit === undefined ? !!followedHeight(offer.studioCtx, design) : !!kitchenUnit(design.unit).heightFor;
 
 const MAX_REACH = 250;
 /** The reach a pull-down rail in this place needs: the project's where that does, else the next 5 cm that does; none where none goes. */
-function pullsDownFor(design: EditorState, offer: StepOffer, at: StepRun['at']): number | undefined {
+function pullsDownFor(design: EditorDesign, offer: StepOffer, at: StepRun['at']): number | undefined {
   const does = (reach: number) => !!pullDownRail(offer.studioCtx, design, at.bay, at.fitting, reach), own = design.profile.reach;
   if (does(own) || !does(MAX_REACH)) return does(own) ? own : undefined;
   let reach = Math.ceil(own / 5) * 5;

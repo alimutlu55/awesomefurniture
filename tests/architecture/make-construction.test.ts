@@ -172,14 +172,14 @@ import { createMakeCommands } from '../../src/build/application/commands/make-co
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { createProject } from '../../src/design/domain/project/project';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { buildModel } from '../../src/checks/domain/build-model';
 import { inspect } from '../../src/checks/domain/inspect';
 import { assemblyGate } from '../../src/checks/domain/assembly-gate';
 
 test('the joint system and back fixing are one undo step each, saved with the project', () => {
-  const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...structuredClone(wardrobe), wt: [1, 1, 1, 1, 1, 1], secs: [...structuredClone(wardrobe.secs), [], [], [], []] } }], activeWardrobe: 1, nextWardrobeId: 2 };
+  const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...structuredClone(wardrobe), wt: [1, 1, 1, 1, 1, 1], secs: [...structuredClone(wardrobe.secs), [], [], [], []] }, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 };
   let checkpoints = 0;
   const commands = createMakeCommands(PLATFORM_STUDIO, () => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { checkpoints++; }, limits: platform.limits, methods: platformPort, report: () => {} });
   assert.equal(commands.setConstruction(1, { joints: 'confirmat' }), false, 'the default is no change');
@@ -202,7 +202,7 @@ test('custom shelves save and reset in one step, retaining support joints and th
       { i: 0, orientation: 'vertical', x: 40, y0: 81.8, y1: 150 },
     ] };
   const state = { ...createEditorState(platform), ...design };
-  const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
+  const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 };
   const checkpoints: typeof state[] = [];
   const commands = createMakeCommands(PLATFORM_STUDIO, () => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { checkpoints.push(structuredClone(state)); }, limits: platform.limits, methods: platformPort, report: () => {} });
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 15 }), false);
@@ -231,7 +231,7 @@ test('thicker shelves cannot take away a drawer box that fit before', () => {
   const design: EditorDesign = { ...createInitialDesign(), n: 1, w: 70, d: 60, h: 220, doors: 'none',
     secs: [[{ k: 'sdrawer', h: 14, y: 30 }], [], [], [], [], []] };
   const state = { ...createEditorState(platform), ...design };
-  const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
+  const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 };
   let checkpoints = 0;
   const commands = createMakeCommands(PLATFORM_STUDIO, () => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { checkpoints++; }, limits: platform.limits, methods: platformPort, report: () => {} });
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 40 }), false);
@@ -248,7 +248,7 @@ test('wardrobe stock applies throughout the piece and item stock only changes th
       { i: 0, orientation: 'horizontal', y: 128.9, x0: 0, x1: 75.3 },
     ] };
   const state = { ...createEditorState(platform), ...design };
-  const scene: EditorScene = { wardrobes: [{ id: 7, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 7, nextWardrobeId: 8 };
+  const scene: EditorScene = { wardrobes: [{ id: 7, name: 'W', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 7, nextWardrobeId: 8 };
   const snapshots: typeof state[] = [];
   const commands = createMakeCommands(PLATFORM_STUDIO, () => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { snapshots.push(structuredClone(state)); }, limits: platform.limits, methods: platformPort, report: () => {} });
   const built = () => make(state).boards.map(b => [b.name, Math.round(b.cut.thickness * 10)]);
@@ -354,7 +354,7 @@ test('glass doors hang on clamp hinges: nothing is drilled in them', async () =>
 test('the editor saves and restores 18 mm shelves under thicker carcass stock', () => {
   for (const stock of [19, 25]) {
     const state = createEditorState(platform);
-    const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
+    const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 };
     const commands = createMakeCommands(PLATFORM_STUDIO, () => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => {}, limits: platform.limits, methods: platformPort, report: () => {} });
     assert.equal(commands.setPanelThickness(1, { kind: 'wardrobe' }, stock), true);
     assert.equal(commands.setConstruction(1, { shelfThicknessMm: 18 }), true);

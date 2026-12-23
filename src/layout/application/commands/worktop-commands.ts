@@ -6,17 +6,19 @@ import type { CabinetPreset } from '../../../furniture/domain/kitchen/kitchen-un
 import { startingKitchenPreset } from '../../../furniture/domain/kitchen/kitchen-collections';
 import { installationKind, isWorktopFixture, kitchenUnit } from '../../../design/domain/kitchen/kitchen-units';
 import { runOf, type Pose } from '../../../furniture/domain/kitchen/kitchen-runs';
-import { leastBoard, nearestPlace, turnOn, unitUnder, worktopsOf } from '../../domain/kitchen/on-worktop';
-import { newPlaces } from '../../domain/kitchen/worktop-places';
+import { leastBoard, turnOn, unitUnder, worktopsOf } from '../../domain/kitchen/on-worktop';
+import { newPlaces, placedAt, placeFor, putAt, WIDTH_STEP } from '../../domain/kitchen/worktop-places';
 import { worktopOverhangOf } from '../../../furniture/domain/kitchen/worktop-values';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { studioObstacles } from '../../../room/domain/studio-obstacles';
 import type { EditorCabinet, EditorScene } from '../../../editing/application/projects/editor-scene';
+import type { RoomUnder } from '../projects/room-under';
 
 /**
  * A sink or hob put on a worktop (layout/domain/kitchen/on-worktop.ts says where one stands, worktop-places.ts where a new one is
- * best): a new one or a copy, and one an old project left off its worktop. Where no worktop has room for it, a plain base
- * cabinet comes with it, in the same undo step, and what is said names it. It never stands in the air.
+ * best): a new one or a copy, and one an old project left off its worktop. It goes where the cabinet under it has room for
+ * it (`roomUnder`). Where no worktop has room for it, a plain base cabinet comes with it, in the same undo step, and what is said
+ * names it. It never stands in the air.
  */
 interface WorktopCommandOptions {
   readonly studioCtx: StudioContext;
@@ -28,15 +30,14 @@ interface WorktopCommandOptions {
   readonly fresh: (preset: CabinetPreset, id: number) => EditorCabinet;
   readonly placeNear: (anchor: EditorCabinet, cabinet: EditorCabinet) => EditorCabinet | null;
   readonly placeAlone: (cabinet: EditorCabinet) => EditorCabinet | null;
+  /** Not given: worktop all round is all a place is asked for, and a new one keeps its width. */
+  readonly roomUnder: RoomUnder | undefined;
   /** The kitchen cabinets the business offers. */
   readonly presets: () => readonly CabinetPreset[];
 }
 
-/** A cabinet brought under a sink or hob is a whole number of these wide (cm). */
-const WIDTH_STEP = 5;
-const poseOf = ({ x, y, z, angle }: Pose): Pose => ({ x, y, z, angle });
 
-export function createWorktopCommands(getScene: () => EditorScene, { studioCtx, checkpoint, report, add, fresh, placeNear, placeAlone, presets }: WorktopCommandOptions) {
+export function createWorktopCommands(getScene: () => EditorScene, { studioCtx, checkpoint, report, add, fresh, placeNear, placeAlone, roomUnder, presets }: WorktopCommandOptions) {
   /** Whether a piece clears the room and every other piece, `except` those named. */
   const clear = (piece: EditorCabinet, except: readonly number[] = [], units: readonly EditorCabinet[] = getScene().wardrobes) =>
     !createCabinetGeometry(studioCtx, () => units.filter(unit => !except.includes(unit.id)), () => studioObstacles(getScene().studio)).cabinetCollides(piece);
@@ -48,15 +49,18 @@ export function createWorktopCommands(getScene: () => EditorScene, { studioCtx, 
     return new Set(beside ? runOf(studioCtx, units, beside).map(unit => unit.id) : []);
   }
 
-  /** The best place for a new one: on the worktops of the run it is added to, else on the nearest other one with room. */
-  function bestPlace(fixture: EditorCabinet, units: readonly EditorCabinet[], near: EditorCabinet | null): EditorCabinet | null {
+  /** The best place for a new one: on the worktops of the run it is added to, else on the nearest other one with room.
+   * `anyWidth`: it is made narrower over a cabinet that does not hold it. */
+  function bestPlace(fixture: EditorCabinet, units: EditorCabinet[], near: EditorCabinet | null, anyWidth = false): EditorCabinet | null {
+    const room = roomUnder?.({ ...getScene(), wardrobes: units });
     const tops = worktopsOf(studioCtx, units), run = runUnder(tops, units, near);
     const mine = tops.filter(top => top.units.some(id => run.has(id)));
     const away = (top: Pose) => near ? Math.hypot(top.x - near.x, top.z - near.z) : 0;
     const rest = tops.filter(top => !mine.includes(top)).sort((a, b) => away(a) - away(b)).map(top => [top]);
     for (const tier of mine.length ? [mine, ...rest] : rest) {
-      const place = newPlaces(studioCtx, tier, fixture, units, near ?? undefined).find(at => clear({ ...fixture, ...poseOf(at) }, [], units));
-      if (place) return { ...fixture, ...poseOf(place) };
+      const place = newPlaces(studioCtx, tier, fixture, units, { near: near ?? undefined, anyWidth: anyWidth && !!room })
+        .find(at => { const put = placedAt(fixture, at); return clear(put, [], units) && (room?.(put) ?? true); });
+      if (place) return placedAt(fixture, place);
     }
     return null;
   }
@@ -105,28 +109,29 @@ export function createWorktopCommands(getScene: () => EditorScene, { studioCtx, 
     const stood = wall && Math.abs(wall.size.width - alone.state.w) < .01 && Math.abs(wall.size.depth - alone.state.d) < .01 ? on({ ...alone, x: wall.x, y: wall.y ?? 0, z: wall.z, angle: wall.angle }) : null;
     return stood ?? `There is no worktop with room for the ${noun(fixture)}, and no room for a base cabinet to put under it.`;
   }
-  const brought = (fixture: EditorCabinet, cabinet: EditorCabinet) => `The ${noun(fixture)} needs a worktop: a ${cabinet.state.w} cm base cabinet was added under it.`;
+  const brought = (fixture: EditorCabinet, cabinet: EditorCabinet, hadWorktop: boolean) =>
+    `${hadWorktop ? `No worktop here has room for the ${noun(fixture)}` : `The ${noun(fixture)} needs a worktop`}: a ${cabinet.state.w} cm base cabinet was added under it.`;
 
   return {
     /** Adds a new sink or hob, or a copy of one: on a worktop, else with the cabinet it needs; null, and why, where neither
-     * can be. */
-    addOnWorktop(fixture: EditorCabinet, near: EditorCabinet | null): EditorCabinet | null {
-      const placed = bestPlace(fixture, getScene().wardrobes, near);
+     * can be. `anyWidth`: nobody said how wide it is, so it may be as wide as the cabinet it goes over holds. */
+    addOnWorktop(fixture: EditorCabinet, near: EditorCabinet | null, anyWidth = false): EditorCabinet | null {
+      const units = getScene().wardrobes, placed = bestPlace(fixture, units, near, anyWidth), hadWorktop = worktopsOf(studioCtx, units).length > 0;
       if (placed) return add(placed);
       const both = withCabinet(fixture, near);
       if (typeof both === 'string') { report(both); return null; }
       const added = add(...both);
-      report(brought(added, both[0]));
+      report(brought(added, both[0], hadWorktop));
       return added;
     },
-    /** One that stands off its worktop, moved to the nearest place on one (Design check's fix). */
+    /** One that stands off its worktop, or where the cabinet under it has no room for it, put where it can be (Design check's fix). */
     moveOntoWorktop(id: number): boolean {
-      const units = getScene().wardrobes, fixture = units.find(unit => unit.id === id);
+      const scene = getScene(), units = scene.wardrobes, fixture = units.find(unit => unit.id === id);
       if (!fixture) return false;
-      const tops = worktopsOf(studioCtx, units), place = nearestPlace(tops, fixture, units, { turn: turnOn(tops, fixture) });
+      const tops = worktopsOf(studioCtx, units), place = placeFor(studioCtx, tops, fixture, units, { turn: turnOn(tops, fixture) }, roomUnder?.(scene));
       if (!place) { report(`No worktop has room for the ${noun(fixture)}.`); return false; }
       checkpoint();
-      Object.assign(fixture, poseOf(place));
+      putAt(fixture, place);
       return true;
     },
     /** One with no worktop to go to, given a cabinet of its own: right under it where one stands clear, else as a new one

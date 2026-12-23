@@ -1,6 +1,6 @@
 import { bindSizeNumber, syncResizeFields, mountSizeControls } from '../../kit/presentation/size-control';
 import type { createEditorDom } from '../../kit/presentation/editor-dom';
-import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
+import type { WorkedPiece } from '../../editing/application/projects/editor-scene';
 
 type Lifetime = { listen(target: EventTarget, event: string, handler: (e: Event) => void, options?: AddEventListenerOptions | boolean): void };
 type Run = { lo: number; hi: number } | null;
@@ -8,7 +8,7 @@ type Run = { lo: number; hi: number } | null;
 type Ports = {
   dom: ReturnType<typeof createEditorDom>;
   lifetime: Lifetime;
-  model: { activeCabinet(): { state: EditorDesign & { divider: number } }; snapshot(): string; restore(snapshot: string): void };
+  model: { activeCabinet(): WorkedPiece; snapshot(): string; restore(snapshot: string): void };
   history: { checkpoint(snapshot: string): void };
   geometry: { boardRun(index: number): Run };
   commands: {
@@ -34,17 +34,17 @@ export function mountBoardSizeFields({ dom, lifetime, model, history, geometry, 
   const width = row.querySelector('input')!;
   // Named as the other Size fields are, so the guides know which end it moves (smart-guide-overlay.ts).
   dom.setId(width, 'dwidth');
-  const board = () => model.activeCabinet().state.divider, openEnd = () => commands.shelfOpenEnd(board()) ?? 'right';
+  const board = () => model.activeCabinet().chosen.divider, openEnd = () => commands.shelfOpenEnd(board()) ?? 'right';
 
   mountSizeControls({ dom, lifetime, model, history, refresh, fields: [{ input: dom.$('#dheight'), axis: 'height' }, { input: width, axis: 'width' }],
     preview: (input: HTMLInputElement, value: number) => {
       if (input === width) commands.setShelfWidth(board(), value, openEnd(), { preview: true });
       else commands.setDividerHeight(board(), value, { preview: true });
     } });
-  bindSizeNumber({ input: width, lifetime, commit: value => { commands.setShelfWidth(board(), value, openEnd()); refresh(); }, finished: () => render() });
+  bindSizeNumber({ input: width, lifetime, commit: value => { if (!commands.setShelfWidth(board(), value, openEnd())) refresh(); }, finished: () => render() });
 
   function render() {
-    const { state } = model.activeCabinet(), d = state.dividers?.[state.divider], run = d ? geometry.boardRun(state.divider) : null;
+    const d = model.activeCabinet().state.dividers?.[board()], run = d ? geometry.boardRun(board()) : null;
     const shelf = d?.orientation === 'horizontal' && !!run;
     row.hidden = !shelf; row.style.display = shelf ? '' : 'none';
     if (d && run && shelf) {

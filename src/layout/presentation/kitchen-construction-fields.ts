@@ -47,9 +47,9 @@ export function bindKitchenConstruction(ports: BindKitchenConstructionPorts & { 
     lifetime.listen(row.querySelector('.door-hang-seg')!, 'click', (event: Event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-construction-value]');
       if (!button) return;
-      sceneCommands.setKitchenConstruction(key, Number(button.dataset.constructionValue)); refresh();
+      sceneCommands.setKitchenConstruction(key, Number(button.dataset.constructionValue));
     });
-    bindSizeNumber({ input, lifetime, commit: value => { sceneCommands.setKitchenConstruction(key, value); refresh(); }, finished: refresh });
+    bindSizeNumber({ input, lifetime, commit: value => { if (!sceneCommands.setKitchenConstruction(key, value)) refresh(); }, finished: refresh });
     bindSizeSlider({ range: row.querySelector('input[type="range"]')!, lifetime, model, history,
       preview: value => {
         if (sceneCommands.setKitchenConstruction(key, value, false)) return;

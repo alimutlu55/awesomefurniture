@@ -51,7 +51,6 @@ export interface StudioEditorPorts {
         openFields(action: string, field: string): void;
         /** The room changed: rebuild everything. */
         refresh(): void;
-        histUI(): void;
         report(message: string): void;
     };
 }

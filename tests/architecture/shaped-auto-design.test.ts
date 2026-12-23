@@ -11,6 +11,7 @@ import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-compo
 import { WardrobePlanner } from '../../src/furniture/domain/planner/wardrobe-planner.js';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 const platform = studioContext(platformCatalog());
 
 /** Auto design for a shaped wardrobe plans under its top, so the idea a person picks is exactly
@@ -20,7 +21,7 @@ function shaped(template: ShapeTemplateId) {
   const state = createEditorState(platform), start = createFromTemplate(template, { studioCtx: PLATFORM_STUDIO, w: state.w, h: state.h, maxN: 6 });
   Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
   const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state), messages: string[] = [];
-  return { state, geometry, messages, commands: createDesignCommands(PLATFORM_STUDIO, () => state, { report: m => messages.push(m) }, { fittings: undefined, items: platform, limits: platform.limits }) };
+  return { state, geometry, messages, commands: createDesignCommands(PLATFORM_STUDIO, worked(() => state), { report: m => messages.push(m) }, { fittings: undefined, items: platform, limits: platform.limits }) };
 }
 type Secs = readonly (readonly { k: string; h: number; purpose?: string | undefined }[])[];
 const contents = (secs: Secs) => secs.map(s => s.map(it => `${it.k}/${it.purpose}`));

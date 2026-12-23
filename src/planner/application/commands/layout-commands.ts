@@ -16,7 +16,10 @@ import type { StudioContext } from '../../../catalogue/domain/studio-context';
 type Ports = {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
-    getDesign(): import('../../../editing/application/projects/editor-scene').EditorState;
+    getDesign(): import('../../../design/domain/wardrobe/editor-design').EditorDesign;
+    /** What is chosen inside the piece, and choosing something else there. */
+    readonly chosen: import('../../../furniture/application/commands/piece-design-commands').PieceWorkbench['chosen'];
+    readonly choose: import('../../../furniture/application/commands/piece-design-commands').PieceWorkbench['choose'];
     effects: Pick<Required<import('../../../editing/application/commands/command-effects').CommandEffects>, 'report' | 'checkpoint' | 'closeInspector' | 'changed' | 'requestUndo'>;
     rules: Pick<ReturnType<typeof import('../../../furniture/domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'plannerConfig' | 'currentLayout' | 'widths' | 'maxN'>;
     /** What the business allows each setting to be: drawers a layout brings keep to its drawer box thickness (B77). */
@@ -26,7 +29,7 @@ type Ports = {
     /** Makes a change of boards, the doors staying as they are. */
     keepFronts(fn: () => void): void;
 };
-export function createLayoutCommands({ getDesign, effects, rules, limits, materials, keepFronts, studioCtx }: Ports) {
+export function createLayoutCommands({ getDesign, chosen, choose, effects, rules, limits, materials, keepFronts, studioCtx }: Ports) {
     /** Plan one bay. `height` overrides the outer height for bays under a lower top. */
     const { planSectionChange } = createSectionChangePlan({ studioCtx });
     const { resolveDrawerStockForItems } = createBoardFinishes({ studioCtx });
@@ -65,7 +68,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
             getDesign().dividers = getDesign().dividers.filter(d => d.i !== i).concat(proposal.dividers.map(d => ({ ...d, i })));
             Object.assign(getDesign(), withStrongShelves(studioCtx, getDesign(), i));
         });
-        getDesign().space = null;
+        choose({ space: null });
         getDesign().proposal = null;
         getDesign().profile.engaged = true;
         settleFloors(openFloorsOf(getDesign()).size);
@@ -88,10 +91,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
             Object.assign(getDesign(), withStrongShelves(studioCtx, getDesign()));
         });
         hangOnBays(studioCtx, before, getDesign(), 'anew');
-        getDesign().sel = selected;
-        getDesign().item = -1;
-        getDesign().divider = -1;
-        getDesign().space = null;
+        choose({ bay: selected, item: -1, divider: -1, space: null });
         getDesign().proposal = { title: p.title, summary: p.summary };
         getDesign().profile.engaged = true;
         settleFloors(opened, sameBays);
@@ -106,7 +106,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         const floors = floorsAfter(delta, selected);
         const candidate = { ...structuredClone(getDesign()), n, wt: sections.map(s=>s.width).concat(Array(6).fill(100)).slice(0,6),
             secs: sections.map(s=>structuredClone(s.items)).concat([[],[],[],[],[],[]]).slice(0,6),
-            dividers: structuredClone([...dividers]), sel: selected, item: -1, divider: -1, space: null, proposal: null };
+            dividers: structuredClone([...dividers]), proposal: null };
         setOpenFloors(candidate, floors.openFloors);
         hangOnBays(studioCtx, getDesign(), candidate, bayChange(delta, selected));
         const geometry = createWardrobeGeometry(studioCtx, ()=>candidate);
@@ -114,6 +114,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
             !candidate.dividers.every((d,i)=>geometry.dividerValid(d,i)))return false;
         effects.checkpoint();
         Object.assign(getDesign(),candidate);
+        choose({ bay: selected, item: -1, divider: -1, space: null });
         setOpenFloors(getDesign(), floors.openFloors);
         if(floors.given)effects.report(FLOOR_GIVEN);
         effects.changed();
@@ -122,7 +123,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
     function changeSections(delta:number) {
         if(delta!==1&&delta!==-1)return;
         if(getDesign().secs.some(items=>items.length)||getDesign().dividers.length){
-            const plan=planSectionChange(getDesign(),delta,rules.plannerConfig());
+            const plan=planSectionChange(getDesign(),chosen().bay,delta,rules.plannerConfig());
             if(!plan){effects.report('No room for this section count');return;}
             if(!plan.layout){effects.report('This section change cannot preserve your fittings. Move or resize them first.');return;}
             if(!applySectionChange(plan.selected,plan.layout)) effects.report('This section change cannot preserve your fittings under the wardrobe top. Move or resize them first.');
@@ -130,7 +131,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         }
         const n=getDesign().n+delta;
         if(n<1||n>rules.maxN()){effects.report('Not enough room for this section count');return;}
-        const at=delta>0||getDesign().sel<getDesign().n-1?getDesign().sel:getDesign().sel-1, floors=floorsAfter(delta,at);
+        const at=delta>0||chosen().bay<getDesign().n-1?chosen().bay:chosen().bay-1, floors=floorsAfter(delta,at);
         effects.checkpoint();
         const before=structuredClone(getDesign());
         getDesign().n=n;
@@ -138,8 +139,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         if(floors.given)effects.report(FLOOR_GIVEN);
         getDesign().wt=Array(6).fill(100);
         hangOnBays(studioCtx, before, getDesign(), bayChange(delta, at));
-        getDesign().sel=Math.min(getDesign().sel,n-1);
-        getDesign().item=-1;getDesign().divider=-1;getDesign().space=null;getDesign().proposal=null;
+        choose({ bay: Math.min(chosen().bay,n-1), item: -1, divider: -1, space: null });getDesign().proposal=null;
         effects.changed();
     }
     return { autofill, applyProposal, changeSections };

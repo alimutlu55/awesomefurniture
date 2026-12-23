@@ -15,7 +15,7 @@ export interface ShapeHandlePorts {
         scene?: import('../../editing/application/projects/editor-scene').EditorScene };
     sceneCommands: Pick<ShapeEdits, 'setShape' | 'shapeEditProblem' | 'growFrontShape'>;
     picking: { frontPoint(e: PointerEvent, side?: ShapeSide): { x: number; y: number } | null };
-    callbacks: { refresh(): void; rebuild(): void; histUI(): void; frame?(): void };
+    callbacks: { refresh(): void; rebuild(): void; frame?(): void };
 }
 interface HandleDrag {
     index: number; side: ShapeSide; pointer: number; target: HTMLElement; snapshot: string;
@@ -123,7 +123,7 @@ export function createShapeHandleEditing({ model, sceneCommands, picking, callba
         const frame = { w: cabinet.state.w, x: cabinet.x, z: cabinet.z };
         model.restore(g.snapshot);
         if (!cancel && g.moved && final) sceneCommands.setShape(final, true, true, frame);
-        callbacks.histUI(); callbacks.refresh();
+        callbacks.refresh();
     }
     function nudge(index: number, dx: number, dy: number, side: ShapeSide = 'front') {
         const cabinet = model.activeCabinet(), shape = current();

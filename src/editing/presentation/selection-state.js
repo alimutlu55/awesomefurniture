@@ -40,8 +40,10 @@ export function createSelectionState() {
     };
 }
 /** The chosen door leaf's key while it stays chosen: its wardrobe is the one given and is focused, and its bay is
- * selected (deep) with no fitting or board inside it. Anything else chosen since lets it go. */
-export function chosenLeaf(selectionState, wardrobe, state) {
+ * selected (deep) with no fitting or board inside it. Anything else chosen since lets it go.
+ * @param {Pick<ReturnType<typeof createSelectionState>, 'leaf' | 'focusOn' | 'deep'>} selectionState @param {number | undefined} wardrobe
+ * @param {import('../application/projects/editor-scene').ChosenInside} chosen */
+export function chosenLeaf(selectionState, wardrobe, chosen) {
     const leaf = selectionState.leaf;
-    return leaf && selectionState.focusOn && selectionState.deep && leaf.wardrobe === wardrobe && state.sel === leaf.bay && !(state.item >= 0) && !(state.divider >= 0) ? leaf.key : null;
+    return leaf && selectionState.focusOn && selectionState.deep && leaf.wardrobe === wardrobe && chosen.bay === leaf.bay && !(chosen.item >= 0) && !(chosen.divider >= 0) ? leaf.key : null;
 }

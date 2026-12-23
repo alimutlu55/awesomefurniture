@@ -17,8 +17,6 @@ export interface PiecePickerPorts {
   paint(ids: readonly number[], change: PaintChange): number;
   /** Closes the settings panel, so the pieces can be tapped. */
   closePanel(): void;
-  /** Redraws the panels after pieces changed. */
-  refresh(): void;
 }
 
 /** The finish being given: the change and the swatch the bar shows. */

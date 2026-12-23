@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openEditor, openWorkspace, page } from '../helpers/mounted-editor';
+import { chooseInside } from '../../src/editing/application/projects/editor-scene';
 
 /** Far more than a case takes on a busy machine: one that hangs fails (ms). */
 const timeout = 120_000;
@@ -68,7 +69,7 @@ test('a wardrobe: selected, sized, fitted, undone and redone, looked at in Make,
 
   await tapWardrobe(20);
   await page.key('Delete');
-  expected.does(({ piece, cabinet }) => { Object.assign(cabinet.state, { sel: 0, item: 0 }); piece.removeTop(); });
+  expected.does(({ piece, cabinet }) => { chooseInside(cabinet, { bay: 0, item: 0 }); piece.removeTop(); });
   saved('the drawer deleted');
 
   await page.press('Undo', AT_ONCE);

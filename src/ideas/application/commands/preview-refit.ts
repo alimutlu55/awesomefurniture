@@ -1,7 +1,7 @@
 import { createSceneCommands } from '../../../layout/application/commands/scene-commands';
 import { createDesignCommands } from '../../../planner/application/commands/design-commands';
 import type { SpecOffer } from '../../../spec/application/spec-offer';
-import type { EditorScene } from '../../../editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../../editing/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry';
 import { withoutFittingFrontSettings } from '../../../furniture/domain/kitchen/fitting-fronts';
 import { furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
@@ -24,17 +24,16 @@ export async function previewRefit(source: EditorScene, width: number, offer: Sp
   design.secs = design.secs.map(() => []);
   design.n = 1;
   delete design.openFloors;
-  design.sel = 0;
   design.dividers = [];
-  design.divider = design.item = -1;
-  design.space = design.proposal = null;
+  design.proposal = null;
+  piece.chosen = nothingChosen();
   const commands = createSceneCommands(() => scene, { studioCtx: offer.studioCtx });
   if (!commands.setCabinetSize('w', width, false) || Math.abs(design.w - width) > .001) return null;
   const fittings = { fittings: offer.fittingLimit };
   const geometry = createWardrobeGeometry(offer.studioCtx, () => design, undefined, fittings);
   const [best] = await plan(geometry.plannerConfig());
   if (!best || !best.metrics.valid) return null;
-  createDesignCommands(offer.studioCtx, () => design, {}, { ...fittings, items: offer.studioCtx, limits: offer.limits }).applyProposal(best);
+  createDesignCommands(offer.studioCtx, () => piece, {}, { ...fittings, items: offer.studioCtx, limits: offer.limits }).applyProposal(best);
   // The doors go by the sections the piece had: it was planned as one, whose door every section would take.
   design.fronts = was.n === design.n ? frontsKept(offer.studioCtx, was, { ...design, fronts: was.fronts }).fronts : was.fronts;
   hangOnBays(offer.studioCtx, was, design, 'anew');

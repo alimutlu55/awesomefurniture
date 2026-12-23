@@ -1,11 +1,11 @@
 import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
@@ -16,6 +16,7 @@ import { deserializeBusinessProfile } from '../../src/setup/infrastructure/seria
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { createLeafPopovers } from '../../src/doors/presentation/leaf-popovers';
 import { alone } from './rule-fixtures';
+import { worked } from '../helpers/worked';
 
 /** B68 with minimal installed: the per-door popovers list what it offers (1 style, 1 handle, 1 handle finish, 1 front
  * material), and a saved door holding a material it does not offer still opens, draws and shows it chosen (D3). Its own
@@ -51,7 +52,7 @@ const ids = (html: string, attr: string) => [...new Set([...html.matchAll(new Re
 const chosen = (html: string, attr: string) => [...html.matchAll(new RegExp(`class="[^"]*\\bon\\b[^"]*" ${attr}="([^"]+)"`, 'g'))].map(m => m[1]);
 
 /** A hinged wardrobe dressed as minimal dresses one: its front material, shaker doors, a matte black knob. */
-function door(): EditorState {
+function door(): EditorDesign {
   const state = createEditorState(testStudio);
   Object.assign(state, { doors: 'hinged', n: 2 });
   state.materials = { ...resolveMaterials(state), carcassDecorId: FRONT, frontDecorId: FRONT, handleKind: 'knob', handleFinish: 'matte_black', linkedDecors: true };
@@ -87,14 +88,14 @@ test('minimal · a saved door holding a material it does not offer opens, draws,
   saved.fronts = { leaves: { '0.0.0': { decor: NOT_OFFERED } } };
   const scene = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: saved }], activeWardrobe: 1, nextWardrobeId: 2 };
   const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('saved', 'Saved'), scene as never));
-  const opened = projectToScene(createProjectCodec({ studioCtx: studioContext(testCatalog) }).deserializeProject(json))!, state = opened.wardrobes[0]!.state as EditorState;
+  const opened = projectToScene(createProjectCodec({ studioCtx: studioContext(testCatalog) }).deserializeProject(json))!, state = opened.wardrobes[0]!.state as EditorDesign;
   assert.equal(state.fronts?.leaves?.['0.0.0']?.decor, NOT_OFFERED, 'it opens with its own material');
   assert.ok(JSON.stringify(placePieces(testStudio, alone(state))).includes(NOT_OFFERED), 'and draws in it');
   const html = drawn(leafMaterialPopover(fakeDocument(), state, '0.0.0', no));
   assert.deepEqual(ids(html, 'data-leaf-decor-id').sort(), [FRONT, NOT_OFFERED].sort());
   assert.deepEqual(chosen(html, 'data-leaf-decor-id'), [NOT_OFFERED]);
   // Setting it again is refused; clearing it is not.
-  const said: string[] = [], commands = createDesignCommands(testStudio, () => state, { report: m => { said.push(m); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
+  const said: string[] = [], commands = createDesignCommands(testStudio, worked(() => state), { report: m => { said.push(m); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
   assert.equal(commands.setLeafDecor('0.0.1', NOT_OFFERED), false);
   assert.match(said.at(-1) ?? '', / is not offered here\.$/);
   assert.ok(commands.setLeafDecor('0.0.0', null));

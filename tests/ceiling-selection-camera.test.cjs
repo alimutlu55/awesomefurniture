@@ -17,6 +17,7 @@ const { createSceneSelection } = require('../src/editor/presentation/scene-selec
 const { bindCanvasPointerdown, bindCanvasPointerup } = require('../src/editor/presentation/bindings/canvas.js');
 const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
+const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 const platform = studioContext(platformCatalog());
 const platformPort = studioContext(platformCatalog());
 
@@ -30,7 +31,7 @@ function fixture(t, width, shape = 'landing', wall = 'w1') {
     global.getComputedStyle = () => ({ getPropertyValue: () => '0' });
     t.after(() => { global.getComputedStyle = previous; });
     const model = createEditorModel(platform, { studio: addCeiling(rectangleStudio(400, 160), wall, shape),
-        wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 30, angle: 0, state: { ...createEditorState(platform), w: 160 } }],
+        wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 30, angle: 0, state: { ...createEditorState(platform), w: 160 }, chosen: nothingChosen() }],
         activeWardrobe: 1, nextWardrobeId: 2 });
     const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort }); commands.followCeilings();
     const selectionState = { focusOn: true, deep: false, pillOn: false, room: null };
@@ -51,7 +52,7 @@ function fixture(t, width, shape = 'landing', wall = 'w1') {
     let roomHit = { object: { userData: { studioCeiling: 'k1' } }, point: { x: 0, y: 150, z: 100 }, distance: 5 };
     const picking = { cast: (_e, objects) => objects === roomObjects ? roomHit : undefined, hitAt: () => -1, pieceAt: () => undefined,
         groundPoint: e => ({ x: e.clientX, z: e.clientY }), screenPoint: p => ({ x: p.x + p.z * .4, y: -p.y + p.z * .3 }) };
-    const inspector = { inside: () => false, hidePop() {}, histUI() {}, update() {},
+    const inspector = { inside: () => false, hidePop() {}, update() {},
         clearFocus() { selectionState.focusOn = selectionState.deep = selectionState.pillOn = false; } };
     const camera = createCameraController({ studioCtx: PLATFORM_STUDIO, dom, inspector, picking, cameraState, interactionState, renderState, resources, model,
         geometry: createWardrobeGeometry(PLATFORM_STUDIO, () => model.activeCabinet().state), cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes),
@@ -203,7 +204,7 @@ for (const width of [375, 1280]) {
     test(`${width}px: showing everything (a double tap) includes tall wardrobes and other wardrobes outside the selected wall`, t => {
         const f = fixture(t, width), scene = f.model.scene;
         scene.wardrobes.push({ id: 2, name: 'Second', x: 450, y: 0, z: 250, angle: 0,
-            state: { ...createEditorState(platform), w: 100, h: 280 } });
+            state: { ...createEditorState(platform), w: 100, h: 280 }, chosen: nothingChosen() });
         const zoom = f.cameraState.dist;
         f.camera.frameScene(); assert.equal(f.cameraState.camGoal.dist, zoom, 'a framing nobody asked to fit keeps the user\'s zoom');
         f.camera.frameScene({ zoom: true }); const goal = f.cameraState.camGoal;

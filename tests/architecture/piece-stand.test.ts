@@ -97,13 +97,13 @@ for (const preset of PIECE_PRESETS) test(`piece stand · a ${preset.name} stood 
     const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, preset.id))!;
     // A height its fittings and boards do not let it take (a dressing unit's fixed shelf under 180 cm) is not one it stands at.
     if (height !== piece.state.h && !commands.setCabinetSize('h', height)) { assert.notEqual(height, first.state.h); continue; }
-    const before = { shape: shapeOf(scene, piece.id), y: piece.y || 0, state: JSON.stringify(sorted({ ...piece.state, sel: 0, item: -1, space: null })) };
+    const before = { shape: shapeOf(scene, piece.id), y: piece.y || 0, state: JSON.stringify(sorted(piece.state)) };
     const at = `${preset.id} at ${piece.state.h} cm, ${home} → ${stand} → ${home}`;
     if (!commands.setPieceStand(stand)) { assert.match(said.at(-1) ?? '', /\S/, `${at}: refused with the reason`); continue; }
     assert.ok(commands.setPieceStand(home), `${at}: ${said.join('; ')}`);
     assert.deepEqual(shapeOf(scene, piece.id), before.shape, `${at}: the same boards, fittings and fronts`);
     assert.equal(piece.y || 0, before.y, `${at}: where it stood`);
-    assert.equal(JSON.stringify(sorted({ ...piece.state, sel: 0, item: -1, space: null })), before.state, `${at}: the same design`);
+    assert.equal(JSON.stringify(sorted(piece.state)), before.state, `${at}: the same design`);
   }
 });
 

@@ -48,19 +48,17 @@ export interface EngineService {
   quotes(): readonly Quote[];
 }
 
-/** The scene as the engine reads it, without the editing context (selection, open doors) the mapper strips too. */
-export function designInput(scene: EditorScene): DrawingInput {
+/** The scene as the engine reads it, each design held apart from the one the editor goes on changing in place: the next
+ * inspection compares with it. */
+function standingNow(scene: EditorScene): DrawingInput {
   const input = drawingInputOf(scene);
-  return { ...input, pieces: input.pieces.map(p => {
-    const { sel: _sel, item: _item, divider: _divider, space: _space, open: _open, ...design } = p.design as typeof p.design & Record<string, unknown>;
-    return { ...p, design: design as typeof p.design };
-  }) };
+  return { ...input, pieces: input.pieces.map(p => ({ ...p, design: { ...p.design } })) };
 }
 
 export function createEngineService({ currency, events = NO_EVENTS, now = Date.now, limit = 100, studioCtx }: EngineServicePorts): EngineService {
   let last: { key: string; input: DrawingInput; inspection: Inspection; currency: CreditCurrency; quotes?: readonly Quote[] } | null = null;
   const log: ChangeEntry[] = [], { offered } = createOfferedFixes({ studioCtx });
-  const keyOf = (scene: EditorScene) => JSON.stringify(designInput(scene));
+  const keyOf = (scene: EditorScene) => JSON.stringify(drawingInputOf(scene));
 
   function report(before: Inspection | null, after: Inspection, changes: readonly SceneChange[]) {
     for (const kind of new Set(changes.map(c => c.kind))) events.track('design_changed', { kind });
@@ -74,7 +72,7 @@ export function createEngineService({ currency, events = NO_EVENTS, now = Date.n
     current: () => last?.inspection ?? null,
     keyOf,
     refresh(scene) {
-      const input = designInput(scene), key = JSON.stringify(input) + '|' + currency();
+      const input = standingNow(scene), key = JSON.stringify(input) + '|' + currency();
       if (last?.key === key) return false;
       const found = inspect(studioCtx, input, { currency: currency(), profiles: [] }), inspection = { ...found, evaluation: offered(input, found.evaluation) }, changes = last ? diffScenes(last.input, input) : [];
       if (changes.length) {

@@ -16,7 +16,6 @@ interface FixturePanelPorts {
   getStudio(): Studio | undefined;
   getSelection(): RoomSelection;
   sceneCommands: Readonly<Pick<ReturnType<typeof import('../application/commands/piece-commands').createPieceCommands>, 'editFixture' | 'setFixtureSetup' | 'commitPiece'>>;
-  refresh(): void;
   listen(target: EventTarget, event: string, handler: (e: Event) => void): void;
 }
 export type FixturePanelView = 'fixture-type' | 'fixture-finish';
@@ -24,7 +23,7 @@ export type FixturePanelView = 'fixture-type' | 'fixture-finish';
 /** A selected fixture's Type (how it is fitted: a toilet's setups with their boxing, a basin's type and its tap) and
  * Finish (ceramic, metal, cabinet fronts). Choices are pictures, as the wall paint is; a choice applies at once, as one
  * undo step, and the panel always shows what the room is now. */
-export function createFixturePanel({ document, getStudio, getSelection, sceneCommands, refresh, listen, studioCtx }: FixturePanelPorts) {
+export function createFixturePanel({ document, getStudio, getSelection, sceneCommands, listen, studioCtx }: FixturePanelPorts) {
   requireStudioCtx(studioCtx, 'createFixturePanel');
   const root = document.createElement('div');
   root.className = 'fixture-panel';
@@ -76,8 +75,6 @@ export function createFixturePanel({ document, getStudio, getSelection, sceneCom
       const [group, id] = look.split(':') as [FinishGroup, string];
       sceneCommands.commitPiece({ family: 'fixture', id: f.id }, { action: 'finish', group, id });
     }
-    refresh();
-    render();
   });
   return { root, render, show(next: FixturePanelView) { view = next; render(); }, view: () => view };
 }

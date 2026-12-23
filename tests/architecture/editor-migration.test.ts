@@ -6,7 +6,7 @@ import { createProject } from '../../src/design/domain/project/project';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { MemoryProjectRepository } from '../../src/saving/infrastructure/persistence/memory/memory-project-repository';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -20,7 +20,7 @@ function scene(): EditorScene {
  state.secs[1]=[{k:'seasonal',h:40,boxes:2,purpose:'seasonal'}];
  state.dividers=[{i:1,orientation:'horizontal',x0:0,x1:60,y:100,area:{x0:0,x1:60,y0:60,y1:200}}];
  state.reachLine=true;state.proposal={title:'My layout',summary:'Custom storage'};
- return {wardrobes:[{id:1,name:'Bedroom',x:40,y:25,z:-70,angle:90,state},{id:3,name:'Hall',x:350,y:0,z:0,angle:270,state:structuredClone(state)}],activeWardrobe:3,nextWardrobeId:4};
+ return {wardrobes:[{id:1,name:'Bedroom',x:40,y:25,z:-70,angle:90,state, chosen: nothingChosen()},{id:3,name:'Hall',x:350,y:0,z:0,angle:270,state:structuredClone(state), chosen: nothingChosen()}],activeWardrobe:3,nextWardrobeId:4};
 }
 
 test('complete designs survive validated persistence with layout intent intact',async()=>{
@@ -38,7 +38,7 @@ test('complete designs survive validated persistence with layout intent intact',
  assert.deepEqual(cabinet.state.profile,initial.wardrobes[0]!.state.profile);
  assert.deepEqual(cabinet.state.proposal,initial.wardrobes[0]!.state.proposal);
  assert.equal(cabinet.state.reachLine,true);
- assert.equal(cabinet.state.sel,0);assert.equal(cabinet.state.item,-1);
+ assert.deepEqual(cabinet.chosen,nothingChosen());
  assert.deepEqual(initial,scene(),'mapping must not mutate the editor scene');
 });
 
@@ -72,10 +72,10 @@ test('per-item finish overrides survive persistence',()=>{
  assert.equal((projectToScene(saved)!.wardrobes[0]!.state.secs[0]![0] as unknown as {f:string}).f,'Walnut');
 });
 
-test('transient selection and open doors do not mark a design dirty', async()=>{
+test('transient selection does not mark a design dirty', async()=>{
  const initial=scene(), before=sceneDesignKey(initial);
  initial.activeWardrobe=1;initial.nextWardrobeId=20;
- initial.wardrobes[0]!.state.sel=1;initial.wardrobes[0]!.state.item=0;initial.wardrobes[0]!.state.open=true;
+ initial.wardrobes[0]!.chosen={...nothingChosen(),bay:1,item:0};
  assert.equal(sceneDesignKey(initial),before);
  initial.wardrobes[0]!.state.w=220;
  assert.notEqual(sceneDesignKey(initial),before);

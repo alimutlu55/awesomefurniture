@@ -1,4 +1,4 @@
-import { designInput } from '../../checks/application/engine-service';
+import { drawingInputOf } from '../../layout/application/scene-input';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
@@ -69,7 +69,7 @@ export function createDesignReader({ studioCtx }: { readonly studioCtx: StudioCo
   const { countRoom } = createRoomCounter({ studioCtx });
   const { describeScene } = createSceneDescriber({ studioCtx });
   const readDesign = (scene: EditorScene): DesignReading => derivingOnce(() => {
-    const report = describeScene(scene), input = designInput(scene), outline = outlineRoom(studioCtx, input), review = practiceReview(outline);
+    const report = describeScene(scene), input = drawingInputOf(scene), outline = outlineRoom(studioCtx, input), review = practiceReview(outline);
     return { ...(report.maxReach === undefined ? {} : { maxReach: report.maxReach }), room: report.room, ceilings: report.ceilings, walls: outline.walls, work: outline.work,
       pieces: readPieces(studioCtx, input, outline).map((p, i) => ({ ...dressedPiece(p, report.wardrobes[i]!), ...countRoom(scene.wardrobes[i]!.state) })), ...(review ? { review } : {}) };
   });

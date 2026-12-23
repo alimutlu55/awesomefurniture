@@ -58,10 +58,10 @@ export function pieceDoorFacts(studioCtx: StudioContext, input: DrawingInput, wa
 function doorFactsIn(studioCtx: StudioContext, input: DrawingInput, wardrobe: number, keys?: readonly string[]): DoorFacts[] {
   const pieces = placedOnce(studioCtx, input), p = pieces.find(x => x.id === wardrobe);
   if (!p) return [];
-  const d = p.design, editing = { ...d, sel: 0, item: -1, divider: -1, space: null };
+  const d = p.design;
   // The doors under their keys in the fronts model: a unit door's leaf, or a door a fitting hangs (a fridge's).
   const hung = piecefronts(studioCtx, d, cornerFaceWidths(studioCtx, p, pieces)).fronts.filter(f => f.opens === 'side' && f.leaf !== undefined);
-  const leaves = d.doors === 'none' ? [] : cabinetDoorLeaves(studioCtx, d, createWardrobeGeometry(studioCtx, () => editing).widths());
+  const leaves = d.doors === 'none' ? [] : cabinetDoorLeaves(studioCtx, d, createWardrobeGeometry(studioCtx, () => d).widths());
   const shared = lazy(() => {
     const made = makePlacedPiece(studioCtx, p, pieces);
     return { boards: pieceBoards(studioCtx, p, pieces), findings: derivedOf('rule findings', pieces, () => RULES.flatMap(rule => rule(studioCtx, input, pieces))), made, blocked: made ? analyzeFrontClearance(made).blocked : [] };

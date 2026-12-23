@@ -27,7 +27,7 @@ const near = (a: DoorArea, b: DoorArea, what: string) => {
 
 const designs = kitchenCases().flatMap(([name, placed]) => placed.map((p, i) => [`${name} (${i + 1})`, p.design] as const));
 for (const [name, design] of designs) test(`${name}: every fitting's front equals kitchenFrontRect to 0.1 mm`, () => {
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => editing);
+  const editing = { ...design }, geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => editing);
   const stock = wardrobePanelThickness(PLATFORM_STUDIO, design), rects = kitchenItemFrontRects(PLATFORM_STUDIO, design);
   let bayL = stock, n = 0;
   (geometry.widths() as number[]).forEach((sw, bay) => {

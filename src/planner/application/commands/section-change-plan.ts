@@ -1,5 +1,4 @@
-import type { EditorState } from '../../../editing/application/projects/editor-scene';
-import type { EditorDivider,EditorItem } from '../../../design/domain/wardrobe/editor-design';
+import type { EditorDesign, EditorDivider, EditorItem } from '../../../design/domain/wardrobe/editor-design';
 import type { PlannerConfig,PlannerSection } from '../../../furniture/domain/planner/planner-types';
 import { WardrobePlanner } from '../../../furniture/domain/planner/wardrobe-planner.js';
 import { wardrobePanelThickness } from '../../../furniture/domain/wardrobe/carcass';
@@ -17,13 +16,13 @@ export interface SectionChangePlan {
 /** A bay's change planned under the studio's items. */
 export function createSectionChangePlan({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createSectionChangePlan');
-  /** One bay split or two joined, worked out beside the design; null where there is no room for that many bays. */
-  function planSectionChange(state:EditorState,delta:number, cfg:PlannerConfig):SectionChangePlan|null {
+  /** Bay `bay` split or joined with its neighbour, worked out beside the design; null where there is no room for that many bays. */
+  function planSectionChange(state:EditorDesign,bay:number,delta:number, cfg:PlannerConfig):SectionChangePlan|null {
    if(delta!==1&&delta!==-1)return null;
    const count=state.n+delta;
    if(count<1||count>6)return null;
    // Bays are whole millimetres (sectionWidths); a split or merge keeps them whole.
-   const stock=wardrobePanelThickness(studioCtx, state),widths=sectionWidths(studioCtx, state),selected=Math.max(0,Math.min(state.sel,state.n-1));
+   const stock=wardrobePanelThickness(studioCtx, state),widths=sectionWidths(studioCtx, state),selected=Math.max(0,Math.min(bay,state.n-1));
    const sections:PlannerSection[]=widths.map((width,i)=>({width,items:state.secs[i]!.map((it,j)=>{
     const p=WardrobePlanner.layoutSection(state.secs[i]!,width)[j]!;
     return {...structuredClone(it),x:p.x0,y:p.y0,w:p.w};

@@ -26,6 +26,7 @@ import { cuttingTab } from '../../src/documents/presentation/make/make-panel-tab
 import { editorState } from '../fixtures/parameter-designs';
 import { completeProfile } from '../helpers/complete-profile';
 import { withStamp } from '../helpers/platform-catalog';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 
 /**
  * B16 with a workshop that buys 3050 × 1300 sheets and cuts with a 3.2 mm blade: new wardrobes are stamped with its sheet,
@@ -51,7 +52,7 @@ const alone = (design: EditorDesign): DrawingInput => ({ pieces: [{ id: 1, name:
 const make = (design: EditorDesign) => makePiece(testStudio, alone(design), 1)!;
 const percent = (layout: ReturnType<typeof cutLayout>) => layout.sheets.map(s => Math.round(s.used * 100));
 const oversize = (design: EditorDesign) => pieceCutLayout(testStudio, make(design)).oversize;
-const documentOf = (design: EditorDesign) => sceneToProject(createProject('p', 'Sheets'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(design) }] });
+const documentOf = (design: EditorDesign) => sceneToProject(createProject('p', 'Sheets'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(design), chosen: nothingChosen() }] });
 const stepMessage = /Use a multiple of 0\.1 mm from 1 mm\./;
 
 test('stock sheet · a new wardrobe is stamped with the business sheet; the trim it does not set stays the platform\'s', () => {

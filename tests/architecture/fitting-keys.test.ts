@@ -2,16 +2,17 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bindEscapeKey } from '../../src/editor/presentation/bindings/keyboard.js';
 import { MODS } from '../../src/furniture/domain/wardrobe/catalog.js';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 
 /** The kinds the fitting letters add when `key` is pressed in a view. */
 function pressed(viewMode: string, key: string): string[] {
   const added: string[] = [];
   let press: ((event: unknown) => void) | undefined;
-  const state = { item: -1, divider: -1, sel: 0, n: 1, secs: [[]] };
+  const state = { n: 1, secs: [[]] };
   bindEscapeKey({
     dom: { $: () => null, window: {}, selector: (text: string) => text },
     selectionState: { viewMode, studioView: '2d', focusOn: false, room: null, leaf: null, board: null },
-    interactionState: {}, model: { activeCabinet: () => ({ state }), scene: { wardrobes: [], activeWardrobe: 1 } },
+    interactionState: {}, model: { activeCabinet: () => ({ state, chosen: nothingChosen() }), scene: { wardrobes: [], activeWardrobe: 1 } },
     commands: { addMod: (kind: string) => added.push(kind) },
     lifetime: { listen: (_target: unknown, _type: string, run: (event: unknown) => void) => { press = run; } },
   } as unknown as Parameters<typeof bindEscapeKey>[0]);

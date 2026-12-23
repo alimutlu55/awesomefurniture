@@ -15,6 +15,7 @@ const bindings = require('../src/editor/presentation/bindings/canvas.js');
 const { MODS } = require('../src/furniture/domain/wardrobe/catalog.js');
 const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
+const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 const platform = studioContext(platformCatalog());
 const platformPort = studioContext(platformCatalog());
 
@@ -23,11 +24,11 @@ function fixture(width = 375) {
     const design = createEditorState(platform);
     design.n = 1; design.w = 100; design.secs = [[{ k: 'shelf', h: 30, y: 0, x: 0, w: 96.4 }]];
     design.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: 96.4, y: 100 }];
-    const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state: design }], activeWardrobe: 1, nextWardrobeId: 2 });
-    const state = () => model.activeCabinet().state;
+    const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state: design, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 });
+    const state = () => model.activeCabinet().state, chosen = () => model.activeCabinet().chosen;
     model.snapshot(); // Assign stable identities before measuring cancellation against the original design.
     const selectionState = createSelectionState(), interactionState = createInteractionState();
-    Object.assign(selectionState, { focusOn: true, deep: true }); state().divider = 0;
+    Object.assign(selectionState, { focusOn: true, deep: true }); model.choose({ divider: 0 });
     const nodes = new Map(), node = () => {
         const classes = new Set();
         return { dataset: {}, style: {}, matches: () => false, querySelector: () => null,
@@ -47,15 +48,15 @@ function fixture(width = 375) {
     const cameraState = { tgt: new THREE.Vector3(), vs: 0, vz: 1, el: .4 };
     const camera = { camRelease() {}, frameScene() {}, panBy() {} };
     let panel = '#pop4';
-    const reset = () => { Object.assign(state(), { item: -1, divider: -1, space: null }); selectionState.deep = selectionState.pillOn = false; panel = null; };
-    const inspector = { inside: () => selectionState.deep || state().item >= 0 || state().divider >= 0, update() {}, histUI() {}, movementUI() {}, reopenItemPanel() {},
+    const reset = () => { model.choose({ item: -1, divider: -1, space: null }); selectionState.deep = selectionState.pillOn = false; panel = null; };
+    const inspector = { inside: () => selectionState.deep || chosen().item >= 0 || chosen().divider >= 0, update() {}, movementUI() {}, reopenItemPanel() {},
         hidePop: () => { panel = null; }, showPop: (_e, id) => { panel = id; },
-        selectSpaceAt: (i, p) => { state().space = { i, x: p.x, y: p.y }; },
+        selectSpaceAt: (i, p) => { model.choose({ space: { i, x: p.x, y: p.y } }); },
         selectCabinet: () => { reset(); selectionState.focusOn = true; }, clearFocus: () => { reset(); selectionState.focusOn = false; } };
     const rendering = { holdOverlay() {}, clearPreview() {}, wallGuide() {}, assist() {}, build() {}, refreshDividerVisual() {} };
     const geometry = createWardrobeGeometry(PLATFORM_STUDIO, state), checkpoints = [];
     const interactions = createEditorGestures({ studioCtx: PLATFORM_STUDIO, dom, camera, rendering, inspector, picking, model, cameraState, interactionState, renderState, selectionState,
-        geometry, cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes), commands: createDesignCommands(PLATFORM_STUDIO, state, {}, { fittings: undefined, items: platform, limits: platform.limits }),
+        geometry, cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes), commands: createDesignCommands(PLATFORM_STUDIO, () => model.activeCabinet(), {}, { fittings: undefined, items: platform, limits: platform.limits }),
         sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort }), resources: { cv }, history: { checkpoint: s => checkpoints.push(s) } });
     const ports = { studioCtx: PLATFORM_STUDIO, dom, camera, rendering, inspector, picking, model, geometry, cameraState, interactionState, renderState, selectionState, interactions,
         resources: { cv }, lifetime, touch: { release() {}, stopFollowing() {}, followEdge() {}, pinch() {}, turn() {} }, shell: { toast() {} } };
@@ -70,15 +71,15 @@ function fixture(width = 375) {
         for (const id of [...lost]) { lost.delete(id); for (const fn of handlers.get('canvas:lostpointercapture') ?? []) fn({ pointerId: id }); }
     };
     const tap = (id, zone = 'background', type = 'touch') => { const e = event(id, zone, type); emit('pointerdown', e); emit('pointerup', e); };
-    return { state, model, fitting, picking, selectionState, interactionState, interactions, cv, emit, event, tap, captures, checkpoints, get panel() { return panel; } };
+    return { state, chosen, model, fitting, picking, selectionState, interactionState, interactions, cv, emit, event, tap, captures, checkpoints, get panel() { return panel; } };
 }
 
 for (const width of [375, 1280]) for (const selected of ['item', 'divider']) {
     test(`${width}px: clicking the same wardrobe's frame releases its ${selected} and its editing panel`, () => {
         const f = fixture(width);
-        Object.assign(f.state(), { item: selected === 'item' ? 0 : -1, divider: selected === 'divider' ? 0 : -1, space: { i: 0, x: 20, y: 30 } });
+        f.model.choose({ item: selected === 'item' ? 0 : -1, divider: selected === 'divider' ? 0 : -1, space: { i: 0, x: 20, y: 30 } });
         f.tap(1, 'frame', width === 375 ? 'touch' : 'mouse');
-        assert.equal(f.state().item, -1); assert.equal(f.state().divider, -1); assert.equal(f.state().space, null);
+        assert.equal(f.chosen().item, -1); assert.equal(f.chosen().divider, -1); assert.equal(f.chosen().space, null);
         assert.equal(f.selectionState.deep, false); assert.equal(f.selectionState.focusOn, true); assert.equal(f.panel, null);
     });
 }
@@ -89,8 +90,8 @@ for (const zone of ['background', 'bay']) test(`a finger tap with natural moveme
     f.emit('pointermove', { ...e, clientX: e.clientX + 6, clientY: e.clientY + 2 });
     f.emit('pointerup', { ...e, clientX: e.clientX + 6, clientY: e.clientY + 2 });
     assert.equal(f.selectionState.focusOn, zone !== 'background');
-    assert.equal(f.state().divider, -1);
-    assert.equal(f.state().item, -1);
+    assert.equal(f.chosen().divider, -1);
+    assert.equal(f.chosen().item, -1);
     assert.equal(f.panel, null);
 });
 
@@ -98,7 +99,7 @@ test('a small finger movement on a whole selected wardrobe selects its space wit
     const f = fixture(), e = f.event(1, 'bay');
     const cast = f.picking.cast;
     f.picking.cast = (event, hits) => { const hit = cast(event, hits); return hit && { ...hit, point: new THREE.Vector3(0, 140, 30) }; };
-    Object.assign(f.selectionState, { deep: false }); f.state().divider = -1;
+    Object.assign(f.selectionState, { deep: false }); f.model.choose({ divider: -1 });
     const pose = { x: f.model.activeCabinet().x, z: f.model.activeCabinet().z };
     f.emit('pointerdown', e); assert.ok(f.interactionState.wardrobeGesture);
     const release = { ...e, clientX: e.clientX + 6, clientY: e.clientY + 2 };
@@ -121,7 +122,7 @@ for (const order of [[1, 2], [2, 1]]) test(`a second finger on a selected divide
     assert.deepEqual(f.state().dividers, before); assert.equal(f.checkpoints.length, 0);
     f.tap(3);
     assert.equal(f.selectionState.focusOn, false, 'the next background tap releases the selection');
-    assert.equal(f.state().divider, -1);
+    assert.equal(f.chosen().divider, -1);
 });
 
 for (const ending of ['pointercancel', 'lostpointercapture', 'blur']) test(`${ending} during a divider press drains the gesture and the next click works`, () => {
@@ -186,7 +187,7 @@ for (const ending of ['pointercancel', 'lostpointercapture', 'blur']) test(`${en
 
 for (const child of ['section', 'item', 'divider']) test(`${child} selection locks furniture movement and rotation at the gesture boundary`, () => {
     const f = fixture();
-    Object.assign(f.state(), { item: child === 'item' ? 0 : -1, divider: child === 'divider' ? 0 : -1 });
+    f.model.choose({ item: child === 'item' ? 0 : -1, divider: child === 'divider' ? 0 : -1 });
     f.selectionState.deep = child === 'section';
     const before = f.model.snapshot();
     f.interactions.beginWardrobeDrag(f.event(1, 'frame'), 'floor');
@@ -198,7 +199,7 @@ for (const child of ['section', 'item', 'divider']) test(`${child} selection loc
 });
 
 for (const shape of ['box', 'roof-cut']) test(`${shape} fitting drag measures the selected item rather than assuming a box-shaped hit mesh`, () => {
-    const f = fixture(); Object.assign(f.state(), { item: 0, divider: -1 });
+    const f = fixture(); f.model.choose({ item: 0, divider: -1 });
     f.fitting.geometry = shape === 'box' ? new THREE.BoxGeometry(96.4, 30, 60) : new THREE.ExtrudeGeometry(new THREE.Shape([
         new THREE.Vector2(-48.2, 9.8), new THREE.Vector2(48.2, 9.8), new THREE.Vector2(48.2, 39.8), new THREE.Vector2(-48.2, 29.8)
     ]), { depth: 60, bevelEnabled: false });
@@ -217,7 +218,7 @@ test('every catalog fitting uses the same interior drag route with finite model-
         const f = fixture();
         f.state().h = 500; f.state().dividers = [];
         f.state().secs[0] = [{ k: kind, h: spec.h, y: 0, x: 0, w: 96.4 }];
-        Object.assign(f.state(), { item: 0, divider: -1 });
+        f.model.choose({ item: 0, divider: -1 });
         f.emit('pointerdown', f.event(1, 'fitting'));
         const g = f.interactionState.drag;
         assert.deepEqual(g?.from, { i: 0, j: 0 }, kind + ' is grabbed as an item');

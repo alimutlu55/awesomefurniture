@@ -11,7 +11,7 @@ import { studioObstacles } from '../../src/room/domain/studio-obstacles';
 import { addCeiling, moveCeilingPoint } from '../../src/room/domain/studio-ceiling';
 import { moveWall } from '../../src/room/domain/studio-edit';
 import { maxHeight, shapeProblems } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
-import type { EditorCabinet } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
@@ -22,7 +22,7 @@ const platform = studioContext(platformCatalog());
 /** Wardrobes follow the room's ceilings, fill walls, and go with the wall they stand against. */
 
 function scene(wardrobes: Partial<EditorCabinet>[] = [{}]) {
-  const model = createEditorModel(platform, { wardrobes: wardrobes.map((w, i) => ({ id: i + 1, name: 'W' + (i + 1), x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platform), ...w })), activeWardrobe: 1, nextWardrobeId: wardrobes.length + 1 }, () => crypto.randomUUID());
+  const model = createEditorModel(platform, { wardrobes: wardrobes.map((w, i) => ({ id: i + 1, name: 'W' + (i + 1), x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platform), ...w, chosen: nothingChosen() })), activeWardrobe: 1, nextWardrobeId: wardrobes.length + 1 }, () => crypto.randomUUID());
   const messages: string[] = [];
   let checkpoints = 0;
   const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, report: m => messages.push(m), checkpoint: () => { checkpoints++; } });
@@ -137,7 +137,7 @@ test('a handle stops at the ceiling, can move back down, and commits one undo st
   const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO,
     dom: {} as never, model: s.model, sceneCommands: s.commands,
     picking: { frontPoint: () => pointer }, selectionState: { focusOn: true },
-    callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: furnitureOffer(platformPort),
+    callbacks: { refresh() {}, rebuild() {} }, offer: furnitureOffer(platformPort),
   });
   const event = { pointerId: 1, preventDefault() {}, stopPropagation() {} } as PointerEvent;
   const target = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;

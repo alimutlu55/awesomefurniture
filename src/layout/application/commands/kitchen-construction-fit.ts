@@ -2,7 +2,8 @@
  * Whether a kitchen unit still stands where it does with a construction setting changed: clear of the other pieces and the
  * room, under the ceiling, and with room for its fittings. Asked of a change worked out on copies (kitchen-construction-change.ts).
  */
-import type { EditorCabinet, EditorScene, EditorState } from '../../../editing/application/projects/editor-scene';
+import type { EditorCabinet, EditorScene } from '../../../editing/application/projects/editor-scene';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 import { boxesOverlap } from '../../../basics/domain/geometry/box-collision';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
@@ -19,7 +20,7 @@ import { resolveShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-
 import { isPanelKey, sidesOf, type ConstructionChange } from './kitchen-construction-change';
 
 /** An end panel or corner strip worked out from the units it stands between. */
-type InstallationPart = ReturnType<typeof automaticInstallationParts<EditorState>>[number];
+type InstallationPart = ReturnType<typeof automaticInstallationParts<EditorDesign>>[number];
 
 /** Whether a piece takes room beside a unit: a sink or a hob is let in over one. */
 const takesRoom = ({ state }: EditorCabinet) => { const kind = kitchenUnit(state.unit).fixture; return kind !== 'sink' && kind !== 'hob'; };
@@ -65,7 +66,7 @@ export function createConstructionFit({ studioCtx }: { readonly studioCtx: Studi
         top: top.top.map(p => ({ ...p, y: p.y + extra })), ...(top.back ? { back: top.back.map(y => y + extra) } : {}) });
   }
   /** Whether something inside the unit has no room any more. */
-  function fittingsOverflow(state: EditorState) {
+  function fittingsOverflow(state: EditorDesign) {
     const rules = createWardrobeGeometry(studioCtx, () => state);
     return Array.from({ length: state.n }, (_, i) => i).some(i => !rules.sectionLayoutValid(i) || rules.overflow(i) > .001);
   }

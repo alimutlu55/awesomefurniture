@@ -1,4 +1,5 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +11,7 @@ import { frontsProblems, leafKey, resolveFronts } from '../../src/furniture/doma
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { createProject } from '../../src/design/domain/project/project';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import type { KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
@@ -20,21 +21,22 @@ import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
 import { makePlacedPiece } from '../../src/build/domain/make-parts';
 import { resolveHinge } from '../../src/furniture/domain/wardrobe/hinges';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());
 
 /** A chosen door leaf's tools (P1-05b): which side it hangs on and how many leaves its opening has, each one undo step,
  * saved with the design. */
 
-const hinged = (): EditorState => ({ ...createEditorState(platform), w: 50, doors: 'hinged' });
-const leaves = (state: EditorState) => cabinetDoorLeaves(PLATFORM_STUDIO, state, createWardrobeGeometry(PLATFORM_STUDIO, () => state).widths()).map(l => [leafKey(l.bay, l.row, l.leaf), l.hinge]);
-const scene = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
+const hinged = (): EditorDesign => ({ ...createEditorState(platform), w: 50, doors: 'hinged' });
+const leaves = (state: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, state, createWardrobeGeometry(PLATFORM_STUDIO, () => state).widths()).map(l => [leafKey(l.bay, l.row, l.leaf), l.hinge]);
+const scene = (state: EditorDesign): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 });
 const save = (s: EditorScene) => createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), s));
 
 test('a leaf hangs on its other side, one undo step, saved and loaded', () => {
   const state = hinged();
   let steps = 0;
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { checkpoint: () => { steps++; } }, { fittings: undefined, items: platform, limits: platform.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state), { checkpoint: () => { steps++; } }, { fittings: undefined, items: platform, limits: platform.limits });
   const [[key, side]] = leaves(state) as [[string, string]];
   assert.equal(leaves(state).length, 1, 'a 50 cm wardrobe has one leaf');
   assert.ok(commands.flipLeafHinge(key));
@@ -52,7 +54,7 @@ test('a leaf hangs on its other side, one undo step, saved and loaded', () => {
 test('an opening splits into two leaves and back into one; the gone leaf\'s settings go with it', () => {
   const state = hinged();
   let steps = 0;
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { checkpoint: () => { steps++; } }, { fittings: undefined, items: platform, limits: platform.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state), { checkpoint: () => { steps++; } }, { fittings: undefined, items: platform, limits: platform.limits });
   assert.ok(commands.setOpeningLeaves('0.0.0', 2));
   assert.equal(steps, 1);
   assert.deepEqual(leaves(state).map(([k]) => k), ['0.0.0', '0.0.1']);
@@ -70,17 +72,17 @@ test('an opening splits into two leaves and back into one; the gone leaf\'s sett
 });
 
 test('no doors, no leaf to change', () => {
-  const state = { ...hinged(), doors: 'none' } as EditorState;
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: platform, limits: platform.limits });
+  const state = { ...hinged(), doors: 'none' } as EditorDesign;
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state), {}, { fittings: undefined, items: platform, limits: platform.limits });
   assert.equal(commands.flipLeafHinge('0.0.0'), false);
   assert.equal(commands.setOpeningLeaves('0.0.0', 2), false);
   assert.equal(state.fronts, undefined);
 });
 
 test('the cabinet\'s door style, gap and overlay: one undo step each, an overlay the style cannot hang falls back to its own', () => {
-  const state = { ...createEditorState(platform), doors: 'hinged' } as EditorState;
+  const state = { ...createEditorState(platform), doors: 'hinged' } as EditorDesign;
   let steps = 0;
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { checkpoint: () => { steps++; } }, { fittings: undefined, items: platform, limits: platform.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state), { checkpoint: () => { steps++; } }, { fittings: undefined, items: platform, limits: platform.limits });
   assert.ok(commands.setFrontOverlay('half'));
   assert.equal(resolveFronts(PLATFORM_STUDIO, state).overlay, 'half');
   assert.ok(commands.setFrontStyle('shaker'));
@@ -99,14 +101,14 @@ test('the cabinet\'s door style, gap and overlay: one undo step each, an overlay
 
 /** C3: a kitchen unit's doors are doors, chosen and edited as a wardrobe's: each door command works on one, one undo step
  * each, and a fridge's door (a front its fitting hangs) is a leaf too, whose leaves are its fitting's. */
-const kitchen = (unit: KitchenUnitKey, preset: string): EditorState => ({ ...createEditorState(platform), ...closedKitchen(unit, PLATFORM_STUDIO, preset) } as EditorState);
-const kitchenCommands = (state: EditorState) => {
+const kitchen = (unit: KitchenUnitKey, preset: string): EditorDesign => ({ ...createEditorState(platform), ...closedKitchen(unit, PLATFORM_STUDIO, preset) } as EditorDesign);
+const kitchenCommands = (state: EditorDesign) => {
   const out = { steps: 0, said: [] as string[] };
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state,
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state),
     { checkpoint: () => { out.steps++; }, report: (m: string) => { out.said.push(m); } }, { fittings: undefined, items: platform, limits: platform.limits });
   return { commands, out };
 };
-const doorsOf = (state: EditorState) => cabinetDoorLeaves(PLATFORM_STUDIO, state, createWardrobeGeometry(PLATFORM_STUDIO, () => state).widths()).map(l => `${leafKey(l.bay, l.row, l.leaf)} ${l.hinge}`);
+const doorsOf = (state: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, state, createWardrobeGeometry(PLATFORM_STUDIO, () => state).widths()).map(l => `${leafKey(l.bay, l.row, l.leaf)} ${l.hinge}`);
 
 test('a base unit\'s door: hinge side, 2 doors, take off and put on, each one undo step; nothing covers its inside when it is off', () => {
   const state = kitchen('base', 'base'), { commands, out } = kitchenCommands(state);
@@ -154,7 +156,7 @@ test('a fridge housing\'s door is a leaf: Hinge side flips its doors as one, one
 });
 
 test('the cutting list, the hardware list and Make follow a kitchen door\'s change: its leaves, hinges by resolveHinge, a fitting door\'s own handle', () => {
-  const built = (state: EditorState) => {
+  const built = (state: EditorDesign) => {
     const pieces = placePieces(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design: state }] }), made = makePlacedPiece(PLATFORM_STUDIO, pieces[0]!, pieces)!;
     return { made, list: hardwareList(PLATFORM_STUDIO, pieces).flatMap(t => t.rows.map(r => r.join(' | '))) };
   };
@@ -175,9 +177,9 @@ test('the cutting list, the hardware list and Make follow a kitchen door\'s chan
 });
 
 test('Fronts: a column closed on its own is one undo step; the type chosen again fills the rest and keeps what hangs', () => {
-  const state: EditorState = { ...createEditorState(platform), w: 160, n: 2, doors: 'none', secs: [[], [], [], [], [], []], dividers: [] };
+  const state: EditorDesign = { ...createEditorState(platform), w: 160, n: 2, doors: 'none', secs: [[], [], [], [], [], []], dividers: [] };
   let steps = 0;
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { checkpoint: () => { steps++; } }, { fittings: undefined, items: platform, limits: platform.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state), { checkpoint: () => { steps++; } }, { fittings: undefined, items: platform, limits: platform.limits });
   assert.equal(commands.setColumnDoors('1.0', 'pair'), '1.0.0');
   assert.deepEqual([steps, leaves(state).map(([k]) => k)], [1, ['1.0.0', '1.0.1']]);
   assert.equal(commands.putAllDoors(), '0.0.0');
@@ -187,17 +189,17 @@ test('Fronts: a column closed on its own is one undo step; the type chosen again
 });
 
 test('one door where it would be wider than a door may be is refused with its width, and nothing changes', () => {
-  const state: EditorState = { ...createEditorState(platform), w: 90, n: 1, doors: 'hinged' }, said: string[] = [];
+  const state: EditorDesign = { ...createEditorState(platform), w: 90, n: 1, doors: 'hinged' }, said: string[] = [];
   let steps = 0;
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { checkpoint: () => { steps++; }, report: m => { said.push(m); } }, { fittings: undefined, items: platform, limits: platform.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state), { checkpoint: () => { steps++; }, report: m => { said.push(m); } }, { fittings: undefined, items: platform, limits: platform.limits });
   assert.equal(commands.setOpeningLeaves('0.0.0', 1), false);
   assert.deepEqual(said, ['One door here would be 90 cm wide. 60 at most.']);
   assert.deepEqual([steps, leaves(state).length], [0, 2]);
 });
 
 test('a divider placed in an opening too wide is one command of the design', () => {
-  const state: EditorState = { ...createEditorState(platform), w: 200, n: 1, doors: 'none', secs: [[], [], [], [], [], []], dividers: [] };
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: platform, limits: platform.limits });
+  const state: EditorDesign = { ...createEditorState(platform), w: 200, n: 1, doors: 'none', secs: [[], [], [], [], [], []], dividers: [] };
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state), {}, { fittings: undefined, items: platform, limits: platform.limits });
   assert.equal(commands.boardPreview('0.0', 'divider', 100)?.sides[0].leaves, 2);
   assert.ok(commands.placeBoard('0.0', 'divider', 100));
   assert.equal(state.dividers.length, 1);

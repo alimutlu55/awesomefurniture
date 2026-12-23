@@ -265,7 +265,7 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
   // Sets bought whole and mounted by their maker's template (pull-down rails, trouser racks, baskets, flap lifts, corner
   // mechanisms): one for each fitting that names it, on the uprights of its bay, with its screws from the registry.
   // The layout's `y0` is already from the floor (wardrobe-rules/layout.js), in a wardrobe as in a kitchen unit.
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing);
+  const geometry = createWardrobeGeometry(studioCtx, () => design);
   const stock = wardrobePanelThickness(studioCtx, design);
   let bayLeft = stock;
   if (!installationKind(design) && !piece.fixture) geometry.widths().forEach((sw: number, i: number) => {

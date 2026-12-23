@@ -1,6 +1,6 @@
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
-import { designInput } from '../../checks/application/engine-service';
+import { drawingInputOf } from '../../layout/application/scene-input';
 import { type FreeStretch, outlineRoom, type WallReading } from '../../checks/domain/practice/read-room';
 import { wallFace } from '../../design/domain/studio/studio';
 
@@ -48,7 +48,7 @@ const longest = (w: WallReading | undefined, band: Band) => [...w?.[band] ?? []]
 
 /** Where each thing would stand in this room, on `wall` where one is asked about; or why that wall has no place for it. */
 export function createAddPlaces(studioCtx: StudioContext, scene: EditorScene, wall?: number) {
-  const room = scene.studio, walls = room ? outlineRoom(studioCtx, designInput(scene)).walls.filter(w => w.side === undefined && typeof w.wall === 'number') : [];
+  const room = scene.studio, walls = room ? outlineRoom(studioCtx, drawingInputOf(scene)).walls.filter(w => w.side === undefined && typeof w.wall === 'number') : [];
   // What takes no stretch goes to the longest wall, where most things fit.
   const lengths = room ? room.walls.map(w => [Number(w.id.slice(1)), wallFace(room, w)?.length ?? 0] as const).sort((a, b) => b[1] - a[1]) : [], roomiest = lengths[0]?.[0] || 1;
   return (add: Add): AddPlace | { readonly why: string } => {

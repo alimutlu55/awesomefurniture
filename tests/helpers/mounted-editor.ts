@@ -91,13 +91,26 @@ export async function openAgain(t: TestContext, starter: StarterDesign, was: (ke
   return runEntry(t, shown, expected);
 }
 
-async function runEntry(t: TestContext, shown: ReturnType<typeof openPage>, expected: Expected) {
+/** The same at `address`, in a browser as `found` left it: for what the page makes of one that is in a bad way. */
+export async function openFound(t: TestContext, address: string, found: (shown: ReturnType<typeof openPage>) => void) {
+  const shown = openPage(t, address);
+  found(shown);
+  await readEntry(t, shown);
+  return shown;
+}
+
+/** The entry runs as it is read: under a new name each time, so that it is read again. Answers with the editor there is. */
+async function readEntry(t: TestContext, shown: ReturnType<typeof openPage>) {
   t.after(() => page.leave());
-  // The entry runs as it is read: under a new name each time, so that it is read again.
   await import(`../../src/app/editor.ts?opened=${++opened}`);
   await page.pause();
   const editor = () => (page.window as unknown as { __furnidrawEditor: Editor | null }).__furnidrawEditor;
   shown.assertOpened(editor());
+  return editor;
+}
+
+async function runEntry(t: TestContext, shown: ReturnType<typeof openPage>, expected: Expected) {
+  const editor = await readEntry(t, shown);
   return { ...shown, expected,
     get editor() { return editor(); },
     /** The design as the editor saved it by itself, in the editor's own terms. */
@@ -144,7 +157,7 @@ function withoutPage(catalog: PageCatalog, document: ProjectDocument) {
   const steps = { checkpoint: () => history.checkpoint(), discardCheckpoint: history.discardCheckpoint, report: (message: string) => { throw new Error('Refused: ' + message); } };
   const commands = {
     scene: createSceneCommands(() => model.scene, { studioCtx, startingRoom, ...steps }),
-    piece: createDesignCommands(studioCtx, () => model.activeCabinet().state, steps, { fittings: undefined, items: studioCtx, limits: studioCtx.limits }),
+    piece: createDesignCommands(studioCtx, () => model.activeCabinet(), steps, { fittings: undefined, items: studioCtx, limits: studioCtx.limits }),
     get cabinet() { return model.activeCabinet(); },
     undo: history.undo, redo: history.redo,
   };

@@ -44,7 +44,7 @@ function render(d: EditorDesign, neighbours: Neighbours, handleless = false) {
   const widths = cornerCabinetWidths(PLATFORM_STUDIO, { ...subject, state: d }, neighbours);
   const renderer = createKitchenFittingRenderer({ studioCtx: PLATFORM_STUDIO, runner: pieceRunner(PLATFORM_STUDIO, {}), box, group, d: d.d, rearFace: .6, unit: d.unit, faceWidths: widths, cabinetWidth: d.w, handleless, reveal: frontRevealOf(d),
     shelfSpan: (x0, x1) => kitchenShelfSpan(PLATFORM_STUDIO, d, x0, x1), materials: { front: material, inside: material, M: () => material } });
-  const editing = { ...d, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => editing);
+  const editing = { ...d }, geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => editing);
   for (const [j, pos] of geometry.computeLayout(0).entries()) renderer.kitchenFitting(d.secs[0]![j]!, -d.w / 2 + PANEL + pos.off + pos.w / 2,
     pos.y0, pos.w, { bottom: interiorFloorOf(PLATFORM_STUDIO, d), top: d.h - PANEL }, { left: -d.w / 2 + PANEL, right: d.w / 2 - PANEL });
   renderCabinetDoors({ ...editing, open: false } as never, geometry.widths(), group, box as never, prism as never, { M: () => material } as never, material, material, undefined, [], widths);

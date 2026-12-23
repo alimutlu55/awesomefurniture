@@ -9,6 +9,7 @@ import { moveWall } from '../../src/room/domain/studio-edit';
 import type { Studio } from '../../src/design/domain/studio/studio';
 import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { editor, room, settled, wardrobe } from '../helpers/piece-in-room';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 
 const S = PLATFORM_STUDIO;
 const wallAt = (studio: Studio, x: number) => studio.walls.find(w => [w.a, w.b].every(id => Math.abs(studio.corners.find(c => c.id === id)!.x - x) < .01))!;
@@ -47,9 +48,9 @@ test('strips · one undo step takes a strip and the width it took back', async (
   const e = editor(wardrobe({ w: 200 }), room(300), -50);
   e.commands.setWallStrip('left');
   await settled();
-  e.sceneHistory.undo();
+  e.history.undo();
   assert.deepEqual([e.strips(), e.edges()], [undefined, [-150, 50]]);
-  e.sceneHistory.redo();
+  e.history.redo();
   assert.deepEqual([e.strips(), e.edges()], [{ left: 5 }, [-145, 50]]);
 });
 
@@ -87,7 +88,7 @@ test('strips · a wall moved, the piece resized, moved away or a neighbour put i
   await edit(() => e.commands.setCabinetPose('x', 5.5));
   assert.deepEqual(e.strips(), { left: 9.5 });
   assert.deepEqual(e.gone, ['Wardrobe 1: the filler strip at the right wall is gone. There is no gap there now that a strip closes.']);
-  e.sceneHistory.undo();
+  e.history.undo();
   assert.deepEqual(e.strips(), { left: 6, right: 4.9 });
   await edit(() => e.commands.setCabinetPose('z', 200));
   assert.deepEqual(e.strips(), { left: 6, right: 4.9 }, 'still between the side walls');
@@ -129,13 +130,13 @@ test('strips · a piece redrawn in Sketch keeps its strips, each as wide as the 
   const redraw = async (size: Partial<typeof read.sketch>) => { assert.deepEqual(sketch.redraw({ ...read.sketch, ...size }), []); await settled(); return e.strips(); };
   assert.deepEqual(await redraw({}), { left: 5, right: 5, top: 10 });
   assert.deepEqual([await redraw({ w: 204, h: 226 }), e.piece().state.w], [{ left: 8, right: 8, top: 14 }, 204]);
-  e.sceneHistory.undo();
+  e.history.undo();
   assert.deepEqual([e.strips(), e.piece().state.w, e.gone], [{ left: 5, right: 5, top: 10 }, 210, []]);
 });
 
 test('strips · several pieces: each keeps to its own walls, and copies made of all at once keep only what has a gap', async () => {
   const e = editor(wardrobe({ w: 80, n: 1, wallStrips: { left: 5 } }), room(400), -155);
-  e.model.scene.wardrobes.push({ id: 2, name: 'Wardrobe 2', x: 155, y: 0, z: 30, angle: 0, state: wardrobe({ w: 80, n: 1, wallStrips: { right: 5 } }) });
+  e.model.scene.wardrobes.push({ id: 2, name: 'Wardrobe 2', x: 155, y: 0, z: 30, angle: 0, state: wardrobe({ w: 80, n: 1, wallStrips: { right: 5 } }), chosen: nothingChosen() });
   e.model.scene.nextWardrobeId = 3;
   e.history.checkpoint(e.model.snapshot());
   e.model.scene.wardrobes[1]!.x = 152;

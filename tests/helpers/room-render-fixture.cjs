@@ -19,6 +19,7 @@ const { surfaceProfile } = require('../../src/room/domain/surface-profile.ts');
 const { studioContext } = require('../../src/catalogue/domain/studio-context.ts');
 const { furnitureOffer } = require('../../src/furniture/domain/furniture-offer.ts');
 const { platformCatalog } = require('../../src/setup/domain/platform-catalog.ts');
+const { nothingChosen } = require('../../src/editing/application/projects/editor-scene.ts');
 const platform = studioContext(platformCatalog());
 const platformPort = studioContext(platformCatalog());
 
@@ -70,7 +71,7 @@ exports.roomRenderFixture = function (t, { run = 'along', width = 1280, wardrobe
         : [{ t: 0, y: 100 }, { t: 160, y: 260 }] }];
     const model = createEditorModel(platform, { studio, wardrobes: Array.from({ length: wardrobes }, (_, i) => ({
         id: i + 1, name: 'W' + (i + 1), x: i ? 140 : -60, y: 0, z: 30, angle: 0,
-        state: { ...createEditorState(platform), w: i ? 80 : 160, n: 1 } })), activeWardrobe: wardrobes ? 1 : 0, nextWardrobeId: wardrobes + 1 });
+        state: { ...createEditorState(platform), w: i ? 80 : 160, n: 1 }, chosen: nothingChosen() })), activeWardrobe: wardrobes ? 1 : 0, nextWardrobeId: wardrobes + 1 });
     const checkpoints = [], messages = [], history = createSceneHistory(() => model.snapshot(), s => model.restore(s));
     const checkpoint = (s = model.snapshot()) => { checkpoints.push(s); history.checkpoint(s); };
     const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint, report: m => messages.push(m) });
@@ -97,11 +98,11 @@ exports.roomRenderFixture = function (t, { run = 'along', width = 1280, wardrobe
     const disposers = [], lifetime = { cleanup: fn => disposers.push(fn) };
     let renderer;
     const editor = createStudioEditor({ studioCtx: PLATFORM_STUDIO, model, sceneCommands: commands, picking, selectionState,
-        history: { checkpoint }, callbacks: { selectionChanged() {}, openFields() {}, histUI() {}, report: m => messages.push(m),
+        history: { checkpoint }, callbacks: { selectionChanged() {}, openFields() {}, report: m => messages.push(m),
             redraw: () => renderer.redrawStudio(), rebuild: () => renderer.build(), refresh: () => renderer.build() } });
     const inspector = { inside: () => false, updateItemBar() {}, crumbUI() {}, measurementUI() {} };
     const shapeInspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom, model, sceneCommands: commands, picking, selectionState, offer: furnitureOffer(platformPort),
-        callbacks: { rebuild: () => renderer.build(), refresh: () => renderer.build(), histUI() {} } });
+        callbacks: { rebuild: () => renderer.build(), refresh: () => renderer.build() } });
     renderer = createCabinetRenderer({ studioCtx: PLATFORM_STUDIO, dom, model, resources, renderState, interactionState, selectionState, cameraState,
         inspector, shapeInspector, picking, studioEditor: editor, settings: { budget: 900 }, lifetime, shellState: {}, commands: {},
         tightInFront: (scene, id) => tightInFront(PLATFORM_STUDIO, drawingInputOf(scene), id) });

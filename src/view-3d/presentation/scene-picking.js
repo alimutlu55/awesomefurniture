@@ -190,7 +190,7 @@ export function createScenePicking({ studioCtx, dom, interactionState, renderSta
         while (p && p.userData.leaf === undefined) p = p.parent;
         let g = p;
         while (g && !renderState.wardrobeGroups.includes(g)) g = g.parent;
-        return p && g ? { wardrobe: g.userData.wardrobe, bay: p.userData.bay ?? model.activeCabinet().state.sel, key: p.userData.leaf } : undefined;
+        return p && g ? { wardrobe: g.userData.wardrobe, bay: p.userData.bay ?? model.activeCabinet().chosen.bay, key: p.userData.leaf } : undefined;
     }
     /** The first surface on show (a wall, the floor, furniture) on the line from `origin` through `toward`, no further
      * than `far` centimetres, or null. Hit boxes and hidden parts are seen through. */

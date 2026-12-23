@@ -2,19 +2,20 @@
 // the lights in a wardrobe's sections, the worktop and plinth a kitchen run shares, and the outline on the floor of a piece
 // that stepped out of the view.
 import { isDeepStrictEqual } from 'node:util';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { DESIGN_SETTINGS } from '../../src/design/domain/design-settings';
 import { SETTINGS, changed, kitchen, wardrobe, type Setting } from '../helpers/design-setting-samples';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import type { EditorCabinet, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet } from '../../src/editing/application/projects/editor-scene';
 import { createWardrobeLamps } from '../../src/view-3d/presentation/daylight';
 import { createKitchenRunRenderer } from '../../src/view-3d/presentation/kitchen-run-renderer';
 import { createViewCutaway } from '../../src/view-3d/presentation/view-cutaway';
 
 const board = (color: string) => new THREE.MeshStandardMaterial({ color });
-const at = (id: number, x: number, state: EditorState): EditorCabinet => ({ id, name: `Piece ${id}`, x, y: 0, z: 0, angle: 0, state });
+const at = (id: number, x: number, state: EditorDesign): EditorCabinet => ({ id, name: `Piece ${id}`, x, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() });
 
 /** Every part in a scene: where it stands, its shape and its colour. */
 function parts(scene: THREE.Scene): unknown[] {
@@ -28,7 +29,7 @@ function parts(scene: THREE.Scene): unknown[] {
   return out;
 }
 /** What a layer shows after it has drawn these designs one after the other. */
-type Draw = (...designs: readonly EditorState[]) => unknown[];
+type Draw = (...designs: readonly EditorDesign[]) => unknown[];
 const lamps: Draw = (...designs) => {
   const scene = new THREE.Scene(), layer = createWardrobeLamps(PLATFORM_STUDIO, scene);
   for (const design of designs) layer.sync([at(1, 0, design)], true);
@@ -36,7 +37,7 @@ const lamps: Draw = (...designs) => {
 };
 const besideKitchen = { ...kitchen(), w: 60 };
 /** The piece on its own, with a cabinet beside it and with one across a corner. */
-const inKitchens = (design: EditorState): EditorCabinet[] => [at(1, 0, design), at(2, 1000, design), at(3, 1000 + (design.w + 60) / 2, besideKitchen),
+const inKitchens = (design: EditorDesign): EditorCabinet[] => [at(1, 0, design), at(2, 1000, design), at(3, 1000 + (design.w + 60) / 2, besideKitchen),
   at(4, 2000, design), { ...at(5, 2000 + design.w / 2 + 28, besideKitchen), z: 60, angle: -90 }];
 const kitchenRun = () => {
   const scene = new THREE.Scene();
@@ -66,9 +67,9 @@ const outline: Draw = (...designs) => {
 };
 
 /** A cabinet with a sink and a hob in its worktop. */
-const cooking = (): EditorState => ({ ...kitchen(), w: 120, n: 2, secs: [[{ k: 'sink', h: 20, y: 52 }], [{ k: 'hob', h: 20, y: 52 }], [], [], [], []] });
+const cooking = (): EditorDesign => ({ ...kitchen(), w: 120, n: 2, secs: [[{ k: 'sink', h: 20, y: 52 }], [{ k: 'hob', h: 20, y: 52 }], [], [], [], []] });
 /** The piece a picture is looked at with where the setting's own sample does not show in it, and the settings the picture shows. */
-const PICTURES: Record<string, { draw: Draw; piece: (key: Setting) => (() => EditorState) | undefined; shows: readonly Setting[] }> = {
+const PICTURES: Record<string, { draw: Draw; piece: (key: Setting) => (() => EditorDesign) | undefined; shows: readonly Setting[] }> = {
   "the lights in a wardrobe's sections": {
     draw: lamps, piece: key => key === 'wt' ? () => ({ ...wardrobe(), n: 2 }) : undefined,
     shows: ['w', 'h', 'd', 'n', 'wt', 'shape', 'corners', 'product'],
@@ -135,7 +136,7 @@ test('a light stands in every section, also after a section is added and after a
 });
 
 test('what a kitchen run shares stays as it is while no setting changes that is drawn in it', () => {
-  const { layer } = kitchenRun(), drawn = (design: EditorState) => { layer.sync(inKitchens(design)); return [...layer.group.children]; };
+  const { layer } = kitchenRun(), drawn = (design: EditorDesign) => { layer.sync(inKitchens(design)); return [...layer.group.children]; };
   const first = drawn(cooking());
   assert.ok(first.length);
   for (const key of SETTINGS.filter(key => DESIGN_SETTINGS[key].drawn !== 'shared')) {

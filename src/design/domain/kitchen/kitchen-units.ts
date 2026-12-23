@@ -13,6 +13,10 @@ import type { HeightFor } from '../ergonomics/working-heights';
 import { hasTrait } from '../wardrobe/fittings';
 import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
 
+/** What is let into a worktop, placed, moved and sized by itself, with no cabinet. What each asks of the worktop and takes of
+ * the cabinet under it: layout/domain/kitchen/worktop-cutouts.ts. */
+export type WorktopFixture = 'sink' | 'hob';
+
 export interface KitchenUnitDef {
   readonly key: string;
   readonly name: string;
@@ -29,8 +33,8 @@ export interface KitchenUnitDef {
   readonly heightFor?: HeightFor;
   /** It stands on a plinth that runs along neighbouring units on the floor. */
   readonly plinth: boolean;
-  /** A sink or hob that stands on its own on a worktop, or a shelf on the wall: placed, moved and sized by itself, with no cabinet. */
-  readonly fixture?: 'sink' | 'hob' | 'shelf';
+  /** What is let into a worktop, or a shelf on the wall: placed, moved and sized by itself, with no cabinet. */
+  readonly fixture?: WorktopFixture | 'shelf';
   /** A solid installation component, with no carcass or storage bays. */
   readonly installation?: 'filler' | 'end-panel';
   /** What a new unit holds, and what replaces an appliance when a unit is duplicated: [kind, height][]. */
@@ -60,11 +64,13 @@ export const KITCHEN_UNITS = [
 
 /** A sink or hob placed on its own on a worktop (a design of that unit). */
 export const isFixture = (design: { product?: string | undefined; unit?: string | undefined }) => design.product === 'kitchen' && !!kitchenUnit(design.unit).fixture;
-/** A sink or hob standing on a worktop (a design of that unit): a fixture with no boards of its own. */
-export const isWorktopFixture = (design: { product?: string | undefined; unit?: string | undefined }) => {
-  const fixture = design.product === 'kitchen' ? kitchenUnit(design.unit).fixture : undefined;
-  return fixture === 'sink' || fixture === 'hob';
+/** Which one a piece let into a worktop is (a design of that unit); undefined for any other piece. */
+export const worktopFixture = (design: { product?: string | undefined; unit?: string | undefined }): WorktopFixture | undefined => {
+  const { fixture } = kitchenUnit(design.unit);
+  return design.product === 'kitchen' && fixture !== 'shelf' ? fixture : undefined;
 };
+/** A sink or hob standing on a worktop (a design of that unit): a fixture with no boards of its own. */
+export const isWorktopFixture = (design: { product?: string | undefined; unit?: string | undefined }) => worktopFixture(design) !== undefined;
 /** The board stock a standalone single-board kitchen piece is cut from: front stock for fillers and visible wall
  * shelves (so they match cabinet fronts and accept visible decors), carcass stock for end panels; undefined for
  * cabinets and worktop appliances. */

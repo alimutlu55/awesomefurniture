@@ -7,7 +7,7 @@ const {edgeStopText}=require('../src/furniture/domain/geometry/wardrobe-rules/ed
 
 /** One bay, 100 cm wide inside, its interior 200 cm tall unless `design` says otherwise. */
 function bay(items,design={}){
- const c=vm.createContext({S:{w:104,h:220,n:1,wt:[100],secs:[items],d:60,doors:'none',open:true,sel:0,item:0,dividers:[],profile:{longDrop:160},proposal:null,...design},update(){},hist:[],redoH:[],G:{}});
+ const c=vm.createContext({S:{w:104,h:220,n:1,wt:[100],secs:[items],d:60,doors:'none',dividers:[],profile:{longDrop:160},proposal:null,...design},chosen:{item:0},update(){},hist:[],redoH:[],G:{}});
  designFixture(c);
  return c;
 }
@@ -72,7 +72,7 @@ test('no edge, typed size or neighbour takes a fitting past the heights set for 
   assert.equal(c.S.secs[0][0].h,low,what+' stops at its least');
   assert.deepEqual(r.target.stop,{why:'least',limit:low});
   // A typed height.
-  c.S.item=0;c.setItemH(9999);
+  c.chosen.item=0;c.setItemH(9999);
   assert.equal(c.S.secs[0][0].h,most,what+': a typed height stops at its most');
   c.setItemH(.1);
   assert.equal(c.S.secs[0][0].h,low,what+': and at its least');
@@ -134,7 +134,7 @@ test('a gap is used first, a board never moves, and a fitting beside the one tha
 
 test('a typed height and the keys go through the same rule',()=>{
  const c=bay([{k:'drawer',h:22},{k:'shelf',h:30}]);
- c.S.item=0;
+ c.chosen.item=0;
  c.setItemH(27);
  assert.deepEqual(spans(c),[[0,27],[27,52]]);
 });

@@ -13,7 +13,7 @@ import { createProjectCodec } from '../../src/saving/infrastructure/serializatio
 import { createProject } from '../../src/design/domain/project/project';
 import { createStudio } from '../../src/design/domain/studio/studio-templates';
 import { translateStudio } from '../../src/room/domain/studio-edit';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -45,7 +45,7 @@ test('saving and reopening keeps every size and pose to the last digit', () => {
   for (let k = 0; k < 25; k++) {
     const state = { ...createEditorState(platformPort), w: Math.round((120 + rand() * 200) * 10) / 10, h: Math.round((200 + rand() * 60) * 10) / 10, d: Math.round((40 + rand() * 30) * 10) / 10 };
     const scene: EditorScene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'W1',
-      x: Math.round((rand() * 400 - 200) * 100) / 100, y: 0, z: Math.round((rand() * 300) * 100) / 100, angle: Math.round(rand() * 3600) / 10, state }] };
+      x: Math.round((rand() * 400 - 200) * 100) / 100, y: 0, z: Math.round((rand() * 300) * 100) / 100, angle: Math.round(rand() * 3600) / 10, state, chosen: nothingChosen() }] };
     const back = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p' + k, 'P'), scene))))!.wardrobes[0]!;
     const before = scene.wardrobes[0]!;
     assert.deepEqual([back.x, back.z, back.angle, back.state.w, back.state.h, back.state.d], [before.x, before.z, before.angle, state.w, state.h, state.d]);
@@ -69,10 +69,10 @@ test('undo and redo return to exactly the states they left, after a run of edits
 test('a snap that would run into something is not taken: the piece stays where the pointer put it', () => {
   const studio = translateStudio(createStudio('bedroom'), 0, -30);
   const scene: EditorScene = { activeWardrobe: 1, nextWardrobeId: 4, studio, wardrobes: [
-    { id: 1, name: 'W1', x: -80, y: 0, z: 4, angle: 0, state: createEditorState(platformPort) },
-    { id: 2, name: 'W2', x: 130, y: 0, z: 0, angle: 0, state: { ...createEditorState(platformPort), w: 120, n: 1 } },
+    { id: 1, name: 'W1', x: -80, y: 0, z: 4, angle: 0, state: createEditorState(platformPort), chosen: nothingChosen() },
+    { id: 2, name: 'W2', x: 130, y: 0, z: 0, angle: 0, state: { ...createEditorState(platformPort), w: 120, n: 1 }, chosen: nothingChosen() },
     // A thin panel right behind W1: lining W1's front up with W2's would push W1 into it.
-    { id: 3, name: 'Panel', x: -80, y: 0, z: -27, angle: 0, state: { ...createEditorState(platformPort), w: 200, d: 2, n: 1 } }] };
+    { id: 3, name: 'Panel', x: -80, y: 0, z: -27, angle: 0, state: { ...createEditorState(platformPort), w: 200, d: 2, n: 1 }, chosen: nothingChosen() }] };
   const commands = createSceneCommands(() => scene, { studioCtx: platformPort }), w1 = scene.wardrobes[0]!;
   assert.deepEqual(commands.alignSnap(w1, 6), { x: -80, z: 4 }, 'fronts in line would collide: no snap');
   scene.wardrobes.pop();

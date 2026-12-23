@@ -1,4 +1,5 @@
 import type { DesignFronts } from '../../src/design/domain/wardrobe/front-settings';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { hangsItsFront } from '../../src/furniture/domain/kitchen/fitting-fronts';
 import type { ProjectDocument } from '../../src/design/domain/project/project';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
@@ -18,31 +19,32 @@ import { SHAPE_TEMPLATES, createFromTemplate } from '../../src/furniture/domain/
 import { maxHeight } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { resolveFronts } from '../../src/furniture/domain/wardrobe/front-styles';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
 /** Fronts (style, overlay, reveal, per-opening settings) save, load and travel in specs; defaults are never written,
  * and every design saved before fronts existed opens and saves to the same bytes. */
 
-const scene = (...states: EditorState[]): EditorScene =>
-  ({ wardrobes: states.map((state, i) => ({ id: i + 1, name: `W${i + 1}`, x: i * 300, y: 0, z: 0, angle: 0, state })), activeWardrobe: 1, nextWardrobeId: states.length + 1 });
+const scene = (...states: EditorDesign[]): EditorScene =>
+  ({ wardrobes: states.map((state, i) => ({ id: i + 1, name: `W${i + 1}`, x: i * 300, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() })), activeWardrobe: 1, nextWardrobeId: states.length + 1 });
 const save = (s: EditorScene) => createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), s));
 const reopen = (json: string) => projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(json))!;
 
 /** Designs as the editor makes them: every wardrobe shape, planned by Auto design, and every kitchen preset. */
-function fixtures(): EditorState[] {
+function fixtures(): EditorDesign[] {
   const wardrobes = SHAPE_TEMPLATES.map(t => {
     const state = createEditorState(platformPort), start = createFromTemplate(t.id, { studioCtx: PLATFORM_STUDIO, w: state.w, h: state.h, maxN: 6 });
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
     const best = generateDesignedLayouts(PLATFORM_STUDIO, createWardrobeGeometry(PLATFORM_STUDIO, () => state).plannerConfig())[0];
-    if (best) createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }).applyProposal(best as never);
+    if (best) createDesignCommands(PLATFORM_STUDIO, worked(() => state), {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }).applyProposal(best as never);
     return state;
   });
-  const kitchens = KITCHEN_PRESETS.map(p => Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_STUDIO, p.unit as never, p.key)) as EditorState);
+  const kitchens = KITCHEN_PRESETS.map(p => Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_STUDIO, p.unit as never, p.key)) as EditorDesign);
   return [createEditorState(platformPort), ...wardrobes, ...kitchens];
 }
 

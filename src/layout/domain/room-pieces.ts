@@ -3,6 +3,8 @@ import { unitAxes } from '../../basics/domain/geometry/turned';
 import { derivedOf } from '../../kit/domain/drawings/derive-once';
 import { expandedEndPanels } from './kitchen/explicit-panel-fit';
 import { automaticInstallationParts } from './kitchen/automatic-installation';
+import { letInBodies } from './kitchen/let-in-bodies';
+import { worktopsOf } from './kitchen/on-worktop';
 import type { Studio, StudioWall } from '../../design/domain/studio/studio';
 import { wallFace, wallLine } from '../../design/domain/studio/studio';
 import { continuousStudio } from '../../room/domain/continuous-studio';
@@ -56,9 +58,10 @@ export function placePieces(studioCtx: StudioContext, { studio, pieces }: Drawin
     const at = (side: 'left' | 'right') => ({ piece: beside.find(g => g.side === side && g.target === 'wardrobe')?.distance ?? Infinity, wall: walls.find(g => g.side === side)?.distance ?? Infinity });
     p.sides = { left: at('left'), right: at('right') };
   }
+  const units = placed.map(p => ({ id: p.id, x: p.x, y: p.y, z: p.z, angle: p.angle, state: p.design })), letIn = letInBodies(studioCtx, worktopsOf(studioCtx, units, true), units);
   const order = (p: typeof placed[number]) => p.wall === null ? walls.length : walls.findIndex(w => w.id === p.wall);
   placed.sort((a, b) => order(a) - order(b) || a.lo - b.lo || Number(a.raised) - Number(b.raised));
-  return placed.map(p => ({ ...p, mark: p.id < 0 ? (-p.id % 4 >= 2 ? 'S' : 'P') + Math.floor(-p.id / 4) + (-p.id % 2 ? 'R' : 'L') : furnitureTraits(p.design).mark + p.id }));
+  return placed.map(p => ({ ...p, letIn: letIn.get(p.id) ?? [], mark: p.id < 0 ? (-p.id % 4 >= 2 ? 'S' : 'P') + Math.floor(-p.id / 4) + (-p.id % 2 ? 'R' : 'L') : furnitureTraits(p.design).mark + p.id }));
 }
 
 /** A piece's name on a drawing: the kitchen unit it is (Wall cabinet, Sink), or its own name. */

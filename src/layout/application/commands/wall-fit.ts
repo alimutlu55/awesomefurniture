@@ -1,4 +1,5 @@
 import type { StripSide } from '../../../design/domain/wardrobe/wall-strips';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { startingStrip } from '../../../furniture/domain/catalog/starting-values';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 import { piecefronts } from '../../../furniture/domain/drawings/fronts';
@@ -13,7 +14,7 @@ import { fillerBesideDoor } from '../../../furniture/domain/wardrobe/door-room';
 import { isRegularShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { fitAcross, fitUnder, type FitSide, type FitStrip, type Refused } from '../../../furniture/domain/wardrobe/wall-fit';
 import { stripProblem } from '../../../furniture/domain/wardrobe/wall-strips';
-import type { EditorCabinet, EditorScene, EditorState } from '../../../editing/application/projects/editor-scene';
+import type { EditorCabinet, EditorScene } from '../../../editing/application/projects/editor-scene';
 import { createAlignTargets } from './align-commands';
 import { createOpeningRoom } from './opening-room';
 
@@ -59,13 +60,13 @@ export function createWallFit({ studioCtx }: { readonly studioCtx: StudioContext
   const others = (scene: EditorScene, cabinet: EditorCabinet) => scene.wardrobes.filter(c => c.id !== cabinet.id).map(c => cabinetBox(studioCtx, c));
 
   /** How far a door hung at this end of the piece needs the wall away, for its handle, in millimetres; 0 where none is. */
-  function handleRoom(state: EditorState, side: Side): number {
+  function handleRoom(state: EditorDesign, side: Side): number {
     const board = wardrobePanelThickness(studioCtx, state);
     const doors = piecefronts(studioCtx, state).fronts.filter(f => f.opens === 'side' && f.hinge === side && (side === 'left' ? f.x0 < board : f.x1 > state.w - board));
     return Math.ceil(Math.max(0, ...doors.map(f => fillerBesideDoor(studioCtx, state, f))) * 10 - 1e-6);
   }
   /** The strip a side would have: the one the person gave a width, else a new one of the usual width. */
-  const stripAt = (state: EditorState, side: StripSide): Omit<FitStrip, 'least'> | undefined => stripProblem(state, side) ? undefined : {
+  const stripAt = (state: EditorDesign, side: StripSide): Omit<FitStrip, 'least'> | undefined => stripProblem(state, side) ? undefined : {
     width: Math.round((state.wallStrips?.[side] ?? startingStrip(state, side, studioCtx.stamp.parameters)) * 10), kept: state.wallStrips?.[side] !== undefined,
     offered: studioCtx.limits.limitFor(studioCtx, stripWidthKeyOf(side), state),
   };

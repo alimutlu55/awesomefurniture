@@ -21,7 +21,7 @@ import { furnitureContexts } from '../../layout/domain/pieces/contextual-actions
 import type { ShelfHold } from '../../furniture/domain/interior/shelf-hold';
 import { pinsRefusal } from '../../furniture/domain/interior/shelf-hold';
 
-type Model = Pick<EditorModel, 'scene' | 'activeCabinet'>;
+type Model = Pick<EditorModel, 'scene' | 'activeCabinet' | 'choose'>;
 type SelectionState = ReturnType<typeof createSelectionState>;
 export interface LeafActionPorts {
     readonly selectionState: SelectionState;
@@ -40,7 +40,7 @@ export interface LeafActionPorts {
 
 /** The chosen leaf's key in the active wardrobe, or null. */
 const chosen = ({ selectionState, model }: Pick<LeafActionPorts, 'selectionState' | 'model'>) =>
-    model.scene.wardrobes.length ? chosenLeaf(selectionState, model.scene.activeWardrobe, model.activeCabinet().state) : null;
+    model.scene.wardrobes.length ? chosenLeaf(selectionState, model.scene.activeWardrobe, model.activeCabinet().chosen) : null;
 /** The front that moves when the chosen leaf is opened: its own, or the sliding leaf that slides over one that stays. */
 const opensWith = (wardrobe: number, key: string, sliding: ReturnType<typeof slidingLeaves>) =>
     doorFrontKey(wardrobe, parseLeafKey(key) ? key : 'sliding:' + slidingOpener(sliding, Number(key.split(':')[1])));
@@ -69,19 +69,14 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
     }
     if (!key0 || !leaf || !(key.startsWith('leaf-') || key.startsWith('leaves-'))) return false;
     if (key === 'leaf-hinge') ports.commands.flipLeafHinge(key0);
-    else if (key === 'leaf-remove') {
-        // Let go before the command redraws: the bar is the piece's again, not the door's that is gone.
-        const was = ports.selectionState.leaf;
-        ports.selectionState.leaf = null;
-        if (ports.commands.takeDoorOff(key0) === null) ports.selectionState.leaf = was;
-        ports.redraw?.();
-    } else if (key === 'leaf-separate' || key.startsWith('leaf-join-')) {
+    else if (key === 'leaf-remove') takeOffDoor(key0, ports);
+    else if (key === 'leaf-separate' || key.startsWith('leaf-join-')) {
         // The door keeps being chosen under its first space's name.
         const was = ports.selectionState.leaf, next = key === 'leaf-separate' ? ports.commands.separateDoors(key0) : ports.commands.joinDoor(key0, key.slice('leaf-join-'.length) as DoorSide);
         if (was && next) {
             const at = parseLeafKey(next)!;
             ports.selectionState.leaf = { ...was, bay: at.bay, key: next };
-            ports.model.activeCabinet().state.sel = at.bay;
+            ports.model.choose({ bay: at.bay });
             ports.redraw?.();
         }
     } else if (key.startsWith('leaves-')) {
@@ -102,6 +97,18 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
             : createFrontPanels({ studioCtx }).doorFrontPanel(doc, design, key0, { setLeafStyle: commands.setLeafStyle, setLeafHandle: commands.setLeafHandle, setLeafDecor, setFrontType }));
     }
     return true;
+}
+
+/** Takes the chosen door off, by its toolbar or a key. A sliding leaf stays: it goes with its piece's doors. */
+export function takeOffDoor(key: string, { selectionState, commands, redraw }: Pick<LeafActionPorts, 'redraw'> & {
+    readonly selectionState: Pick<SelectionState, 'leaf'>; readonly commands: Pick<LeafActionPorts['commands'], 'takeDoorOff'>;
+}) {
+    if (!parseLeafKey(key)) return;
+    // Let go before the command redraws: the bar is the piece's again, not the door's that is gone.
+    const was = selectionState.leaf;
+    selectionState.leaf = null;
+    if (commands.takeDoorOff(key) === null) selectionState.leaf = was;
+    redraw?.();
 }
 
 /** Mounts a contextual `#left` drawer panel for a selected leaf or drawer. */
@@ -127,10 +134,9 @@ function mountLeftPanel(ports: Pick<LeafActionPorts, '$' | 'openControls'>, key:
  */
 export function doorToolAction(key: string, ports: LeafActionPorts): boolean {
     if (key === 'drawer-front' || key === 'drawer-material' || key === 'item-hinge') {
-        const state = ports.model.scene.wardrobes.length ? ports.model.activeCabinet().state : undefined;
-        const item = state ? selectedItem(ports.model) : undefined;
-        if (!state || !item) return false;
-        const bay = state.sel, idx = state.item, tools = itemFrontTools(state, item);
+        const item = selectedItem(ports.model);
+        if (!item) return false;
+        const { state, chosen: { bay, item: idx } } = ports.model.activeCabinet(), tools = itemFrontTools(state, item);
         if (key === 'item-hinge') return !!tools.side && !!ports.commands.editItem?.(bay, idx, { hinge: fittingHingeSide(ports.studioCtx, state, bay, idx) === 'left' ? 'right' : 'left' });
         if (!tools.ownDecor) return false;
         if (key === 'drawer-front') mountLeftPanel(ports, key, doc => createFrontPanels({ studioCtx: ports.studioCtx }).fittingFrontPanel(doc, state, bay, idx, change => { ports.commands.editItem?.(bay, idx, change); }));
@@ -143,20 +149,20 @@ export function doorToolAction(key: string, ports: LeafActionPorts): boolean {
 /** How the chosen loose shelf board is held, or undefined. */
 export function chosenShelfHold({ model }: Pick<LeafActionPorts, 'selectionState' | 'model'>): ShelfHold | undefined {
     if (!model.scene.wardrobes.length) return undefined;
-    const state = model.activeCabinet().state, d = state.dividers?.[state.divider];
+    const { state, chosen } = model.activeCabinet(), d = state.dividers?.[chosen.divider];
     return d?.orientation === 'horizontal' ? d.held ?? 'fixed' : undefined;
 }
 /** Holds the chosen shelf board the other way: on pins, or fixed (one undo step). */
 export function flipShelfHold(ports: Pick<LeafActionPorts, 'selectionState' | 'model'> & { readonly commands: Pick<ReturnType<typeof createDesignCommands>, 'setDividerHold'> }) {
-    const held = chosenShelfHold(ports), state = ports.model.activeCabinet().state;
-    if (!held || !(state.divider >= 0)) return false;
-    return ports.commands.setDividerHold(state.divider, held === 'pins' ? 'fixed' : 'pins');
+    const held = chosenShelfHold(ports), { divider } = ports.model.activeCabinet().chosen;
+    if (!held || !(divider >= 0)) return false;
+    return ports.commands.setDividerHold(divider, held === 'pins' ? 'fixed' : 'pins');
 }
 /** The chosen fitting of the active piece, or undefined. */
 function selectedItem(model: Model): EditorItem | undefined {
     if (!model.scene.wardrobes.length) return undefined;
-    const state = model.activeCabinet().state;
-    return state.item >= 0 ? state.secs[state.sel]?.[state.item] : undefined;
+    const { state, chosen } = model.activeCabinet();
+    return chosen.item >= 0 ? state.secs[chosen.bay]?.[chosen.item] : undefined;
 }
 
 /** The chosen fitting's fronts that open in the editor (a drawer, a door's leaves): none for a fitting with no moving front. */
@@ -190,14 +196,14 @@ export function createFrontActions({ studioCtx }: { readonly studioCtx: StudioCo
    * board. The toolbar builds its tools from it. Undefined for anything else (a room part, Make). */
   function partCapabilitiesFor(selection: string, ports: Pick<LeafActionPorts, 'selectionState' | 'model'>): PartCapabilities | undefined {
       if (!ports.model.scene.wardrobes.length) return undefined;
-      const state = ports.model.activeCabinet().state;
+      const { state, chosen: { bay, item, divider } } = ports.model.activeCabinet();
       if ((furnitureContexts as readonly string[]).includes(selection) || selection === 'installation' || selection === 'fixture') return pieceCapabilities(studioCtx, state);
       if (selection === 'leaf') { const key = chosen(ports); return key ? frontCapabilities(studioCtx, state, key) : undefined; }
-      if (selection === 'item') return fittingCapabilities(studioCtx, state, state.sel, state.item);
+      if (selection === 'item') return fittingCapabilities(studioCtx, state, bay, item);
       if (selection === 'divider') {
-          const shelf = state.dividers[state.divider]?.orientation === 'horizontal';
+          const shelf = state.dividers[divider]?.orientation === 'horizontal';
           // A fixed shelf with something standing on it stays fixed (shelf-hold.ts); one on pins can always be fixed.
-          return boardCapabilities('divider', shelf, shelf && state.dividers[state.divider]!.held !== 'pins' ? pinsRefusal(studioCtx, state, state.divider) : null);
+          return boardCapabilities('divider', shelf, shelf && state.dividers[divider]!.held !== 'pins' ? pinsRefusal(studioCtx, state, divider) : null);
       }
       return selection === 'shelf' ? boardCapabilities('shelf', false) : undefined;
   }
@@ -238,7 +244,7 @@ export function createFrontActions({ studioCtx }: { readonly studioCtx: StudioCo
               if (key === 'item-hinge') {
                   const item = selectedItem(ports.model), side = item ? itemFrontTools(ports.model.activeCabinet().state, item).side : undefined;
                   if (!item || !side) return undefined;
-                  const state = ports.model.activeCabinet().state, hinge = fittingHingeSide(studioCtx, state, state.sel, state.item);
+                  const { state, chosen: at } = ports.model.activeCabinet(), hinge = fittingHingeSide(studioCtx, state, at.bay, at.item);
                   // A door hangs on its hinges; a pull-out is pulled by its handle, on the side away from them.
                   return side === 'door' ? (hinge === 'left' ? 'Hinged left' : 'Hinged right') : (hinge === 'left' ? 'Handle right' : 'Handle left');
               }

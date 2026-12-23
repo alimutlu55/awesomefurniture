@@ -26,7 +26,6 @@ interface StudioPanelPorts {
     chooseFurnishing(kind: string): void;
     /** A wall or opening was added: select it for editing. */
     added(selection: RoomSelection): void;
-    refresh(): void;
   };
 }
 
@@ -81,7 +80,6 @@ export function createStudioPanel({ dom, model, sceneCommands, getSelection, cal
       const studio = button.dataset.studio, part = button.dataset.addRoom;
       if (studio) {
         if (sceneCommands.addStudioRoom(studio as never)) callbacks.placed();
-        else callbacks.refresh();
         return;
       }
       const sel = getSelection();
@@ -89,11 +87,9 @@ export function createStudioPanel({ dom, model, sceneCommands, getSelection, cal
       if (part === 'wall') {
         const id = sceneCommands.addStudioWall(wall);
         if (id) callbacks.added({ kind: 'wall', id });
-        else callbacks.refresh();
       } else if (part && (OPENING_KINDS as readonly string[]).includes(part)) {
         const id = sceneCommands.addStudioOpening(part as OpeningKind, wall);
         if (id) callbacks.added({ kind: 'opening', id });
-        else callbacks.refresh();
       }
     });
   }

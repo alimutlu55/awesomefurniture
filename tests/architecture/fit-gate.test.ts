@@ -8,7 +8,7 @@ import { checkSpec } from '../../src/assistants/app/agent-api';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { type Misfit, createMisfit } from '../../src/build/application/projects/misfit';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
@@ -18,7 +18,7 @@ import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
 import { createFitNotices } from '../../src/editor/presentation/fit-notices';
-import { createReportingHistory } from '../../src/editor/presentation/reporting-history';
+import { createEditorEdits } from '../../src/editor/application/editor-edits';
 const { openedNotice } = createFitNotices({ studioCtx: PLATFORM_STUDIO });
 const { newMisfit } = createMisfit({ studioCtx: PLATFORM_STUDIO });
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
@@ -30,10 +30,10 @@ const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
  */
 const platform = studioContext(platformCatalog());
 const sceneOf = (preset: string, change: object = {}): EditorScene => ({ wardrobes: [{ id: 1, name: 'Drinks cabinet 1', x: 0, y: 0, z: 0, angle: 0,
-  state: { ...createEditorState(platform, preset), ...change } }], activeWardrobe: 1, nextWardrobeId: 2 }) as EditorScene;
+  state: { ...createEditorState(platform, preset), ...change }, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 }) as EditorScene;
 function editor(scene: EditorScene) {
   const model = createEditorModel(platform, scene), refused: Misfit[] = [], edits: number[] = [];
-  const { history, opened } = createReportingHistory(PLATFORM_STUDIO, model, n => { edits.push(n); }, m => { refused.push(m); });
+  const { history, opened } = createEditorEdits(PLATFORM_STUDIO, model, { first: n => { edits.push(n); }, refused: m => { refused.push(m); } });
   const commands = createSceneCommands(() => model.scene, { studioCtx: platform, checkpoint: () => history.checkpoint(model.snapshot()), discardCheckpoint: history.discardCheckpoint });
   return { model, history, opened, commands, refused, edits, state: () => model.scene.wardrobes[0]!.state };
 }
@@ -104,7 +104,7 @@ test('a design saved before the proof opens with what it has, is told so, and ca
 
 test('only a piece that was added or changed is looked at', () => {
   const old = sceneOf('drinks-cabinet', { h: 60 }), looked = structuredClone(old);
-  looked.wardrobes[0]!.state.open = true;
+  looked.wardrobes[0]!.chosen = { ...nothingChosen(), item: 0 };
   looked.wardrobes[0]!.x = 40;
   assert.equal(newMisfit(old, looked), null);
   assert.ok(newMisfit(sceneOf('drinks-cabinet'), old));
@@ -130,7 +130,7 @@ test('a link someone was given opens with a piece that does not work, and the ed
 test('a unit moved so that it covers another\'s front is held to what that one can still open', () => {
   const state = (preset: string, w: number) => ({ ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'base', preset), w });
   const cargo = state('cargo', 60), drawers = state('drawers', 60);
-  const scene = (z: number) => ({ wardrobes: [{ id: 1, name: 'Cargo 1', x: 30, y: 0, z: 0, angle: 0, state: cargo }, { id: 2, name: 'Drawers 1', x: 5 - drawers.d / 2, y: 0, z, angle: 90, state: drawers }],
+  const scene = (z: number) => ({ wardrobes: [{ id: 1, name: 'Cargo 1', x: 30, y: 0, z: 0, angle: 0, state: cargo, chosen: nothingChosen() }, { id: 2, name: 'Drawers 1', x: 5 - drawers.d / 2, y: 0, z, angle: 90, state: drawers, chosen: nothingChosen() }],
     activeWardrobe: 2, nextWardrobeId: 3 }) as EditorScene;
   const apart = scene(500), met = scene(cargo.d / 2 + 30 + 5);
   assert.equal(newMisfit(null, apart), null);

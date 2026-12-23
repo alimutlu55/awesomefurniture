@@ -11,10 +11,11 @@ import { renderFixtures } from '../../src/layout/presentation/studio-2d-fixtures
 import { layoutPlanLabels, renderPlanLabels } from '../../src/layout/presentation/studio-2d-labels';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 const { selectedDimensions } = createStudio2dDimensions({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());
 
-const cabinet = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 180, angle: 0, state: createEditorState(platform) };
+const cabinet = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 180, angle: 0, state: createEditorState(platform), chosen: nothingChosen() };
 const transform = { width: 1440, height: 900, zoom: 1.5, panX: 0, panZ: 175 };
 test('selected opening shows its two end gaps and its width and height, on dimension lines', () => {
   const studio = createStudio('bedroom'), selection = { kind: 'opening' as const, id: 'o1' };

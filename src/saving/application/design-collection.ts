@@ -5,15 +5,17 @@ import { createProject } from '../../design/domain/project/project';
 import { renameProject } from './commands/rename-project';
 import { createEditorMapper } from './editor-mapper';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
-import { copySaved, tryCopy, type BrowserCopies } from './browser-copy';
+import { copySaved, tryCopy, UNREADABLE_COPY, type BrowserCopies } from './browser-copy';
 
 export interface DesignDraftStore extends BrowserCopies {
   list(): readonly ProjectSummary[];
   read(id?: string): SessionDraft | null;
+  unreadable(id?: string): boolean;
   deleted(id: string): boolean;
   remove(id: string): void;
 }
-export interface OpenDesign { draft: SessionDraft; saved: boolean; deferCreation?: boolean }
+/** `warning`: what the person has to know of it, once it is open. */
+export interface OpenDesign { draft: SessionDraft; saved: boolean; deferCreation?: boolean; warning?: string | null }
 export class DesignUnavailableError extends Error {
   constructor() { super('This design is private, deleted, or unavailable.'); }
 }
@@ -58,7 +60,7 @@ export function createDesignCollection(studioCtx: StudioContext, repository: Pro
   }
   async function open(id: string): Promise<OpenDesign> {
     if (drafts.deleted(id)) throw new DesignUnavailableError();
-    const local = drafts.read(id);
+    const local = drafts.read(id), unreadable = !local && drafts.unreadable(id);
     if (!repository) {
       if (!local) throw new DesignUnavailableError();
       return { draft: local, saved: false };
@@ -81,6 +83,7 @@ export function createDesignCollection(studioCtx: StudioContext, repository: Pro
       await persist({ document: { ...local.document, id: newId(), name }, expectedRevision: null });
     }
     const draft = local?.expectedRevision === stored.revision ? local : remote;
+    if (unreadable) return { draft, saved: true, warning: UNREADABLE_COPY };
     // The browser already holds its own draft: with no room to write it again, that one stays.
     if (draft === remote) await copySaved(drafts, draft); else await tryCopy(drafts, draft);
     return { draft, saved: same(draft.document, stored.document) };
@@ -91,16 +94,16 @@ export function createDesignCollection(studioCtx: StudioContext, repository: Pro
       return persist({ document: createProject(newId(), name), expectedRevision: null });
     },
     async rename(id: string, name: string) {
-      const { draft } = await open(id);
-      return persist({ ...draft, document: renameProject(draft.document, name) });
+      const { draft, warning = null } = await open(id);
+      return { ...await persist({ ...draft, document: renameProject(draft.document, name) }), warning };
     },
     async duplicate(id: string) {
-      const { draft } = await open(id);
+      const { draft, warning = null } = await open(id);
       const name = draft.document.name.slice(0, 113) + ' · Copy';
       const base = createProject(newId(), name);
       const scene = projectToScene(draft.document);
       const document = scene ? sceneToProject(base, scene) : base;
-      return persist({ document, expectedRevision: null });
+      return { ...await persist({ document, expectedRevision: null }), warning };
     },
     async remove(id: string, expectedRevision: number) {
       if (repository) {

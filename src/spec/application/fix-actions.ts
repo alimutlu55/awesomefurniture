@@ -42,7 +42,7 @@ export function fixAsActions(action: FixAction, piece: number, numberOf: (id: nu
     case 'bay-floor': return [{ do: action.kind, piece, bay: action.bay + 1, floor: 'open' }];
     case 'fit-between-walls': return [{ do: 'fit-to-wall', piece }];
     case 'over-hob': return [{ do: 'move', piece, place: action.place, ...(action.y === undefined ? {} : { bottom: action.y }) }];
-    case 'onto-worktop': return [{ do: 'move', piece, place: action.place }];
+    case 'onto-worktop': return [...(action.width === undefined ? [] : [{ do: 'resize', piece, width: action.width }]), { do: 'move', piece, place: action.place }];
     default: return null;
   }
 }
