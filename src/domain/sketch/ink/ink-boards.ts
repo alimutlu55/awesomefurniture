@@ -118,16 +118,36 @@ function tryPartial(drawing: SketchDrawing, line: InkLine, cell: { s0: number; s
   return validAddition(candidate, [panel.id], seen) ? { kind: 'board', drawing: candidate, panel } : null;
 }
 
+/** How far a board of a direction may run inside the piece: from the inner face of one wall to that of the other. */
+function wallsOf(axis: 'h' | 'v', box: SketchRect, seen: Recognition, t: number): readonly [number, number] {
+  return axis === 'h' ? [box.x0 + t, box.x1 - t] : [seen.cells.reduce((m, c) => Math.min(m, c.rect.y0), Infinity), box.y1 - t];
+}
+
+/** The free end of a board that an end of a line comes to, `d` from it. */
+interface Hit { readonly p: SketchPanel; readonly end: 'from' | 'to'; readonly lineEnd: 'lo' | 'hi'; readonly d: number }
+/** Where a board stands: its line and its ends. */
+type Stand = Pick<SketchPanel, 'at' | 'from' | 'to'>;
+
 /** A stroke drawn from a wall (or board) to meet the free end of an existing perpendicular interior board snaps into a
  * flush corner joint (vertical runs to the shelf's outer face, shelf butts into the vertical's face). */
 function tryJoinCorner(drawing: SketchDrawing, line: InkLine, catchCm: number, seen: Recognition): Placed | null {
-  const box = seen.box, t = boardOf(drawing), { axis, at, lo, hi } = line;
+  const box = seen.box, t = boardOf(drawing), { axis } = line;
   if (!box) return null;
-  const reach = Math.max(2.5 * catchCm, 10);
-  const inL = box.x0 + t, inR = box.x1 - t, inB = seen.cells.reduce((m, c) => Math.min(m, c.rect.y0), Infinity), inT = box.y1 - t;
-  const [wallLo, wallHi] = axis === 'h' ? [inL, inR] : [inB, inT];
-  const perp = drawing.panels.filter(p => p.axis !== axis && seen.roles.get(p.id) === 'inner');
-  type Hit = { p: SketchPanel; end: 'from' | 'to'; lineEnd: 'lo' | 'hi'; d: number };
+  const hit = nearestEnd(drawing.panels.filter(p => p.axis !== axis && seen.roles.get(p.id) === 'inner'), line, Math.max(2.5 * catchCm, 10));
+  if (!hit) return null;
+  // Determine the corner coordinates cleanly (flush butt joint, zero openEnds on the horizontal shelf).
+  const other = otherEnd(drawing, line, hit, wallsOf(axis, box, seen, t), catchCm);
+  const { at, from, to } = axis === 'v' ? uprightAtShelf(hit, other, wallsOf('h', box, seen, t), t) : shelfAtUpright(hit, other, t);
+  if (to - from < t) return null;
+  const panel: SketchPanel = { id: panelId(), axis, at, from, to };
+  if (clashes(drawing, panel, t)) return null;
+  const candidate: SketchDrawing = { ...drawing, panels: [...drawing.panels, panel] };
+  return validAddition(candidate, [panel.id], seen) ? { kind: 'board', drawing: candidate, panel } : null;
+}
+
+/** The end of the boards `perp`, across the line, that an end of the line comes nearest to, within `reach`: the first of
+ * those as near. */
+function nearestEnd(perp: readonly SketchPanel[], { axis, at, lo, hi }: InkLine, reach: number): Hit | null {
   let best: Hit | null = null;
   for (const p of perp) {
     for (const end of ['from', 'to'] as const) {
@@ -140,45 +160,42 @@ function tryJoinCorner(drawing: SketchDrawing, line: InkLine, catchCm: number, s
       }
     }
   }
-  if (!best) return null;
-  const { p, end, lineEnd } = best;
-  // Determine the corner coordinates cleanly (flush butt joint, zero openEnds on the horizontal shelf).
-  let placedAt: number, from: number, to: number;
-  const otherRaw = lineEnd === 'lo' ? hi : lo;
-  // Find the nearest perpendicular face the other end approaches (frame inner wall or existing board).
+  return best;
+}
+
+/** Where the line's other end stops: at the nearest perpendicular face it approaches (frame inner wall or existing board),
+ * or where it was drawn to, inside the walls. */
+function otherEnd(drawing: SketchDrawing, { axis, at, lo, hi }: InkLine, { p, lineEnd }: Hit, [wallLo, wallHi]: readonly [number, number], catchCm: number): number {
+  const t = boardOf(drawing), otherRaw = lineEnd === 'lo' ? hi : lo;
   const faces = [wallLo, wallHi, ...drawing.panels.filter(o => o.axis !== axis && o.id !== p.id && o.from <= at + t && o.to >= at - t)
     .flatMap(o => [o.at - t / 2, o.at + t / 2])];
   const nearFace = faces.filter(f => lineEnd === 'lo' ? f > p.at + t : f < p.at - t)
     .sort((a, b) => Math.abs(a - otherRaw) - Math.abs(b - otherRaw))[0];
-  const snapOther = nearFace !== undefined && Math.abs(nearFace - otherRaw) <= Math.max(2.5 * catchCm, .25 * (hi - lo))
+  return nearFace !== undefined && Math.abs(nearFace - otherRaw) <= Math.max(2.5 * catchCm, .25 * (hi - lo))
     ? mm(nearFace) : mm(Math.min(wallHi, Math.max(wallLo, otherRaw)));
-  if (axis === 'v') {
-    // Vertical meeting a horizontal shelf's end: place upright beside the shelf's end, running flush to its outer face.
-    placedAt = mm(end === 'to' ? p.to + t / 2 : p.from - t / 2);
-    if (placedAt <= inL + LEAST_ROOM || placedAt >= inR - LEAST_ROOM) placedAt = mm(end === 'to' ? p.to - t / 2 : p.from + t / 2);
-    const joinY = mm(lineEnd === 'hi' ? p.at + t / 2 : p.at - t / 2);
-    from = lineEnd === 'hi' ? Math.min(snapOther, joinY - t) : joinY;
-    to = lineEnd === 'hi' ? joinY : Math.max(snapOther, joinY + t);
-  } else {
-    // Horizontal meeting a vertical upright's end: shelf flush with upright's end, butting cleanly into its face.
-    placedAt = mm(end === 'to' ? p.to - t / 2 : p.from + t / 2);
-    const joinX = mm(lineEnd === 'hi' ? p.at - t / 2 : p.at + t / 2);
-    from = lineEnd === 'hi' ? Math.min(snapOther, joinX - t) : joinX;
-    to = lineEnd === 'hi' ? joinX : Math.max(snapOther, joinX + t);
-  }
-  if (to - from < t) return null;
-  const panel: SketchPanel = { id: panelId(), axis, at: placedAt, from, to };
-  if (clashes(drawing, panel, t)) return null;
-  const candidate: SketchDrawing = { ...drawing, panels: [...drawing.panels, panel] };
-  return validAddition(candidate, [panel.id], seen) ? { kind: 'board', drawing: candidate, panel } : null;
 }
+
+/** Vertical meeting a horizontal shelf's end: place upright beside the shelf's end, running flush to its outer face. */
+function uprightAtShelf({ p, end, lineEnd }: Hit, other: number, [inL, inR]: readonly [number, number], t: number): Stand {
+  const beside = mm(end === 'to' ? p.to + t / 2 : p.from - t / 2);
+  // No room beside it, right at a wall: over the shelf's end instead.
+  const at = beside <= inL + LEAST_ROOM || beside >= inR - LEAST_ROOM ? mm(end === 'to' ? p.to - t / 2 : p.from + t / 2) : beside;
+  const joinY = mm(lineEnd === 'hi' ? p.at + t / 2 : p.at - t / 2);
+  return { at, ...runTo(joinY, other, lineEnd, t) };
+}
+/** Horizontal meeting a vertical upright's end: shelf flush with upright's end, butting cleanly into its face. */
+function shelfAtUpright({ p, end, lineEnd }: Hit, other: number, t: number): Stand {
+  const joinX = mm(lineEnd === 'hi' ? p.at - t / 2 : p.at + t / 2);
+  return { at: mm(end === 'to' ? p.to - t / 2 : p.from + t / 2), ...runTo(joinX, other, lineEnd, t) };
+}
+/** The ends of a board from its joint to its other end, a board's thickness long at least. */
+const runTo = (join: number, other: number, lineEnd: Hit['lineEnd'], t: number): Pick<SketchPanel, 'from' | 'to'> =>
+  lineEnd === 'hi' ? { from: Math.min(other, join - t), to: join } : { from: join, to: Math.max(other, join + t) };
 
 /** Extend an existing collinear interior board when the user draws past one of its free ends. */
 function tryExtend(drawing: SketchDrawing, existing: SketchPanel, line: InkLine, catchCm: number, seen: Recognition): Placed | null {
   if (seen.roles.get(existing.id) !== 'inner' || !seen.box) return null;
-  const t = boardOf(drawing), box = seen.box, reach = Math.max(catchCm, 5);
-  const inL = box.x0 + t, inR = box.x1 - t, inB = seen.cells.reduce((m, c) => Math.min(m, c.rect.y0), Infinity), inT = box.y1 - t;
-  const [wallLo, wallHi] = existing.axis === 'h' ? [inL, inR] : [inB, inT];
+  const t = boardOf(drawing), reach = Math.max(catchCm, 5), [wallLo, wallHi] = wallsOf(existing.axis, seen.box, seen, t);
   const extLo = line.lo < existing.from - reach && existing.from > wallLo + .5;
   const extHi = line.hi > existing.to + reach && existing.to < wallHi - .5;
   if (!extLo && !extHi) return null;
