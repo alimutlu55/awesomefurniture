@@ -13,6 +13,7 @@ import { fixtureType } from '../../../design/domain/studio/fixtures/fixture-kind
 import { studioProblems } from '../../../room/domain/studio-validation';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { requireStudioCtx } from '../../../catalogue/domain/studio-context';
+import { roomSchema } from './room-schema';
 
 type Raw = Record<string, unknown>;
 const object = (v: unknown): v is Raw => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -60,6 +61,8 @@ export function createRetiredFixtures({ studioCtx }: { readonly studioCtx: Studi
     const doc = document as Raw, raw = doc.studio as Raw;
     const enclosures = (Array.isArray(raw.enclosures) ? raw.enclosures : []).filter(object), fixtures = (Array.isArray(raw.fixtures) ? raw.fixtures : []).filter(object);
     const { enclosures: _e, fixtures: _f, ...rest } = raw;
+    // A room with a field missing or wrong gets no fixtures: the project's schema says what is wrong with it.
+    if (!roomSchema.safeParse(rest).success) return { ...doc, schemaVersion: 1, studio: rest };
     let studio = rest as unknown as Studio;
     const keep = (next: Studio) => { if (studioProblems(studioCtx, next).length <= studioProblems(studioCtx, studio).length) studio = next; };
     // Enclosures on a wall become boxings: the same span along it, height and depth out from its face.
