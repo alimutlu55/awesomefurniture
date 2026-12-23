@@ -4,7 +4,7 @@ import { worktopThickness } from '../materials/configured-materials';
 import { backFaceOf, backLipOf, isGroovedBack, plinthOf, wardrobeBackThickness, wardrobePanelThickness } from '../wardrobe/carcass';
 import { plinthSetbackOf } from '../wardrobe/plinth-setback';
 import { openFloorsOf } from '../wardrobe/open-floor';
-import { doorTop } from '../wardrobe/door-layout';
+import { doorTop } from '../wardrobe/door-leaf';
 import { fittingDepthOf } from '../wardrobe/door-fit';
 import { resolveShape } from '../wardrobe/shape/wardrobe-shape';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';

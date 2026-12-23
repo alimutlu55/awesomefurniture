@@ -1,6 +1,6 @@
 import type { EditorDesign } from './editor-design';
 import { plinthOf } from './carcass';
-import type { DoorArea } from './door-layout';
+import type { DoorArea } from './door-leaf';
 import type { DoorFit } from './door-fit';
 
 /**

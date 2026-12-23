@@ -25,7 +25,7 @@ import { MAX_LEAVES, styleOverlays } from '../domain/wardrobe/front-styles';
 import { limitValues } from '../domain/construction/parameter-limit';
 import { FURNITURE } from '../domain/furniture/furniture';
 import { HINGE_SOURCE } from '../domain/wardrobe/hinge-rules';
-import { DOOR_LIMITS } from '../domain/wardrobe/door-layout';
+import { DOOR_LIMITS } from '../domain/wardrobe/door-leaf';
 import { METHODS } from '../domain/construction/methods';
 import { WALL_STRIP_MM } from '../domain/wardrobe/wall-strips';
 

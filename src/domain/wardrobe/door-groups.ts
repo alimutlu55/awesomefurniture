@@ -8,7 +8,7 @@
  */
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { DOOR_JOINS, leafKey, type DoorJoin, type LeafSettings } from './front-styles';
-import type { DoorArea } from './door-layout';
+import type { DoorArea } from './door-leaf';
 
 type Opening = DoorArea & { readonly bay: number; readonly row: number };
 export type DoorSide = 'up' | 'down' | 'left' | 'right';

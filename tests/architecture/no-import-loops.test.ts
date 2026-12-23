@@ -8,8 +8,7 @@ import { join } from 'node:path';
 import { runtimeLoops } from '../helpers/runtime-imports';
 
 const STILL_LOOPED = new Set<string>([
-  'domain/drawings/hinge-posts.ts', 'domain/kitchen/kitchen-fronts.ts', 'domain/kitchen/owned-fronts.ts', 'domain/wardrobe/door-layout.ts', 'domain/wardrobe/door-room.ts', 'domain/wardrobe/hinges.ts',
-  'domain/wardrobe/made-fronts.ts',
+
 ]);
 
 function folder(t: TestContext, files: Record<string, string>): string {

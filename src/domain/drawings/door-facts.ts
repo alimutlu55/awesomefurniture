@@ -1,5 +1,6 @@
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { cabinetDoorLeaves, leafHingeCount } from '../wardrobe/door-layout';
+import { cabinetDoorLeaves } from '../wardrobe/door-layout';
+import { leafHingeCount } from '../wardrobe/door-leaf';
 import { leafClamped } from '../wardrobe/door-fit';
 import { leafKey, styleGrips } from '../wardrobe/front-styles';
 import { hingeStations, resolveHinge } from '../wardrobe/hinges';

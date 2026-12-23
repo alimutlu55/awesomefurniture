@@ -7,7 +7,8 @@
 import type { EditorDesign } from './editor-design';
 import type { StudioContext } from '../catalog/studio-context';
 import { interiorOf } from '../interior/interior';
-import { DOOR_LIMITS, autoLeafCount, cabinetDoors, doorJoinAcross, doorSpaces, type DoorArea, type DoorOpening } from './door-layout';
+import { cabinetDoors, doorJoinAcross, doorSpaces, type DoorOpening } from './door-layout';
+import { DOOR_LIMITS, autoLeafCount, type DoorArea } from './door-leaf';
 import { doorFit } from './door-fit';
 import { doorBuildProblem } from './door-build';
 import { coverProblem } from './door-contents';

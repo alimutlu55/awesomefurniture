@@ -8,7 +8,8 @@
 import type { EditorDesign } from './editor-design';
 import type { StudioContext } from '../catalog/studio-context';
 import { interiorOf } from '../interior/interior';
-import { autoLeafCount, cabinetDoorLeaves, cabinetDoors, doorJoinAcross, doorSpaces, type CabinetDoor, type DoorArea, type DoorOpening } from './door-layout';
+import { cabinetDoorLeaves, cabinetDoors, doorJoinAcross, doorSpaces, type CabinetDoor, type DoorOpening } from './door-layout';
+import { autoLeafCount, type DoorArea } from './door-leaf';
 import { doorFit } from './door-fit';
 import { doorBuildProblem } from './door-build';
 import { coverProblem } from './door-contents';

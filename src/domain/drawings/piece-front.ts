@@ -3,7 +3,7 @@ import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { plinthOf } from '../wardrobe/carcass';
-import { doorTop } from '../wardrobe/door-layout';
+import { doorTop } from '../wardrobe/door-leaf';
 import { doorFit } from '../wardrobe/door-fit';
 import { topThickness } from '../wardrobe/top-values';
 import { legsFromFront, outlineFrom } from './leg-drawing';

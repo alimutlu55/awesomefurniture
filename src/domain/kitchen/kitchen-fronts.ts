@@ -3,7 +3,7 @@ import { hingePostDepth } from '../drawings/hinge-posts';
 import { kitchenUnit, type KitchenUnitKey } from './kitchen-units';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { wardrobePanelThickness } from '../wardrobe/carcass';
-import { autoLeafCount } from '../wardrobe/door-layout';
+import { autoLeafCount } from '../wardrobe/door-leaf';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
 import type { StudioContext } from '../catalog/studio-context';

@@ -1,6 +1,6 @@
 import type { EditorDesign, EditorDivider } from './editor-design';
 import type { StudioContext } from '../catalog/studio-context';
-import type { DoorArea } from './door-layout';
+import type { DoorArea } from './door-leaf';
 import type { FrontEdge } from './front-rect';
 import { dividerBoardRect, interiorFloorOf, wardrobeShelfThickness } from './carcass';
 import { overlaysDrawers } from './drawer-fronts';

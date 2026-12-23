@@ -12,7 +12,7 @@ import { makePiece } from '../../src/domain/make/make-parts';
 import { frontsProblems, madeStyle, resolveFronts } from '../../src/domain/wardrobe/front-styles';
 import { frontRevealFallbackMm, frontRevealOf, isFrontRevealIn } from '../../src/domain/wardrobe/front-values';
 import { HINGE_ENTRY } from '../../src/domain/hardware/hardware-registry';
-import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-layout';
+import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-leaf';
 import { hinge } from '../../src/domain/wardrobe/hinge-rules';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';

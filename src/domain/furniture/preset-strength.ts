@@ -8,7 +8,7 @@ import type { BoardDecorSKU } from '../materials/decor-types';
 import { isSplit, mm, SKETCH_BOARD, sketchInterior, type SketchCell, type SketchNode } from '../sketch/sketch';
 import { SKETCH_MAX_BAYS } from '../sketch/sketch-rules';
 import { wardrobePanelThickness } from '../wardrobe/carcass';
-import { DOOR_LIMITS } from '../wardrobe/door-layout';
+import { DOOR_LIMITS } from '../wardrobe/door-leaf';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { fitting } from '../wardrobe/fittings';
 import { frontRailNeeds, railFacesFront } from '../wardrobe/interior-values';

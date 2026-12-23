@@ -5,7 +5,8 @@ import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studi
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { cabinetDoorLeaves, type DoorArea } from '../../domain/wardrobe/door-layout';
+import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
+import { type DoorArea } from '../../domain/wardrobe/door-leaf';
 import { handleFinishDef, resolveHandle } from '../../domain/wardrobe/handles';
 import { outerPolyline, resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { esc } from './editor-format.js';

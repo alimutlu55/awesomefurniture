@@ -8,7 +8,7 @@ import { partitionPositions, resolveShape } from '../../wardrobe/shape/wardrobe-
 import { setOnLegs } from '../../furniture/stand-choice';
 import { slides } from '../../wardrobe/sliding-doors';
 import { createWardrobeGeometry } from '../wardrobe-geometry.js';
-import { doorTop, hingeEdge } from '../../wardrobe/door-layout';
+import { doorTop, hingeEdge } from '../../wardrobe/door-leaf';
 import { hasTrait } from '../../wardrobe/fittings';
 import { piecefronts } from '../../drawings/fronts';
 import { frontHangsOn } from '../../wardrobe/front-types';

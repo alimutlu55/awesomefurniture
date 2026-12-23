@@ -10,7 +10,8 @@
  */
 import type { EditorDesign } from './editor-design';
 import { interiorFloorOf, wardrobePanelThickness, wardrobeShelfThickness } from './carcass';
-import { cabinetDoors, type DoorArea } from './door-layout';
+import { cabinetDoors } from './door-layout';
+import { type DoorArea } from './door-leaf';
 import { FITTINGS, fitting, hasTrait } from './fittings';
 import { fittingMinHeightOf } from './fitting-size-values';
 import { purposeDef } from './purposes';

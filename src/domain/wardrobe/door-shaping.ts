@@ -7,7 +7,8 @@ import { fittingsShowFronts } from '../furniture/furniture-traits';
 import type { EditorDesign } from './editor-design';
 import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
-import { DOOR_LIMITS, autoLeafCount, doorSpaces, cabinetDoors, doorJoinAcross, type CabinetDoor, type DoorArea, type DoorOpening } from './door-layout';
+import { doorSpaces, cabinetDoors, doorJoinAcross, type CabinetDoor, type DoorOpening } from './door-layout';
+import { DOOR_LIMITS, autoLeafCount, type DoorArea } from './door-leaf';
 import { doorFit } from './door-fit';
 import { groupOf, openingsBeside, type DoorSide } from './door-groups';
 

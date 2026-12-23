@@ -7,7 +7,7 @@ import { fittingsShowFronts } from '../furniture/furniture-traits';
 import { resolveMaterials } from '../materials/configured-materials';
 import { frontGeometry, frontLeafOf, type FrontLeaf, type FrontManufacturingSpec } from './front-geometries';
 export type { FrontFaceOp, FrontManufacturingSpec, FrontStyleHardware, FrontSubPart } from './front-geometries';
-import { doorLeafOutline } from './door-layout';
+import { doorLeafOutline } from './door-leaf';
 
 import type { EditorDesign } from './editor-design';
 import type { BoardContour } from '../drawings/board-shape';

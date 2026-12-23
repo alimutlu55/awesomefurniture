@@ -2,7 +2,7 @@ import type { Board } from '../drawings/cabinet-boards';
 import type { Front } from '../drawings/fronts';
 import { clampedFront, frontKg } from '../make/front-weight';
 import { thinAxis, tiltOf, uprightTopAt } from '../make/make-measures';
-import { hingeEdge } from './door-layout';
+import { hingeEdge } from './door-leaf';
 import type { EditorDesign } from './editor-design';
 import { common, rectangle } from '../geometry/outline-overlap';
 import { DEFAULT_HINGE_SPEC, hingeRise, isZeroProtrusionKind, plateSetback } from './hinge-kinematics';

@@ -1,4 +1,4 @@
-import { DOOR_LIMITS } from '../../wardrobe/door-layout';
+import { DOOR_LIMITS } from '../../wardrobe/door-leaf';
 import { MAX_LEAVES } from '../../wardrobe/front-styles';
 import { HINGE_LEAST_EDGE } from '../../wardrobe/hinge-rules';
 import { mm } from '../drawing';

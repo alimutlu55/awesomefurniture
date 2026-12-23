@@ -11,7 +11,7 @@ import type { Extent } from '../../domain/practice/read-piece';
 import { readPieces } from '../../domain/practice/read-room';
 import { r1 } from '../../domain/practice/wall-place';
 import { roomHeight } from '../../domain/studio/studio';
-import { DOOR_LIMITS } from '../../domain/wardrobe/door-layout';
+import { DOOR_LIMITS } from '../../domain/wardrobe/door-leaf';
 import { fittingHeightsOf } from '../../domain/wardrobe/fitting-size-values';
 import { HINGE_LEAST_EDGE } from '../../domain/wardrobe/hinge-rules';
 import { SLIDING_LIMITS, slides } from '../../domain/wardrobe/sliding-doors';
