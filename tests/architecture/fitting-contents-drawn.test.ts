@@ -7,7 +7,8 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { DRAWER_SLIDE } from '../../src/presentation/viewport/drawer-slide';
-import { createFittingRenderer, type FittingCut } from '../../src/presentation/viewport/fitting-renderer';
+import type { FittingCut } from '../../src/presentation/viewport/fitting-place';
+import { createFittingRenderer } from '../../src/presentation/viewport/fitting-renderer';
 
 const HEIGHT = 230, ROOF = 228.2, WIDTH = 100, ALL = [{ x0: 0, x1: WIDTH }];
 

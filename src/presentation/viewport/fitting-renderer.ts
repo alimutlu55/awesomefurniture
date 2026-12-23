@@ -32,6 +32,7 @@ import { GARMENT_COLOURS, SHOE_COLOURS, shoe, softBox } from './fabric';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import type { createViewportResources } from './viewport-resources.js';
 import type { BoxBuilder } from './frame-geometry';
+import type { FittingCut, FittingPanel } from './fitting-place';
 import { createKitchenFittingRenderer } from './kitchen-fitting-renderer';
 import { cornerDoorSide } from '../../domain/kitchen/kitchen-fronts';
 import { kitchenShelfSpan } from '../../domain/kitchen/kitchen-shelves';
@@ -51,8 +52,6 @@ import { isShoeTray, trayFrontHeight } from '../../domain/wardrobe/shoe-tray';
 import { drawShoeTray } from './shoe-tray-3d';
 import { depthBehindDoors, wireBasketBody } from '../../domain/fit/fitting-bodies';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
-/** A shelf over or under a fitting, across its width; `y1`, its top, where it lies lower than the fitting's (ceiling.js boardUnder). */
-interface FittingPanel { readonly x0: number; readonly x1: number; readonly y1?: number }
 interface FittingRendererPorts {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
@@ -76,15 +75,6 @@ interface FittingRendererPorts {
     garment(cx: number, top: number, z: number, height: number, depth: number, color: string, front?: boolean, kind?: GarmentKey): void;
     handbag?: ReturnType<typeof createHandbagRenderer>['handbag'];
     trouserPullOut?: ReturnType<typeof createTrouserRenderer>['trouserPullOut'];
-}
-/** A fitting meeting a sloped or stepped top. Coordinates are cabinet-centred x and floor-relative y. */
-export interface FittingCut {
-    /** Working core in the fitting's own x (0 at its left edge) and its height. */
-    core: { x0: number; x1: number; h: number };
-    /** Box builder that cuts the box's front outline to the top. */
-    slab: BoxBuilder;
-    /** Lowest clear height over an x span. */
-    clearAt(x0: number, x1: number): number;
 }
 /** How much deeper a hung garment stands than its shoulders, turned on its hanger with its sleeves and hem: measured on
  * the drawn coats and shirts. */
