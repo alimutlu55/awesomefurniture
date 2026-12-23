@@ -39,6 +39,7 @@ const html = withPageEntry(readFileSync('editor.html', 'utf8'), {
 });
 
 type Editor = ReturnType<typeof mountEditor>;
+type Expected = ReturnType<typeof withoutPage>;
 
 /** The page at `address`, before any of the app runs. Whatever is reported as an error from then on fails the next check. */
 function openPage(t: TestContext, address: string) {
@@ -48,6 +49,15 @@ function openPage(t: TestContext, address: string) {
   page.open(address, html);
   const catalog = readPageCatalog(page.window.document), root = page.window.document.querySelector<HTMLElement>('#editor-root')!;
   return { catalog, root, errors, drafts: createBrowserDrafts(catalog.studioCtx, page.window.localStorage, 'guest'),
+    /** The editor has opened, and nothing was reported: asked at once, or the first deed would fail for want of a button. */
+    assertOpened(editor: Editor | null) {
+      assert.deepEqual(errors, [], 'As the page opened');
+      assert.ok(editor, 'The editor has not opened');
+    },
+    /** What the editor says at the moment, in its notice. */
+    notice: () => root.shadowRoot!.querySelector('.edit-notice')?.textContent ?? '',
+    /** A control by its name in the editor's markup: for one that is in the page and that the stylesheets show to nobody. */
+    control: (id: string) => root.shadowRoot!.querySelector<HTMLElement>(`[data-editor-id="${id}"]`)!,
     /** The saved design is the expected one, and nothing was reported. */
     check(step: string, saved: ProjectDocument | undefined, expected: ProjectDocument) {
       assert.deepEqual(errors, [], step);
@@ -67,14 +77,35 @@ function starting(catalog: PageCatalog, starter: StarterDesign) {
 
 let opened = 0;
 /** The app's entry, run as the page's script, on the link that starts `starter`; `expected` is that design without a page. */
-export async function openEditor(t: TestContext, starter: StarterDesign) {
-  const shown = openPage(t, starterDesignHref('en', starter)), { expected } = starting(shown.catalog, starter);
+export function openEditor(t: TestContext, starter: StarterDesign) {
+  const shown = openPage(t, starterDesignHref('en', starter));
+  return runEntry(t, shown, starting(shown.catalog, starter).expected);
+}
+
+/** The same for someone who comes back to the design this browser keeps: `starter`, as `was` left it. */
+export async function openAgain(t: TestContext, starter: StarterDesign, was: (kept: Expected) => void) {
+  // An automated browser is greeted only when it asks (src/app/return-visit.ts), as it does here.
+  const shown = openPage(t, '/editor/?return=1'), { expected } = starting(shown.catalog, starter);
+  was(expected);
+  await shown.drafts.write({ document: expected.document(), expectedRevision: null });
+  return runEntry(t, shown, expected);
+}
+
+async function runEntry(t: TestContext, shown: ReturnType<typeof openPage>, expected: Expected) {
   t.after(() => page.leave());
   // The entry runs as it is read: under a new name each time, so that it is read again.
   await import(`../../src/app/editor.ts?opened=${++opened}`);
   await page.pause();
+  const editor = () => (page.window as unknown as { __furnidrawEditor: Editor | null }).__furnidrawEditor;
+  shown.assertOpened(editor());
   return { ...shown, expected,
-    get editor() { return (page.window as unknown as { __furnidrawEditor: Editor | null }).__furnidrawEditor; },
+    get editor() { return editor(); },
+    /** The design as the editor saved it by itself, in the editor's own terms. */
+    design() {
+      const kept = shown.drafts.read();
+      assert.ok(kept, 'Nothing was saved');
+      return expected.opens(kept.document);
+    },
     /** The design as the editor saved it by itself is the expected one. */
     saved(step: string) { shown.check(step, shown.drafts.read()?.document, expected.document()); },
   };
@@ -95,6 +126,7 @@ export async function openWorkspace(t: TestContext, starter: StarterDesign) {
   t.after(close);
   await workspace.start();
   await page.pause();
+  shown.assertOpened(editor);
   return { ...shown, expected, close, get editor() { return editor; },
     /** The designs the repository keeps, in the order of their names. */
     async kept() {
@@ -118,6 +150,8 @@ function withoutPage(catalog: PageCatalog, document: ProjectDocument) {
   };
   const now = () => { model.snapshot(); return sceneToProject(document, model.scene); };
   return { commands, document: now,
+    /** What a saved design is when the editor opens it. */
+    opens: (saved: ProjectDocument) => projectToScene(saved, startingRoom)!,
     /** Runs a command. One that changes nothing is a mistake in the test: the page would be asked for nothing. */
     does(command: (on: typeof commands) => unknown) {
       const before = JSON.stringify(now());

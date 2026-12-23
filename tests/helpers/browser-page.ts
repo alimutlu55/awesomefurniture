@@ -9,6 +9,7 @@
  * The names a browser gives a script (`document`, `location`, `HTMLInputElement`) are Node's globals from the import on,
  * for the whole process: a test file runs in one of its own.
  */
+import { setTimeout as elapse } from 'node:timers/promises';
 import { Window } from 'happy-dom';
 
 const WIDTH = 1280, HEIGHT = 800;
@@ -102,18 +103,34 @@ const window = browser as unknown as globalThis.Window & typeof globalThis;
 const stylesOf = window.getComputedStyle.bind(window);
 
 Object.assign(window, clock.names, {
-  // The app only copies styles, onto the picture of a panel as it slides away: an element's own do for that.
+  // The app gets what is set on the element itself, and no stylesheet: happy-dom's own answer took 12 to 20 s for the one
+  // panel whose styles are copied as it slides away. So under this page nothing is known to scroll (`overflowY`: a list
+  // keeps no place) or to be put away (`display`: the plan's labels keep clear of hidden panels too), and a colour of the
+  // theme (`--panel`, `--ink`, `--scene`) reads as empty: the app falls back on its own, or sets none.
   getComputedStyle: (element: HTMLElement) => element.style,
   fetch: (address: unknown) => { console.error('The page asked the network for ' + String(address)); return Promise.reject(new Error('No network in a test.')); },
 });
 for (const [size, names] of [[WIDTH, ['clientWidth', 'offsetWidth']], [HEIGHT, ['clientHeight', 'offsetHeight']]] as const) {
   for (const name of names) Object.defineProperty(window.HTMLElement.prototype, name, { get: () => size });
 }
+// Without layout the measurements in the picture cannot be kept clear of the controls: they count as put nowhere, or the app
+// would look for every control of the page at each draw, and hide them all.
+Object.defineProperty(window.HTMLElement.prototype, 'offsetParent', { get(this: HTMLElement) { return this.classList.contains('lbl') ? null : undefined; } });
 window.Element.prototype.getBoundingClientRect = () => new window.DOMRect(0, 0, WIDTH, HEIGHT);
 Object.assign(window.Element.prototype, { setPointerCapture() {}, releasePointerCapture() {}, hasPointerCapture: () => false });
 const focused = Object.getOwnPropertyDescriptor(window.ShadowRoot.prototype, 'activeElement')!.get!;
 // A browser answers null where the focus is in another shadow root; happy-dom 21 fails there.
 Object.defineProperty(window.ShadowRoot.prototype, 'activeElement', { get(this: ShadowRoot) { try { return focused.call(this) as unknown; } catch { return null; } } });
+// A browser finds a control by its name in an index; happy-dom walks the page for it, some hundred times at every deed. That
+// was a quarter of the time of a test.
+const walk = window.ShadowRoot.prototype.querySelector as (this: ShadowRoot, selector: string) => Element | null, controls = new Map<string, Element>();
+window.ShadowRoot.prototype.querySelector = function (this: ShadowRoot, selector: string) {
+  const name = /^\[data-editor-id="([^"]+)"\]$/.exec(selector)?.[1], known = name && controls.get(name);
+  if (known && known.getAttribute('data-editor-id') === name && known.getRootNode() === this) return known;
+  const found = walk.call(this, selector);
+  if (name && found) controls.set(name, found);
+  return found;
+};
 performance.now = clock.now;
 
 /** Names Node has too, whose page's own the app must get. */
@@ -145,7 +162,17 @@ function nameOf(element: HTMLElement) {
   return (element.getAttribute('aria-label') ?? (label?.firstElementChild ?? label ?? element).textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
-const CONTROLS = { button: 'button,[role="menuitem"]', field: 'input,select,textarea', dialog: 'dialog,[role="dialog"]', picture: 'canvas' };
+/** A place in the window, in parts of its width and height. */
+interface Place { readonly x: number; readonly y: number }
+
+/** What counts as each kind. Every element of the page is asked at every deed, so by its name: selectors are slower. */
+const CONTROLS = {
+  button: (is: Element) => is.localName === 'button' || is.getAttribute('role') === 'menuitem',
+  field: (is: Element) => ['input', 'select', 'textarea'].includes(is.localName),
+  dialog: (is: Element) => is.localName === 'dialog' || is.getAttribute('role') === 'dialog',
+  picture: (is: Element) => is.localName === 'canvas',
+};
+const keepsRestAway = (is: Element) => is.localName === 'dialog' && is.hasAttribute('open') || is.getAttribute('aria-modal') === 'true';
 
 /** The page, and what a person does with it. A pause follows every deed. */
 export const page = {
@@ -162,8 +189,8 @@ export const page = {
   },
   /** The shown controls of a kind that are called `name`: those of the dialog in front, where one keeps the rest away. */
   all(kind: keyof typeof CONTROLS, name: string | RegExp) {
-    const there = elements(window.document), front = there.filter(element => element.matches('dialog[open],[aria-modal="true"]') && shown(element)).at(-1);
-    return there.filter(element => element.matches(CONTROLS[kind]) && (front?.contains(element) ?? true))
+    const there = elements(window.document), front = there.filter(element => keepsRestAway(element) && shown(element)).at(-1);
+    return there.filter(element => CONTROLS[kind](element) && (front?.contains(element) ?? true))
       .filter(element => typeof name === 'string' ? nameOf(element) === name : name.test(nameOf(element))).filter(shown);
   },
   /** The first shown control of a kind that is called `name`; none is a failure that says what there is. */
@@ -172,30 +199,61 @@ export const page = {
     if (!found) throw new Error(`No ${kind} "${name}" is shown. Shown: ${this.all(kind, /./).map(nameOf).join(' | ')}`);
     return found;
   },
-  async press(name: string | RegExp) {
+  /** Presses a button. `pause`: how long the person then waits (ms); with 0, less than the app takes to save by itself. */
+  async press(name: string | RegExp, pause = PAUSE) {
     const button = this.the('button', name) as HTMLButtonElement;
     if (button.disabled) throw new Error(`"${name}" cannot be pressed now.`);
     point(button, 'pointerdown'); button.focus(); point(button, 'pointerup'); button.click();
-    await this.pause();
+    await this.pause(pause);
   },
-  /** Types `value` in a field and leaves it. */
-  async type(name: string | RegExp, value: string) {
+  /** Types `value` in a field and leaves it; slides it there, where the field is a slider; chooses it, where it is a list. */
+  async type(name: string | RegExp, value: string, pause = PAUSE) {
     const field = this.the('field', name) as HTMLInputElement;
     field.focus(); field.value = value;
     for (const kind of ['input', 'change']) field.dispatchEvent(new window.Event(kind, { bubbles: true, composed: true }));
     field.blur();
-    await this.pause();
+    await this.pause(pause);
   },
   /** Presses a key where the keyboard is. */
-  async key(key: string, held: KeyboardEventInit = {}) {
+  async key(key: string, held: KeyboardEventInit = {}, pause = PAUSE) {
     let at = window.document.activeElement ?? window.document.body;
     while (at.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
     for (const kind of ['keydown', 'keyup']) at.dispatchEvent(new window.KeyboardEvent(kind, { key, bubbles: true, composed: true, cancelable: true, ...held }));
+    await this.pause(pause);
+  },
+  /** Taps an element at a place. */
+  async tap(element: HTMLElement, at: Place) {
+    for (const kind of ['pointermove', 'pointerdown', 'pointerup', 'click']) point(element, kind, at);
     await this.pause();
   },
-  /** Taps an element at a place given in parts of its width and height. */
-  async tap(element: HTMLElement, at: { x: number; y: number }) {
-    for (const kind of ['pointermove', 'pointerdown', 'pointerup', 'click']) point(element, kind, at);
+  /** Presses on an element and moves to other places of the window, each given as in `tap`; then lets go, unless the system
+   * takes the pointer away (`taken`: a call comes in, the page's own scrolling starts). */
+  async drag(element: HTMLElement, from: Place, to: readonly Place[], taken = false) {
+    point(element, 'pointerdown', from);
+    for (const at of to) point(element, 'pointermove', at, 1);
+    point(element, taken ? 'pointercancel' : 'pointerup', to.at(-1));
+    await this.pause();
+  },
+  /** Turns the wheel over an element, towards the person (`by` over 0) or away. */
+  async wheel(element: HTMLElement, at: Place, by: number) {
+    // happy-dom's WheelEvent is no MouseEvent: the place is put on it.
+    element.dispatchEvent(Object.assign(new window.WheelEvent('wheel', { bubbles: true, composed: true, cancelable: true, deltaY: by }), inWindow(at)));
+    await this.pause();
+  },
+  /** Presses the right button on an element: what it offers there. */
+  async rightClick(element: HTMLElement, at: Place) {
+    element.dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true, composed: true, cancelable: true, button: 2, ...inWindow(at) }));
+    await this.pause();
+  },
+  /** Opens a link to this same page: only what follows the # is another. */
+  async follow(link: string) {
+    browser.happyDOM.setURL(link);
+    await this.pause();
+  },
+  /** Waits for what goes on outside the page's own time, for two seconds at most: a design is packed in a link, and unpacked,
+   * on Node's threads. */
+  async until(seen: () => boolean) {
+    for (let tries = 0; !seen() && tries < 400; tries++) await elapse(5);
     await this.pause();
   },
   /** The page is left: the tab closes, or goes to another address. */
@@ -206,7 +264,8 @@ export const page = {
   },
 };
 
-function point(element: HTMLElement, kind: string, at = { x: .5, y: .5 }) {
-  element.dispatchEvent(new window.PointerEvent(kind, { bubbles: true, composed: true, cancelable: true, clientX: at.x * WIDTH, clientY: at.y * HEIGHT,
-    pointerId: 1, pointerType: 'mouse', isPrimary: true, buttons: kind === 'pointerdown' ? 1 : 0 }));
+const inWindow = (at: Place) => ({ clientX: at.x * WIDTH, clientY: at.y * HEIGHT });
+function point(element: HTMLElement, kind: string, at: Place = { x: .5, y: .5 }, buttons = kind === 'pointerdown' ? 1 : 0) {
+  element.dispatchEvent(new window.PointerEvent(kind, { bubbles: true, composed: true, cancelable: true, ...inWindow(at),
+    pointerId: 1, pointerType: 'mouse', isPrimary: true, buttons }));
 }
