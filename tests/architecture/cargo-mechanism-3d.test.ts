@@ -7,7 +7,7 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { cargoPulloutGeometry } from '../../src/domain/kitchen/cargo-pullout';
 import { isTallCargo } from '../../src/domain/kitchen/cargo-sizes';
 import { pulloutRoom } from '../../src/domain/kitchen/kitchen-seats';
-import { cargoTravel } from '../../src/domain/make/front-motions';
+import { cargoTravel } from '../../src/domain/make/cargo-travel';
 import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { createKitchenFittingRenderer } from '../../src/presentation/viewport/kitchen-fitting-renderer';

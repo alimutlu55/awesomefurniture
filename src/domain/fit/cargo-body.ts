@@ -1,5 +1,5 @@
 import type { Box3D, CargoPullout } from '../kitchen/cargo-pullout';
-import { cargoTravel } from '../make/front-motions';
+import { cargoTravel } from '../make/cargo-travel';
 import type { BodySolids, Solid } from './solid';
 
 const named = (name: string) => (b: Box3D): Solid => ({ name, x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, z0: b.z0, z1: b.z1 });
