@@ -27,6 +27,7 @@ function editor(chosen: boolean, { view = 'studio-3d' as View | 'studio-3d', pan
   const selection = createSelectionState(), geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
   Object.assign(selection, { focusOn: chosen, viewMode: view === 'studio-3d' ? 'both' : view, pendingStudioAction: 'window' });
   let under: Under = {};
+  const shown = { times: 0 };
   const groups = [new THREE.Group(), new THREE.Group()];
   groups[1]!.position.x = 300; for (const group of groups) group.updateMatrixWorld(true);
   const thing = (data: object, distance: number, piece = 1) => {
@@ -52,8 +53,8 @@ function editor(chosen: boolean, { view = 'studio-3d' as View | 'studio-3d', pan
     dom: { $: () => ({ matches: () => panelOpen, querySelector: () => null }) },
     picking: { cast, frontPoint: () => under.at ?? null, hitAt: () => under.opening?.bay ?? -1, pieceAt: () => under.frame,
       leafAt: () => under.door && { wardrobe: under.door.piece ?? 1, bay: under.door.bay, key: 'leaf' } },
-    inspector: { inside, update() {}, hidePop() {}, showPop: (_e: unknown, panel: string) => told.push('panel ' + panel), clearFocus: () => { reset(); selection.focusOn = false; },
-      selectCabinet: (id: number) => { reset(); selection.focusOn = true; model.select(id); },
+    inspector: { inside, update() { shown.times++; }, hidePop() {}, showPop: (_e: unknown, panel: string) => told.push('panel ' + panel), clearFocus: () => { reset(); selection.focusOn = false; },
+      selectCabinet: (id: number, refresh = true) => { reset(); selection.focusOn = true; model.select(id); if (refresh) shown.times++; },
       selectSpaceAt: (bay: number, at: THREE.Vector3) => { model.activeCabinet().state.space = { i: bay, x: Math.round(at.x), y: Math.round(at.y) } as never; } },
     room: room ? { pickables: () => [], pick: () => { if (takesWalls) selection.room = { kind: 'wall', id: 'w1' }; return takesWalls; } } : undefined,
   } as unknown as Parameters<typeof createSceneSelection>[0]);
@@ -67,11 +68,13 @@ function editor(chosen: boolean, { view = 'studio-3d' as View | 'studio-3d', pan
     return [what, ...told].join('; ');
   };
   const rest = (now: Under) => { under = now; hover({} as never); return resources.cv.style.cursor; };
-  return { tap, rest, model, state, selection, geometry, render };
+  return { tap, rest, shown, model, state, selection, geometry, render };
 }
 
 test('with nothing chosen a tap chooses the piece, and the space tapped for what is added next', () => {
-  assert.equal(editor(false).tap({ opening: { bay: 1 }, at: { x: 40, y: 90 } }), 'the piece, at 40,90');
+  const one = editor(false);
+  assert.equal(one.tap({ opening: { bay: 1 }, at: { x: 40, y: 90 } }), 'the piece, at 40,90');
+  assert.equal(one.shown.times, 1, 'brought up to date once');
   assert.equal(editor(false).tap({ opening: {}, fitting: {} }), 'the piece');
   const other = editor(true);
   assert.equal(other.tap({ opening: { piece: 2, bay: 1 }, fitting: { piece: 2 }, at: { x: 40, y: 90 } }), 'the other piece, at 40,90');
@@ -88,6 +91,11 @@ test('in the chosen piece it chooses the space, a fitting, a divider or a door',
   assert.equal(e.tap({ opening: {}, door: { bay: 1 } }), 'the piece, door of bay 1');
   assert.equal(e.selection.pillOn, true);
   assert.equal(e.tap({ opening: {}, door: { piece: 2, bay: 1 } }), 'the piece, bay 0', 'not a door of another piece');
+  assert.equal(e.tap({ opening: {}, fitting: { divider: 0 } }), 'the piece, divider 0');
+  assert.equal(e.selection.pillOn, false, 'the add button of the bay goes');
+  e.state.secs[1]!.push({ k: 'drawer', h: 22 } as never);
+  assert.equal(e.tap({ opening: { bay: 1 }, fitting: { bay: 1 } }), 'the piece, fitting 0');
+  assert.equal(e.state.sel, 1, 'in its own bay');
   assert.equal(editor(false).tap({ opening: {}, door: { bay: 1 } }), 'the piece', 'nor of one that is not chosen yet');
 });
 test('an open panel shows what is chosen now', () => {
@@ -107,6 +115,7 @@ test('what stands behind the space tapped is not chosen; a drawer pulled out in 
   assert.equal(editor(true).tap(behind), 'the piece, bay 0');
   assert.equal(editor(true).tap({ opening: { bay: 1, far: 100 }, fitting: { bay: 0, item: 0, far: 60, pulledOut: 40 } }), 'the piece, fitting 0');
   assert.equal(editor(true).tap({ opening: { bay: 1, far: 100 }, fitting: { bay: 0, item: 0, far: 60 } }), 'the piece, bay 1', 'one that is not pulled out');
+  assert.equal(editor(true).tap({ opening: { bay: 1, far: 100 }, fitting: { bay: 0, item: 0, far: 100.05, pulledOut: 1 } }), 'the piece, fitting 0', 'as good as level with it');
   assert.equal(editor(true).tap({ fitting: { bay: 0, item: 0, pulledOut: 40 } }), 'the piece, fitting 0', 'also beside the piece');
   assert.equal(editor(true).tap({ fitting: { bay: 0, item: 0 } }), 'nothing');
 });

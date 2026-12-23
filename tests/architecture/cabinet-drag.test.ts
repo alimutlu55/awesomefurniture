@@ -31,13 +31,13 @@ function piece(axis: 'floor' | 'x' | 'y' | 'z', { from = 'above', hung, beside, 
   const one = model.activeCabinet(), group = new THREE.Group(), shadow = new THREE.Object3D(), steps: string[] = [];
   shadow.userData.floorShadow = true; group.add(shadow, new THREE.Object3D());
   group.position.set(one.x, one.y || 0, one.z); group.rotation.y = one.angle * Math.PI / 180; group.updateMatrixWorld(true);
-  const shown = { gaps: null as string[] | null, wall: null as object | null, closed: 0 }, view = { inside: false }, interaction = createInteractionState() as { wardrobeGesture: { follows: boolean } | null };
+  const shown = { gaps: null as string[] | null, wall: null as object | null, closed: 0 }, view = { inside: false, offFloor }, interaction = createInteractionState() as { wardrobeGesture: { follows: boolean } | null };
   const tilt = from === 'above' ? 2 : 0, across = edgeOn ? .1 : 4, near = hung ? 1 : 0;
   const drag = createCabinetDrag({
     studioCtx: PLATFORM_STUDIO, model, interactionState: interaction, history: { checkpoint: (was: string) => steps.push(was) }, dom: {}, camera: { camRelease() {} }, cameraState: { el: from === 'above' ? 1 : .1 },
     resources: { cv: { style: {} } }, inspector: { inside: () => view.inside, hidePop: () => { shown.closed++; }, update() {} }, renderState: { Gr: group, hits: [] },
     picking: { screenPoint: (p: THREE.Vector3) => ({ x: p.x * across + p.z * near, y: p.z * tilt - p.y * 4 }), cast: () => null,
-      groundPoint: (e: { clientX: number; clientY: number }) => offFloor ? null : { x: e.clientX / 4, z: e.clientY / 2 } },
+      groundPoint: (e: { clientX: number; clientY: number }) => view.offFloor ? null : { x: e.clientX / 4, z: e.clientY / 2 } },
     sceneCommands: createSceneCommands(() => model.scene, { studioCtx: PLATFORM_STUDIO, checkpoint() {}, report() {} }), cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes),
     callbacks: { cancelMovement() {}, wallGuide: (line: object | null) => { shown.wall = line; }, assist: (sides: string[] | null) => { shown.gaps = sides; } },
   } as unknown as Parameters<typeof createCabinetDrag>[0]);
@@ -72,6 +72,9 @@ test('seen level with the floor it goes by how far a centimetre goes on the scre
   assert.equal(p.interaction.wardrobeGesture!.follows, false);
   const q = piece('floor', { offFloor: true });
   assert.deepEqual([q.to(40, 20), q.interaction.wardrobeGesture!.follows], [[10, 0, 10], false], 'where the pointer is over no floor too');
+  const r = piece('floor');
+  r.to(40, 20); r.view.offFloor = true; r.to(48, 20);
+  assert.equal(r.interaction.wardrobeGesture!.follows, false, 'also once it leaves the floor on the way');
 });
 test('a handle moves it by its own axis alone', () => {
   assert.deepEqual(piece('x').to(40, 33), [10, 0, 0]);
@@ -98,6 +101,9 @@ test('it catches the piece beside it within a few pixels, holds it, and lets it 
   assert.deepEqual(p.to(60, 0), [15, 0, 0]);
   assert.deepEqual(p.to(74, 0, { altKey: true }), [18.5, 0, 0]);
   assert.deepEqual(p.to(74, 0, { shiftKey: true }), [18.5, 0, 0]);
+  const hung = piece('floor', { hung: 'facing', from: 'level' }), wall = hung.model.activeCabinet();
+  hung.model.scene.wardrobes.push({ ...structuredClone(wall), id: 2, x: wall.x + 200, y: 150 });
+  assert.equal(hung.to(0, -38)[1], 150, 'a wall unit catches the level of another');
   const near = piece('floor', { beside: 1.5 });
   assert.deepEqual(near.to(5, 0), [1.3, 0, 0], 'it began on the line: free until it has once gone farther than the catch');
   const finger = piece('floor', { beside: 20 });

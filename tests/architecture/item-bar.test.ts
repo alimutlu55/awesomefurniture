@@ -78,6 +78,7 @@ test('it stands over the right end of a wide fitting and over the middle of a na
   assert.deepEqual(looks('a divider').at, [347, 164]);
   // No room over it: under it; none there either: at the top.
   assert.deepEqual(looks('a divider', { height: 420, floor: 200 }).at, [347, 126]);
+  assert.deepEqual(looks('a divider', { height: 200, floor: -40 }).at, [347, 26], 'under it the buttons of the picture are in the way');
   assert.deepEqual(looks('a fitting', { height: 120, floor: 40 }).at, [350, 26]);
   assert.deepEqual(looks('a fitting', { width: 430 }).at, [314, 322], 'it stays in at the right');
 });
@@ -118,6 +119,8 @@ test('it follows another choice and a piece built anew; a size changed without t
   assert.notEqual(top(), 323);
   b.state.item = -1; b.state.divider = 0;
   assert.equal(top(), 164);
+  b.state.divider = 1;
+  assert.notEqual(top(), 164);
 });
 
 test('the list of types stays open beside it and offers what goes in the piece; for a board and a divider it is shut', () => {

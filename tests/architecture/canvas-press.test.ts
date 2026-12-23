@@ -16,7 +16,7 @@ type Gestures = Omit<ReturnType<typeof createInteractionState>, 'drag' | 'wardro
 type Under = 'nothing' | 'the piece' | 'its frame' | 'another piece' | 'the fitting' | 'another fitting' | 'the divider' | 'a wall' | 'a fitting far behind';
 type Chosen = 'nothing' | 'the piece' | 'its bay' | 'the fitting' | 'the divider' | 'the board';
 interface Pointer { button?: number; id?: number; touch?: boolean; shiftKey?: boolean }
-interface Tools { make?: boolean; picking?: boolean; fronts?: boolean; measuring?: 'a surface' | 'nothing'; behindDoor?: boolean; noHandles?: boolean; tapsPiece?: boolean; placesDoor?: boolean }
+interface Tools { make?: boolean; picking?: boolean; fronts?: boolean; measuring?: 'a surface' | 'nothing'; behindDoor?: boolean; noHandles?: boolean; shaping?: boolean; tapsPiece?: boolean; placesDoor?: boolean }
 
 /** The picture with a wardrobe on it: a drawer (0), folded clothes on a board (1), and a divider. The pointer is over `under`; the
  * front of the piece is a centimetre a pixel, its middle at x 0. */
@@ -26,7 +26,7 @@ function picture(chosen: Chosen, under: Under, tools: Tools = {}) {
   const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
   const tell = (what: string) => () => { told.push(what); };
   const selection = createSelectionState(), interaction = createInteractionState() as Gestures;
-  Object.assign(selection, { focusOn: chosen !== 'nothing', deep: chosen !== 'nothing' && chosen !== 'the piece' });
+  Object.assign(selection, { focusOn: chosen !== 'nothing', deep: chosen !== 'nothing' && chosen !== 'the piece', shapeEditing: !!tools.shaping });
   if (chosen === 'the divider') state.divider = 0;
   if (chosen === 'the fitting') state.item = 0;
   if (chosen === 'the board') { state.item = 1; selection.board = { wardrobe: 1, bay: 0, item: 1, edge: 'top' }; }
@@ -38,7 +38,7 @@ function picture(chosen: Chosen, under: Under, tools: Tools = {}) {
   const allHits = ['openings'], ihits = ['fittings'], captured = new Set<number>(), listening: Record<string, (event: object) => void> = {};
   const cv = { style: { cursor: '' }, focus: tell('focused'), setPointerCapture: (id: number) => captured.add(id), hasPointerCapture: (id: number) => captured.has(id), releasePointerCapture: (id: number) => captured.delete(id) };
   const held = { room: false, moved: false, measure: false, pull: false }, camera = { az: 1, el: 1, vs: 3, vz: 4, vsT: 0, vzT: 0 };
-  const panel = { shown: true }, place = (e: { clientX: number; clientY: number }) => `${e.clientX},${e.clientY}`;
+  const panel = { shown: true, settled: false }, place = (e: { clientX: number; clientY: number }) => `${e.clientX},${e.clientY}`;
   let hold: (() => void) | undefined;
   const ports = {
     studioCtx: PLATFORM_STUDIO, model, geometry, interactionState: interaction, selectionState: selection, cameraState: camera, resources: { cv },
@@ -46,7 +46,7 @@ function picture(chosen: Chosen, under: Under, tools: Tools = {}) {
     dom: { $: () => ({ classList: { contains: () => panel.shown } }) },
     lifetime: { listen: (_on: unknown, type: string, run: (event: object) => void) => { listening[type] = run; } },
     camera: { camRelease: () => {}, panBy: (x: number, y: number) => told.push(`view shifted ${x},${y}`) },
-    rendering: { clearSettling: () => {} }, shell: { toast: (message: string) => told.push(message) },
+    rendering: { clearSettling: () => { panel.settled = true; } }, shell: { toast: (message: string) => told.push(message) },
     inspector: { inside: () => selection.deep || state.item >= 0 || state.divider >= 0, hidePop: () => { if (panel.shown) told.push('panel closed'); panel.shown = false; } },
     picking: { cast: (_e: unknown, among: unknown) => among === allHits ? opening : among === ihits ? fitting : undefined, frontPoint: (e: { clientX: number; clientY: number }) => ({ x: e.clientX, y: e.clientY }),
       frontBlocks: () => !!tools.behindDoor, pieceAt: () => under === 'its frame' ? 1 : undefined },
@@ -56,7 +56,7 @@ function picture(chosen: Chosen, under: Under, tools: Tools = {}) {
       cancelMovement: () => { interaction.drag = interaction.moveMode = null; }, pick: tell('picked'), hover: tell('hovered'),
       previewAt: (e: { clientX: number; clientY: number }) => { told.push('fitting shown at ' + place(e)); }, commitItemMove: () => told.push('fitting put there'),
       beginDividerDrag: (_e: unknown, index: number) => { interaction.dividerGesture = { index } as never; told.push('divider ' + index + ' held'); }, moveDividerDrag: tell('divider moved'),
-      finishDividerDrag: (cancel = false) => { interaction.dividerGesture = null; told.push(cancel ? 'divider put back' : 'divider let go'); },
+      finishDividerDrag: (cancel = false) => { captured.clear(); interaction.dividerGesture = null; told.push(cancel ? 'divider put back' : 'divider let go'); },
       beginWardrobeDrag: (_e: unknown, axis: string) => { interaction.wardrobeGesture = { moved: false, follows: false }; told.push('piece held on the ' + axis); },
       moveWardrobeFromPointer: () => { interaction.wardrobeGesture!.moved = true; told.push('piece moved'); },
       finishWardrobeDrag: (cancel = false) => { interaction.wardrobeGesture = null; told.push(cancel ? 'piece put back' : 'piece let go'); },
@@ -65,10 +65,10 @@ function picture(chosen: Chosen, under: Under, tools: Tools = {}) {
     },
     room: { dragging: () => held.room, grab: (_e: unknown, before: unknown) => { held.room = under === 'a wall' && !before; held.moved = false; if (held.room) told.push('wall held'); return held.room; },
       move: () => { held.moved = true; told.push('wall moved'); },
-      end: (cancel = false) => { held.room = false; told.push(cancel ? 'wall put back' : 'wall let go'); return held.moved; } },
+      end: (cancel = false) => { captured.clear(); held.room = false; told.push(cancel ? 'wall put back' : 'wall let go'); return held.moved; } },
     kitchenArray: { active: () => held.pull, move: tell('copies pulled'),
       end: (cancel = false) => { held.pull = false; told.push(cancel ? 'copies put back' : 'copies kept'); },
-      holdStart: (_x: number, _y: number, start: () => void) => { hold = start; }, holdMoved: () => {}, holdCancel: () => { hold = undefined; } },
+      holdStart: (_x: number, _y: number, start: () => void) => { hold = start; }, holdMoved: () => { hold = undefined; }, holdCancel: () => { hold = undefined; } },
     measure: tools.measuring && {
       grab: () => { held.measure = tools.measuring === 'a surface'; if (held.measure) told.push('measure begun'); return held.measure; },
       dragging: () => held.measure, move: tell('measure drawn'), end: () => { held.measure = false; told.push('measure kept'); }, cancel: () => { if (held.measure) told.push('measure dropped'); held.measure = false; } },
@@ -103,12 +103,14 @@ const PRESS: [Chosen, Under, string, Tools?][] = [
   ['the board', 'the fitting', 'top edge held by the top handle'], ['the board', 'the fitting', 'fitting held', { noHandles: true }],
   // While a tool is on, nothing is dragged.
   ['the piece', 'the piece', 'nothing', { make: true }], ['the piece', 'the piece', 'nothing', { picking: true }], ['the fitting', 'the fitting', 'nothing', { fronts: true }],
+  ['the piece', 'the piece', 'nothing', { shaping: true }],
   ['nothing', 'a wall', 'nothing', { make: true }], ['the piece', 'the piece', 'measure begun', { measuring: 'a surface' }], ['the piece', 'the piece', 'piece held on the floor', { measuring: 'nothing' }],
 ];
 for (const [chosen, under, does, tools] of PRESS) test(`a press on ${under} with ${chosen} chosen${tools ? ' (' + JSON.stringify(tools).replace(/["{}]/g, '') + ')' : ''}: ${does}`, () => {
   const p = picture(chosen, under, tools), geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => p.model.activeCabinet().state), board = geometry.itemGeom(0, 1)!;
   const did = p.press(0, chosen === 'the board' ? board.y1 : 10);
   assert.equal(p.interaction.drag ? 'fitting held' : did, does);
+  assert.equal(p.captured.size, did.includes('edge held') ? 0 : 1, 'a handle takes the pointer over, everything else leaves it with the picture');
 });
 
 test('a chosen fitting is held where it was taken, and follows once the pointer has gone six pixels', () => {
@@ -117,7 +119,7 @@ test('a chosen fitting is held where it was taken, and follows once the pointer 
   assert.deepEqual(p.interaction.drag, { from: { i: 0, j: 0 }, offsetX: 12 - ((x0 + x1) / 2 - 50), offsetY: 20 - (y0 + y1) / 2, cx: (x0 + x1) / 2 - 50, cy: (y0 + y1) / 2, hw: w / 2, hh: h / 2, settling: false, started: false, id: 1 });
   assert.equal(p.move(17, 20), 'nothing');
   assert.equal(p.move(18, 20), 'panel closed, fitting shown at 18,20');
-  assert.deepEqual([p.interaction.drag!.started, p.interaction.panelWasOpen, p.camera.vsT, p.camera.vzT], [true, true, 3, 4]);
+  assert.deepEqual([p.interaction.drag!.started, p.interaction.panelWasOpen, p.camera.vsT, p.camera.vzT, p.panel.settled], [true, true, 3, 4, true]);
   assert.equal(p.move(12, 20), 'fitting shown at 12,20', 'also back where it was');
   p.interaction.previewPlan = { valid: true } as never;
   assert.equal(p.release(12, 21), 'fitting shown at 12,21, fitting put there, hovered');
@@ -170,6 +172,9 @@ test('a kitchen unit held still pulls out copies instead of moving; once it move
   p.waits();
   assert.equal(p.told.at(-1), 'piece put back');
   assert.deepEqual([p.move(9, 9), p.release(9, 9)], ['copies pulled', 'copies kept']);
+  p.press(); p.move(9, 9);
+  p.waits();
+  assert.equal(p.move(12, 12), 'piece moved');
 });
 test('a finger that moves the piece near the edge lets the view follow while the piece does', () => {
   const p = picture('the piece', 'the piece');
@@ -250,6 +255,10 @@ test('a second finger puts back what the first one held and takes the view: toge
   const p = picture('the piece', 'the piece', { measuring: 'a surface' });
   p.press(0, 0, { touch: true, id: 1 });
   assert.equal(p.press(9, 9, { touch: true, id: 2 }), 'measure dropped');
+  // How far the fingers are apart is from where the first one is by then.
+  const far = picture('the piece', 'the piece');
+  far.press(0, 0, { touch: true, id: 1 }); far.move(30, 0, { touch: true, id: 1 }); far.press(30, 40, { touch: true, id: 2 });
+  assert.equal(far.interaction.pd, 40);
   const q = picture('the piece', 'the piece');
   q.press(0, 0, { touch: true, id: 1 }); q.waits();
   assert.equal(q.press(9, 9, { touch: true, id: 2 }), 'copies put back');

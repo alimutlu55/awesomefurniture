@@ -30,7 +30,7 @@ function does(key: string, { chosen, inRoom = false, no, open, whole = false, ad
     inspector: { hidePop: () => told.push('sheet closed'), clearFocus: () => told.push('piece let go'),
       showPop: (_e: unknown, sheet: string, to: string) => told.push(`${sheet} adds to the ${to}`), addCabinet: (_copy: boolean, _shape: unknown, wall: string) => told.push('piece at wall ' + wall) },
   });
-  if (open && !app.has('props-open')) told.push('panel put away');
+  if (open && !app.has('props-open')) told.push(app.has('props-hidden') ? 'panel put away' : 'panel shut');
   return (title.textContent ? title.textContent + ': ' : '') + (told.join(', ') || (mine ? 'nothing' : 'left')) + (mine || !told.length ? '' : ', left');
 }
 
