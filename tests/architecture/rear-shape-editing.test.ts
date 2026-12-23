@@ -28,7 +28,7 @@ function fixture(angle = 0) {
   let pointer = { x: 0, y: 230 };
   const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, model, sceneCommands: commands, dom: {} as never,
     picking: { frontPoint: (_e, side = 'front') => { planes.push(side); return pointer; } },
-    selectionState: { shapeEditing: true, focusOn: true }, callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: furnitureOffer(platformPort) });
+    selectionState: { shapeEditing: true, focusOn: true }, callbacks: { refresh() {}, rebuild() {} }, offer: furnitureOffer(platformPort) });
   const target = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;
   const e = { pointerId: 1, preventDefault() {}, stopPropagation() {} } as PointerEvent;
   return { model, commands, inspector, target, e, checkpoints, reports, planes,

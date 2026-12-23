@@ -33,7 +33,7 @@ function fixture(room = true) {
   commands.followCeilings();
   let point = { x: -80, y: model.activeCabinet().state.h };
   const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom: {} as never, model, sceneCommands: commands,
-    picking: { frontPoint: () => point }, selectionState: { focusOn: true }, callbacks: { rebuild() {}, refresh() {}, histUI() {} }, offer: furnitureOffer(platformPort) });
+    picking: { frontPoint: () => point }, selectionState: { focusOn: true }, callbacks: { rebuild() {}, refresh() {} }, offer: furnitureOffer(platformPort) });
   const target = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;
   const event = (pointerType: string) => ({ pointerId: 1, pointerType, preventDefault() {}, stopPropagation() {} }) as PointerEvent;
   return { model, commands, inspector, target, event, checkpoints, messages, move: (y: number) => { point = { ...point, y }; }, state: () => model.activeCabinet().state };

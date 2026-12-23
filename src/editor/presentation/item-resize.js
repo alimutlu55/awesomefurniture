@@ -206,7 +206,6 @@ export function createItemResize({ studioCtx, dom, geometry, model, picking, cam
         if (applied && model.snapshot() !== before) {
             if (recordHistory) history.checkpoint(before);
             shellState.G.tune = 1;
-            inspector.histUI();
         }
         else {
             inspector.itemUI();

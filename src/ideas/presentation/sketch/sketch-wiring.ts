@@ -29,8 +29,6 @@ export interface SketchWiringPorts {
   addPiece(size: { w: number; h: number; d: number; preset?: string }): EditorCabinet | null;
   /** One undo step in the editor. */
   checkpoint(): void;
-  /** The scene changed: rebuild it, the panels and the undo buttons, and frame the piece as a piece just added is framed. */
-  refresh(): void;
   /** Closes the editor's own panels and menus before the sheet covers them. */
   closePanels(): void;
   toast(message: string): void;
@@ -46,7 +44,7 @@ export interface SketchWiringPorts {
  * Sketch in the editor: "Draw your own" in Add furniture opens a blank frame for a new piece, and the Sketch tool on a
  * selected wardrobe or storage piece opens it redrawn, ready to change. Built, the sketch is the piece, in one undo step.
  */
-export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint, refresh, closePanels, toast, track, studioCtx, offer, startOf }: SketchWiringPorts) {
+export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint, closePanels, toast, track, studioCtx, offer, startOf }: SketchWiringPorts) {
   requireStudioCtx(studioCtx, 'createSketchWiring');
   const { cornerOffer } = createCornerChanges({ studioCtx });
   const commands = createSketchCommands({ active, checkpoint, studioCtx });
@@ -88,7 +86,6 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
       }
     }
     if (problems.length) return problems;
-    refresh();
     const base = mode === 'redraw' ? active().state : commands.newPiece(sketch.preset);
     const stock = wardrobePanelThickness(studioCtx, base);
     const leaves = sketchToDesign(studioCtx, sketch, offer.offersFitting, base, studioCtx.offered('materials').map(entry => entry.item)).leaves.length;

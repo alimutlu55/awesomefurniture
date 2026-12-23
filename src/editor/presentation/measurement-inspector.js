@@ -5,7 +5,7 @@ import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass'
 import { fittingDepthOf } from '../../furniture/domain/wardrobe/door-fit';
 import { measureNumber, capWord, esc, unitSuffix } from '../../kit/presentation/editor-format.js';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
-/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'studioCtx' | 'dom' | 'geometry' | 'shell' | 'commands' | 'rendering' | 'model' | 'history'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'histUI' | 'hidePop' | 'divWord'> }} ports */
+/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'studioCtx' | 'dom' | 'geometry' | 'shell' | 'commands' | 'rendering' | 'model' | 'history'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'hidePop' | 'divWord'> }} ports */
 export function createMeasurementInspector({ studioCtx, dom, geometry, model, callbacks }) {
     requireStudioCtx(studioCtx, 'createMeasurementInspector');
     const { $ } = dom;

@@ -189,7 +189,6 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
     if (JSON.stringify(g.last) !== JSON.stringify(JSON.parse(g.snapshot).studio ?? null)) {
       history.checkpoint(g.snapshot);
       sceneCommands.followCeilings(true);
-      callbacks.histUI();
     }
     if (g.created) selectionState.room = { kind: 'wall', id: g.original.walls.at(-1)!.id };
     callbacks.refresh();
@@ -198,51 +197,45 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
   function click(h: RoomHandle) {
     if (h.kind === 'tilt') callbacks.openFields('surface-shape', 'outer');
     else if (h.kind === 'extend') {
-      const id = sceneCommands.addStudioWall(selectedWall()?.id);
-      if (id) selectionState.room = { kind: 'wall', id };
-      callbacks.refresh();
+      chosen('wall', sceneCommands.addStudioWall(selectedWall()?.id));
     } else if (h.kind === 'corner' || h.kind === 'depth') callbacks.redraw();
   }
   function nudge(h: RoomHandle, key: string, shift: boolean) {
     const n = shift ? 10 : 1, dir = key === 'ArrowRight' || key === 'ArrowUp' ? 1 : -1;
     const across = key.endsWith('Left') || key.endsWith('Right') ? dir * n : 0, deep = key.endsWith('Up') || key.endsWith('Down') ? dir * n : 0;
-    const ok = h.kind === 'corner' ? edit(s => { const c = s.corners.find(x => x.id === h.id)!; return moveCorner(s, h.id, c.x + across, c.z - deep); })
-      : h.kind === 'wall' ? edit(s => moveWall(s, h.id, dir * n))
-        : h.kind === 'opening' ? edit(s => { const o = s.openings.find(x => x.id === h.id)!; return moveOpening2D(s, h.id, o.offset + across, o.sill + deep); })
-            : h.kind === 'tilt' ? edit(s => setOuterEdgeHeight(s, h.id, outerEdgeHeight(ceilingOf(s, h.id)!) + dir * n))
-              : h.kind === 'depth' ? edit(s => setCeilingDepth(s, h.id, ceilingOf(s, h.id)!.depth + dir * n)) : false;
+    const ok = h.kind === 'corner' ? sceneCommands.editStudio(s => { const c = s.corners.find(x => x.id === h.id)!; return moveCorner(s, h.id, c.x + across, c.z - deep); })
+      : h.kind === 'wall' ? sceneCommands.editStudio(s => moveWall(s, h.id, dir * n))
+        : h.kind === 'opening' ? sceneCommands.editStudio(s => { const o = s.openings.find(x => x.id === h.id)!; return moveOpening2D(s, h.id, o.offset + across, o.sill + deep); })
+            : h.kind === 'tilt' ? sceneCommands.editStudio(s => setOuterEdgeHeight(s, h.id, outerEdgeHeight(ceilingOf(s, h.id)!) + dir * n))
+              : h.kind === 'depth' ? sceneCommands.editStudio(s => setCeilingDepth(s, h.id, ceilingOf(s, h.id)!.depth + dir * n)) : false;
     return ok;
   }
-  function edit(change: (s: Studio) => Studio | null) {
-    const ok = sceneCommands.editStudio(change);
+
+  /** A part just added, with the id it got, is the one chosen. */
+  function chosen(kind: 'wall' | 'opening', id: string | null | undefined | false) {
+    if (!id) return;
+    selectionState.room = { kind, id };
     callbacks.refresh();
-    return ok;
   }
 
   /** Toolbar commands for the selection. */
   function act(key: string) {
     const s = selection(), w = selectedWall();
     if (key === 'add-wall') {
-      const id = sceneCommands.addStudioWall(w?.id);
-      if (id) selectionState.room = { kind: 'wall', id };
-      callbacks.refresh();
+      chosen('wall', sceneCommands.addStudioWall(w?.id));
     } else if ((OPENING_KINDS as readonly string[]).includes(key)) {
-      const id = sceneCommands.addStudioOpening(key as OpeningKind, w?.id);
-      if (id) selectionState.room = { kind: 'opening', id };
-      callbacks.refresh();
+      chosen('opening', sceneCommands.addStudioOpening(key as OpeningKind, w?.id));
     } else if (key === 'split' && w) {
       if (!sceneCommands.editStudio(r => splitWall(r, w.id)) ) callbacks.report('This wall is too short to split. Each part needs ' + STUDIO_LIMITS.minWallLength + unitSuffix() + '.');
-      callbacks.refresh();
     } else if (key.startsWith('ceiling:') && w) {
       if (sceneCommands.editStudio(r => addCeiling(r, w.id, key.slice(8)))) select({ kind: 'ceiling', id: room()!.ceilings!.at(-1)!.id });
-      callbacks.refresh();
     } else if (key === 'flip' && s?.kind === 'ceiling') {
       if (!sceneCommands.editStudio(r => flipCeiling(r, s.id))) callbacks.report('A sloped ceiling always slopes down to its wall. Pick the wall it slopes down to.');
-      callbacks.refresh();
     } else if (key === 'remove' && s) {
       const removed = s.kind === 'opening' ? sceneCommands.editStudio(r => removeOpening(r, s.id))
         : s.kind === 'ceiling' ? sceneCommands.editStudio(r => removeCeiling(r, s.id)) : sceneCommands.editStudio(r => removeWall(r, s.id));
-      if (removed) selectionState.room = null;
+      if (!removed) return;
+      selectionState.room = null;
       callbacks.refresh();
     }
   }

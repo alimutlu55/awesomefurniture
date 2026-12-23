@@ -1,3 +1,4 @@
+import type { DesignHistory } from '../../editing/application/history/design-edits';
 import { catalogPlacement } from '../../room/presentation/catalog-drag';
 import { createKitchenPanel } from '../../furniture/presentation/kitchen-panel';
 import { createKitchenArrayGesture } from '../../layout/presentation/kitchen-array-gesture';
@@ -12,7 +13,7 @@ export interface KitchenEditingPorts {
   readonly dom: Panel['dom'];
   readonly model: Gesture['model'] & RunFitOfferPorts['model'];
   readonly sceneCommands: Gesture['sceneCommands'] & Pick<SceneCommands, 'addKitchenUnit'>;
-  readonly history: Gesture['history'];
+  readonly history: DesignHistory;
   readonly lifetime: Gesture['lifetime'] & RunFitOfferPorts['lifetime'] & { cleanup(dispose: () => void): void };
   readonly picking: Gesture['picking'];
   readonly renderState: Gesture['renderState'];
@@ -23,7 +24,7 @@ export interface KitchenEditingPorts {
   readonly offer: Panel['offer'];
   readonly studioCtx: RunFitOfferPorts['studioCtx'];
   readonly rendering: { build(): void };
-  readonly inspector: { hidePop(): void; update(keep?: boolean): void; histUI(): void };
+  readonly inspector: { hidePop(): void; update(keep?: boolean): void };
   readonly shell: RunFitOfferPorts['shell'];
   readonly track: ((event: 'kitchen_array_committed', properties: { copies_added: number }) => void) & RunFitOfferPorts['track'];
 }
@@ -45,9 +46,9 @@ export function mountKitchenEditing(ports: KitchenEditingPorts) {
   }, offer });
   // Pull-to-array: copies of a kitchen unit pulled out from its side or after a long press.
   const arrayFeedback = createTactileFeedback(dom);
-  const kitchenArray = createKitchenArrayGesture({ studioCtx, dom, model, sceneCommands, history: { checkpoint: snapshot => history.checkpoint(snapshot) }, lifetime, picking, renderState,
-    callbacks: { rebuild: () => rendering.build(), finished: () => { inspector.update(true); inspector.histUI(); },
+  const kitchenArray = createKitchenArrayGesture({ studioCtx, dom, model, sceneCommands, history, lifetime, picking, renderState,
+    callbacks: { rebuild: () => rendering.build(), finished: () => inspector.update(true),
       added: count => { track('kitchen_array_committed', { copies_added: count }); }, toast: message => shell.toast(message), tick: count => arrayFeedback.tick(count) } });
   lifetime.cleanup(() => kitchenArray.dispose());
-  return { kitchenPanel: withRunFitOffer(kitchenPanel, { dom, model, history, studioCtx, lifetime, selectionState, inspector, shell, track }), kitchenArray };
+  return { kitchenPanel: withRunFitOffer(kitchenPanel, { dom, model, history, studioCtx, lifetime, selectionState, shell, track }), kitchenArray };
 }

@@ -19,7 +19,7 @@ export const stripsGoneText = ([first, ...more]: readonly StripGone[]): string[]
  * Filler strips keep to their walls. A strip is as wide as the gap it closes, so whatever changes that gap (the piece
  * moved, turned or made another size, a wall or the ceiling moved, another piece put in between) changes the strip; where
  * no gap is left that one closes, the strip goes. This is the one place that does it, for every way a design changes: the
- * editor's edits (editor/presentation/reporting-history.ts) and an agent's (spec/build-from-spec.ts).
+ * editor's edits (build/application/projects/after-edit.ts) and an agent's (spec/build-from-spec.ts).
  */
 export function createStripsFollow({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createStripsFollow');

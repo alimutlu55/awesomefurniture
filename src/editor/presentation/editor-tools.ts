@@ -1,5 +1,6 @@
 import { madeIn } from '../../catalogue/domain/wardrobe/front-style-items';
 import { type StudioContext, requireStudioCtx } from '../../catalogue/domain/studio-context';
+import type { DesignHistory } from '../../editing/application/history/design-edits';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
 import type { PickLoad } from '../../furniture/presentation/piece-picker.ports';
 import { createSeveralCommands, type SeveralResult } from '../application/commands/several-commands';
@@ -17,13 +18,13 @@ export interface EditorToolsPorts {
   readonly dom: { $(selector: string): HTMLElement; readonly window: MeasureToolPorts['keys'] };
   /** A short tap felt in the hand, where the device gives one (Measure: a corner took the point). */
   readonly feel?: (() => void) | undefined;
-  readonly model: { readonly scene: EditorScene; snapshot(): string; restore(raw: string): void };
-  readonly history: { checkpoint(snapshot: string): void };
+  readonly model: { readonly scene: EditorScene };
+  readonly history: Pick<DesignHistory, 'replaceWith'>;
   readonly studioCtx: StudioContext;
   readonly lifetime: MeasureToolPorts['lifetime'] & { cleanup(dispose: () => void): void };
   readonly picking: MeasureToolPorts['picking'] & { pieceAt(event: PointerEvent): number | undefined; pieceScreen(id: number): { x: number; y: number } | null };
   readonly selectionState: { viewMode: string; focusOn: boolean };
-  readonly inspector: { update(keep?: boolean): void; histUI(): void; clearFocus(): void };
+  readonly inspector: { update(keep?: boolean): void; clearFocus(): void };
   readonly shell: { toast(message: string): void };
   /** The panels' Select: the pieces that take a finish (piece-picker.ts). */
   readonly finishPicker: { start(load: PickLoad): void; active(): boolean; tap(event: PointerEvent): boolean };
@@ -73,10 +74,9 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
   /** Puts in what was worked out on a copy of the scene, as one undo step, and says what was done. */
   function apply(result: SeveralResult, done: (changed: number) => string) {
     if (result.ok === false) { toast(result.message); return; }
-    history.checkpoint(model.snapshot());
-    model.restore(JSON.stringify(result.scene));
+    history.replaceWith(result.scene);
+    marks.show(several() ?? []);
     toast(done(result.changed));
-    show(); inspector.histUI();
   }
   /** The selected piece's whole look, for the finish picker's bar: its fronts' board, else its carcass's. */
   function look(): PickLoad | null {
@@ -112,7 +112,6 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
             if (slides(design) || design.doors === 'glass' || board.category === 'glass_mirror') return false;
             return madeIn(style, board) && piece[name]!(style.key);
           }) : 0;
-          inspector.update(true); inspector.histUI();
           return changed > 0;
         };
       } });

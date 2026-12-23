@@ -22,7 +22,7 @@ interface ShapeInspectorPorts {
     sceneCommands: ShapeEdits;
     picking: ShapeHandlePorts['picking'];
     selectionState: { shapeEditing?: boolean; focusOn: boolean };
-    callbacks: { refresh(): void; rebuild(): void; histUI(): void; report?(message: string): void };
+    callbacks: { refresh(): void; rebuild(): void; report?(message: string): void };
     /** The shapes the business offers, under its names (B24). */
     offer: Pick<FurnitureOffer, 'shapes' | 'offersShape'>;
 }
@@ -55,8 +55,7 @@ export function createShapeInspector({ dom, model, sceneCommands, picking, selec
 
     const report = (message: string) => callbacks.report?.(message);
     function commit(next: WardrobeShape) {
-        if (sceneCommands.setShape(editable(sceneCommands.growFrontShape(next, current())))) callbacks.refresh();
-        else render();
+        if (!sceneCommands.setShape(editable(sceneCommands.growFrontShape(next, current())))) render();
     }
     function chooseTemplate(id: ShapeTemplateId) {
         const active = state().shape?.template ?? 'regular';

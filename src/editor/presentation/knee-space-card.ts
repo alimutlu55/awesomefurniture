@@ -6,7 +6,6 @@ import { openFloorsOf } from '../../furniture/domain/wardrobe/open-floor';
 import { offersOpenFloor } from '../../furniture/domain/wardrobe/open-floor-rules';
 import type { createEditorLifetime } from '../../kit/presentation/viewport/editor-lifetime.js';
 import type { createEditorDom } from '../../kit/presentation/editor-dom.js';
-import type { createInspectorPresenter } from './inspector-presenter.js';
 import { pickerPreview } from '../../room/presentation/picker-preview';
 
 type Section = EditorDesign & { readonly sel: number };
@@ -14,7 +13,6 @@ interface BindKneeSpacePorts {
   readonly dom: ReturnType<typeof createEditorDom>;
   readonly model: Pick<EditorModel, 'activeCabinet'>;
   readonly commands: Pick<ReturnType<typeof createDesignCommands>, 'setBayFloor'>;
-  readonly inspector: Pick<ReturnType<typeof createInspectorPresenter>, 'update'>;
   readonly lifetime: Pick<ReturnType<typeof createEditorLifetime>, 'listen'>;
 }
 
@@ -48,10 +46,10 @@ export function syncKneeSpaceCard(dom: BindKneeSpacePorts['dom'], design: Sectio
 
 /** The card opens the chosen section to the floor, or gives it its floor board back: one undo step; what cannot be is refused
  * by the command, with the reason. */
-export function bindKneeSpaceCard({ dom, model, commands, inspector, lifetime }: BindKneeSpacePorts) {
+export function bindKneeSpaceCard({ dom, model, commands, lifetime }: BindKneeSpacePorts) {
   lifetime.listen(dom.$('#pop2'), 'click', (event: Event) => {
     if (!(event.target as HTMLElement).closest('[data-knee-space]')) return;
     const design = model.activeCabinet().state;
-    if (commands.setBayFloor(design.sel, !hasKneeSpace(design))) inspector.update(true);
+    commands.setBayFloor(design.sel, !hasKneeSpace(design));
   });
 }

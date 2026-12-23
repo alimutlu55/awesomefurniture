@@ -41,7 +41,7 @@ export function mountBoardSizeFields({ dom, lifetime, model, history, geometry, 
       if (input === width) commands.setShelfWidth(board(), value, openEnd(), { preview: true });
       else commands.setDividerHeight(board(), value, { preview: true });
     } });
-  bindSizeNumber({ input: width, lifetime, commit: value => { commands.setShelfWidth(board(), value, openEnd()); refresh(); }, finished: () => render() });
+  bindSizeNumber({ input: width, lifetime, commit: value => { if (!commands.setShelfWidth(board(), value, openEnd())) refresh(); }, finished: () => render() });
 
   function render() {
     const { state } = model.activeCabinet(), d = state.dividers?.[state.divider], run = d ? geometry.boardRun(state.divider) : null;

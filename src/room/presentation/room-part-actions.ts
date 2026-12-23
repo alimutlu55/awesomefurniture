@@ -4,11 +4,11 @@ import type { RoomSelection } from '../../editing/application/room-selection';
 
 /** The tools of a door, window, utility or built-in beyond its size (room-part-tools.ts): a copy beside it, and a sloped
  * ceiling taken to the wall tapped next. True when `key` was one of them. */
-export function roomPartAction(key: string, { studio, selection, select, editStudio, pending, report, refresh }: {
+export function roomPartAction(key: string, { studio, selection, select, editStudio, pending, report }: {
   studio(): Studio | undefined; selection(): RoomSelection; select(next: NonNullable<RoomSelection>): void;
   editStudio(edit: (room: Studio) => Studio | null): boolean;
   /** The step that waits for a wall to be tapped (selectionState.pendingStudioAction). */
-  pending(action: string): void; report(message: string): void; refresh(): void;
+  pending(action: string): void; report(message: string): void;
 }): boolean {
   const chosen = selection();
   if (key === 'duplicate' && chosen?.kind === 'opening') {
@@ -25,6 +25,5 @@ export function roomPartAction(key: string, { studio, selection, select, editStu
     if (editStudio(room => moveSlope(room, id, chosen.id))) select({ kind: 'ceiling', id });
     else report('The sloped ceiling does not fit on this wall.');
   } else return false;
-  refresh();
   return true;
 }

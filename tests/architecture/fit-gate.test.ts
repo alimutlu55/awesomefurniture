@@ -18,7 +18,7 @@ import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
 import { createFitNotices } from '../../src/editor/presentation/fit-notices';
-import { createReportingHistory } from '../../src/editor/presentation/reporting-history';
+import { createEditorEdits } from '../../src/editor/application/editor-edits';
 const { openedNotice } = createFitNotices({ studioCtx: PLATFORM_STUDIO });
 const { newMisfit } = createMisfit({ studioCtx: PLATFORM_STUDIO });
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
@@ -33,7 +33,7 @@ const sceneOf = (preset: string, change: object = {}): EditorScene => ({ wardrob
   state: { ...createEditorState(platform, preset), ...change } }], activeWardrobe: 1, nextWardrobeId: 2 }) as EditorScene;
 function editor(scene: EditorScene) {
   const model = createEditorModel(platform, scene), refused: Misfit[] = [], edits: number[] = [];
-  const { history, opened } = createReportingHistory(PLATFORM_STUDIO, model, n => { edits.push(n); }, m => { refused.push(m); });
+  const { history, opened } = createEditorEdits(PLATFORM_STUDIO, model, { first: n => { edits.push(n); }, refused: m => { refused.push(m); } });
   const commands = createSceneCommands(() => model.scene, { studioCtx: platform, checkpoint: () => history.checkpoint(model.snapshot()), discardCheckpoint: history.discardCheckpoint });
   return { model, history, opened, commands, refused, edits, state: () => model.scene.wardrobes[0]!.state };
 }

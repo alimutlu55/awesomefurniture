@@ -1,17 +1,17 @@
 import type { StudioContext } from '../../catalogue/domain/studio-context';
+import type { DesignHistory } from '../../editing/application/history/design-edits';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
 import { createRunFit, type FittedRun } from '../application/commands/run-fit';
 import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
 
 export interface RunFitOfferPorts {
   readonly dom: { $(selector: string): HTMLElement };
-  readonly model: { readonly scene: EditorScene; snapshot(): string; restore(raw: string): void };
-  readonly history: { checkpoint(snapshot: string): void };
+  readonly model: { readonly scene: EditorScene };
+  readonly history: Pick<DesignHistory, 'replaceWith'>;
   readonly studioCtx: StudioContext;
   readonly lifetime: { listen(target: EventTarget, type: string, handler: (event: Event) => void): unknown };
   /** Furniture is what is being edited: not the room, nor a part of it; `focusOn`: one piece is selected. */
   readonly selectionState: { readonly viewMode: string; readonly room: unknown; readonly focusOn: boolean };
-  readonly inspector: { update(keep?: boolean): void; histUI(): void };
   readonly shell: { toast(message: string): void };
   track(event: 'kitchen_fitted_to_wall', properties: { from: 'suggestion' | 'size'; cabinets_resized: number; cabinets_added: number }): void;
   track(event: 'kitchen_length_set', properties: { cabinets_resized: number }): void;
@@ -25,7 +25,7 @@ export interface RunFitOfferPorts {
  * same button. Drawn with the kitchen's panel, on every update of the editor.
  */
 export function withRunFitOffer<P extends { render(): void }>(panel: P, ports: RunFitOfferPorts): P {
-  const { dom, model, history, studioCtx, lifetime, selectionState, inspector, shell, track } = ports;
+  const { dom, model, history, studioCtx, lifetime, selectionState, shell, track } = ports;
   const { fitRunToWall, fitRunToLength, runLength, fittableGap } = createRunFit({ studioCtx });
   const listen = (target: EventTarget, type: string, handler: (event: Event) => void) => void lifetime.listen(target, type, handler);
   const doc = dom.$('#view').ownerDocument;
@@ -43,9 +43,7 @@ export function withRunFitOffer<P extends { render(): void }>(panel: P, ports: R
   /** Puts a fitted kitchen in as one undo step; false with the reason said where it cannot be. */
   function apply(result: FittedRun): result is Extract<FittedRun, { ok: true }> {
     if (!result.ok) { shell.toast(result.message); return false; }
-    history.checkpoint(model.snapshot());
-    model.restore(JSON.stringify(result.scene));
-    inspector.update(true); inspector.histUI();
+    history.replaceWith(result.scene);
     return true;
   }
   listen(button, 'click', () => {

@@ -7,7 +7,7 @@ import type { EditorScene, EditorState } from '../../src/editing/application/pro
 import type { Misfit } from '../../src/build/application/projects/misfit';
 import { drawPlan } from '../../src/room/domain/studio-draw';
 import type { Studio } from '../../src/design/domain/studio/studio';
-import { createReportingHistory } from '../../src/editor/presentation/reporting-history';
+import { createEditorEdits } from '../../src/editor/application/editor-edits';
 import { PLATFORM_STUDIO } from './platform-catalog';
 
 const S = PLATFORM_STUDIO;
@@ -23,10 +23,10 @@ export const wardrobe = (over: Partial<EditorState> = {}): EditorState => ({ ...
 export function editor(state: EditorState, studio: Studio, x = 0) {
   const scene = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x, y: 0, z: 30, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2, studio } as EditorScene;
   const model = createEditorModel(S, scene), refused: Misfit[] = [], gone: string[] = [], said: string[] = [];
-  const { history, sceneHistory } = createReportingHistory(S, model, undefined, m => { refused.push(m); }, said => { gone.push(...said); });
+  const { history } = createEditorEdits(S, model, { refused: m => { refused.push(m); }, followed: said => { gone.push(...said); } });
   const commands = createSceneCommands(() => model.scene, { studioCtx: S, checkpoint: () => history.checkpoint(model.snapshot()), discardCheckpoint: history.discardCheckpoint, report: m => said.push(m) });
   const piece = () => model.scene.wardrobes[0]!;
-  return { model, history, sceneHistory, commands, refused, gone, said, piece, strips: () => piece().state.wallStrips, edges: () => [r(piece().x - piece().state.w / 2), r(piece().x + piece().state.w / 2)] };
+  return { model, history, commands, refused, gone, said, piece, strips: () => piece().state.wallStrips, edges: () => [r(piece().x - piece().state.w / 2), r(piece().x + piece().state.w / 2)] };
 }
 /** After an edit's own turn: the strips have followed their walls, and the undo step is whole. */
 export const settled = () => new Promise<void>(done => { setImmediate(done); });
