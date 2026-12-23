@@ -26,16 +26,28 @@ function folder(t: TestContext, files: Record<string, string>): string {
 }
 
 test('no module under src reaches itself through run-time imports', () => {
-  const groups = runtimeLoops('src').filter(group => group.some(file => !STILL_LOOPED.has(file)));
+  const all = runtimeLoops('src'), groups = all.filter(group => group.some(file => !STILL_LOOPED.has(file)));
   assert.equal(groups.length, 0, `loops of ${groups.map(group => group.length).join(', ')} files:\n\n${groups.map(group => group.join('\n')).join('\n\n')}`);
+  const looped = new Set(all.flat());
+  assert.deepEqual([...STILL_LOOPED].filter(file => !looped.has(file)), [], 'files in STILL_LOOPED that are in no loop any more');
 });
 
 test('a circle of types alone is no loop', t => {
   const root = folder(t, {
     'a.ts': "import type { B } from './b';\nexport type { C } from './b';\nexport interface A { b: B }\n",
-    'b.ts': "import { type A } from './a.js';\nexport { type A as C } from './a';\nexport interface B { a: A }\n",
+    'b.ts': "import type { A } from './a.js';\nexport type { A as C } from './a';\nexport interface B { a: A }\n",
   });
   assert.deepEqual(runtimeLoops(root), []);
+});
+
+test('a circle closed by names marked type inside braces is a loop: the import stays and loads its module', t => {
+  const root = folder(t, { 'a.ts': "import { b } from './b';\nexport const a = () => b;\nexport interface A { n: number }\n", 'b.ts': "import { type A } from './a';\nexport const b = (a?: A) => a;\n" });
+  assert.deepEqual(runtimeLoops(root), [['a.ts', 'b.ts']]);
+});
+
+test('an import written as .js reaches the .ts file of that name', t => {
+  const root = folder(t, { 'a.ts': "import { b } from './b.js';\nexport const a = () => b;\n", 'b.ts': "import { a } from './a.js';\nexport const b = () => a;\n" });
+  assert.deepEqual(runtimeLoops(root), [['a.ts', 'b.ts']]);
 });
 
 test('two files that need each other at run time are one loop', t => {

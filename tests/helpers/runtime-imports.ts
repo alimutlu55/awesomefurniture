@@ -1,7 +1,8 @@
 /**
  * Which modules reach themselves through imports that are still there once the types are stripped: the loops in which
- * one module can be read before it has loaded. `import type`, `export type` and names marked `type` do not count. A
- * dynamic `import()` is left out: it runs after the modules around it have loaded, so it closes no loop at load time.
+ * one module can be read before it has loaded. Only `import type` and `export type` are stripped whole: tsconfig sets
+ * `verbatimModuleSyntax`, so names marked `type` inside braces leave a statement that still loads its module. A dynamic
+ * `import()` is left out: it runs after the modules around it have loaded, so it closes no loop at load time.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, posix, relative, resolve } from 'node:path';
@@ -16,17 +17,11 @@ function sourceFiles(directory: string): string[] {
   });
 }
 
-/** Whether an `import … from` or `export … from` statement still loads its module once the types are gone. */
+/** Whether an `import … from` or `export … from` statement still loads its module once the types are gone: all but
+ * `import type` and `export type` do, even with every name in their braces marked `type`. */
 function loads(statement: ts.ImportDeclaration | ts.ExportDeclaration): boolean {
-  if (ts.isExportDeclaration(statement)) {
-    const names = statement.exportClause;
-    return !statement.isTypeOnly && (!names || !ts.isNamedExports(names) || names.elements.some(name => !name.isTypeOnly));
-  }
-  const clause = statement.importClause;
-  if (!clause) return true;
-  if (clause.phaseModifier === ts.SyntaxKind.TypeKeyword) return false;
-  const names = clause.namedBindings;
-  return !!clause.name || !names || !ts.isNamedImports(names) || names.elements.some(name => !name.isTypeOnly);
+  if (ts.isExportDeclaration(statement)) return !statement.isTypeOnly;
+  return statement.importClause?.phaseModifier !== ts.SyntaxKind.TypeKeyword;
 }
 
 /** The files of `known` that `file` loads. */

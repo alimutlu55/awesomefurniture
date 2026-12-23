@@ -1,11 +1,10 @@
-import { boxingBehind } from './fixture-place';
-import { moveFixture } from './fixture-list';
-import type { Studio, StudioCeiling } from '../studio';
-
 /**
  * A fixture and the boxing it stands against: whether a shape stands on the floor, which fixtures stand against it, and
  * sliding a fixture with its own boxing. Apart from the setups (fixture-setup.ts), so the fixture piece can read it.
  */
+import { boxingBehind } from './fixture-place';
+import { moveFixture } from './fixture-list';
+import type { Studio, StudioCeiling } from '../studio';
 
 export const round = (n: number) => Math.round(n * 10) / 10;
 export type Part = Pick<StudioCeiling, 'outline' | 'profile'>;

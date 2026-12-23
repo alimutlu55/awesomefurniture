@@ -1,10 +1,9 @@
-import { roundPiece as round } from '../../pieces/piece';
-import type { Studio, StudioFixture } from '../studio';
-
 /**
  * A studio with one fixture changed, or its list replaced, and the move along its wall. The edits that need no fixture
  * piece, apart from the rest (fixture-edit.ts), so the piece itself can slide a fixture. Centimetres.
  */
+import { roundPiece as round } from '../../pieces/piece';
+import type { Studio, StudioFixture } from '../studio';
 
 export const withFixtures = (studio: Studio, fixtures: readonly StudioFixture[]): Studio => {
   if (fixtures.length) return { ...studio, fixtures };
