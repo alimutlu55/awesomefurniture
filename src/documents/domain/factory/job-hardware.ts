@@ -1,4 +1,4 @@
-import type { BuildModel } from '../../../checks/domain/build-model';
+import type { BuildModel } from '../../../build/domain/build-model';
 import {
   PUSH_TO_OPEN_ENTRY,
   VENT_GRILLE_ENTRY,

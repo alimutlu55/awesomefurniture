@@ -10,7 +10,7 @@ import { studioObstacles } from '../../../room/domain/studio-obstacles';
 import { interiorFloorOf } from '../../../furniture/domain/wardrobe/carcass';
 import { fitting, hasTrait } from '../../../design/domain/wardrobe/fittings';
 import { railDropOf } from '../../../furniture/domain/wardrobe/interior-values';
-import type { BuiltPiece } from '../build-model';
+import type { BuiltPiece } from '../../../build/domain/build-model';
 import { cmText, type ComfortContext, type ComfortNote, type ComfortRule } from './comfort-context';
 
 /** What is too high to see into, to reach or to lift something hot out of: a drawer, a rail, an oven, a whole cabinet on the

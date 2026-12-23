@@ -22,7 +22,7 @@ import { PUSH_TO_OPEN } from '../../src/catalogue/domain/wardrobe/handles';
 import { readPiece } from '../../src/checks/domain/practice/read-piece';
 import { STOP_90 } from '../../src/furniture/domain/wardrobe/hinges';
 import { hinge } from '../../src/furniture/domain/wardrobe/hinge-rules';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { manufacturingPack } from '../../src/checks/domain/rules/manufacturing-pack';
 import { evaluate, RULE_PACKS } from '../../src/checks/domain/rules/rule-packs';
 import { fixAsActions } from '../../src/spec/application/fix-actions';

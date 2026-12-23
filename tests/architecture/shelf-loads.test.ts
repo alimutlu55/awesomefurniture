@@ -28,7 +28,7 @@ import { takesPurpose } from '../../src/design/domain/wardrobe/fittings';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { doorsEqual, laidOutEqual } from '../../src/furniture/domain/wardrobe/equal-doors';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { evaluate } from '../../src/checks/domain/rules/rule-packs';
 import { SAG_LIMIT } from '../../src/furniture/domain/strength/shelf-sag';
 import { closedKitchen } from '../helpers/closed-kitchen';

@@ -10,7 +10,7 @@ import { fitting } from '../../../design/domain/wardrobe/fittings';
 import { interiorFloorOf } from '../../../furniture/domain/wardrobe/carcass';
 import { openFloorProblem, openFloorsProblem } from '../../../furniture/domain/wardrobe/open-floor-rules';
 import { openFloorsOf, withOpenFloors } from '../../../furniture/domain/wardrobe/open-floor';
-import type { BuiltPiece } from '../build-model';
+import type { BuiltPiece } from '../../../build/domain/build-model';
 import { cmText, type ComfortContext, type ComfortNote, type ComfortRule, setHeight } from './comfort-context';
 import type { Fix } from './engine-rules';
 

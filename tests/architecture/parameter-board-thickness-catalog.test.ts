@@ -13,7 +13,7 @@ import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
 import { pieceConstruction } from '../../src/setup/domain/construction/piece-construction';
 import { placePieces } from '../../src/layout/domain/room-pieces';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';

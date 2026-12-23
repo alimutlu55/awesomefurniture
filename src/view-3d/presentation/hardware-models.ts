@@ -134,7 +134,7 @@ const EXPANDING_HEAD = [14, 2.5] as const, EXPANDING_RIB = [9.2, 1.2, 3] as cons
  * mouth, as every fastener is drawn.
  */
 export function expandingDowelMesh(rod: THREE.BufferGeometry, material: THREE.Material): THREE.Group {
-  const variant = DOWEL_ENTRY.variants?.find(v => v.key === 'expanding'), length = (variant?.sizesMm?.[0] ?? 30) / 10, body = .8 / 2;
+  const variant = DOWEL_ENTRY.variants.find(v => v.key === 'expanding')!, length = variant.sizesMm[0]! / 10, body = .8 / 2;
   const g = new THREE.Group(), [hd, ht] = EXPANDING_HEAD, [rd, rt, step] = EXPANDING_RIB;
   g.add(orientedSolid(rod, material, new THREE.Vector3(0, -ht / 20, 0), new THREE.Vector3(hd / 20, ht / 10, hd / 20)));
   g.add(orientedSolid(rod, material, new THREE.Vector3(0, length / 2, 0), new THREE.Vector3(body, length, body)));
@@ -183,7 +183,7 @@ export function cargoFrontBracketMesh(
   material: THREE.Material,
 ): THREE.Group {
   const platePrim = CARGO_MECHANISM_ENTRY.display.model3d.primitives[0]!;
-  const screwPitchCm = (CARGO_MECHANISM_ENTRY.drilling[1]?.pitchMm ?? 78) / 20;
+  const screwPitchCm = CARGO_MECHANISM_ENTRY.drilling[1]!.pitchMm / 20;
   const g = new THREE.Group();
   g.position.copy(at);
   const basePlate = new THREE.Group();

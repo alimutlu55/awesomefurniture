@@ -1,5 +1,5 @@
 import type { Finding } from '../../../build/domain/make-assembly';
-import type { BuildModel, BuiltPiece } from '../build-model';
+import type { BuildModel, BuiltPiece } from '../../../build/domain/build-model';
 import { type EngineFinding, type RulePack, type Severity, showPiece } from './engine-rules';
 
 /**

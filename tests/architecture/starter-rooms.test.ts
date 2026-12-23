@@ -21,7 +21,7 @@ import { memoryDesignStores } from '../../src/spec/application/agent-design-stor
 import { buildStarterDesign } from '../../src/ideas/application/projects/build-starter-design';
 import { roomSpecs, starterLayouts } from '../../src/ideas/application/projects/starter-layouts';
 import { BUILT_IN_LAYOUTS } from '../../src/ideas/application/projects/built-in-layouts';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { evaluate, RULE_PACKS } from '../../src/checks/domain/rules/rule-packs';
 import { ROOM_TEMPLATES } from '../../src/ideas/domain/rooms/room-templates';
 import type { DesignSpec } from '../../src/spec/domain/design-spec';

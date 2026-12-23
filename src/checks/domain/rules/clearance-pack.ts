@@ -6,7 +6,7 @@ import { type P, mm } from '../../../basics/domain/drawings/drawing';
 import { thingsInRoom } from '../drawings/walking-space';
 import { REACH } from '../practice/front-room';
 import { accessPairs } from '../practice/practice-rules';
-import type { BuildModel, BuiltPiece } from '../build-model';
+import type { BuildModel, BuiltPiece } from '../../../build/domain/build-model';
 import { type EngineFinding, type RulePack, showPiece } from './engine-rules';
 import { hoodFindings } from './hood-over-hob';
 import { roomOutline } from './room-outline';

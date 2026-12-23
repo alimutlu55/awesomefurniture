@@ -6,8 +6,8 @@ import { ceilingPieces, ceilingPolyline, resolveShape } from '../wardrobe/shape/
 import { kitchenUnit, installationKind } from '../../../design/domain/kitchen/kitchen-units';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
-const LED_DROP_CM = (CABINET_LED_ENTRY.rules.clearanceMm.topDrop ?? 4) / 10;
-const LED_SETBACK_CM = (CABINET_LED_ENTRY.rules.clearanceMm.frontSetback ?? 60) / 10;
+const LED_DROP_CM = CABINET_LED_ENTRY.rules.clearanceMm.topDrop / 10;
+const LED_SETBACK_CM = CABINET_LED_ENTRY.rules.clearanceMm.frontSetback / 10;
 
 /** Actual model LED centre lines, local x from the left face and y from the unit underside. No cable route is inferred. */
 export function cabinetLighting(studioCtx: StudioContext, d: EditorDesign) {

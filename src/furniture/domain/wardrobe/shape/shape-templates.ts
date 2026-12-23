@@ -1,3 +1,4 @@
+import { bayWeights } from '../../../../design/domain/wardrobe/bays';
 import type { ShapePoint, ShapeTemplateId, WardrobeShape } from '../../../../design/domain/wardrobe/shape/outline';
 import { DEFAULT_BOARD_MM } from '../../../../design/domain/make/board-stock';
 import { MIN_OUTER_HEIGHT, partitionPositions, shapeProblems } from './wardrobe-shape';
@@ -16,7 +17,6 @@ export interface ShapeTemplate {
 }
 
 const r = (v: number) => Math.round(v * 10) / 10;
-const fill = (wt: number[]) => wt.concat([100, 100, 100, 100, 100, 100]).slice(0, 6);
 /** Weights that put partition k's left face at the given x positions. */
 export function weightsFor(w: number, cuts: number[], thickness = DEFAULT_THICKNESS): number[] {
   const edges = [thickness, ...cuts.flatMap(x => [x, x + thickness]), w - thickness], wt: number[] = [];
@@ -27,14 +27,14 @@ export function weightsFor(w: number, cuts: number[], thickness = DEFAULT_THICKN
 export const SHAPE_TEMPLATES: readonly ShapeTemplate[] = [
   {
     id: 'regular', name: 'Regular', description: 'Rectangular wardrobe',
-    create: ({ w, h }) => ({ shape: { template: 'regular', top: [{ x: 0, y: h }, { x: w, y: h }] }, n: 1, wt: fill([100]) }),
+    create: ({ w, h }) => ({ shape: { template: 'regular', top: [{ x: 0, y: h }, { x: w, y: h }] }, n: 1, wt: bayWeights() }),
   },
   {
     id: 'sloped', name: 'Sloped', description: 'Angled top for sloping ceilings',
     create: ({ w, h, maxN }) => {
       const low = Math.max(MIN_OUTER_HEIGHT + 60, r(h - Math.min(90, w * .45)));
       const n = Math.min(2, maxN);
-      return { shape: { template: 'sloped', top: [{ x: 0, y: low }, { x: w, y: h }] }, n, wt: fill(Array(n).fill(100)) };
+      return { shape: { template: 'sloped', top: [{ x: 0, y: low }, { x: w, y: h }] }, n, wt: bayWeights() };
     },
   },
   {
@@ -48,24 +48,24 @@ export const SHAPE_TEMPLATES: readonly ShapeTemplate[] = [
         top.push({ x: p + thickness, y: y0, partition: k }, { x: p + thickness, y: y1, partition: k });
       });
       top.push({ x: w, y: r(h - drop * (n - 1)) });
-      return { shape: { template: 'stepped', top }, n, wt: fill(Array(n).fill(100)) };
+      return { shape: { template: 'stepped', top }, n, wt: bayWeights() };
     },
   },
   {
     id: 'under-stairs', name: 'Under-stairs', description: 'Follows a staircase above',
     create: ({ w, h, maxN }) => {
       const n = Math.min(3, maxN), low = Math.max(MIN_OUTER_HEIGHT + 20, r(h * .3)), peak = r(w * .72);
-      return { shape: { template: 'under-stairs', top: [{ x: 0, y: low }, { x: peak, y: h }, { x: w, y: h }] }, n, wt: fill(Array(n).fill(100)) };
+      return { shape: { template: 'under-stairs', top: [{ x: 0, y: low }, { x: peak, y: h }, { x: w, y: h }] }, n, wt: bayWeights() };
     },
   },
   {
     id: 'alcove', name: 'Recessed', description: 'Fits around a beam or boxing',
     create: ({ w, h, maxN, thickness = DEFAULT_THICKNESS }) => {
-      if (maxN < 2) return { shape: { template: 'alcove', top: [{ x: 0, y: h }, { x: w, y: h }] }, n: 1, wt: fill([100]) };
+      if (maxN < 2) return { shape: { template: 'alcove', top: [{ x: 0, y: h }, { x: w, y: h }] }, n: 1, wt: bayWeights() };
       const box = Math.min(60, r(w * .3)), cut = r(w - box - thickness), drop = Math.min(40, h - MIN_OUTER_HEIGHT - 60);
       return {
         shape: { template: 'alcove', top: [{ x: 0, y: h }, { x: cut + thickness, y: h, partition: 0 }, { x: cut + thickness, y: r(h - drop), partition: 0 }, { x: w, y: r(h - drop) }] },
-        n: 2, wt: fill(weightsFor(w, [cut], thickness)),
+        n: 2, wt: bayWeights(weightsFor(w, [cut], thickness)),
       };
     },
   },
@@ -74,23 +74,23 @@ export const SHAPE_TEMPLATES: readonly ShapeTemplate[] = [
     // November 2026): the two most common outlines, ready to start from.
     id: 'attic', name: 'Attic', description: 'Low at both ends, under a pitched roof',
     create: ({ w, h, maxN, thickness = DEFAULT_THICKNESS }) => {
-      if (maxN < 3) return { shape: { template: 'attic', top: [{ x: 0, y: h }, { x: w, y: h }] }, n: 1, wt: fill([100]) };
+      if (maxN < 3) return { shape: { template: 'attic', top: [{ x: 0, y: h }, { x: w, y: h }] }, n: 1, wt: bayWeights() };
       // A 35° pitch at most: steeper, a screw driven down through the sloped top would barely reach the side under it.
       const rise = Math.min(90, r(w * .35)), low = Math.max(MIN_OUTER_HEIGHT + 60, r(h - rise * Math.tan(35 * Math.PI / 180)));
       return { shape: { template: 'attic', top: [{ x: 0, y: low }, { x: rise, y: h }, { x: r(w - rise), y: h }, { x: w, y: low }] }, n: 3,
-        wt: fill(weightsFor(w, [r(rise - thickness / 2), r(w - rise - thickness / 2)], thickness)) };
+        wt: bayWeights(weightsFor(w, [r(rise - thickness / 2), r(w - rise - thickness / 2)], thickness)) };
     },
   },
   {
     id: 'window', name: 'Around a window', description: 'Full height either side, low under the window',
     create: ({ w, h, maxN, thickness = DEFAULT_THICKNESS }) => {
-      if (maxN < 3) return { shape: { template: 'window', top: [{ x: 0, y: h }, { x: w, y: h }] }, n: 1, wt: fill([100]) };
+      if (maxN < 3) return { shape: { template: 'window', top: [{ x: 0, y: h }, { x: w, y: h }] }, n: 1, wt: bayWeights() };
       const side = Math.min(60, r(w * .28)), low = Math.max(MIN_OUTER_HEIGHT + 20, Math.min(90, r(h - 60)));
       const left = r(side), right = r(w - side - thickness);
       return {
         shape: { template: 'window', top: [{ x: 0, y: h }, { x: left + thickness, y: h, partition: 0 }, { x: left + thickness, y: low, partition: 0 },
           { x: right, y: low, partition: 1 }, { x: right, y: h, partition: 1 }, { x: w, y: h }] },
-        n: 3, wt: fill(weightsFor(w, [left, right], thickness)),
+        n: 3, wt: bayWeights(weightsFor(w, [left, right], thickness)),
       };
     },
   },
@@ -98,7 +98,7 @@ export const SHAPE_TEMPLATES: readonly ShapeTemplate[] = [
     id: 'custom', name: 'Custom', description: 'Free-form top to shape yourself',
     create: ({ w, h, maxN }) => {
       const n = Math.min(2, maxN);
-      return { shape: { template: 'custom', top: [{ x: 0, y: h }, { x: r(w / 3), y: h }, { x: r(w * 2 / 3), y: h }, { x: w, y: h }] }, n, wt: fill(Array(n).fill(100)) };
+      return { shape: { template: 'custom', top: [{ x: 0, y: h }, { x: r(w / 3), y: h }, { x: r(w * 2 / 3), y: h }, { x: w, y: h }] }, n, wt: bayWeights() };
     },
   },
 ];

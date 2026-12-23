@@ -12,7 +12,7 @@ import { nothingChosen, type EditorScene } from '../../src/editing/application/p
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { fixAsActions } from '../../src/spec/application/fix-actions';
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { boardSag, NEAR } from '../../src/furniture/domain/strength/shelf-sag';
 import { topBends, topUse } from '../../src/furniture/domain/strength/top-bending';
 import { TOP_LOADS, takesTopLoad, type TopLoadKey, topLoadKg, topLoadOf } from '../../src/furniture/domain/strength/top-loads';

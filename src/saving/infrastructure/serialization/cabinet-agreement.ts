@@ -4,6 +4,7 @@
  * not is said, in one order, and the project's schema (project-codec.ts), which reads each field on its own first, refuses
  * the file with it.
  */
+import { MAX_BAYS } from '../../../design/domain/wardrobe/bays';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { requireStudioCtx } from '../../../catalogue/domain/studio-context';
 import { PIECE_ENVELOPE, withinPieceEnvelope } from '../../../furniture/domain/piece-envelope';
@@ -140,7 +141,7 @@ export function createCabinetAgreement({ studioCtx }: { readonly studioCtx: Stud
     if (!cabinet.editorLayout) return [];
     const n = cabinet.sections.length, weights = cabinet.editorLayout.weights, total = weights.slice(0, n).reduce((a, b) => a + b, 0), outer = cabinet.dimensions.width;
     return [
-      ...(n < 1 || n > 6 ? ['An editor wardrobe must have between one and six sections.'] : []),
+      ...(n < 1 || n > MAX_BAYS ? ['An editor wardrobe must have between one and six sections.'] : []),
       ...cabinet.sections.flatMap((section, i) => {
         const width = installationKind(cabinet) ? outer : (outer - (n + 1) * wardrobePanelThickness(studioCtx, cabinet)) * weights[i]! / total;
         return close(section.width, width) ? [] : ['Section weights disagree with the canonical widths.'];

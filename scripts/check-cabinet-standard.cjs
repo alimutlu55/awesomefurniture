@@ -276,7 +276,7 @@ async function hungDrag(browser, width, height, touch) {
           assert.equal(await panel.locator('.make-check.bad').count(), 0, `${label}: Make finds nothing to fix`);
         }
         const blocking = await page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
-          const { buildModel } = await import('/src/checks/domain/build-model.ts'), { evaluate, RULE_PACKS } = await import('/src/checks/domain/rules/rule-packs.ts');
+          const { buildModel } = await import('/src/build/domain/build-model.ts'), { evaluate, RULE_PACKS } = await import('/src/checks/domain/rules/rule-packs.ts');
           const sc = window.cabinetFixture.editor.scene();
           return evaluate(pageStudioCtx, buildModel(pageStudioCtx, { studio: sc.studio, pieces: sc.wardrobes.map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y || 0, z: p.z, angle: p.angle, design: p.state })) }), RULE_PACKS)
             .findings.filter(f => f.severity === 'blocking').map(f => f.id);

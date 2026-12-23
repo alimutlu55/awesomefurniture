@@ -1,3 +1,4 @@
+import { MAX_BAYS, bayWeights } from '../../design/domain/wardrobe/bays';
 import { rememberEndPanels } from '../../layout/domain/kitchen/end-panels';
 import { createInstallationReconciliation } from '../../layout/application/projects/installation-reconciliation';
 import { installationKind } from '../../design/domain/kitchen/kitchen-units';
@@ -91,7 +92,7 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
     const layout=w.editorLayout;
     const {budget: _budget,...profile}=w.preferences;
     const secs=w.sections.map(s=>s.items.map(fromCanonical));
-    while(secs.length<6)secs.push([]);
+    while(secs.length<MAX_BAYS)secs.push([]);
     const dividers:EditorDivider[]=w.sections.flatMap((s,i)=>s.dividers.map(d=>{
      if(d.editorDivider)return structuredClone(d.editorDivider);
      if(d.orientation==='vertical')return {i,orientation:d.orientation,x:d.x+d.thickness/2,y0:d.y,y1:d.y+d.length};
@@ -100,7 +101,7 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
     const openFloors=w.sections.flatMap((s,i)=>s.openFloor?[i]:[]);
     const state:EditorDesign={
      w:w.dimensions.width,h:w.dimensions.height,d:w.dimensions.depth,n:w.sections.length,
-     wt:layout?structuredClone(layout.weights):w.sections.map(s=>s.width).concat(Array(6).fill(100)).slice(0,6),
+     wt:layout?structuredClone(layout.weights):bayWeights(w.sections.map(s=>s.width)),
      secs,dividers,...(openFloors.length?{openFloors}:{}),fin:w.finish,doors:w.doors==='solid'?'hinged':w.doors,
      ...(w.materials?{materials:structuredClone(resolveMaterials(w))}:{}),
      ...savedAsIs(w),

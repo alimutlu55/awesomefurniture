@@ -15,10 +15,10 @@ import { BOLT_ENTRY, CAM_ENTRY, DOWEL_ENTRY } from '../../../catalogue/domain/ha
 /** Joint stations on a box corner: this far from the side's lower and upper edges. */
 const LOW = 3.2, HIGH = 2.5;
 const BOLT_HOLE = BOLT_ENTRY.drilling[0]!, CAM_HOLE = CAM_ENTRY.drilling[0]!, CAM_EDGE = CAM_ENTRY.drilling[1]!;
-const CAM_LINE = (CAM_ENTRY.rules.systemLineMm ?? 34) / 10;
+const CAM_LINE = CAM_ENTRY.rules.systemLineMm / 10;
 const DOWEL_FACE = DOWEL_ENTRY.drilling[0]!, DOWEL_EDGE = DOWEL_ENTRY.drilling[1]!;
 const EXPANDING_THROUGH = DOWEL_ENTRY.drilling[4]!, EXPANDING_END = DOWEL_ENTRY.drilling[5]!;
-const EXPANDING = DOWEL_ENTRY.variants?.find(v => v.key === 'expanding')?.sizeLabel ?? '8 × 30 expanding';
+const EXPANDING = DOWEL_ENTRY.variants.find(v => v.key === 'expanding')!.sizeLabel;
 
 /** A side, the back it meets, each by its place in the board list, and the box front's; the number its fittings start from. */
 export interface BoxSide {

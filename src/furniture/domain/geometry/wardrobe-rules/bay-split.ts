@@ -1,3 +1,4 @@
+import { bayContents, bayWeights, MAX_BAYS } from '../../../../design/domain/wardrobe/bays';
 import type { StudioContext } from '../../../../catalogue/domain/studio-context';
 import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
 import { hangOnBays } from '../../wardrobe/bay-fronts';
@@ -20,8 +21,6 @@ import { createWardrobeGeometry } from '../wardrobe-geometry.js';
  * the top. So a button that splits a bay is offered only where the split is made (engine/rules).
  */
 
-/** Bays a wardrobe may have (as the Sections control allows). */
-const MAX_BAYS = 6;
 /** Within this, a fitting is as wide as its bay. Centimetres. */
 const WHOLE = .05;
 
@@ -76,8 +75,8 @@ export function planBaySplit<Design extends EditorDesign>(studioCtx: StudioConte
   }
   const nextWidths = [...widths.slice(0, i), left, right, ...widths.slice(i + 1)];
   const candidate: Design = { ...structuredClone(design), n: design.n + 1,
-    wt: nextWidths.concat(Array(MAX_BAYS).fill(100)).slice(0, MAX_BAYS),
-    secs: [...design.secs.slice(0, i), ...halves, ...design.secs.slice(i + 1)].map(s => structuredClone(s ?? [])).concat([[], [], [], [], [], []]).slice(0, MAX_BAYS),
+    wt: bayWeights(nextWidths),
+    secs: bayContents([...design.secs.slice(0, i), ...halves, ...design.secs.slice(i + 1)].map(s => structuredClone(s ?? []))),
     dividers: boards,
     proposal: null };
   setOpenFloors(candidate, openFloorsSplit(design, i));

@@ -1,9 +1,9 @@
 import { BOARD_MINUTES, FIT_MINUTES, fitMinutes } from '../../catalogue/domain/hardware/fit-time';
 import { hardware } from '../../catalogue/domain/hardware/hardware-registry';
 import { hardwareVariantName, listedProduct } from '../../catalogue/domain/hardware/piece-variants';
-import { type CutLayout, type CutPanel, cutLayout, joinLayouts, runningPanels } from '../../build/domain/make-cut-layout';
+import { type CutLayout, type CutPanel, cutLayout, joinLayouts, runningPanels } from './make-cut-layout';
 import { stockSheetOf, type StockSheetSize } from '../../furniture/domain/make/stock-sheet';
-import type { MakePart } from '../../build/domain/make-parts';
+import type { MakePart } from './make-parts';
 import type { BuildModel } from './build-model';
 import type { LoadCheck } from './physics/structure';
 

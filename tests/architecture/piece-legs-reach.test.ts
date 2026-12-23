@@ -21,7 +21,7 @@ import { legsFromAbove, legsFromFront, legsFromSide, outlineFrom } from '../../s
 import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
 import { offersOpenFloor, openFloorProblem } from '../../src/furniture/domain/wardrobe/open-floor-rules';
 import { withOpenFloors } from '../../src/furniture/domain/wardrobe/open-floor';
-import { standingLegs } from '../../src/checks/domain/physics/leg-feet';
+import { standingLegs } from '../../src/build/domain/physics/leg-feet';
 import { presetChoice } from '../../src/furniture/domain/piece-presets';
 import { onFurnitureLegs, standChoiceOf } from '../../src/furniture/domain/stand-choice';
 import { standChoices } from '../../src/furniture/domain/stand-choices';

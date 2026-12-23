@@ -2,7 +2,7 @@ import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { cabinetBox } from '../../../layout/domain/pieces/pieces';
 import { gapsAround } from '../../../room/domain/scene-gaps';
 import { takesWallStrips, wallStripsOf } from '../../../furniture/domain/wardrobe/wall-strips';
-import type { BuildModel } from '../build-model';
+import type { BuildModel } from '../../../build/domain/build-model';
 import { type EngineFinding, showPiece } from './engine-rules';
 
 /**

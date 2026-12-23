@@ -101,6 +101,6 @@ export function ownProductVariant(entry: Pick<HardwareEntry, 'name'>, extra?: Ow
 }
 
 /** The entry with its own products (B48): `ownProductVariant` of itself, with the entry's `extra` fields if any. */
-export function withOwnProducts(entry: HardwareEntry, extra?: OwnProductExtra): HardwareEntry {
+export function withOwnProducts<Entry extends HardwareEntry>(entry: Entry, extra?: OwnProductExtra) {
   return { ...entry, ownVariant: ownProductVariant(entry, extra) };
 }

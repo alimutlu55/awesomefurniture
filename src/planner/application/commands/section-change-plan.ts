@@ -1,3 +1,4 @@
+import { MAX_BAYS } from '../../../design/domain/wardrobe/bays';
 import type { EditorDesign, EditorDivider, EditorItem } from '../../../design/domain/wardrobe/editor-design';
 import type { PlannerConfig,PlannerSection } from '../../../furniture/domain/planner/planner-types';
 import { WardrobePlanner } from '../../../furniture/domain/planner/wardrobe-planner.js';
@@ -20,7 +21,7 @@ export function createSectionChangePlan({ studioCtx }: { readonly studioCtx: Stu
   function planSectionChange(state:EditorDesign,bay:number,delta:number, cfg:PlannerConfig):SectionChangePlan|null {
    if(delta!==1&&delta!==-1)return null;
    const count=state.n+delta;
-   if(count<1||count>6)return null;
+   if(count<1||count>MAX_BAYS)return null;
    // Bays are whole millimetres (sectionWidths); a split or merge keeps them whole.
    const stock=wardrobePanelThickness(studioCtx, state),widths=sectionWidths(studioCtx, state),selected=Math.max(0,Math.min(bay,state.n-1));
    const sections:PlannerSection[]=widths.map((width,i)=>({width,items:state.secs[i]!.map((it,j)=>{

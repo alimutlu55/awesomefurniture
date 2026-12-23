@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { hardware } from '../../src/catalogue/domain/hardware/hardware-registry';
 import { pieceVariant } from '../../src/catalogue/domain/hardware/piece-variants';
 import { CABINET_HANGER_ENTRY } from '../../src/catalogue/domain/hardware/legs-brackets-hardware';

@@ -26,7 +26,7 @@ import { hingeClashes } from '../wardrobe/hinges';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /** Width of a hinge-side drawer packer strip: derived from HINGE_ENTRY (default 26 mm); wider where the hinges or the open
  * door reach further (`HingesInTheWay.wide`). Cm. */
-export const HINGE_SPACER_CM = (HINGE_ENTRY.rules.clearanceMm.spacer ?? 26) / 10;
+export const HINGE_SPACER_CM = HINGE_ENTRY.rules.clearanceMm.spacer / 10;
 
 /** Room between a strip and the back of the hinge plate in front of it, cm. */
 const BEHIND_PLATE = .2;

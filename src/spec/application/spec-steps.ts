@@ -1,3 +1,4 @@
+import { MAX_BAYS } from '../../design/domain/wardrobe/bays';
 import { chooseInside, nothingChosen, type ChosenInside } from '../../editing/application/projects/editor-scene';
 import type { TargetZone } from '../../design/domain/wardrobe/material-choices';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
@@ -92,7 +93,7 @@ const widths = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorDesign) => cr
 const ROWS = 'rows';
 const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'bays', does: 'Sets how many bays it has, one more or one fewer at a time, keeping its fittings where they fit.',
-    fields: { count: { is: 'number', what: 'How many bays', min: 1, max: 6, whole: true } }, tools: ['piece:resize'],
+    fields: { count: { is: 'number', what: 'How many bays', min: 1, max: MAX_BAYS, whole: true } }, tools: ['piece:resize'],
     already: ({ design, value }) => design.n === value.count, sample: design => ({ count: design.n }),
     run: ({ design, commands, value }) => {
       for (let guard = 0; design.n !== value.count && guard < 6; guard++) {
@@ -103,7 +104,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     } },
   { key: 'bay-width', does: 'Sets one bay\'s inside width; the others share what is left, or the bay named in `from` alone gives or takes the difference.',
     fields: { bay: { is: 'bay' }, width: { is: 'number', what: 'Its inside width in cm', min: 25, max: 300 },
-      from: { is: 'number', what: 'The bay that gives or takes the difference, by number', min: 1, max: 6, optional: true,
+      from: { is: 'number', what: 'The bay that gives or takes the difference, by number', min: 1, max: MAX_BAYS, optional: true,
         range: design => ({ kind: 'list', values: Array.from({ length: design.n }, (_, i) => i + 1), title: '', disabled: false }) } }, tools: ['piece:resize'],
     applies: design => design.n > 1 ? true : 'It has one bay, as wide as the piece: change the piece\'s width (resize), or its number of bays.',
     sample: (design, at, offer) => ({ width: Math.round((widths(offer, design)[at.bay] ?? 25) * 10) / 10 }),

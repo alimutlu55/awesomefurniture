@@ -6,7 +6,7 @@ import { purposeDef, type Purpose } from '../../design/domain/wardrobe/purposes'
 import { shareHeight } from '../../furniture/domain/kitchen/kitchen-fill';
 import { horizontalDividerOrdinate, wardrobeShelfThickness } from '../../catalogue/domain/make/board-values';
 import { SHELF_SPAN, shelfSpanFor } from '../../furniture/domain/wardrobe/carcass';
-import { pulloutCarries } from '../../checks/domain/physics/pullout-load';
+import { pulloutCarries } from '../../build/domain/physics/pullout-load';
 import { addKinds, fittingFit } from '../../furniture/domain/fitting-fit';
 
 /**

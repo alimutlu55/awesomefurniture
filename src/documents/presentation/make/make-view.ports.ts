@@ -34,7 +34,7 @@ export interface MakeViewPorts {
   /** Leaves Make and opens Design check, where every finding has its fix. */
   openCheck?(): void;
   /** What a piece costs to have built, per builder profile (the quotes of Design check's Price tab, for this piece). */
-  estimate?(piece: number): readonly import('../../../checks/domain/catalog/quote').Quote[];
+  estimate?(piece: number): readonly import('../../../build/domain/cost/quote').Quote[];
   /** Leaves Make and opens Design check on its Price tab, every line of the estimate. */
   openPrice?(): void;
   /** What the person does in Make and Assembly Studio, one note at a time (product analytics: usage/application/make-usage.ts). */

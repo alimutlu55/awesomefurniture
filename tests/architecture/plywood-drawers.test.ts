@@ -6,10 +6,10 @@ import type { CommandEffects } from '../../src/editing/application/commands/comm
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { startingScene } from '../../src/editing/application/projects/editor-scene';
-import { buildModel } from '../../src/checks/domain/build-model';
-import { BUILDER_PROFILES } from '../../src/checks/domain/catalog/builder-profiles';
+import { buildModel } from '../../src/build/domain/build-model';
+import { BUILDER_PROFILES } from '../../src/build/domain/cost/builder-profiles';
 import { boardEurM2 } from '../../src/catalogue/domain/engine/catalog/price-list';
-import { quote } from '../../src/checks/domain/catalog/quote';
+import { quote } from '../../src/build/domain/cost/quote';
 import { presetChoice } from '../../src/furniture/domain/piece-presets';
 import { pieceCutLayout } from '../../src/build/domain/make-cut-layout';
 import { drawerBoards } from '../../src/furniture/domain/make/drawer-stock';

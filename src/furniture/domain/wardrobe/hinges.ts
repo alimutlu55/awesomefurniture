@@ -70,7 +70,7 @@ export function hingeStations(length: number, count?: number): number[] {
 }
 
 /** How far a hinge's plate and arm stay from anything that pulls out past them, centimetres. */
-export const HINGE_PULLOUT_CLEAR = (HINGE_ENTRY.rules.clearanceMm.pullout ?? 30) / 10;
+export const HINGE_PULLOUT_CLEAR = HINGE_ENTRY.rules.clearanceMm.pullout / 10;
 /** Moved hinges still span at least this share of the usual distance between the outer two. */
 const MIN_SPREAD = .5;
 

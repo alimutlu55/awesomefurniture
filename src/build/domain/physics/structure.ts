@@ -10,7 +10,7 @@ import { CABINET_HANGER_ENTRY, WALL_BRACKET_ENTRY } from '../../../catalogue/dom
 import { standingLegs } from './leg-feet';
 import { pieceVariant } from '../../../catalogue/domain/hardware/piece-variants';
 import { SHELF_PIN_ENTRY } from '../../../catalogue/domain/hardware/rails-supports-hardware';
-import { type MakePiece } from '../../../build/domain/make-parts';
+import { type MakePiece } from '../make-parts';
 import { boardMass, substrateOf } from '../../../catalogue/domain/materials/substrate';
 import { HINGES, DEFAULT_HINGE, findHinge } from '../../../furniture/domain/wardrobe/hinge-rules';
 import type { Content } from '../../../furniture/domain/strength/contents';

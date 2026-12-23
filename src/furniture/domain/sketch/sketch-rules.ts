@@ -1,3 +1,4 @@
+import { MAX_BAYS } from '../../../design/domain/wardrobe/bays';
 import { fillRoom, footCells, keptReach, layoutSketch, sketchBays, sketchGeometry } from './sketch-layout';
 import { FITTINGS, fitting, hasTrait, type FittingDef, type FittingKind } from '../../../design/domain/wardrobe/fittings';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
@@ -29,8 +30,6 @@ const SHELF = fitting('shelf')!, DRAWER = fitting('drawer')!;
 /** The least clear space between two boards: they only must not touch or overlap. An empty space of any size can be
  * built (verifyPiece proves narrow ones in every joint system); what goes in a space is held to that fitting's own size. */
 export const SKETCH_MIN_GAP = .1;
-/** The most bays a carcass has (the editor's own limit). */
-export const SKETCH_MAX_BAYS = 6;
 
 /** The fitting a fill puts in a space (a rail: the tallest hanging kind that fits, see railKind). */
 export const FILL_KIND: Readonly<Record<Exclude<SketchFill, 'empty' | 'rail' | 'fittings'>, FittingKind>> = { shelves: 'shelf', drawers: 'drawer' };
@@ -83,7 +82,7 @@ export function sketchProblems(studioCtx: StudioContext, s: Sketch, design: Edit
   }
   const panel = wardrobePanelThickness(studioCtx, design), shelf = wardrobeShelfThickness(studioCtx, design);
   const bays = sketchBays(s, panel).length;
-  if (bays > SKETCH_MAX_BAYS) out.push({ path: 'frame', message: `At most ${SKETCH_MAX_BAYS} bays side by side: take out ${bays - SKETCH_MAX_BAYS} full-height upright${bays - SKETCH_MAX_BAYS > 1 ? 's' : ''}.` });
+  if (bays > MAX_BAYS) out.push({ path: 'frame', message: `At most ${MAX_BAYS} bays side by side: take out ${bays - MAX_BAYS} full-height upright${bays - MAX_BAYS > 1 ? 's' : ''}.` });
   const rules = sketchGeometry(studioCtx, design), plinth = plinthOf(design);
   for (const { path, cell, rect } of layoutSketch(s, panel, shelf, plinth).cells) {
     const w = rect.x1 - rect.x0, h = rect.y1 - rect.y0;

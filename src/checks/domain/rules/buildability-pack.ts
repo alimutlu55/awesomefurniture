@@ -2,7 +2,7 @@ import { type BuildDefect, verifyPiece } from '../../../build/domain/make-verify
 import { overallOf } from '../../../build/domain/overall-of';
 import { standUpHeight } from '../../../furniture/domain/make/stand-up';
 import { roomHeight } from '../../../design/domain/studio/studio';
-import type { BuildModel, BuiltPiece } from '../build-model';
+import type { BuildModel, BuiltPiece } from '../../../build/domain/build-model';
 import { type EngineFinding, type RulePack, showPiece } from './engine-rules';
 import { worktopFindings } from './on-worktop';
 import { wallToWallFindings } from './wall-to-wall';

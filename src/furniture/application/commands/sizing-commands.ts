@@ -1,3 +1,4 @@
+import { MAX_BAYS, bayWeights } from '../../../design/domain/wardrobe/bays';
 import type { EditorItem } from '../../../design/domain/wardrobe/editor-design';
 import { MIN_CUT_BOARD } from '../../domain/wardrobe/shape/angle-cut';
 import { faceRails } from '../../domain/wardrobe/interior-values';
@@ -24,7 +25,7 @@ export function createSizingCommands({ getDesign, effects, rules, studioCtx }: P
             mins = ws.map(() => 25);
         }
         const remaining = total - mins.reduce((a, b) => a + b), extras = ws.map((w, i) => Math.max(0, w - mins[i]!)), sum = extras.reduce((a, b) => a + b);
-        getDesign().wt = extras.map((x, i) => mins[i]! + (sum ? remaining * x / sum : remaining / getDesign().n)).concat([100, 100, 100, 100, 100, 100]).slice(0, 6);
+        getDesign().wt = bayWeights(extras.map((x, i) => mins[i]! + (sum ? remaining * x / sum : remaining / getDesign().n)));
     }
     function fitColumns(i: number) {
         const sec = getDesign().secs[i]!, bw = rules.widths()[i]!, left = sec.filter(it => it.w && it.ax === 'l'), right = sec.filter(it => it.w && it.ax === 'r'), ext = (a: EditorItem[]) => a.reduce((m, it) => Math.max(m, Math.min(it.w!, bw)), 0), mn = (a: EditorItem[]) => a.reduce((m, it) => Math.max(m, rules.itemMinW(it)), 0);
@@ -147,7 +148,7 @@ export function createSizingCommands({ getDesign, effects, rules, studioCtx }: P
     /** The bays shared out as `wt`, with what is inside them. */
     function moveSides(wt: readonly number[]) {
         const design = getDesign(), was = rules.widths();
-        design.wt = [...wt, ...design.wt.slice(wt.length)].slice(0, Math.max(6, design.wt.length));
+        design.wt = [...wt, ...design.wt.slice(wt.length)].slice(0, Math.max(MAX_BAYS, design.wt.length));
         return followWidths(was);
     }
     /** Whether the bays cannot be shared out so: a shelf would be left no room, an upright or a fitting would stand outside
@@ -202,7 +203,7 @@ export function createSizingCommands({ getDesign, effects, rules, studioCtx }: P
         }
         x = Math.max(25, Math.min(total - 25 * (getDesign().n - 1), x));
         const rest = total - x - 25 * (getDesign().n - 1), weights = ws.map((w, j) => j === i ? 0 : Math.max(0, w - 25)), sum = weights.reduce((a, b) => a + b);
-        const shares = ws.map((_, j) => j === i ? x : 25 + (sum ? rest * weights[j]! / sum : rest / (getDesign().n - 1))).concat([100, 100, 100, 100, 100, 100]).slice(0, 6);
+        const shares = bayWeights(ws.map((_, j) => j === i ? x : 25 + (sum ? rest * weights[j]! / sum : rest / (getDesign().n - 1))));
         if (sidesHeld(shares)) return;
         moveSides(shares);
         getDesign().proposal = null;

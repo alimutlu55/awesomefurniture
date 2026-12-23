@@ -5,7 +5,7 @@ import { carcassOf } from '../../furniture/domain/planner/planner-carcass';
 import { POSSESSIONS, defaultNeeds } from '../../design/domain/wardrobe/possessions';
 import type { PossessionKey } from '../../design/domain/wardrobe/possessions';
 /** A rail's span under everyday clothes, and its shorter one under coats (the rail's own rules). */
-const RAIL_SPAN = typeof RAIL_ENTRY.rules.maxSpanMm === 'number' ? RAIL_ENTRY.rules.maxSpanMm : 1200, COAT_SPAN = RAIL_ENTRY.rules.heavySpan?.maxSpanMm ?? 900;
+const RAIL_SPAN = RAIL_ENTRY.rules.maxSpanMm, COAT_SPAN = RAIL_ENTRY.rules.heavySpan.maxSpanMm;
 /** Planner categories are the possessions registry: add a possession there, not here. */
 export const CATEGORIES = POSSESSIONS.map(p=>p.key) as readonly PossessionKey[];
 export type Category = PossessionKey;

@@ -1,5 +1,5 @@
 import { type ManufacturingFinding, validateForManufacture } from '../drawings/manufacturing-validation';
-import type { BuildModel } from '../build-model';
+import type { BuildModel } from '../../../build/domain/build-model';
 import { type EngineFinding, type Fix, type RulePack, pieceOfMark, showPiece } from './engine-rules';
 import { bayUnder, splitFix } from './split-fix';
 

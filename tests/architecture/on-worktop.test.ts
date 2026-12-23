@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { type EditorCabinet, type EditorScene, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { applyFix, type FixPorts } from '../../src/checks/application/engine-fixes';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { engineBlockers } from '../../src/checks/domain/release-blockers';
 import { evaluate } from '../../src/checks/domain/rules/rule-packs';
 import { drawingInputOf as input } from '../../src/layout/application/scene-input';
