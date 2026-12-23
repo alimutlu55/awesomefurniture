@@ -13,7 +13,7 @@ import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createSpecOffer } from '../../src/spec/application/spec-offer';
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start.js';
-import { createReportingHistory } from '../../src/editor/presentation/reporting-history';
+import { createEditorEdits } from '../../src/editor/application/editor-edits';
 import { createWorktopSettling, worktopSettled } from '../../src/layout/application/projects/worktop-settling';
 import { kitchenAlong } from '../../src/furniture/domain/kitchen/kitchen-runs';
 import { kitchenUnit, isWorktopFixture } from '../../src/design/domain/kitchen/kitchen-units';
@@ -183,10 +183,10 @@ test('one that already stood off a worktop in an old project is left where it is
   assert.equal(sink.x, 300);
 });
 
-/** The kitchen with the editor's own history over it (reporting-history.ts): what every edit passes is there. */
+/** The kitchen with the editor's own way in for edits over it (editor-edits.ts): what every edit passes is there. */
 function editor(keys: readonly string[]) {
   const model = createEditorModel(studioCtx, kitchen(keys).scene), said: string[] = [];
-  const { history } = createReportingHistory(studioCtx, model, undefined, undefined, words => { said.push(...words); });
+  const { history } = createEditorEdits(studioCtx, model, { followed: words => { said.push(...words); } });
   const commands = createSceneCommands(() => model.scene, { studioCtx, checkpoint: () => history.checkpoint(model.snapshot()), discardCheckpoint: history.discardCheckpoint });
   return { model, history, commands, said, settled: () => new Promise<void>(done => { setImmediate(done); }) };
 }

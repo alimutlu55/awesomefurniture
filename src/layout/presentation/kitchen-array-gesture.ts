@@ -96,7 +96,7 @@ export function createKitchenArrayGesture({ dom, model, sceneCommands, history, 
     g.grip?.classList.remove('pulling');
     if (g.grip) delete g.grip.dataset.count;
     if (cancel || !g.count) {
-      if (g.count) { model.restore(g.snapshot); callbacks.rebuild(); }
+      if (g.count) model.restore(g.snapshot);
       callbacks.finished();
       return;
     }

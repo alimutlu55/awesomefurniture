@@ -57,7 +57,6 @@ export function createDividerDrag({ dom, resources, model, picking, camera, came
         }
         else if (model.snapshot() !== g.snapshot) {
             history.checkpoint(g.snapshot);
-            inspector.histUI();
         }
         if (g.target.hasPointerCapture(g.pointer)) {
             g.target.releasePointerCapture(g.pointer);

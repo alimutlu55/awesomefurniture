@@ -138,12 +138,12 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         if (select.dataset.roomServiceLabel !== undefined && selection?.kind === 'opening') {
             const label = select.value.trim().slice(0, 80);
             editStudio(r => ({ ...r, openings: r.openings.map(o => o.id === selection.id ? { ...o, label } : o) }));
-            refresh(); render(); return;
+            render(); return;
         }
         if (select.dataset.roomService !== undefined && selection?.kind === 'opening') {
             const status = SERVICE_STATUSES.find(s => s.key === select.value)?.key;
             editStudio(r => ({ ...r, openings: r.openings.map(o => o.id === selection.id ? { ...o, status } : o) }));
-            refresh(); render(); return;
+            render(); return;
         }
     });
     // The room's skirting: on the walls, or none.
@@ -151,7 +151,6 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         const to = (event.target as Element).closest<HTMLElement>('[data-room-skirting]')?.dataset.roomSkirting;
         if (!to || (to === 'none') === !skirtingOf(getStudio())) return;
         editStudio(r => setSkirting(r, to === 'none' ? to : DEFAULT_SKIRTING));
-        refresh(); render();
     });
     // How a door opens: one tap on a side or a direction.
     listen(root, 'click', event => {
@@ -160,7 +159,6 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         if (!button || selection?.kind !== 'opening') return;
         if (key === 'hinge' && (value === 'left' || value === 'right')) editStudio(r => setDoorOperation(r, selection.id, { hinge: value }));
         if (key === 'swing' && (value === 'in' || value === 'out')) editStudio(r => setDoorOperation(r, selection.id, { swing: value }));
-        refresh(); render();
     });
     function render() {
         const list = resize?.active() ? fields() : [];
@@ -187,7 +185,7 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
             if (resize && list.length) {
                 mountSizeControls({ dom: { document }, lifetime: { listen }, model: resize.model, history: resize.history, commit: resize.commit,
                     fields: list.map(x => ({ input: root.querySelector<HTMLInputElement>('[data-room-field="' + x.key + '"]')!, axis: x.key })),
-                    preview: (input: HTMLInputElement, value: number) => apply(input.dataset.roomField!, value, true), refresh: () => { refresh(); render(); } });
+                    preview: (input: HTMLInputElement, value: number) => apply(input.dataset.roomField!, value, true), refresh });
                 for (const x of list) bindSizeNumber({ input: root.querySelector<HTMLInputElement>('[data-room-field="' + x.key + '"]')!,
                     lifetime: { listen }, commit: value => apply(x.key, value), finished: render });
             }
@@ -219,7 +217,7 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
                 const plan = rectangleRoom(r);
                 return key === 'room-height' ? setRoomHeight(r, value) : plan ? setInsideLength(r, key === 'room-length' ? plan.along : plan.across, value) : null;
             });
-            if (!preview) { refresh(); render(); }
+            if (!preview) render();
             return;
         }
         if (!s) return;
@@ -258,7 +256,7 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
                 return o && w ? moveOpening2D(r, s.id, o.offset, key === 'sill' ? v : wallTopOver(w, { ...o, sill: 0 }) - o.height - v) : null;
             });
         } else update((r, v) => setOpeningSize(r, s.id, { [key]: v }));
-        if (!preview) { refresh(); render(); }
+        if (!preview) render();
     }
 
     return { root, render, /** Which of the panel's views shows next. */ show: (next: typeof view) => { view = next; } };

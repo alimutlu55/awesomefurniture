@@ -14,14 +14,13 @@ interface FurnishingPanelPorts {
   getStudio(): Studio | undefined;
   getSelection(): RoomSelection;
   sceneCommands: Readonly<Pick<ReturnType<typeof import('../application/commands/piece-commands').createPieceCommands>, 'commitPiece'>>;
-  refresh(): void;
   listen(target: EventTarget, event: string, handler: (e: Event) => void): void;
 }
 
 /** A selected furnishing's Type (a bed's size, a rug's) and Finish (fabric, wood), in the fixtures' panel style: pictures
  * for types, swatches for finishes. A choice applies at once, as one undo step; a type that would not fit is refused with
  * the reason. The panel always shows what the room is now. */
-export function createFurnishingPanel({ document, getStudio, getSelection, sceneCommands, refresh, listen, studioCtx }: FurnishingPanelPorts) {
+export function createFurnishingPanel({ document, getStudio, getSelection, sceneCommands, listen, studioCtx }: FurnishingPanelPorts) {
   requireStudioCtx(studioCtx, 'createFurnishingPanel');
   const root = document.createElement('div');
   root.className = 'fixture-panel furnishing-panel';
@@ -61,8 +60,6 @@ export function createFurnishingPanel({ document, getStudio, getSelection, scene
       const [group, id] = look.split(':') as [FurnishingFinishGroup, string];
       sceneCommands.commitPiece({ family: 'furnishing', id: f.id }, { action: 'finish', group, id });
     }
-    refresh();
-    render();
   });
   return { root, render, show(next: 'fixture-type' | 'fixture-finish') { view = next; render(); } };
 }

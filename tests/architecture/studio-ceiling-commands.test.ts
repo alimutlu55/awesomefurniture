@@ -137,7 +137,7 @@ test('a handle stops at the ceiling, can move back down, and commits one undo st
   const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO,
     dom: {} as never, model: s.model, sceneCommands: s.commands,
     picking: { frontPoint: () => pointer }, selectionState: { focusOn: true },
-    callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: furnitureOffer(platformPort),
+    callbacks: { refresh() {}, rebuild() {} }, offer: furnitureOffer(platformPort),
   });
   const event = { pointerId: 1, preventDefault() {}, stopPropagation() {} } as PointerEvent;
   const target = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;

@@ -9,7 +9,7 @@ const mounted = new WeakMap<BindFitToRoomPorts['dom'], { readonly root: HTMLElem
  * is there only where it changes the piece, is one undo step, and puts on the filler strips the fit needs, which are then
  * set in Legs & top (wall-strip-rows.ts).
  */
-export function bindFitToRoomFields({ dom, model, inspector, sceneCommands, lifetime, shell, track }: BindFitToRoomPorts) {
+export function bindFitToRoomFields({ dom, model, sceneCommands, lifetime, shell, track }: BindFitToRoomPorts) {
   const root = dom.document.createElement('div');
   root.className = 'fit-to-room'; root.hidden = true;
   root.innerHTML = '<button type="button" class="fill-gap" id="fit-walls" hidden></button><button type="button" class="fill-gap" id="fit-ceiling" hidden></button>';
@@ -21,7 +21,6 @@ export function bindFitToRoomFields({ dom, model, inspector, sceneCommands, life
     if (!run()) return;
     if (said) shell.toast(said, undefined, 4000);
     track?.('piece_fitted_to_room', { to, from: 'size', product: furnitureKind(state), strips_added: Object.keys(state.wallStrips ?? {}).length - before });
-    inspector.update(true);
   };
   lifetime.listen(dom.$('#fit-walls'), 'click', () => {
     const between = sceneCommands.fillOffer()?.between;

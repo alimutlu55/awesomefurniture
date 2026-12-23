@@ -47,9 +47,9 @@ test('strips · one undo step takes a strip and the width it took back', async (
   const e = editor(wardrobe({ w: 200 }), room(300), -50);
   e.commands.setWallStrip('left');
   await settled();
-  e.sceneHistory.undo();
+  e.history.undo();
   assert.deepEqual([e.strips(), e.edges()], [undefined, [-150, 50]]);
-  e.sceneHistory.redo();
+  e.history.redo();
   assert.deepEqual([e.strips(), e.edges()], [{ left: 5 }, [-145, 50]]);
 });
 
@@ -87,7 +87,7 @@ test('strips · a wall moved, the piece resized, moved away or a neighbour put i
   await edit(() => e.commands.setCabinetPose('x', 5.5));
   assert.deepEqual(e.strips(), { left: 9.5 });
   assert.deepEqual(e.gone, ['Wardrobe 1: the filler strip at the right wall is gone. There is no gap there now that a strip closes.']);
-  e.sceneHistory.undo();
+  e.history.undo();
   assert.deepEqual(e.strips(), { left: 6, right: 4.9 });
   await edit(() => e.commands.setCabinetPose('z', 200));
   assert.deepEqual(e.strips(), { left: 6, right: 4.9 }, 'still between the side walls');
@@ -129,7 +129,7 @@ test('strips · a piece redrawn in Sketch keeps its strips, each as wide as the 
   const redraw = async (size: Partial<typeof read.sketch>) => { assert.deepEqual(sketch.redraw({ ...read.sketch, ...size }), []); await settled(); return e.strips(); };
   assert.deepEqual(await redraw({}), { left: 5, right: 5, top: 10 });
   assert.deepEqual([await redraw({ w: 204, h: 226 }), e.piece().state.w], [{ left: 8, right: 8, top: 14 }, 204]);
-  e.sceneHistory.undo();
+  e.history.undo();
   assert.deepEqual([e.strips(), e.piece().state.w, e.gone], [{ left: 5, right: 5, top: 10 }, 210, []]);
 });
 

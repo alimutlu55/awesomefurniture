@@ -2,7 +2,6 @@
 export interface BindFitToRoomPorts {
 readonly dom: ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>;
 readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet'>;
-readonly inspector: { update(refresh?: boolean): void };
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../application/commands/scene-commands.js').createSceneCommands>, 'fillOffer' | 'fillSpace' | 'ceilingOffer' | 'fillHeight'>>;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>>;
 readonly shell: { toast(message: string, action?: undefined, hold?: number): void };

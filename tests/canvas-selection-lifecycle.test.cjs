@@ -48,7 +48,7 @@ function fixture(width = 375) {
     const camera = { camRelease() {}, frameScene() {}, panBy() {} };
     let panel = '#pop4';
     const reset = () => { Object.assign(state(), { item: -1, divider: -1, space: null }); selectionState.deep = selectionState.pillOn = false; panel = null; };
-    const inspector = { inside: () => selectionState.deep || state().item >= 0 || state().divider >= 0, update() {}, histUI() {}, movementUI() {}, reopenItemPanel() {},
+    const inspector = { inside: () => selectionState.deep || state().item >= 0 || state().divider >= 0, update() {}, movementUI() {}, reopenItemPanel() {},
         hidePop: () => { panel = null; }, showPop: (_e, id) => { panel = id; },
         selectSpaceAt: (i, p) => { state().space = { i, x: p.x, y: p.y }; },
         selectCabinet: () => { reset(); selectionState.focusOn = true; }, clearFocus: () => { reset(); selectionState.focusOn = false; } };

@@ -6,6 +6,7 @@ import type { SpecOffer } from '../../spec/application/spec-offer';
 import { generateDesignedLayouts } from '../../planner/domain/wardrobe-composer';
 import { isRegularShape } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { furnitureTraits } from '../../design/domain/furniture/furniture-traits';
+import type { DesignHistory } from '../../editing/application/history/design-edits';
 import type { EditorScene, EditorState } from '../../editing/application/projects/editor-scene';
 import type { WardrobeSizeBackendPorts } from '../../layout/presentation/wardrobe-size-backend';
 import type { SurfaceShapeEditorPorts } from '../../room/presentation/surface-shape-editor.ports';
@@ -13,7 +14,8 @@ import { fitSummary } from '../../website/presentation/experience/reveal';
 import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
 import type { BackgroundWork } from './background-work.ports';
 
-interface RecoveryPorts extends Pick<WardrobeSizeBackendPorts,'model'|'history'>, Pick<SurfaceShapeEditorPorts,'listen'|'callbacks'> {
+interface RecoveryPorts extends Pick<WardrobeSizeBackendPorts,'model'>, Pick<SurfaceShapeEditorPorts,'listen'> {
+  history: Pick<DesignHistory, 'replaceWith'>;
   offer: SpecOffer;
   planInBackground: BackgroundWork['planInBackground'];
   allowed(state: EditorState): boolean;
@@ -40,7 +42,7 @@ function diagram(offer: Pick<RecoveryPorts['offer'], 'studioCtx'>, state: Editor
 
 /** A refused width stays visible beside the drawing. Only Apply can replace
  * the interior, and only while this is still the exact scene that was planned. */
-export function resizeRecovery(root: HTMLElement, { model, history, callbacks, listen, offer, planInBackground, allowed }: RecoveryPorts) {
+export function resizeRecovery(root: HTMLElement, { model, history, listen, offer, planInBackground, allowed }: RecoveryPorts) {
   const panel = root.ownerDocument.createElement('div');
   panel.className = 'resize-recovery';
   panel.hidden = true;
@@ -65,10 +67,8 @@ export function resizeRecovery(root: HTMLElement, { model, history, callbacks, l
     check();
     if (!source) return;
     if (proposal) {
-      history.checkpoint(source);
-      model.restore(JSON.stringify(proposal));
+      history.replaceWith(proposal);
       reset();
-      callbacks.refresh();
       return;
     }
     const token = ++version;
