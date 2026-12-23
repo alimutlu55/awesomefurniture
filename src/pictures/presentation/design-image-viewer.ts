@@ -130,6 +130,8 @@ export function bindDesignImageViewer(ports: Ports) {
   let watched: { id: string | null } | null = null;
   /** An image that got ready while the window did not wait for it, and has not been looked at. */
   let unseen: DesignImageView | null = null;
+  /** That an image got ready beneath the screen of another one being made, which covers it. */
+  let covered: string | null = null;
   /** The images the person has heard about: that each is ready, or could not be made. */
   const told = new Set<string>();
   /** The orders of this page that are being made. */
@@ -155,6 +157,7 @@ export function bindDesignImageViewer(ports: Ports) {
     // The screen of an image being made covers what was said: that waits for the next view.
     if (phase !== 'generating') notice.hidden = true;
     phase = next;
+    covered = null;
     overlay.hidden = dialog.hidden = false;
     dialog.dataset.state = overlay.dataset.state = next;
     selectView.hidden = next !== 'select';
@@ -207,7 +210,8 @@ export function bindDesignImageViewer(ports: Ports) {
   /** Closes the window. An image being made goes on: the person hears when it is ready. */
   function close() {
     // What the screen of an image being made covers is said on the page instead.
-    const covered = phase !== 'generating' ? null : !notice.hidden ? notice.textContent : unseen && IMAGE_READY;
+    const unread = phase === 'generating' && !notice.hidden ? notice.textContent : covered;
+    covered = null;
     preparationLoading.stop();
     preparation++;
     prepared = null;
@@ -220,7 +224,7 @@ export function bindDesignImageViewer(ports: Ports) {
     showError(null);
     page.body.style.overflow = originalOverflow;
     previouslyFocused?.focus();
-    if (covered) toast(covered);
+    if (unread) toast(unread);
   }
 
   function openModal() {
@@ -241,13 +245,16 @@ export function bindDesignImageViewer(ports: Ports) {
     runs.delete(image.id);
     if (error) { ran?.failed(error); pay.refresh(); } else ran?.completed();
     // The list can tell of it before its order is answered: it is said once.
-    if (told.has(image.id) && !watching) return;
+    if (told.has(image.id)) {
+      if (!watching) return;
+      if (error) notice.hidden = true;
+    }
     told.add(image.id);
     if (error) {
       if (watching) refuse(error); else say('An AI image could not be created. Your credits are back.');
       return;
     }
-    if (watching) showImage(image); else if (phase !== 'images') { unseen = image; count(); }
+    if (watching) showImage(image); else if (phase !== 'images') { unseen = image; if (phase === 'generating') covered = IMAGE_READY; count(); }
     if (phase === 'closed') toast(IMAGE_READY); else status.textContent = 'Your image is ready.';
   }
 

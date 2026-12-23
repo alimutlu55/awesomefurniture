@@ -55,7 +55,8 @@ test('a page that is left ends its requests', async t => {
 test('a refused order says why in the page\'s own words, never the server\'s, and what is missing of the credits', async t => {
   const refused = async (answer: () => Response) => await caught(server(t, answer).requests.order(DESIGN, 'order-1')) as DesignImageUserError;
   for (const code of ['NOT_CONFIGURED', 'PROVIDER_CONFIGURATION', 'PROVIDER_LIMIT', 'UNKNOWN_INTERNAL_FAILURE', 'constructor']) {
-    assert.equal(designImageErrorMessage(await refused(() => refusal(503, code))), UNAVAILABLE);
+    const no = await refused(() => refusal(503, code));
+    assert.deepEqual([no instanceof DesignImageUserError, designImageErrorMessage(no)], [true, UNAVAILABLE]);
   }
   const blocked = await refused(() => new Response('<h1>403</h1>', { status: 403 }));
   assert.deepEqual([blocked instanceof DesignImageUserError, designImageErrorMessage(blocked)], [true, UNAVAILABLE]);

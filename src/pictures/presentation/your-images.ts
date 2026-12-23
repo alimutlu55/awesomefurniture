@@ -6,10 +6,10 @@ import { DesignImageUserError, designImageErrorMessage } from './design-image-er
 /** How often the server is asked while an image is being made. It answers one address 60 times a minute, all requests together. */
 const ASK_EVERY = 4_000;
 /** An order without an answer is sent again after 4 seconds, then after twice as long each time, up to a minute (the server
- * takes three a minute); after ten minutes it is given up, so that nobody pays for one they have forgotten. */
+ * takes three a minute and puts the others off); after ten minutes it is given up, so that nobody pays for one they have forgotten. */
 const MOST_WAIT = 60_000, ORDER_FOR = 600_000;
-/** What the server says to an order sent again without telling what became of it. To a new order they are a refusal. */
-const UNDECIDED = new Set<string | null>(['ORDER_PENDING', 'RATE_LIMITED', 'CREDITS_UNAVAILABLE', 'GENERATION_FAILED']);
+/** What else the server says to an order sent again without telling what became of it. To a new order they are a refusal. */
+const UNDECIDED = new Set<string | null>(['RATE_LIMITED', 'CREDITS_UNAVAILABLE', 'GENERATION_FAILED']);
 
 /** A fetched picture: an address the page can show and save it from, and what kind it is. */
 export interface Picture { readonly url: string; readonly type: string }
@@ -84,10 +84,10 @@ export function createYourImages({ requests, lifetime, finished }: Ports) {
           take([ordered.image, ...images.filter(image => image.id !== ordered.image.id)]);
           return ordered;
         } catch (error) {
-          if (error instanceof DesignImageUserError && !(again && UNDECIDED.has(error.code))) throw error;
+          if (error instanceof DesignImageUserError && error.code !== 'ORDER_PENDING' && !(again && UNDECIDED.has(error.code))) throw error;
           await new Promise<void>(resolve => { lifetime.timeout(resolve, Math.min(ASK_EVERY * 2 ** again, MOST_WAIT)); });
           // By the clock: a computer that was asleep does not order this morning what was asked for last night.
-          if (Date.now() > until) throw error;
+          if (Date.now() > until) { void refresh(); throw new DesignImageUserError('UNANSWERED'); }
         }
       }
     },

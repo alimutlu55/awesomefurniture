@@ -229,7 +229,7 @@ test('after ten minutes without an answer an order is not sent any more, nor by 
   assert.deepEqual(offline.said, []);
   await page.pause(2 * 60_000);
   const { orders } = offline;
-  assert.deepEqual(offline.said, ['Image generation is temporarily unavailable. Please try again later.']);
+  assert.deepEqual(offline.said, ['We could not find out whether your image was ordered. Look in “Your images” before you order it again.']);
   await page.pause(10 * 60_000);
   assert.equal(offline.orders, orders);
 
@@ -237,6 +237,16 @@ test('after ten minutes without an answer an order is not sent any more, nor by 
   asleep = 8 * 3_600_000;
   await page.pause(4000);
   assert.deepEqual([overnight.orders, overnight.said.length], [1, 1]);
+
+  // It was taken after all: the window says to look before ordering again, and has the image.
+  const desk = await editor(t);
+  desk.server.answer = asked => { if (asked !== 'POST /') return undefined; desk.server.take(); desk.ends(image); throw new TypeError('Failed to fetch'); };
+  await desk.start();
+  asleep += 3_600_000;
+  await page.pause(4000);
+  assert.deepEqual([desk.shows, desk.error], ['select', 'We could not find out whether your image was ordered. Look in “Your images” before you order it again.']);
+  await page.press(/^Your images 1$/);
+  assert.equal(desk.cards.length, 1);
 });
 
 test('an image that is ready before its lost order is answered is said to be ready once, and shown to who waits for it', async t => {
@@ -246,7 +256,7 @@ test('an image that is ready before its lost order is answered is said to be rea
     let answers = 2;
     desk.server.answer = asked => { if (asked !== 'POST /' || !answers) return undefined; answers--; desk.server.take(); throw new TypeError('Failed to fetch'); };
     await desk.start();
-    return { ...desk, get shows() { return desk.shows; }, get orders() { return desk.server.asked.filter(asked => asked === 'POST /').length; } };
+    return { ...desk, get shows() { return desk.shows; }, get error() { return desk.error; }, get orders() { return desk.server.asked.filter(asked => asked === 'POST /').length; } };
   };
   for (const [how, line] of [[image, 'Your AI image is ready. Open “AI image” to see it.'], [failed, 'An AI image could not be created. Your credits are back.']] as const) {
     const away = await lost();
@@ -265,6 +275,11 @@ test('an image that is ready before its lost order is answered is said to be rea
     await page.pause(8000);
     assert.deepEqual([waiting.shows, waiting.orders], ['result', 3]);
   }
+  const failing = await lost([making(1)]);
+  await page.pause(4500);
+  failing.ends(failed);
+  await page.pause(8000);
+  assert.deepEqual([failing.shows, failing.error, failing.find('.ai-notice').hidden], ['select', 'We couldn’t create your image. Please try again.', true], 'said once');
 });
 
 test('one press orders one image: not a second for a press more, and none once the window was closed', async t => {
@@ -392,6 +407,15 @@ test('an open window says on itself what a closed one says on the page', async t
     await page.press('Close');
     assert.deepEqual(leaving.said, [line]);
   }
+
+  // One that was announced before is not announced for the one that is being made now.
+  const known = await editor(t);
+  await known.start(); await page.press('Close'); await known.open();
+  known.ends(image);
+  await page.pause(4000);
+  await page.the('button', 'Your image is ready. Open it');
+  await page.press(/^Generate image/, 100); await drawn(); await page.press('Close');
+  assert.deepEqual(known.said, []);
 });
 
 test('an answer that is out of date by the time it comes changes nothing', async t => {
