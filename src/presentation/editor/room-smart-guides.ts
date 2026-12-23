@@ -13,13 +13,12 @@ export function roomSmartGuides(room: Studio, selection: RoomSelection, field: s
     const { xs, ys } = edges, outwards = outwardGuides(room, part, ys, field, standing);
     if (outwards) return outwards;
     if (!xs.length || !ys.length) return [];
-    const targets = [...wallTargets(room, part), ...edges.beside, ...pointsAround(room, part, standing)], frame = faceFrame(part);
+    const own = wallTargets(room, part), targets = [...own, ...edges.beside, ...pointsAround(room, part, standing)], frame = faceFrame(part);
     const { axis, at } = movingEdges(part, edges, field), across = axis === 'x' ? ys : xs, span = [Math.min(...across), Math.max(...across)] as const;
-    const [own, neighbour] = axis === 'x' ? ['Aligned with wall', 'Aligned with neighbour'] : ['Aligned with room level', 'Height aligned'];
-    return targets.flatMap((p, i) => at.map((v, k) => axisGuide(`room:${axis}:${i}:${k}`, i < WALL_TARGETS ? own : neighbour, axis, v, p[axis], span, frame)));
+    const [ofWall, neighbour] = axis === 'x' ? ['Aligned with wall', 'Aligned with neighbour'] : ['Aligned with room level', 'Height aligned'];
+    return targets.flatMap((p, i) => at.map((v, k) => axisGuide(`room:${axis}:${i}:${k}`, i < own.length ? ofWall : neighbour, axis, v, p[axis], span, frame)));
 }
 
-const WALL_TARGETS = 3;
 /** The wall's own points: its start on the floor, its end at the top, and its middle. For a wall being sized the top is the
  * highest of the other walls'. */
 function wallTargets(room: Studio, { kind, wall, face }: PartOnWall) {

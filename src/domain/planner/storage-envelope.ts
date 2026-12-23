@@ -1,4 +1,4 @@
-import type { PlannerConfig,PlannerSection } from './wardrobe-planner';
+import type { PlannerConfig,PlannerSection } from './planner-types';
 import type { EditorDivider } from '../wardrobe/editor-design';
 import { createSpaceModel,boardRect,horizontalBoardAt,mergeAdjacentSpaces } from './selection-spaces';
 import { CATEGORIES,buildDemand,selectionContext,bandFit,SELECTION_RULES as R } from './selection-config';

@@ -1,5 +1,5 @@
 import { WardrobePlanner as planner } from './wardrobe-planner.js';
-import type { PlannerConfig,PlannerSection,PlannerProposal } from './wardrobe-planner';
+import type { PlannerConfig,PlannerSection,PlannerProposal } from './planner-types';
 import { selectStorageLayouts } from './selection-planner';
 import { dailyStorageQuality } from './daily-storage-composer';
 import { reportShelfPossessions } from './possession-report';

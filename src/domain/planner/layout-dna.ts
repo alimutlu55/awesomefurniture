@@ -1,4 +1,4 @@
-import type { PlannerConfig,PlannerSection } from './wardrobe-planner';
+import type { PlannerConfig,PlannerSection } from './planner-types';
 import { WardrobePlanner as physical } from './wardrobe-planner.js';
 import { CATEGORIES,selectionContext,SELECTION_RULES as R } from './selection-config';
 import { interactionHeight } from './selection-modules';

@@ -1,4 +1,4 @@
-import type { PlannerConfig,PlannerSection } from './wardrobe-planner';
+import type { PlannerConfig,PlannerSection } from './planner-types';
 import type { EditorDivider,EditorItem } from '../wardrobe/editor-design';
 import { WardrobePlanner as planner } from './wardrobe-planner.js';
 import { boardSchedule } from './board-schedule';

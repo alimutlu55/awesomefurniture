@@ -1,4 +1,4 @@
-import type { PlannerConfig } from './wardrobe-planner';
+import type { PlannerConfig } from './planner-types';
 import type { OpenSpace } from './selection-spaces';
 import { selectionContext,SELECTION_RULES as R,CATEGORIES } from './selection-config';
 import { storageBoxSize } from './storage-boxes';

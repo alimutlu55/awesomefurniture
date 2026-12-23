@@ -1,5 +1,5 @@
 import { WardrobePlanner as planner } from './wardrobe-planner.js';
-import type { PlannerConfig, PlannerProposal, PlannerSection } from './wardrobe-planner';
+import type { PlannerConfig, PlannerProposal, PlannerSection } from './planner-types';
 import { SHELF_POSSESSIONS, unitsOnShelf } from '../wardrobe/possessions';
 import type { ShelfKey } from '../wardrobe/possessions';
 

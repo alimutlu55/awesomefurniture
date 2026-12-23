@@ -22,6 +22,7 @@ import { furnitureModule } from '../../domain/furniture/furniture';
 import { createSpecSteps, hangOverPlan, hangWhereTooTall, runSpecSteps } from './spec-steps';
 import { buildRoom, withOpenings } from './build-spec-plan';
 import { type RoomBuild, buildPaint, buildRoomPieces, buildSkirting } from './build-spec-room';
+import { wallId } from './spec-room-piece-checks';
 import { buildRoomSteps } from './room-steps';
 import { createSpecKitchen } from './build-spec-kitchen';
 import { setEntries } from './build-spec-sets';
@@ -99,7 +100,6 @@ export function buildFromSpec(spec: DesignSpec, id: string, options: SpecOptions
   const commands = createSceneCommands(() => scene, { report: m => said.push(m), studioCtx: offer.studioCtx });
   const numbers = new Map(options.onto?.wardrobes.map((c, i) => [c.id, i + 1]));
   const build: RoomBuild = { studioCtx: offer.studioCtx, scene, commands, problems, numberOf: id => numbers.get(id), heard: () => said.at(-1), listen: () => { said = []; }, notes: [], opening: !!options.opening, askedAt: new Map() };
-  const wallId = (n: number) => 'w' + n;
 
   // The room, its openings and ceilings: each checked as it is added, so a problem says where it came from.
   if (spec.room) {
@@ -168,7 +168,7 @@ export function buildFromSpec(spec: DesignSpec, id: string, options: SpecOptions
     if (unoffered.length) return problems.push(...unoffered);
     const undressed = dressFronts(offer, cabinet, asked, fronts);
     if (undressed.length) return problems.push(...undressed);
-    problems.push(...finishPiece(build, offer, cabinet, asked));
+    problems.push(...finishPiece(build, offer, strips, cabinet, asked));
   };
   spec.wardrobes?.forEach((w, k) => makePiece({ w, path: `wardrobes[${k}]` }));
   spec.storage?.forEach((w, k) => makePiece({ w, path: `storage[${k}]` }));
@@ -193,9 +193,12 @@ export function buildFromSpec(spec: DesignSpec, id: string, options: SpecOptions
   return { ok: true, project, also, get report() { return report ??= createSceneDescriber({ studioCtx: offer.studioCtx }).describeScene(scene, notes); } };
 }
 
+/** What puts a piece's filler strips on (spec-strips.ts). */
+type SpecStrips = ReturnType<typeof createSpecStrips>;
+
 /** What is done to a piece once it is laid out and dressed: its doors made equal, its corners, how it is built, its filler
  * strips, its steps and its opening stops. Corners it cannot have end it; of the rest, all that is wrong is said. */
-function finishPiece(build: RoomBuild, offer: SpecOffer, cabinet: EditorCabinet, asked: AskedPiece): readonly SpecProblem[] {
+function finishPiece(build: RoomBuild, offer: SpecOffer, strips: SpecStrips, cabinet: EditorCabinet, asked: AskedPiece): readonly SpecProblem[] {
   const { w, path } = asked, { studioCtx } = offer, { scene, commands, heard, listen } = build;
   // Planned by the app, not set out by hand: its doors are as wide as each other, as a workshop would make them.
   if (plannedByApp(asked)) {
@@ -207,7 +210,7 @@ function finishPiece(build: RoomBuild, offer: SpecOffer, cabinet: EditorCabinet,
   if (unrounded.length) return unrounded;
   // How it is built, as Make's switches set it; then what is done to it, one action each, by the editor's own commands (spec-steps.ts).
   const problems = createSpecMethods({ studioCtx }).runSpecMethods(cabinet.state, w.methods, path);
-  problems.push(...closeToWalls(build, cabinet, asked));
+  problems.push(...closeToWalls(build, strips, cabinet, asked));
   if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps', { scene, cabinet, commands, heard, listen }));
   if (w.doors === 'hinged' || w.doors === 'glass') hangWhereTooTall(cabinet.state, offer);
   if (w.openingStops?.length) problems.push(...createSpecSteps({ studioCtx }).fitOpeningStops(cabinet.state, w.openingStops, path));
@@ -226,8 +229,8 @@ function roundCorners(offer: Pick<SpecOffer, 'studioCtx'>, cabinet: EditorCabine
 
 /** Puts a piece's filler strips on. One that fills its stretch of wall is first fitted between them, now that it is whole:
  * with the strips the spec gives a width, before those it leaves to the gap. */
-function closeToWalls(build: RoomBuild, cabinet: EditorCabinet, asked: AskedPiece): SpecProblem[] {
-  const { w, path } = asked, piece = { scene: build.scene, cabinet }, strips = createSpecStrips({ studioCtx: build.studioCtx }), problems: SpecProblem[] = [];
+function closeToWalls(build: RoomBuild, strips: SpecStrips, cabinet: EditorCabinet, asked: AskedPiece): SpecProblem[] {
+  const { w, path } = asked, piece = { scene: build.scene, cabinet }, problems: SpecProblem[] = [];
   if (fillsStretch(asked)) {
     const { left, right } = w.strips ?? {}, wide = (side: number | true | undefined) => side === true ? undefined : side;
     problems.push(...strips.runSpecStrips(piece, { left: wide(left), right: wide(right) }, path));

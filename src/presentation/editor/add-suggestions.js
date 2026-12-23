@@ -9,6 +9,11 @@ import { createKitchenSuggestions } from './kitchen-suggestions';
 import { fittingScore, sizeNeeded, spaceDescription, suggestedSpace, whyItDoesNotFit } from './suggestion-scores';
 import { addKinds } from '../../domain/furniture/fitting-fit';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
+/** A card of Add item: a fitting (`k` its kind), the Divider, or a possession that stands on a shelf (`k` and `possession` its key).
+ * `o` is its place before ranking, `s` its score (the higher is suggested first), `why` its reason, `hint` what it needs or what is
+ * wrong there, `warn` that it would be out of reach. `more` marks a card under More; `label` is what a kitchen unit calls it.
+ * @typedef {{ k: string, o: number, fit: boolean, s: number, why: string, hint: string, warn: boolean, more?: boolean,
+ *   possession?: string, label?: string }} SuggestionCard */
 /** The wardrobe rules the cards ask.
  * @typedef {Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>,
  *   'chosenSpace' | 'edgeGap' | 'effectiveMin' | 'itemFeasible' | 'fitShortfall' | 'sectionSpaceMeasurements' | 'spaceSpan'>} SuggestionRules */
@@ -62,7 +67,8 @@ export function createAddSuggestions(studioCtx, getDesign, rules, offersFitting,
     requireStudioCtx(studioCtx, 'createAddSuggestions');
     const { kitchenSuggestions } = createKitchenSuggestions({ studioCtx });
     /** The cards for what suits the piece (`more` false), or for every other kind that fits it, under More (fitting-fit.ts,
-     * D4). @param {boolean} [more] */
+     * D4).
+     * @param {boolean} [more] @returns {{ list: SuggestionCard[], intent: string }} */
     function suggestions(more = false) {
         // A kitchen unit offers kitchen fittings, ranked by the registry.
         const design = getDesign();
@@ -71,7 +77,7 @@ export function createAddSuggestions(studioCtx, getDesign, rules, offersFitting,
         const space = suggestedSpace(measured, interiorFloorOf(studioCtx, design), design.profile), asked = { design, rules, measured, space };
         // What suits the piece, or what else fits it under More (fitting-fit.ts, D4).
         const kinds = addKinds(studioCtx, design).filter(a => offersFitting(a.kind) && a.more === more).map(a => a.kind);
-        /** @type {any[]} */
+        /** @type {SuggestionCard[]} */
         const list = kinds.map((k, o) => ({ k, o, ...fittingCard(asked, k, railFacesFront(studioCtx, design, k)), ...(more ? { more } : {}) }));
         if (more) return { list, intent: '' };
         // The Divider is a board, not a fitting: it stays with what suits.

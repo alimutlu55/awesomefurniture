@@ -7,7 +7,7 @@ import { constructionOf } from '../../src/domain/make/make-construction';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import type { PlannerConfig } from '../../src/domain/planner/wardrobe-planner.js';
+import type { PlannerConfig } from '../../src/domain/planner/planner-types';
 import { interiorFloorOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';

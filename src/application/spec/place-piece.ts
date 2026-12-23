@@ -13,6 +13,7 @@ import { isWorktopFixture } from '../../domain/kitchen/kitchen-units';
 import type { RoomBuild } from './build-spec-room';
 import { createSpecWorktop } from './build-spec-worktop';
 import { createPlaceRefusal } from './place-refusal';
+import { wallId } from './spec-room-piece-checks';
 
 /**
  * How a spec's piece is sized, stood in the room (against a wall or anywhere on the floor) and hung, by the editor's own
@@ -70,12 +71,12 @@ export function createPiecePlacing({ studioCtx }: { readonly studioCtx: StudioCo
       commands.restorePose(cabinet.id, { y: bottom });
     }
     if (onTop) {
-      const wall = ask.against === undefined ? undefined : { id: 'w' + ask.against, number: ask.against as number, from: ask.from, side: ask.side };
+      const wall = ask.against === undefined ? undefined : { id: wallId(ask.against), number: ask.against as number, from: ask.from, side: ask.side };
       const off = wall ? standOnWorktop(build, cabinet, { wall }) : ask.place ? standOnWorktop(build, cabinet, { place: ask.place, set: !!named.set }) : null;
       return off && { path: named.set ? path : `${path}.${off.field}`, message: off.message };
     }
     if (ask.against !== undefined) {
-      const refused = standOnWall(build, cabinet, 'w' + ask.against, ask.from, ask.side);
+      const refused = standOnWall(build, cabinet, wallId(ask.against), ask.from, ask.side);
       if (refused) {
         const why = whyNotThere(build, { wall: ask.against, side: ask.side, from: ask.from, width, height, bottom: cabinet.y || 0 }, refused, cabinet);
         return { path: path + (ask.from === undefined ? '.against' : '.from'), message: `${named.it} does not fit there on wall ${ask.against}: ${why}` };

@@ -1,4 +1,4 @@
-import type { PlannerConfig } from './wardrobe-planner';
+import type { PlannerConfig } from './planner-types';
 import type { SelectionProposal } from './selection-search';
 import { searchStorageLayouts,rankStoragePlans } from './selection-search';
 import { ARCHETYPES } from './design-archetypes';

@@ -2,8 +2,7 @@
  * The steps of an installation plan: which pieces stand in one run and move together, and how far a run moves for its
  * boards, corner strips and walls. The plan itself, with the order of the steps, is installation-layout.ts.
  */
-import type { PanelPose } from './end-panels';
-import type { InstallationPose } from './installation-layout';
+import type { InstallationPose, PanelPose } from './end-panels';
 import { automaticInstallationParts } from './automatic-installation';
 import { resolvePanelJoints } from './panel-joints';
 import { sidePanelThickness } from './panel-values';

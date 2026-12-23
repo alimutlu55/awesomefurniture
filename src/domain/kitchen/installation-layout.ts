@@ -1,11 +1,9 @@
 import { expandedEndPanels } from './explicit-panel-fit';
-import type { PanelPose } from './end-panels';
+import type { InstallationPose, PanelPose } from './end-panels';
 import { cornerReturnJoints } from './corner-widths';
 import { clearCornerStrips, clearWalls, closeFacingPanels, mergeSharedBoards, settlePanelJoints } from './installation-steps';
-import type { EditorDesign } from '../wardrobe/editor-design';
 
 import type { StudioContext } from '../catalog/studio-context';
-export type InstallationPose = PanelPose<EditorDesign>;
 
 /** What a plan that cannot be made gives back: the pieces as they were, copied, no board joined with another. */
 const notPlanned = <T extends InstallationPose>(input: readonly T[]) =>

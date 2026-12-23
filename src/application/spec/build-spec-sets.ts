@@ -19,6 +19,7 @@ import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js
 import { createEditorState } from '../projects/editor-state';
 import type { EditorScene } from '../projects/editor-scene';
 import type { SpecOffer } from './build-from-spec';
+import { wallId } from './spec-room-piece-checks';
 
 /**
  * A spec's `sets`, each laid out (domain/sets/set-layout.ts) and turned into the spec's own pieces, each with the place
@@ -92,7 +93,7 @@ function frameOf(offer: Pick<SpecOffer, 'studioCtx'>, scene: EditorScene, placem
   const { studioCtx } = offer;
   if (placement.place) return { x: placement.place.x, z: placement.place.z, turn: placement.place.turn ?? 0 };
   if (placement.against !== undefined) {
-    const wall = scene.studio?.walls.find(w => w.id === 'w' + placement.against);
+    const wall = scene.studio?.walls.find(w => w.id === wallId(placement.against!));
     if (!wall) return { problem: { path: path + '.against', message: scene.studio ? `The room has no wall ${placement.against}.` : 'A set against a wall needs a room: add one under "room".' } };
     // A 2 cm square stood flush at `from` gives the wall's face and turn; its back left corner is the frame's origin.
     const pose = flushAgainst(scene.studio!, wall.id, placement.from ?? 0, { w: 2, d: 2 });
@@ -108,7 +109,7 @@ function frameOf(offer: Pick<SpecOffer, 'studioCtx'>, scene: EditorScene, placem
 
 /** How long a `fill` set's first leg is: the wall's free stretch from `from` to its right end. */
 function fillLength(scene: EditorScene, placement: SpecSet): number | undefined {
-  const wall = scene.studio?.walls.find(w => w.id === 'w' + placement.against), face = wall && wallFace(scene.studio!, wall);
+  const wall = scene.studio?.walls.find(w => w.id === wallId(placement.against!)), face = wall && wallFace(scene.studio!, wall);
   return face ? Math.floor((face.length - (placement.from ?? 0)) * 10) / 10 : undefined;
 }
 

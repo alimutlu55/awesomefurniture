@@ -1,4 +1,4 @@
-import type { PlannerConfig } from './wardrobe-planner';
+import type { PlannerConfig } from './planner-types';
 import { carcassOf } from './planner-carcass';
 import { ceilingMin, ceilingPieces, type WardrobeShape } from '../wardrobe/shape/wardrobe-shape';
 

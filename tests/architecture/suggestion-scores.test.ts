@@ -5,7 +5,7 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
-import { whyItDoesNotFit } from '../../src/presentation/editor/suggestion-scores';
+import { fittingScore, type SuggestedSpace, whyItDoesNotFit } from '../../src/presentation/editor/suggestion-scores';
 
 /**
  * What Add item offers for a space of a wardrobe or storage piece, as a person reads it: every card in the order the menu
@@ -25,6 +25,66 @@ function offered({ cuts = [], at = 0, preset, offers = () => true, profile = {},
   const { list, intent } = createAddSuggestions(PLATFORM_STUDIO, () => state, geometry, offers).addSuggestions();
   return { intent, cards: list.map(card => `${card.k} ${card.fit ? card.s : 'does not fit'}: ${[card.why, card.hint].filter(Boolean).join(' / ')}`) };
 }
+
+/** A space in the middle of a wardrobe, where every fitting tried below is in reach. */
+const MIDDLE: SuggestedSpace = { width: 100, height: 100, bottom: 50, onFloor: false, reach: 185, drawerReach: 200, high: false, above: 0 };
+/** A kind's score in `MIDDLE` changed as asked, for a person who has said nothing of what they store; `least` is its least height. */
+function score(kind: Parameters<typeof fittingScore>[0], changed: Partial<SuggestedSpace>, least = 0) {
+  const profile = { ...createEditorState(PLATFORM_STUDIO).profile, engaged: false };
+  const { s, warn } = fittingScore(kind, { ...MIDDLE, ...changed }, least, 0, profile);
+  assert.equal(warn, false, `${kind} is in reach`);
+  return s;
+}
+/** The scores of a kind in the spaces on the two sides of one of its limits. */
+const sides = (kind: Parameters<typeof fittingScore>[0], at: Partial<SuggestedSpace>, past: Partial<SuggestedSpace>) => [score(kind, at), score(kind, past)];
+
+test('seasonal boxes: above reach, by how much of the space is, and how near the line it starts', () => {
+  assert.equal(score('seasonal', { high: true }), 100);
+  assert.deepEqual(sides('seasonal', { above: 34, bottom: 125 }, { above: 34, bottom: 124.9 }), [70, 50]);
+  assert.deepEqual(sides('seasonal', { above: 34, bottom: 100 }, { above: 33.9, bottom: 100 }), [50, -10]);
+  assert.deepEqual(sides('seasonal', { above: 33.9, bottom: 145 }, { above: 33.9, bottom: 144.9 }), [25, -10]);
+});
+
+test('a shelf: more above reach, partly above it, and in a tall space', () => {
+  assert.deepEqual(sides('shelf', { high: true }, { high: false }), [65, 40]);
+  assert.deepEqual(sides('shelf', { above: 34 }, { above: 33.9 }), [50, 40]);
+  assert.deepEqual(sides('shelf', { height: 150 }, { height: 149.9 }), [50, 40]);
+});
+
+test('hanging: short by the height and where it starts, long by the floor and the height, a pull-down by the reach', () => {
+  assert.deepEqual(sides('short', { height: 100 }, { height: 99.9 }), [80, 60]);
+  assert.deepEqual(sides('short', { bottom: 30 }, { bottom: 29.9 }), [80, 75]);
+  assert.deepEqual(sides('short', { bottom: 130 }, { bottom: 130.1 }), [80, 75]);
+  assert.equal(score('long', { onFloor: true }), 65);
+  assert.deepEqual(sides('long', { bottom: 50 }, { bottom: 50.1 }), [50, 10]);
+  assert.deepEqual(sides('long', { height: 170, bottom: 100 }, { height: 169.9, bottom: 100 }), [15, 10]);
+  assert.deepEqual([score('lift', { bottom: 150 }, 41.1), score('lift', { bottom: 150 }, 41)], [50, 10]);
+  assert.deepEqual(sides('pants', { bottom: 60 }, { bottom: 60.1 }), [65, 35]);
+});
+
+test('shoes and baskets: at the floor, and how low off it', () => {
+  assert.equal(score('shoe', { onFloor: true }), 75);
+  assert.deepEqual(sides('shoe', { bottom: 29.9 }, { bottom: 30 }), [55, 20]);
+  assert.deepEqual(sides('shoe', { bottom: 59.9 }, { bottom: 60 }), [20, -30]);
+  assert.deepEqual(sides('shoe', { onFloor: true, height: 130 }, { onFloor: true, height: 129.9 }), [50, 75]);
+  assert.deepEqual(sides('shoe', { onFloor: true, height: 60 }, { onFloor: true, height: 60.1 }), [85, 75]);
+  assert.equal(score('basket', { onFloor: true }), 55);
+  assert.deepEqual(sides('basket', { bottom: 59.9 }, { bottom: 60 }), [45, 35]);
+});
+
+test('drawers and folded clothes: the heights they are easy to reach at, and the height of the space', () => {
+  assert.deepEqual(sides('drawer', { bottom: 20 }, { bottom: 19.9 }), [70, 50]);
+  assert.deepEqual(sides('drawer', { bottom: 90 }, { bottom: 90.1 }), [70, 50]);
+  assert.deepEqual(sides('drawer', { bottom: 100 }, { bottom: 100.1 }), [50, 30]);
+  assert.deepEqual(sides('drawer', { height: 45 }, { height: 45.1 }), [85, 70]);
+  assert.deepEqual(sides('drawer', { height: 130 }, { height: 129.9 }), [65, 70]);
+  assert.deepEqual(sides('sdrawer', { bottom: 60 }, { bottom: 59.9 }), [55, 30]);
+  assert.deepEqual(sides('sdrawer', { bottom: 110 }, { bottom: 110.1 }), [55, 30]);
+  assert.deepEqual(sides('folded', { bottom: 60 }, { bottom: 59.9 }), [66, 48]);
+  assert.deepEqual(sides('folded', { bottom: 150 }, { bottom: 150.1 }), [66, 48]);
+  assert.deepEqual(sides('folded', { height: 45, bottom: 100 }, { height: 45.1, bottom: 100 }), [76, 66]);
+  assert.deepEqual(sides('folded', { height: 140, bottom: 100 }, { height: 139.9, bottom: 100 }), [51, 66]);
+});
 
 test('a low space at the floor: shoes first, no room for a rail', () => {
   assert.deepEqual(offered({ cuts: [60, 190], at: 0 }), { intent: '<b>Low space at floor level.</b> Good for shoes, drawers and folded clothes.', cards: [

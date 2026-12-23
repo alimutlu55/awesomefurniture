@@ -1,7 +1,8 @@
 /**
  * A piece made another size, step by step: the size it can be made, its top at that size, the size put on with its bays, its
- * inside refitted, and all of it taken back. The order of the steps, what is said and what is recorded is the command's
- * (`resize` in cabinet-piece-commands.ts).
+ * inside refitted, and all of it taken back. The order of the steps, what is recorded and what is said is the command's
+ * (`resize` in cabinet-piece-commands.ts), but for the one thing said here: that the new width was widened to keep all the
+ * modules (`settleWidth`).
  */
 import type { EditorCabinet, EditorState } from '../projects/editor-scene';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';

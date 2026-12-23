@@ -12,6 +12,7 @@ import { createSpecMethods } from './spec-methods';
 import { endPanelWidthOf, sidePanelThickness } from '../../domain/kitchen/panel-values';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
+import { wallId } from './spec-room-piece-checks';
 
 /**
  * A spec's kitchen units, built by the editor's own commands: each from its preset (Add cabinet), at the size asked
@@ -54,7 +55,7 @@ export function createSpecKitchen({ studioCtx }: { readonly studioCtx: StudioCon
     if (!preset || !offer.offersKitchenPreset(u.unit)) {
       return refuse({ path: path + '.unit', message: `There is no kitchen unit "${u.unit}": use ${offer.kitchenPresets.filter(e => offer.offersKitchenPreset(e.id)).map(e => `"${e.id}" (${e.label})`).join(', ')}.` });
     }
-    const wall = u.against === undefined ? undefined : scene.studio?.walls.find(w => w.id === 'w' + u.against), label = preset.label.toLowerCase();
+    const wall = u.against === undefined ? undefined : scene.studio?.walls.find(w => w.id === wallId(u.against!)), label = preset.label.toLowerCase();
     if (u.against !== undefined && !wall) {
       return refuse({ path: path + '.against', message: scene.studio ? `The room has no wall ${u.against}.` : 'A unit against a wall needs a room: add one under "room".' });
     }
