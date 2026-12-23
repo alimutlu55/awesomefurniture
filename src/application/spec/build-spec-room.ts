@@ -8,7 +8,7 @@ import { moveFixture } from '../../domain/studio/fixtures/fixture-list';
 import { moveFurnishing, setFurnishingSize } from '../../domain/studio/furnishings/furnishing-edit';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { type AskedRoomPiece, type Family, KINDS, nounOf, roomPieceProblem, whichRoomPiece } from './spec-room-piece-checks';
-import { noSuchWall, wallId } from './spec-walls';
+import { noSuchWall, wallId, wallNumberOrId } from './spec-walls';
 
 /**
  * The parts of a spec's room that a person adds and changes in Studio, built by the editor's own room commands: wall
@@ -38,7 +38,7 @@ export interface PieceNote { readonly piece: EditorCabinet; readonly said: strin
 
 /** The wall a spec names, or a problem at `path` naming the walls there are. */
 function wallOf({ scene, problems }: RoomBuild, n: number | undefined, path: string): string | undefined {
-  const wrong = noSuchWall(scene.studio, n, path);
+  const wrong = noSuchWall(scene.studio, n, path, { listed: wallNumberOrId });
   if (wrong) problems.push(wrong);
   return wrong || n === undefined ? undefined : wallId(n);
 }

@@ -18,7 +18,7 @@ import { furnitureModule } from '../../domain/furniture/furniture';
 import { createSpecSteps, hangOverPlan, hangWhereTooTall, runSpecSteps } from './spec-steps';
 import { buildRoom, withOpenings } from './build-spec-plan';
 import { type RoomBuild, buildPaint, buildRoomPieces, buildSkirting } from './build-spec-room';
-import { wallId } from './spec-walls';
+import { missingWall, wallId } from './spec-walls';
 import { buildRoomSteps } from './room-steps';
 import { createSpecKitchen } from './build-spec-kitchen';
 import { setEntries } from './build-spec-sets';
@@ -83,7 +83,7 @@ export function buildFromSpec(spec: DesignSpec, id: string, options: SpecOptions
     const path = `ceilings[${k}]`, room = scene.studio;
     if (!room) return problems.push({ path, message: 'A ceiling needs a room: add one under "room".' });
     const wall = room.walls.find(w => w.id === wallId(c.wall));
-    if (!wall) return problems.push({ path: path + '.wall', message: `The room has no wall ${c.wall}; its walls are ${room.walls.map(x => x.id.slice(1)).join(', ')}.` });
+    if (!wall) return problems.push(missingWall(room, c.wall, path + '.wall'));
     let next = addCeiling(room, wall.id, c.shape);
     if (!next) return problems.push({ path: path + '.shape', message: `Wall ${c.wall} is too short for that ceiling.` });
     const added = next.ceilings!.at(-1)!, face = wallFace(next, wall)!;

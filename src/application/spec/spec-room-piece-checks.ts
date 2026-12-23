@@ -2,7 +2,7 @@ import type { SpecProblem, SpecRoomPiece } from '../../domain/spec/design-spec';
 import { FINISHES, FIXTURES, type FixtureKind, fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS, FURNISHING_FINISHES, type FurnishingKind, furnishingKind } from '../../domain/studio/furnishings/furnishing-kinds';
 import type { Studio, StudioFixture, StudioFurnishing } from '../../domain/studio/studio';
-import { noSuchWall, wallId } from './spec-walls';
+import { noSuchWall, wallId, wallNumberOrId } from './spec-walls';
 
 /**
  * Which fixture or furnishing a spec's entry is about, and whether it may go where it says: the rules read from the entry
@@ -71,7 +71,7 @@ function placeProblem({ family, p, path }: AskedRoomPiece): SpecProblem | null {
 function wallProblem(asked: AskedRoomPiece): SpecProblem | null {
   const { family, p, path, room, existing } = asked;
   if (!existing && family === 'fixture' && p.wall === undefined) return { path: path + '.wall', message: `A ${nounOf(asked)} is fitted to a wall: give "wall".` };
-  return existing && family === 'fixture' ? null : noSuchWall(room, p.wall, path + '.wall');
+  return existing && family === 'fixture' ? null : noSuchWall(room, p.wall, path + '.wall', { listed: wallNumberOrId });
 }
 
 /** Its type is one its kind comes as. */

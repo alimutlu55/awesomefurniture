@@ -14,7 +14,7 @@ import type { SpecOffer } from './spec-offer';
 import type { RoomBuild } from './build-spec-room';
 import { createPiecePlacing, placePose, standAt } from './place-piece';
 import { createPlaceRefusal } from './place-refusal';
-import { wallId } from './spec-walls';
+import { noSuchWall, wallId } from './spec-walls';
 
 /**
  * What a spec's wardrobe or storage piece is made from, and whether it can be: what the business offers, the sizes it may
@@ -71,10 +71,8 @@ export function askedPieceProblems({ w, path, noun, dimensions }: AskedPiece, st
     const v = w[key as keyof PieceSizes];
     if (v !== undefined && (v < lo! || v > hi!)) problems.push({ path: `${path}.${key}`, message: `A ${noun}'s ${key} must be ${lo}–${hi} cm.` });
   }
-  if (w.against !== undefined && !studio?.walls.some(x => x.id === wallId(w.against!))) {
-    const walls = studio?.walls.map(x => x.id.slice(1)).join(', ');
-    problems.push({ path: path + '.against', message: studio ? `The room has no wall ${w.against}; its walls are ${walls}.` : 'A wardrobe against a wall needs a room: add one under "room".' });
-  }
+  const noWall = noSuchWall(studio, w.against, path + '.against', { noRoom: 'A wardrobe against a wall needs a room: add one under "room".' });
+  if (noWall) problems.push(noWall);
   if (w.place && (w.against !== undefined || w.from !== undefined || w.fill)) problems.push({ path: path + '.place', message: 'A piece stands either against a wall or at a place: give one.' });
   if (w.side !== undefined && w.against === undefined) problems.push({ path: path + '.side', message: '"side" is a face of the wall it stands against: give "against" with it.' });
   return problems;

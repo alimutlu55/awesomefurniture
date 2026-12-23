@@ -9,9 +9,21 @@ import type { Studio } from '../../domain/studio/studio';
 /** The id of the wall a spec numbers `n`. */
 export const wallId = (n: number | string) => 'w' + n;
 
-/** Why a spec's wall number names none, at `path` with the walls there are; null where it does, or none is given. */
-export function noSuchWall(studio: Studio | undefined, n: number | undefined, path: string): SpecProblem | null {
+/** The number of the wall with `id`. */
+const wallNumber = (id: string) => id.slice(1);
+/** The same for paint, fixtures and furnishings. Only a wall that a design written by hand names without the `w` reads
+ * otherwise: they list it by its whole id. */
+export const wallNumberOrId = (id: string) => id.replace(/^w/, '');
+
+/** What a spec is told that names wall `n` of a room without it, at `path`, with the walls the room has (`listed`: how
+ * each is read from its id). */
+export const missingWall = (room: Studio, n: number | undefined, path: string, listed = wallNumber): SpecProblem =>
+  ({ path, message: `The room has no wall ${n}; its walls are ${room.walls.map(w => listed(w.id)).join(', ')}.` });
+
+/** Why a spec's wall number names none, at `path`: the room has no such wall, or there is no room, which `noRoom` says;
+ * null where it does, or none is given. */
+export function noSuchWall(studio: Studio | undefined, n: number | undefined, path: string,
+  { listed, noRoom = 'This needs a room: add one under "room".' }: { readonly listed?: (id: string) => string; readonly noRoom?: string } = {}): SpecProblem | null {
   if (n === undefined || studio?.walls.some(w => w.id === wallId(n))) return null;
-  const numbers = (studio?.walls ?? []).map(w => w.id.replace(/^w/, '')).join(', ');
-  return { path, message: studio ? `The room has no wall ${n}; its walls are ${numbers}.` : 'This needs a room: add one under "room".' };
+  return studio ? missingWall(studio, n, path, listed) : { path, message: noRoom };
 }
