@@ -13,7 +13,7 @@ import { r1 } from '../../domain/practice/wall-place';
 import { roomHeight } from '../../domain/studio/studio';
 import { DOOR_LIMITS } from '../../domain/wardrobe/door-layout';
 import { fittingHeightsOf } from '../../domain/wardrobe/fitting-size-values';
-import { HINGE_LEAST_EDGE } from '../../domain/wardrobe/hinges';
+import { HINGE_LEAST_EDGE } from '../../domain/wardrobe/hinge-rules';
 import { SLIDING_LIMITS, slides } from '../../domain/wardrobe/sliding-doors';
 import { createSceneDescriber } from './describe-scene';
 import { createFittingLoads } from './fitting-loads';

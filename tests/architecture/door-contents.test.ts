@@ -23,7 +23,8 @@ import { doorLayouts, doorOver, doorsEverywhere, layDoors, type DoorLayoutId } f
 import { addDoor, doorsHung, openDoorSpaces, separateDoor, sizeProblem } from '../../src/domain/wardrobe/door-shaping';
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { leafKey } from '../../src/domain/wardrobe/front-styles';
-import { HINGE_LEAST_EDGE, hingeStations } from '../../src/domain/wardrobe/hinges';
+import { hingeStations } from '../../src/domain/wardrobe/hinges';
+import { HINGE_LEAST_EDGE } from '../../src/domain/wardrobe/hinge-rules';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { slides } from '../../src/domain/wardrobe/sliding-doors';
 import { sketchToDesign } from '../../src/domain/sketch/sketch-design';

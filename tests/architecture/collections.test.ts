@@ -17,7 +17,7 @@ import { ACCESSORY_FINISH_CATALOG, boardFinishGroups, materialZoneFields, resolv
 import { HANDLE_FINISH_CATALOG } from '../../src/domain/hardware/handles-hardware';
 import { FRONT_OVERLAYS, FRONT_STYLES, resolveFronts } from '../../src/domain/wardrobe/front-styles';
 import { HANDLES, resolveHandle } from '../../src/domain/wardrobe/handles';
-import { DEFAULT_HINGE, HINGES } from '../../src/domain/wardrobe/hinges';
+import { DEFAULT_HINGE, HINGES } from '../../src/domain/wardrobe/hinge-rules';
 import { PANEL_LAYOUTS, SLIDING_LEAF_BUILDS, SLIDING_SYSTEMS } from '../../src/domain/wardrobe/sliding-doors';
 import { FITTINGS } from '../../src/domain/wardrobe/fittings';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';

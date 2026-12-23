@@ -187,7 +187,7 @@
       "HANDLE_KINDS",
       "HandleKind"
     ],
-    "src/domain/wardrobe/hinges.ts": [
+    "src/domain/wardrobe/hinge-rules.ts": [
       "HingeKind"
     ],
     "src/domain/wardrobe/shape/angle-cut.ts": [

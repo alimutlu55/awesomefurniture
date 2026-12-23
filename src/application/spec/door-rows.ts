@@ -5,7 +5,7 @@ import { POSSESSION_KEYS } from '../../domain/wardrobe/possessions';
 import { doorLayoutRefusals } from '../../domain/wardrobe/door-plans';
 import { cabinetDoors, DOOR_LIMITS } from '../../domain/wardrobe/door-layout';
 import { leafKey } from '../../domain/wardrobe/front-styles';
-import { HINGE_LEAST_EDGE } from '../../domain/wardrobe/hinges';
+import { HINGE_LEAST_EDGE } from '../../domain/wardrobe/hinge-rules';
 import { fitting } from '../../domain/wardrobe/fittings';
 import { interiorFloorOf } from '../../domain/wardrobe/carcass';
 import { wardrobePanelThickness } from '../../domain/make/board-values';

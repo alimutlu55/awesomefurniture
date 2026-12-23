@@ -11,7 +11,7 @@ import { pieceMethods } from '../../domain/construction/piece-methods';
 import type { MakePiece } from '../../domain/make/make-parts';
 import type { Stage } from '../../domain/make/make-assembly';
 import { findHandleKind, handleDisplayName } from '../../domain/wardrobe/handles';
-import { findHinge, hingeDisplayName } from '../../domain/wardrobe/hinges';
+import { findHinge, hingeDisplayName } from '../../domain/wardrobe/hinge-rules';
 import { legLineName } from '../../domain/hardware/leg-line';
 import type { LegFinishKey } from '../../domain/hardware/leg-finishes';
 import { hardwareVariantName, ownHardwareItem, sheetNotes } from '../../domain/hardware/piece-variants';

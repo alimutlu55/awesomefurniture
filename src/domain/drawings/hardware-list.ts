@@ -30,7 +30,8 @@ import {
   VENT_GRILLE_ENTRY,
   WALL_BRACKET_ENTRY,
 } from '../hardware/hardware-registry';
-import { HINGES, hinge, hingeDisplayName, STOP_90 } from '../wardrobe/hinges';
+import { STOP_90 } from '../wardrobe/hinges';
+import { HINGES, hinge, hingeDisplayName } from '../wardrobe/hinge-rules';
 import { legLineName } from '../hardware/leg-line';
 import { hardwareVariantName, ownHardwareItem, sheetNotes } from '../hardware/piece-variants';
 import type { BuyLine } from '../make/make-assembly';

@@ -12,7 +12,8 @@ import { hangsOnWall } from '../furniture/piece-stand';
 import { unitTypeName, unitTypeOf } from '../kitchen/kitchen-unit-types';
 import { unitAxes } from '../kitchen/kitchen-runs';
 import { DOOR_LIMITS } from '../wardrobe/door-layout';
-import { NOTHING_BESIDE, type SideRoom } from '../wardrobe/door-room';
+import { NOTHING_BESIDE } from '../wardrobe/door-room';
+import { type SideRoom } from '../wardrobe/hinge-rules';
 
 import { outerWidthOf } from '../wardrobe/top-reach';
 import type { StudioContext } from '../catalog/studio-context';

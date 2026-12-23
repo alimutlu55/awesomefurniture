@@ -7,7 +7,7 @@ import { FITTINGS, type FittingDef } from './fittings';
 import { FRONT_OVERLAYS, FRONT_STYLES, resolveFronts, withFrontHinge, withFrontOverlay, withFrontStyle, type FrontStyleDef } from './front-styles';
 import { buildFrontStyle, frontStyleProblems, ownFrontStyleFields } from './front-style-items';
 import { HANDLES, handleFromVariant, resolveHandle, variantFromHandle, type HandleDef } from './handles';
-import { HINGES, HINGE_RULES, hingeFromVariant, variantFromHinge, type HingeDef } from './hinges';
+import { HINGES, HINGE_RULES, hingeFromVariant, variantFromHinge, type HingeDef } from './hinge-rules';
 import { PANEL_LAYOUTS, SLIDING_LEAF_BUILDS, SLIDING_SYSTEMS, panelLayoutProblems, type PanelLayoutDef } from './sliding-doors';
 
 import type { StudioContext } from '../catalog/studio-context';

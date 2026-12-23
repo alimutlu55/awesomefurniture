@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import { studioContext } from '../../src/domain/catalog/studio-context';
-import { findHinge } from '../../src/domain/wardrobe/hinges';
+import { findHinge } from '../../src/domain/wardrobe/hinge-rules';
 import { fixtureBusiness, resolvedSummary } from './resolve-scope';
 
 /**

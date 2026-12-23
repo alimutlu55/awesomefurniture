@@ -4,7 +4,7 @@ import type { StudioContext } from '../../domain/catalog/studio-context';
 import { DOOR_JOINS, MAX_SLIDING_LEAVES, SLIDING_TRACKS, hingeRoleProblem, type DesignFronts, type LeafHandleOverride } from '../../domain/wardrobe/front-styles';
 import { frontRevealSteps } from '../../domain/wardrobe/front-values';
 import { parameter } from '../../domain/construction/parameters';
-import { HINGE_RULES, type HingeRole } from '../../domain/wardrobe/hinges';
+import { HINGE_RULES, type HingeRole } from '../../domain/wardrobe/hinge-rules';
 import { createCollectionIds } from './collection-id';
 
 /**

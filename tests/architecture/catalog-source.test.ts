@@ -8,7 +8,7 @@ import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { piecePreset } from '../../src/domain/furniture/piece-presets';
 import { unitTypeOf } from '../../src/domain/kitchen/kitchen-unit-types';
 import { findDecor } from '../../src/domain/materials/decor-catalog';
-import { findHinge } from '../../src/domain/wardrobe/hinges';
+import { findHinge } from '../../src/domain/wardrobe/hinge-rules';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { completeProfile } from '../helpers/complete-profile';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';

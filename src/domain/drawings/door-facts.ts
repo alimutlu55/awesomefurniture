@@ -1,7 +1,8 @@
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { cabinetDoorLeaves, leafClamped, leafHingeCount } from '../wardrobe/door-layout';
 import { leafKey, styleGrips } from '../wardrobe/front-styles';
-import { hingeDisplayName, hingeStations, resolveHinge } from '../wardrobe/hinges';
+import { hingeStations, resolveHinge } from '../wardrobe/hinges';
+import { hingeDisplayName } from '../wardrobe/hinge-rules';
 import { handleLabel, handlePlacement, resolveLeafHandle } from '../wardrobe/handles';
 import { doorHandleHeight } from '../wardrobe/front-values';
 import { resolveMaterials } from '../materials/configured-materials';

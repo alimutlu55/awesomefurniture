@@ -8,7 +8,7 @@ import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
-import { DEFAULT_HINGE } from '../../src/domain/wardrobe/hinges';
+import { DEFAULT_HINGE } from '../../src/domain/wardrobe/hinge-rules';
 import { completeProfile } from '../helpers/complete-profile';
 
 test('settable slots round-trip offered items and preserve new pieces at the platform defaults', () => {

@@ -11,7 +11,7 @@ import { hang, keptDoor } from '../../domain/wardrobe/door-plans';
 import { fitting } from '../../domain/wardrobe/fittings';
 import { leafKey, resolveFronts } from '../../domain/wardrobe/front-styles';
 import { frontsKept } from '../../domain/wardrobe/fronts-kept';
-import { HINGE_LEAST_EDGE } from '../../domain/wardrobe/hinges';
+import { HINGE_LEAST_EDGE } from '../../domain/wardrobe/hinge-rules';
 import { setOpenFloors } from '../../domain/wardrobe/open-floor';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 

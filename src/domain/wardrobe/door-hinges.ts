@@ -8,10 +8,11 @@ import { common, rectangle } from '../geometry/outline-overlap';
 import { DEFAULT_HINGE_SPEC, hingeRise, isZeroProtrusionKind, plateSetback } from './hinge-kinematics';
 import { doorStandsIn, hingeReach } from './hinge-room';
 import { isShoeTray } from './shoe-tray';
-import { hingeReaches, hingesCarrying, resolveHinge, staggerHingeStations, type HingeDef } from './hinges';
-import type { SideRoom } from './door-room';
+import { hingeReaches, resolveHinge, staggerHingeStations } from './hinges';
+import type { SideRoom, HingeDef } from './hinge-rules';
 
 import type { StudioContext } from '../catalog/studio-context';
+import { hingesCarrying } from './hinge-rules';
 /**
  * Single authoritative domain hinge solver shared by Make (`make-hardware.ts`) and the 3D Editor Viewport
  * (`door-renderer.ts`).

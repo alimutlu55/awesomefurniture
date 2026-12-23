@@ -19,7 +19,7 @@ import { createMakePanelTabs } from '../../src/presentation/make/make-panel-tabs
 import { createHardware } from '../../src/presentation/viewport/hardware';
 import { alone } from './rule-fixtures';
 import { handleKind } from '../../src/domain/wardrobe/handles';
-import { hinge } from '../../src/domain/wardrobe/hinges';
+import { hinge } from '../../src/domain/wardrobe/hinge-rules';
 
 const ASSETS = 'https://assets.example/joinery/';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));

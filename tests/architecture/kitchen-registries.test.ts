@@ -13,7 +13,7 @@ import { frontsProblems, madeStyle, resolveFronts } from '../../src/domain/wardr
 import { frontRevealFallbackMm, frontRevealOf, isFrontRevealIn } from '../../src/domain/wardrobe/front-values';
 import { HINGE_ENTRY } from '../../src/domain/hardware/hardware-registry';
 import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-layout';
-import { hinge } from '../../src/domain/wardrobe/hinges';
+import { hinge } from '../../src/domain/wardrobe/hinge-rules';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';

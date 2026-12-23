@@ -160,8 +160,8 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { TIGHT_SIDE } from '../../src/domain/wardrobe/hinges';
-import { NOTHING_BESIDE, type SideRoom } from '../../src/domain/wardrobe/door-room';
+import { NOTHING_BESIDE } from '../../src/domain/wardrobe/door-room';
+import { type SideRoom, TIGHT_SIDE } from '../../src/domain/wardrobe/hinge-rules';
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
 
 test('a door beside another cabinet, or by a wall, opens to the same angle in the editor as in Make', () => {

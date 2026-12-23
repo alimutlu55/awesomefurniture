@@ -7,7 +7,7 @@ import { autoLeafCount, cabinetDoors, cabinetOpenings, doorFit, doorJoinAcross, 
 import { sizeProblem } from './door-shaping';
 import type { EditorDesign } from './editor-design';
 import { MAX_LEAVES, leafKey, parseLeafKey, resolveFronts, type LeafSettings } from './front-styles';
-import { HINGE_LEAST_EDGE } from './hinges';
+import { HINGE_LEAST_EDGE } from './hinge-rules';
 import { sectionWidths } from './shape/wardrobe-shape';
 import { slides } from './sliding-doors';
 

@@ -10,7 +10,7 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import { cabinetDoors, doorSpaces, doorTop, type CabinetDoor } from '../../src/domain/wardrobe/door-layout';
 import { doorOffers, putDoors } from '../../src/domain/wardrobe/door-offers';
 import { leafKey, type LeafSettings } from '../../src/domain/wardrobe/front-styles';
-import { HINGE_LEAST_EDGE } from '../../src/domain/wardrobe/hinges';
+import { HINGE_LEAST_EDGE } from '../../src/domain/wardrobe/hinge-rules';
 
 /**
  * Doors stay as they were hung through every edit that is not about doors (the owner, 2026-12-22): each way a piece's inside

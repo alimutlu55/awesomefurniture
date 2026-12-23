@@ -1,7 +1,7 @@
 import { leafRect, type FrontEdge, type FrontEdges } from './front-rect';
 import { getDecor } from '../materials/decor-catalog';
 import { boardMass, isPane, substrateOf } from '../materials/substrate';
-import { HINGE_LEAST_EDGE, type HingeDef, hingesCarrying } from './hinges';
+import { HINGE_LEAST_EDGE, type HingeDef, hingesCarrying } from './hinge-rules';
 import { resolveMaterials } from '../materials/configured-materials';
 import type { EditorDesign } from './editor-design';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';

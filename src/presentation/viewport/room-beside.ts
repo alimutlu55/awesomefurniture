@@ -4,7 +4,7 @@ import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studi
 import { piecefronts } from '../../domain/drawings/fronts';
 import { leafHinge } from '../../domain/drawings/plan-operations';
 import { placePieces, type PlacedPiece } from '../../domain/drawings/room-pieces';
-import type { SideRoom } from '../../domain/wardrobe/door-room';
+import type { SideRoom } from '../../domain/wardrobe/hinge-rules';
 
 /**
  * What stands beside each piece as its doors are drawn with it (room-pieces.ts `sides`), and what that does to them. A

@@ -14,7 +14,7 @@ import { fitting, hasTrait, ownsFront } from './fittings';
 import { kitchenItemFrontRects } from '../kitchen/owned-fronts';
 import { coverProblem } from './door-contents';
 import { MAX_LEAVES, leafKey, parseLeafKey, resolveFronts, type DesignFronts, type DoorJoin, type LeafSettings } from './front-styles';
-import { HINGE_LEAST_EDGE } from './hinges';
+import { HINGE_LEAST_EDGE } from './hinge-rules';
 import { interiorOf, type InteriorBay } from '../interior/interior';
 
 import type { StudioContext } from '../catalog/studio-context';
