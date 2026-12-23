@@ -14,13 +14,11 @@ import { MODS } from '../../domain/wardrobe/catalog.js';
 import { horizontalDividerOrdinate, horizontalDividerUnderside, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { openFloorsOf } from '../../domain/wardrobe/open-floor';
 import { savedFronts } from '../../domain/wardrobe/front-styles';
+import { savedAsIs } from '../../domain/design/design-settings';
 import { dividersPartDoors } from '../../domain/wardrobe/fronts-kept';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
-/** A piece's construction copied, with its own methods record (B26), so the saved and the editor's never share it. */
-const copyConstruction = <C extends { readonly methods?: Readonly<Record<string, string>> | undefined }>(construction: C): C =>
-  ({ ...construction, ...(construction.methods ? { methods: { ...construction.methods } } : {}) });
 /** A fitting saved without a purpose takes its kind's starting purpose from the fittings registry. */
 const purposeOf = (k: EditorItem['k']): StoragePurpose => MODS[k].purpose;
 const toCanonical = (it: EditorItem, pos: { w: number; x0: number; y0: number }, id: string) => ({
@@ -37,7 +35,8 @@ const fromCanonical = (it: any) => it.editorItem ? structuredClone(it.editorItem
   ...(it.cargoMount ? { cargoMount: it.cargoMount } : {}),
 });
 
-/** Editor scenes and saved projects mapped to each other under the studio's items. */
+/** Editor scenes and saved projects mapped to each other under the studio's items. A piece's settings are saved and opened as
+ * the list of settings says (domain/design/design-settings.ts): only those it calls `mapped` are named here. */
 export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createEditorMapper');
   const { reconcileInstallation } = createInstallationReconciliation({ studioCtx });
@@ -55,24 +54,10 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
      position:{x:cabinet.x,y:cabinet.y||0,z:cabinet.z},rotation:cabinet.angle,finish:s.fin,
      doors:s.doors==='hinged'?'solid' as const:s.doors,
      ...(s.materials?{materials:structuredClone(s.materials)}:{}),
-     ...(s.construction?{construction:copyConstruction(s.construction)}:{}),
+     ...savedAsIs(s),
      ...(savedFronts(studioCtx,s.fronts, s)?{fronts:savedFronts(studioCtx,s.fronts, s)!}:{}),
-     ...(s.plinthHeight===undefined?{}:{plinthHeight:s.plinthHeight}), ...(s.cornerStrip===undefined?{}:{cornerStrip:s.cornerStrip}),
-     ...(s.plinthSetback===undefined?{}:{plinthSetback:s.plinthSetback}),
-     ...(s.stands===undefined?{}:{stands:s.stands}), ...(s.drawerFronts===undefined?{}:{drawerFronts:s.drawerFronts}),
-     ...(s.wallStrips===undefined?{}:{wallStrips:{...s.wallStrips}}),
      ...(dividersPartDoors(studioCtx,s)?{dividersPartDoors:true as const}:{}),
-     ...(s.leftPanelThickness===undefined?{}:{leftPanelThickness:s.leftPanelThickness}),
-     ...(s.rightPanelThickness===undefined?{}:{rightPanelThickness:s.rightPanelThickness}),
-     ...(s.endPanelSides===undefined?{}:{endPanelSides:[...s.endPanelSides]}),
-     ...(s.endPanelThickness===undefined?{}:{endPanelThickness:s.endPanelThickness}),
-     ...(s.fridgeSplit===undefined?{}:{fridgeSplit:s.fridgeSplit}),
-     ...(s.ventilationWidth===undefined?{}:{ventilationWidth:s.ventilationWidth}), ...(s.ventilationHeight===undefined?{}:{ventilationHeight:s.ventilationHeight}),
-     ...(s.frontThickness===undefined?{}:{frontThickness:s.frontThickness}), ...(s.worktopThickness===undefined?{}:{worktopThickness:s.worktopThickness}), ...(s.hobKind===undefined?{}:{hobKind:s.hobKind}),
      preferences:{...preferences,budget:900},
-     ...(s.shape?{shape:structuredClone(s.shape)}:{}),...(s.corners?{corners:structuredClone(s.corners)}:{}),
-     ...(s.product?{product:s.product}:{}),...(s.unit?{unit:s.unit}:{}),...(s.unitType?{unitType:s.unitType}:{}),
-     ...(s.piecePreset?{piecePreset:s.piecePreset}:{}),
      editorLayout:{cabinetId:cabinet.id,weights:structuredClone(s.wt),...(reachStd===undefined?{}:{reachStd}),
       ...(engaged===undefined?{}:{engaged}),...(s.reachLine===undefined?{}:{reachLine:s.reachLine}),...(s.doorHang===undefined?{}:{doorHang:s.doorHang}),proposal:structuredClone(s.proposal)},
      sections:widths.map((width,i)=>{
@@ -118,25 +103,11 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
      wt:layout?structuredClone(layout.weights):w.sections.map(s=>s.width).concat(Array(6).fill(100)).slice(0,6),
      secs,dividers,...(openFloors.length?{openFloors}:{}),fin:w.finish,doors:w.doors==='solid'?'hinged':w.doors,
      ...(w.materials?{materials:structuredClone(resolveMaterials(w))}:{}),
-     ...(w.construction?{construction:copyConstruction(w.construction)}:{}),
+     ...savedAsIs(w),
      ...(w.fronts?{fronts:structuredClone(w.fronts)}:{}),
-     ...(w.plinthHeight===undefined?{}:{plinthHeight:w.plinthHeight}), ...(w.cornerStrip===undefined?{}:{cornerStrip:w.cornerStrip}),
-     ...(w.plinthSetback===undefined?{}:{plinthSetback:w.plinthSetback}),
-     ...(w.stands===undefined?{}:{stands:w.stands}), ...(w.drawerFronts===undefined?{}:{drawerFronts:w.drawerFronts}),
-     ...(w.wallStrips===undefined?{}:{wallStrips:{...w.wallStrips}}),
-     ...(w.leftPanelThickness===undefined?{}:{leftPanelThickness:w.leftPanelThickness}),
-     ...(w.rightPanelThickness===undefined?{}:{rightPanelThickness:w.rightPanelThickness}),
-     ...(w.endPanelSides===undefined?{}:{endPanelSides:[...w.endPanelSides]}),
-     ...(w.endPanelThickness===undefined?{}:{endPanelThickness:w.endPanelThickness}),
-     ...(w.fridgeSplit===undefined?{}:{fridgeSplit:w.fridgeSplit}),
-     ...(w.ventilationWidth===undefined?{}:{ventilationWidth:w.ventilationWidth}), ...(w.ventilationHeight===undefined?{}:{ventilationHeight:w.ventilationHeight}),
-     ...(w.frontThickness===undefined?{}:{frontThickness:w.frontThickness}), ...(w.worktopThickness===undefined?{}:{worktopThickness:w.worktopThickness}), ...(w.hobKind===undefined?{}:{hobKind:w.hobKind}),
      // Projects saved before a possession existed get its default count.
      profile:{...profile,needs:{...defaultNeeds(),...profile.needs},...(layout?.reachStd===undefined?{}:{reachStd:layout.reachStd}),...(layout?.engaged===undefined?{}:{engaged:layout.engaged})},
      proposal:layout?structuredClone(layout.proposal):null,...(layout?.reachLine===undefined?{}:{reachLine:layout.reachLine}),...(layout?.doorHang===undefined?{}:{doorHang:layout.doorHang}),
-     ...(w.shape?{shape:structuredClone(w.shape)}:{}),...(w.corners?{corners:structuredClone(w.corners)}:{}),
-     ...(w.product?{product:w.product}:{}),...(w.unit?{unit:w.unit}:{}),...(w.unitType?{unitType:w.unitType}:{}),
-     ...(w.piecePreset?{piecePreset:w.piecePreset}:{}),
      sel:0,item:-1,divider:-1,space:null,open:false,
     };
     // A hung front's type that is its fitting's follows its fitting again.

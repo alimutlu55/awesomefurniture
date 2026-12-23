@@ -43,7 +43,7 @@ const CHILD = `
   const business = requestBusiness({ id: site.record.id, agreement: site.record.agreement, assets: site.source.assets,
     studio: site.record.studio ?? { name: site.record.name }, profile: site.rawProfile });
   const limiter = { limit: async () => ({ success: true }) };
-  const env = { CREDITS_MODE: 'test', GEMINI_API_KEY: '', AI_MOCK_DELAY_MS: 0, AI_RATE_LIMITER: limiter, API_RATE_LIMITER: limiter };
+  const env = { CREDITS_MODE: 'test', GEMINI_API_KEY: '', AI_MOCK_DELAY_MS: 0, AI_RATE_LIMITER: limiter, API_RATE_LIMITER: limiter, MCP_RATE_LIMITER: limiter };
   const origin = 'http://localhost:5173';
   const credits = createCreditRuntime(env, origin, { allowTest: true });
   credits.test.grant((await credits.authenticate(new Request(origin))).id, 100);

@@ -438,7 +438,7 @@ test('photo geometry removes editing overlays, restores ghosted materials and cl
 
 test('Worker serves existing assets and keeps unknown API routes out of the static fallback', async () => {
   let assets = 0;
-  const env = { ...environment, API_RATE_LIMITER: environment.AI_RATE_LIMITER,
+  const env = { ...environment, API_RATE_LIMITER: environment.AI_RATE_LIMITER, MCP_RATE_LIMITER: environment.AI_RATE_LIMITER,
     ASSETS: { async fetch(request: Request) { assets++; return site.fetch(request); } } };
   const site = siteAssets(async () => new Response('editor'));
   assert.equal(await (await worker.fetch(new Request('https://furnidraw.com/editor.html'), env)).text(), 'editor');

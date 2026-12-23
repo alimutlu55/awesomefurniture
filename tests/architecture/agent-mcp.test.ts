@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createServer, request as httpRequest } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
@@ -374,7 +375,8 @@ test('the Worker serves /mcp on every entry, within its own allowance', async ()
 
   const keys: string[] = [];
   const limiter = (success: boolean) => ({ async limit({ key }: { key: string }) { keys.push(key); return { success }; } });
-  const workerEnv = (success: boolean) => ({ ...env, AI_RATE_LIMITER: limiter(true), API_RATE_LIMITER: limiter(success),
+  // The people's allowance is used up throughout: it never answers for the assistants'.
+  const workerEnv = (success: boolean) => ({ ...env, AI_RATE_LIMITER: limiter(true), API_RATE_LIMITER: limiter(false), MCP_RATE_LIMITER: limiter(success),
     ASSETS: siteAssets(async () => new Response('page')) }) as unknown as WorkerEnvironment;
   const request = () => new Request(ORIGIN + AGENT_MCP_PATH, { method: 'POST', headers: { 'content-type': 'application/json', 'CF-Connecting-IP': '203.0.113.9' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'catalog', arguments: {} } }) });
@@ -384,6 +386,22 @@ test('the Worker serves /mcp on every entry, within its own allowance', async ()
   assert.deepEqual(keys, ['mcp:ip:203.0.113.9']);
   assert.equal((await worker.fetch(request(), workerEnv(false))).status, 429);
   assert.equal((await protectRequest(new Request(ORIGIN + '/mcp/other'), limiter(false))), null, 'only /mcp itself');
+});
+
+test('many people behind one assistant have room: its allowance is larger than a person\'s, and apart from it, on both sites', () => {
+  interface Limiter { readonly name: string; readonly namespace_id: string; readonly simple: { readonly limit: number; readonly period: number } }
+  interface Site { readonly ratelimits: readonly Limiter[] }
+  const config = JSON.parse(readFileSync('wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, '')) as Site & { readonly env: { readonly dev: Site } };
+  const spaces = [config, config.env.dev].map(site => {
+    const named = (name: string) => site.ratelimits.find(limiter => limiter.name === name)!;
+    const agents = named('MCP_RATE_LIMITER'), people = named('API_RATE_LIMITER');
+    assert.deepEqual(agents.simple, { limit: 600, period: 60 });
+    assert.ok(agents.simple.limit > people.simple.limit);
+    // Limiters with one namespace share their counts, across Workers too.
+    assert.equal(new Set(site.ratelimits.map(limiter => limiter.namespace_id)).size, site.ratelimits.length);
+    return agents.namespace_id;
+  });
+  assert.notEqual(spaces[0], spaces[1], 'trying the development site never uses up what the live one has');
 });
 
 test('the dev server answers /mcp for each host with that business\'s own catalog, account or not', async () => {

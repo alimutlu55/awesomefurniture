@@ -1,5 +1,6 @@
 import type { ProjectDocument } from '../../domain/project/project';
 import type { SessionDraft } from '../../application/projects/session-autosave';
+import { BrowserCopyError } from '../../application/projects/browser-copy';
 import type { ProjectSummary } from '../../application/ports/project-repository';
 import { createProjectCodec } from '../serialization/project-codec';
 import { isRetiredFixtureDocument } from '../serialization/retired-fixtures';
@@ -93,9 +94,15 @@ export function createBrowserDrafts(studioCtx: StudioContext, storage: Storage, 
     }
     return { ...value, document, expectedRevision: revision as number | null };
   }
+  /** The design that opens on the next visit. With no room to keep that, this one still opens and saves. */
+  function activate(id: string) {
+    try { storage.setItem(activeKey, id); } catch { /* the next visit opens the design it would have opened before */ }
+  }
   return {
     deleted: (id: string) => storage.getItem(deletedKey(id)) !== null,
-    activate(id: string) { storage.setItem(activeKey, id); },
+    activate,
+    /** Drops this browser's copy only: unlike `remove`, the design lives on in the cloud and may be written here again. */
+    discard(id: string) { storage.removeItem(prefix + id); },
     remove(id: string) {
       // Write the tombstone first: other tabs must stop saving this document.
       storage.setItem(deletedKey(id), 'true');
@@ -128,10 +135,11 @@ export function createBrowserDrafts(studioCtx: StudioContext, storage: Storage, 
       const value = load(prefix + id);
       return value ? { document: value.document, expectedRevision: value.expectedRevision } : null;
     },
-    write(draft: SessionDraft, activate = true) {
+    write(draft: SessionDraft, makeActive = true) {
       if (storage.getItem(deletedKey(draft.document.id))) throw new Error('This design was deleted in another tab.');
-      storage.setItem(prefix + draft.document.id, JSON.stringify({ ...draft, savedAt: new Date().toISOString() }));
-      if (activate) storage.setItem(activeKey, draft.document.id);
+      try { storage.setItem(prefix + draft.document.id, JSON.stringify({ ...draft, savedAt: new Date().toISOString() })); }
+      catch (error) { throw new BrowserCopyError(error instanceof Error ? error.message : String(error), { cause: error }); }
+      if (makeActive) activate(draft.document.id);
       return Promise.resolve();
     },
   };
