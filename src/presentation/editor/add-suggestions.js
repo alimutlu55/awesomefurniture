@@ -15,28 +15,29 @@ import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** The space the cards are asked for: the piece it is in, the piece's rules, the space as they measured it (`measured`) and
  * as the scores ask about it (`space`).
  * @typedef {object} AskedSpace
- * @property {import('../../domain/catalog/studio-context').StudioContext} studioCtx
  * @property {ReturnType<import('../../domain/geometry/wardrobe-rules/context.js').GeometryContext['getDesign']>} design
  * @property {SuggestionRules} rules
  * @property {ReturnType<SuggestionRules['sectionSpaceMeasurements']>} measured
  * @property {import('./suggestion-scores').SuggestedSpace} space */
-/** Whether fitting `k` goes in the space at its least height: in the space itself, or in a gap at the side of the bay.
- * @param {AskedSpace} asked @param {import('../../domain/wardrobe/fittings').FittingKind} k @param {number} least */
-function fitsSpace({ studioCtx, design, rules, measured }, k, least) {
-    const minWidth = railFacesFront(studioCtx, design, k) ? frontRailNeeds().width : MODS[k].w;
+/** Whether fitting `k` goes in the space at its least height: in the space itself, or in a gap at the side of the bay. A rail
+ * that faces the front here (`front`) needs its own width.
+ * @param {AskedSpace} asked @param {import('../../domain/wardrobe/fittings').FittingKind} k @param {boolean} front @param {number} least */
+function fitsSpace({ design, rules, measured }, k, front, least) {
     return rules.itemFeasible(k, measured.w)
-        && ((least <= measured.h + .01 && !!rules.spaceSpan(design.sel, measured, least, minWidth)) || !!rules.edgeGap(k));
+        && ((least <= measured.h + .01 && !!rules.spaceSpan(design.sel, measured, least, front ? frontRailNeeds().width : MODS[k].w)) || !!rules.edgeGap(k));
 }
-/** What fitting `k`'s card says of the space: its score there and why, or what it needs.
- * @param {AskedSpace} asked @param {import('../../domain/wardrobe/fittings').FittingKind} k */
-function fittingCard(asked, k) {
+/** What fitting `k`'s card says of the space: its score there and why, or what it needs. `front`: its rail faces the front here.
+ * @param {AskedSpace} asked @param {import('../../domain/wardrobe/fittings').FittingKind} k @param {boolean} front */
+function fittingCard(asked, k, front) {
     const { design, rules, measured, space } = asked, least = rules.effectiveMin(k);
-    if (!fitsSpace(asked, k, least)) return { fit: false, s: 0, why: '', hint: whyItDoesNotFit(rules.fitShortfall(k, measured.w, Infinity), least), warn: false };
+    if (!fitsSpace(asked, k, front, least)) {
+        return { fit: false, s: 0, why: '', hint: whyItDoesNotFit(rules.fitShortfall(k, measured.w, Infinity), least), warn: false };
+    }
     // A rail hangs the piece's rail drop under the top of its space (interior-values.ts): it must be within reach.
     const { s, why, warn } = fittingScore(k, space, least, railDropOf(design), design.profile);
     return { fit: true, s, why, hint: warn ? 'Out of reach' : '', warn };
 }
-/** What the Divider's card says of the space: a board `board` thick up the middle leaves 25 cm on each side, or it is too narrow.
+/** What the Divider's card says of the space: a board `board` thick up the middle leaves 25 cm on each side, or the space is too narrow.
  * @param {AskedSpace['space']} space @param {number} board */
 function dividerCard({ width, height, high }, board) {
     const fit = (width - board) / 2 >= 25;
@@ -67,11 +68,11 @@ export function createAddSuggestions(studioCtx, getDesign, rules, offersFitting,
         const design = getDesign();
         if (isKitchen(design)) return kitchenSuggestions(design, rules, offersFitting, more);
         const preset = piecePreset(studioCtx, design.piecePreset), measured = rules.sectionSpaceMeasurements(design.sel);
-        const space = suggestedSpace(measured, interiorFloorOf(studioCtx, design), design.profile), asked = { studioCtx, design, rules, measured, space };
+        const space = suggestedSpace(measured, interiorFloorOf(studioCtx, design), design.profile), asked = { design, rules, measured, space };
         // What suits the piece, or what else fits it under More (fitting-fit.ts, D4).
         const kinds = addKinds(studioCtx, design).filter(a => offersFitting(a.kind) && a.more === more).map(a => a.kind);
         /** @type {any[]} */
-        const list = kinds.map((k, o) => ({ k, o, ...fittingCard(asked, k), ...(more ? { more } : {}) }));
+        const list = kinds.map((k, o) => ({ k, o, ...fittingCard(asked, k, railFacesFront(studioCtx, design, k)), ...(more ? { more } : {}) }));
         if (more) return { list, intent: '' };
         // The Divider is a board, not a fitting: it stays with what suits.
         list.push({ k: 'divider', o: kinds.length, ...dividerCard(space, wardrobePanelThickness(studioCtx, design)) });
