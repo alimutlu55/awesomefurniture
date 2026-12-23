@@ -4,11 +4,11 @@ import { createShellState } from '../../editing/presentation/shell-state.js';
 import { dismissMobileSheetExits } from '../../kit/presentation/mobile-sheet-motion.js';
 
 type BindingPorts = import('./mount-editor-bindings.ports').MountEditorBindingsPorts;
-type ResetPorts = Pick<BindingPorts, 'dom' | 'selectionState' | 'interactionState' | 'plannerState' | 'shellState' |
+type ResetPorts = Pick<BindingPorts, 'dom' | 'selectionState' | 'changes' | 'interactionState' | 'plannerState' | 'shellState' |
     'inspector' | 'interactions' | 'planner' | 'shell' | 'camera' | 'sceneCommands' | 'lifetime'>;
 
 /** Reset the full design and its transient tools, without reloading or affecting other editor instances. */
-export function bindSceneReset({ dom, selectionState, interactionState, plannerState, shellState, inspector,
+export function bindSceneReset({ dom, selectionState, changes, interactionState, plannerState, shellState, inspector,
     interactions, planner, shell, camera, sceneCommands, lifetime }: ResetPorts) {
     const { $ } = dom;
     lifetime.listen($('#reset-scene'), 'click', () => {
@@ -28,15 +28,12 @@ export function bindSceneReset({ dom, selectionState, interactionState, plannerS
         lifetime.cancelFrame(plannerState.openRaf);
         Object.assign(plannerState, createPlannerState());
         Object.assign(shellState, createShellState());
-        sceneCommands.resetScene();
-        selectionState.viewMode = 'furniture';
-        selectionState.room = null;
-        selectionState.pendingStudioAction = null;
-        selectionState.editingSize = false;
-        selectionState.popMin = false;
-        selectionState.addKey = null;
-        selectionState.showDimensions = true;
-        inspector.clearFocus();
+        inspector.unfoldPanels();
+        changes.together(() => {
+            sceneCommands.resetScene();
+            inspector.clearFocus();
+            selectionState.change({ viewMode: 'furniture', room: null, pendingStudioAction: null, editingSize: false });
+        });
         const app = $('#app');
         app.classList.remove('props-open', 'inspecting', 'adding', 'auto-design-open');
         app.classList.add('props-hidden');

@@ -1,4 +1,4 @@
-import { cabinetBox, pieceWall, roomPieceKey, selectedPiece } from '../domain/pieces/pieces';
+import { cabinetBox, pieceWall, selectedPiece } from '../domain/pieces/pieces';
 import { STUDIO_LIMITS, cornerDegree, wallFace, wallLine } from '../../design/domain/studio/studio';
 import type { OpeningKind, Studio, StudioWall } from '../../design/domain/studio/studio';
 import { moveCorner, moveOpening2D, moveWall, removeOpening, removeWall, splitWall } from '../../room/domain/studio-edit';
@@ -19,7 +19,7 @@ const RULER = 4;
 
 /** Room edits reshape wardrobes live and commit as one undo step. A wall or ceiling shape's outline is drawn
  * in the Shape editor (surface-shape-editor.ts); on the model a shape keeps only its depth grip and edge lift. */
-export function createStudioEditor({ model, sceneCommands, history, picking, selectionState, callbacks, studioCtx }: StudioEditorPorts) {
+export function createStudioEditor({ model, sceneCommands, history, picking, selectionState, changes, callbacks, studioCtx }: StudioEditorPorts) {
   requireStudioCtx(studioCtx, 'createStudioEditor');
   let drag: RoomDrag | null = null;
   const room = () => model.scene.studio;
@@ -32,21 +32,14 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
     if (piece) return wallOf(studio, pieceWall(piece, studio) ?? '');
     return wallOf(studio, s.kind === 'wall' ? s.id : s.kind === 'ceiling' ? ceilingOf(studio, s.id)?.wall ?? '' : studio.openings.find(o => o.id === s.id)?.wall ?? '');
   };
-  const exists = (studio: Studio, s: NonNullable<RoomSelection>) =>
-    s.kind === 'wall' ? !!wallOf(studio, s.id) : s.kind === 'ceiling' ? !!ceilingOf(studio, s.id)
-      : roomPieceKey(s) ? !!selectedPiece(studioCtx, studio, s) : studio.openings.some(o => o.id === s.id);
-
-  /** Selects a wall or an opening (null clears). A selection that no longer exists clears itself. */
+  /** Selects a wall or an opening (null clears). One that no longer exists clears itself (selection.ts). */
   function select(next: RoomSelection) {
     if (JSON.stringify(next) === JSON.stringify(selection())) return;
-    selectionState.room = next;
+    changes.together(() => {
+      callbacks.leaveFurniture();
+      selectionState.change({ viewMode: 'studio', room: next });
+    });
     callbacks.selectionChanged();
-  }
-  function valid() {
-    if (selectionState.focusOn) selectionState.room = null;
-    const s = selection(), studio = room();
-    if (s && (!studio || !exists(studio, s))) selectionState.room = null;
-    return selection();
   }
   function pick(hit: { object: { userData: Record<string, unknown> } } | undefined) {
     const u = hit?.object.userData;
@@ -190,8 +183,8 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
       history.checkpoint(g.snapshot);
       sceneCommands.followCeilings(true);
     }
-    if (g.created) selectionState.room = { kind: 'wall', id: g.original.walls.at(-1)!.id };
-    callbacks.refresh();
+    if (g.created) selectionState.change({ room: { kind: 'wall', id: g.original.walls.at(-1)!.id } });
+    else callbacks.refresh();
     return true;
   }
   function click(h: RoomHandle) {
@@ -214,8 +207,7 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
   /** A part just added, with the id it got, is the one chosen. */
   function chosen(kind: 'wall' | 'opening', id: string | null | undefined | false) {
     if (!id) return;
-    selectionState.room = { kind, id };
-    callbacks.refresh();
+    selectionState.change({ room: { kind, id } });
   }
 
   /** Toolbar commands for the selection. */
@@ -234,14 +226,12 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
     } else if (key === 'remove' && s) {
       const removed = s.kind === 'opening' ? sceneCommands.editStudio(r => removeOpening(r, s.id))
         : s.kind === 'ceiling' ? sceneCommands.editStudio(r => removeCeiling(r, s.id)) : sceneCommands.editStudio(r => removeWall(r, s.id));
-      if (!removed) return;
-      selectionState.room = null;
-      callbacks.refresh();
+      if (removed) selectionState.change({ room: null });
     }
   }
 
   return {
-    select, valid, pick, handles, measures, guides, reason, act, nudge, click,
+    select, pick, handles, measures, guides, reason, act, nudge, click,
     begin, grab, move, end,
     /** Tapping a length on the model opens its field. */
     editMeasure: (m: RoomMeasure) => {

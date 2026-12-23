@@ -1,6 +1,6 @@
 import type { BoardPreview, OpeningBoard } from '../application/commands/opening-boards';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
-import type { ChosenInside } from '../../editing/application/projects/editor-scene';
+import type { ChosenLeaf, Selection } from '../../editing/application/selection';
 import type { ColumnDoors } from '../domain/door-choices';
 
 type Listenable = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
@@ -20,12 +20,10 @@ export interface DoorModePorts {
   /** The toolbar: what ends placing a board (Cancel, Middle, Place) stands in it. */
   readonly toolbar: HTMLElement;
   readonly lifetime: EditorLifetime;
-  readonly selectionState: { placingDoors: boolean; doorColumn: string | null; leaf: { wardrobe: number; bay: number; key: string } | null; focusOn: boolean; deep: boolean; board: unknown };
+  readonly selectionState: Pick<Selection, 'placingDoors' | 'doorColumn' | 'leaf' | 'focusOn' | 'change' | 'toFurniture'>;
   /** The chosen piece: its design, while there is one, and its id. */
   piece(): EditorDesign | undefined;
   pieceId(): number;
-  /** Chooses a place inside it, or lets go what is chosen there. */
-  chooseInside(change: Partial<ChosenInside>): void;
   /** Its bays' widths. */
   widths(): readonly number[];
   closeFronts(): void;
@@ -40,7 +38,7 @@ export interface DoorModePorts {
   /** Where a point of the front is on screen: `x` from the piece's left outer face, `y` from the floor, `inward` behind the front. */
   frontScreen(x: number, y: number, inward?: number): ScreenPoint;
   /** The door under the pointer. */
-  leafAt(event: PointerEvent): { wardrobe: number; bay: number; key: string } | undefined;
+  leafAt(event: PointerEvent): ChosenLeaf | undefined;
   readonly commands: {
     setSlidingDoors(change: object | null): boolean;
     boardPreview(key: string, kind: OpeningBoard, at: number): BoardPreview | null;
@@ -48,14 +46,12 @@ export interface DoorModePorts {
   };
   /** Tells the person why a tap did nothing (a kitchen fitting's own front is no door space). */
   report(message: string): void;
-  /** Rebuilds the 3D view and brings the toolbar up to date. */
-  redraw(): void;
   /** Brings the toolbar alone up to date (a board that moves). */
   refresh(): void;
 }
 
 /** What the row of doors in the Fronts panel needs. */
-export interface DoorPanelPorts extends Pick<DoorModePorts, 'lifetime' | 'piece' | 'widths' | 'redraw'> {
+export interface DoorPanelPorts extends Pick<DoorModePorts, 'lifetime' | 'piece' | 'widths'> {
   /** The Doors section of Fronts, where the row stands. */
   panel(): HTMLElement | null | undefined;
   /** The column of the piece's front the row is for (its first space, bay.row); null: the whole piece. */

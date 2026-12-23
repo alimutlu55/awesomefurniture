@@ -7,8 +7,8 @@ import { measureNumber, esc, unitSuffix } from '../../kit/presentation/editor-fo
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** Add sheets that add to the scene (the room's parts, fixtures, new furniture) rather than into the selected space. */
 const SCENE_ADD = ['ceilings', 'fixtures', 'furnishings', 'room', 'studio', 'wall', 'wardrobe', 'kitchen', 'furniture'];
-/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'studioCtx' | 'dom' | 'geometry' | 'model' | 'resources' | 'cameraState' | 'camera' | 'selectionState'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'hidePop' | 'renderAddChoices' | 'itemUI' | 'dividerUI'> & { openDoors: (still: () => boolean) => void } }} ports */
-export function createInspectorPanels({ studioCtx, dom, geometry, model, resources, cameraState, camera, selectionState, callbacks }) {
+/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'studioCtx' | 'dom' | 'geometry' | 'model' | 'resources' | 'cameraState' | 'camera'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'hidePop' | 'renderAddChoices' | 'itemUI' | 'dividerUI'> & { syncAddChoices: () => void, openDoors: (still: () => boolean) => void } }} ports */
+export function createInspectorPanels({ studioCtx, dom, geometry, model, resources, cameraState, camera, callbacks }) {
     requireStudioCtx(studioCtx, 'createInspectorPanels');
     const { $ } = dom;
     function sideFor() {
@@ -34,16 +34,22 @@ export function createInspectorPanels({ studioCtx, dom, geometry, model, resourc
         p.dataset.side = "r";
         p.style.top = p.style.left = p.style.right = "";
     }
-    function syncMin(p) {
-        p.classList.toggle('min', selectionState.popMin);
+    /** The panels are folded to their heading: all of them, or none. */
+    let folded = false;
+    function syncFold(p) {
+        p.classList.toggle('min', folded);
         const b = p.querySelector('.pmin');
-        b.textContent = selectionState.popMin ? '▴' : '▾';
-        b.title = selectionState.popMin ? 'Expand panel' : 'Collapse panel';
+        b.textContent = folded ? '▴' : '▾';
+        b.title = folded ? 'Expand panel' : 'Collapse panel';
         b.setAttribute('aria-label', b.title);
-        b.setAttribute('aria-expanded', String(!selectionState.popMin));
+        b.setAttribute('aria-expanded', String(!folded));
     }
+    /** Folds the panels, or opens them again, by the button on `p`. */
+    function foldPanel(p) { folded = !folded; syncFold(p); }
+    /** The next panel shown is open. */
+    function unfoldPanels() { folded = false; }
     function placePop(p, e, v) {
-        syncMin(p);
+        syncFold(p);
         dockPop(p);
     }
     function showPop(e, id, mode = null) {
@@ -62,7 +68,7 @@ export function createInspectorPanels({ studioCtx, dom, geometry, model, resourc
         takeMobilePanel(dom, p);
         if (id === '#pop2') {
             // This catalogue has no expand control: never inherit a collapsed inspector.
-            selectionState.popMin = false;
+            unfoldPanels();
             // Add item adds to the selected furniture; Walls, Wall items, Wardrobe and Cabinets add to the scene.
             if (SCENE_ADD.includes(mode)) p.dataset.addContext = mode;
             else {
@@ -103,9 +109,7 @@ export function createInspectorPanels({ studioCtx, dom, geometry, model, resourc
         if (content) {
             content.innerHTML = model.activeCabinet().state.secs[i].length ? model.activeCabinet().state.secs[i].map((it, j) => '<button type="button" data-r="' + j + '"><span>' + esc(itemName(it)) + '</span><small>' + measureNumber(it.h) + unitSuffix() + '</small></button>').reverse().join('') : '<p class="sub">Empty · Add fitting</p>';
         }
-        if (selectionState.addKey !== model.activeCabinet().chosen.bay) {
-            callbacks.renderAddChoices();
-        }
+        callbacks.syncAddChoices();
     }
     function swapPop(to) {
         if (to === '#pop3' || to === '#pop4') {
@@ -127,9 +131,9 @@ export function createInspectorPanels({ studioCtx, dom, geometry, model, resourc
         f.classList.remove('show');
         takeMobilePanel(dom, t);
         t.classList.add('show');
-        syncMin(t);
+        syncFold(t);
         $('#app').classList.add('inspecting');
         $('#app').classList.toggle('adding', to === '#pop2');
     }
-    return { sideFor, dockPop, syncMin, placePop, showPop, popUI, swapPop };
+    return { sideFor, dockPop, foldPanel, unfoldPanels, placePop, showPop, popUI, swapPop };
 }

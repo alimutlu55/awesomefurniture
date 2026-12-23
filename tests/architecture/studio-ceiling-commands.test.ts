@@ -16,6 +16,7 @@ import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { selectionOf } from '../helpers/selection';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -136,7 +137,7 @@ test('a handle stops at the ceiling, can move back down, and commits one undo st
   let pointer = { x: point.x, y: point.y };
   const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO,
     dom: {} as never, model: s.model, sceneCommands: s.commands,
-    picking: { frontPoint: () => pointer }, selectionState: { focusOn: true },
+    picking: { frontPoint: () => pointer }, selectionState: selectionOf(s.model, { focusOn: true }),
     callbacks: { refresh() {}, rebuild() {} }, offer: furnitureOffer(platformPort),
   });
   const event = { pointerId: 1, preventDefault() {}, stopPropagation() {} } as PointerEvent;

@@ -66,12 +66,10 @@ test('Add to wall does not include the All tab or force wardrobe items', () => {
     const state = createEditorState(platform);
     const model = { activeCabinet: () => ({ state, chosen: nothingChosen() }) };
     const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
-    const selectionState = { addKey: null };
 
     const presenter = createAddMenuPresenter({ studioCtx: PLATFORM_STUDIO,
         $: id => elements[id],
         model,
-        selectionState,
         geometry,
         addCabinet: () => {},
         roomProducts: () => '',

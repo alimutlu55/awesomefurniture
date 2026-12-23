@@ -1,4 +1,4 @@
-import { chooseInside, type ChosenInside, type EditorCabinet, type EditorScene } from './editor-scene';
+import type { EditorCabinet, EditorScene } from './editor-scene';
 import { ensureEditorIdentities } from './editor-identities';
 
 /** Working model shared by commands and the viewport. Snapshots are detached;
@@ -8,8 +8,6 @@ export interface EditorModel {
     /** The piece being worked on; with none in the design, a spare one, so what is shown always has a piece to show. */
     activeCabinet(): EditorCabinet;
     select(id: number): boolean;
-    /** Chooses inside the piece being worked on. */
-    choose(change: Partial<ChosenInside>): void;
     snapshot(): string;
     restore(raw: string): void;
 }
@@ -35,7 +33,6 @@ export function createSceneModel(initialScene: EditorScene, { spare: makeSpare, 
             scene.activeWardrobe = id;
             return true;
         },
-        choose(change) { chooseInside(this.activeCabinet(), change); },
         snapshot() {
             ensureEditorIdentities(scene.wardrobes, newId);
             return JSON.stringify(scene);

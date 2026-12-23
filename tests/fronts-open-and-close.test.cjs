@@ -88,7 +88,7 @@ function overlaps(rs, name) {
 
 /** Opens and shuts each piece of a scene, and says which of its fronts did not. */
 function openAndShut(f, name, scene) {
-  f.selectionState.room = null;
+  f.selectionState.change({ room: null });
   f.model.restore(JSON.stringify(scene));
   f.renderer.build();
   const rs = f.renderState, animate = createFrontAnimation(PLATFORM_STUDIO, rs.frontMotion), step = () => animate(rs.pivots, rs.frontScene, 1), bad = [];
@@ -131,7 +131,7 @@ function openAndShut(f, name, scene) {
 
 test('one flat face as drawn: a sideboard\'s drawer fronts stand on its doors\' plane, each on the front of its own box, as they are cut', t => {
   const f = roomRenderFixture(t, { wardrobes: 1 }), at = createEditorState(port, 'sideboard'), mm = n => Math.round(n * 1000) / 100;
-  f.selectionState.room = null;
+  f.selectionState.change({ room: null });
   f.model.restore(JSON.stringify(single(at)));
   f.renderer.build();
   // Each moving part's boards seen from above, from the carcass's front edge: what is thicker than a handle's bar and wide.

@@ -11,7 +11,7 @@ type Ports = {
     /** What is chosen in the piece: a new board goes there, and is chosen itself. */
     chosen(): ChosenInside;
     choose(change: Partial<ChosenInside>): void;
-    effects: Pick<Required<import('../../../editing/application/commands/command-effects').CommandEffects>, 'report' | 'selectionChanged' | 'milestone' | 'closeInspector' | 'requestUndo'>;
+    effects: Pick<Required<import('../../../editing/application/commands/command-effects').CommandEffects>, 'report' | 'workInside' | 'milestone' | 'takenOut' | 'requestUndo'>;
     rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'dividerBounds' | 'dividerValid' | 'dividerMeasurements' |
         'sectionSpaceMeasurements' | 'boardCopy' | 'clampDivider' | 'ceilingIn' | 'sectionSpaces'
         | 'moveWithAttachments' | 'sectionLayoutValid' | 'ceilingTop' | 'spaceAt' | 'widths' | 'boardRun' | 'shelfCutRefusal'>;
@@ -173,7 +173,7 @@ export function createDividerCommands({ getDesign, chosen, choose, effects, rule
             const fitted = planMove(getDesign().dividers.length - 1, d.x);
             if (fitted) { getDesign().dividers = fitted.dividers; getDesign().secs[fitted.i] = fitted.secs; }
             choose({ space: { i, x: (space.x0! + d.x - stock / 2) / 2, y: (space.y0 + space.y1) / 2 }, item: -1, divider: getDesign().dividers.length - 1 });
-            effects.selectionChanged({ deep: true, pillOn: false });
+            effects.workInside();
             effects.milestone('cut');
         });
     }
@@ -216,8 +216,7 @@ export function createDividerCommands({ getDesign, chosen, choose, effects, rule
             getDesign().dividers.splice(chosen().divider, 1);
             choose({ divider: -1, item: -1 });
         });
-        effects.selectionChanged({ pillOn: true });
-        effects.closeInspector();
+        effects.takenOut();
     }
     /** Take out the shelf board an opening brings with it (shelf-boards.ts): the two rooms it parted join, within the
      * heights set for the piece, and the joined room is chosen. A board that has to stay says why. */
@@ -231,9 +230,9 @@ export function createDividerCommands({ getDesign, chosen, choose, effects, rule
             Object.assign(getDesign(), { dividers: plan.dividers, proposal: null });
             choose({ bay: ref.bay, item: plan.item, divider: -1, space: plan.item < 0 ? { i: ref.bay, ...plan.at } : null });
             getDesign().secs[ref.bay] = plan.secs;
-            effects.selectionChanged({ pillOn: plan.item < 0, deep: true });
+            effects.workInside();
         });
-        if (plan.item < 0) effects.closeInspector();
+        if (plan.item < 0) effects.takenOut();
         if (plan.note) effects.report(plan.note);
         return true;
     }
@@ -252,7 +251,7 @@ export function createDividerCommands({ getDesign, chosen, choose, effects, rule
             // Where its pins have nothing to rest in, the copy is fixed.
             if (copy.held === 'pins' && pinsRefusal(studioCtx, design, at)) delete design.dividers[at]!.held;
             choose({ bay: copy.i, divider: at, item: -1, space: null });
-            effects.selectionChanged({ pillOn: false, deep: true });
+            effects.workInside();
         });
         return true;
     }

@@ -1,6 +1,7 @@
 import { interiorOf, type Rect } from '../domain/interior/interior';
 import type { ChosenBoard } from '../../editing/application/board-selection';
-import type { ChosenInside, WorkedPiece } from '../../editing/application/projects/editor-scene';
+import { boardHeld, type Selection } from '../../editing/application/selection';
+import type { WorkedPiece } from '../../editing/application/projects/editor-scene';
 import { shelfBoardAt, shelfBoardsOf, type ShelfBoardRef } from '../domain/interior/shelf-boards';
 import { createWardrobeGeometry } from '../domain/geometry/wardrobe-geometry.js';
 import { wardrobePanelThickness } from '../domain/wardrobe/carcass';
@@ -13,7 +14,6 @@ import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/stu
  * which of its edges the board lies on, kept in the editor's selection state while that fitting stays chosen. The board
  * is dragged as that edge (edge-resize.ts) and taken out by `removeShelfBoard` (furniture/domain/interior/shelf-boards.ts).
  */
-type Selection = { board: ChosenBoard | null; focusOn: boolean; deep: boolean };
 /** The board as built, in the piece's frame: x from its middle, y from its bottom. */
 export type BoardFocus = ShelfBoardRef & Rect;
 
@@ -38,7 +38,7 @@ export function createBoardFocus({ studioCtx }: { readonly studioCtx: StudioCont
   }
   /** The chosen shelf board as built, while it stays chosen (`boardHeld`) and is still built there. `stamp` changes whenever the piece is rebuilt (the read is kept until
    * then, as this is asked every frame). */
-  function chosenBoard(selectionState: Selection, wardrobe: number, { state, chosen }: WorkedPiece, stamp: unknown): BoardFocus | null {
+  function chosenBoard(selectionState: Pick<Selection, 'board' | 'focusOn' | 'deep'>, wardrobe: number, { state, chosen }: WorkedPiece, stamp: unknown): BoardFocus | null {
     const board = boardHeld(selectionState, wardrobe, chosen);
     if (!board) return null;
     const kept = seen.get(selectionState);
@@ -50,16 +50,6 @@ export function createBoardFocus({ studioCtx }: { readonly studioCtx: StudioCont
     return value;
   }
   return { bayLeft, boardUnder, boardsUnder, chosenBoard };
-}
-
-/** Whether a shelf board is the thing chosen: its piece is focused and its opening is the chosen fitting. Anything else
- * chosen since lets it go. */
-export function boardHeld(selectionState: Selection, wardrobe: number, chosen: ChosenInside): ChosenBoard | null {
-  const board = selectionState.board;
-  if (!board) return null;
-  if (selectionState.focusOn && selectionState.deep && board.wardrobe === wardrobe && chosen.bay === board.bay && chosen.item === board.item && !(chosen.divider >= 0)) return board;
-  selectionState.board = null;
-  return null;
 }
 
 const seen = new WeakMap<object, { board: ChosenBoard; state: EditorDesign; stamp: unknown; value: BoardFocus | null }>();
