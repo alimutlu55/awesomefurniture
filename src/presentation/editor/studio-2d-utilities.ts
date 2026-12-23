@@ -19,7 +19,7 @@ export function utilityMarkers(studio: Studio | null, zoom: number) {
 export function renderUtilities(studio: Studio | null, selection: RoomSelection, zoom: number): string {
   return utilityMarkers(studio, zoom).map(m => {
     const selected = selection?.kind === 'opening' && selection.id === m.id;
-    return `<g class="sp2d-opening sp2d-utility sp2d-utility-marker${selected ? ' selected' : ''}" data-opening-id="${m.id}">
+    return `<g class="sp2d-opening sp2d-utility sp2d-utility-marker${selected ? ' selected' : ''}" data-opening-id="${esc(m.id)}">
       <title>${esc(m.name)}</title>
       <line x1="${m.anchor.x}" y1="${m.anchor.z}" x2="${m.x}" y2="${m.z}" class="sp2d-utility-leader" vector-effect="non-scaling-stroke"/>
       <circle cx="${m.anchor.x}" cy="${m.anchor.z}" r="${2 / zoom}" class="sp2d-utility-anchor"/>
