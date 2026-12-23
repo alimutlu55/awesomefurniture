@@ -50,7 +50,9 @@ const CHILD = `
   const image = body => handleApi(new Request(origin + '/api/design-images', { method: 'POST', body: JSON.stringify(body),
     headers: { 'content-type': 'application/json', origin, 'x-debug-mode': 'true' } }), env, { business, allowTest: true });
   const answered = await image(good), refused = await image(unknownHandle);
-  const answer = await answered.json();
+  const { image: { id } } = await answered.json(), picture = () => handleApi(new Request(origin + '/api/design-images/' + id + '/file'), env, { business, allowTest: true });
+  let made = await picture();
+  for (let tries = 0; made.status === 404 && tries < 200; tries++) { await new Promise(resolve => setTimeout(resolve, 10)); made = await picture(); }
 
   // The Worker: furnidraw's entry from the built directory, joinery's from the pilot fixtures, on their own hosts.
   const fixture = name => readFileSync('tests/fixtures/businesses/' + name, 'utf8');
@@ -66,7 +68,7 @@ const CHILD = `
     { ...env, BUSINESS_BASE_DOMAIN: 'studio.test', ASSETS: pilotAssets });
 
   process.stdout.write(JSON.stringify({
-    image: answered.status, mock: answer.image?.data === good.references.find(r => r.view === 'front').data,
+    image: answered.status, mock: Buffer.from(await made.arrayBuffer()).toString('base64') === good.references.find(r => r.view === 'front').data,
     unknownHandle: refused.status, refusedCode: (await refused.json()).error?.code,
     furnidraw: furnidraw.status, pilot: pilot.status, pilotBody: await pilot.json(),
   }));
@@ -81,11 +83,11 @@ test('with nothing resolved before, the server answers an image request and reso
     { encoding: 'utf8', input: JSON.stringify({ good, unknownHandle }) });
   assert.equal(run.status, 0, run.stderr);
   assert.deepEqual(JSON.parse(run.stdout), {
-    image: 200, mock: true,
+    image: 202, mock: true,
     // The handle is refused by the request's catalog (400), not by a lookup that found nothing (500).
     unknownHandle: 400, refusedCode: 'INVALID_DESIGN',
-    // furnidraw.com's entry resolves: the image endpoint is reached, and takes POST only.
-    furnidraw: 405,
+    // furnidraw.com's entry resolves: the image endpoint is reached, and says there is nowhere to keep images here.
+    furnidraw: 503,
     // joinery's entry resolves (no 500): it has ai-images off, so its endpoint is refused by its own catalog's features.
     pilot: 403, pilotBody: { error: 'feature-off', feature: 'ai-images' },
   });

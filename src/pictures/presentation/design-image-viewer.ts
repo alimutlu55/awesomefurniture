@@ -2,7 +2,7 @@ import type { createEditorDom } from '../../kit/presentation/editor-dom';
 import type { createEditorLifetime } from '../../kit/presentation/viewport/editor-lifetime.js';
 import type { DesignImageRequest } from '../application/projects/design-image';
 import { renderCategory } from '../application/projects/configuration-summary';
-import { requestDesignImage, isDebugMode } from './design-image-client';
+import { finishedDesignImage, isDebugMode, orderDesignImage } from './design-image-client';
 import { designImageErrorMessage } from './design-image-errors';
 import { createDesignImageLoading } from './design-image-loading';
 import { createDesignImageReferences } from './design-image-references';
@@ -30,6 +30,9 @@ interface Ports {
   /** Opens the editor's Add furniture sheet, offered when the design is empty. */
   addFurniture?: () => void;
 }
+
+/** How long the window waits for an image, usually about a minute: longer than the server may take to make one. */
+const LONGEST_WAIT = 10 * 60_000;
 
 type Phase = 'select' | 'closed' | 'generating' | 'result';
 
@@ -273,11 +276,12 @@ export function bindDesignImageViewer(ports: Ports) {
       await new Promise<void>(resolve => lifetime.frame(() => lifetime.frame(() => resolve())));
       if (request.signal.aborted || disposed) return;
       loading.rendering();
-      const output = await requestDesignImage(input, AbortSignal.any([request.signal, AbortSignal.timeout(180_000)]), await pay.headers());
-      pay.paid(output);
+      const waiting = AbortSignal.any([request.signal, AbortSignal.timeout(LONGEST_WAIT)]);
+      const ordered = await orderDesignImage(input, waiting, pay.headers);
+      pay.paid(ordered);
+      const picture = await finishedDesignImage(ordered.image.id, waiting, pay.headers);
       if (disposed || request.signal.aborted) return;
-      const bytes = Uint8Array.from(atob(output.image.data), char => char.charCodeAt(0));
-      const nextUrl = URL.createObjectURL(new Blob([bytes], { type: output.image.mimeType }));
+      const nextUrl = URL.createObjectURL(picture);
       try {
         const image = page.createElement('img'); image.src = nextUrl; await image.decode();
         if (disposed || request.signal.aborted) { URL.revokeObjectURL(nextUrl); return; }
@@ -286,7 +290,7 @@ export function bindDesignImageViewer(ports: Ports) {
       download.href = imageUrl;
       modelText.textContent = '';
       modelText.hidden = true;
-      const ext = output.image.mimeType === 'image/jpeg' ? 'jpg' : output.image.mimeType.split('/')[1];
+      const ext = picture.type === 'image/jpeg' ? 'jpg' : picture.type.split('/')[1];
       download.download = `design-ai.${ext}`;
       loading.stop();
       showResultDialog(); funnel.completed();
@@ -294,7 +298,7 @@ export function bindDesignImageViewer(ports: Ports) {
     } catch (error) {
       if (disposed || request.signal.aborted) return;
       const message = designImageErrorMessage(error);
-      loading.stop(); funnel.failed(error);
+      loading.stop(); funnel.failed(error); pay.refresh();
       if (pay.refused(error)) { if (imageUrl) showResultDialog(); else showSelectDialog(); return; }
       if (imageUrl) {
         showResultDialog();

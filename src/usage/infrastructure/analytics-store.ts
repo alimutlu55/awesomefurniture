@@ -1,9 +1,9 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AnalyticsActor, ServerAnalytics } from '../application/analytics-port';
 import type { StoredAnalyticsEvent } from '../domain/analytics-events';
 import { cleanProperties } from '../domain/analytics-validation';
 import { currencyForCountry } from '../../catalogue/domain/credits/credit-currency';
-import { PUBLIC_SUPABASE_PROJECT } from '../../kit/infrastructure/supabase/project-config';
+import { serverSupabase, type ServerSupabaseEnvironment } from '../../kit/infrastructure/supabase/server-client';
 import { safeError } from '../../kit/infrastructure/http/safe-error';
 
 /** Where events are kept: `public.analytics_events` (supabase/migrations/*_analytics.sql), or memory on the dev server. */
@@ -11,9 +11,7 @@ export interface AnalyticsSink {
   insert(events: readonly StoredAnalyticsEvent[]): Promise<void>;
 }
 
-export interface AnalyticsEnvironment {
-  SUPABASE_URL?: string | undefined;
-  SUPABASE_SECRET_KEY?: string | undefined;
+export interface AnalyticsEnvironment extends ServerSupabaseEnvironment {
   CREDITS_MODE?: string | undefined;
   /** `false` turns event collection off: the endpoint accepts and drops everything. */
   ANALYTICS_ENABLED?: string | undefined;
@@ -61,8 +59,8 @@ const runtimes = new WeakMap<object, AnalyticsRuntime | null>();
 export function createAnalyticsRuntime(env: AnalyticsEnvironment, { allowTest = false } = {}): AnalyticsRuntime | null {
   if (env.ANALYTICS_ENABLED === 'false') return null;
   if (runtimes.has(env)) return runtimes.get(env)!;
-  const secret = env.SUPABASE_SECRET_KEY?.trim();
-  if (!secret || (allowTest && env.CREDITS_MODE === 'test')) {
+  const client = serverSupabase(env);
+  if (!client || (allowTest && env.CREDITS_MODE === 'test')) {
     if (!allowTest) { runtimes.set(env, null); return null; }
     if (devRuntime) return devRuntime;
     const memory: StoredAnalyticsEvent[] = [];
@@ -72,7 +70,6 @@ export function createAnalyticsRuntime(env: AnalyticsEnvironment, { allowTest = 
     };
     return devRuntime;
   }
-  const client = createClient(env.SUPABASE_URL?.trim() || PUBLIC_SUPABASE_PROJECT.url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
   const runtime: AnalyticsRuntime = { sink: supabaseAnalyticsSink(client), memory: null };
   runtimes.set(env, runtime);
   return runtime;
@@ -80,9 +77,8 @@ export function createAnalyticsRuntime(env: AnalyticsEnvironment, { allowTest = 
 
 /** Removes events older than 13 months (`analytics_prune`); 0 where Supabase has no secret key. */
 export async function pruneAnalytics(env: AnalyticsEnvironment): Promise<number> {
-  const secret = env.SUPABASE_SECRET_KEY?.trim();
-  if (!secret || env.ANALYTICS_ENABLED === 'false') return 0;
-  const client = createClient(env.SUPABASE_URL?.trim() || PUBLIC_SUPABASE_PROJECT.url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
+  const client = serverSupabase(env);
+  if (!client || env.ANALYTICS_ENABLED === 'false') return 0;
   const { data, error } = await client.rpc('analytics_prune');
   if (error) throw error;
   return typeof data === 'number' ? data : 0;

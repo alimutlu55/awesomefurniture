@@ -1,4 +1,4 @@
-import { handleApi, sweepCredits, type ApiEnvironment } from './api-router';
+import { handleApi, runSchedule, type ApiEnvironment } from './api-router';
 import { handleAgentMcp } from '../assistants/app/agent-mcp';
 import { withSecurityHeaders } from '../kit/infrastructure/http/security-headers';
 import { protectRequest } from './request-protection';
@@ -168,6 +168,6 @@ export default {
     }
   },
   async scheduled(_controller: unknown, env: WorkerEnvironment, context: { waitUntil(promise: Promise<unknown>): void }) {
-    context.waitUntil(sweepCredits(env));
+    context.waitUntil(runSchedule(env));
   },
 };

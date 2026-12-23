@@ -1,16 +1,13 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { AccountError, mergeGuest, type AccountErrorCode, type AccountStore } from '../application/account-merge';
-import { PUBLIC_SUPABASE_PROJECT } from '../../kit/infrastructure/supabase/project-config';
+import { serverSupabase, type ServerSupabaseEnvironment } from '../../kit/infrastructure/supabase/server-client';
 import { verifyAccessToken, type VerifiedUser } from './supabase/server-identity';
 import { readBoundedText, RequestBodyError } from '../../kit/infrastructure/http/request-body';
 import { safeError } from '../../kit/infrastructure/http/safe-error';
 
 /** Server settings: the same Supabase secret key the credit ledger uses. */
-export interface AccountEnvironment {
-  SUPABASE_URL?: string | undefined;
-  SUPABASE_SECRET_KEY?: string | undefined;
-}
+export type AccountEnvironment = ServerSupabaseEnvironment;
 
 export interface AccountRuntime {
   readonly store: AccountStore;
@@ -38,10 +35,7 @@ const runtimes = new WeakMap<object, AccountRuntime | null>();
 /** Once per Worker isolate. Null without the secret key: merging then answers 503 and the browser tries again later. */
 export function createAccountRuntime(env: AccountEnvironment): AccountRuntime | null {
   if (runtimes.has(env)) return runtimes.get(env)!;
-  const secret = env.SUPABASE_SECRET_KEY?.trim();
-  const client = secret
-    ? createClient(env.SUPABASE_URL?.trim() || PUBLIC_SUPABASE_PROJECT.url, secret, { auth: { persistSession: false, autoRefreshToken: false } })
-    : null;
+  const client = serverSupabase(env);
   const runtime = client ? { store: createSupabaseAccountStore(client), verify: (token: string) => verifyAccessToken(client, token) } : null;
   runtimes.set(env, runtime);
   return runtime;

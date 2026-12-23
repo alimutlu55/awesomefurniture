@@ -1,4 +1,4 @@
-import type { DesignImageResponse } from '../application/projects/design-image';
+import type { DesignImageOrdered } from '../application/projects/design-image';
 import type { CreditFeatureKey } from '../../catalogue/domain/credits/credit-catalog';
 import type { CreditWalletApi } from '../../account/presentation/credits/credit-wallet';
 import { coin } from '../../account/presentation/credits/wallet-markup';
@@ -38,9 +38,10 @@ export function bindImageCredits({ credits, dialog, lifetime, reopen }: Ports) {
       need(feature.cost, wallet.balance);
       return true;
     },
-    /** One idempotency key per attempt: a retried request is never charged twice. */
-    headers: async () => credits ? credits.client.headers({ 'Idempotency-Key': crypto.randomUUID() }) : {},
-    paid(output: DesignImageResponse) { if (output.credits) credits?.client.balance(output.credits.balance); },
+    headers: async (more: Record<string, string> = {}) => credits ? credits.client.headers(more) : more,
+    paid({ credits: { balance } }: DesignImageOrdered) { credits?.client.balance(balance); },
+    /** After an image that failed: its credits are back. */
+    refresh() { void credits?.client.refresh().catch(() => undefined); },
     /** True when the server refused for lack of credits or of an account: the wallet or sign-in opens, no error shows. */
     refused(error: unknown) {
       if (credits && error instanceof DesignImageUserError && error.code === 'ACCOUNT_REQUIRED') return credits.needsAccount();
@@ -48,7 +49,6 @@ export function bindImageCredits({ credits, dialog, lifetime, reopen }: Ports) {
       const fallback = { cost: credits.client.feature(FEATURE)?.cost ?? 0, balance: 0 };
       const { cost, balance } = error.credits ?? fallback;
       need(cost, balance);
-      void credits.client.refresh().catch(() => undefined);
       return true;
     },
   };

@@ -9,9 +9,11 @@ export const IMAGE_VIEWS = ['front', 'left', 'right'] as const;
 /** The looks a customer picks in the Generate image dialog; each has its own prompt (src/pictures/infrastructure/gemini/design-image-styles.ts). */
 export const RENDER_STYLES = ['realistic', 'studio', 'concept'] as const;
 export type RenderStyle = typeof RENDER_STYLES[number];
+/** The look of an image nobody chose one for. */
+export const DEFAULT_STYLE: RenderStyle = 'realistic';
 export interface RenderPromptConfig {
   category: 'wardrobe' | 'kitchen';
-  /** Omitted means `realistic`. */
+  /** Omitted means `DEFAULT_STYLE`. */
   style?: RenderStyle | undefined;
   /** Foreground props of the realistic photo; the studio and concept looks set their own. */
   stagingLevel: 1 | 2 | 3;
@@ -33,6 +35,23 @@ export interface DesignImageRequest {
   decorSwatches?: DecorSwatchReference[];
 }
 export interface DecorSwatchReference { decorId: string; mimeType: 'image/webp' | 'image/jpeg' | 'image/png'; data: string }
-export interface GeneratedDesignImage { mimeType: 'image/png' | 'image/jpeg' | 'image/webp'; data: string }
+/** Where the server answers about AI images: the page orders, lists and fetches them here. */
+export const DESIGN_IMAGES = '/api/design-images';
+/** How many days a finished image waits for its owner. The pricing, privacy and terms pages say so too. */
+export const IMAGE_DAYS = 7;
+/** The kinds of picture an image may come as. */
+export const GENERATED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+export type GeneratedImageType = typeof GENERATED_IMAGE_TYPES[number];
+/** An ordered image as its owner sees it: what `/api/design-images` answers. */
+export interface DesignImageView {
+  id: string;
+  style: RenderStyle;
+  status: 'making' | 'ready' | 'failed';
+  /** Why there is no image, when it failed: a code the page has its own words for. */
+  failure: string | null;
+  createdAt: string;
+  /** Until when it can be fetched, once it is ready. */
+  availableUntil: string | null;
+}
 /** `credits`: the balance after this image was paid for, and what it cost. */
-export interface DesignImageResponse { model: string; image: GeneratedDesignImage; text?: string; credits?: { balance: number; cost: number } }
+export interface DesignImageOrdered { image: DesignImageView; credits: { balance: number; cost: number } }

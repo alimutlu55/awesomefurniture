@@ -4,24 +4,27 @@ const { mkdtemp, readFile, writeFile, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 
-test('Cloudflare builds route main and develop independently and preserve the shared config', async () => {
+const settings = source => JSON.parse(source.replace(/^\s*\/\/.*$/gm, ''));
+
+test('a build of develop deploys the development site with its own settings; every other build keeps the shared config', async () => {
   const { prepareCloudflareBuild } = await import('../scripts/prepare-cloudflare-build.mjs');
   const dir = await mkdtemp(join(tmpdir(), 'wardrobe-cloudflare-'));
   const path = join(dir, 'wrangler.jsonc');
   const source = await readFile(join(__dirname, '../wrangler.jsonc'), 'utf8');
   try {
     await writeFile(path, source);
-    await prepareCloudflareBuild('develop', path);
-    const dev = await readFile(path, 'utf8');
-    assert.match(dev, /"name": "awesomefurniture-dev"/);
-    assert.equal(dev, source.replace('"name": "furnidraw-prod"', '"name": "awesomefurniture-dev"')
-      .replace('https://yqeimymddjhqeghgpjcl.supabase.co', 'https://bcsdsuznpgnfyxzsaqzb.supabase.co'));
-    await prepareCloudflareBuild('main', path);
-    assert.equal(await readFile(path, 'utf8'), source);
-    for (const branch of [undefined, 'feature/test', 'toString']) {
+    for (const branch of ['main', undefined, 'feature/test', 'toString']) {
       await prepareCloudflareBuild(branch, path);
-      assert.equal(await readFile(path, 'utf8'), source, 'local and preview builds keep their configuration');
+      assert.equal(await readFile(path, 'utf8'), source, 'live, local and preview builds keep their configuration');
     }
+    const live = settings(source);
+    assert.deepEqual([live.name, live.vars.SUPABASE_URL], ['furnidraw-prod', 'https://yqeimymddjhqeghgpjcl.supabase.co']);
+    await prepareCloudflareBuild('develop', path);
+    const dev = settings(await readFile(path, 'utf8'));
+    assert.deepEqual([dev.name, dev.vars.SUPABASE_URL, dev.main, dev.assets], ['awesomefurniture-dev', 'https://bcsdsuznpgnfyxzsaqzb.supabase.co', live.main, live.assets]);
+    // What both sites have by name on one Cloudflare account is never the live one's.
+    for (const named of [site => site.r2_buckets[0].bucket_name, site => site.workflows[0].name]) assert.notEqual(named(dev), named(live));
+    assert.deepEqual(dev, { ...live, ...live.env.dev }, 'the same as `wrangler deploy --env dev`');
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

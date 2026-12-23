@@ -1,16 +1,15 @@
-import { handleDesignImage, type ImageServiceEnvironment } from '../pictures/infrastructure/gemini/design-image-handler';
+import { DESIGN_IMAGES } from '../pictures/application/projects/design-image';
 import { createCreditRuntime, type CreditEnvironment } from '../account/infrastructure/credits/credit-environment';
 import { handleCredits } from '../account/infrastructure/credits/credit-http';
-import { featureCharge } from '../account/infrastructure/credits/image-charge';
 import { createAccountRuntime, handleAccount, type AccountEnvironment } from '../account/infrastructure/account-http';
 import { safeError } from '../kit/infrastructure/http/safe-error';
 import { createAnalyticsRuntime, pruneAnalytics, serverAnalyticsFor, type AnalyticsEnvironment } from '../usage/infrastructure/analytics-store';
 import { handleAnalytics } from '../usage/infrastructure/analytics-http';
 import type { RequestBusiness } from '../setup/application/business/business-directory';
-import { studioContext } from '../catalogue/domain/studio-context';
 import { featureRefusal } from './api-features';
+import { answerDesignImages, designImageJobs, imageCharge, type DesignImagesEnvironment } from './design-images';
 
-export interface ApiEnvironment extends ImageServiceEnvironment, CreditEnvironment, AccountEnvironment, AnalyticsEnvironment {}
+export interface ApiEnvironment extends DesignImagesEnvironment, CreditEnvironment, AccountEnvironment, AnalyticsEnvironment {}
 
 export interface ApiOptions {
   /** The request's business (B90): its host's entry and that entry's catalog. Required: the API never falls back to
@@ -38,23 +37,20 @@ export async function handleApi(request: Request, env: ApiEnvironment, { busines
 async function handleRest(request: Request, env: ApiEnvironment, url: URL, analytics: ReturnType<typeof serverAnalyticsFor>, allowTest: boolean,
   business: RequestBusiness) {
   const credits = createCreditRuntime(env, url.origin, { allowTest, analytics });
-  // An image is always paid for: without a credit runtime the charge refuses before Gemini is called.
-  if (url.pathname === '/api/design-images') {
-    // The design is read with the request business's items (B90), never the platform's.
-    return handleDesignImage(request, env, fetch, featureCharge(credits, 'ai-image'), { allowMock: allowTest, studioCtx: studioContext(business.catalog) });
-  }
+  if (url.pathname === DESIGN_IMAGES || url.pathname.startsWith(DESIGN_IMAGES + '/')) return answerDesignImages(request, env, { credits, business, allowTest });
   return await handleCredits(request, credits, business.entry.id)
     ?? Response.json({ error: { code: 'NOT_FOUND', message: 'Unknown API endpoint.' } }, { status: 404 });
 }
 
 /**
- * The schedule: gives back credits held by image requests that never finished (a crashed or timed-out Worker), asks
- * the payment provider about checkouts whose webhook has not arrived, and removes analytics events older than 13 months.
- * Each runs on its own, so one failing never stops the others.
+ * The schedule: gives up on AI images that never ended and removes those kept long enough, gives back credits held by
+ * requests that never finished, asks the payment provider about checkouts whose webhook has not arrived, and removes
+ * analytics events older than 13 months. Each runs on its own, so one failing never stops the others.
  */
-export async function sweepCredits(env: ApiEnvironment) {
+export async function runSchedule(env: ApiEnvironment) {
   const analytics = serverAnalyticsFor(env);
-  const service = createCreditRuntime(env, 'https://localhost', { analytics })?.service;
+  const credits = createCreditRuntime(env, 'https://localhost', { analytics }), service = credits?.service;
+  const images = designImageJobs(env, imageCharge(credits))?.jobs;
   const run = async (event: string, work: () => Promise<number>) => {
     try {
       const count = await work();
@@ -63,10 +59,13 @@ export async function sweepCredits(env: ApiEnvironment) {
       console.error(JSON.stringify({ event: event + '_failed', error: safeError(error) }));
     }
   };
+  // Before the forgotten holds go back: an image given up on is no longer made, or paid for, when it comes after all.
+  if (images) await run('design_images_given_up', images.endOverdue);
   if (service) {
     await run('credits_released_stale', service.releaseStale);
     await run('credits_reconciled', service.reconcile);
   }
+  if (images) await run('design_images_expired', images.removeExpired);
   await run('analytics_pruned', () => pruneAnalytics(env));
   await analytics.drain();
 }

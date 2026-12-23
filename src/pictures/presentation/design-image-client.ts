@@ -1,4 +1,4 @@
-import type { DesignImageRequest, DesignImageResponse } from '../application/projects/design-image';
+import { DESIGN_IMAGES, type DesignImageOrdered, type DesignImageRequest, type DesignImageView } from '../application/projects/design-image';
 import { DesignImageUserError } from './design-image-errors';
 
 export function isDebugMode(): boolean {
@@ -15,20 +15,46 @@ export function isDebugMode(): boolean {
   return false;
 }
 
-/** `auth`: the credit headers (bearer token and idempotency key) that pay for the image. */
-export async function requestDesignImage(input: DesignImageRequest, signal: AbortSignal, auth: Record<string, string> = {}): Promise<DesignImageResponse> {
-  const debug = isDebugMode();
-  const headers: Record<string, string> = { ...auth, 'Content-Type': 'application/json' };
-  if (debug) headers['X-Debug-Mode'] = 'true';
+/** The headers of one request: who asks (a token that is fresh each time), and what else it says. */
+export type RequestHeaders = (more?: Record<string, string>) => Promise<Record<string, string>>;
 
-  const response = await fetch('/api/design-images', {
-    method: 'POST', headers, body: JSON.stringify(input), signal,
-  });
+/** How often the server is asked whether an image is ready. It answers a person 60 times a minute, whatever they ask. */
+const ASK_EVERY = 4_000;
+const pause = (signal: AbortSignal) => new Promise<void>((resolve, reject) => {
+  const stop = () => { clearTimeout(timer); reject(signal.reason as Error); };
+  const timer = setTimeout(() => { signal.removeEventListener('abort', stop); resolve(); }, ASK_EVERY);
+  signal.addEventListener('abort', stop, { once: true });
+});
 
-  const result = await response.json().catch(() => null);
-  if (!response.ok) throw new DesignImageUserError(result?.error?.code, result?.error);
-  if (!result?.image?.data || !['image/png', 'image/jpeg', 'image/webp'].includes(result.image.mimeType)) {
-    throw new DesignImageUserError('NO_IMAGE');
+async function refusal(response: Response): Promise<DesignImageUserError> {
+  const said = await response.json().catch(() => null) as { error?: { code?: unknown; cost?: unknown; balance?: unknown } } | null;
+  return new DesignImageUserError(said?.error?.code, said?.error);
+}
+
+/** Orders an image: its credits are taken and the server starts on it. Each order has a key of its own, so a request that
+ * is repeated on the way is never charged twice. */
+export async function orderDesignImage(input: DesignImageRequest, signal: AbortSignal, headers: RequestHeaders): Promise<DesignImageOrdered> {
+  const response = await fetch(DESIGN_IMAGES, { method: 'POST', body: JSON.stringify(input), signal,
+    headers: await headers({ 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID(), ...(isDebugMode() ? { 'X-Debug-Mode': 'true' } : {}) }) });
+  if (!response.ok) throw await refusal(response);
+  return await response.json() as DesignImageOrdered;
+}
+
+/** Asks until the server answers: a lost connection or a busy server is tried again, a refusal is not. */
+async function answered(path: string, signal: AbortSignal, headers: RequestHeaders): Promise<Response> {
+  for (;; await pause(signal)) {
+    const sent = await headers();
+    const response = await fetch(`${DESIGN_IMAGES}/${path}`, { signal, headers: sent }).catch((error: unknown) => { if (signal.aborted) throw error; return null; });
+    if (response?.ok) return response;
+    if (response && response.status < 500 && response.status !== 429) throw await refusal(response);
   }
-  return result as DesignImageResponse;
+}
+
+/** Waits for an ordered image and fetches it. `signal` stops the waiting; the server makes the image all the same. */
+export async function finishedDesignImage(id: string, signal: AbortSignal, headers: RequestHeaders): Promise<Blob> {
+  for (;; await pause(signal)) {
+    const { image } = await (await answered(id, signal, headers)).json() as { image: DesignImageView };
+    if (image.status === 'failed') throw new DesignImageUserError(image.failure);
+    if (image.status === 'ready') return (await answered(id + '/file', signal, headers)).blob();
+  }
 }

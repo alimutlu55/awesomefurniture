@@ -12,7 +12,6 @@ import { MAX_REQUEST_BYTES, generatedImageData, imageData } from '../../src/pict
 import { modelSpecification } from '../../src/pictures/application/projects/design-image-model-specification';
 import { photoGeometry } from '../../src/pictures/presentation/viewport/capture-design-references';
 import worker from '../../src/app/worker';
-import { requestDesignImage } from '../../src/pictures/presentation/design-image-client';
 import { designImageErrorMessage, DesignImageUserError } from '../../src/pictures/presentation/design-image-errors';
 import { buildSystemInstruction } from '../../src/pictures/infrastructure/gemini/design-image-prompt';
 import { STYLE_PROMPTS } from '../../src/pictures/infrastructure/gemini/design-image-styles';
@@ -48,6 +47,8 @@ const completed = () => Response.json({ status: 'completed', steps: [
   { type: 'thought', content: [{ type: 'text', text: 'not user output' }] },
   { type: 'model_output', content: [{ type: 'image', mime_type: 'image/png', data: png }] },
 ] });
+
+const base64 = async (response: Response) => Buffer.from(await response.arrayBuffer()).toString('base64');
 
 test('image specification preserves resolved construction and room geometry without transient selection', () => {
   const input = fixture(), spec = input.specification, furniture = spec.design.furniture[0]!;
@@ -106,8 +107,7 @@ test('server sends labeled references, active rules and a Tier 1 manifest with a
   };
   const response = await handleDesignImage(request(input), environment, fetcher);
   assert.equal(response.status, 200); assert.equal(calls, 1);
-  assert.equal(response.headers.get('Cache-Control'), 'no-store');
-  assert.deepEqual(await response.json(), { model: 'gemini-nano-banana-2.1', image: { mimeType: 'image/png', data: png } });
+  assert.deepEqual([response.headers.get('Content-Type'), await base64(response)], ['image/png', png]);
 });
 
 test('shuffled reference views retain numbered camera and detail roles at the provider boundary', async () => {
@@ -303,21 +303,16 @@ test('selected per-wing finishes, overrides, box counts and module geometry surv
   assert.equal(response.status, 200);
 });
 
-test('mixed image and text output preserves final text in order and excludes thought steps', async () => {
+test('an answer of thoughts, words and an image gives the image alone', async () => {
   const response = await handleDesignImage(request(), environment, async () => Response.json({ status: 'completed', steps: [
-    { type: 'thought', content: [{ type: 'text', text: 'Private reasoning' }] },
+    { type: 'thought', content: [{ type: 'image', mime_type: 'image/png', data: 'AAAA' }] },
     { type: 'model_output', content: [
       { type: 'text', text: '  An oak corner wardrobe.  ' },
       { type: 'image', mime_type: 'image/png', data: png },
-      { type: 'text', text: '' },
     ] },
-    { type: 'model_output', content: [{ type: 'text', text: 'Warm lighting in the open shelves.' }] },
   ] }));
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), {
-    model: 'gemini-nano-banana-2.1', image: { mimeType: 'image/png', data: png },
-    text: 'An oak corner wardrobe.\n\nWarm lighting in the open shelves.',
-  });
+  assert.equal(await base64(response), png);
 });
 
 test('missing credentials, cross-origin calls, unsupported methods and content types fail before Gemini', async () => {
@@ -328,8 +323,8 @@ test('missing credentials, cross-origin calls, unsupported methods and content t
   assert.deepEqual(await missingKey.json(), { error: { code: 'NOT_CONFIGURED', message: 'Image generation is temporarily unavailable. Please try again later.' } });
   assert.equal((await handleDesignImage(request(undefined, { Origin: 'https://other.example' }), environment, fetcher)).status, 403);
   assert.equal((await handleDesignImage(request(undefined, { 'Content-Type': 'text/plain' }), environment, fetcher)).status, 415);
-  const get = await handleDesignImage(new Request('https://design.example/api/design-images'), environment, fetcher);
-  assert.equal(get.status, 405); assert.equal(get.headers.get('Allow'), 'POST'); assert.equal(calls, 0);
+  const put = await handleDesignImage(new Request('https://design.example/api/design-images', { method: 'PUT' }), environment, fetcher);
+  assert.equal(put.status, 405); assert.equal(put.headers.get('Allow'), 'GET, POST'); assert.equal(calls, 0);
 });
 
 test('invalid JSON, empty furniture, repeated views, non-base64 images and oversized bodies cannot reach Gemini', async () => {
@@ -367,44 +362,23 @@ test('large generated PNG payloads validate without regex stack overflow while m
   }
 });
 
-test('provider errors and missing images return safe errors without exposing upstream bodies or keys', async t => {
+test('a provider that refuses is a failed image with a code of ours, without exposing upstream bodies or keys', async t => {
   const logs: string[] = [];
   t.mock.method(console, 'error', (line: string) => { logs.push(line); });
-  for (const [status, expected] of [[400, 502], [401, 503], [403, 503], [404, 502], [429, 429], [500, 502]] as const) {
+  for (const [status, code] of [[400, 'PROVIDER_ERROR'], [401, 'PROVIDER_CONFIGURATION'], [403, 'PROVIDER_CONFIGURATION'], [404, 'PROVIDER_ERROR'],
+    [429, 'PROVIDER_LIMIT'], [500, 'PROVIDER_ERROR']] as const) {
     const response = await handleDesignImage(request(), environment,
       async () => new Response('sensitive provider body: test-server-secret', { status }));
-    assert.equal(response.status, expected);
-    const body = await response.json() as { error: { message: string } };
-    assert.doesNotMatch(body.error.message, /sensitive|test-server-secret|credentials|billing|quota|configuration/i);
+    const image = await response.json() as { id: string; status: string; failure: string };
+    assert.deepEqual([image.status, image.failure], ['failed', code]);
+    assert.doesNotMatch(JSON.stringify(image), /sensitive|test-server-secret/);
     const logged = JSON.parse(logs.at(-1)!);
-    assert.equal(logged.providerStatus, status);
-    assert.equal(logged.requestId, response.headers.get('X-Request-ID'));
-    assert.deepEqual(Object.keys(logged).sort(), ['code', 'event', 'model', 'providerMessage', 'providerReason', 'providerStatus', 'requestId']);
+    assert.deepEqual([logged.providerStatus, logged.imageId, logged.code], [status, image.id, code]);
+    assert.deepEqual(Object.keys(logged).sort(), ['code', 'event', 'imageId', 'latencyMs', 'model', 'providerMessage', 'providerReason', 'providerStatus']);
     assert.equal(logged.providerReason, null); assert.equal(logged.providerMessage, null);
     assert.doesNotMatch(logs.at(-1)!, /sensitive|test-server-secret/);
   }
-  const noImage = await handleDesignImage(request(), environment,
-    async () => Response.json({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: 'Cannot create' }] }] }));
-  assert.equal(noImage.status, 502); assert.equal((await noImage.json() as { error: { code: string } }).error.code, 'NO_IMAGE');
-  const abort = new AbortController(), cancelled = new Request(request(), { signal: abort.signal });
-  abort.abort();
-  const stopped = await handleDesignImage(cancelled, environment, async (_url, init) => {
-    assert.equal(init?.signal?.aborted, true); throw init!.signal!.reason;
-  });
-  assert.equal(stopped.status, 499);
-});
-
-test('the browser ignores internal or unknown API messages, including responses from an older deployment', async t => {
-  let code: unknown = 'NOT_CONFIGURED';
-  const message = 'Set GEMINI_API_KEY on the server. Credentials, billing and quota configuration need attention.';
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ error: { code, message } }, { status: 503 }));
-  for (code of ['NOT_CONFIGURED', 'PROVIDER_CONFIGURATION', 'PROVIDER_LIMIT', 'UNKNOWN_INTERNAL_FAILURE', 'constructor', null]) {
-    await assert.rejects(requestDesignImage(fixture(), new AbortController().signal), error => {
-      assert.equal(designImageErrorMessage(error), 'Image generation is temporarily unavailable. Please try again later.');
-      assert.doesNotMatch(designImageErrorMessage(error), /GEMINI_API_KEY|credentials|billing|quota|configuration/i);
-      return true;
-    });
-  }
+  assert.equal(logs.length, 6);
 });
 
 test('only approved customer errors reach the status message; unexpected exceptions use a safe fallback', () => {
@@ -443,7 +417,7 @@ test('Worker serves existing assets and keeps unknown API routes out of the stat
   const site = siteAssets(async () => new Response('editor'));
   assert.equal(await (await worker.fetch(new Request('https://furnidraw.com/editor.html'), env)).text(), 'editor');
   assert.equal((await worker.fetch(new Request('https://furnidraw.com/api/missing'), env)).status, 404);
-  assert.equal((await worker.fetch(new Request('https://furnidraw.com/api/design-images'), env)).status, 405);
+  assert.equal((await worker.fetch(new Request('https://furnidraw.com/api/design-images'), env)).status, 503);
   // Three ASSETS reads: the editor page, and the built index and furnidraw's profile, which the Worker reads once per
   // ASSETS binding to answer every host from its entry (B89). The API routes never fall back to ASSETS.
   assert.equal(assets, 3);
@@ -485,52 +459,29 @@ test('design JSON and camera metadata never enter the provider request, includin
 test('operator logs carry Google\'s error status and a redacted, capped message, never the raw body', async t => {
   const logs: string[] = [];
   t.mock.method(console, 'error', (line: string) => { logs.push(line); });
-  const key = 'AIza' + 'S'.repeat(35), image = 'Q'.repeat(500);
+  const key = 'AIza' + 'S'.repeat(35), data = 'Q'.repeat(500);
   const response = await handleDesignImage(request(), environment, async () => Response.json({ error: {
-    code: 400, status: 'INVALID_ARGUMENT', message: `The input token count exceeds the maximum. key=${key} data=${image} ${'pad '.repeat(200)}`,
+    code: 400, status: 'INVALID_ARGUMENT', message: `The input token count exceeds the maximum. key=${key} data=${data} ${'pad '.repeat(200)}`,
   } }, { status: 400 }));
   assert.equal(response.status, 502);
-  const body = await response.json() as { error: { code: string; message: string } };
-  assert.equal(body.error.code, 'PROVIDER_ERROR'); assert.doesNotMatch(body.error.message, /token|INVALID_ARGUMENT/);
+  const image = await response.json() as { failure: string };
+  assert.equal(image.failure, 'PROVIDER_ERROR'); assert.doesNotMatch(JSON.stringify(image), /token|INVALID_ARGUMENT/);
   const logged = JSON.parse(logs.at(-1)!);
   assert.equal(logged.providerStatus, 400); assert.equal(logged.providerReason, 'INVALID_ARGUMENT');
   assert.match(logged.providerMessage, /^The input token count exceeds the maximum\./);
   assert.ok(logged.providerMessage.length <= 300);
-  assert.doesNotMatch(logs.at(-1)!, new RegExp(key + '|' + image));
+  assert.doesNotMatch(logs.at(-1)!, new RegExp(key + '|' + data));
 });
 
-test('debugging mode mocks Gemini call and returns mock response (defaults to 10s delay)', async () => {
-  const input = fixture();
+test('the mock takes about the time it is given and never calls Gemini', async () => {
   let calls = 0;
-  const fetcher: typeof fetch = async () => { calls++; return completed(); };
   const start = Date.now();
-  const response = await handleDesignImage(
-    request(input, { 'X-Debug-Mode': 'true' }),
-    { ...environment, GEMINI_API_KEY: '', AI_MOCK_DELAY_MS: 100 },
-    fetcher,
-    undefined, { allowMock: true },
-  );
+  const response = await handleDesignImage(request(), { ...environment, GEMINI_API_KEY: '', AI_MOCK_DELAY_MS: 100 },
+    async () => { calls++; return completed(); }, undefined, { allowMock: true });
   const elapsed = Date.now() - start;
-  assert.equal(response.status, 200);
-  assert.equal(calls, 0, 'Gemini provider fetcher is not called in debug mode');
+  assert.equal(response.status, 200); assert.equal(calls, 0);
   assert.ok(elapsed >= 90 && elapsed <= 1000, `Expected ~100ms delay in test, elapsed: ${elapsed}ms`);
-  const result = await response.json();
-  assert.equal(result.model, 'gemini-nano-banana-2.1');
-  assert.equal(result.image.data, input.references[0]!.data);
-  assert.match(result.text, /Debug Mock/);
-});
-
-test('debugging mode mock respects request cancellation during the wait', async () => {
-  const input = fixture();
-  const controller = new AbortController();
-  setTimeout(() => controller.abort(), 50);
-  const cancelled = new Request(request(input, { 'X-Debug-Mode': 'true' }), { signal: controller.signal });
-  const response = await handleDesignImage(
-    cancelled,
-    { ...environment, GEMINI_API_KEY: '', AI_MOCK_DELAY_MS: 10000 },
-    fetch, undefined, { allowMock: true },
-  );
-  assert.equal(response.status, 499);
+  assert.equal(await base64(response), fixture().references[0]!.data);
 });
 
 test('front style, handle kind and size, leaf decors, fixtures and furnishings reach the final text block from the registries', async () => {

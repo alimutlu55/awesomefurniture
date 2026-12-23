@@ -1,4 +1,4 @@
-import type { DesignReferenceImage, RenderPromptConfig, RenderStyle } from '../../application/projects/design-image.ts';
+import { DEFAULT_STYLE, type DesignReferenceImage, type RenderPromptConfig, type RenderStyle } from '../../application/projects/design-image.ts';
 import { GEMINI_DESIGN_IMAGE_REFERENCE_LABELS, REALISTIC_COMPLETION, REALISTIC_REQUEST, buildSystemInstruction } from './design-image-prompt.ts';
 import { STUDIO_COMPLETION, STUDIO_REFERENCE_LABELS, STUDIO_REQUEST, buildStudioSystemInstruction } from './studio-image-prompt.ts';
 import { CONCEPT_COMPLETION, CONCEPT_REFERENCE_LABELS, CONCEPT_REQUEST, buildConceptSystemInstruction } from './concept-image-prompt.ts';
@@ -22,4 +22,4 @@ export const STYLE_PROMPTS: Record<RenderStyle, StylePrompt> = {
     request: CONCEPT_REQUEST, completion: CONCEPT_COMPLETION },
 };
 
-export const stylePrompt = (config: RenderPromptConfig): StylePrompt => STYLE_PROMPTS[config.style ?? 'realistic'];
+export const stylePrompt = (config: RenderPromptConfig): StylePrompt => STYLE_PROMPTS[config.style ?? DEFAULT_STYLE];
