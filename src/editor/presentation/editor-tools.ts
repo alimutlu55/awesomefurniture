@@ -4,7 +4,7 @@ import type { DesignHistory } from '../../editing/application/history/design-edi
 import type { EditorCabinet, EditorScene } from '../../editing/application/projects/editor-scene';
 import type { Changes } from '../../editing/application/changes';
 import type { PickLoad } from '../../furniture/presentation/piece-picker.ports';
-import { createDesignCommands } from '../../planner/application/commands/design-commands';
+import type { createDesignCommands } from '../../planner/application/commands/design-commands';
 import { createSeveralCommands, type SeveralResult } from '../application/commands/several-commands';
 import { TOOL_ACTIONS } from '../../layout/domain/pieces/contextual-actions.js';
 import { frontStyle } from '../../furniture/domain/wardrobe/front-styles';
@@ -15,6 +15,8 @@ import { createMeasureTool, type MeasureToolPorts } from './measure-tool';
 import { createPieceMarks } from '../../kit/presentation/piece-marks';
 import { createEqualDoorsOffer } from '../../furniture/presentation/equal-doors-offer';
 import { createDoorKinds, createDoorsScope, hasFronts } from '../../doors/presentation/doors-scope';
+
+type PieceCommands = ReturnType<typeof createDesignCommands>;
 
 export interface EditorToolsPorts {
   readonly dom: { $(selector: string): HTMLElement; readonly window: MeasureToolPorts['keys'] };
@@ -31,6 +33,8 @@ export interface EditorToolsPorts {
   readonly shell: { toast(message: string): void };
   /** The panels' Select: the pieces that take a finish (piece-picker.ts). */
   readonly finishPicker: { start(load: PickLoad): void; active(): boolean; tap(event: PointerEvent): boolean };
+  /** Every command of one piece, as the selected piece's are made (editor-runtime.ts). */
+  commandsOf(piece: EditorCabinet): PieceCommands;
   /** A change on each of some pieces, in one undo step; how many took it (paint-commands.ts). */
   changePieces(ids: readonly number[], change: (cabinet: EditorCabinet) => unknown): number;
   /** Opens a section of the settings panel (Finish is `fronts`, Fronts `handles`) under `title`. */
@@ -43,7 +47,7 @@ export interface EditorToolsPorts {
 
 /** What the Finish and Fronts panels choose: each goes to every piece in scope, by that piece's own command. */
 const PANEL_CHOICES = ['setDecor', 'finishCabinet', 'setOwnDecor', 'setLinkedDecors', 'setHandleFinish', 'setHandle', 'setAccessoryFinish', 'applyDesignerPalette',
-  'setFrontStyle', 'setFrontOverlay', 'setFrontReveal', 'setDrawerSizing', 'setDrawerFronts', 'makeDoorsEqual', 'setDoors'] as const satisfies readonly (keyof ReturnType<typeof createDesignCommands>)[];
+  'setFrontStyle', 'setFrontOverlay', 'setFrontReveal', 'setDrawerSizing', 'setDrawerFronts', 'makeDoorsEqual', 'setDoors'] as const satisfies readonly (keyof PieceCommands)[];
 type PanelChoice = typeof PANEL_CHOICES[number];
 const isPanelChoice = (name: unknown): name is PanelChoice => (PANEL_CHOICES as readonly unknown[]).includes(name);
 /** Those that are about a piece's fronts: among several pieces they go only to the ones that have a front (not a sink or a hob top). */
@@ -56,7 +60,7 @@ const FRONT_CHOICES: ReadonlySet<PanelChoice> = new Set(['setHandleFinish', 'set
  * lines them up, copies them, or opens Finish and Doors for them. With nothing selected the same two panels are for every
  * piece: `scope` says whose a panel's choice is.
  */
-export function createEditorTools({ dom, model, history, studioCtx, lifetime, picking, selectionState, changes, inspector, shell, finishPicker, changePieces, openPanel, openAdd, share, feel }: EditorToolsPorts) {
+export function createEditorTools({ dom, model, history, studioCtx, lifetime, picking, selectionState, changes, inspector, shell, finishPicker, commandsOf, changePieces, openPanel, openAdd, share, feel }: EditorToolsPorts) {
   requireStudioCtx(studioCtx, 'createEditorTools');
   const { lineUpPieces, duplicatePieces } = createSeveralCommands({ studioCtx });
   const { takesDoorKind } = createDoorKinds({ studioCtx });
@@ -112,7 +116,7 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
           // Each cabinet keeps its own finish, including when several pieces are selected.
           const style = name === 'setFrontStyle' ? frontStyle(studioCtx, String(args[0])) : undefined;
           const changed = takers.length ? changePieces(takers, cabinet => {
-            const { state: design } = cabinet, piece = createDesignCommands(studioCtx, () => cabinet, {}, { fittings: undefined, items: studioCtx, limits: studioCtx.limits });
+            const { state: design } = cabinet, piece = commandsOf(cabinet);
             if (!style) return (piece[name] as (...given: unknown[]) => unknown)(...args);
             const board = getDecor(studioCtx, resolveMaterials(design).frontDecorId);
             if (slides(design) || design.doors === 'glass' || board.category === 'glass_mirror') return false;

@@ -20,6 +20,8 @@ readonly geometry: Readonly<ReturnType<typeof import('../../furniture/domain/geo
 readonly resources: ReturnType<typeof import('../../view-3d/presentation/viewport-resources.js').createViewportResources>;
 readonly model: import('../../editing/application/projects/editor-model.js').EditorModel;
 readonly commands: Readonly<ReturnType<typeof import('../../planner/application/commands/design-commands.js').createDesignCommands>>;
+/** Every command of one piece, whichever it is: for a choice that goes to several. */
+readonly commandsOf: (piece: import('../../editing/application/projects/editor-scene').EditorCabinet) => ReturnType<typeof import('../../planner/application/commands/design-commands.js').createDesignCommands>;
 readonly sceneCommands: Readonly<ReturnType<typeof import('../../layout/application/commands/scene-commands.js').createSceneCommands>>;
 readonly history: Readonly<import('../../editing/application/history/design-edits').DesignHistory>;
 readonly lifetime: Readonly<ReturnType<typeof import('../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>>;
