@@ -220,7 +220,7 @@ test('cargo commands · editItem updates cargo tiers, basketStyle, and cargoMoun
     changed: () => {},
     milestone: () => {},
     checkpoint: () => {},
-    closeInspector: () => {},
+    closeInspector: () => {}, takenOut: () => {},
     requestUndo: () => {},
     report: (msg: string) => { reports.push(msg); },
   };

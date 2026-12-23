@@ -345,7 +345,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
                 x += stock;
             }
         });
-        if (renderState.renderActive && ((selectionState.showDimensions && !selectionState.placingDoors && selectionState.focusOn && getChosen().item < 0 && (!inspector.inside() || noFreeSpace)) || selectionState.editingSize)) {
+        if (renderState.renderActive && ((!selectionState.placingDoors && selectionState.focusOn && getChosen().item < 0 && (!inspector.inside() || noFreeSpace)) || selectionState.editingSize)) {
             const segments = getWidthSegments(), split = segments.length > 1;
             if (split) for (const s of segments) {
                 // Round the shared stops once, as the technical drawings do, so displayed mm add to the total.

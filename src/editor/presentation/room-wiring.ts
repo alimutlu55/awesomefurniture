@@ -14,6 +14,8 @@ import { addCeiling } from '../../room/domain/studio-ceiling';
 import { roomPartAction } from '../../room/presentation/room-part-actions';
 import { surfaceProfile } from '../../room/domain/surface-profile';
 import type { StudioEditorPorts } from '../../room/presentation/studio-editor.ports';
+import type { Changes } from '../../editing/application/changes';
+import type { Selection } from '../../editing/application/selection';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 type Listenable = { addEventListener(event: string, handler: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void };
@@ -31,13 +33,12 @@ interface RoomWiringPorts {
         groundPoint(e: PointerEvent, height?: number): THREE.Vector3 | null; screenPoint(p: THREE.Vector3): { x: number; y: number };
         cast(e: PointerEvent, objects: THREE.Object3D[]): THREE.Intersection | undefined;
     };
-    readonly selectionState: StudioEditorPorts['selectionState'] & {
-        viewMode?: 'studio' | 'furniture'; studioView?: '2d' | '3d'; pendingStudioAction?: string | null;
-    };
+    readonly selectionState: Pick<Selection, 'room' | 'focusOn' | 'viewMode' | 'studioView' | 'pendingStudioAction' | 'change'>;
+    readonly changes: Pick<Changes, 'tell' | 'together'>;
     /** Late-bound editor parts: called only after the editor is mounted. */
     readonly late: {
         rendering(): { redrawStudio(): void; studioPickables(): THREE.Object3D[]; build(): void };
-        inspector(): { update(keep?: boolean): void; clearFocus(): void };
+        inspector(): { clearFocus(): void };
         report(message: string): void;
         /** The wall the view looks at, and where along it, for something added with nothing selected. */
         viewed(): { placementWall?: string; placementAlong?: number };
@@ -52,14 +53,14 @@ interface RoomWiringPorts {
 }
 
 /** The room editor, its Size fields and its keys, connected to the rest of the editor. */
-export function createRoomWiring({ dom, model, sceneCommands, history, picking, selectionState, late, listen, studioCtx }: RoomWiringPorts) {
+export function createRoomWiring({ dom, model, sceneCommands, history, picking, selectionState, changes, late, listen, studioCtx }: RoomWiringPorts) {
     requireStudioCtx(studioCtx, 'createRoomWiring');
     let fields: ReturnType<typeof createStudioFields> | null = null;
     let resizePanel: ReturnType<typeof createStudioResizePanel> | null = null;
     let paintPanel: ReturnType<typeof createStudioPaintPanel> | null = null;
     let fixturePanel: ReturnType<typeof createFixturePanel> | null = null;
     let furnishingPanel: ReturnType<typeof createFurnishingPanel> | null = null;
-    const refresh = () => late.inspector().update(true);
+    const refresh = changes.tell;
     /** Shows the room as it now is, and what is chosen in it, in every panel of the room. */
     function show() {
         fields?.render(); paintPanel?.render(); fixturePanel?.render(); furnishingPanel?.render();
@@ -75,14 +76,15 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         viewChanged: () => frameShape(),
     } });
     const room = createStudioEditor({ studioCtx,
-        model, sceneCommands, history, selectionState,
+        model, sceneCommands, history, selectionState, changes,
         picking: { groundPoint: (e, h) => picking.groundPoint(e, h), screenPoint: p => picking.screenPoint(new THREE.Vector3(p.x, p.y, p.z)) },
         callbacks: {
             // Selecting a room part leaves the wardrobe that was selected.
-            selectionChanged: () => {
+            leaveFurniture: () => {
                 late.camera().camRelease();
-                if (selectionState.viewMode) selectionState.viewMode = 'studio';
-                if (selectionState.focusOn) late.inspector().clearFocus(); else refresh();
+                if (selectionState.focusOn) late.inspector().clearFocus();
+            },
+            selectionChanged: () => {
                 // A fixture's Type or Finish stays open from one fixture to the next, and closes with anything else.
                 if (resizePanel?.showing('fixture') && !['fixture', 'furnishing'].includes(room.selection()?.kind ?? '')) resizePanel.close();
                 // Size follows the selection, with a drawing for walls and ceilings and fields for other parts.
@@ -121,7 +123,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         editMeasure: m => { if (onPiece()) { if (m.edit) openFields('fixture-size', m.edit); } else room.editMeasure(m); },
     };
     const partAct = (key: string) => roomPartAction(key, { studio: () => model.scene.studio, selection: room.selection, select: room.select,
-        editStudio: edit => sceneCommands.editStudio(edit), pending: action => { selectionState.pendingStudioAction = action; }, report: m => late.report(m) });
+        editStudio: edit => sceneCommands.editStudio(edit), pending: action => { selectionState.change({ pendingStudioAction: action }); }, report: m => late.report(m) });
     /** Tap to type: opens the toolbar's fields for the selection and puts one in focus. */
     function openFields(action: string, field: string) {
         if (action === 'surface-shape') action = editor.selection()?.kind === 'wall' ? 'wall-size' : 'ceiling-size';
@@ -170,7 +172,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         const target = (root.activeElement ?? k.target) as HTMLElement | null;
         if (dom.$('#app').dataset.scrubbing !== undefined || target?.closest?.('[data-measurement-badge]')) return;
         if (k.key === 'Escape' && selectionState.pendingStudioAction && !target?.closest?.('.contextual-popover')) {
-            selectionState.pendingStudioAction = null;
+            selectionState.change({ pendingStudioAction: null });
             k.preventDefault();
             k.stopImmediatePropagation();
             return;
@@ -257,7 +259,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
             return;
         }
         if (editor.selection()) { editor.act(key); return; }
-        selectionState.pendingStudioAction = key;
+        selectionState.change({ pendingStudioAction: key });
         late.report('Select a wall for the ' + label + '.');
     }
 
@@ -282,7 +284,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
             if (picked && editor.selection()?.kind !== 'opening') late.camera().camRelease();
             if (picked && editor.selection()?.kind === 'wall' && selectionState.pendingStudioAction) {
                 const action = selectionState.pendingStudioAction;
-                selectionState.pendingStudioAction = null;
+                selectionState.change({ pendingStudioAction: null });
                 editor.act(action);
             }
             return picked;

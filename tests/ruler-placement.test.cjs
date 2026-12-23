@@ -39,7 +39,7 @@ test('label bounds follow sheet layout changes immediately', () => {
 });
 test('whole furniture rulers start at the actual corners and cached strokes reattach after a rebuild', t => {
  const f = roomRenderFixture(t, { wardrobes: 2 }), s = f.model.activeCabinet().state;
- Object.assign(f.selectionState, { focusOn: true, showDimensions: true, deep: false, room: null });
+ f.selectionState.change({ focusOn: true, deep: false, room: null });
  f.renderer.build();
  const width = f.renderState.labs.find(l => l.el.classList.contains('scrub-w'));
  assert.ok(width?.ruler);
@@ -53,7 +53,7 @@ test('whole furniture rulers start at the actual corners and cached strokes reat
 });
 test('rulers behind the camera are hidden rather than mirrored and pinned to the screen', t => {
  const f = roomRenderFixture(t);
- Object.assign(f.selectionState, { focusOn: true, showDimensions: true, deep: false, room: null }); f.renderer.build();
+ f.selectionState.change({ focusOn: true, deep: false, room: null }); f.renderer.build();
  // Put the owner behind a camera looking along -Z, with freshly updated matrices.
  const l = f.renderState.labs.find(l => l.ruler), cam = new THREE.PerspectiveCamera(35, 1, 1, 10000);
  cam.position.set(0, 100, -1000); cam.lookAt(0, 100, -2000); cam.updateMatrixWorld();
@@ -67,7 +67,7 @@ test('overlap offsets reset every frame and the leader follows the final label w
  const f = roomRenderFixture(t);
  f.nodes.c.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1280, bottom: 720, width: 1280, height: 720 });
  f.nodes.toolbar.getBoundingClientRect = () => ({ top: 720, height: 0 });
- Object.assign(f.selectionState, { focusOn: true, showDimensions: true, deep: false, room: null }); f.renderer.build();
+ f.selectionState.change({ focusOn: true, deep: false, room: null }); f.renderer.build();
  const l = f.renderState.labs.find(l => l.el.classList.contains('scrub-w')), el = l.el;
  const q = l.rulerLayout;
  const control = { style: {}, offsetParent: {}, getBoundingClientRect: () => ({ left: q.x - 12, right: q.x + 12, top: q.y - 12, bottom: q.y + 12 }) };

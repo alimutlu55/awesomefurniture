@@ -44,8 +44,9 @@ export function bindSizeSlider({ range, lifetime, model, history, preview, refre
   };
   lifetime.listen(range, 'pointerdown', start);
   lifetime.listen(range, 'input', () => {
-    start();
+    // Read before the start is told: whoever shows the size writes the one it still has into the slider.
     const value = range.valueAsNumber;
+    start();
     // Every preview uses the same anchors and fittings. Changing direction or
     // returning to the start must not accumulate fitting or position changes.
     model.restore(before!); preview(value); refresh();

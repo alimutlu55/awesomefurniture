@@ -1,6 +1,5 @@
-import { boardHeld } from '../../../furniture/presentation/board-focus';
 import { optionalControl } from '../../../kit/presentation/editor-dom.js';
-import { chosenLeaf } from '../../../editing/presentation/selection-state.js';
+import { boardHeld, chosenLeaf } from '../../../editing/application/selection';
 import { deleteKey, letterKey, moveKey, turnKey, walkKey } from './cabinet-keys.js';
 /** Escape and other global keys.
  * Event bindings only: each binder reads controls and calls commands or presenters it is given. */
@@ -40,13 +39,11 @@ function releaseOne({ dom, interactions, inspector, planner, shell, interactionS
     else if (doors?.back()) { /* done */ }
     else if (chosenLeaf(selectionState, model.scene.activeWardrobe, model.activeCabinet().chosen)) {
         // A chosen door leaf lets go first, back to the bay it closes.
-        selectionState.leaf = null;
-        inspector.update();
+        selectionState.toFurniture({ leaf: null });
     }
     else if (boardHeld(selectionState, model.scene.activeWardrobe, model.activeCabinet().chosen)) {
         // A chosen shelf board lets go first, back to the room it lies over.
-        selectionState.board = null;
-        inspector.update();
+        selectionState.toFurniture({ board: null });
     }
     else if (model.activeCabinet().chosen.item >= 0 || model.activeCabinet().chosen.divider >= 0) {
         inspector.goUp('section');

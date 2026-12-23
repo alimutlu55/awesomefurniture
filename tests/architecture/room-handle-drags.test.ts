@@ -12,6 +12,8 @@ import { createStudio, rectangleStudio } from '../../src/design/domain/studio/st
 import { createStudioEditor } from '../../src/layout/presentation/studio-editor';
 import type { StudioEditorPorts } from '../../src/room/presentation/studio-editor.ports';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { createChanges } from '../../src/editing/application/changes';
+import { selectionOf } from '../helpers/selection';
 
 type Selection = NonNullable<StudioEditorPorts['selectionState']['room']>;
 type Surface = { studioWall?: string; studioOpening?: string; studioCeiling?: string };
@@ -19,15 +21,15 @@ type Surface = { studioWall?: string; studioOpening?: string; studioCeiling?: st
 /** The room editor over `studio`, `selection` chosen, seen from a corner: a centimetre along x is a pixel to the right, one
  * along z is .4 right and .3 down, one up is a pixel up. The wardrobe stands at `wardrobe`, or none does. */
 function room(studio: Studio, selection: Selection, wardrobe?: { x: number; z: number }) {
-  const model = createEditorModel(PLATFORM_STUDIO), told: string[] = [], steps: string[] = [], selectionState = { focusOn: false, room: selection as Selection | null };
+  const model = createEditorModel(PLATFORM_STUDIO), told: string[] = [], steps: string[] = [];
   if (wardrobe) Object.assign(model.activeCabinet(), wardrobe); else model.scene.wardrobes = [];
   model.scene.studio = studio;
-  const tell = (what: string) => () => { told.push(what); };
+  const changes = createChanges(), selectionState = selectionOf(model, { room: selection }, changes), tell = (what: string) => () => { told.push(what); };
   const view = { onFloor: true };
-  const editor = createStudioEditor({ studioCtx: PLATFORM_STUDIO, model, selectionState, history: { checkpoint: snapshot => steps.push(snapshot) },
+  const editor = createStudioEditor({ studioCtx: PLATFORM_STUDIO, model, selectionState, changes, history: { checkpoint: snapshot => steps.push(snapshot) },
     sceneCommands: createSceneCommands(() => model.scene, { studioCtx: PLATFORM_STUDIO, checkpoint() {}, report() {} }),
     picking: { groundPoint: e => view.onFloor ? { x: e.clientX, z: e.clientY } : null, screenPoint: p => ({ x: p.x + p.z * .4, y: p.z * .3 - p.y }) },
-    callbacks: { selectionChanged() {}, openFields() {}, report() {}, redraw: tell('redrawn'), rebuild: tell('rebuilt'), refresh: tell('refreshed') } });
+    callbacks: { leaveFurniture() {}, selectionChanged() {}, openFields() {}, report() {}, redraw: tell('redrawn'), rebuild: tell('rebuilt'), refresh: tell('refreshed') } });
   const at = (x: number, y: number, shiftKey = false) => ({ pointerId: 1, button: 0, clientX: x, clientY: y, shiftKey, preventDefault() {}, stopPropagation() {} }) as unknown as PointerEvent;
   const surface = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;
   const part = {

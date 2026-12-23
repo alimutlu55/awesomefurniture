@@ -9,8 +9,8 @@ import { sweptAngle } from '../../layout/presentation/turn-gesture';
 import { createWorktopRiders } from '../../layout/presentation/worktop-riders';
 import { caughtPlace, gapSides, pieceTravel } from '../../layout/presentation/cabinet-travel';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
-/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'camera' | 'inspector' | 'model' | 'picking' | 'interactionState' | 'cameraState' | 'resources' | 'sceneCommands' | 'renderState' | 'history' | 'cabinetGeometry'> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> & { wallGuide(segment: { a: { x: number; z: number }; b: { x: number; z: number } } | null): void; assist(sides: import('../../room/domain/scene-gaps').GapSide[] | null): void; } }} ports */
-export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, picking, interactionState, cameraState, resources, sceneCommands, renderState, history, cabinetGeometry, callbacks }) {
+/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'changes' | 'camera' | 'inspector' | 'model' | 'picking' | 'interactionState' | 'cameraState' | 'resources' | 'sceneCommands' | 'renderState' | 'history' | 'cabinetGeometry'> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> & { wallGuide(segment: { a: { x: number; z: number }; b: { x: number; z: number } } | null): void; assist(sides: import('../../room/domain/scene-gaps').GapSide[] | null): void; } }} ports */
+export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, picking, interactionState, cameraState, resources, sceneCommands, renderState, history, changes, cabinetGeometry, callbacks }) {
     requireStudioCtx(studioCtx, 'createCabinetDrag');
     const { cabinetSmartGuides } = createSceneSmartGuides({ studioCtx }), riders = createWorktopRiders({ studioCtx, model, renderState, placeDrawn });
     function beginRotation(e, handle) {
@@ -65,7 +65,7 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
             else history.checkpoint(g.snapshot);
         }
         resources.cv.style.cursor = 'grab';
-        inspector.update(true);
+        changes.tell();
     }
     function beginWardrobeDrag(e, axis, handle = null) {
         if (inspector.inside()) return;
@@ -148,7 +148,7 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
             else history.checkpoint(g.snapshot);
         }
         resources.cv.style.cursor = 'grab';
-        inspector.update(true);
+        changes.tell();
     }
     return { beginRotation, rotateFromPointer, finishRotation, beginWardrobeDrag, moveWardrobeFromPointer, finishWardrobeDrag };
 }

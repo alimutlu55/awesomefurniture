@@ -30,7 +30,7 @@ export function bindPillMenuDismiss({ dom, lifetime, elements }) {
     }, true);
 }
 /** @param {import('./add-menu.ports').BindAddPanelPorts} ports */
-export function bindAddPanel({ dom, inspector, model, commands, lifetime }) {
+export function bindAddPanel({ dom, inspector, model, selectionState, commands, lifetime }) {
     const { $ } = dom;
     // Image errors do not bubble. Capture also covers cards rebuilt after a filter change.
     lifetime.listen($('#pop2'), 'error', recoverPreview, true);
@@ -41,8 +41,7 @@ export function bindAddPanel({ dom, inspector, model, commands, lifetime }) {
         }
         const i = model.activeCabinet().chosen.bay, d = b.dataset;
         if (d.r !== undefined) {
-            model.choose({ item: +d.r });
-            inspector.update();
+            selectionState.toFurniture({ inside: { item: +d.r } });
             inspector.swapPop('#pop3');
             inspector.itemUI();
         }

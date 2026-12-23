@@ -1,3 +1,5 @@
+const { createChanges } = require('../src/editing/application/changes.ts');
+const { selectionOf } = require('./helpers/selection.ts');
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -10,7 +12,7 @@ const { createInteractionState } = require('../src/editing/presentation/interact
 const { createSceneSelection } = require('../src/editor/presentation/scene-selection.js');
 const { createCameraController } = require('../src/view-3d/presentation/camera-controller.js');
 const { bindCanvasPointerdown, bindCanvasPointerup } = require('../src/editor/presentation/bindings/canvas.js');
-const { chooseInside, nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
+const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 
 const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
@@ -25,9 +27,8 @@ function fixture(t, width, studio = true) {
         { id: 1, x: -80, y: 0, z: 30, angle: 0, state, chosen: nothingChosen() },
         { id: 2, x: 110, y: 0, z: 30, angle: 0, state: { ...createEditorState(platform), w: 100, h: 190 }, chosen: nothingChosen() }
     ];
-    const model = { scene: { wardrobes, activeWardrobe: 1, studio: studio ? createStudio('bedroom') : null }, activeCabinet: () => wardrobes[0],
-        choose: change => chooseInside(wardrobes[0], change) };
-    const selectionState = { focusOn: true, deep: true, pillOn: true, room: null };
+    const model = { scene: { wardrobes, activeWardrobe: 1, studio: studio ? createStudio('bedroom') : null }, activeCabinet: () => wardrobes[0] };
+    const changes = createChanges(), selectionState = selectionOf(model, { focusOn: true, deep: true }, changes);
     const interactionState = createInteractionState(), cameraState = createCameraState();
     const renderState = { allHits: [], allItemHits: [], ihits: [], outs: [], wardrobeGroups: [] };
     let height = 600, hit = null, roomHit = null, overviewCalls = 0;
@@ -37,17 +38,17 @@ function fixture(t, width, studio = true) {
     const resources = { cv }, picking = { hitAt: () => -1, pieceAt: () => undefined, leafAt: () => undefined,
         cast: (_e, objects) => objects === renderState.allHits ? hit : objects === roomObjects ? roomHit : null };
     const inspector = {
-        inside: () => selectionState.deep, hidePop() {}, update() {}, selectCabinet() { selectionState.focusOn = true; }, showPop() {},
-        clearFocus() { selectionState.focusOn = selectionState.deep = selectionState.pillOn = false; wardrobes[0].chosen = nothingChosen(); height = 812; }
+        inside: () => selectionState.deep, hidePop() {}, selectCabinet() { selectionState.change({ focusOn: true }); }, showPop() {},
+        clearFocus() { selectionState.change({ focusOn: false, deep: false, inside: nothingChosen() }); height = 812; }
     };
     const camera = createCameraController({ studioCtx: PLATFORM_STUDIO, dom, inspector, picking, cameraState, interactionState, renderState,
         geometry: createWardrobeGeometry(PLATFORM_STUDIO, () => state), cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => wardrobes), resources, model,
         viewport: { resize() {} }, clock: { now: () => 0 } });
     const frameScene = camera.frameScene;
     camera.frameScene = options => { overviewCalls++; frameScene(options); };
-    const roomObjects = [], room = { pickables: () => roomObjects, pick: () => { selectionState.room = { kind: 'wall', id: 'w1' }; return true; } };
-    const interactions = { ...createSceneSelection({ studioCtx: PLATFORM_STUDIO, dom, inspector, picking, camera, selectionState, renderState, model, resources, room }), cancelMovement() {} };
-    const ports = { studioCtx: PLATFORM_STUDIO, dom, inspector, picking, camera, selectionState, renderState, model, resources, interactions, interactionState, touch: { pinch() {}, release() {}, followEdge() {}, stopFollowing() {} },
+    const roomObjects = [], room = { pickables: () => roomObjects, pick: () => { selectionState.change({ room: { kind: 'wall', id: 'w1' } }); return true; } };
+    const interactions = { ...createSceneSelection({ studioCtx: PLATFORM_STUDIO, dom, inspector, picking, camera, selectionState, changes, renderState, model, resources, room }), cancelMovement() {} };
+    const ports = { studioCtx: PLATFORM_STUDIO, dom, inspector, picking, camera, selectionState, changes, renderState, model, resources, interactions, interactionState, touch: { pinch() {}, release() {}, followEdge() {}, stopFollowing() {} },
         lifetime: { listen: (_target, event, fn) => { handlers[event] = fn; } } };
     bindCanvasPointerdown(ports); bindCanvasPointerup(ports);
     // The user is looking at the wardrobe from close by.
@@ -72,7 +73,7 @@ function fixture(t, width, studio = true) {
 for (const [width, pointerType] of [[375, 'touch'], [1280, 'mouse']]) {
     test(`${pointerType}: Wardrobe mode starts at the same wider overview as an empty-canvas tap`, t => {
         const f = fixture(t, width);
-        f.selectionState.viewMode = 'furniture';
+        f.selectionState.change({ viewMode: 'furniture' });
         f.setHeight(812);
         f.camera.frameScene({ instant: true });
         const initial = f.camera.camNow();
@@ -154,7 +155,7 @@ test('background overview works without room walls and contains every wardrobe',
 
 test('Studio mode selects room parts and ignores wardrobes', t => {
     const f = fixture(t, 375);
-    f.selectionState.viewMode = 'studio';
+    f.selectionState.change({ viewMode: 'studio' });
     f.hit(); f.overview('touch');
     assert.equal(f.selectionState.focusOn, false);
     assert.equal(f.overviewCalls, 1);
@@ -164,7 +165,7 @@ test('Studio mode selects room parts and ignores wardrobes', t => {
 
 test('Wardrobe mode ignores room selection but background taps restore the whole-scene overview', t => {
     const f = fixture(t, 375);
-    f.selectionState.viewMode = 'furniture';
+    f.selectionState.change({ viewMode: 'furniture' });
     f.wall(); f.overview('touch'); f.camera.cameraTick(2000, 1 / 60);
     assert.equal(f.selectionState.room, null);
     assert.equal(f.overviewCalls, 1);
@@ -183,7 +184,7 @@ test('wardrobe and wall selections retain their actions instead of returning to 
     const f = fixture(t, 375);
     f.hit(); f.tap('touch');
     assert.equal(f.overviewCalls, 0); assert.equal(f.selectionState.focusOn, true);
-    f.wall(); f.tap('touch');
+    f.selectionState.change({ viewMode: 'studio', focusOn: false }); f.wall(); f.tap('touch');
     assert.equal(f.overviewCalls, 0); assert.deepEqual(f.selectionState.room, { kind: 'wall', id: 'w1' });
 });
 

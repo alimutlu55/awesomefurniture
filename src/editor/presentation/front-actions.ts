@@ -6,7 +6,8 @@ import { hungFrontAt, itemFrontTools, opensAFront } from '../../furniture/domain
 import { slidingLeaves, slidingOpener } from '../../furniture/domain/wardrobe/sliding-doors';
 import { fittingHingeSide } from '../../furniture/domain/kitchen/fitting-fronts';
 import type { EditorItem } from '../../design/domain/wardrobe/editor-design';
-import { chosenLeaf, type createSelectionState } from '../../editing/presentation/selection-state.js';
+import type { Changes } from '../../editing/application/changes';
+import { chosenLeaf, type Selection } from '../../editing/application/selection';
 import type { EditorModel } from '../../editing/application/projects/editor-model.js';
 import type { createDesignCommands } from '../../planner/application/commands/design-commands';
 import { doorFacts } from '../../checks/domain/drawings/door-facts';
@@ -21,10 +22,10 @@ import { furnitureContexts } from '../../layout/domain/pieces/contextual-actions
 import type { ShelfHold } from '../../furniture/domain/interior/shelf-hold';
 import { pinsRefusal } from '../../furniture/domain/interior/shelf-hold';
 
-type Model = Pick<EditorModel, 'scene' | 'activeCabinet' | 'choose'>;
-type SelectionState = ReturnType<typeof createSelectionState>;
+type Model = Pick<EditorModel, 'scene' | 'activeCabinet'>;
 export interface LeafActionPorts {
-    readonly selectionState: SelectionState;
+    readonly selectionState: Selection;
+    readonly changes: Pick<Changes, 'together'>;
     readonly model: Model;
     readonly commands: Pick<ReturnType<typeof createDesignCommands>, 'flipLeafHinge' | 'setOpeningLeaves' | 'setFrontType' | 'setLeafStyle' | 'setLeafHandle' | 'setLeafDecor' | 'joinDoor' | 'separateDoors' | 'takeDoorOff'>
         & Partial<Pick<ReturnType<typeof createDesignCommands>, 'editItem'>>;
@@ -32,20 +33,18 @@ export interface LeafActionPorts {
     readonly openControls: (key: string) => void;
     readonly $: (selector: string) => HTMLElement | null;
     readonly frontMotion: FrontMotionState;
-    /** Draws the piece again once the chosen leaf has changed after a command (the command drew it before). */
-    readonly redraw?: () => void;
     /** What the business offers: the leaf and drawer popovers list it (B68). */
     readonly studioCtx: StudioContext;
 }
 
 /** The chosen leaf's key in the active wardrobe, or null. */
-const chosen = ({ selectionState, model }: Pick<LeafActionPorts, 'selectionState' | 'model'>) =>
+const chosen = ({ selectionState, model }: { selectionState: Pick<Selection, 'leaf' | 'focusOn' | 'deep'>; model: Model }) =>
     model.scene.wardrobes.length ? chosenLeaf(selectionState, model.scene.activeWardrobe, model.activeCabinet().chosen) : null;
 /** The front that moves when the chosen leaf is opened: its own, or the sliding leaf that slides over one that stays. */
 const opensWith = (wardrobe: number, key: string, sliding: ReturnType<typeof slidingLeaves>) =>
     doorFrontKey(wardrobe, parseLeafKey(key) ? key : 'sliding:' + slidingOpener(sliding, Number(key.split(':')[1])));
 /** The toolbar's context while a door leaf is chosen ('leaf'), else undefined. */
-export const leafContext = (selectionState: SelectionState, model: Model) => chosen({ selectionState, model }) ? 'leaf' as const : undefined;
+export const leafContext = (selectionState: Pick<Selection, 'leaf' | 'focusOn' | 'deep'>, model: Model) => chosen({ selectionState, model }) ? 'leaf' as const : undefined;
 
 /**
  * Runs a chosen leaf's tool (contextual-actions `leaf`): hang it on its other side, split its opening into that many leaves
@@ -74,22 +73,21 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
         // The door keeps being chosen under its first space's name.
         const was = ports.selectionState.leaf, next = key === 'leaf-separate' ? ports.commands.separateDoors(key0) : ports.commands.joinDoor(key0, key.slice('leaf-join-'.length) as DoorSide);
         if (was && next) {
-            const at = parseLeafKey(next)!;
-            ports.selectionState.leaf = { ...was, bay: at.bay, key: next };
-            ports.model.choose({ bay: at.bay });
-            ports.redraw?.();
+            const { bay } = parseLeafKey(next)!;
+            ports.selectionState.change({ leaf: { ...was, bay, key: next }, inside: { bay } });
         }
     } else if (key.startsWith('leaves-')) {
-        // The leaf that stays chosen is set before the command redraws the doors (as the last one left when it goes).
+        // Where the chosen leaf goes, the last one left is chosen.
         const count = Number(key.slice('leaves-'.length)), was = ports.selectionState.leaf;
-        if (was && (leaf.leaf ?? 0) >= count) ports.selectionState.leaf = { ...was, key: leafKey(leaf.bay, leaf.row, Math.max(0, count - 1)) };
-        if (!ports.commands.setOpeningLeaves(key0, count)) ports.selectionState.leaf = was;
+        ports.changes.together(() => {
+            if (ports.commands.setOpeningLeaves(key0, count) && was && (leaf.leaf ?? 0) >= count) ports.selectionState.change({ leaf: { ...was, key: leafKey(leaf.bay, leaf.row, Math.max(0, count - 1)) } });
+        });
     } else if (key === 'leaf-front' || key === 'leaf-material') {
         const design = ports.model.activeCabinet().state, { studioCtx, commands } = ports;
         // A door made another type stays chosen, as its opening's one leaf, and its toolbar follows the new type.
         const setFrontType = (at: string, type: FrontTypeKey) => {
             const was = ports.selectionState.leaf, next = commands.setFrontType(at, type);
-            if (was && next) { ports.selectionState.leaf = { ...was, key: next }; ports.redraw?.(); }
+            if (was && next) ports.selectionState.change({ leaf: { ...was, key: next } });
             return next;
         };
         const setLeafDecor = (at: string, id: string | null) => commands.setLeafDecor(at, id, true);
@@ -100,15 +98,12 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
 }
 
 /** Takes the chosen door off, by its toolbar or a key. A sliding leaf stays: it goes with its piece's doors. */
-export function takeOffDoor(key: string, { selectionState, commands, redraw }: Pick<LeafActionPorts, 'redraw'> & {
-    readonly selectionState: Pick<SelectionState, 'leaf'>; readonly commands: Pick<LeafActionPorts['commands'], 'takeDoorOff'>;
+export function takeOffDoor(key: string, { selectionState, changes, commands }: Pick<LeafActionPorts, 'changes'> & {
+    readonly selectionState: Pick<Selection, 'change'>; readonly commands: Pick<LeafActionPorts['commands'], 'takeDoorOff'>;
 }) {
     if (!parseLeafKey(key)) return;
-    // Let go before the command redraws: the bar is the piece's again, not the door's that is gone.
-    const was = selectionState.leaf;
-    selectionState.leaf = null;
-    if (commands.takeDoorOff(key) === null) selectionState.leaf = was;
-    redraw?.();
+    // The bar is the piece's again, not the door's that is gone.
+    changes.together(() => { if (commands.takeDoorOff(key) !== null) selectionState.change({ leaf: null }); });
 }
 
 /** Mounts a contextual `#left` drawer panel for a selected leaf or drawer. */

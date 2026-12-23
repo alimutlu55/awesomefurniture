@@ -11,6 +11,8 @@ import { splitWall } from '../../room/domain/studio-edit';
 import { stepStudioWall } from '../../room/domain/studio-plan';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
 import type { RoomSelection } from '../../editing/application/room-selection';
+import type { Changes } from '../../editing/application/changes';
+import type { Selection } from '../../editing/application/selection';
 import { buildDefsSvg, createTransform, renderHandles, renderOpenings, renderOverlays, renderRooms, renderWalls, type ViewportTransform } from '../../room/presentation/studio-2d-canvas';
 import { createStudio2DGestures, type WallDraft } from '../../layout/presentation/studio-2d-gestures';
 import type { Guide } from '../../room/presentation/studio-drag';
@@ -25,21 +27,16 @@ export interface Studio2DPlannerPorts {
     'editStudio' | 'standingAgainst' | 'carryWardrobes' | 'previewTranslation' | 'previewRotation' | 'restorePose' | 'settleCabinet' | 'studioProblem' | 'followCeilings'
     | 'dragPiece' | 'restorePiece' | 'previewPiece'>;
   readonly history: { checkpoint(snapshot: string): void };
-  readonly selectionState: {
-    viewMode?: 'studio' | 'furniture';
-    studioView?: '2d' | '3d';
-    room?: RoomSelection;
-    focusOn?: boolean;
-  };
+  readonly selectionState: Pick<Selection, 'viewMode' | 'studioView' | 'room' | 'focusOn' | 'change'>;
+  readonly changes: Pick<Changes, 'tell' | 'together'>;
   readonly callbacks: {
     onSwitch3D?: () => void;
-    selectionChanged: () => void;
     clearFurnitureFocus: () => void;
   };
   readonly listen: (target: EventTarget, type: string, handler: (e: Event) => void, options?: boolean | AddEventListenerOptions) => void;
   readonly observe: ReturnType<typeof import('../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>['observe'];
 }
-export function createStudio2DPlanner({ dom, model, sceneCommands, history, selectionState, callbacks, listen, observe, studioCtx }: Studio2DPlannerPorts) {
+export function createStudio2DPlanner({ dom, model, sceneCommands, history, selectionState, changes, callbacks, listen, observe, studioCtx }: Studio2DPlannerPorts) {
   requireStudioCtx(studioCtx, 'createStudio2DPlanner');
   const { $, document } = dom, renderFurniture = createFurniturePlan(studioCtx);
   let transform: ViewportTransform = { panX: 0, panZ: 0, zoom: 0.9, width: 800, height: 600 };
@@ -85,18 +82,20 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
   const textMeasure = document.createElement('canvas').getContext('2d');
   if (textMeasure) textMeasure.font = '600 12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
   const patMajor = svg.querySelector<SVGPatternElement>('#sp2d-pat-major')!;
+  /** Chooses a part of the room, or with null nothing; the piece that was chosen lets go. */
+  const chooseRoomPart = (room: RoomSelection) => changes.together(() => { callbacks.clearFurnitureFocus(); selectionState.change({ room }); });
   const gestures = createStudio2DGestures(studioCtx, {
     getStudio: () => model.scene.studio ?? null,
     getWardrobes: () => model.scene.wardrobes,
     getActiveWardrobe: () => model.scene.activeWardrobe,
-    setActiveWardrobe: id => { model.scene.activeWardrobe = id; selectionState.focusOn = true; callbacks.selectionChanged(); },
+    setActiveWardrobe: id => { selectionState.change({ piece: id, focusOn: true }); },
     getSelection: () => selectionState.room ?? null,
-    setSelection: s => { callbacks.clearFurnitureFocus(); selectionState.room = s; callbacks.selectionChanged(); },
+    setSelection: chooseRoomPart,
     editStudio: (fn, rec, q) => sceneCommands.editStudio(fn, rec, q),
     snapshot: () => model.snapshot(),
     restore: snapshot => model.restore(snapshot),
     checkpoint: snapshot => history.checkpoint(snapshot),
-    committed: () => { sceneCommands.followCeilings(true); callbacks.selectionChanged(); },
+    committed: () => { sceneCommands.followCeilings(true); changes.tell(); },
     previewTranslation: (id, pose) => sceneCommands.previewTranslation(id, pose),
     settleCabinet: id => sceneCommands.settleCabinet(id),
     studioProblem: (studio, carry) => sceneCommands.studioProblem(studio, carry),
@@ -116,18 +115,18 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     snapshot: () => model.snapshot(), checkpoint: s => history.checkpoint(s),
     previewRotation: (id, angle, from) => sceneCommands.previewRotation(id, angle, from),
     restorePose: (id, from) => sceneCommands.restorePose(id, from), settleCabinet: id => sceneCommands.settleCabinet(id),
-    refresh: () => { callbacks.selectionChanged(); render(); },
+    refresh: () => { changes.tell(); render(); },
   });
   // Beds and other furnishings: dragged by their footprint, turned by the same handle as a wardrobe.
   const planPieces = createPlanPieces(studioCtx, { model, sceneCommands, history, transform: () => transform, selection: () => selectionState.room ?? null,
-    select: s => { callbacks.clearFurnitureFocus(); selectionState.room = s; callbacks.selectionChanged(); }, refresh: () => { callbacks.selectionChanged(); render(); } });
+    select: chooseRoomPart, refresh: () => { changes.tell(); render(); } });
   const turnable = () => { const p = selectedPiece(studioCtx, model.scene.studio, selectionState.room); return p?.capabilities.turnable ? p : undefined; };
   const turningPiece = () => { const p = turnable(), b = p?.body(model.scene.studio); return b && { id: -1, x: b.x, z: b.z, angle: b.angle, state: { d: b.depth } }; };
   const pieceRotation = createPlanRotation({ cabinet: turningPiece, transform: () => transform, snapshot: () => model.snapshot(), checkpoint: s => history.checkpoint(s),
     // The turn every piece shares: snapped by the handle, slid out of a wall it would turn into.
     previewRotation: (_id, angle) => { const p = turnable(); return !!p && sceneCommands.previewPiece(p.key, { action: 'turn', angle, free: true }); },
     restorePose: (_id, at) => { const p = turnable(); if (p) sceneCommands.restorePiece(p.key, at); }, settleCabinet: () => null,
-    refresh: () => { callbacks.selectionChanged(); render(); } });
+    refresh: () => { changes.tell(); render(); } });
   const turners = [rotation, pieceRotation];
   function updateSize() {
     const rect = svg.getBoundingClientRect();
@@ -306,8 +305,8 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
       }, true);
       if (changed) {
         gestures.clearWallActionTarget();
-        if (act === 'step') selectionState.room = null;
-        callbacks.selectionChanged();
+        if (act === 'step') selectionState.change({ room: null });
+        else changes.tell();
       }
       render();
       return;
@@ -339,7 +338,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
       const editing = gestures.isEditing();
       gestures.onPointerUp(undefined, true); gestures.cancelDrawing(); svg.classList.remove('drawing-wall');
       if (editing) { ke.preventDefault(); ke.stopImmediatePropagation(); }
-      else if (selectionState.room) { selectionState.room = null; callbacks.selectionChanged(); }
+      else if (selectionState.room) selectionState.change({ room: null });
       render();
     }
     else if (ke.key === 'w' || ke.key === 'W') { gestures.setTool('wall'); svg.classList.add('drawing-wall'); }

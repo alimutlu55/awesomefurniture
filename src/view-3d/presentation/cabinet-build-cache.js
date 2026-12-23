@@ -4,8 +4,8 @@ import { drawnSettings } from '../../design/domain/design-settings';
 
 /** What the selection adds to the drawing of the piece it is in. */
 const selectionKey = (chosen, selection, interaction) => [
-    !!selection?.focusOn, !!selection?.shapeEditing, !!selection?.showDimensions, !!interaction?.moveMode, !!selection?.placingDoors, !!selection?.editingSize,
-    selection?.deep, selection?.pillOn, selection?.leaf?.key, selection?.board, chosen
+    !!selection?.focusOn, !!selection?.shapeEditing, !!interaction?.moveMode, !!selection?.placingDoors, !!selection?.editingSize,
+    selection?.deep, selection?.leaf?.key, selection?.board, chosen
 ];
 
 /** All pieces of a scene as drawn, and what is selected in the active one. A piece's place on the floor is left out. */

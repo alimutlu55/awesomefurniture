@@ -16,8 +16,7 @@ function fixture(t, width, wardrobes = 1) {
     f.inspector.editableDividerClearance = () => {};
     const opened = [];
     f.inspector.openPillMenu = () => opened.push({ wardrobe: f.model.scene.activeWardrobe, section: chosen().bay });
-    f.selectionState.room = null;
-    f.selectionState.focusOn = true;
+    f.selectionState.change({ room: null, focusOn: true });
     const buttons = () => f.nodes.labels.children.filter(el => el.classList.contains('add'));
     const build = () => { f.renderer.build(); return buttons(); };
     return { ...f, state, chosen, opened, buttons, build, geometry: createWardrobeGeometry(PLATFORM_STUDIO, state) };
@@ -26,7 +25,7 @@ function fixture(t, width, wardrobes = 1) {
 for (const width of [375, 1280]) {
     test(`${width}px: the selected wardrobe has Add item without entering a section`, t => {
         const f = fixture(t, width), before = f.model.snapshot();
-        assert.equal(f.selectionState.deep, false); assert.equal(f.selectionState.pillOn, false);
+        assert.equal(f.selectionState.deep, false);
         const [button] = f.build();
         assert.equal(f.buttons().length, 1);
         assert.equal(button.getAttribute('aria-label'), 'Add fitting to section 1');
@@ -45,20 +44,18 @@ for (const width of [375, 1280]) {
         f.model.scene.studio.ceilings[0].profile = [{ t: 0, y: 145.7 }, { t: 400, y: 145.7 }];
         f.commands.followCeilings();
         assert.equal(f.state().h, 145.7);
-        f.selectionState.deep = f.selectionState.pillOn = true;
+        f.selectionState.change({ deep: true });
         assert.equal(f.build().length, 1);
-        f.selectionState.deep = f.selectionState.pillOn = false;
+        f.selectionState.change({ deep: false });
         f.state().d = 55;
         assert.equal(f.build().length, 1, 'overall wardrobe selection keeps the existing Add item button');
         assert.equal(f.nodes.labels.dataset.assist, undefined);
-        f.selectionState.pillOn = false; f.selectionState.deep = true;
-        assert.equal(f.build().length, 1, 'an old pill flag cannot hide the action for an empty selection');
     });
 
     test(`${width}px: Add item targets only the selected wardrobe and section`, t => {
         const f = fixture(t, width, 2);
         const commands = createDesignCommands(PLATFORM_STUDIO, f.model.activeCabinet, {}, { fittings: undefined, items: platform, limits: platform.limits });
-        commands.changeSections(1); f.model.choose({ bay: 1 });
+        commands.changeSections(1); f.selectionState.change({ inside: { bay: 1 } });
         const [button] = f.build();
         assert.equal(f.buttons().length, 1);
         assert.equal(button.getAttribute('aria-label'), 'Add fitting to section 2');
@@ -77,29 +74,29 @@ for (const width of [375, 1280]) {
     test(`${width}px: deselecting or removing wardrobes leaves no Add item control`, t => {
         const f = fixture(t, width);
         assert.equal(f.build().length, 1);
-        f.selectionState.focusOn = false;
+        f.selectionState.change({ focusOn: false });
         assert.equal(f.build().length, 0);
-        f.selectionState.room = { kind: 'ceiling', id: 'k1' };
+        f.selectionState.change({ room: { kind: 'ceiling', id: 'k1' } });
         assert.equal(f.build().length, 0);
         f.model.scene.wardrobes = [];
-        f.selectionState.focusOn = true;
+        f.selectionState.change({ focusOn: true });
         assert.equal(f.build().length, 0);
     });
 
     test(`${width}px: item editing, divider editing and item movement suppress Add item`, t => {
         const f = fixture(t, width);
-        f.selectionState.deep = f.selectionState.pillOn = true;
+        f.selectionState.change({ deep: true });
         const commands = createDesignCommands(PLATFORM_STUDIO, f.model.activeCabinet, {}, { fittings: undefined, items: platform, limits: platform.limits });
-        commands.addMod('drawer'); f.state().secs[0][0].h = 22; f.model.choose({ item: 0 });
+        commands.addMod('drawer'); f.state().secs[0][0].h = 22; f.selectionState.change({ inside: { item: 0 } });
         assert.equal(f.build().length, 0);
-        f.model.choose({ item: -1 });
+        f.selectionState.change({ inside: { item: -1 } });
         assert.equal(f.build().length, 1);
         f.buttons()[0].onclick({ detail: 0, stopPropagation() {} });
         commands.addMod('shelf');
         assert.equal(f.state().dividers.length, 1);
-        f.model.choose({ divider: 0 });
+        f.selectionState.change({ inside: { divider: 0 } });
         assert.equal(f.build().length, 0);
-        f.model.choose({ divider: -1 });
+        f.selectionState.change({ inside: { divider: -1 } });
         f.interactionState.moveMode = 'move';
         assert.equal(f.build().length, 0);
         f.interactionState.moveMode = false;
@@ -109,9 +106,9 @@ for (const width of [375, 1280]) {
 
 test('375px: a shape session hides Add item and closing it restores the existing control', t => {
     const f = fixture(t, 375);
-    f.selectionState.shapeEditing = true;
+    f.selectionState.change({ shapeEditing: true });
     assert.equal(f.build().length, 0);
-    f.selectionState.shapeEditing = false;
+    f.selectionState.change({ shapeEditing: false });
     assert.equal(f.build().length, 1);
 });
 
@@ -141,7 +138,7 @@ test('a tapped roof sliver keeps Add item available in usable space in the same 
     const f = fixture(t, 375), space = f.geometry.sectionSpaceMeasurements(0);
     assert.ok(space.h < 15);
     const c = f.geometry.spaceCentre(0, space);
-    f.model.choose({ space: { i: 0, x: c.x, y: c.y } });
+    f.selectionState.change({ inside: { space: { i: 0, x: c.x, y: c.y } } });
     const [button] = f.build(); assert.equal(f.buttons().length, 1);
     button.onclick({ detail: 0, stopPropagation() {} });
     assert.ok(f.geometry.sectionSpaceMeasurements(0, f.chosen().space).h >= 15);
@@ -152,7 +149,7 @@ for (const width of [375, 1280]) {
     test(`${width}px: selecting a frame panel still offers Add item in the usable space`, t => {
         const f = fixture(t, width);
         for (const point of [{ i: 0, x: -1, y: 100 }, { i: 0, x: 50, y: f.state().h }]) {
-            f.model.choose({ space: point });
+            f.selectionState.change({ inside: { space: point } });
             const [button] = f.build();
             assert.equal(f.buttons().length, 1);
             button.onpointerdown(); button.onclick({ isTrusted: true, detail: 1, stopPropagation() {} });

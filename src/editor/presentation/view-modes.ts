@@ -2,8 +2,9 @@ import { optionalControl } from '../../kit/presentation/editor-dom.js';
 
 interface ViewModePorts {
     dom: ReturnType<typeof import('../../kit/presentation/editor-dom').createEditorDom>;
-    selectionState: ReturnType<typeof import('../../editing/presentation/selection-state.js').createSelectionState>;
-    inspector: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'clearFocus' | 'update'>;
+    selectionState: import('../../editing/application/selection').Selection;
+    changes: Pick<import('../../editing/application/changes').Changes, 'together'>;
+    inspector: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'clearFocus'>;
     shell: Pick<ReturnType<typeof import('./editor-shell.js').createEditorShell>, 'closeDD'>;
     planner: Pick<ReturnType<typeof import('./planner-presenter.js').createPlannerPresenter>, 'closeWizard'>;
     lifetime: Pick<ReturnType<typeof import('../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>;
@@ -14,13 +15,11 @@ interface ViewModePorts {
 }
 
 /** Modes own selection scope; changing a view never changes the design, its history or where the camera stands. */
-export function createViewModes({ dom, selectionState, inspector, shell, planner, lifetime, onStudioFormatChange, allowStudio = true, endTools }: ViewModePorts) {
+export function createViewModes({ dom, selectionState, changes, inspector, shell, planner, lifetime, onStudioFormatChange, allowStudio = true, endTools }: ViewModePorts) {
     const { $ } = dom;
     const switcher = $('#view-modes');
 
     if (!allowStudio) {
-        selectionState.viewMode = 'furniture';
-        selectionState.studioView = '3d';
         switcher?.querySelectorAll?.('button[data-view-mode]').forEach(button => button.remove());
     } else if (switcher?.querySelector && switcher?.appendChild && dom.document?.createElement) {
         let formatSeg = switcher.querySelector<HTMLSpanElement>('.studio-format-seg');
@@ -38,10 +37,8 @@ export function createViewModes({ dom, selectionState, inspector, shell, planner
     }
 
     const sync = () => {
-        if (!allowStudio) selectionState.viewMode = 'furniture';
-        if (selectionState.viewMode !== 'studio') selectionState.studioView = '3d';
         $('#app').dataset.viewMode = selectionState.viewMode;
-        $('#app').dataset.studioView = selectionState.studioView || '3d';
+        $('#app').dataset.studioView = selectionState.studioView;
         if (selectionState.viewMode === 'studio' && !$('#app').classList.contains('props-open')) {
             $('#app').classList.add('props-hidden');
         }
@@ -52,7 +49,7 @@ export function createViewModes({ dom, selectionState, inspector, shell, planner
         });
         switcher?.querySelectorAll<HTMLButtonElement>('button[data-studio-format]').forEach(button => {
             if (button.dataset.studioFormat !== undefined) {
-                button.setAttribute('aria-pressed', String(button.dataset.studioFormat === (selectionState.studioView || '3d')));
+                button.setAttribute('aria-pressed', String(button.dataset.studioFormat === selectionState.studioView));
             }
         });
     };
@@ -61,9 +58,12 @@ export function createViewModes({ dom, selectionState, inspector, shell, planner
         if (!allowStudio) return;
         if (selectionState.viewMode !== 'studio') return;
         if (selectionState.studioView === format) return;
-        selectionState.studioView = format;
-        sync();
-        onStudioFormatChange?.(format);
+        changes.together(() => {
+            selectionState.change({ studioView: format });
+            // The page shows the plan's place before the plan is opened: it fits itself to the room it has there.
+            sync();
+            onStudioFormatChange?.(format);
+        });
     };
 
     const change = (mode: 'studio' | 'furniture') => {
@@ -73,14 +73,11 @@ export function createViewModes({ dom, selectionState, inspector, shell, planner
         endTools?.();
         const wizard = optionalControl(dom, '#wizard');
         if (wizard && !wizard.hidden) planner.closeWizard();
-        selectionState.pendingStudioAction = null;
-        selectionState.room = null;
-        selectionState.viewMode = mode;
-        inspector.clearFocus();
-        $('#app').classList.remove('props-open');
-        $('#app').classList.add('props-hidden');
+        changes.together(() => {
+            inspector.clearFocus();
+            selectionState.change({ viewMode: mode, room: null, pendingStudioAction: null });
+        });
         sync();
-        inspector.update(true);
         if (mode === 'studio' && selectionState.studioView === '2d') {
             onStudioFormatChange?.('2d');
         } else {

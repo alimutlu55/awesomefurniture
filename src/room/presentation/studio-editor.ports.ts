@@ -1,5 +1,6 @@
 import type { RoomEdits } from '../application/room-edits.ports';
-import type { RoomSelection } from '../../editing/application/room-selection';
+import type { Changes } from '../../editing/application/changes';
+import type { Selection } from '../../editing/application/selection';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 type Point = { x: number; y: number; z: number };
 
@@ -39,9 +40,12 @@ export interface StudioEditorPorts {
         groundPoint(e: PointerEvent, height?: number): { x: number; z: number } | null;
         screenPoint(p: Point): { x: number; y: number };
     };
-    readonly selectionState: { room?: RoomSelection; focusOn: boolean };
+    readonly selectionState: Pick<Selection, 'room' | 'change'>;
+    readonly changes: Pick<Changes, 'together'>;
     readonly callbacks: {
-        /** The selection changed: rebuild the view, toolbar and panels. */
+        /** A part of the room is about to be selected: the piece that was lets go. */
+        leaveFurniture(): void;
+        /** Another part of the room is selected: the panels that were open for the one before follow. */
         selectionChanged(): void;
         /** The room changed during a drag: redraw it and its handles, nothing else. */
         redraw(): void;
