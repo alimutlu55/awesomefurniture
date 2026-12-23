@@ -239,7 +239,7 @@
     "src/documents/domain/plan-operations.ts": 1,
     "src/documents/domain/plan-symbols.ts": 1,
     "src/layout/domain/room-pieces.ts": 2,
-    "src/documents/domain/drawings/unit-detail.ts": 3,
+    "src/documents/domain/unit-detail.ts": 3,
     "src/design/domain/furniture/furniture-traits.ts": 1,
     "src/furniture/domain/size-kinds.ts": 1,
     "src/furniture/domain/geometry/wardrobe-rules/sizes.js": 2,

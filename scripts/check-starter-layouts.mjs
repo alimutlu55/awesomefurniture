@@ -1,6 +1,7 @@
 import { PLATFORM_OFFER } from '../tests/architecture/platform-offer.ts';
 import { buildStarterDesign } from '../src/ideas/application/projects/build-starter-design.ts';
 import { starterLayouts } from '../src/ideas/application/projects/starter-layouts.ts';
+import { readyMadeOffer } from '../src/ideas/domain/ready-made-offer.ts';
 import { createEditorMapper } from '../src/saving/application/editor-mapper.ts';
 import { designInput } from '../src/checks/application/engine-service.ts';
 import { buildModel } from '../src/checks/domain/build-model.ts';
@@ -24,7 +25,7 @@ const UNEVEN_DOORS = {};
 const rooms = starterLayouts(PLATFORM_OFFER, true);
 assert.equal(rooms.length, 78);
 let pieces = 0;
-assert.deepEqual(rooms.map(r => r.id), PLATFORM_OFFER.roomTemplates.map(r => r.id));
+assert.deepEqual(rooms.map(r => r.id), readyMadeOffer(PLATFORM_OFFER.studioCtx).roomTemplates.map(r => r.id));
 const studioCtx = platformStudio();
 const { parseDesignSpec } = createDesignSpecCodec({ studioCtx });
 const { deserializeProject, serializeProject } = createProjectCodec({ studioCtx });

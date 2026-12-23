@@ -1,6 +1,6 @@
 import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
 import { unitAxes } from '../../../basics/domain/geometry/turned';
-import { footprint, group, type Obstacle } from '../../../build/domain/drawings/obstacles';
+import { footprint, group, type Obstacle } from '../../../layout/domain/drawings/obstacles';
 import { overlapDepth } from '../../../basics/domain/drawings/overlap';
 import { local } from '../../../basics/domain/drawings/plan-point';
 import { mm } from '../../../basics/domain/drawings/drawing';

@@ -1,6 +1,6 @@
 import type { PlacedPiece } from '../../furniture/domain/placed-piece';
-import type { Operation } from '../../build/domain/drawings/operation';
-import { leafSwing, pullOutReach } from '../../build/domain/drawings/leaf-swing';
+import type { Operation } from '../../room/domain/door-operation';
+import { leafSwing, pullOutReach } from '../../furniture/domain/drawings/leaf-swing';
 import { local } from '../../basics/domain/drawings/plan-point';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import { hasTrait } from '../../design/domain/wardrobe/fittings';

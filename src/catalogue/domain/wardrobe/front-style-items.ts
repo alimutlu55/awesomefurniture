@@ -37,7 +37,7 @@ export interface FrontStyleDef {
 export const madeIn = (style: Pick<FrontStyleDef, 'decors'>, decor: Pick<BoardDecorSKU, 'category' | 'family'>): boolean =>
   style.decors.includes(decor.category) || (decor.family !== undefined && style.decors.includes(decor.family));
 
-export const ALL_FRONT_DECORS = ['wood_melamine', 'natural_veneer', 'unicolor_matte', 'high_gloss', 'textile_leather',
+const ALL_FRONT_DECORS = ['wood_melamine', 'natural_veneer', 'unicolor_matte', 'high_gloss', 'textile_leather',
   'stone_mineral', 'metallic_brushed', 'glass_mirror'] as const satisfies readonly DecorCategory[];
 
 export const FRONT_STYLES = [
@@ -63,3 +63,7 @@ export const FRONT_STYLES = [
   { key: 'arched', name: 'Arched', geometry: 'arched', numbers: { frameMm: 56, recessMm: 7, archMm: 110 },
     decors: ['unicolor_matte', 'natural_veneer'] },
 ] as const satisfies readonly FrontStyleDef[];
+
+declare module '../collection-items' {
+  interface CollectionItems { 'front-styles': FrontStyleDef }
+}

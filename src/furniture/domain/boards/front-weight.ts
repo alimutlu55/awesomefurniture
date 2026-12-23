@@ -15,7 +15,7 @@ export const frontDecorOf = (design: EditorDesign, b: Board) => b.decorId ?? res
  * another front is by its decor, a pane of glass or mirror (substrate.ts isPane). A mirror on a carrier board is bored. */
 export const clampedFront = (studioCtx: StudioContext, design: EditorDesign, f: Front, b: Board) => f.glass ?? isPane(studioCtx, frontDecorOf(design, b));
 /** Whether what stands behind a shut front is seen through it: a door of clear, smoked or fluted glass, or a frame round a
- * glass pane (front-style-items.ts `infill`). A mirror hides it, as every board does. */
+ * glass pane (wardrobe/front-style-items.ts `infill`). A mirror hides it, as every board does. */
 export function seenThrough(studioCtx: StudioContext, design: EditorDesign, b: Board): boolean {
   const infill = b.styleKey ? frontStyle(studioCtx, b.styleKey)?.infill : undefined, decor = findDecor(studioCtx, infill ?? frontDecorOf(design, b));
   return b.stock === 'door' && design.doors === 'glass' && !b.decorId || decor?.category === 'glass_mirror' && !isMirror(decor);

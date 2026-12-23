@@ -1,8 +1,8 @@
-import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
+import type { PlacedPiece } from '../placed-piece';
 import { local } from '../../../basics/domain/drawings/plan-point';
 import type { P } from '../../../basics/domain/drawings/drawing';
 import { overallSize } from './overall-size';
-import { topReach } from '../../../furniture/domain/wardrobe/top-reach';
+import { topReach } from '../wardrobe/top-reach';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 

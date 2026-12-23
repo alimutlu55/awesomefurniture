@@ -2,7 +2,6 @@
  * corner, a wall, an opening, and a ceiling shape's reach, outer edge or whole. Each reads the pointer in the plane its part
  * moves in, catches the lines the part can stand on (studio-drag.ts, studio-align.ts), notes in the drag what it caught, and
  * answers with the room it wants. How far the room lets it go is the editor's to find. */
-import type { StudioContext } from '../../catalogue/domain/studio-context';
 import { AUTO_ALIGN_CM, alignTo, resolveAlignment, type Align, type AlignTarget } from '../../basics/domain/geometry/alignment';
 import { translateProfile } from '../../basics/domain/geometry/profile-polygon';
 import type { Carried } from '../application/room-edits.ports';
@@ -30,7 +29,6 @@ export interface RoomDrag {
 }
 /** What a drag reads beside itself. */
 export interface DragView {
-  readonly studioCtx: StudioContext;
   readonly picking: StudioEditorPorts['picking'];
   /** The wardrobes as they stand now: a ceiling shape lines up with them. */
   standing(): Standing[];

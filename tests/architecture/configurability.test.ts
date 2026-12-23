@@ -83,6 +83,7 @@ test('no catalog is kept in module state outside a runtime\'s start (B87)', () =
     'let offer = specOffer(catalog);',
     'let current = studioContext(catalogFromSource(source));',
     'let page: PageCatalog | null = null;',
+    'let origin: CatalogOrigin | null = null;',
   ]) {
     const found = issues('src/layout/application/commands/scene-commands.ts', text);
     assert.equal(found.length, 1, text);

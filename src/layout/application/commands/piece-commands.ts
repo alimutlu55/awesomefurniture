@@ -23,7 +23,7 @@ import { standsOnFloor } from '../../domain/studio/fixtures/fixture-boxing';
 import { fixtureProblems } from '../../../room/domain/fixtures/fixture-validation';
 import { addFurnishing, duplicateFurnishing, moveFurnishing, removeFurnishing, setFurnishingFinish, setFurnishingSize, setFurnishingType } from '../../domain/studio/furnishings/furnishing-edit';
 
-interface PieceCommandOptions {
+interface PieceCommandPorts {
   checkpoint: () => void;
   report: (message: string) => void;
   track?: TrackEvent | undefined;
@@ -62,7 +62,7 @@ function straddles(room: Studio, f: StudioFixture) {
   });
 }
 /** Validate and save Studio pieces through one command set. The placement search stays specific to how each piece stands. */
-export function createPieceCommands(studioCtx: StudioContext, getScene: () => EditorScene, options: PieceCommandOptions) {
+export function createPieceCommands(studioCtx: StudioContext, getScene: () => EditorScene, options: PieceCommandPorts) {
   const { checkpoint, report, track = noopAnalytics.track, cabinet, addKitchenUnit: addKitchen } = options;
   const roomWith = (studio = getScene().studio) => roomOf(studioCtx, studio, getScene().wardrobes);
   const cabinets = createCabinetPieceCommands(studioCtx, getScene, { ...cabinet, checkpoint, report });

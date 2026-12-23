@@ -7,7 +7,7 @@ import { constructionOf } from '../../catalogue/domain/make/saved-construction';
 import { derivedFor } from '../../kit/domain/drawings/derive-once';
 import type { PaxLayout } from './pax-assembly';
 import type { Board, BoardStock } from '../../furniture/domain/boards/cabinet-boards';
-import { overallSize } from './drawings/overall-size';
+import { overallSize } from '../../furniture/domain/drawings/overall-size';
 import { placedOnce } from '../../layout/domain/room-pieces';
 import { stripOnSite } from '../../furniture/domain/boards/strip-boards';
 import { hardware as hardwareEntry } from '../../catalogue/domain/hardware/hardware-registry';

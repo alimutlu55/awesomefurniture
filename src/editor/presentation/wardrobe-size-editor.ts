@@ -4,17 +4,18 @@ import { createWardrobeSizeBackend, type WardrobeSizeBackendPorts } from '../../
 import type { SurfaceShapeEditorPorts } from '../../room/presentation/surface-shape-editor.ports';
 import { furnitureTraits } from '../../design/domain/furniture/furniture-traits';
 
-export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, listen, callbacks, offer, allowed, studioCtx: known }: Omit<WardrobeSizeBackendPorts, 'rebuild' | 'report'> & {
+export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, listen, callbacks, offer, planInBackground, allowed, studioCtx: known }: Omit<WardrobeSizeBackendPorts, 'rebuild' | 'report'> & {
   dom: ReturnType<typeof import('../../kit/presentation/editor-dom').createEditorDom>;
   sceneCommands: WardrobeSizeBackendPorts['sceneCommands'] & SurfaceShapeEditorPorts['sceneCommands'];
   offer: import('../../spec/application/spec-offer').SpecOffer;
+  planInBackground: import('./background-work.ports').BackgroundWork['planInBackground'];
   allowed(state: import('../../editing/application/projects/editor-scene').EditorState): boolean;
   listen: SurfaceShapeEditorPorts['listen'];
   callbacks: SurfaceShapeEditorPorts['callbacks'];
 }) {
   const backend = createWardrobeSizeBackend({ studioCtx: known, model, sceneCommands, history, rebuild: callbacks.rebuild, report: callbacks.report,
     blocked: (width,bay) => recovery.blocked(width,bay) });
-  const drawing = createSurfaceShapeEditor({ studioCtx: offer.studioCtx, document: dom.document as Document, model, sceneCommands, history, listen, callbacks, backend });
+  const drawing = createSurfaceShapeEditor({ document: dom.document as Document, model, sceneCommands, history, listen, callbacks, backend });
   // Put exact dimensions first in the furniture inspector. Room surfaces keep the drawing-first layout.
   const fields = drawing.root.querySelector('.surface-shape-fields')!;
   const hint = drawing.root.querySelector('.surface-shape-hint')!;
@@ -22,7 +23,7 @@ export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, l
   const placement = dom.document.createElement('div');
   placement.className = 'surface-shape-placement';
   drawing.root.querySelector('.surface-shape-stage')!.after(hint,placement);
-  const recovery = resizeRecovery(drawing.root, { model, history, listen, callbacks, offer, allowed });
+  const recovery = resizeRecovery(drawing.root, { model, history, listen, callbacks, offer, planInBackground, allowed });
   function render() {
     recovery.check();
     const panel = dom.$('#left');

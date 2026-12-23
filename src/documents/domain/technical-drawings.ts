@@ -23,7 +23,7 @@ import { materialSchedule } from './material-schedule';
 import { cornerDetails } from './corner-details';
 import { installedCorners } from '../../build/domain/drawings/corner-joints';
 
-import { overallSize } from '../../build/domain/drawings/overall-size';
+import { overallSize } from '../../furniture/domain/drawings/overall-size';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 /** How far in front of the furniture an elevation's mark stands on the plan. Centimetres. */
 const MARK_OUT = 75;

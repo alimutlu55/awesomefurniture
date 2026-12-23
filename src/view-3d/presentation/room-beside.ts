@@ -1,5 +1,5 @@
 import type { PlacedPiece } from '../../furniture/domain/placed-piece';
-import { leafHinge } from '../../build/domain/drawings/leaf-swing';
+import { leafHinge } from '../../furniture/domain/drawings/leaf-swing';
 import type { EditorCabinet, EditorScene } from '../../editing/application/projects/editor-scene';
 import { drawingInputOf } from '../../layout/application/scene-input';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';

@@ -1,12 +1,12 @@
 import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
 import { unitAxes } from '../../../basics/domain/geometry/turned';
 import { wallUtilitySpec } from '../../../design/domain/studio/wall-utilities';
-import { extentCorners, planExtent } from './plan-extent';
+import { extentCorners, planExtent } from '../../../furniture/domain/drawings/plan-extent';
 import { type Studio, wallExtent } from '../../../design/domain/studio/studio';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { kitchenSpans } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { local, plan } from '../../../basics/domain/drawings/plan-point';
-import { wallGeometry } from '../../../layout/domain/room-pieces';
+import { wallGeometry } from '../room-pieces';
 import { mm, type P } from '../../../basics/domain/drawings/drawing';
 
 export interface Obstacle { key: string; group: string; points: readonly P[]; owners: readonly number[]; bottom: number; top: number; facing?: { x: number; z: number }; circulation?: boolean;

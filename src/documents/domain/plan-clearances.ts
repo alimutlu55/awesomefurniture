@@ -1,6 +1,6 @@
 import type { PlacedPiece } from '../../furniture/domain/placed-piece';
-import { obstacles } from '../../build/domain/drawings/obstacles';
-import { roomDoorOperation } from '../../build/domain/drawings/operation';
+import { obstacles } from '../../layout/domain/drawings/obstacles';
+import { roomDoorOperation } from '../../room/domain/door-operation';
 import { intersects } from '../../basics/domain/drawings/overlap';
 import { plan } from '../../basics/domain/drawings/plan-point';
 import type { Studio } from '../../design/domain/studio/studio';

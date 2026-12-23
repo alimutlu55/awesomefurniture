@@ -23,7 +23,7 @@ const own = (size: { readonly w: number; readonly h: number }): SketchRect => ({
 
 /** A space's fittings in its bay's coordinates (`local`): shelves and drawers spread evenly, a rail the space's full
  * height, or the fittings it keeps, each where it is placed. `rect` is the space in the sketch, for the rail's size.
- * Under a rounded corner both are the space's room (sketch.ts fillRoom) and `top` the space's own top: the room over
+ * Under a rounded corner both are the space's room (sketch-layout.ts fillRoom) and `top` the space's own top: the room over
  * the highest shelf runs up to it, so no board is added where the room ends. */
 export function spaceItems(studioCtx: StudioContext, design: EditorDesign, rules: Rules, cell: SketchCell, rect: SketchRect, local: SketchRect, offersFitting: OffersFitting, top = local.y1): EditorItem[] {
   const h = mm(local.y1 - local.y0), place = { x: local.x0, w: mm(local.x1 - local.x0) };

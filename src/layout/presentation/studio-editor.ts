@@ -24,7 +24,7 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
   let drag: RoomDrag | null = null;
   const room = () => model.scene.studio;
   const selection = (): RoomSelection => selectionState.room ?? null;
-  const view: DragView = { studioCtx, picking, standing: () => model.scene.wardrobes.map(f => ({ x: f.x, z: f.z, angle: f.angle, w: f.state.w, d: f.state.d, h: f.state.h })) };
+  const view: DragView = { picking, standing: () => model.scene.wardrobes.map(f => ({ x: f.x, z: f.z, angle: f.angle, w: f.state.w, d: f.state.d, h: f.state.h })) };
   const selectedWall = (studio = room()) => {
     const s = selection();
     if (!studio || !s) return undefined;

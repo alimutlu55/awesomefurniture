@@ -1,4 +1,4 @@
-import { obstacles } from '../../../build/domain/drawings/obstacles';
+import { obstacles } from '../../../layout/domain/drawings/obstacles';
 import { placePieces } from '../../../layout/domain/room-pieces';
 import { drawingInputOf } from '../../../layout/application/scene-input';
 import * as THREE from 'three';

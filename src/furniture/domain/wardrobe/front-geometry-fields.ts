@@ -14,7 +14,7 @@ export interface FrontLeaf {
   readonly rectangular: boolean;
 }
 
-/** How an overlay hangs a leaf (front-styles.ts FrontOverlayDef): its share of the board's edge, and whether it is inset. */
+/** How an overlay hangs a leaf (front-settings.ts FrontOverlayDef): its share of the board's edge, and whether it is inset. */
 export interface OverlayHang { readonly cover: number; readonly inset: boolean }
 
 /** A choice a geometry's numbers need (an edge shape, a direction): a fixed list of platform geometry. */

@@ -12,7 +12,6 @@ import type { ShapePick } from './surface-shape-drawing';
 import type { SurfaceShapeEditorPorts } from './surface-shape-editor.ports';
 import { adjoiningWallReferences } from './adjoining-wall-references';
 import { measureNumber, unitSuffix } from '../../kit/presentation/editor-format.js';
-import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 /** Geometry and commands behind the shared Size drawing. The pointer, zoom and field UI have one owner. */
 export interface ShapeEditorBackend {
@@ -34,8 +33,7 @@ export interface ShapeEditorBackend {
   oneView?(profile: SurfaceProfile): boolean;
 }
 
-export function createSurfaceShapeBackend({ studioCtx, model, sceneCommands, callbacks }: Pick<SurfaceShapeEditorPorts, 'model' | 'sceneCommands' | 'callbacks'> & { readonly studioCtx: StudioContext }): ShapeEditorBackend {
-  requireStudioCtx(studioCtx, 'createSurfaceShapeBackend');
+export function createSurfaceShapeBackend({ model, sceneCommands, callbacks }: Pick<SurfaceShapeEditorPorts, 'model' | 'sceneCommands' | 'callbacks'>): ShapeEditorBackend {
   let problem: string | null = null;
   /** The built-in a ceiling shape is, when it is sized by its own rows in the view it opens in. */
   const builtIn = (s: SurfaceProfile) => {

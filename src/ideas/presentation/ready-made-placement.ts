@@ -1,12 +1,13 @@
 import { starterLayouts } from '../application/projects/starter-layouts';
 import type { SpecOffer } from '../../spec/application/spec-offer';
 import type { ProjectDocument } from '../../design/domain/project/project';
-import { buildInBackground } from '../../spec/presentation/spec-worker-client';
+import type { BuildInBackground } from '../../spec/presentation/spec-worker-client';
 import type { TrackEvent } from '../../usage/application/analytics-port';
 import { BUILT_IN_LAYOUTS } from '../application/projects/built-in-layouts';
 
 interface Ports {
   offer: SpecOffer;
+  buildInBackground: BuildInBackground;
   /** Whether the studio has ready-made rooms, and Auto design, which plans some of them. */
   roomsOn: boolean;
   autoDesignOn: boolean;
@@ -17,7 +18,7 @@ interface Ports {
   track: TrackEvent;
 }
 
-export function createReadyMade({ offer, roomsOn, autoDesignOn, snapshot, replace, active, toast, track }: Ports) {
+export function createReadyMade({ offer, buildInBackground, roomsOn, autoDesignOn, snapshot, replace, active, toast, track }: Ports) {
   const rooms = roomsOn ? starterLayouts(offer, autoDesignOn).filter(r => Object.hasOwn(BUILT_IN_LAYOUTS, r.id)) : [];
   let busy = false;
   const seen = new Set<string>();

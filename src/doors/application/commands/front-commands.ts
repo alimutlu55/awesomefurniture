@@ -79,7 +79,7 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
         return made.key;
     };
     const shaped = (key: string, make: (design: EditorState, ws: readonly number[], key: string) => DoorShapeResult) => {
-        // A fitting's door is shaped with its fitting, not here (part-capabilities.ts says why).
+        // A fitting's door is shaped with its fitting, not here (front-capabilities.ts says why).
         const carried = leafOf(key)?.item ? frontCapabilities(studioCtx, getDesign(), key).takeOff : undefined;
         if (carried && carried !== true) { report?.(carried.blocked); return null; }
         return shape(make(getDesign(), widths(), key));
@@ -108,7 +108,7 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
      * that are gone go with them. False when nothing changes or the count is not allowed. */
     function setOpeningLeaves(key: string, count: number) {
         const leaf = leafOf(key);
-        // A fitting's door comes and goes with its fitting: its leaves and taking it off are its fitting's (part-capabilities.ts).
+        // A fitting's door comes and goes with its fitting: its leaves and taking it off are its fitting's (front-capabilities.ts).
         const carried = leaf?.item ? frontCapabilities(studioCtx, getDesign(), key).leaves : undefined;
         if (carried && carried !== true) { if (count !== leaf!.of) report?.(carried.blocked); return false; }
         if (leaf && count === 0) return takeDoorOff(key) !== null;

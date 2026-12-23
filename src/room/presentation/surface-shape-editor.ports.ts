@@ -1,11 +1,8 @@
 import type { FollowCeilings, RoomEdits } from '../application/room-edits.ports';
 import type { Studio } from '../../design/domain/studio/studio';
-import type { StudioContext } from '../../catalogue/domain/studio-context';
 
 /** Explicit dependencies of the Shape editor: the face-on drawing of a wall or a ceiling shape. */
 export interface SurfaceShapeEditorPorts {
-  /** The studio's items, by id: what the lookups read. */
-  readonly studioCtx: StudioContext;
     readonly document: Document;
     readonly backend?: import('./shape-editor-backend').ShapeEditorBackend;
     readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'scene' | 'snapshot' | 'restore'>;

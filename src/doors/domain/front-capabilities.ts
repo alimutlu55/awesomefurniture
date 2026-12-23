@@ -34,7 +34,7 @@ export type PartCapabilities = PieceCapabilities | FrontCapabilities | FittingCa
  * blind corner's door is one leaf beside its blind panel. */
 export const frontLeafCount = (front: Front, key: string) => front.of ?? (parseLeafKey(key)?.leaf !== undefined && !front.corner ? 2 : 1);
 
-export const inPair = (front: Front, key: string) => frontLeafCount(front, key) > 1;
+const inPair = (front: Front, key: string) => frontLeafCount(front, key) > 1;
 
 /** A chosen front hung on the carcass, by its key in the fronts model (drawings/fronts.ts Front.leaf). Its type says what it
  * can do (front-types.ts tools); a front its fitting hangs (a fridge's door) comes and goes with its fitting, so its leaves

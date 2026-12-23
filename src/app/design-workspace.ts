@@ -1,5 +1,6 @@
 import { plannedRefused } from '../spec/domain/sets/set-requirements';
 import { mountEditor } from '../editor/presentation/mount-editor';
+import { BACKGROUND_WORK } from './background-work';
 import { bindPageViewport } from '../kit/presentation/page-viewport';
 import { mountDesignLibrary } from '../saving/presentation/designs/design-library';
 import { createDesignPreview } from '../saving/presentation/designs/design-preview';
@@ -146,7 +147,7 @@ export function createDesignWorkspace({
     const greeting = initialize && returnVisit ? { ...returnVisit, designName: design.draft.document.name } : undefined;
     const editor = mountEditor({ designId: design.draft.document.id, returnVisit: greeting, keepWork: initialize ? keepWork ?? undefined : undefined,
       usageConsent: usageConsent ?? undefined,
-      root, initialScene:projectToScene(design.draft.document, studio.startingRoom), credits, account, analytics, features, specOffer, studio, legalPages,
+      root, initialScene:projectToScene(design.draft.document, studio.startingRoom), credits, account, analytics, features, specOffer, backgroundWork: BACKGROUND_WORK, studio, legalPages,
       onDesignEdit: pieceCount => {
         if (firstWork) return;
         firstWork = true;

@@ -1,6 +1,6 @@
 import type { DrawingPiece } from '../../../furniture/domain/placed-piece';
 import { unitAxes } from '../../../basics/domain/geometry/turned';
-import type { Obstacle } from '../drawings/obstacles';
+import type { Obstacle } from '../../../layout/domain/drawings/obstacles';
 import { overlapDepth } from '../../../basics/domain/drawings/overlap';
 import type { Board } from '../../../furniture/domain/boards/cabinet-boards';
 import type { P } from '../../../basics/domain/drawings/drawing';

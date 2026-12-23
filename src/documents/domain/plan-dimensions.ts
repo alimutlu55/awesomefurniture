@@ -12,7 +12,7 @@ import { kitchenUnit, installationKind } from '../../design/domain/kitchen/kitch
 import { worktopOverhangOf } from '../../furniture/domain/kitchen/worktop-values';
 import { cornerChainLabels } from './corner-setout';
 
-import { overallSize } from '../../build/domain/drawings/overall-size';
+import { overallSize } from '../../furniture/domain/drawings/overall-size';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 /** A kitchen cabinet (not an installation strip or panel) that carries the worktop. */
 const worktopPiece = (p: PlacedPiece) => p.design.product === 'kitchen' && !installationKind(p.design) && kitchenUnit(p.design.unit).worktop;

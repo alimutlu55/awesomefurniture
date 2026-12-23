@@ -5,6 +5,7 @@ export interface CreatePlannerPresenterPorts {
   readonly studioCtx: StudioContext;
   /** The source of the page's catalog, which Auto design's worker resolves its own from (`StudioContext.source`). */
   readonly catalogSource?: CatalogOrigin | undefined;
+  readonly planInBackground: import('./background-work.ports').BackgroundWork['planInBackground'];
 readonly dom: ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>;
 readonly inspector: Readonly<Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'hidePop'>>;
 readonly shell: Readonly<Pick<ReturnType<typeof import('./editor-shell.js').createEditorShell>, 'closeDD' | 'toast'>>;

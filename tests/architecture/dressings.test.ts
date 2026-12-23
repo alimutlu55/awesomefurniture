@@ -19,7 +19,7 @@ import { buildStarterDesign } from '../../src/ideas/application/projects/build-s
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createStudioCommands } from '../../src/layout/application/commands/studio-commands';
 import { specOffer } from '../../src/spec/application/spec-offer';
-import { createGuestWork } from '../../src/account/application/guest-work';
+import { hasDesignWork } from '../../src/account/application/guest-work';
 import { createProject } from '../../src/design/domain/project/project';
 import { createStudio } from '../../src/design/domain/studio/studio-templates';
 import { setInsideLength } from '../../src/room/domain/studio-edit';
@@ -34,7 +34,6 @@ import { alone } from './rule-fixtures';
 import { completeProfile } from '../helpers/complete-profile';
 const { piecePresetButtons } = createPiecePresetArt({ studioCtx: PLATFORM_STUDIO });
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
-const { hasDesignWork } = createGuestWork({ studioCtx: PLATFORM_STUDIO });
 
 /** B81: the Dressings category and room, the dressing presets that open furnished, and a business's starting room. */
 

@@ -55,7 +55,7 @@ export interface EditorLayout {
 }
 export interface EditorDesign {
   /** How it is put together, chosen in Make; absent uses the defaults. A saved construction is never changed in place: a
-   * change puts a new object here, because `constructionOf` (make/make-construction.ts) remembers its reading of this one. */
+   * change puts a new object here, because `constructionOf` (saved-construction.ts) remembers its reading of this one. */
   construction?: import('../make/make-construction').Construction | undefined;
   /** Plinth height of a floor-standing piece in centimetres; absent retains the legacy 80 mm construction. */
   plinthHeight?: number | undefined;

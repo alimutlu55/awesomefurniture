@@ -11,7 +11,6 @@ import { checkSpec, createAgentApi, registerWebMcpTools, specFromLink } from '..
 import { specLinkMade } from '../assistants/app/agent-design';
 import { designFromLink, hasDesign } from '../assistants/app/design-link';
 import { prepareSession } from './session-bootstrap';
-import { offerThreads } from './background-threads';
 import { createDesignWorkspace } from './design-workspace';
 import { takeCheckoutReturn } from './credit-platform';
 import { createLoadingPlaceholder } from '../kit/presentation/components/loading-state';
@@ -36,7 +35,6 @@ startup.replaceChildren(createLoadingPlaceholder(document, 'Opening your workspa
 const startupCopy = document.createElement('p'); startupCopy.textContent = 'Opening your workspace…'; startup.append(startupCopy);
 document.body.append(startup);
 const stopStartupTranslation = bindLocalizedUi(startup);
-offerThreads();
 let editor:ReturnType<typeof mountEditor>|null=null;
 // What saves the open design for an agent (agent-api.ts save): the workspace's own saving, once it has started.
 let saveOpenDesign:()=>Promise<boolean>=()=>Promise.resolve(false);

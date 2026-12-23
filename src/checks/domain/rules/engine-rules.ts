@@ -33,7 +33,7 @@ export type FixAction =
   /** Give the piece's bays these widths (cm, left to right): a partition moved, or a bay moved along the front. `moved`:
    * the bay it is for and the neighbours that give it its width, where no other bay changes. */
   | { readonly kind: 'set-bay-widths'; readonly piece: number; readonly widths: readonly number[]; readonly moved?: { readonly bay: number; readonly from: readonly number[] } }
-  /** Change the piece's sliding doors (front-styles.ts SlidingFronts): another leaf count. */
+  /** Change the piece's sliding doors (front-settings.ts SlidingFronts): another leaf count. */
   | { readonly kind: 'set-sliding'; readonly piece: number; readonly sliding: SlidingFronts }
   /** Raise fitting `item` of bay `bay` by `by` cm in its space. */
   | { readonly kind: 'raise-item'; readonly piece: number; readonly bay: number; readonly item: number; readonly by: number }

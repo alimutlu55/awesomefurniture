@@ -1,12 +1,12 @@
-import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
-import { backFaceOf } from '../../../furniture/domain/wardrobe/carcass';
-import { drawerExtension, pullOutSlides } from '../../../furniture/domain/wardrobe/drawer-runners';
+import type { PlacedPiece } from '../placed-piece';
+import { backFaceOf } from '../wardrobe/carcass';
+import { drawerExtension, pullOutSlides } from '../wardrobe/drawer-runners';
 import type { P } from '../../../basics/domain/drawings/drawing';
 import { local, swingArc } from '../../../basics/domain/drawings/plan-point';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import { isPane } from '../../../catalogue/domain/materials/substrate';
-import { resolveHinge } from '../../../furniture/domain/wardrobe/hinges';
-import type { Front } from '../../../furniture/domain/drawings/fronts';
+import { resolveHinge } from '../wardrobe/hinges';
+import type { Front } from './fronts';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 
 /** The hinge a front hangs on where its piece stands, and with it how far it opens (resolveHinge). */

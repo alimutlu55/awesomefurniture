@@ -1,5 +1,5 @@
 import { unitAxes } from '../../basics/domain/geometry/turned';
-import type { Obstacle } from './drawings/obstacles';
+import type { Obstacle } from '../../layout/domain/drawings/obstacles';
 import { frontSolids, type MovingFront, solveFrontTravel } from './wardrobe/front-travel';
 import { hingeFixedBox } from '../../furniture/domain/wardrobe/hinge-kinematics';
 import type { Motion } from './front-motions';

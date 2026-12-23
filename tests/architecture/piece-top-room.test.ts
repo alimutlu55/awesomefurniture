@@ -13,7 +13,7 @@ import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { type EditorCabinet, type EditorScene, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { presetChoice } from '../../src/furniture/domain/piece-presets';
-import { overallSize } from '../../src/build/domain/drawings/overall-size';
+import { overallSize } from '../../src/furniture/domain/drawings/overall-size';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { studioContext } from '../../src/catalogue/domain/studio-context';

@@ -11,7 +11,7 @@
  *     would need to change for both drawers to clear simultaneously.
  */
 import { unitAxes } from '../../../basics/domain/geometry/turned';
-import type { Obstacle } from '../drawings/obstacles';
+import type { Obstacle } from '../../../layout/domain/drawings/obstacles';
 import type { Motion } from '../front-motions';
 import type { MakePiece } from '../make-parts';
 import { frontSolids, type MovingFront, solveFrontTravel } from './front-travel';

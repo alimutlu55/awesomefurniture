@@ -229,5 +229,5 @@ export const horizontalDividerOrdinate = (y0: number): number => y0 + HORIZONTAL
 export const horizontalDividerCenterOffset = (thicknessCm: number): number =>
   thicknessCm / 2 - HORIZONTAL_DIVIDER_DATUM_CM;
 
-/** The least board left between two bores. */
+/** The least board left between two bores, mm. */
 export const MIN_WALL = 2;

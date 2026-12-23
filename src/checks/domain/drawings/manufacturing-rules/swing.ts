@@ -1,9 +1,9 @@
 import type { PlacedPiece } from '../../../../furniture/domain/placed-piece';
 import { unitAxes } from '../../../../basics/domain/geometry/turned';
-import { obstacles } from '../../../../build/domain/drawings/obstacles';
-import { roomDoorOperation } from '../../../../build/domain/drawings/operation';
+import { obstacles } from '../../../../layout/domain/drawings/obstacles';
+import { roomDoorOperation } from '../../../../room/domain/door-operation';
 import { intersects } from '../../../../basics/domain/drawings/overlap';
-import { leafSwing } from '../../../../build/domain/drawings/leaf-swing';
+import { leafSwing } from '../../../../furniture/domain/drawings/leaf-swing';
 import { local, plan, quarterArc } from '../../../../basics/domain/drawings/plan-point';
 import { pieceBoards } from '../../../../furniture/domain/boards/piece-boards';
 import { mm, type P } from '../../../../basics/domain/drawings/drawing';

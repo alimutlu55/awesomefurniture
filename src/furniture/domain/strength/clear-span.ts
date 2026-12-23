@@ -1,7 +1,7 @@
 import type { Board } from '../boards/cabinet-boards';
 
 /** Less than this is a touch: a board standing on another. Centimetres. */
-export const TOUCH = .05;
+const TOUCH = .05;
 
 /** The longest clear run of a shelf between the dividers that reach up to its underside. */
 export function clearSpan(shelf: Board, boards: readonly Board[]): number {

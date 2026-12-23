@@ -1,6 +1,6 @@
 import type { DrawingInput } from '../../furniture/domain/placed-piece';
 import { unitAxes } from '../../basics/domain/geometry/turned';
-import { obstacles } from '../../build/domain/drawings/obstacles';
+import { obstacles } from '../../layout/domain/drawings/obstacles';
 import { pieceBoards } from '../../furniture/domain/boards/piece-boards';
 import type { Object3D } from 'three';
 import { meshBoundsIn } from './frame-geometry';

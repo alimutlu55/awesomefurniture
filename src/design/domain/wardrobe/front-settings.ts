@@ -118,14 +118,5 @@ export type HingeKind = 'standard' | 'wide' | 'widest' | 'zero' | 'thick' | 'gla
 
 export type HingeRole = HingeKind;
 
-/**
- * The front type registry (D3): every kind of front a cabinet has, with how it opens, what it hangs on and what can be done
- * with it. A front is one of two families (D2): *hung* on the carcass (a hinged door, a lift-up flap, a drop-down door, a
- * fixed panel, a sliding door), independent of what is inside, or *carried* by a fitting (a drawer front, a pull-out's
- * front, an appliance's own face), which comes and goes with it.
- *
- * A fitting points at its type through its `opens` and `ownFront` (fittingFrontType); each front the drawings set out
- * carries its type (drawings/fronts.ts `Front.type`). Its motion, the hardware that hangs it, whether it is cut, its handle,
- * its drawing symbol and its tools are read here, never decided by comparing `opens` or a fitting's name.
- */
+/** Every kind of front a cabinet has, by its key (front-types.ts FRONT_TYPES says what each is). */
 export type FrontTypeKey = 'hinged' | 'lift-up' | 'drop-down' | 'drawer' | 'pull-out' | 'fixed' | 'sliding' | 'own-face';

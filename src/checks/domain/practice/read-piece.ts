@@ -1,5 +1,5 @@
 import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
-import { leafHinge } from '../../../build/domain/drawings/leaf-swing';
+import { leafHinge } from '../../../furniture/domain/drawings/leaf-swing';
 import { pieceBoards } from '../../../furniture/domain/boards/piece-boards';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import type { MountedBoard } from '../../../furniture/domain/boards/cabinet-boards';

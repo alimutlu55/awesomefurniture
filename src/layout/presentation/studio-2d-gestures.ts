@@ -5,7 +5,7 @@ import { furthestValid, snapCorner, type Guide } from '../../room/presentation/s
 import { moveWall } from '../../room/domain/studio-edit';
 import type { Carried } from '../../room/application/room-edits.ports';
 import { extendToFit } from '../../room/domain/studio-extend';
-import { createStudio2dSnap } from '../../room/presentation/studio-2d-snap';
+import { snapPlanCorner } from '../../room/presentation/studio-2d-snap';
 import { drawWall } from '../../room/domain/studio-draw';
 import type { EditorCabinet } from '../../editing/application/projects/editor-scene';
 import type { RoomSelection } from '../../editing/application/room-selection';
@@ -50,7 +50,6 @@ export interface Studio2DGesturesPorts {
 
 export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2DGesturesPorts) {
   requireStudioCtx(studioCtx, 'createStudio2DGestures');
-  const { snapPlanCorner } = createStudio2dSnap({ studioCtx });
   const { slideWallAsset } = createStudio2dAssets({ studioCtx });
   let activeTool: ToolMode = 'select';
   let wallActionTarget: { wallId: string; at: number } | null = null;

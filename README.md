@@ -89,15 +89,15 @@ and [migration verification](docs/migration-verification.md).
 
 ## Embed editors
 
-`mountEditor({ root, initialScene?, projects? })` in
+`mountEditor({ root, features, specOffer, backgroundWork, studio, initialScene? })` in
 `src/editor/presentation/mount-editor.ts` mounts an isolated editor and returns
 `snapshot`, `viewport` and `dispose`. Give each container an explicit height.
 Multiple editors can share a document, with independent controls, shortcuts, state
 and rendering resources.
 
 Open `/examples/multiple-editors.html` on the Vite dev or preview server to try
-independent editors and disposal/remounting. See the mounting example in
-[extending the editor](docs/extending-editor.md).
+independent editors and disposal/remounting; `examples/multiple-editors.ts` shows how
+to mount them.
 
 Application workflows, mounting and extracted rendering modules use strict
 TypeScript. Remaining presenter and geometry JavaScript uses the existing

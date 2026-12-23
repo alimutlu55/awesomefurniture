@@ -1,6 +1,6 @@
 import type { DrawingInput, PlacedPiece } from '../../../furniture/domain/placed-piece';
 import { unitAxes } from '../../../basics/domain/geometry/turned';
-import { footprint, group, type Obstacle, obstacles } from '../../../build/domain/drawings/obstacles';
+import { footprint, group, type Obstacle, obstacles } from '../../../layout/domain/drawings/obstacles';
 import { local } from '../../../basics/domain/drawings/plan-point';
 import type { Studio } from '../../../design/domain/studio/studio';
 import { fixtureKind } from '../../../design/domain/studio/fixtures/fixture-kinds';

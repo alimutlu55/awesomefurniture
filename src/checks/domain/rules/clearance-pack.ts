@@ -1,4 +1,4 @@
-import { group, type Obstacle, obstacles } from '../../../build/domain/drawings/obstacles';
+import { group, type Obstacle, obstacles } from '../../../layout/domain/drawings/obstacles';
 import { overlapDepth } from '../../../basics/domain/drawings/overlap';
 import { local, quarterArc } from '../../../basics/domain/drawings/plan-point';
 import { installationKind } from '../../../design/domain/kitchen/kitchen-units';

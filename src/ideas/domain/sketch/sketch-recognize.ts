@@ -25,7 +25,7 @@ export interface RecognizedCell {
   readonly leafRect?: SketchRect | undefined;
   readonly cell: SketchCell;
   readonly rect: SketchRect;
-  /** The room its fills are set out in (sketch.ts fillRoom): the space, less what a rounded corner over it takes. */
+  /** The room its fills are set out in (sketch-layout.ts fillRoom): the space, less what a rounded corner over it takes. */
   readonly room: SketchRect;
 }
 export interface Recognition {

@@ -1,4 +1,4 @@
-import { obstacles } from '../../src/build/domain/drawings/obstacles';
+import { obstacles } from '../../src/layout/domain/drawings/obstacles';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { createFrontMotionState } from '../../src/view-3d/presentation/front-motion-state';
 import { test } from 'node:test';

@@ -7,7 +7,7 @@ import { ROOM_TEMPLATES, type RoomTemplate } from './room-templates';
 /**
  * A business's own room (B84 own items): a platform room's walls, doors and windows, paint, fixtures and loose furniture
  * (`basedOn`), under its own name and layout, with the sets it places, its own included (`sets`), else its base's. It is
- * shown only where its room type and every set in it are offered (`furnitureOffer`), and its sets are laid out when it is
+ * shown only where its room type and every set in it are offered (`readyMadeOffer`), and its sets are laid out when it is
  * opened, as a platform room's are.
  */
 /** The walls a set may stand against, by number: 1 the back, then round the room, as the design spec numbers them. */
@@ -52,7 +52,7 @@ function buildOwnRoom(values: Readonly<Record<string, unknown>>, id: string): Ro
 }
 
 /** The ready-made rooms a business offers. One is shown only where its room type, and every set and piece in it, is
- * offered too (`furnitureOffer`). Renamable: a business names them its way. */
+ * offered too (`readyMadeOffer`). Renamable: a business names them its way. */
 export const ROOM_TEMPLATES_COLLECTION = defineCollection<RoomTemplate, 'room-templates'>({
   key: 'room-templates', label: 'Ready-made rooms',
   items: () => ROOM_TEMPLATES,

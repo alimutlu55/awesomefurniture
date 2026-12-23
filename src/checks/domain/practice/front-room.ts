@@ -1,6 +1,6 @@
 import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
 import { unitAxes } from '../../../basics/domain/geometry/turned';
-import { pullOutReach } from '../../../build/domain/drawings/leaf-swing';
+import { pullOutReach } from '../../../furniture/domain/drawings/leaf-swing';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import type { cornerFaceWidths } from '../../../furniture/domain/boards/corner-widths';
 import { type Front, piecefronts } from '../../../furniture/domain/drawings/fronts';

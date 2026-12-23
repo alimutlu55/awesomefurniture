@@ -1,4 +1,4 @@
-import { PLATFORM_STUDIO, PLATFORM_SOURCE, pageCatalogOf } from '../helpers/platform-catalog';
+import { PLATFORM_SOURCE, pageCatalogOf } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AccountError, mergeGuest, type AccountStore, type Identity } from '../../src/account/application/account-merge';
@@ -6,7 +6,7 @@ import { handleAccount, type AccountRuntime } from '../../src/account/infrastruc
 import { handleApi } from '../../src/app/api-router';
 import { FURNIDRAW_BUSINESS } from './furnidraw-business';
 import { adoptGuest, declineGuest, createGuestHandover, rememberGuest } from '../../src/account/infrastructure/guest-handover';
-import { createGuestWork } from '../../src/account/application/guest-work';
+import { hasDesignWork } from '../../src/account/application/guest-work';
 import { offerCopy } from '../../src/account/presentation/account-sheet';
 import { adoptDrafts, createBrowserDrafts, forgetDrafts } from '../../src/saving/infrastructure/persistence/browser-drafts';
 import { connectSessions } from '../../src/app/session-platform';
@@ -16,7 +16,6 @@ import { createEditorModel } from '../../src/ideas/application/projects/session-
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
-const { hasDesignWork } = createGuestWork({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
 const guest: Identity = { id: 'a0000000-0000-4000-8000-000000000001', anonymous: true, email: null };

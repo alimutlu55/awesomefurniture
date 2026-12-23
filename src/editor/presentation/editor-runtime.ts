@@ -82,13 +82,14 @@ import { readyMadeOffer } from '../../ideas/domain/ready-made-offer';
 import { furnitureOffer } from '../../furniture/domain/furniture-offer';
 import type { StudioSettings } from '../../setup/domain/business-profile';
 import type { SpecOffer } from '../../spec/application/spec-offer';
+import type { BackgroundWork } from './background-work.ports';
 import { storagePieceSize } from '../../furniture/domain/catalog/stamp';
 import type { FeaturesPort } from '../../setup/domain/features/feature-on';
 /** Composition root: construct services, connect explicit ports, then mount the UI. */
 export function startEditor(initialScene: EditorScene | undefined, dom: ReturnType<typeof createEditorDom>, shareLink: ((scene: EditorScene) => Promise<string>) | undefined,
     creditsPlatform: CreditsPlatform | undefined, accountPlatform: AccountPlatform | undefined, cameraPerspective: 'front' | 'scene' | undefined, track: TrackEvent = () => {},
     onDesignEdit: ((pieceCount: number) => void) | undefined, cards: VisitCards, features: FeaturesPort,
-    studio: StudioSettings, specOffered: SpecOffer, designId?: string, legalPages = false) {
+    studio: StudioSettings, specOffered: SpecOffer, { planInBackground, buildInBackground }: BackgroundWork, designId?: string, legalPages = false) {
     // The editor's catalog is its spec offer's port (B79): the lists and the welcome read one catalog.
     const catalog = specOffered.studioCtx;
     const studioOn = features.on('studio'), makeOn = features.on('make'), drawingsOn = features.on('drawings'),
@@ -196,7 +197,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const shapeInspector = createShapeInspector({ studioCtx: specOffered.studioCtx, dom, model, sceneCommands, picking, selectionState, offer, callbacks: {
             refresh: () => inspector.update(true), rebuild: () => rendering.build(), histUI: () => inspector.histUI(),
             report: message => shell.toast(message) } });
-        const sizeDrawing = createWardrobeSizeEditor({ studioCtx: specOffered.studioCtx, dom, model, sceneCommands, history, offer: specOffered, allowed: piece => features.on('auto-design',piece),
+        const sizeDrawing = createWardrobeSizeEditor({ studioCtx: specOffered.studioCtx, dom, model, sceneCommands, history, offer: specOffered, planInBackground, allowed: piece => features.on('auto-design',piece),
             listen: (target, type, handler, options) => lifetime.listen(target, type, handler, options), callbacks: {
                 redraw: () => rendering.build(), rebuild: () => rendering.build(), refresh: () => inspector.update(true),
                 report: message => shell.toast(message), history: step => dom.$(step === 'undo' ? '#undo2' : '#redo2').click(),
@@ -222,9 +223,9 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             ...(studioPanel ? { studioPanel } : {}), kitchenPanel,
             ...(room ? { roomFields: { render() { room.fields.render(); if (room.shape.active() && !room.shape.dragging()) room.shape.render(); } } } : {}),
             offer, startOf, allowAutoDesign: piece => features.on('auto-design', piece), allowSketch: sketchOn, allowStudio: studioOn,
-            readyMade: createReadyMade({ offer: specOffered, roomsOn: features.on('room-templates'), autoDesignOn: features.on('auto-design'), track, snapshot: model.snapshot,
+            readyMade: createReadyMade({ offer: specOffered, buildInBackground, roomsOn: features.on('room-templates'), autoDesignOn: features.on('auto-design'), track, snapshot: model.snapshot,
                 replace: replaceDesign, active: () => !lifetime.disposed, toast: message => shell.toast(message) }) }));
-        plannerPort.connect(createPlannerPresenter({ catalogSource: catalog.source, studioCtx: known, dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track,
+        plannerPort.connect(createPlannerPresenter({ catalogSource: catalog.source, planInBackground, studioCtx: known, dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track,
             allowAutoDesign: piece => features.on('auto-design', piece) }));
         shellPort.connect(createEditorShell({ dom, shellState, geometry, model, lifetime, elements }));
         // Make: the selected piece taken down to its parts, in the editor's own view, toolbar and panel. Its full drawing set
@@ -290,13 +291,13 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             if (size) dom.$('#toolbar').querySelector<HTMLButtonElement>('[data-action="resize"]')?.click();
         }
         const onboarding = mountOnboarding({ dom, lifetime, offer, features, room, account, designId,
-            spec: specOffered, studio, snapshot: model.snapshot, sketch: sketch?.openNew,
+            spec: specOffered, buildInBackground, studio, snapshot: model.snapshot, sketch: sketch?.openNew,
             replace: project => showDesign(project, history.checkpoint), toast: message => shell.toast(message) });
         const experience = createExperience({ studioCtx: specOffered.studioCtx }).mountExperience({ firstVisit: onboarding?.open, dom, lifetime, resources, renderState, cameraState, camera, scene: () => model.scene,
             editWardrobe, design: { preview: project => showDesign(project), replace: project => showDesign(project, history.checkpoint), snapshot: model.snapshot, restore: snapshot => showScene(snapshot, true) },
             ...(drawingsOn ? { drawings: () => drawings?.open() } : {}),
             ...(autoDesignOn ? { autoDesign: (cabinetId?: number) => { if (cabinetId !== undefined && model.select(cabinetId)) inspector.update(false); planner.openWizard(); } } : {}),
-            welcome: features.on('welcome') && offer.offersKind('wardrobe'), moods: features.on('moods'), autoDesignOn, drawingsOn, closeMenu: () => shell.closeDD(), track, offer: specOffered, startingRoom, start: untouched });
+            welcome: features.on('welcome') && offer.offersKind('wardrobe'), moods: features.on('moods'), autoDesignOn, drawingsOn, closeMenu: () => shell.closeDD(), track, offer: specOffered, buildInBackground, startingRoom, start: untouched });
         const startStep = (step: NextStep) => {
             if (step === 'add-furniture') dom.$('#add-furniture-btn').click();
             else if (step === 'fix-findings') insight?.open();

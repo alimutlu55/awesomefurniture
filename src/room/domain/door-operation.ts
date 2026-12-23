@@ -1,5 +1,5 @@
-import { quarterArc } from '../../../basics/domain/drawings/plan-point';
-import type { Item, P } from '../../../basics/domain/drawings/drawing';
+import { quarterArc } from '../../basics/domain/drawings/plan-point';
+import type { Item, P } from '../../basics/domain/drawings/drawing';
 
 /** An opening's swept footprint in drawing millimetres, used for both drawing and clash checks. */
 export interface Operation { readonly points: readonly P[]; readonly items: readonly Item[]; readonly bottom: number; readonly top: number }

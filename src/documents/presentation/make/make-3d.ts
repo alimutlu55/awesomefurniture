@@ -1,4 +1,4 @@
-import type { Obstacle } from '../../../build/domain/drawings/obstacles';
+import type { Obstacle } from '../../../layout/domain/drawings/obstacles';
 import type { Vec3 } from '../../../basics/domain/geometry/vec3';
 import { meshBoundsIn } from '../../../view-3d/presentation/frame-geometry';
 import { makeFrontTravel } from '../../../build/domain/make-front-travel';

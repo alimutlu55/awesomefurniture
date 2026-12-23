@@ -1,4 +1,4 @@
-export const rad = (angle: number) => angle * Math.PI / 180;
+const rad = (angle: number) => angle * Math.PI / 180;
 
 /** Width direction (to the unit's right) and front direction of a unit at `angle`. */
 export function unitAxes(angle: number) {

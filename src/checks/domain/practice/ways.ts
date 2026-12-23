@@ -1,5 +1,5 @@
 import type { DrawingInput, PlacedPiece } from '../../../furniture/domain/placed-piece';
-import { group, type Obstacle, obstacles } from '../../../build/domain/drawings/obstacles';
+import { group, type Obstacle, obstacles } from '../../../layout/domain/drawings/obstacles';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { type Clearance, clearance, floorNeeded, narrowWays, pieceAcross, stoodAt, thingsInRoom, walkedPast, workedBetween } from '../drawings/walking-space';
 import { r1 } from '../../../room/domain/wall-place';

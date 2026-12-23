@@ -1,4 +1,4 @@
-import { leafSwing } from '../../src/build/domain/drawings/leaf-swing';
+import { leafSwing } from '../../src/furniture/domain/drawings/leaf-swing';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

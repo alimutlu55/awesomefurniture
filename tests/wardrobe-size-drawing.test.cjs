@@ -20,7 +20,7 @@ function fixture(){
  const commands=createSceneCommands(()=>model.scene,{ studioCtx: platformPort, checkpoint:()=>history.checkpoint(model.snapshot()),report:m=>messages.push(m)});
  const backend=createWardrobeSizeBackend({studioCtx:PLATFORM_STUDIO,model,sceneCommands:commands,history,rebuild(){},report:m=>messages.push(m)});
  const callbacks={redraw(){},rebuild(){},refresh(){}};
- const session=createShapeSession({studioCtx: PLATFORM_STUDIO, model,sceneCommands:commands,history,callbacks,backend});
+ const session=createShapeSession({model,sceneCommands:commands,history,callbacks,backend});
  const ref={kind:'wall',id:'wardrobe:1'};
  return{model,commands,backend,session,ref,checkpoints,messages,state:()=>model.activeCabinet().state,read:view=>backend.read(ref,view)};
 }

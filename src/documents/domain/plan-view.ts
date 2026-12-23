@@ -1,7 +1,7 @@
 import type { PlacedPiece } from '../../furniture/domain/placed-piece';
 import { unitAxes } from '../../basics/domain/geometry/turned';
-import { roomDoorOperation } from '../../build/domain/drawings/operation';
-import { extentCorners, planExtent } from '../../build/domain/drawings/plan-extent';
+import { roomDoorOperation } from '../../room/domain/door-operation';
+import { extentCorners, planExtent } from '../../furniture/domain/drawings/plan-extent';
 import { plan } from '../../basics/domain/drawings/plan-point';
 import { pieceBoards } from '../../furniture/domain/boards/piece-boards';
 import { installationKind } from '../../design/domain/kitchen/kitchen-units';

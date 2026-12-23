@@ -7,4 +7,3 @@ export function createDesignCommands(...workbench: Parameters<typeof createPiece
   const bench = createPieceWorkbench(...workbench), piece = createPieceDesignCommands(bench);
   return { ...piece, ...createDoorCommands(bench), ...createPlannerCommands(bench, piece) };
 }
-export type DesignCommands = ReturnType<typeof createDesignCommands>;

@@ -37,7 +37,7 @@ import { FURNITURE_LEG_ENTRY, legForm } from '../../catalogue/domain/hardware/fu
 import { pieceVariant } from '../../catalogue/domain/hardware/piece-variants';
 import { onFurnitureLegs } from '../../furniture/domain/stand-choice';
 import { plinthOf } from '../../furniture/domain/wardrobe/plinth-values';
-import { overallSize } from '../../build/domain/drawings/overall-size';
+import { overallSize } from '../../furniture/domain/drawings/overall-size';
 import { carcassThicknessMm } from '../../catalogue/domain/make/board-values';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { topReach } from '../../furniture/domain/wardrobe/top-reach';

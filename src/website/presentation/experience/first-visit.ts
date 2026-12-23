@@ -5,7 +5,7 @@ import type { FurnitureOffer } from '../../../furniture/domain/furniture-offer';
 import type { SpecOffer } from '../../../spec/application/spec-offer';
 import type { ProjectDocument } from '../../../design/domain/project/project';
 import { starterLayouts } from '../../../ideas/application/projects/starter-layouts';
-import { buildInBackground } from '../../../spec/presentation/spec-worker-client';
+import type { BuildInBackground } from '../../../spec/presentation/spec-worker-client';
 import { gallery, type Layout } from './gallery';
 
 interface Ports {
@@ -14,6 +14,7 @@ interface Ports {
   lifetime: ReturnType<typeof createEditorLifetime>;
   offer: FurnitureOffer;
   spec: SpecOffer;
+  buildInBackground: BuildInBackground;
   brand: string;
   auto: boolean;
   replace(project: ProjectDocument): void;
@@ -80,7 +81,7 @@ export function firstVisit(p: Ports) {
     panel.inert = true;
     panel.setAttribute('aria-busy','true');
     const before = p.snapshot();
-    const result = await buildInBackground({ ...layout.item.spec, name: layout.label }, p.spec);
+    const result = await p.buildInBackground({ ...layout.item.spec, name: layout.label }, p.spec);
     panel.inert = false;
     panel.removeAttribute('aria-busy');
     if (lifetime.disposed || !panel.isConnected) return;

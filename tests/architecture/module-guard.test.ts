@@ -1,7 +1,11 @@
 // The guard of the module order: a module uses only the modules below it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { connections, moduleIssues, moduleOf } from '../../scripts/architecture/module-guard.mjs';
+import { hiddenTypeIssues } from '../../scripts/architecture/module-types.mjs';
 import modules from '../../scripts/architecture/modules.json';
 
 const three = [
@@ -48,6 +52,21 @@ test('a type that only a comment of a .js file takes is a connection too', () =>
     'build/domain/boards.ts': '',
   };
   assert.deepEqual(connections(Object.keys(texts), file => texts[file]!), [['furniture/domain/state.js', 'build/domain/boards.ts']]);
+});
+
+test('a type line that a module above adds may not be used below it, though no import tells', t => {
+  const root = mkdtempSync(join(tmpdir(), 'module-types-'));
+  t.after(() => { rmSync(root, { recursive: true }); });
+  const write = (path: string, text: string) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text); };
+  write('tsconfig.json', '{ "compilerOptions": { "strict": true, "types": [], "module": "ESNext", "moduleResolution": "Bundler" } }');
+  write('src/basics/domain/lists.ts', "export interface Lists { boards: string }\nexport const list = <K extends keyof Lists>(key: K): K => key;\nexport const mine = list('boards');\n");
+  write('src/furniture/domain/door.ts', "import { list } from '../../basics/domain/lists';\ndeclare module '../../basics/domain/lists' { interface Lists { doors: number } }\nexport const doors = list('doors');\n");
+  const paths = ['basics/domain/lists.ts', 'furniture/domain/door.ts'];
+  assert.deepEqual(hiddenTypeIssues(three.slice(0, 2), paths, root), []);
+  write('src/basics/domain/lists.ts', "export interface Lists { boards: string }\nexport const list = <K extends keyof Lists>(key: K): K => key;\nexport const mine = list('doors');\n");
+  const issues = hiddenTypeIssues(three.slice(0, 2), paths, root);
+  assert.equal(issues.length, 1);
+  assert.match(issues[0]!, /basics\/domain\/lists\.ts:3 needs a type line that furniture/);
 });
 
 test('each module has one job, said in one short line', () => {

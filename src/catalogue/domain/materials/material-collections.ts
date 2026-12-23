@@ -1,16 +1,19 @@
+import { ownProductItem } from '../hardware/hardware-collections';
+import { type HandleDef, handleFromVariant, HANDLES, resolveHandle, variantFromHandle } from '../wardrobe/handles';
 import type { TargetZone } from '../../../design/domain/wardrobe/material-choices';
 import type { ItemOf } from '../collection-items';
 import { defineCollection, everyKind, type CollectionSlot, type OwnItemExpansion } from '../collection-registry';
 import type { FieldDescriptor, ListFieldDescriptor, NumberFieldDescriptor } from '../construction/field-descriptors';
-import { FINISH_SHEENS, HANDLE_FINISH_CATALOG, type HandleFinishDef, type MetalFinishDef } from '../hardware/handles-hardware';
+import { FINISH_SHEENS, HANDLE_ENTRY, HANDLE_FINISH_CATALOG, type HandleFinishDef, type MetalFinishDef } from '../hardware/handles-hardware';
 import { decorCatalog } from './decor-catalog';
 import { CATEGORY_PHYSICS } from './decor-factory';
 import {
   CONSTRUCTIONS, MATERIAL_FAMILIES, PLATFORM_MATERIAL_FAMILIES, isPlatformFamily, type BoardConstruction, type BoardDecorSKU, type DecorCategory, type MaterialFamily,
 } from './decor-types';
-import { ACCESSORY_FINISH_CATALOG, boardFinishZones, materialZoneFields, resolveMaterials, withAccessoryFinish, withDefaultBoardFinish, withHandleFinish } from './configured-materials';
+import { ACCESSORY_FINISH_CATALOG, boardFinishZones, materialZoneFields, resolveMaterials, withAccessoryFinish, withDefaultBoardFinish, withHandle, withHandleFinish } from './configured-materials';
 
 import type { StudioContext } from '../studio-context';
+
 /** The materials a business could offer: board decors, with their stocks. One slot per zone of a piece (carcass, fronts, worktop...). */
 const zones = Object.keys(materialZoneFields) as TargetZone[];
 const zoneSlot = (zone: TargetZone): CollectionSlot<BoardDecorSKU> => ({
@@ -208,10 +211,21 @@ export const ACCESSORY_FINISHES_COLLECTION = defineCollection({
     assign: (design, id, studioCtx: StudioContext) => resolveMaterials(design).internalAccessoryFinish === id ? design : withAccessoryFinish(studioCtx, design, id) ?? design }],
 });
 
+export const HANDLES_COLLECTION = defineCollection<HandleDef, 'handles'>({
+  key: 'handles', label: 'Handles',
+  items: () => HANDLES,
+  idOf: handle => handle.key, labelOf: handle => handle.name,
+  pictureOf: handle => handle.picture ? { image: handle.picture } : undefined,
+  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: (design, studioCtx) => resolveHandle(studioCtx, resolveMaterials(design)).kind.key,
+    assign: (design, id, studioCtx: StudioContext) => resolveHandle(studioCtx, resolveMaterials(design)).kind.key === id ? design : withHandle(studioCtx, design, id) ?? design }],
+  ownItem: ownProductItem(HANDLE_ENTRY, handleFromVariant, variantFromHandle),
+});
+
 declare module '../collection-items' {
   interface CollectionItems {
     'materials': ItemOf<typeof MATERIALS>;
     'material-families': ItemOf<typeof MATERIAL_FAMILIES_COLLECTION>;
+    'handles': HandleDef;
     'handle-finishes': ItemOf<typeof HANDLE_FINISHES_COLLECTION>;
     'accessory-finishes': ItemOf<typeof ACCESSORY_FINISHES_COLLECTION>;
   }

@@ -45,7 +45,7 @@ const REMOVED_STATE = new Set(['installCatalog', 'activeCatalog', 'installedCata
   'whileAnswering', 'whileResolving', 'CodecScope']);
 const REMOVED_MODULES = /(^|\/)(active-catalog|installed-items)(\.ts)?$/;
 /** Types and calls that hold a catalog or its items. */
-const CATALOG_TYPE = /\b(Catalog|CatalogForStudio|KnownItems|StudioContext|CatalogSource|SpecOffer|PageCatalog)\b/;
+const CATALOG_TYPE = /\b(Catalog|CatalogForStudio|KnownItems|StudioContext|CatalogSource|CatalogOrigin|SpecOffer|PageCatalog)\b/;
 const CATALOG_CALLS = new Set(['catalogFromSource', 'resolveCatalog', 'knownItems', 'studioContext', 'specOffer', 'createSpecOffer', 'readPageCatalog']);
 /**
  * Module scopes that hold a catalog on purpose, each the start of its own runtime or a constant:
@@ -54,7 +54,7 @@ const CATALOG_CALLS = new Set(['catalogFromSource', 'resolveCatalog', 'knownItem
  */
 export const CATALOG_STATE_FILES = new Set([
   'src/app/editor.ts',
-  'src/setup/domain/platform-catalog.ts', 'src/catalogue/domain/known-items.ts',
+  'src/setup/domain/platform-catalog.ts',
 ]);
 
 const mentionsCatalog = (declaration, source) => {

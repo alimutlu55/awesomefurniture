@@ -58,7 +58,7 @@ export function bindSizeSlider({ range, lifetime, model, history, preview, refre
 }
 
 /** Numeric fields with either shared or legacy edit handlers participate in the same guide lifecycle. */
-export function bindGuideField(input: HTMLInputElement,
+function bindGuideField(input: HTMLInputElement,
   lifetime: { listen(target: EventTarget, event: string, handler: (e: Event) => void): void }, started = () => {}, finished = () => {}) {
   lifetime.listen(input, 'focus', () => { input.toggleAttribute?.('data-smart-guide-active', true); started(); });
   lifetime.listen(input, 'blur', () => { input.toggleAttribute?.('data-smart-guide-active', false); finished(); });

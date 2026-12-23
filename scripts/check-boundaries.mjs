@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { catalogStateIssues, moduleReferences } from './architecture/catalog-boundary.mjs';
 import { connections, moduleIssues } from './architecture/module-guard.mjs';
+import { hiddenTypeIssues } from './architecture/module-types.mjs';
 import { studioContextIssues } from './architecture/studio-context-rule.mjs';
 import { layerOf, parseSource, sourceFiles } from './architecture/source.mjs';
 
@@ -42,7 +43,7 @@ for (const file of sourceFiles('src')) {
 const modules = JSON.parse(readFileSync('scripts/architecture/modules.json', 'utf8'));
 const files = readdirSync('src', { recursive: true, withFileTypes: true }).filter(entry => entry.isFile())
   .map(entry => relative('src', resolve(entry.parentPath, entry.name)).split(sep).join('/')).sort();
-errors.push(...moduleIssues({ modules, files, connections: connections(files, file => readFileSync(`src/${file}`, 'utf8')) }));
+errors.push(...moduleIssues({ modules, files, connections: connections(files, file => readFileSync(`src/${file}`, 'utf8')) }), ...hiddenTypeIssues(modules, files));
 
 if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
 else console.log('Architecture dependency boundaries passed.');
