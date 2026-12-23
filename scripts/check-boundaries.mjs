@@ -3,7 +3,7 @@ import { dirname, relative, resolve, sep } from 'node:path';
 import { catalogStateIssues, moduleReferences } from './architecture/catalog-boundary.mjs';
 import { connections, leaks, moduleIssues } from './architecture/module-guard.mjs';
 import { studioContextIssues } from './architecture/studio-context-rule.mjs';
-import { parseSource, sourceFiles } from './architecture/source.mjs';
+import { layerOf, parseSource, sourceFiles } from './architecture/source.mjs';
 
 const root = resolve('src');
 const allowed = {
@@ -14,7 +14,7 @@ const allowed = {
   app: new Set(['app', 'presentation', 'infrastructure', 'application', 'domain']),
 };
 const errors = [];
-const layer = file => relative(root, file).split(sep)[0];
+const layer = file => layerOf(`src/${relative(root, file).split(sep).join('/')}`);
 
 function checkImport(file, specifier) {
   const from = layer(file);

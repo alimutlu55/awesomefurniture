@@ -1,5 +1,5 @@
 /**
- * How heavy what is stored is, as the engine's physics reads it (domain/engine/physics): kilograms per square metre of
+ * How heavy what is stored is, as the engine's physics reads it (checks/domain/physics): kilograms per square metre of
  * the surface it stands on (folded clothes, shoes, plates), or per metre of rail it hangs from (shirts, coats).
  *
  * These are design loads, not averages: a well-filled shelf or rail, as a person keeps it over years, including hangers

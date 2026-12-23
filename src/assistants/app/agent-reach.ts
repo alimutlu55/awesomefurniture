@@ -124,7 +124,7 @@ export function agentReach(can: string): readonly AgentReach[] {
  * The editor's own edit functions that no step runs: the second half of the parity map. The tools above are what a
  * person taps; these are what their hands do (a drag, a typed size), read from the code and never written here: every
  * function of a piece's commands (`createDesignCommands`) and every edit of the room (`studio-edit.ts`,
- * `studio-rooms.ts`). Each is run by a step (`commands.<name>` or the edit's name in `src/application/spec/`), or is
+ * `studio-rooms.ts`). Each is run by a step (`commands.<name>` or the edit's name in `src/spec/application/`), or is
  * named here with why it needs none. A new command fails `agent-fundamentals.test.ts` until it has a step or a line
  * here; `open` (what a person does and an agent cannot yet) may only shrink.
  *

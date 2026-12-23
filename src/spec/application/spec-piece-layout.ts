@@ -14,7 +14,7 @@ import type { SpecOffer } from './spec-offer';
 import type { AskedPiece } from './spec-piece-checks';
 
 /**
- * What goes in a spec's piece: the layout it draws (domain/sketch), or the one Auto design plans for what it should hold,
+ * What goes in a spec's piece: the layout it draws (ideas/domain/sketch), or the one Auto design plans for what it should hold,
  * or, with neither, what the piece opens with.
  */
 
@@ -29,7 +29,7 @@ export function setOut(offer: SpecOffer, cabinet: EditorCabinet, { w, path }: Pi
   return plannedByApp({ w }) ? planContents(offer, cabinet, path + '.for') : [];
 }
 
-/** Drawn: the sketch's boards, fittings and doors, checked by the sketch's own rules (domain/sketch), then by what the
+/** Drawn: the sketch's boards, fittings and doors, checked by the sketch's own rules (ideas/domain/sketch), then by what the
  * business offers. */
 function drawLayout(offer: SpecOffer, cabinet: EditorCabinet, root: SketchNode, path: string): readonly SpecProblem[] {
   if (!isRegularShape(cabinet.state.shape)) return [{ path, message: 'A drawn layout needs a regular wardrobe: leave out "shape", or the ceiling over it.' }];

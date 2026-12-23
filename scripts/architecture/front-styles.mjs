@@ -5,11 +5,11 @@ import { lineAt, walk } from './source.mjs';
 // B20: a front style is data. Only its registry, the geometries and their drawings name a platform style or a geometry by
 // its key, or read a style's numbers by field name; everything else asks madeStyle, styleGrips, styleOverlays,
 // styleLabel and the geometry's own functions.
-const WARDROBE = 'src/domain/wardrobe/';
+const WARDROBE = 'src/furniture/domain/wardrobe/';
 const OWNERS = [
-  /^src\/domain\/wardrobe\/front-styles\.ts$/, /^src\/domain\/wardrobe\/front-geometr(?:y|ies)[\w-]*\.ts$/,
-  /^src\/presentation\/viewport\/front-[\w-]*3d\.ts$/, /^src\/presentation\/viewport\/front-style-geometry\.ts$/,
-  /^src\/presentation\/editor\/front-style-art\.ts$/,
+  /^src\/furniture\/domain\/wardrobe\/front-styles\.ts$/, /^src\/furniture\/domain\/wardrobe\/front-geometr(?:y|ies)[\w-]*\.ts$/,
+  /^src\/view-3d\/presentation\/front-[\w-]*3d\.ts$/, /^src\/view-3d\/presentation\/front-style-geometry\.ts$/,
+  /^src\/furniture\/presentation\/front-style-art\.ts$/,
 ];
 /** Where a style or geometry key would be chosen: a property, a comparison with one of these fields, a call to these. */
 const FIELDS = new Set(['style', 'geometry', 'fallback', 'frontStyle']);

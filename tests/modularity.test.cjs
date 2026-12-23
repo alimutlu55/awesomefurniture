@@ -23,7 +23,7 @@ test('presentation modules cannot regain an unrestricted editor context or globa
   const path=directory+'/'+entry.name;
   return entry.isDirectory()?inspect(path):/\.[jt]s$/.test(path)?[path]:[];
  });
- for(const file of inspect('src/presentation')){
+ for(const file of inspect('src').filter(file=>file.split('/')[2]==='presentation')){
   const source=readFileSync(file,'utf8');
   assert.doesNotMatch(source,/\beditorPorts\b|window\.__lt/,file);
  }

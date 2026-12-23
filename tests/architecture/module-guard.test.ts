@@ -6,50 +6,45 @@ import { connections, leaks, moduleIssues, moduleOf } from '../../scripts/archit
 import modules from '../../scripts/architecture/modules.json';
 
 const three = [
-  { name: 'basics', job: 'Measures', holds: ['domain/geometry', 'domain/wardrobe/sizes.ts'] },
-  { name: 'furniture', job: 'Shapes one piece', holds: ['domain/wardrobe'] },
-  { name: 'build', job: 'Makes the boards', holds: ['domain/make'] },
+  { name: 'basics', job: 'Measures' },
+  { name: 'furniture', job: 'Shapes one piece' },
+  { name: 'build', job: 'Makes the boards' },
 ];
-const files = ['domain/geometry/box.ts', 'domain/wardrobe/sizes.ts', 'domain/wardrobe/door.ts', 'domain/make/boards.ts'];
-const down: [string, string] = ['domain/make/boards.ts', 'domain/wardrobe/door.ts'], up: [string, string] = ['domain/wardrobe/door.ts', 'domain/make/boards.ts'];
+const files = ['basics/domain/box.ts', 'furniture/domain/door.ts', 'build/domain/boards.ts'];
+const down: [string, string] = ['build/domain/boards.ts', 'furniture/domain/door.ts'], up: [string, string] = ['furniture/domain/door.ts', 'build/domain/boards.ts'];
 
-test('a file belongs to the module that names it, or else to the one that names its folder', () => {
-  const module = moduleOf(three);
-  assert.equal(module('domain/wardrobe/door.ts'), 'furniture');
-  assert.equal(module('domain/wardrobe/sizes.ts'), 'basics');
-  assert.equal(module('domain/wardrobe-old/door.ts'), undefined);
+test('a file belongs to the module whose folder it is in', () => {
+  assert.equal(moduleOf('furniture/domain/door.ts'), 'furniture');
 });
 
 test('a leak is a connection to a module that stands above', () => {
-  assert.deepEqual(leaks([down, up, ['domain/wardrobe/door.ts', 'domain/geometry/box.ts'], ['domain/make/boards.ts', 'domain/make/joints.ts']], three), ['domain/wardrobe/door.ts -> domain/make/boards.ts']);
+  assert.deepEqual(leaks([down, up, ['furniture/domain/door.ts', 'basics/domain/box.ts'], ['build/domain/boards.ts', 'build/domain/joints.ts']], three), ['furniture/domain/door.ts -> build/domain/boards.ts']);
 });
 
 test('a new leak is refused, and says which module stands above which', () => {
   const issues = moduleIssues({ modules: three, files, connections: [down, up], known: [] });
   assert.equal(issues.length, 1);
-  assert.match(issues[0]!, /domain\/wardrobe\/door\.ts \(furniture\) uses domain\/make\/boards\.ts \(build\)/);
+  assert.match(issues[0]!, /furniture\/domain\/door\.ts uses build\/domain\/boards\.ts: .* build stands above furniture/);
 });
 
 test('a known leak passes, and must leave the list once it is closed', () => {
-  assert.deepEqual(moduleIssues({ modules: three, files, connections: [down, up], known: ['domain/wardrobe/door.ts -> domain/make/boards.ts'] }), []);
-  assert.match(moduleIssues({ modules: three, files, connections: [down], known: ['domain/wardrobe/door.ts -> domain/make/boards.ts'] })[0]!, /is closed/);
+  assert.deepEqual(moduleIssues({ modules: three, files, connections: [down, up], known: ['furniture/domain/door.ts -> build/domain/boards.ts'] }), []);
+  assert.match(moduleIssues({ modules: three, files, connections: [down], known: ['furniture/domain/door.ts -> build/domain/boards.ts'] })[0]!, /is closed/);
 });
 
-test('every file has a module, and every place a module names is there', () => {
-  assert.match(moduleIssues({ modules: three, files: [...files, 'domain/paint/red.ts'], connections: [], known: [] })[0]!, /domain\/paint\/red\.ts belongs to no module/);
-  assert.match(moduleIssues({ modules: three, files: files.slice(0, 3), connections: [], known: [] })[0]!, /build names domain\/make, which is not there/);
-  const twice = [...three, { name: 'layout', job: 'Stands pieces', holds: ['domain/make'] }];
-  assert.match(moduleIssues({ modules: twice, files, connections: [], known: [] })[0]!, /domain\/make is named by build and by layout/);
+test('every folder of src/ is a module, and every module has its folder', () => {
+  assert.match(moduleIssues({ modules: three, files: [...files, 'paint/domain/red.ts'], connections: [], known: [] })[0]!, /src\/paint is no module/);
+  assert.match(moduleIssues({ modules: three, files: files.slice(0, 2), connections: [], known: [] })[0]!, /build has no folder/);
 });
 
 test('an import is followed to its file: with and without its ending, a .js that is a .ts, and one with a query', () => {
   const texts: Record<string, string> = {
-    'domain/make/boards.ts': "import { a } from '../wardrobe/door';\nimport type { B } from '../geometry/box.js';\nimport url from './look.css?inline';\nexport const c = () => import('./later');\nimport 'three';\n",
-    'domain/wardrobe/door.ts': '', 'domain/geometry/box.ts': '', 'domain/make/look.css': '', 'domain/make/later.js': '',
+    'build/domain/boards.ts': "import { a } from '../../furniture/domain/door';\nimport type { B } from '../../basics/domain/box.js';\nimport url from './look.css?inline';\nexport const c = () => import('./later');\nimport 'three';\n",
+    'furniture/domain/door.ts': '', 'basics/domain/box.ts': '', 'build/domain/look.css': '', 'build/domain/later.js': '',
   };
   assert.deepEqual(connections(Object.keys(texts), file => texts[file]!).sort(), [
-    ['domain/make/boards.ts', 'domain/geometry/box.ts'], ['domain/make/boards.ts', 'domain/make/later.js'],
-    ['domain/make/boards.ts', 'domain/make/look.css'], ['domain/make/boards.ts', 'domain/wardrobe/door.ts'],
+    ['build/domain/boards.ts', 'basics/domain/box.ts'], ['build/domain/boards.ts', 'build/domain/later.js'],
+    ['build/domain/boards.ts', 'build/domain/look.css'], ['build/domain/boards.ts', 'furniture/domain/door.ts'],
   ]);
 });
 

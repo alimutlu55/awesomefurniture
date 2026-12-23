@@ -3,8 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { layerOf, sourceFiles } from '../../scripts/architecture/source.mjs';
 import ts from 'typescript';
 import { studioFactories } from '../../scripts/architecture/studio-context-rule.mjs';
 import { catalogFromSource } from '../../src/setup/domain/catalog-source';
@@ -79,7 +79,7 @@ test('a piece moved keeps its studio context and its data apart', async () => {
 async function presentationFactories(): Promise<[string, (ports: object) => unknown][]> {
   // Loaded, never run: a module that reads a DOM class when it loads (length-inputs.ts) finds one.
   (globalThis as { HTMLInputElement?: unknown }).HTMLInputElement ??= class {};
-  const files = execFileSync('git', ['ls-files', 'src/presentation'], { encoding: 'utf8' }).split('\n').filter(f => /\.(ts|js)$/.test(f) && !f.endsWith('.d.ts'));
+  const files = sourceFiles('src').filter(f => layerOf(f) === 'presentation' && !f.endsWith('.d.ts'));
   const found: [string, (ports: object) => unknown][] = [];
   for (const file of files) {
     const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);

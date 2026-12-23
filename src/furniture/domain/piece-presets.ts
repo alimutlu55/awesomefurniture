@@ -119,7 +119,7 @@ function bays(w: number, spaces: readonly SketchNode[]): SketchNode {
 }
 
 /**
- * The storage pieces of the ready-made rooms (furniture sets, domain/sets): a bookcase, a display cabinet, a desk, benches
+ * The storage pieces of the ready-made rooms (furniture sets, spec/domain/sets): a bookcase, a display cabinet, a desk, benches
  * and window seats, lockers and cupboards, kids' storage and bathroom cabinets, each a carcass with its boards, fills and
  * fronts as a workshop delivers it. Sizes are common retail sizes; a business sets its own starting size and limits.
  */

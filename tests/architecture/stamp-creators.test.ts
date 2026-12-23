@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { layerOf, sourceFiles } from '../../scripts/architecture/source.mjs';
 import ts from 'typescript';
 
 type Creation = 'stamps' | 'copy' | 'check only';
@@ -86,19 +85,13 @@ function classify(found: readonly string[]): void {
 }
 
 test('every application, presentation and app creation call is classified', () => {
-  const src = fileURLToPath(new URL('../../src/', import.meta.url));
-  const found = ['application', 'presentation', 'app'].flatMap(dir =>
-    readdirSync(join(src, dir), { recursive: true, encoding: 'utf8' })
-      .filter(path => /\.(?:[cm]?[jt]sx?)$/.test(path))
-      .flatMap(file => {
-        const path = join(dir, file);
-        return calls(path, readFileSync(join(src, path), 'utf8'));
-      }));
+  const found = sourceFiles('src').filter(file => ['application', 'presentation', 'app'].includes(layerOf(file) ?? ''))
+    .flatMap(file => calls(file.slice('src/'.length), readFileSync(file, 'utf8')));
   classify(found);
   assert.deepEqual(found.sort(), Object.keys(sites).sort(), 'Remove stale classifications');
 });
 
 test('a new unclassified call fails, including an aliased import', () => {
-  const found = calls('application/example.ts', "import { createKitchenDesign as create } from './kitchen';\ncreate('base');");
+  const found = calls('layout/application/example.ts', "import { createKitchenDesign as create } from './kitchen';\ncreate('base');");
   assert.throws(() => classify(found), /Unclassified creation call/);
 });

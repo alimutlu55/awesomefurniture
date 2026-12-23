@@ -67,9 +67,9 @@ test('a build asking for a collection no field chooses from is refused with the 
 });
 
 test('collection-registry.ts and resolve-collection.ts name no collection in their code', () => {
-  for (const file of ['collection-registry.ts', 'resolve-collection.ts']) {
+  for (const file of ['catalogue/domain/collection-registry.ts', 'setup/domain/resolve-collection.ts']) {
     // Comments may give an example key ('materials'); the code names none.
-    const source = readFileSync(new URL(`../../src/domain/catalog/${file}`, import.meta.url), 'utf8')
+    const source = readFileSync(new URL(`../../src/${file}`, import.meta.url), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     for (const { key } of COLLECTIONS) assert.doesNotMatch(source, new RegExp(`['"\`]${key}['"\`]`), `${file}: ${key}`);
   }

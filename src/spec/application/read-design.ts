@@ -12,7 +12,7 @@ import type { PieceDress } from './describe-piece';
 import { createRoomCounter, type RoomFor } from './room-for';
 
 /**
- * A design as the text an agent reads: the room and its pieces exactly as they are built (domain/practice), with how each
+ * A design as the text an agent reads: the room and its pieces exactly as they are built (checks/domain/practice), with how each
  * piece is dressed, what the scene's report warns of, and the places a door could still go. One reading, told at three
  * lengths: the whole in short, one piece in full, or everything at once.
  */

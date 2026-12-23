@@ -18,7 +18,7 @@ const { platformStudio, studioContext } = require('../src/catalogue/domain/studi
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 // The same files the editor loads (paint-catalogue.ts imports them when the panel opens).
-const data = PAINT_BRANDS.map(b => JSON.parse(readFileSync(join(__dirname, `../src/domain/studio/paints/data/${b.id}.json`), 'utf8')));
+const data = PAINT_BRANDS.map(b => JSON.parse(readFileSync(join(__dirname, `../src/room/domain/paints/data/${b.id}.json`), 'utf8')));
 const paints = data.flatMap(paintsFrom), byId = new Map(paints.map(p => [p.id, p]));
 
 test('every maker has its file, and every colour a valid id, a colour and a family', () => {

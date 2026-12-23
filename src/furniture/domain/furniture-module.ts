@@ -41,7 +41,7 @@ export interface FurnitureModule extends FurnitureTraits {
   /** Outer width, height and depth limits in centimetres: today's range narrowed by the piece's saved size limits
    * (furniture/size-limit-values.ts). */
   sizes(studioCtx: StudioContext, design: FurnitureDesign): { readonly w: SizeRange; readonly h: SizeRange; readonly d: SizeRange };
-  /** A new piece of this kind, as today's creator makes it. The collections read their platform defaults from it (domain/catalog). */
+  /** A new piece of this kind, as today's creator makes it. The collections read their platform defaults from it (setup/domain). */
   newDesign(studioCtx: StudioContext): EditorDesign;
   /** Every piece a new one of this kind can start as (a wardrobe; each kitchen unit). A business default for this kind is
    * checked against them (catalog/business-profile.ts). */

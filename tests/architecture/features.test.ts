@@ -263,7 +263,7 @@ test('architecture guard fails on unclassified action keys and panels', () => {
   const badHtml = '<aside id="unregistered-drawer" aria-label="Mystery"></aside>';
   assert.match(panelIssues(badHtml, [], declared.panels)[0] ?? '', /unregistered-drawer/);
 
-  const badDialog = parseSource('src/presentation/unknown/secret-modal.ts', 'export const m = \'<div role="dialog"></div>\';');
+  const badDialog = parseSource('src/unknown/presentation/secret-modal.ts', 'export const m = \'<div role="dialog"></div>\';');
   assert.match(panelIssues('', [badDialog], declared.panels)[0] ?? '', /secret-modal\.ts/);
 });
 

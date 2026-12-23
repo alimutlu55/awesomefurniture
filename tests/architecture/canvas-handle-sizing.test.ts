@@ -84,7 +84,7 @@ test('every handle on the model follows the rule; names, measurements and Add it
 });
 
 test('the handles share one drawn size and one touch area in the stylesheets', () => {
-    const css = ['editor', 'studio', 'shape', 'furniture'].map(name => readFileSync(new URL(`../../src/presentation/editor/${name}.css`, import.meta.url), 'utf8')).join('\n');
+    const css = ['editor/presentation/editor', 'room/presentation/studio', 'furniture/presentation/shape', 'furniture/presentation/furniture'].map(sheet => readFileSync(new URL(`../../src/${sheet}.css`, import.meta.url), 'utf8')).join('\n');
     const size = /--canvas-handle:\s*(\d+)px/.exec(css);
     assert.ok(size, 'one size for the round handles, named once');
     assert.equal(css.match(/--canvas-handle:/g)!.length, 1);

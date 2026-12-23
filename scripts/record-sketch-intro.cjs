@@ -2,7 +2,7 @@
 // dev server: every stroke is a hand's (tests/helpers/hand-strokes.cjs), drawn on the real sheet with a touch mark where
 // the pen is, so each clip shows exactly what Sketch does. Frames are screenshots at twice the size, timed as the hand
 // moved (a stroke takes the time the hand took, whatever the machine's speed) and written as short, silent, looping MP4s
-// (ffmpeg), 960×720, into src/presentation/sketch/intro/. Run again when Sketch changes how it looks or behaves:
+// (ffmpeg), 960×720, into src/ideas/presentation/sketch/intro/. Run again when Sketch changes how it looks or behaves:
 //   MOBILE_TEST_URL=http://127.0.0.1:4173 node scripts/record-sketch-intro.cjs [outline|inside|corner|change]
 // The clips are moved into the source tree at the end, which reloads a dev server's pages: never run it beside a browser check.
 const { chromium } = require('playwright');
@@ -13,7 +13,7 @@ const path = require('node:path');
 const H = require('../tests/helpers/hand-strokes.cjs');
 
 const BASE = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
-const OUT = path.join(__dirname, '../src/presentation/sketch/intro');
+const OUT = path.join(__dirname, '../src/ideas/presentation/sketch/intro');
 // Written here first and moved into the source tree when all are recorded: a clip written into it reloads the page being recorded.
 const MADE = fs.mkdtempSync(path.join(os.tmpdir(), 'intro-clips-'));
 const VIEW = { width: 900, height: 560 }, CLIP = { width: 480, height: 360 }, FPS = 30;

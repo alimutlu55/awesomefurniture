@@ -10,7 +10,7 @@ import { statusMarkup } from '../../src/checks/presentation/insight-markup';
 const found = (blocking: number, warning: number, advice: number) => ({ findings: [{}], counts: { blocking, warning, advice }, ready: !blocking }) as unknown as Evaluation;
 const texts = (html: string) => html.split(/<[^>]*>/).map(text => text.trim()).filter(text => text && text !== '·');
 const languages = APP_LANGUAGES.filter(language => language.code !== 'en').map(({ code }) =>
-  [code, JSON.parse(readFileSync(`src/presentation/i18n/locales/${code}.json`, 'utf8')) as Record<string, string>] as const);
+  [code, JSON.parse(readFileSync(`src/kit/presentation/i18n/locales/${code}.json`, 'utf8')) as Record<string, string>] as const);
 
 test('the summary counts one and several in the right words', () => {
   assert.deepEqual(texts(statusMarkup(found(0, 0, 1))), ['No blocking issues', '1 note']);

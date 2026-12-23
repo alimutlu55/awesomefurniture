@@ -105,7 +105,7 @@ export interface EditorDesign {
   shape?: WardrobeShape | undefined;
   /** Its rounded carcass corners (shape/piece-corners.ts); absent: every corner square. */
   corners?: import('./shape/piece-corners').PieceCorners | undefined;
-  /** What kind of furniture this is (domain/furniture). Absent: a wardrobe, as in every older project. */
+  /** What kind of furniture this is (furniture/domain). Absent: a wardrobe, as in every older project. */
   product?: 'kitchen' | undefined;
   /** Kitchen cabinets: which unit (base, wall or tall). */
   unit?: KitchenUnitKey | undefined;

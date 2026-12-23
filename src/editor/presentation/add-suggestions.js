@@ -57,7 +57,7 @@ function possessionCard({ width, height, high }, { holder, menu }) {
 }
 /** Add item menu content for the selected space: which fittings fit, ranked, with the reason and the
  * hint shown on each card, and a one-line description of the space. This is presentation copy; the
- * sizing rules it asks come from the wardrobe rules (domain/geometry/wardrobe-rules).
+ * sizing rules it asks come from the wardrobe rules (furniture/domain/geometry/wardrobe-rules).
  * @param {import('../../furniture/domain/geometry/wardrobe-rules/context.js').GeometryContext['getDesign']} getDesign
  * @param {SuggestionRules} rules
  * @param {(kind: string) => boolean} offersFitting Whether the business offers a fitting (`FurnitureOffer.offersFitting`).

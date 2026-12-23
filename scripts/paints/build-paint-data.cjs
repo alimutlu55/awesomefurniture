@@ -1,4 +1,4 @@
-// Builds src/domain/studio/paints/data/<brand>.json from what the harvest scripts read off each brand's own site
+// Builds src/room/domain/paints/data/<brand>.json from what the harvest scripts read off each brand's own site
 // (scripts/paints/README.md). Every row is [code, name, hex without #, collection keys joined by commas]; nothing is
 // estimated: a colour without a published value is left out, and a code listed twice with two values fails the build.
 //
@@ -8,7 +8,7 @@ const { join } = require('node:path');
 
 const dir = process.argv[2];
 if (!dir) throw new Error('Give the folder the harvest scripts wrote to.');
-const out = join(__dirname, '../../src/domain/studio/paints/data');
+const out = join(__dirname, '../../src/room/domain/paints/data');
 const read = file => {
   const path = join(dir, file);
   if (!existsSync(path)) throw new Error(`Missing ${path}: run the harvest for it first.`);

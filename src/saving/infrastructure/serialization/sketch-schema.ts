@@ -3,7 +3,7 @@ import type { SketchGlass, SketchNode } from '../../../design/domain/sketch/sket
 import { FITTING_KINDS, type FittingKind } from '../../../design/domain/wardrobe/fittings';
 
 /**
- * A wardrobe's front as drawn (domain/sketch): a tree of boards, each splitting the space it is drawn in, and the
+ * A wardrobe's front as drawn (ideas/domain/sketch): a tree of boards, each splitting the space it is drawn in, and the
  * spaces they leave, each with what it holds and how it closes. The same tree the sketch sheet draws, so a design an
  * agent writes and one a person draws are built by the same code.
  */

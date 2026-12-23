@@ -66,7 +66,7 @@ export interface MountEditorOptions {
     /** Product analytics (src/app/analytics-platform.ts); without it nothing is measured. */
     analytics?: AnalyticsPort | undefined;
     onDesignEdit?: ((pieceCount: number) => void) | undefined;
-    /** Someone coming back to this design: the editor greets them with its next step (src/presentation/retention/). */
+    /** Someone coming back to this design: the editor greets them with its next step (src/account/presentation/retention/). */
     returnVisit?: ReturnVisit | undefined;
     /** A guest who may be offered, once this visit, an account to keep their work in (src/app/return-visit.ts). */
     keepWork?: KeepWorkOffer | undefined;

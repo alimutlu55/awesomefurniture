@@ -30,7 +30,7 @@ export const purposeEnum = z.enum(ALL_PURPOSES as unknown as [string, ...string[
 // No one owns more of a thing than its possession allows (the same limit as the inventory fields).
 export const needCount = (max: number, required: boolean) => required ? count.max(max) : count.max(max).optional();
 export const needsSchema = z.strictObject(Object.fromEntries(POSSESSIONS.map(p => [p.key, needCount(p.need.max, p.engine === 'bespoke')]))) as unknown as z.ZodType<Needs>;
-/** A construction setting: never beyond what can be built, as its registry entry says (domain/construction). Older designs
+/** A construction setting: never beyond what can be built, as its registry entry says (catalogue/domain/construction). Older designs
  * saved thinner fronts or worktops than any real board; they open at the thinnest real one. A corner strip of 0 is "not
  * set" (the usual 4 cm), and stays so. */
 export const construction = (key: ParameterKey) => parameterSchema(parameter(key));

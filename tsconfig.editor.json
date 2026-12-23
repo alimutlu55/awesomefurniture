@@ -10,10 +10,10 @@
     "noUnusedParameters": false
   },
   "include": [
-    "src/application/**/*.js",
-    "src/domain/geometry/**/*.js",
+    "src/*/application/**/*.js",
+    "src/*/domain/geometry/**/*.js",
     "src/furniture/domain/wardrobe/catalog.js",
-    "src/presentation/**/*.js"
+    "src/*/presentation/**/*.js"
   ],
   "exclude": [
     "src/furniture/domain/planner/wardrobe-planner.js"

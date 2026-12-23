@@ -9,7 +9,7 @@ import { esc } from '../../kit/presentation/editor-format.js';
 
 export interface CatalogState { room: RoomKey | 'all'; category: string | null }
 
-/** A piece drawn from the front instead of picked (presentation/sketch). Its click is the sketch's own. */
+/** A piece drawn from the front instead of picked (ideas/presentation/sketch). Its click is the sketch's own. */
 const DRAW_YOUR_OWN = catalogCard({ kind: 'sketch', id: 'sketch', name: 'Draw your own',
   title: 'Draw your own piece from the front', art: sketchIcon() });
 

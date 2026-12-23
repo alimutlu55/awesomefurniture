@@ -1,4 +1,4 @@
-/* The sketch sheet (presentation/sketch/), in the editor's own colours and panels: light or dark with the editor. */
+/* The sketch sheet (ideas/presentation/sketch/), in the editor's own colours and panels: light or dark with the editor. */
 .sketch-sheet{position:fixed;inset:0;z-index:90;display:grid;grid-template-columns:76px minmax(0,1fr) 124px;grid-template-rows:auto minmax(0,1fr) auto;
   grid-template-areas:"head head head" "rail stage kit" "foot foot foot";background:var(--bg);color:var(--ink);-webkit-user-select:none;user-select:none}
 .sketch-sheet input{-webkit-user-select:text;user-select:text}

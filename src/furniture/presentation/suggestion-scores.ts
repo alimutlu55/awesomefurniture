@@ -5,7 +5,7 @@ import { measureNumber, unitSuffix } from '../../kit/presentation/editor-format.
 
 /** How well each fitting suits the space a person chose in a wardrobe or storage piece, and why: what Add item's cards are ranked
  * by and say (add-suggestions.js). Also the space in words, and what a fitting that does not fit there needs. Presentation
- * copy: the sizing rules are the wardrobe rules' own (domain/geometry/wardrobe-rules). Centimetres. */
+ * copy: the sizing rules are the wardrobe rules' own (furniture/domain/geometry/wardrobe-rules). Centimetres. */
 
 /** The space a person chose, as the scores ask about it. */
 export interface SuggestedSpace {

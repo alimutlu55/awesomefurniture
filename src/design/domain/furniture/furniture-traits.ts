@@ -34,7 +34,7 @@ export interface FurnitureTraits {
   readonly fittingFronts: 'overlay' | 'inner';
   /** Its top can be reshaped with the Shape tool (wardrobes only). */
   readonly shaped: boolean;
-  /** It can be drawn from the front and redrawn with the Sketch tool (domain/sketch; wardrobes and storage pieces). */
+  /** It can be drawn from the front and redrawn with the Sketch tool (ideas/domain/sketch; wardrobes and storage pieces). */
   readonly sketch: boolean;
   /** Its floor units stand in runs that share one plinth board, drawn and listed by the run (kitchen cabinets); otherwise
    * each piece's base is its own (B28). */

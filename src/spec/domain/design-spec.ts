@@ -145,7 +145,7 @@ export interface SpecWardrobe {
   readonly for?: Readonly<Record<string, number>> | undefined;
   /** Plan its fittings with Auto design; on by default when `for` is given. */
   readonly autoDesign?: boolean | undefined;
-  /** Its front as drawn (domain/sketch): boards, what each space holds and how it closes. Built instead of Auto design;
+  /** Its front as drawn (ideas/domain/sketch): boards, what each space holds and how it closes. Built instead of Auto design;
    * its doors follow the spaces, keeping `fronts`' style, overlay and reveal. */
   readonly layout?: import('../../design/domain/sketch/sketch').SketchNode | undefined;
   /** Its rounded corners: a leg in cm, a curve (CORNER_CURVES) and which corners. Built only where
@@ -213,7 +213,7 @@ export interface SpecEdit extends Pick<SpecWardrobe, 'against' | 'side' | 'from'
 }
 
 /**
- * A furniture set (domain/sets) placed whole: its first leg against a wall at `from` (`fill` makes that leg as long as
+ * A furniture set (spec/domain/sets) placed whole: its first leg against a wall at `from` (`fill` makes that leg as long as
  * the wall's free stretch), or its back left corner at `place`, or, with neither, on the open floor beside what is there.
  * Its pieces are then built as the spec's own pieces are, each where the set's layout puts it.
  */

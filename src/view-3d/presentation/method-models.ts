@@ -104,7 +104,7 @@ export const METHOD_MODELS: Readonly<Record<string, MethodModel>> = Object.freez
   /** A carcass method (the top over the sides, rails under a worktop, the sides through): the frame draws its top, rails
    * and sides from the boards as the method sets them out (`cabinetBoards`), so the method adds nothing. */
   'carcass-boards': () => null,
-  /** A joint method: its connectors are inside the joints, drawn by Make's own 3D (presentation/make), not the editor's. */
+  /** A joint method: its connectors are inside the joints, drawn by Make's own 3D (documents/presentation/make), not the editor's. */
   'joint-connectors': () => null,
   /** A back method: the frame draws the back where the method stands it (`backFaceOf`, back-values.ts). */
   'back-board': () => null,

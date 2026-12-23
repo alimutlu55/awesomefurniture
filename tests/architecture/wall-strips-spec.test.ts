@@ -1,5 +1,5 @@
 // Filler strips for agents: `strips` on a wardrobe and a storage piece, the `filler-strip` step, what is read back, and
-// Make's report (application/spec/). Every one is the editor's own command, refused with the editor's reason.
+// Make's report (spec/application/). Every one is the editor's own command, refused with the editor's reason.
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

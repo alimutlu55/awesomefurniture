@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { layerOf, sourceFiles } from '../../scripts/architecture/source.mjs';
 import { APP_LANGUAGES, chooseLanguage, supportedLanguage } from '../../src/kit/presentation/i18n/languages';
 import { translateMessage } from '../../src/kit/presentation/i18n/message';
 
@@ -16,7 +17,7 @@ test('explicit and saved languages take precedence over regional browser prefere
 test('each language has matching messages and preserves every interpolation slot', () => {
   let keys: string[] | null = null;
   for (const { code } of APP_LANGUAGES.filter(language => language.code !== 'en')) {
-    const messages = JSON.parse(readFileSync(`src/presentation/i18n/locales/${code}.json`, 'utf8')) as Record<string, string>;
+    const messages = JSON.parse(readFileSync(`src/kit/presentation/i18n/locales/${code}.json`, 'utf8')) as Record<string, string>;
     const next = Object.keys(messages).sort();
     if (keys) assert.deepEqual(next, keys, code); else keys = next;
     for (const [source, target] of Object.entries(messages)) {
@@ -49,7 +50,7 @@ test('exact translation preserves whitespace, technical values and unknown messa
 });
 
 test('nothing in the interface is looked up by its words: in another language it is not found, and stays hidden', () => {
-  const files = readdirSync('src/presentation', { recursive: true, encoding: 'utf8' }).filter(file => /\.(ts|js)$/.test(file));
+  const files = sourceFiles('src').filter(file => layerOf(file) === 'presentation');
   assert.ok(files.length > 100);
-  assert.deepEqual(files.filter(file => /\[(aria-label|title|placeholder)[*^$~|]?=/.test(readFileSync(`src/presentation/${file}`, 'utf8'))), []);
+  assert.deepEqual(files.filter(file => /\[(aria-label|title|placeholder)[*^$~|]?=/.test(readFileSync(file, 'utf8'))), []);
 });

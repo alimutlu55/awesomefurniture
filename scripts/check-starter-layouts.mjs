@@ -16,7 +16,7 @@ import { FURNITURE_SETS } from '../src/spec/domain/sets/furniture-sets.ts';
 import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
-/** Rooms the planning rules (domain/practice) still say something of: loose furniture stands close to a cabinet's front.
+/** Rooms the planning rules (checks/domain/practice) still say something of: loose furniture stands close to a cabinet's front.
  * They can be built. This list may only shrink: move the furniture in the room, then take the room out of here. */
 const PLANNING_DEBT = {};
 /** The pieces whose doors stay unequal, by room and the piece's number, with why. May only shrink too. */

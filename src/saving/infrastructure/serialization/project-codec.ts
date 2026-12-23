@@ -134,7 +134,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
       fronts: createFrontsSchema(studioCtx).optional(),
       sections: z.array(sectionFor()),
       shape: shape.optional(), corners: cornersSchema.optional(),
-      // Furniture other than a wardrobe (domain/furniture). Absent in every older project.
+      // Furniture other than a wardrobe (furniture/domain). Absent in every older project.
       product: z.enum(['kitchen']).optional(),
       piecePreset: collectionId('piece-presets').optional(),
       // A platform unit, always: what builds, fits and checks the piece. A business's own unit type is saved beside it (B73).

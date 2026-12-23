@@ -96,7 +96,7 @@ export interface AnalyticsEventMap {
   tool_used: { tool: string; part: string; from: 'bar' | 'more' | 'suggestion' };
   /** A next-step suggestion over the room: shown, taken or closed. */
   next_step_suggested: { step: string; outcome: 'taken' | 'closed' };
-  /** The sketch sheet opened: a new piece drawn from the front, or the selected one redrawn (domain/sketch). */
+  /** The sketch sheet opened: a new piece drawn from the front, or the selected one redrawn (ideas/domain/sketch). */
   sketch_opened: { mode: 'new' | 'redraw' };
   /** A sketch built into the scene: its bays, spaces, leaves and how long it took to draw. */
   sketch_built: { mode: 'new' | 'redraw'; bays: number; spaces: number; leaves: number; duration_ms: number };

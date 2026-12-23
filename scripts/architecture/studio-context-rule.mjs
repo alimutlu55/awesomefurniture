@@ -1,13 +1,12 @@
 import ts from 'typescript';
-import { lineAt, walk } from './source.mjs';
+import { isCatalogFile, layerOf, lineAt, walk } from './source.mjs';
 
 /** The studio context rule (B92): what a business's profile resolves to is one StudioContext, the parameter `studioCtx`,
- * first in a domain function and received only by factories (create*), constructors and src/app in the other layers,
+ * first in a domain function and received only by factories (create*), constructors and the app layer in the other layers,
  * which read it from their ports. A contract's callback (a registry entry's `saved`, a rule pack's `evaluate`) takes it
  * where the contract puts it, after what every implementation reads, so one that does not need it leaves it out: the
- * contract is a member's function type or a method signature, a callback an object's member. The catalog module alone
+ * contract is a member's function type or a method signature, a callback an object's member. The files that build the catalog alone
  * names the items it builds the context from. */
-const CATALOG_MODULE = 'src/domain/catalog/';
 const OLD_TYPE = /\b(KnownItems|CatalogPort)\b/;
 
 function functionName(node) {
@@ -38,8 +37,8 @@ function takesStudioCtx(parameter) {
 
 export function studioContextIssues(source) {
   const file = source.fileName, issues = [];
-  if (!file.startsWith('src/') || file.startsWith(CATALOG_MODULE)) return issues;
-  const domain = file.startsWith('src/domain/'), app = file.startsWith('src/app/');
+  if (!file.startsWith('src/') || isCatalogFile(file)) return issues;
+  const domain = layerOf(file) === 'domain', app = layerOf(file) === 'app';
   const add = (node, fix) => issues.push(`${file}:${lineAt(source, node.getStart(source))} ${fix}`);
   walk(source, node => {
     if (!ts.isFunctionLike(node) || !node.parameters) return;
@@ -56,7 +55,7 @@ export function studioContextIssues(source) {
         add(parameter, 'studioCtx must be the first parameter of a domain function (B92).');
       }
       if (!domain && !app && !factory) {
-        add(parameter, 'only a factory, a constructor or src/app takes studioCtx; read it from the ports (B92).');
+        add(parameter, 'only a factory, a constructor or the app layer takes studioCtx; read it from the ports (B92).');
       }
     });
   });

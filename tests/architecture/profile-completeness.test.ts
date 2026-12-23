@@ -235,11 +235,11 @@ test('only platform-catalog.ts imports the registries\' profile in src/ (busines
 test('the saved-field guard reports a new reader on an entry without unsaved, and nothing on the branch', () => {
   const sources = new Map(sourceFiles('src').map(file => [file, parseSource(file, readFileSync(file, 'utf8'))]));
   assert.deepEqual(savedFieldIssues(sources), []);
-  const definition = parseSource('src/domain/test/test-parameters.ts', `
+  const definition = parseSource('src/test/domain/test-parameters.ts', `
     export const TEST = defineParameter({ key: 'testDepth', saved: savedField('testDepthMm', always), fallback: () => 4 });
     export const MARKED = defineParameter({ key: 'testMarked', saved: savedField('testMarkedMm', always), unsaved: 'Its own rule.', fallback: () => 4 });
   `);
-  const reader = parseSource('src/domain/test/test-reader.ts', `
+  const reader = parseSource('src/test/domain/test-reader.ts', `
     const depthMm = savedField('testDepthMm', always);
     const markedMm = savedField('testMarkedMm', always);
     const strayMm = savedField('testStrayMm', always);

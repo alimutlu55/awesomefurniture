@@ -47,7 +47,7 @@ const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATF
 const platformPort = studioContext(platformCatalog());
 
 /**
- * Every piece of furniture hardware is declared once in `src/domain/hardware/` (in millimetres)
+ * Every piece of furniture hardware is declared once in `src/catalogue/domain/hardware/` (in millimetres)
  * and consumed across the whole application.
  *
  * This test walks EVERY entry in `HARDWARE` through EVERY place in the app that uses it:

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { lineAt, parseSource, walk } from './source.mjs';
+import { isCatalogFile, lineAt, parseSource, walk } from './source.mjs';
 
 const platformFile = 'src/setup/domain/platform-catalog.ts';
 /** The registries' own complete profile (B91) is the tests' and scripts' standard: in src/ only platform-catalog.ts reads it
@@ -110,8 +110,8 @@ export function businessCodeIssues(source, publicId) {
     if (ts.isBinaryExpression(node) && equality.has(node.operatorToken.kind)) compare(node, node.left, node.right);
     if (ts.isCaseClause(node)) compare(node, node.parent.parent.expression, node.expression);
     if ((ts.isStringLiteralLike(node) || ts.isTemplateHead(node)) &&
-        node.text.startsWith('b:') && !file.startsWith('src/domain/catalog/')) {
-      add(node, 'Business item ID literal. Construct own IDs with ownItemId in src/domain/catalog/.');
+        node.text.startsWith('b:') && !isCatalogFile(file)) {
+      add(node, 'Business item ID literal. Construct own IDs with ownItemId where the catalog is built (src/setup/domain/).');
     }
     // An identifier, a private name (#isPlatform, its text without the #) or a quoted property name.
     const name = ts.isIdentifier(node) ? node.text : ts.isPrivateIdentifier(node) ? node.text.slice(1)

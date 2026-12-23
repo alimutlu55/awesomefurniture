@@ -6,7 +6,7 @@ import { CATALOG_STATE_FILES, catalogStateIssues } from '../../scripts/architect
 import { constantUseIssues, constantUseLines } from '../../scripts/architecture/constant-uses.mjs';
 import { PLATFORM_DEFAULT_FOLDERS, platformDefaultIssues } from '../../scripts/architecture/platform-defaults.mjs';
 import {
-  closedLists, constantClassificationIssues, domainPath, isConstructionFile, listClassificationIssues, numericExports, serializationPath,
+  closedLists, constantClassificationIssues, isConstructionFile, isDomainFile, isSerializationFile, listClassificationIssues, numericExports,
 } from '../../scripts/architecture/configurability';
 import { parseSource, sourceFiles } from '../../scripts/architecture/source.mjs';
 import { platformEntries, type AnyCollection } from '../../src/catalogue/domain/collection-registry';
@@ -340,7 +340,7 @@ test('a closed list must name a registered collection or its specific migration 
 
 test('construction exports and closed lists match the checked-in classifications', () => {
   const files = new Set([
-    ...sourceFiles('src').filter(file => isConstructionFile(file) || file.startsWith(domainPath) || file.startsWith(serializationPath)),
+    ...sourceFiles('src').filter(file => isConstructionFile(file) || isDomainFile(file) || isSerializationFile(file)),
     ...Object.keys(fixedConstants), ...Object.keys(closedListEntries),
   ]);
   const errors = [];

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { callsNamed, lineAt, parseSource, walk } from './source.mjs';
+import { layerOf, callsNamed, lineAt, parseSource, walk } from './source.mjs';
 
 const REGISTRY_FILE = 'src/setup/domain/features/feature-registry.ts';
 const FRONT_STYLES_FILE = 'src/furniture/domain/wardrobe/front-styles.ts';
@@ -130,7 +130,7 @@ export function actionKeyIssues(source, allowedActions) {
   return issues;
 }
 
-/** Checks that every static panel in editor.html and every modal/sheet in src/presentation/ maps to a declared panel key. */
+/** Checks that every static panel in editor.html and every modal/sheet of the presentation layer maps to a declared panel key. */
 export function panelIssues(htmlText, presentationSources, allowedPanels) {
   const issues = [];
   const lines = htmlText.split('\n');
@@ -171,13 +171,13 @@ export function panelIssues(htmlText, presentationSources, allowedPanels) {
   return issues;
 }
 
-/** Runs the full feature-surface completeness guard against contextual-actions.js, editor.html, and src/presentation/. */
+/** Runs the full feature-surface completeness guard against contextual-actions.js, editor.html, and the presentation layer. */
 export function featureSurfaceIssues(sourcesByFile) {
   const declared = readDeclaredSurfaces();
   const actionsSource = sourcesByFile.get(ACTIONS_FILE) ?? parseSource(ACTIONS_FILE, readFileSync(ACTIONS_FILE, 'utf8'));
   const htmlText = readFileSync(EDITOR_HTML_FILE, 'utf8');
   const presentationSources = [...sourcesByFile.entries()]
-    .filter(([file]) => file.startsWith('src/presentation/'))
+    .filter(([file]) => layerOf(file) === 'presentation')
     .map(([, source]) => source);
   return [
     ...actionKeyIssues(actionsSource, declared.actions),
