@@ -120,14 +120,21 @@ export function standOnWall(build: RoomBuild, cabinet: EditorCabinet, wall: stri
 export function standAt({ commands }: RoomBuild, cabinet: EditorCabinet, pose: { readonly x: number; readonly z: number; readonly angle: number }): string | null {
   const turn = (a: number) => ((a % 360) + 360) % 360, near = (a: number, b: number) => Math.abs(a - b) < .5;
   const there = () => near(cabinet.x, pose.x) && near(cabinet.z, pose.z) && turn(cabinet.angle) === turn(pose.angle);
-  const before = { x: cabinet.x, y: cabinet.y, z: cabinet.z, angle: cabinet.angle };
+  const before = { x: cabinet.x, y: cabinet.y, z: cabinet.z, angle: cabinet.angle }, problem = () => commands.pieceProblem({ family: 'cabinet', id: String(cabinet.id) });
+  // It stands there already (sized on its own, it came out just there): no move finds what is in its way, so it is asked.
+  if (there()) {
+    settle(commands, cabinet, pose);
+    const clash = problem();
+    if (clash) commands.restorePose(cabinet.id, before);
+    return clash;
+  }
   if (turn(cabinet.angle) !== turn(pose.angle)) commands.commitCabinetTurn(cabinet, turn(pose.angle));
   if (!(near(cabinet.x, pose.x) && near(cabinet.z, pose.z))) commands.commitCabinetMove(cabinet, { ...pose, y: cabinet.y });
   if (there()) return settle(commands, cabinet, pose);
   // Where it stood left it no room to turn on the spot (in a corner, beside another piece): it is lifted to its new
   // place, and stays only if the piece itself finds nothing in its way there.
   commands.restorePose(cabinet.id, { x: pose.x, z: pose.z, angle: turn(pose.angle) });
-  const clash = commands.pieceProblem({ family: 'cabinet', id: String(cabinet.id) });
+  const clash = problem();
   if (!clash) return null;
   commands.restorePose(cabinet.id, before);
   return clash;

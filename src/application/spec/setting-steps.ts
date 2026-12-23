@@ -16,6 +16,7 @@ import { DRAWER_FRONT_MEANS, drawerFrontChoices, type DrawerFrontForm } from '..
 import { shownStacks, type DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
 import { equalDoors } from '../../domain/wardrobe/equal-doors';
 import { carriedFronts, showsFronts } from '../../domain/drawings/drawer-fronts';
+import { carriesFront } from '../../domain/drawings/fronts';
 import { DEFAULT_FRONT, MAX_SLIDING_LEAVES, SLIDING_TRACKS, leafKey, parseLeafKey, madeStyle, styleOverlays, type FrontOverlay, type FrontStyle, type LeafHandleOverride, type SlidingFronts } from '../../domain/wardrobe/front-styles';
 import { resolveHandle, type HandleFinish, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
 import { resolveMaterials, type AccessoryFinish } from '../../domain/materials/configured-materials';
@@ -30,6 +31,8 @@ import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
 import { createSpecStrips } from './spec-strips';
 import { oneOf, type GivenFields, type Means, type SpecStepDef, type StepOffer } from './spec-step-types';
+import { slidingProblem } from '../../domain/wardrobe/sliding-doors';
+import { hasDoor } from './door-here';
 
 /**
  * The steps that set how a whole piece is dressed and built, as Fronts, Size and Make set it: its handles and
@@ -158,6 +161,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       softClose: { ...oneOf('Soft-close dampers on every leaf', { yes: 'Each leaf is slowed and drawn shut at the end of its travel.', no: 'No dampers.' }), optional: true },
     }, tools: ['piece:handles'],
     applies: design => takesSlidingDoors(design) ? true : `A ${furnitureModule(design).noun} takes no sliding doors.`,
+    fits: (design, _at, offer) => slides(design) ? true : slidingProblem(offer.studioCtx, design) ?? true,
     run: ({ commands, value }) => {
       const change: SlidingFronts = {
         ...(value.leaves !== undefined ? { leaves: Number(value.leaves) } : {}), ...(value.tracks !== undefined ? { tracks: Number(value.tracks) as 2 | 3 } : {}),
@@ -168,7 +172,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     } },
   { key: 'leaf-style', sets: true, does: 'Gives one door (an opening, "bay.row", or one leaf, "bay.row.leaf") its own door style, or "piece" to follow the piece\'s.',
     fields: { door: { is: 'door' }, style: { is: 'choice', what: 'Its style', of: (_d, offer) => ['piece', ...ids(offer, 'front-styles')], topic: 'door-styles', notes: stylesNotMade } },
-    tools: ['front:leaf-front'], applies: hasFronts,
+    tools: ['front:leaf-front'], applies: hasFronts, fits: hasDoor,
     run: ({ commands, at, value }) => { commands.setLeafStyle(leafKeyOf(at), value.style === 'piece' ? null : value.style as FrontStyle); } },
   { key: 'leaf-handle', sets: true, does: 'Gives one door its own handle: the handle, its size or its colour; or "piece" as kind to follow the piece\'s.',
     fields: {
@@ -176,7 +180,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       kind: { is: 'choice', what: 'Its handle', of: (_d, offer) => ['piece', ...ids(offer, 'handles')], optional: true, topic: 'handles' },
       size: handleSize,
       finish: { is: 'choice', what: 'Its colour', of: (_d, offer) => ids(offer, 'handle-finishes'), optional: true, topic: 'handle-colours' },
-    }, tools: ['front:leaf-front'], applies: hasFronts, sample: handleSample,
+    }, tools: ['front:leaf-front'], applies: hasFronts, fits: hasDoor, sample: handleSample,
     run: ({ commands, at, value }) => {
       if (value.kind === 'piece') { commands.setLeafHandle(leafKeyOf(at), null); return; }
       commands.setLeafHandle(leafKeyOf(at), handleOf(value));
@@ -192,11 +196,12 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       size: handleSize,
       finish: { is: 'choice', what: 'Its colour', of: (_d, offer) => ids(offer, 'handle-finishes'), optional: true, topic: 'handle-colours' },
     }, tools: ['fitting:drawer-front'], applies: hasCarriedFronts, sample: handleSample,
+    fits: (design, at) => { const it = design.secs[at.bay]?.[at.fitting]; return it && carriesFront(design, it) ? true : 'This fitting has no front of its own.'; },
     run: ({ commands, at, value }) => { commands.editItem(at.bay, at.fitting, { handle: value.kind === 'piece' ? null : handleOf(value) }); } },
   { key: 'leaf-finish', sets: true, does: 'Gives one door its own finish (a glass or mirror door among wood ones), or "piece" to follow the piece\'s fronts.',
     fields: { door: { is: 'door' }, decor: { is: 'choice', what: 'Its finish, a decor id', topic: 'finishes',
       of: (_d, offer) => ['piece', ...offer.studioCtx.offered('materials').filter(m => (m.item.allowedZones as readonly string[]).includes('fronts')).map(m => m.id)] } },
-    tools: ['front:leaf-material'], applies: hasFronts,
+    tools: ['front:leaf-material'], applies: hasFronts, fits: hasDoor,
     run: ({ commands, at, value }) => { commands.setLeafDecor(leafKeyOf(at), value.decor === 'piece' ? null : String(value.decor)); } },
   { key: 'stand', sets: true, does: 'Sets how the piece stands: on a plinth, on legs in sight, on the floor, or hung on the wall, as Legs & top does for its kind. On legs, `legs` is which ones, `height` how tall '
       + '(the piece keeps its height: the inside gives up the difference) and `colour` a wooden leg\'s; metal legs take the handles\' colour. Give only what changes: a piece already on legs keeps the rest.',

@@ -17,6 +17,8 @@ import { isWallUtility, openingNoun } from '../../domain/studio/wall-utilities';
 import { MIN_WARDROBE_WIDTH } from '../../domain/wardrobe/cabinet-limits';
 import { cabinetBox } from '../../domain/pieces/pieces';
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import { isWorktopFixture } from '../../domain/kitchen/kitchen-units';
+import { unitUnder, worktopsOf } from '../../domain/kitchen/on-worktop';
 
 /** Wardrobes that go with a moving wall: where they stood, and the room before the move. */
 export interface Carried { readonly from: Studio; readonly wall: string; readonly list: readonly { id: number; x: number; z: number }[] }
@@ -93,18 +95,21 @@ export function createStudioCommands(studioCtx: StudioContext, getScene: () => E
     return getScene().wardrobes.some(c => all.cabinetCollides(moved(c))) ? 'A wardrobe is in the way. Move it before moving this wall.' : null;
   }
 
-  /** Wardrobes standing flush and square against a wall, on either face: they go with it when it moves, as a built-in does. */
+  /** Wardrobes standing flush and square against a wall, on either face: they go with it when it moves, as a built-in does, a sink
+   * or a hob with the cabinet it is let in over. */
   function standingAgainst(wallId: string): Carried {
     const room = getScene().studio, w = room?.walls.find(x => x.id === wallId), line = room && w && wallLine(room, w);
     if (!room || !w || !line) return { from: room!, wall: wallId, list: [] };
-    const list = getScene().wardrobes.filter(c => {
+    const all = getScene().wardrobes, flush = all.filter(c => {
       const turn = ((c.angle - line.angle) % 360 + 360) % 360, a = c.angle * Math.PI / 180;
       const bx = c.x - Math.sin(a) * c.state.d / 2 - line.a.x, bz = c.z - Math.cos(a) * c.state.d / 2 - line.a.z;
       const along = bx * line.ux + bz * line.uz, across = bx * line.nx + bz * line.nz;
       // Against its room face, facing out of it, or against its back, facing the other way.
       const front = (turn < .5 || turn > 359.5) && Math.abs(across - w.thickness / 2) < 2, back = Math.abs(turn - 180) < .5 && Math.abs(across + w.thickness / 2) < 2;
       return (front || back) && along > 0 && along < line.length;
-    }).map(c => ({ id: c.id, x: c.x, z: c.z }));
+    }), tops = all.some(c => isWorktopFixture(c.state)) ? worktopsOf(studioCtx, all) : [];
+    const goes = (c: EditorCabinet) => flush.includes(c) || isWorktopFixture(c.state) && flush.some(f => f === unitUnder(tops, all, c));
+    const list = all.filter(goes).map(c => ({ id: c.id, x: c.x, z: c.z }));
     return { from: room, wall: wallId, list };
   }
   /** Where carried wardrobes stand once their wall has moved from where it was to `next`. */

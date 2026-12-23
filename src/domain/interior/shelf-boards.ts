@@ -2,7 +2,7 @@ import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor
 import { hasTrait } from '../wardrobe/fittings';
 import { itemName } from '../wardrobe/catalog.js';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { horizontalDividerOrdinate, wardrobeShelfThickness } from '../make/board-values';
+import { horizontalDividerOrdinate, wardrobePanelThickness, wardrobeShelfThickness } from '../make/board-values';
 import { interiorOf, type InteriorBay, type InteriorBoard, type InteriorUpright, type Rect } from './interior';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -18,6 +18,10 @@ export interface ShelfBoardRef { readonly bay: number; readonly item: number; re
 
 /** The open space a new shelf board needs, cm: itself with 15 clear above and below, and 25 of width. */
 export const roomForShelf = (studioCtx: StudioContext, design: EditorDesign) => ({ w: 25, h: 30 + wardrobeShelfThickness(studioCtx, design) });
+/** The least height of a partition, cm. */
+export const PARTITION_LEAST = 15;
+/** The least open space a partition is stood in, cm: a bay's least width on each side of it, and its own least height. */
+export const roomForPartition = (studioCtx: StudioContext, design: EditorDesign) => ({ w: 2 * 25 + wardrobePanelThickness(studioCtx, design), h: PARTITION_LEAST });
 
 export type ShelfBoardRemoval =
   | { readonly ok: true; readonly secs: EditorItem[]; readonly dividers: EditorDivider[];

@@ -1,4 +1,4 @@
-import { removeShelfBoard as shelfBoardOut, roomForShelf, type ShelfBoardRef } from '../../domain/interior/shelf-boards';
+import { PARTITION_LEAST, removeShelfBoard as shelfBoardOut, roomForPartition, roomForShelf, type ShelfBoardRef } from '../../domain/interior/shelf-boards';
 import { pinsRefusal, type ShelfHold } from '../../domain/interior/shelf-hold';
 import { horizontalDividerOrdinate, horizontalDividerUnderside, interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -7,8 +7,9 @@ type Ports = {
   readonly studioCtx: StudioContext;
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'report' | 'selectionChanged' | 'milestone' | 'closeInspector' | 'requestUndo'>;
-    rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'dividerBounds' | 'dividerValid' | 'dividerMeasurements' | 'sectionSpaceMeasurements' | 'boardCopy' | 'clampDivider' | 'ceilingIn' | 'sectionSpaces'
-        | 'moveWithAttachments' | 'sectionLayoutValid' | 'ceilingTop' | 'widths' | 'boardRun' | 'shelfCutRefusal'>;
+    rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'dividerBounds' | 'dividerValid' | 'dividerMeasurements' |
+        'sectionSpaceMeasurements' | 'boardCopy' | 'clampDivider' | 'ceilingIn' | 'sectionSpaces'
+        | 'moveWithAttachments' | 'sectionLayoutValid' | 'ceilingTop' | 'chosenSpace' | 'widths' | 'boardRun' | 'shelfCutRefusal'>;
     run(fn: () => void): void;
     /** Makes a change of boards that takes no undo step of its own (a slider's step, a drag), the doors staying as they are. */
     keepFronts(fn: () => void): void;
@@ -85,8 +86,8 @@ export function createDividerCommands({ getDesign, effects, rules, run, keepFron
         }
         const base = d.y0 ?? 0, current = d.y1 ?? base;
         const top = rules.clampDivider({ ...d, want: base + height, y1: base + height }).y1 ?? base;
-        if ((top ?? base) - base < 15 - .01) {
-            if (!preview) effects.report('A divider needs at least 15 cm of height here.');
+        if ((top ?? base) - base < PARTITION_LEAST - .01) {
+            if (!preview) effects.report(`A divider needs at least ${PARTITION_LEAST} cm of height here.`);
             return false;
         }
         // Asking above the slope always says so, even when the divider already stands at its limit.
@@ -147,14 +148,17 @@ export function createDividerCommands({ getDesign, effects, rules, run, keepFron
         return !!moveDividerTo(index, side === 'before' ? m.low + value + beforeOffset : m.high - value - afterOffset);
     }
     function addSpaceDivider() {
-        const i = getDesign().sel, space = rules.sectionSpaceMeasurements(i);
+        const i = getDesign().sel, need = roomForPartition(studioCtx, getDesign()), takes = (q: { w: number; h: number }) => q.w >= need.w - 1e-9 && q.h >= need.h - 1e-9;
+        let space = rules.sectionSpaceMeasurements(i);
+        // No space is chosen: it stands in the highest one with room for it.
+        if (!takes(space) && !rules.chosenSpace(i)) space = rules.sectionSpaces(i).filter(takes).sort((a, b) => b.h - a.h || b.w - a.w)[0] ?? space;
         if (space.x0 === undefined || space.x1 === undefined)
             return;
-        const stock = wardrobePanelThickness(studioCtx, getDesign()), floor = interiorFloorOf(studioCtx, getDesign());
-        if ((space.w - stock) / 2 < 25) {
-            effects.report('This space is too narrow for a divider');
+        if (!takes(space)) {
+            effects.report(space.w < need.w - 1e-9 ? 'This space is too narrow for a divider' : `A divider needs at least ${PARTITION_LEAST} cm of height here.`);
             return;
         }
+        const stock = wardrobePanelThickness(studioCtx, getDesign()), floor = interiorFloorOf(studioCtx, getDesign());
         // A new divider starts at the most the slope allows above its position.
         const d = rules.clampDivider({ i, orientation: ('vertical' as const), x: (space.x0! + space.x1!) / 2, y0: space.y0 - floor, y1: space.y1 - floor, area: { x0: space.x0, x1: space.x1, y0: space.y0 - floor, y1: space.y1 - floor } });
         run(() => {

@@ -61,6 +61,10 @@ function freeStretches(studioCtx: StudioContext, box: PanelPose, others: readonl
   return free.filter(([from, to]) => to - from >= 1);
 }
 
+/** The heights of a side that nothing stands within `tolerance` of, the ones a corner's strip or return closes left out. */
+export const uncoveredHeights = (studioCtx: StudioContext, box: PanelPose, others: readonly PanelPose[], side: -1 | 1, tolerance: number) =>
+  cornerClosed(studioCtx, box, others, side) ? [] : freeStretches(studioCtx, box, others, side, tolerance);
+
 /** The free stretch a side panel covers: the whole side when nothing touches it, else the tallest stretch left open
  * (beside a base unit, from the worktop up). Undefined when neighbours cover the whole side. */
 export function sidePanelStretch(studioCtx: StudioContext, box: PanelPose, others: readonly PanelPose[], side: -1 | 1, tolerance = .05) {

@@ -16,6 +16,7 @@ import { wallSides } from '../studio/studio-draw';
 import { wallStripsOf } from '../wardrobe/wall-strips';
 import { type Ahead, clearAhead } from './front-room';
 import { type PieceFacts, pieceFacts } from './piece-facts';
+import { openHeights } from './open-ends';
 import { type PieceReading, readPiece } from './read-piece';
 import { roomSolids } from './room-solids';
 import { type Footing, r1, turned, wallNumber } from './wall-place';
@@ -209,7 +210,7 @@ function readWork(placed: readonly Numbered[], ways: RoomWays): WorkReading | nu
 }
 
 /** A room before its pieces are read one by one: its walls and work places, and for each piece what its text is made from
- * (`keys`: itself, the corner it turns, the panes on it, the floor in front of it, a step in its worktop), so two states of
+ * (`keys`: itself, the corner it turns, the panes on it, the floor in front of it, its open sides, a step in its worktop), so two states of
  * a design are compared without reading every piece twice. */
 export interface RoomOutline {
   readonly walls: readonly WallReading[]; readonly work: WorkReading | null;
@@ -227,7 +228,7 @@ export function outlineRoom(studioCtx: StudioContext, input: DrawingInput): Room
   const inFront = new Map([...front].map(([id, at]) => [id, at?.has ?? null]));
   const steps = worktopSteps(studioCtx, own.map(p => ({ ...p, state: p.design })));
   const keys = new Map(own.map(p => [p.id, JSON.stringify([p.x, p.y, p.z, p.angle, p.name, p.design, cornerFaceWidths(studioCtx, p, all), inFront.get(p.id),
-    all.filter(q => q.attachedTo === p.id).map(q => [q.mark.at(-1), q.design.w]), steps.filter(s => s.unit === p.id).map(s => [number.get(Number(s.beside)), s.by])])]));
+    all.filter(q => q.attachedTo === p.id).map(q => [q.mark.at(-1), q.design.w]), openHeights(studioCtx, p, all, studio), steps.filter(s => s.unit === p.id).map(s => [number.get(Number(s.beside)), s.by])])]));
   const walls = studio ? readWalls(studioCtx, studio, placed) : [], faced = new Set(walls.flatMap(w => [...w.freeAtFloor, ...w.freeAtWallCabinets].flatMap(g => g.facedBy?.map(f => f.piece) ?? [])));
   const pieces = placed.filter(p => p.attachedTo === undefined).sort((p, q) => p.n - q.n).map(p => { const clear = front.get(p.id) ?? null;
     return pieceFacts(studioCtx, p, all, studio, { inFront: clear, asked: clear !== null && clear.has < NEAR || faced.has(p.n), behind: endBehind(p, all),
