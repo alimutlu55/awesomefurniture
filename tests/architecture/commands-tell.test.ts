@@ -98,7 +98,7 @@ const EDITS: Record<string, { on?: (e: Editor) => void; ask(e: Editor): unknown 
   setCabinetFinish: { ask: e => e.all.setCabinetFinish(e.piece(), 'fronts', decor(e)) },
   paintPiece: { ask: e => e.all.paintPiece(1, { kind: 'decor', zone: 'carcass', id: decor(e) }) },
   paintSomePieces: { on: two, ask: e => e.all.paintSomePieces([1, 2], { kind: 'decor', zone: 'carcass', id: decor(e) }) },
-  paintWith: { on: two, ask: e => e.all.paintWith([1, 2], piece => piece.setDecor('carcass', decor(e))) },
+  changePieces: { on: two, ask: e => e.all.changePieces([1, 2], piece => { piece.state.doors = 'glass'; }) },
   paintEveryPiece: { on: two, ask: e => e.all.paintEveryPiece({ kind: 'decor', zone: 'carcass', id: decor(e) }) },
   paintAllDecor: { on: two, ask: e => e.all.paintAllDecor('fronts', decor(e)) },
   paintAllPalette: { on: two, ask: e => e.all.paintAllPalette('warm-japandi') },
