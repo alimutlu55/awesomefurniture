@@ -1,18 +1,21 @@
 import type { Sheet, Table } from '../../domain/drawings/drawing';
 import { type Mark, shape, words } from './paper-marks';
-import { textWidth } from './helvetica-metrics';
+import { textUnits, textWidth } from './helvetica-metrics';
 
 const PAD = 1.6, LEADING = 3.8;
 /** Wrap with the same Helvetica metrics used by the PDF; never shrink text to force a table to fit. */
 export function wrapText(text: string, width: number, size = 3): string[] {
-  const result: string[] = []; let line = '';
+  const result: string[] = [], space = textUnits(' '), tooLong = (units: number) => units * size / 1000 > width;
+  let line = '', used = 0;
+  const wrap = () => { result.push(line); line = ''; used = 0; };
   for (const token of text.split(/\s+/)) {
-    if (line && textWidth(line + ' ' + token, size) > width) { result.push(line); line = ''; }
+    if (line && tooLong(used + space + textUnits(token))) wrap();
     for (const ch of token) {
-      if (line && textWidth(line + ch, size) > width) { result.push(line); line = ''; }
-      line += ch;
+      const units = textUnits(ch);
+      if (line && tooLong(used + units)) wrap();
+      line += ch; used += units;
     }
-    line += ' ';
+    line += ' '; used += space;
   }
   if (line.trim()) result.push(line.trim());
   return result.length ? result.map(l => l.trim()) : [''];
