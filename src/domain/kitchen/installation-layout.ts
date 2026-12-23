@@ -1,91 +1,30 @@
 import { expandedEndPanels } from './explicit-panel-fit';
-import { resolvePanelJoints } from './panel-joints';
-import { automaticInstallationParts } from './automatic-installation';
 import type { PanelPose } from './end-panels';
-import { sidePanelThickness } from './panel-values';
-import { matchingPanelLine, samePanelBack, flatPanel } from './shared-panels';
-import { installationSolid } from './installation-parts';
-import { unitAxes, RUN_TOLERANCE } from './kitchen-runs';
-import { installationKind, isFixture } from './kitchen-units';
 import { cornerReturnJoints } from './corner-widths';
-import { EPS, at, exitDistance, fronts, normal, run, sameDirection, shift, vertical } from './installation-steps';
+import { clearCornerStrips, clearWalls, closeFacingPanels, mergeSharedBoards, settlePanelJoints } from './installation-steps';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
 import type { StudioContext } from '../catalog/studio-context';
 export type InstallationPose = PanelPose<EditorDesign>;
 
+/** What a plan that cannot be made gives back: the pieces as they were, copied, no board joined with another. */
+const notPlanned = <T extends InstallationPose>(input: readonly T[]) =>
+  ({ boxes: structuredClone([...input]), removed: new Map<number | string, number | string>(), valid: false });
+
 /** Plan before committing: preserve module dimensions and internal run spacings. The caller validates room
  * constraints atomically. This is an installation reconciliation, never a pointer-movement snap. */
 export function planInstallationLayout<T extends InstallationPose>(studioCtx: StudioContext, input: readonly T[], obstacles: readonly PanelPose[] = [], repositionCabinets = false) {
-  const boxes = expandedEndPanels(structuredClone([...input])), removed = new Map<number | string, number | string>();
-  // Coincident duplicates share one board. Closing a doubled joint requires explicit repositioning.
-  for (const a of [...boxes]) for (const b of [...boxes]) {
-    if (a === b || !boxes.includes(a) || !boxes.includes(b) || installationKind(a.state) !== 'end-panel'
-      || installationKind(b.state) !== 'end-panel' || Math.abs(a.state.w - b.state.w) > EPS
-      || !(matchingPanelLine(a, b) || samePanelBack(a, b) && flatPanel(a) && flatPanel(b)
-        && Math.max(a.y ?? 0, b.y ?? 0) <= Math.min((a.y ?? 0) + a.state.h, (b.y ?? 0) + b.state.h) + EPS)) continue;
-    const { u } = unitAxes(a.angle), distance = at(b, u) - at(a, u);
-    if (distance < -EPS || distance > a.state.w + EPS || !repositionCabinets && distance > EPS) continue;
-    const bottom = Math.min(a.y ?? 0, b.y ?? 0), height = Math.max((a.y ?? 0) + a.state.h, (b.y ?? 0) + b.state.h) - bottom;
-    const depth = Math.max(a.state.d, b.state.d), across = (depth - a.state.d) / 2, { v: normal } = unitAxes(a.angle);
-    const stock = a.state.h * a.state.d >= b.state.h * b.state.d ? a : b, shape = flatPanel(a) && flatPanel(b) ? undefined : a.state.shape;
-    a.state = { ...structuredClone(stock.state), w: a.state.w, h: height, d: depth, shape };
-    a.y = bottom; a.x += normal.x * across; a.z += normal.z * across;
-    const index = boxes.indexOf(b); boxes.splice(index, 1); removed.set(b.id, a.id);
-    for (const [id, target] of removed) if (target === b.id) removed.set(id, a.id);
-    const { v } = unitAxes(a.angle);
-    const after = boxes.filter(p => at(p, u) > at(b, u) + EPS && vertical(p, a) && sameDirection(p, a)
-      && Math.abs(at(p, v) - p.state.d / 2 - at(a, v) + a.state.d / 2) < EPS);
-    const next = after.filter(p => !isFixture(p.state)).sort((p, q) => at(p, u) - at(q, u))[0];
-    if (repositionCabinets && next && at(next, u) - next.state.w / 2 - at(b, u) - b.state.w / 2 <= RUN_TOLERANCE) shift(run(studioCtx, boxes, next, new Set(boxes.filter(p => at(p, u) <= at(a, u) + EPS).map(p => p.id))), u, -distance);
-  }
+  const boxes = expandedEndPanels(structuredClone([...input])), removed = mergeSharedBoards(studioCtx, boxes, repositionCabinets);
   // Ordinary edits and reopening never relocate furniture. Repositioning is an explicit planning operation.
   if (!repositionCabinets) return { boxes, removed, valid: true };
-  if (boxes.some(p => cornerReturnJoints(studioCtx, p, boxes).some(j => j.stripWidth < .1)))
-    return { boxes: structuredClone([...input]), removed: new Map<number | string, number | string>(), valid: false };
-  // Facing automatic end panes share one stock thickness. Preserve deliberate clearance beyond it.
-  for (const a of boxes.filter(normal)) for (const b of boxes.filter(normal)) {
-    const { u, v } = unitAxes(a.angle), gap = at(b, u) - at(a, u) - (a.state.w + b.state.w) / 2;
-    const wA = sidePanelThickness(studioCtx, a.state, 1), wB = sidePanelThickness(studioCtx, b.state, -1);
-    if (wA <= 0 || gap <= RUN_TOLERANCE + EPS || gap > wA + wB + EPS
-      || Math.abs(wA - wB) > EPS
-      || Math.abs(at(a, v) - at(b, v)) > EPS || !matchingPanelLine(a, b)
-      || a.state.fin !== b.state.fin || JSON.stringify(a.state.materials) !== JSON.stringify(b.state.materials)) continue;
-    const width = wA;
-    if (gap >= width - EPS && Math.abs(gap - 2 * width) > EPS) continue;
-    const blocked = new Set(boxes.filter(p => at(p, u) <= at(a, u) + EPS).map(p => p.id));
-    shift(run(studioCtx, boxes, b, blocked), u, width - gap);
-  }
-  // A strip is additional to its owner's nominal width. Reserve its envelope AND its actual front stock,
-  // checking the neighbouring finished fronts as well as carcasses. No millimetre stepping or rounding.
+  if (boxes.some(p => cornerReturnJoints(studioCtx, p, boxes).some(j => j.stripWidth < .1))) return notPlanned(input);
+  closeFacingPanels(studioCtx, boxes);
+  // Making room for one part can close it at another: gone over until everything stands.
   for (let iteration = 0; iteration < boxes.length * 4 + 4; iteration++) {
-    let changed = resolvePanelJoints(studioCtx, boxes, (owner, delta, blocked) => {
-      const row = (owner.y ?? 0) < .5 ? boxes : boxes.filter(p => p.id === owner.id
-        || Math.min((p.y ?? 0) + p.state.h, (owner.y ?? 0) + owner.state.h) - Math.max(p.y ?? 0, owner.y ?? 0) > Math.min(p.state.h, owner.state.h) / 2);
-      shift(run(studioCtx, row, owner, blocked), unitAxes(owner.angle).u, delta);
-    });
-    for (const strip of automaticInstallationParts(studioCtx, boxes).filter(p => p.state.unit === 'filler')) {
-      const owner = boxes.find(p => p.id === strip.ownerId)!;
-      const members = run(studioCtx, boxes, owner), { u } = unitAxes(owner.angle), dir = { x: -strip.side * u.x, z: -strip.side * u.z };
-      let distance = 0;
-      for (const other of boxes.filter(p => !members.has(p) && !isFixture(p.state))) {
-        for (const solid of [installationSolid(studioCtx, other), ...fronts(studioCtx, other, boxes)]) {
-          distance = Math.max(distance, exitDistance(installationSolid(studioCtx, strip), solid, dir));
-          distance = Math.max(distance, exitDistance(strip, solid, dir));
-        }
-      }
-      if (!Number.isFinite(distance)) return { boxes: structuredClone([...input]), removed: new Map<number | string, number | string>(), valid: false };
-      if (distance > EPS) { shift(members, dir, distance); changed = true; }
-    }
-    for (const panel of automaticInstallationParts(studioCtx, boxes)) {
-      const owner = boxes.find(p => p.id === panel.ownerId)!, { u } = unitAxes(owner.angle);
-      const dir = { x: -panel.side * u.x, z: -panel.side * u.z };
-      const distance = Math.max(0, ...obstacles.flatMap(wall => [exitDistance(panel, wall, dir), exitDistance(installationSolid(studioCtx, panel), wall, dir)]));
-      if (!Number.isFinite(distance) || distance > panel.state.w + EPS)
-        return { boxes: structuredClone([...input]), removed: new Map<number | string, number | string>(), valid: false };
-      if (distance > EPS) { shift(run(studioCtx, boxes, owner), dir, distance); changed = true; }
-    }
-    if (!changed) return { boxes, removed, valid: true };
+    const joined = settlePanelJoints(studioCtx, boxes), strips = clearCornerStrips(studioCtx, boxes);
+    const walls = strips === 'stuck' ? strips : clearWalls(studioCtx, boxes, obstacles);
+    if (walls === 'stuck') return notPlanned(input);
+    if (!joined && strips === 'still' && walls === 'still') return { boxes, removed, valid: true };
   }
-  return { boxes: structuredClone([...input]), removed: new Map<number | string, number | string>(), valid: false };
+  return notPlanned(input);
 }
