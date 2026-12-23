@@ -38,6 +38,9 @@ begin
   select * into ended from public.design_image_end(image, 'TIMEOUT', null, null, '{}');
   if ended.status <> 'ready' or pg_temp.how(image) <> 'ready captured' or pg_temp.balance(buyer) <> 90 then raise exception 'A ready image was ended again: %', pg_temp.how(image); end if;
 
+  -- Whoever ends an image has its row to themselves, so of two at the same moment the second sees what the first did.
+  if (select xmax::text from public.design_images where id = image) = '0' then raise exception 'An image is ended without locking its row'; end if;
+
   image := pg_temp.order_image(buyer, 'images-0002');
   perform public.design_image_end(image, 'PROVIDER_ERROR', null, null, '{}');
   perform public.design_image_end(image, 'TIMEOUT', null, null, '{}');

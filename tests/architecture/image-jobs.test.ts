@@ -25,7 +25,7 @@ function desk(t: TestContext, { make = async () => PICTURE, start }: Set = {}) {
     giveBack: async (spendId: string, reason: string) => { journal.push(`give back ${spendId} ${reason}`); },
   };
   const records = createMemoryImageRecords(credits);
-  const jobs = createImageJobs({ records, files, credits, make, now, start: start ?? (async id => { waiting.push(id); }) });
+  const jobs = createImageJobs({ records, files, make, now, start: start ?? (async id => { waiting.push(id); }) });
   const order = (spendId = 'hold-1', owner = OWNER) => jobs.order({ owner, spendId, style: 'realistic', order: '{"a":"design"}' });
   return { jobs, order, records, files, credits, journal, waiting, logs, pass: (ms: number) => { clock += ms; }, now };
 }
@@ -160,10 +160,10 @@ test('a job that never ends is given up on: its credits go back, and an image th
   assert.deepEqual([(await jobs.list(OWNER))[0]!.status, journal.length, files.size()], ['failed', 1, 0]);
 });
 
-test('an order that cannot be started leaves nothing behind: no job, no file, the credits back', async t => {
-  const { jobs, order, files, journal } = desk(t, { start: async () => { throw new Error('no runner'); } });
+test('an order that cannot be started leaves nothing behind: no job and no file', async t => {
+  const { jobs, order, files } = desk(t, { start: async () => { throw new Error('no runner'); } });
   await assert.rejects(order(), /no runner/);
-  assert.deepEqual([await jobs.list(OWNER), files.size(), journal], [[], 0, ['give back hold-1 NOT_STARTED']]);
+  assert.deepEqual([await jobs.list(OWNER), files.size()], [[], 0]);
 });
 
 test('only its owner, on the business\'s own pages, sees, opens or deletes an image', async t => {

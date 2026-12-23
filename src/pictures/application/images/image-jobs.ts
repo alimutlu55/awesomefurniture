@@ -1,5 +1,5 @@
 import { IMAGE_DAYS, type RenderStyle } from '../projects/design-image';
-import type { ImageCredits, ImageEnding, ImageFile, ImageFileName, ImageFiles, ImageJob, ImageMaker, ImageOwner, ImageRecords, Making } from './image-ports';
+import type { ImageEnding, ImageFile, ImageFileName, ImageFiles, ImageJob, ImageMaker, ImageOwner, ImageRecords, Making } from './image-ports';
 
 const MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
 /** The longest one image may take; usually it is about a minute. */
@@ -24,7 +24,6 @@ const imageFile = ({ id }: ImageJob, until: string): ImageFileName => ({ kind: '
 interface Ports {
   readonly records: ImageRecords;
   readonly files: ImageFiles;
-  readonly credits: Pick<ImageCredits, 'giveBack'>;
   readonly make: ImageMaker;
   /** Starts `run` for a job in the background and answers at once. */
   readonly start: (id: string) => Promise<void>;
@@ -34,12 +33,12 @@ interface Ports {
 /**
  * The AI images people order. An order is stored and answered at once; the image is made in the background, so leaving
  * the page cannot stop it. A finished image is kept `IMAGE_DAYS` days for its owner and its credits are spent; one that
- * cannot be made gives them back.
+ * cannot be made gives them back (`ImageRecords.end` does both).
  */
-export function createImageJobs({ records, files, credits, make, start, now = () => new Date() }: Ports) {
+export function createImageJobs({ records, files, make, start, now = () => new Date() }: Ports) {
   const later = (ms: number) => new Date(now().getTime() + ms).toISOString();
 
-  /** Takes an order whose credits are held. When it cannot be started nothing of it is left and the credits go back. */
+  /** Takes an order whose credits are held. When it cannot be started nothing of it is left: whoever held them gives them back. */
   async function order(input: { owner: ImageOwner; spendId: string; style: RenderStyle; order: string }): Promise<ImageJob> {
     const job: ImageJob = { id: crypto.randomUUID(), owner: input.owner, spendId: input.spendId, style: input.style,
       status: 'making', failure: null, mimeType: null, createdAt: now().toISOString(), expiresAt: later(IMAGE_DAYS * DAY) };
@@ -48,7 +47,7 @@ export function createImageJobs({ records, files, credits, make, start, now = ()
       await records.add(job);
       await start(job.id);
     } catch (error) {
-      await Promise.allSettled([records.remove(job.id), files.remove(orderFile(job)), credits.giveBack(job.spendId, 'NOT_STARTED')]);
+      await Promise.allSettled([records.remove(job.id), files.remove(orderFile(job))]);
       throw error;
     }
     return job;

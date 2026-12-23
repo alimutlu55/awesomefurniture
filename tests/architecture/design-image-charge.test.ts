@@ -30,7 +30,7 @@ function service(t: TestContext, at: At = {}, mocked = false) {
   const journal: string[] = [], logs: Record<string, unknown>[] = [];
   for (const kind of ['info', 'error'] as const) t.mock.method(console, kind, (line: string) => { logs.push(JSON.parse(line) as Record<string, unknown>); });
   const step = async <T>(name: string, said: string, value: T): Promise<T> => { journal.push(said ? `${name} ${said}` : name); const other = at[name]; return other ? await other() as T : value; };
-  const desk = imageDesk({ mocked, fetcher: () => step('gemini', '', delivered()),
+  const desk = imageDesk({ mocked, ...(at.start ? { start: () => step('start', '', undefined) } : {}), fetcher: () => step('gemini', '', delivered()),
     env: { GEMINI_API_KEY: 'server-secret', AI_MOCK_DELAY_MS: 0, AI_RATE_LIMITER: { limit: ({ key }) => step('limit', key, { success: true }) } },
     charge: { authorize: request => step('authorize', '', request.headers.get('x-person') ?? 'person'), begin: () => step('begin', '', { spendId: 'hold', balance: 30, cost: 10 }),
       keep: (spendId, usage) => step('keep', `${spendId} ${JSON.stringify(usage)}`, undefined), giveBack: (spendId, reason) => step('give back', `${spendId} ${reason}`, undefined) } });
@@ -77,6 +77,15 @@ test('a person who leaves while it is made still gets the image, and pays for it
   const file = await ask(`/${id}/file`);
   assert.deepEqual([file.status, file.headers.get('Content-Type'), file.headers.get('Cache-Control')], [200, 'image/png', 'private, no-store']);
   assert.equal(Buffer.from(await file.arrayBuffer()).toString('base64'), PICTURE);
+});
+
+test('an order that cannot be started gives the credits back, and the person hears of the order, not of the ledger', async t => {
+  const down = service(t, { start: fails(new Error('no runner')) });
+  assert.deepEqual([(await down.order()).status, down.journal], [502, [...LET_IN, 'start', 'give back hold NOT_STARTED']]);
+  // The ledger is down too: the schedule gives the credits back later.
+  const both = service(t, { start: fails(Object.assign(new Error(), { name: 'NoRunner' })), 'give back': fails(new Error('ledger down')) });
+  assert.equal((await both.order()).status, 502);
+  assert.deepEqual(both.logs.map(({ event, error }) => [event, error]), [['design_image_request_failed', { type: 'NoRunner' }]]);
 });
 
 test('an image the provider does not make gives the credits back once, and says why in a code, never in the provider\'s words', async t => {

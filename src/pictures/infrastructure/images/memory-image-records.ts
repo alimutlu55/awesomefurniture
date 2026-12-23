@@ -1,8 +1,9 @@
-import type { ImageCredits, ImageJob, ImageRecords } from '../../application/images/image-ports';
+import type { FeatureCharge } from '../../../account/infrastructure/credits/image-charge';
+import type { ImageJob, ImageRecords } from '../../application/images/image-ports';
 
 /** The image records in memory (`jobs`), with the rules of supabase/migrations/*_design_images.sql, for tests and local
- * development. */
-export function createMemoryImageRecords(credits: ImageCredits, jobs = new Map<string, ImageJob>()): ImageRecords {
+ * development. One rule only the database has: an image whose credits the ledger gave back in the meantime ends as failed. */
+export function createMemoryImageRecords(credits: Pick<FeatureCharge, 'keep' | 'giveBack'>, jobs = new Map<string, ImageJob>()): ImageRecords {
   return {
     async add(job) { jobs.set(job.id, job); },
     async read(id) { return jobs.get(id) ?? null; },

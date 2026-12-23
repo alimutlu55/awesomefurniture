@@ -58,7 +58,11 @@ async function order(request: Request, { jobs, ordering, charge, limiter, busine
   const written = orderFrom(await readDesign(request));
   if (!written) return failure(400, 'INVALID_DESIGN', 'A valid design specification and three distinct reference views are required.');
   const { spendId, balance, cost } = await charge.begin(request);
-  const job = await jobs.order({ owner: { userId, business }, spendId, ...written });
+  const job = await jobs.order({ owner: { userId, business }, spendId, ...written }).catch(async (error: unknown) => {
+    // A ledger that is down as well gives them back later, as it does with every forgotten hold.
+    await charge.giveBack(spendId, 'NOT_STARTED').catch(() => undefined);
+    throw error;
+  });
   return json({ image: view(job), credits: { balance, cost } } satisfies DesignImageOrdered, 202);
 }
 

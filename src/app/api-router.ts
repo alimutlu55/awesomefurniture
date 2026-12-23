@@ -7,7 +7,7 @@ import { createAnalyticsRuntime, pruneAnalytics, serverAnalyticsFor, type Analyt
 import { handleAnalytics } from '../usage/infrastructure/analytics-http';
 import type { RequestBusiness } from '../setup/application/business/business-directory';
 import { featureRefusal } from './api-features';
-import { answerDesignImages, designImageJobs, imageCharge, type DesignImagesEnvironment } from './design-images';
+import { answerDesignImages, designImageJobs, type DesignImagesEnvironment } from './design-images';
 
 export interface ApiEnvironment extends DesignImagesEnvironment, CreditEnvironment, AccountEnvironment, AnalyticsEnvironment {}
 
@@ -50,7 +50,7 @@ async function handleRest(request: Request, env: ApiEnvironment, url: URL, analy
 export async function runSchedule(env: ApiEnvironment) {
   const analytics = serverAnalyticsFor(env);
   const credits = createCreditRuntime(env, 'https://localhost', { analytics }), service = credits?.service;
-  const images = designImageJobs(env, imageCharge(credits))?.jobs;
+  const images = designImageJobs(env)?.jobs;
   const run = async (event: string, work: () => Promise<number>) => {
     try {
       const count = await work();

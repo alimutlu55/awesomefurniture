@@ -55,10 +55,3 @@ export type Making = { readonly made: true; readonly mimeType: GeneratedImageTyp
   | { readonly made: false; readonly reason: string };
 /** Makes the image an order describes. A provider that refuses or fails is an answer (`made: false`), not an error. */
 export type ImageMaker = (order: string, about: { readonly id: string; readonly signal: AbortSignal }) => Promise<Making>;
-
-/** The credits held for an image (src/account/infrastructure/credits/image-charge.ts). Settling twice changes nothing. The
- * database settles them itself when it ends a job; this is for records without one, and for an order that never started. */
-export interface ImageCredits {
-  keep(spendId: string, usage: Readonly<Record<string, number>>): Promise<void>;
-  giveBack(spendId: string, reason: string): Promise<void>;
-}

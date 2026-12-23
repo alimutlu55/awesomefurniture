@@ -31,11 +31,11 @@ export const FURNIDRAW_KNOWN = studioContext(FURNIDRAW_BUSINESS.catalog);
 /** Charges nothing: for tests about the image itself. */
 const FREE: FeatureCharge = { authorize: async () => 'person', begin: async () => ({ spendId: 'free', balance: 0, cost: 0 }), keep: async () => {}, giveBack: async () => {} };
 
-interface ImageDeskSet { env: ImageMakerEnvironment & { AI_RATE_LIMITER: RequestLimiter }; fetcher?: typeof fetch; charge?: FeatureCharge; mocked?: boolean; studioCtx?: StudioContext }
+interface ImageDeskSet { env: ImageMakerEnvironment & { AI_RATE_LIMITER: RequestLimiter }; fetcher?: typeof fetch; charge?: FeatureCharge; mocked?: boolean; studioCtx?: StudioContext; start?: () => Promise<void> }
 /** What `/api/design-images` is served with on furnidraw.com, kept in memory; `settled` waits for the images being made. */
-export function imageDesk({ env, fetcher = fetch, charge = FREE, mocked = false, studioCtx = FURNIDRAW_KNOWN }: ImageDeskSet): DesignImageDesk & { settled(): Promise<unknown> } {
+export function imageDesk({ env, fetcher = fetch, charge = FREE, mocked = false, studioCtx = FURNIDRAW_KNOWN, start }: ImageDeskSet): DesignImageDesk & { settled(): Promise<unknown> } {
   const { orderFrom } = createDesignImageOrders({ studioCtx }), { make, ready } = createImageMaker(env, { mocked, fetcher }), running: Promise<void>[] = [];
-  const jobs = createImageJobs({ records: createMemoryImageRecords(charge), files: createMemoryImageFiles(), credits: charge, make, start: async id => { running.push(jobs.run(id)); } });
+  const jobs = createImageJobs({ records: createMemoryImageRecords(charge), files: createMemoryImageFiles(), make, start: start ?? (async id => { running.push(jobs.run(id)); }) });
   return { jobs, ordering: ready, charge, limiter: env.AI_RATE_LIMITER, business: 'furnidraw', orderFrom, settled: () => Promise.all(running) };
 }
 
