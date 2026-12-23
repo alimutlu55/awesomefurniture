@@ -1,7 +1,7 @@
 import type { Board, MountedBoard } from '../drawings/cabinet-boards';
 import type { PlacedPiece } from '../drawings/room-pieces';
 import { MIN_BEHIND } from './bore-clearance';
-import { piecefronts } from '../drawings/fronts';
+import { type Front, piecefronts } from '../drawings/fronts';
 import { pieceRunner } from '../hardware/piece-runner';
 import { mountingOf, type RunnerGeometry } from '../hardware/runner-geometry';
 import { resolveMaterials } from '../materials/configured-materials';
@@ -56,9 +56,9 @@ function part(name: string, role: 'drawer-box' | 'drawer-bottom', x0: number, x1
 }
 
 /** Whether `f` is a front a drawer box is built behind: a wardrobe drawer's inner front, or a pull-out front that runs on
- * drawer runners (not a cargo, pantry or basket, which pull out on their own hardware). */
-function drawerFront(studioCtx: StudioContext, f: Board, piece: PlacedPiece): boolean {
-  const front = frontOf(piecefronts(studioCtx, piece.design).fronts, f), opening = front?.opens;
+ * drawer runners (not a cargo, pantry or basket, which pull out on their own hardware). `fronts`: the piece's. */
+function drawerFront(f: Board, fronts: readonly Front[]): boolean {
+  const front = frontOf(fronts, f), opening = front?.opens;
   return f.name === 'Drawer front' || isTrayFront(f) || (f.stock === 'front' && opening === 'pull' && front?.drawerBox !== false && !f.name.startsWith('Cargo') && !f.name.startsWith('Pantry'));
 }
 
@@ -72,8 +72,9 @@ export function drawerBoxes(studioCtx: StudioContext, piece: PlacedPiece, boards
   const m = resolveMaterials(design);
   const runner = pieceRunner(studioCtx, design), mounting = mountingOf(runner), seat = BOTTOM_SEATS[mounting.bottomSeat], standoff = runner.setbackMm / 10, under = runner.underMm / 10, over = runner.overMm / 10;
   const drawers: { f: Board; x0: number; x1: number; applied: boolean; face: number; zb: number; sideFront: number; lift: number; room: number; key: string; stock: number; decor: string }[] = [];
+  const fronts = boards.length ? piecefronts(studioCtx, design).fronts : [];
   for (const f of boards) {
-    if (!drawerFront(studioCtx, f, piece)) continue;
+    if (!drawerFront(f, fronts)) continue;
     const wall = drawerBoxWallStock(studioCtx, design, f.cut.thickness);
     if (!wall) continue;
     const stock = wall.thicknessCm;
