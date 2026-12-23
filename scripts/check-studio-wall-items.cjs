@@ -5,7 +5,8 @@ const assert = require('node:assert/strict');
 const { deflateRawSync } = require('node:zlib');
 const fs = require('node:fs');
 const path = require('node:path');
-const { buildFromSpec, specOffer } = require('../src/application/spec/build-from-spec.ts');
+const { buildFromSpec } = require('../src/application/spec/build-from-spec.ts');
+const { specOffer } = require('../src/application/spec/spec-offer.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 /** The platform's offer and items: buildFromSpec holds a spec to the offer it is given (B23, B67). */
 const offer = specOffer(platformCatalog());

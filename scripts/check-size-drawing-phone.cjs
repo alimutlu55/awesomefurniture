@@ -15,7 +15,7 @@ const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:5173';
    await page.evaluate(async room=>{ const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
    const { projectToScene } = createEditorMapper({ studioCtx: pageStudioCtx });
     const {mountEditor}=await import('/src/presentation/editor/mount-editor.ts');const {platformMount}=await import('/scripts/lib/platform-mount.mjs');
-    const {buildFromSpec,specOffer}=await import('/src/application/spec/build-from-spec.ts');
+    const {buildFromSpec}=await import('/src/application/spec/build-from-spec.ts');const {specOffer}=await import('/src/application/spec/spec-offer.ts');
     const {platformCatalog}=await import('/src/domain/catalog/platform-catalog.ts');
     const { createEditorMapper }=await import('/src/application/projects/editor-mapper.ts');
     const wardrobes=room?[{against:1,from:0,width:88,height:272,depth:40},{against:4,from:20,width:88,height:272,depth:40}]:[{width:88,height:272,depth:40}];

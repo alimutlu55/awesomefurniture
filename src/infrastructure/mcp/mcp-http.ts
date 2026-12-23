@@ -74,7 +74,7 @@ function clientName(params: Record<string, unknown>, meta: Record<string, unknow
 const listed = (tool: McpTool) => ({
   name: tool.name, title: tool.title, description: tool.description, inputSchema: tool.inputSchema,
   // A tool that only reads says so (`reads`). Any other changes or saves something: it takes nothing away for good, and
-  // called again it does it again. No tool reaches anything outside this server.
+  // a second call is not the first one over again. No tool reaches anything outside this server.
   annotations: { title: tool.title, readOnlyHint: !!tool.reads, ...(tool.reads ? {} : { destructiveHint: false, idempotentHint: false }), openWorldHint: false },
 });
 
