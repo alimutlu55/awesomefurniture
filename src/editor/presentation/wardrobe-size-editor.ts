@@ -6,7 +6,7 @@ import type { DesignHistory } from '../../editing/application/history/design-edi
 import { furnitureTraits } from '../../design/domain/furniture/furniture-traits';
 
 export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, listen, callbacks, offer, planInBackground, allowed, studioCtx: known }: Omit<WardrobeSizeBackendPorts, 'rebuild' | 'report' | 'history'> & {
-  history: DesignHistory;
+  history: Pick<DesignHistory, 'checkpoint' | 'replaceWith'>;
   dom: ReturnType<typeof import('../../kit/presentation/editor-dom').createEditorDom>;
   sceneCommands: WardrobeSizeBackendPorts['sceneCommands'] & SurfaceShapeEditorPorts['sceneCommands'];
   offer: import('../../spec/application/spec-offer').SpecOffer;

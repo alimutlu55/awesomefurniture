@@ -5,7 +5,7 @@ import type { EditorScene } from '../../src/editing/application/projects/editor-
 
 /**
  * The one way in for every edit: whoever makes one takes a checkpoint, and from there on nobody has to think of anything.
- * The design here is one number and what is chosen in it; the rule doubles nothing over ten, and refuses thirteen.
+ * The design here is one number and what is chosen in it; the rules take something along over ten, and refuse thirteen.
  */
 interface Design { n: number; chosen?: string; also?: number }
 function editor(rules: Partial<EditRules<string>> = {}) {
@@ -123,10 +123,36 @@ test('a design being opened is held to no rule, and one that comes in instead is
   assert.deepEqual([other.heard, other.history.undoCount], [[], 1]);
 });
 
-test('a command that breaks off tells of what it had done', () => {
+test('a command that breaks off says why itself, and what it had done is told after', async () => {
   const e = editor();
   assert.throws(() => { e.commands.breaks(); }, /broken/);
-  assert.deepEqual(e.heard, ['told of 3']);
+  assert.deepEqual(e.heard, []);
+  await done();
+  assert.deepEqual(e.heard, ['told of 3', 'first']);
+});
+
+test('a gesture fits what it moved with commands of its own: it is told once, when it is over', async () => {
+  const e = editor();
+  e.set(2); e.commands.looks();
+  assert.deepEqual(e.heard, []);
+  e.changes.tell();
+  await done();
+  assert.deepEqual(e.heard, ['told of 2', 'first']);
+});
+
+test('an edit made by who listens is told as well', async () => {
+  const e = editor();
+  e.changes.listen(() => { if (e.design().n === 2) e.set(3); });
+  e.commands.set(2);
+  await done();
+  assert.deepEqual([e.heard, e.design().n], [['told of 2', 'told of 3', 'first'], 3]);
+});
+
+test('an edit of two steps that cannot be kept takes both of them back', async () => {
+  const e = editor();
+  e.commands.both(2, 13);
+  await done();
+  assert.deepEqual([e.design().n, e.history.undoCount], [1, 0]);
 });
 
 test('who stops listening hears no more', () => {

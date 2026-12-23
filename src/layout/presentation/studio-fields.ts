@@ -143,7 +143,7 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         if (select.dataset.roomService !== undefined && selection?.kind === 'opening') {
             const status = SERVICE_STATUSES.find(s => s.key === select.value)?.key;
             editStudio(r => ({ ...r, openings: r.openings.map(o => o.id === selection.id ? { ...o, status } : o) }));
-            return;
+            render(); return;
         }
     });
     // The room's skirting: on the walls, or none.

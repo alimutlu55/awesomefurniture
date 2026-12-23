@@ -13,7 +13,7 @@ export interface KitchenEditingPorts {
   readonly dom: Panel['dom'];
   readonly model: Gesture['model'] & RunFitOfferPorts['model'];
   readonly sceneCommands: Gesture['sceneCommands'] & Pick<SceneCommands, 'addKitchenUnit'>;
-  readonly history: DesignHistory;
+  readonly history: Pick<DesignHistory, 'checkpoint' | 'replaceWith'>;
   readonly lifetime: Gesture['lifetime'] & RunFitOfferPorts['lifetime'] & { cleanup(dispose: () => void): void };
   readonly picking: Gesture['picking'];
   readonly renderState: Gesture['renderState'];

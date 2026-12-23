@@ -41,16 +41,17 @@ export interface EditOutcome<Refusal> {
  *   - whoever listens to `changes` is told: at once by a command that runs through `telling`, and for any other edit once
  *     what is running is done;
  *   - the first real edit is reported once (`first`); a rejected edit, or one that changes nothing, is not one.
- * A whole design being opened is no edit: `opened()` keeps it whatever it holds.
+ * A whole design put in is held to no rule: `opened()` keeps it whatever it holds.
  */
 export function createDesignEdits<Refusal>(model: Model, { sameDesign, follow }: EditRules<Refusal>, { refused, followed, first }: EditOutcome<Refusal> = {}) {
   const steps = createSceneHistory(model.snapshot, model.restore), signal = createChanges();
-  let edited = false, running = 0;
+  let edited = false, running = 0, checkpoints = 0;
   /** The edit being made: the design before it, the undo steps it took, and the design as it was when who listens was told. */
   let edit: { readonly before: string; steps: number; opened: boolean; told: string | null } | null = null;
   const history = Object.create(steps) as DesignHistory;
   history.checkpoint = (before = model.snapshot()) => {
     steps.checkpoint(before);
+    checkpoints++;
     if (edit) { edit.steps++; edit.told = null; return; }
     edit = { before, steps: 1, opened: false, told: null };
     queueMicrotask(settle);
@@ -64,11 +65,10 @@ export function createDesignEdits<Refusal>(model: Model, { sameDesign, follow }:
     model.restore(JSON.stringify(scene));
     tell();
   };
-  /** Who listens only shows: what it asks the commands meanwhile is no reason to tell again. */
   function tell() {
-    running++;
-    try { signal.tell(); } finally { running--; }
-    if (edit) edit.told = model.snapshot();
+    const taken = checkpoints;
+    signal.tell();
+    if (edit && taken === checkpoints) edit.told = model.snapshot();
   }
   const changes: Changes = { tell, listen: signal.listen };
 
@@ -93,15 +93,19 @@ export function createDesignEdits<Refusal>(model: Model, { sameDesign, follow }:
     first?.(model.scene.wardrobes.length);
   }
 
-  /** Commands that tell who listens as soon as one of them has made an edit, so that what is shown is true when it returns. */
+  /** Commands that tell who listens as soon as one of them has made an edit, so that what is shown is true when it returns.
+   * One that breaks off has nothing to return: what it had done is told as any other edit is. */
   function telling<T extends object>(commands: T): T {
     const heard = { ...commands } as Record<string, unknown>;
     for (const [name, command] of Object.entries(heard)) {
       if (typeof command !== 'function') continue;
       heard[name] = (...given: unknown[]): unknown => {
+        const taken = checkpoints;
+        let answer: unknown;
         running++;
-        try { return (command as (...given: unknown[]) => unknown).apply(heard, given); }
-        finally { if (--running === 0 && edit && edit.steps > 0 && edit.told !== model.snapshot()) tell(); }
+        try { answer = (command as (...given: unknown[]) => unknown).apply(heard, given); } finally { running--; }
+        if (!running && taken !== checkpoints && edit && edit.steps > 0) tell();
+        return answer;
       };
     }
     return heard as T;
@@ -109,7 +113,7 @@ export function createDesignEdits<Refusal>(model: Model, { sameDesign, follow }:
 
   return {
     history, changes, telling,
-    /** Whether this design was edited since it was opened. */
+    /** Whether anything was edited here yet. */
     edited: () => edited,
     opened: () => { if (edit) edit.opened = true; },
     /** Puts the design as it now is among the steps to undo, and holds what follows to no rule: another design comes in. */
