@@ -10,13 +10,15 @@ import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { shareMillimetres, toMm } from '../../domain/geometry/millimetres';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
+import { drawnSettings } from '../../domain/design/design-settings';
 
 export interface SectionChangePlan {
  sourceKey:string;count:number;selected:number;widths:number[];affected:number;moved:number;resized:number;
  proposal:PlannerProposal|null;redesigned:boolean;
 }
+/** The piece and the bay a plan was made for: a plan made before either changed is not applied. */
 export function sectionChangeKey(state:EditorState) {
- return JSON.stringify([state.w,state.h,state.d,state.n,state.wt,state.secs,state.dividers,state.profile,state.fin,state.doors,state.sel,state.openFloors]);
+ return JSON.stringify([drawnSettings(state),state.sel]);
 }
 function proposalFor(sections:PlannerSection[],dividers:EditorDivider[],cfg:PlannerConfig):PlannerProposal|null {
  const evaluation=scoreLayout(sections,cfg,dividers);

@@ -1,4 +1,3 @@
-import type { ChangeKind } from '../engine/scene-diff';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
 /**
@@ -15,8 +14,10 @@ export interface DesignSetting {
   /** `own-words`: the change history has words of its own for it (engine/scene-diff.ts). */
   readonly told: 'own-words' | ToldSetting | UntoldSetting;
 }
+/** What a change of a setting is of. */
+export type SettingChange = 'doors' | 'construction' | 'shape';
 /** A change told as `<piece>: <words> changed`. Settings changed together share their words, and are told once. */
-export interface ToldSetting { readonly kind: ChangeKind; readonly words: string }
+export interface ToldSetting { readonly kind: SettingChange; readonly words: string }
 /** A change the history leaves out, and why. */
 export interface UntoldSetting { readonly silent: string }
 
@@ -68,7 +69,7 @@ export const DESIGN_SETTINGS = {
   unit: { saved: 'as-is', drawn: true, told: SET_WHEN_MADE },
   unitType: { saved: 'as-is', drawn: false, told: SET_WHEN_MADE },
   piecePreset: { saved: 'as-is', drawn: false, told: SET_WHEN_MADE },
-  // Who uses it: the storage boxes and the long clothes are drawn as long and as wide as it says
+  // Who uses it: its clothes are drawn as long and as close together as it says, and its storage boxes as large
   profile: { saved: 'mapped', drawn: true, told: { silent: 'What its owner keeps and reaches, not the piece itself.' } },
   proposal: { saved: 'mapped', drawn: false, told: { silent: 'The words of a suggested layout; its fittings are told.' } },
   reachLine: { saved: 'mapped', drawn: false, told: { silent: 'A line shown in the editor, not a part.' } },
@@ -88,7 +89,7 @@ export function savedAsIs(from: Pick<EditorDesign, SavedAsIs>): Pick<EditorDesig
   return Object.fromEntries(SAVED_AS_IS.flatMap(key => from[key] == null ? [] : [[key, structuredClone(from[key])]]));
 }
 
-/** What the 3D view draws of a design: while it stays the same, the piece is not built again. */
+/** What the 3D view draws of a design: while it stays the same, nothing drawn of the piece is built again. */
 export const drawnSettings = (design: EditorDesign): unknown[] => DRAWN.map(key => design[key]);
 
 /** The changes from one design to the next that are told in the settings' own words here, each wording once. */

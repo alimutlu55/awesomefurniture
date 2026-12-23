@@ -157,7 +157,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
   }
   let lastStudioSnapshot = '', fitted = false;
   let lastSelectionKey = '';
-  let lastWardrobesSnapshot = '';
+  let lastFurniture = '';
   let lastHandleZoom = 0;
   let lastHandlesStudio = '';
   let lastHandlesSelection = '';
@@ -182,7 +182,6 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     // Only rebuild geometry DOM when studio, selection, or wardrobes change
     const studioSnap = JSON.stringify(studio);
     const selKey = sel ? `${sel.kind}_${sel.id}` : 'none';
-    const wardSnap = `${actCab}_${model.scene.wardrobes.map(w => `${w.id}_${w.x}_${w.z}_${w.angle}_${w.state.w}_${w.state.d}`).join(';')}`;
     if (studioSnap !== lastStudioSnapshot || selKey !== lastSelectionKey) {
       lastStudioSnapshot = studioSnap;
       lastSelectionKey = selKey;
@@ -198,10 +197,8 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
       lastHandleZoom = transform.zoom;
       handlesGroup.innerHTML = studio ? renderHandles(studio, sel, transform.zoom) : '';
     }
-    if (wardSnap !== lastWardrobesSnapshot) {
-      lastWardrobesSnapshot = wardSnap;
-      furnGroup.innerHTML = renderFurniture(model.scene.wardrobes, actCab);
-    }
+    const furniture = renderFurniture(model.scene.wardrobes, actCab);
+    if (furniture !== lastFurniture) furnGroup.innerHTML = lastFurniture = furniture;
     utilitiesGroup.innerHTML = renderUtilities(studio ?? null, sel, transform.zoom);
     const piece = activePiece();
     const turningBed = turningPiece();

@@ -1,6 +1,7 @@
 import { automaticInstallationParts } from '../../domain/kitchen/automatic-installation';
 import { drawKitchenFixture } from './kitchen-fixture-renderer';
 import * as THREE from 'three';
+import { drawnSettings } from '../../domain/design/design-settings';
 import { kitchenSpans, type KitchenSpan } from '../../domain/kitchen/kitchen-runs';
 import type { WorktopUnit } from '../../domain/kitchen/worktop-places';
 import { bowlUnder, builtInto, cornersIn, cutoutCorners, hasBowl, type OwnRect, worktopCutouts, type WorktopCutout } from '../../domain/kitchen/worktop-cutouts';
@@ -10,13 +11,11 @@ import { BOWL_STEEL, type SinkBasin, sinkWithTap } from './sink-model';
 import { boardRoundHoles, type FlatPoint, slabGeometry } from './worktop-cut-3d';
 import { hobKindOf } from '../../domain/kitchen/hob-kinds';
 import { isWorktopFixture, kitchenUnit } from '../../domain/kitchen/kitchen-units';
-import { worktopOverhangOf } from '../../domain/kitchen/worktop-values';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { createDecorMaterial } from './cabinet-materials';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { plinthSetbackOf } from '../../domain/wardrobe/plinth-setback';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 type Unit = WorktopUnit;
@@ -58,7 +57,7 @@ export function createKitchenRunRenderer(studioCtx: StudioContext, scene: THREE.
     if (!material) { material = createDecorMaterial(resources, getDecor(studioCtx, id)); plinths.set(id, material); }
     return material;
   };
-  let key = '', cutKey: string | null = null, spans: readonly KitchenSpan[] = [];
+  let key: string | null = null, cutKey: string | null = null, spans: readonly KitchenSpan[] = [];
   const worktops: DrawnTop[] = [], builtIn = new Map<string, SinkBasin>();
   /** The bowl of each sink that has a cabinet to hang in, and what hangs in each cabinet, by id. */
   const bowls = new Map<string, OwnRect>(), hung = new Map<Unit['id'], Hung>();
@@ -184,17 +183,10 @@ export function createKitchenRunRenderer(studioCtx: StudioContext, scene: THREE.
   }
   /** Brings the shared parts up to date with the units; cheap when nothing a run depends on changed. */
   function sync(cabinets: readonly Unit[]) {
-    const units = cabinets.map(asDrawn);
-    let next = '', cuts = '';
-    for (const u of units) {
-      const pose = [u.x, u.y || 0, u.z, u.angle];
-      // A sink or hob of its own shares no part of the run: only its hole follows it.
-      if (isWorktopFixture(u.state)) { cuts += [u.id, ...pose, u.state.w, u.state.d].join(',') + ';'; continue; }
-      const size = [u.state.w, u.state.h, u.state.d, u.state.plinthHeight, plinthSetbackOf(u.state), wardrobePanelThickness(studioCtx, u.state),
-          u.state.leftPanelThickness, u.state.rightPanelThickness, u.state.endPanelThickness, u.state.endPanelSides?.join(':'), u.state.cornerStrip,
-          JSON.stringify(u.state.shape), u.state.worktopThickness, u.state.hobKind, worktopOverhangOf(u.state), u.state.n, u.state.wt.join(':')];
-      next += [u.id, ...pose, ...size, u.state.fin, JSON.stringify(u.state.materials), u.state.unit, u.state.secs.map(s => s.map(it => [it.k, it.w, it.x, it.ax, it.h].join(':')).join('.')).join('/')].join(',') + ';';
-    }
+    const units = cabinets.map(asDrawn), pose = (u: Unit) => [u.id, u.x, u.y || 0, u.z, u.angle];
+    // A sink or hob of its own shares no part of the run: only its hole follows it.
+    const next = JSON.stringify(units.filter(u => !isWorktopFixture(u.state)).map(u => [...pose(u), drawnSettings(u.state)]));
+    const cuts = JSON.stringify(units.filter(u => isWorktopFixture(u.state)).map(u => [...pose(u), u.state.w, u.state.d]));
     if (next !== key) { key = next; cutKey = null; build(units); }
     if (cuts !== cutKey) { cutKey = cuts; cut(units); }
     fit();

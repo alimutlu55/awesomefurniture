@@ -30,6 +30,19 @@ test('switching from an unfocused piece reuses it without leaving a hover highli
     assert.equal(hover.visible, false);
 });
 
+test('the clothes on a rail are drawn again when their owner hangs them closer together', t => {
+    const { model, renderer, renderState } = roomRenderFixture(t, { wardrobes: 1 }), { state } = model.scene.wardrobes[0];
+    state.n = 4; state.secs[0] = [{ k: 'short', h: 100 }];
+    const hung = density => {
+        state.profile = { ...state.profile, density };
+        renderer.build();
+        return renderState.garments.length;
+    };
+    const comfort = hung('comfort');
+    assert.ok(hung('compact') > comfort);
+    assert.ok(hung('spacious') < comfort);
+});
+
 test('a door by a wall is drawn stopped square, and opens all the way again once its piece is moved away', t => {
     const { model, renderer, renderState } = roomRenderFixture(t, { wardrobes: 2 });
     const [first] = model.scene.wardrobes, degrees = () => renderState.wardrobeGroups.map(g => renderState.pivots.filter(p => g.getObjectById(p.id) && p.userData.leaf)

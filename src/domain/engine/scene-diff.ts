@@ -4,7 +4,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { hobKindOf } from '../kitchen/hob-kinds';
 import { openFloorsOf } from '../wardrobe/open-floor';
 import { wallStripsOf } from '../wardrobe/wall-strips';
-import { toldChanges } from '../design/design-settings';
+import { toldChanges, type SettingChange } from '../design/design-settings';
 
 /**
  * What changed between two versions of a scene, in a carpenter's words: pieces added, removed, moved or resized, bays
@@ -12,7 +12,8 @@ import { toldChanges } from '../design/design-settings';
  * inputs (the engine's view of a scene), so it serves the change history, revision notes on drawings and analytics alike.
  */
 
-export type ChangeKind = 'added' | 'removed' | 'moved' | 'resized' | 'bays' | 'interior' | 'finish' | 'doors' | 'construction' | 'shape' | 'room';
+/** What a change is of: a setting of a piece, or the piece itself or the room. */
+export type ChangeKind = SettingChange | 'added' | 'removed' | 'moved' | 'resized' | 'bays' | 'interior' | 'finish' | 'room';
 
 export interface SceneChange {
   readonly kind: ChangeKind;
