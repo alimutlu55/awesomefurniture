@@ -1,5 +1,5 @@
 // The wires of the editor, touched once each: what editor-runtime.ts and mount-editor-bindings.js bind is used as a person
-// uses it, and asked is what that person then sees or what is saved. A cut wire is named by the step that fails. The long
+// uses it, and asked is what that person then sees or what is saved. A cut wire fails its own step or one soon after. The long
 // story of a design, and what is saved as it is left, is mounted-editor.test.ts.
 //
 // Some controls are in the page while the stylesheets show them to nobody, at any width: zoom in and out, the list of
@@ -10,13 +10,14 @@
 //   - bindPanelHeaderDrag: a press on the head of a panel returns at once, so no panel is ever dragged, and its double
 //     click puts back in its place a panel that never left it;
 //   - bindItemPanelClose and bindDividerClose: bindResponsiveInspectors gives the same two buttons the same deed after them;
-//   - bindColorSchemeChange: its answer sets the colour the picture is cleared with, which is wholly transparent;
+//   - bindColorSchemeChange: its answer reads the clear colour from the page itself, where no stylesheet of the editor sets it;
 //   - populateStoragePurposes: the list is filled anew for each fitting before it is shown.
 //
-// Not asked, though a person would notice: Auto design (its layouts take 4 s to work out), Swap, breaking off a gesture by
-// Escape or by leaving the window, what closes a menu besides its own buttons, fitting a piece to the room, the measures
-// of a kitchen, the knee space, the address for support, the sheets of a phone, the welcome, accounts and credits. The page
-// of the tests has no layout and no touch, so what follows a size or two fingers cannot be asked there at all.
+// Breaking off a gesture by Escape or by leaving the window is asked in broken-off-gestures.test.ts. Not asked, though a
+// person would notice: Auto design (its layouts take 4 s to work out), Swap, what closes a menu besides its own buttons,
+// fitting a piece to the room, the measures of a kitchen, the knee space, the address for support, the sheets of a phone,
+// the welcome, accounts and credits. The page of the tests has no layout and no touch, so what follows a size or two
+// fingers cannot be asked there at all.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { withOpenFloors } from '../../src/domain/wardrobe/open-floor';

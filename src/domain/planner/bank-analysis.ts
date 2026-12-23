@@ -1,5 +1,5 @@
 import type { EditorItem } from '../wardrobe/editor-design';
-import type { PlannerConfig, PlannerMetrics } from './wardrobe-planner';
+import type { PlannerConfig, PlannerMetrics } from './planner-types';
 import { WardrobePlanner as planner } from './wardrobe-planner.js';
 import { selectionContext } from './selection-config';
 
