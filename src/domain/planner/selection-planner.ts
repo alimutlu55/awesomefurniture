@@ -9,8 +9,6 @@ import { heroMetrics } from './design-hero-metrics';
 import { CATEGORIES,buildDemand,selectionContext,SELECTION_RULES as R } from './selection-config';
 import { MODS } from '../wardrobe/catalog.js';
 import type { StudioContext } from '../catalog/studio-context';
-export { rankStoragePlans,structureKey } from './selection-search';
-export { scoreLayout } from './layout-score';
 export type { SelectionProposal } from './selection-search';
 export interface SpecialistPlan extends SelectionProposal {archetype:string;dna:LayoutDNA;heroes:Record<Hero,number>;
  comparison?:{hero:Hero;baseline:number;value:number;margin:number;gainPoints:number;giveUp:string};

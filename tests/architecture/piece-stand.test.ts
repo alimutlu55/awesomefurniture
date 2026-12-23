@@ -20,6 +20,7 @@ import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { pieceOf, roomOf } from '../../src/domain/pieces/pieces';
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
 import { createCabinetDrag } from '../../src/presentation/editor/cabinet-drag.js';
+import { placeDrawn } from '../../src/presentation/viewport/cabinet-accents';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { pieceHardware } from '../../src/domain/hardware/piece-hardware';
@@ -187,7 +188,7 @@ function dragUp(scene: EditorScene, commands: ReturnType<typeof createSceneComma
   const drag = createCabinetDrag({ studioCtx: PLATFORM_STUDIO, model: { scene, snapshot: () => '', activeCabinet: () => piece }, history: { checkpoint() {} }, interactionState: {},
     renderState: { Gr, hits: [] }, dom: {}, inspector: { inside: () => false, hidePop() {}, update() {} }, camera: { camRelease() {} }, cameraState: { el: tilt },
     resources: { cv: { style: {} } }, picking: { screenPoint, groundPoint, cast: () => ({ point: middle }) }, sceneCommands: commands,
-    cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => scene.wardrobes), callbacks: { cancelMovement() {}, wallGuide() {}, assist() {} } } as never);
+    cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => scene.wardrobes), callbacks: { cancelMovement() {}, wallGuide() {}, assist() {}, placeDrawn } } as never);
   const from = { x: piece.x, y: piece.y || 0, z: piece.z }, pointer = (y: number) => ({ clientX: 400, clientY: y, pointerType: 'mouse', shiftKey: true });
   drag.beginWardrobeDrag(pointer(400), 'floor'); drag.moveWardrobeFromPointer(pointer(340)); drag.finishWardrobeDrag();
   return { up: (piece.y || 0) - from.y, across: Math.hypot(piece.x - from.x, piece.z - from.z) };

@@ -1,27 +1,27 @@
 // The 3D view draws what the cutaway rule decides (presentation/viewport/view-cutaway.ts): cabinets hide with the parts
 // they share and the room's own pieces, the room is told which walls lower, a piece comes back a moment after the view
 // clears, and the piece being worked on at once.
+import { kitchen } from '../helpers/design-setting-samples';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { kitchenUnit } from '../../src/domain/kitchen/kitchen-units';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { wallLine, type Studio } from '../../src/domain/studio/studio';
 import { createViewCutaway } from '../../src/presentation/viewport/view-cutaway';
-import type { CabinetData } from '../../src/domain/pieces/pieces';
+import type { EditorCabinet } from '../../src/application/projects/editor-scene';
 import type { PieceRef } from '../../src/domain/studio/view-cutaway';
 
 const room = rectangleStudio(400, 320);
 /** A kitchen unit with its back against a wall, `along` cm from the wall's corner a, as the editor places it. */
-function unit(id: number, key: Parameters<typeof createKitchenDesign>[1], wallId: string, along: number): CabinetData {
-  const state = createKitchenDesign(PLATFORM_STUDIO, key), w = room.walls.find(x => x.id === wallId)!, line = wallLine(room, w)!, out = w.thickness / 2 + state.d / 2;
-  return { id, x: line.a.x + line.ux * along + line.nx * out, y: kitchenUnit(key).elevation, z: line.a.z + line.uz * along + line.nz * out, angle: line.angle, state } as CabinetData;
+function unit(id: number, key: Parameters<typeof kitchen>[0], wallId: string, along: number): EditorCabinet {
+  const state = kitchen(key), w = room.walls.find(x => x.id === wallId)!, line = wallLine(room, w)!, out = w.thickness / 2 + state.d / 2;
+  return { id, name: String(id), x: line.a.x + line.ux * along + line.nx * out, y: kitchenUnit(key).elevation, z: line.a.z + line.uz * along + line.nz * out, angle: line.angle, state };
 }
 
 /** The view over a room of cabinets, with the room's own view and the kitchen runs standing in as recorders. */
-function stage(cabinets: CabinetData[], studio: Studio | undefined = room) {
+function stage(cabinets: EditorCabinet[], studio: Studio | undefined = room) {
   const scene = new THREE.Scene(), groups = cabinets.map(() => new THREE.Group()), camera = new THREE.PerspectiveCamera();
   const seen = { lowered: [] as readonly string[], runs: (_: number) => false, pieces: (_f: 'fixture' | 'furnishing', _id: string) => false, marked: '' };
   let subject: PieceRef | null = null;

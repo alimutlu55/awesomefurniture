@@ -8,10 +8,10 @@ import { sweptAngle } from './turn-gesture';
 import { createWorktopRiders } from './worktop-riders';
 import { caughtPlace, gapSides, pieceTravel } from './cabinet-travel';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
-/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'camera' | 'inspector' | 'model' | 'picking' | 'interactionState' | 'cameraState' | 'resources' | 'sceneCommands' | 'renderState' | 'history' | 'cabinetGeometry'> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> & { wallGuide(segment: { a: { x: number; z: number }; b: { x: number; z: number } } | null): void; assist(sides: import('../../domain/studio/scene-gaps').GapSide[] | null): void } }} ports */
+/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'camera' | 'inspector' | 'model' | 'picking' | 'interactionState' | 'cameraState' | 'resources' | 'sceneCommands' | 'renderState' | 'history' | 'cabinetGeometry'> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> & { wallGuide(segment: { a: { x: number; z: number }; b: { x: number; z: number } } | null): void; assist(sides: import('../../domain/studio/scene-gaps').GapSide[] | null): void; placeDrawn(group: import('three').Object3D, at: import('../../domain/pieces/piece-model').Pose): void } }} ports */
 export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, picking, interactionState, cameraState, resources, sceneCommands, renderState, history, cabinetGeometry, callbacks }) {
     requireStudioCtx(studioCtx, 'createCabinetDrag');
-    const { cabinetSmartGuides } = createSceneSmartGuides({ studioCtx }), riders = createWorktopRiders({ studioCtx, model, renderState });
+    const { cabinetSmartGuides } = createSceneSmartGuides({ studioCtx }), riders = createWorktopRiders({ studioCtx, model, renderState, placeDrawn: callbacks.placeDrawn });
     function beginRotation(e, handle) {
         if (inspector.inside()) return;
         callbacks.cancelMovement();
@@ -43,8 +43,7 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
         const raw = sweptAngle({ angle: g.original, centre: { x: w.x, z: w.z }, polar: g.polar, x: g.x, spatial: g.spatial }, p, e.clientX);
         sceneCommands.previewRotation(w.id, snapTurn(raw, e.shiftKey), g.from);
         g.moved = g.moved || Math.abs(raw - g.original) > 2;
-        renderState.Gr.rotation.y = w.angle * Math.PI / 180;
-        renderState.Gr.updateMatrixWorld(true);
+        callbacks.placeDrawn(renderState.Gr, w);
         riders.follow(w);
         g.handle.querySelector('span').textContent = Math.round(w.angle) + '°';
     }
@@ -127,7 +126,7 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
         const snap = g.axis === 'floor' && !e.shiftKey ? sceneCommands.wallSnap(w, { x: w.x, z: w.z, angle: w.angle }, 0, 0) : null;
         callbacks.wallGuide(snap ? backEdge(snap, w.state) : null);
         callbacks.assist(gapSides(g.axis, g.axis === 'floor' && (pieceOf(studioCtx, w).mobility === 'on-wall' || (w.y || 0) > .5)));
-        drawInPlace(renderState.Gr, w);
+        callbacks.placeDrawn(renderState.Gr, w);
         riders.follow(w);
     }
     function finishWardrobeDrag(cancel = false) {
@@ -156,15 +155,4 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
 function backEdge(pose, state) {
     const a = pose.angle * Math.PI / 180, ux = Math.cos(a), uz = -Math.sin(a), bx = pose.x - Math.sin(a) * state.d / 2, bz = pose.z - Math.cos(a) * state.d / 2;
     return { a: { x: bx - ux * state.w / 2, z: bz - uz * state.w / 2 }, b: { x: bx + ux * state.w / 2, z: bz + uz * state.w / 2 } };
-}
-/** The drawn piece stands where the piece is; its shadow stays on the floor. */
-function drawInPlace(group, piece) {
-    group.rotation.y = piece.angle * Math.PI / 180;
-    group.position.set(piece.x, piece.y, piece.z);
-    group.children.forEach(o => {
-        if (o.userData.floorShadow) {
-            o.position.y = .12 - piece.y;
-        }
-    });
-    group.updateMatrixWorld(true);
 }

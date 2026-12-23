@@ -1,6 +1,7 @@
 import { poseFronts } from './front-animation';
 import { createRoomBeside } from './room-beside';
 import { drawingInputOf } from '../../application/engine/scene-input';
+import { placedKey } from '../../application/projects/scene-key';
 import { loftGeometry } from './loft-geometry';
 import { createRoomLayers } from './room-layers';
 import { studioBounds } from '../../domain/studio/studio';
@@ -20,12 +21,14 @@ import { createMovementOverlays } from './movement-overlays.js';
 import { createDimensionRenderer } from './dimension-renderer.js';
 import { fittingDepthOf } from '../../domain/wardrobe/door-fit';
 import { measureNumber, unitSuffix } from '../editor/editor-format.js';
+import { currentLengthUnit } from '../editor/length-unit-state';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { createGarmentRenderer } from './garment-renderer';
 import { createHandbagRenderer } from './handbag-renderer';
 import { createTrouserRenderer } from './trouser-renderer';
-import { createCabinetBuildCache, sceneGeometryFingerprint, wardrobeDesignFingerprint, createCvRectCache, createLabelDimMeasurer } from './cabinet-build-cache.js';
+import { createCabinetBuildCache, sceneGeometryFingerprint, wardrobeDesignFingerprint } from './cabinet-build-cache.js';
+import { placeDrawn } from './cabinet-accents';
 import { createLabelLayout } from './label-layout.js';
 import { chosenLeaf } from '../editor/selection-state.js';
 import { cornerCabinetWidths } from '../../domain/kitchen/corner-widths';
@@ -157,9 +160,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     const sharedGeometries = () => new Set([...boards.sharedGeometries, ...clothes.sharedGeometries, ...bags.sharedGeometries, ...trousers.sharedGeometries]);
     const buildCache = createCabinetBuildCache({ resources, boards, clothes, bags, trousers });
     lifetime?.cleanup(() => { buildCache.disposeAll(sharedMaterials(), sharedGeometries()); boards.dispose(); });
-    const getCvRect = createCvRectCache(resources?.cv);
-    const labelDim = createLabelDimMeasurer();
-    let lastSceneFingerprint = '', cachedActiveRenderMap = new Map();
+    let lastSceneFingerprint = '';
     /** Keeps the sun's shadows sharp: its shadow camera covers the room and the wardrobes, no more. */
     function fitLight() {
         const room = model.scene.studio && studioBounds(model.scene.studio), xs = [], zs = [];
@@ -230,161 +231,135 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         geometry, resources, getRenderDesign: () => renderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag,
         trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState });
 
-    let frontSceneKey, designsKey;
-    function build() {
-        if (!model.scene.wardrobes.length) selectionState.shapeEditing = false;
-        syncStudio();
-        fitLight();
-        studio?.select(studioEditor?.valid() ?? null);
-        const selected = model.activeCabinet(), widths = new Map(model.scene.wardrobes.map(w => [w.id, cornerCabinetWidths(studioCtx, w, model.scene.wardrobes)])),
-            reach = model.scene.maxReach, widthKey = JSON.stringify([[...widths], !!selectionState.editingSize, reach]),
-            designs = sceneGeometryFingerprint(model.scene, selectionState, interactionState) + widthKey, activeId = model.scene.activeWardrobe;
-        const poseKey = JSON.stringify([model.scene.studio, model.scene.wardrobes.map(w => [w.id, w.x, w.y, w.z, w.angle])]);
+    let frontSceneKey, designsKey, cornerWidths = new Map();
+    /** What a piece's picture shows besides its design and what is chosen in it: the unit its sizes are written in, the widths its
+     * fronts take in a corner, the doors beside it and, on the piece being worked on, the highest reach over where it hangs. */
+    const surroundings = ({ id, y }) => [currentLengthUnit(), cornerWidths.get(id), doorsBeside.get(id),
+        model.scene.maxReach !== undefined && selectionState.focusOn && id === model.scene.activeWardrobe && [model.scene.maxReach, y || 0]];
+    /** Reads what stands around each piece, anew only when a piece or the room changed; returns everything the pieces are drawn from as one key. */
+    function readScene() {
+        const { scene } = model, { wardrobes } = scene, poseKey = JSON.stringify(scene.studio) + placedKey(wardrobes);
+        const designs = sceneGeometryFingerprint(scene, selectionState, interactionState) + scene.maxReach;
         if (poseKey !== frontSceneKey || designs !== designsKey) {
             frontSceneKey = poseKey; designsKey = designs;
-            renderState.frontScene = { ...drawingInputOf(model.scene), poseKey };
-            doorsBeside = beside.read(model.scene);
+            cornerWidths = new Map(wardrobes.map(w => [w.id, cornerCabinetWidths(studioCtx, w, wardrobes)]));
+            renderState.frontScene = { ...drawingInputOf(scene), poseKey };
+            doorsBeside = beside.read(scene);
         }
-        const currentFingerprint = designs + JSON.stringify([...doorsBeside]);
-
-        if (currentFingerprint && currentFingerprint === lastSceneFingerprint && buildCache.get(selected.id)) {
-            for (const wardrobe of model.scene.wardrobes) {
-                const cached = buildCache.get(wardrobe.id);
-                if (cached) {
-                    cached.Gr.position.set(wardrobe.x, wardrobe.y || 0, wardrobe.z);
-                    cached.Gr.rotation.y = wardrobe.angle * Math.PI / 180;
-                    cached.Gr.children.forEach(o => { if (o.userData.floorShadow) o.position.y = .12 - (wardrobe.y || 0); });
-                    cached.Gr.updateMatrixWorld(true);
-                    cached.pivots.forEach(p => p.userData.state = wardrobe.state);
-                }
-            }
-            renderDesign = selected.state;
-            const activeRender = cachedActiveRenderMap.get(selected.id) || { Gr: new THREE.Group(), hits: [], outs: [], ihits: [], itemGroups: [] };
-            ({ Gr: renderState.Gr, hits: renderState.hits, outs: renderState.outs, ihits: renderState.ihits, itemGroups: renderState.itemGroups } = activeRender);
-            renderState.labs = renderState.labs.filter(l => {
-                if (l.el.matches('.ground-rotate,.wardrobe-actions')) { l.el.remove(); return false; }
-                return true;
-            });
-            if (selectionState.focusOn && model.scene.wardrobes.length && !selectionState.shapeEditing && !inspector.inside()) {
-                addRotationIndicator(); addWardrobeActions(); addWardrobeMoveHandles(); kitchenArray?.place();
-            }
-            for (const h of renderState.allItemHits) {
-                if (h.userData.o) {
-                    const isel = (h.userData.wardrobe === activeId) && h.userData.i === renderDesign.sel && h.userData.j === renderDesign.item;
-                    h.userData.o.visible = isel; h.userData.s = isel;
-                }
-            }
-            for (let j = 0; j < renderState.outs.length; j++) {
-                renderState.outs[j].visible = j === renderDesign.sel && (!selectionState.focusOn || j !== renderDesign.sel);
-            }
-            if (renderState.dividerVisuals) {
-                for (let j = 0; j < renderState.dividerVisuals.length; j++) {
-                    const v = renderState.dividerVisuals[j];
-                    if (v?.outline) v.outline.visible = (renderDesign.divider === j);
-                    if (v?.clearances) v.clearances.forEach(c => c.entry.visible = renderDesign.divider === j && c.entry.ruler.a.distanceTo(c.entry.ruler.b) > .1);
-                }
-            }
-            inspector.crumbUI(); kitchenRuns?.sync(model.scene.wardrobes); syncWallGhosting(); overlay?.draw();
-            if (!interactionState.wardrobeGesture) assist(selectionState.editingSize ? SIZE_SIDES[selectionState.editingSize] : null, 'size');
-            moveSplitHandles();
-            positionLabels();
-            return;
+        return designs + JSON.stringify(wardrobes.map(surroundings));
+    }
+    /** Puts a kept or new piece where its cabinet stands, and tells its parts whose they are. */
+    function place(cached, cabinet) {
+        placeDrawn(cached.Gr, cabinet);
+        for (const o of [cached.Gr, ...cached.hits, ...cached.ihits]) o.userData.wardrobe = cabinet.id;
+        for (const pivot of cached.pivots) Object.assign(pivot.userData, { state: cabinet.state, wardrobe: cabinet.id });
+    }
+    /** The piece as it is drawn now: the one kept, or a new one in its place where anything it shows has changed. */
+    function drawPiece(cabinet) {
+        const { activeWardrobe } = model.scene, active = cabinet.id === activeWardrobe, kept = buildCache.get(cabinet.id);
+        const key = wardrobeDesignFingerprint(cabinet, activeWardrobe, selectionState, interactionState) + JSON.stringify(surroundings(cabinet));
+        if (kept?.key === key) {
+            buildCache.retainAssets(cabinet.id, active);
+            renderState.garments.push(...kept.garments);
+            for (const { el } of kept.labs) if (el && !el.isConnected) $('#labels').appendChild(el);
+            return kept;
         }
-
-        lastSceneFingerprint = currentFingerprint;
-        const previousShapeHandles = renderState.labs.filter(l => l.el.classList.contains('shape-handle') && !l.el.classList.contains('room-handle'));
+        buildCache.disposeWardrobe(cabinet.id, sharedMaterials(), sharedGeometries());
+        renderDesign = cabinet.state;
+        renderState.renderCabinet = cabinet;
+        renderState.renderActive = active;
         renderState.dividerVisuals = [];
+        // The rail renderer appends directly to the scene list. Cache only this piece's contribution.
+        const garmentStart = renderState.garments.length;
+        buildCabinet();
+        const { Gr, hits, outs, ihits, itemGroups, pivots, dividerVisuals, labs } = renderState;
+        buildCache.set(cabinet.id, { key, Gr, hits, outs, ihits, itemGroups, pivots, dividerVisuals, garments: renderState.garments.slice(garmentStart), labs: [...labs] });
+        return buildCache.get(cabinet.id);
+    }
+    /** Every piece of the scene, each drawn again only where it changed. */
+    function drawPieces() {
+        const { wardrobes } = model.scene, handles = renderState.labs.filter(l => l.el.classList.contains('shape-handle') && !l.el.classList.contains('room-handle'));
         renderState.labs.forEach(l => {
             if (!l.el.classList.contains('shape-handle') && !l.el.classList.contains('array-grip')) l.el.remove();
             l.rulerNode?.remove();
         });
         kitchenArray?.beginBuild();
-        buildCache.pruneExcept(model.scene.wardrobes.map(w => w.id), sharedMaterials(), sharedGeometries());
-        renderState.wardrobeGroups = []; renderState.allHits = []; renderState.allItemHits = []; renderState.garments = [];
-        boards.beginBuild(); clothes.beginBuild(); bags.beginBuild(); trousers.beginBuild();
-        const combinedLabs = [], combinedPivots = [];
-        let activeRender;
-        cachedActiveRenderMap.clear();
-
-        for (const wardrobe of model.scene.wardrobes) {
-            // Fixed return panels and their handles depend on neighbours even when this cabinet is not selected.
-            const wKey = wardrobeDesignFingerprint(wardrobe, model.scene.activeWardrobe, selectionState, interactionState)
-                + JSON.stringify([widths.get(wardrobe.id), !!(wardrobe.id === activeId && (selectionState.editingSize || selectionState.focusOn)) && [!!selectionState.editingSize, reach], doorsBeside.get(wardrobe.id)]);
-            let cached = buildCache.get(wardrobe.id);
-            if (!cached || cached.key !== wKey) {
-                if (cached) buildCache.disposeWardrobe(wardrobe.id, sharedMaterials(), sharedGeometries());
-                renderDesign = wardrobe.state;
-                renderState.renderCabinet = wardrobe;
-                renderState.renderActive = wardrobe.id === model.scene.activeWardrobe;
-                // The rail renderer appends directly to the scene list. Cache only this piece's contribution.
-                const garmentStart = renderState.garments.length;
-                buildCabinet();
-                cached = { key: wKey, Gr: renderState.Gr, hits: renderState.hits, outs: renderState.outs, ihits: renderState.ihits,
-                    itemGroups: renderState.itemGroups, pivots: renderState.pivots, garments: renderState.garments.slice(garmentStart),
-                    dividerVisuals: renderState.dividerVisuals ? [...renderState.dividerVisuals] : [], labs: [...renderState.labs] };
-                buildCache.set(wardrobe.id, cached);
-            } else {
-                buildCache.retainAssets(wardrobe.id, wardrobe.id === activeId);
-                renderState.garments.push(...cached.garments);
-                cached.labs?.forEach(l => {
-                    if (l.el && !l.el.isConnected) $('#labels').appendChild(l.el);
-                });
-            }
-
-            cached.Gr.position.set(wardrobe.x, wardrobe.y || 0, wardrobe.z);
-            cached.Gr.rotation.y = wardrobe.angle * Math.PI / 180;
-            cached.Gr.updateMatrixWorld(true);
-            cached.Gr.userData.wardrobe = wardrobe.id;
-            cached.hits.forEach(h => h.userData.wardrobe = wardrobe.id);
-            cached.ihits.forEach(h => h.userData.wardrobe = wardrobe.id);
-            cached.pivots.forEach(p => Object.assign(p.userData, { state: wardrobe.state, wardrobe: wardrobe.id }));
-
-            renderState.wardrobeGroups.push(cached.Gr);
-            renderState.allHits.push(...cached.hits);
-            renderState.allItemHits.push(...cached.ihits);
-            combinedLabs.push(...cached.labs);
-            combinedPivots.push(...cached.pivots);
-
-            const renderInfo = { Gr: cached.Gr, hits: cached.hits, outs: cached.outs, ihits: cached.ihits, itemGroups: cached.itemGroups };
-            cachedActiveRenderMap.set(wardrobe.id, renderInfo);
-            if (wardrobe.id === model.scene.activeWardrobe) activeRender = renderInfo;
-        }
-        boards.endBuild(); clothes.endBuild(); bags.endBuild(); trousers.endBuild(); kitchenRuns?.sync(model.scene.wardrobes);
-
-        activeRender ??= { Gr: new THREE.Group(), hits: [], outs: [], ihits: [], itemGroups: [] };
-        renderDesign = selected.state;
-        ({ Gr: renderState.Gr, hits: renderState.hits, outs: renderState.outs, ihits: renderState.ihits, itemGroups: renderState.itemGroups } = activeRender);
-        renderState.labs = combinedLabs;
-
-        const usedLabels = new Set(combinedLabs.map(l => l.el));
-        previousShapeHandles.forEach(l => { if (!usedLabels.has(l.el)) l.el.remove(); });
-        renderState.pivots = combinedPivots;
+        buildCache.pruneExcept(wardrobes.map(w => w.id), sharedMaterials(), sharedGeometries());
+        renderState.garments = [];
+        const caches = [boards, clothes, bags, trousers];
+        caches.forEach(c => c.beginBuild());
+        const drawn = wardrobes.map(cabinet => { const piece = drawPiece(cabinet); place(piece, cabinet); return piece; });
+        caches.forEach(c => c.endBuild());
+        renderState.wardrobeGroups = drawn.map(p => p.Gr);
+        renderState.allHits = drawn.flatMap(p => p.hits); renderState.allItemHits = drawn.flatMap(p => p.ihits);
+        renderState.labs = drawn.flatMap(p => p.labs); renderState.pivots = drawn.flatMap(p => p.pivots);
+        // A handle under the pointer stays the same element, or the browser would let its drag go.
+        const used = new Set(renderState.labs.map(l => l.el));
+        handles.forEach(l => { if (!used.has(l.el)) l.el.remove(); });
         // Rebuilt fronts stand where they are open now, before the next frame: a tap in between meets them as drawn.
-        poseFronts(combinedPivots, renderState.frontMotion);
+        poseFronts(renderState.pivots, renderState.frontMotion);
         renderState.renderActive = true;
         renderState.moveIcons = [];
-        dom.$('#app').toggleAttribute('data-no-wardrobe', !model.scene.wardrobes.length);
-        // The chosen door leaf, named on the editor (bay.row.leaf) for checks and the leaf's own tools.
-        const leaf = model.scene.wardrobes.length ? chosenLeaf(selectionState, model.scene.activeWardrobe, model.activeCabinet().state) : null;
-        if (leaf) dom.$('#app').dataset.leaf = leaf; else delete dom.$('#app').dataset.leaf;
+    }
+    /** Puts the kept pieces where they stand now. One that could not be drawn is not kept, and waits for the next change. */
+    function placeKept() {
+        for (const cabinet of model.scene.wardrobes) {
+            const piece = buildCache.get(cabinet.id);
+            if (piece) place(piece, cabinet);
+        }
+    }
+    /** Marks what is chosen in the active piece, on a picture that is kept. */
+    function markChosen() {
+        const { sel, item, divider } = renderDesign, active = model.scene.activeWardrobe;
+        for (const { userData } of renderState.allItemHits) {
+            if (userData.o) userData.o.visible = userData.s = userData.wardrobe === active && userData.i === sel && userData.j === item;
+        }
+        renderState.outs.forEach((outline, i) => { outline.visible = i === sel && !selectionState.focusOn; });
+        renderState.dividerVisuals.forEach((v, i) => {
+            if (!v) return;
+            v.outline.visible = divider === i;
+            for (const { entry } of v.clearances) entry.visible = divider === i && entry.ruler.a.distanceTo(entry.ruler.b) > .1;
+        });
+    }
+    /** Names what is worked on on the editor's page: whether there is a piece at all, and the chosen door leaf (bay.row.leaf), for checks and the leaf's own tools. */
+    function nameChosen() {
+        const { wardrobes, activeWardrobe } = model.scene, app = dom.$('#app');
+        app.toggleAttribute('data-no-wardrobe', !wardrobes.length);
+        const leaf = wardrobes.length ? chosenLeaf(selectionState, activeWardrobe, renderDesign) : null;
+        if (leaf) app.dataset.leaf = leaf; else delete app.dataset.leaf;
+    }
+    /** Brings the picture up to date with the scene and with what is chosen in it. */
+    function build() {
+        if (!model.scene.wardrobes.length) selectionState.shapeEditing = false;
+        syncStudio();
+        fitLight();
+        studio?.select(studioEditor?.valid() ?? null);
+        const drawn = readScene(), selected = model.activeCabinet(), same = drawn === lastSceneFingerprint && !!buildCache.get(selected.id);
+        lastSceneFingerprint = drawn;
+        if (same) placeKept(); else drawPieces();
+        kitchenRuns?.sync(model.scene.wardrobes);
+        renderDesign = selected.state;
+        ({ Gr: renderState.Gr, hits: renderState.hits, outs: renderState.outs, ihits: renderState.ihits, itemGroups: renderState.itemGroups, dividerVisuals: renderState.dividerVisuals } =
+            buildCache.get(selected.id) ?? { Gr: new THREE.Group(), hits: [], outs: [], ihits: [], itemGroups: [], dividerVisuals: [] });
+        if (same) markChosen(); else { nameChosen(); WardrobePlanner.configure(geometry.plannerConfig()); resources.contact.visible = false; }
+        renderState.labs = renderState.labs.filter(l => { const tool = l.el.matches('.ground-rotate,.wardrobe-actions'); if (tool) l.el.remove(); return !tool; });
         if (selectionState.focusOn && model.scene.wardrobes.length && !selectionState.shapeEditing && !inspector.inside()) {
             addRotationIndicator(); addWardrobeActions(); addWardrobeMoveHandles(); kitchenArray?.place();
         }
-        WardrobePlanner.configure(geometry.plannerConfig());
         inspector.crumbUI();
-        resources.contact.visible = false;
         syncWallGhosting();
         overlay?.draw();
         if (!interactionState.wardrobeGesture) assist(selectionState.editingSize ? SIZE_SIDES[selectionState.editingSize] : null, 'size');
+        if (same) moveSplitHandles();
         positionLabels();
     }
     const positionLabels = createLabelLayout({
-        dom, renderState, resources, shapeInspector, selectionState,
+        dom, renderState, resources, shapeInspector,
         drawScreenRuler, finishScreenRuler, overlay, inspector, updateItemResizeHandles,
-        updateMoveIcons, getCvRect, labelDim
+        updateMoveIcons
     });
     return {
-        assist, redrawStudio, studioPickables: () => studio?.pickables() ?? [], wallGuide: segment => studio?.guide(segment),
+        assist, redrawStudio, placeDrawn, studioPickables: () => studio?.pickables() ?? [], wallGuide: segment => studio?.guide(segment),
         theme, box, prism, flatShape, label, rulerScreenPlacement, bindRuler, drawScreenRuler, dimensionStroke,
         garment, build, buildCabinet, dividerClearancePoints, clearanceSegments, createDividerClearances,
         refreshDividerVisual, holdOverlay, setPreviewLabel, dropPreviewLabels, drawClearances, updatePreviewOutlines,

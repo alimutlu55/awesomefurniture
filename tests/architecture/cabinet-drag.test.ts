@@ -12,6 +12,7 @@ import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometr
 import { wallLine, type Studio } from '../../src/domain/studio/studio';
 import { flushAgainst } from '../../src/domain/studio/studio-placement';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
+import { placeDrawn } from '../../src/presentation/viewport/cabinet-accents';
 import { createCabinetDrag } from '../../src/presentation/editor/cabinet-drag.js';
 import { createInteractionState } from '../../src/presentation/editor/interaction-state.js';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
@@ -28,8 +29,8 @@ function piece(axis: 'floor' | 'x' | 'y' | 'z', { from = 'above', hung, beside, 
   const model = createEditorModel(PLATFORM_STUDIO, { wardrobes: [{ id: 1, name: 'A', y, ...start, state },
     ...beside === undefined ? [] : [{ id: 2, name: 'B', x: 100 + beside, y, z: 0, angle: 0, state: structuredClone(state) }]] as never,
     ...studio ? { studio } : {}, activeWardrobe: 1, nextWardrobeId: 3 });
-  const one = model.activeCabinet(), group = new THREE.Group(), shadow = new THREE.Object3D(), steps: string[] = [];
-  shadow.userData.floorShadow = true; group.add(shadow, new THREE.Object3D());
+  const one = model.activeCabinet(), group = new THREE.Group(), shadow = new THREE.Mesh(undefined, new THREE.MeshBasicMaterial({ opacity: .4 })), steps: string[] = [];
+  shadow.userData.floorShadow = shadow.material.opacity; group.add(shadow, new THREE.Object3D());
   group.position.set(one.x, one.y || 0, one.z); group.rotation.y = one.angle * Math.PI / 180; group.updateMatrixWorld(true);
   const shown = { gaps: null as string[] | null, wall: null as object | null, closed: 0 }, view = { inside: false, offFloor }, interaction = createInteractionState() as { wardrobeGesture: { follows: boolean } | null };
   const tilt = from === 'above' ? 2 : 0, across = edgeOn ? .1 : 4, near = hung ? 1 : 0;
@@ -39,7 +40,7 @@ function piece(axis: 'floor' | 'x' | 'y' | 'z', { from = 'above', hung, beside, 
     picking: { screenPoint: (p: THREE.Vector3) => ({ x: p.x * across + p.z * near, y: p.z * tilt - p.y * 4 }), cast: () => null,
       groundPoint: (e: { clientX: number; clientY: number }) => view.offFloor ? null : { x: e.clientX / 4, z: e.clientY / 2 } },
     sceneCommands: createSceneCommands(() => model.scene, { studioCtx: PLATFORM_STUDIO, checkpoint() {}, report() {} }), cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes),
-    callbacks: { cancelMovement() {}, wallGuide: (line: object | null) => { shown.wall = line; }, assist: (sides: string[] | null) => { shown.gaps = sides; } },
+    callbacks: { cancelMovement() {}, wallGuide: (line: object | null) => { shown.wall = line; }, assist: (sides: string[] | null) => { shown.gaps = sides; }, placeDrawn },
   } as unknown as Parameters<typeof createCabinetDrag>[0]);
   const at = (clientX: number, clientY: number, { touch = false, ...held }: At = {}) => ({ clientX, clientY, pointerType: touch ? 'touch' : 'mouse', shiftKey: false, altKey: false, ...held }) as unknown as PointerEvent;
   drag.beginWardrobeDrag(at(0, 0), axis);

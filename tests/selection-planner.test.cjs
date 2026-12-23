@@ -12,7 +12,7 @@ test('space selection produces deterministic distinct explainable plans with exi
  assert.equal(new Set(plans.map(p=>p.structureKey)).size,plans.length);
 });
 test('coverage is a ranking gate even when a partial layout has a higher weighted score',()=>{
- const {rankStoragePlans}=engine();
+ const {rankStoragePlans}=require('../src/domain/planner/selection-search.ts');
  const complete={complete:true,score:40,partCount:8,positionSum:100,structureKey:'a',id:'a'};
  const partial={complete:false,score:99,partCount:2,positionSum:50,structureKey:'b',id:'b'};
  assert.equal(rankStoragePlans([partial,complete])[0],complete);
@@ -70,7 +70,7 @@ test('sliding a fitting outside its bay fails a hard gate rather than being sile
  assert.equal(scoreLayout(bad,{...cfg,w:63.6}).metrics.valid,false);
 });
 test('diversity rejects mirrored duplicates and box-only variations',()=>{
- const {structureKey}=engine();
+ const {structureKey}=require('../src/domain/planner/selection-search.ts');
  const a=[{width:50,items:[{k:'short',purpose:'short',h:100},{k:'seasonal',purpose:'seasonal',h:40}]},{width:60,items:[{k:'folded',purpose:'folded',h:30}]}];
  assert.equal(structureKey(a),structureKey([...a].reverse()));
  const withoutBoxes=structuredClone(a);withoutBoxes[0].items.pop();assert.equal(structureKey(a),structureKey(withoutBoxes));

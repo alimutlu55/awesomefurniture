@@ -1,4 +1,5 @@
 import { createTopChanges, type TopEdit, type TopOffer, type TopOption } from '../../application/commands/top-commands';
+import { designKey } from '../../domain/design/design-settings';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { choiceRow, markBlockedChoices, syncChoiceRow } from './choice-row';
 import { currentLengthUnit, lengthWithUnit } from './length-unit-state';
@@ -36,7 +37,7 @@ export function createTopFields({ studioCtx }: { readonly studioCtx: StudioConte
 
   /** Shows the rows for the chosen piece; whether any is shown. What a piece offers is worked out again only when it changed. */
   function syncTopFields(root: HTMLElement, design: EditorDesign): boolean {
-    const key = JSON.stringify({ ...design, sel: 0, item: -1, open: false });
+    const key = designKey(design);
     if (key !== read || !offer) { read = key; offer = topOffer(design); }
     for (const [row] of ROWS) {
       const group = root.querySelector<HTMLElement>(`[data-top-${row}-row]`)!, options = offer[row], unit = currentLengthUnit();

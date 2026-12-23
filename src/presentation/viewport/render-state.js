@@ -26,7 +26,6 @@ export function createRenderState() {
         previewGroup: null,
         prevLab: {},
         pv: new THREE.Vector3(),
-        pv2: new THREE.Vector3(),
         moveIcons: [],
         itemEdgeHandles: [],
         lastFrameTime: null,

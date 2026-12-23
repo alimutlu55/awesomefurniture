@@ -1,7 +1,7 @@
 import { nearbyWall, pickWallAsset, createStudio2dAssets } from './studio-2d-assets';
 import type { Studio } from '../../domain/studio/studio';
 import { wallLine } from '../../domain/studio/studio';
-import { furthestValid, snapCorner } from './studio-drag';
+import { furthestValid, snapCorner, type Guide } from './studio-drag';
 import { moveWall } from '../../domain/studio/studio-edit';
 import { extendToFit } from '../../domain/studio/studio-extend';
 import { createStudio2dSnap } from './studio-2d-snap';
@@ -11,6 +11,8 @@ import type { RoomSelection } from '../viewport/studio-renderer';
 import { createTransform, type Point2D, type ViewportTransform } from './studio-2d-canvas';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 export type ToolMode = 'select' | 'wall';
+/** The wall being drawn: from where it starts to where the pointer is. */
+export interface WallDraft { readonly start: Point2D; readonly current: Point2D }
 interface DragState {
   kind: 'pan' | 'corner' | 'wall' | 'opening' | 'fixture' | 'furniture' | 'pinch';
   id?: string | number;
@@ -21,7 +23,7 @@ interface DragState {
   originalStudio?: Studio;
   origin?: { x: number; y: number; z: number; angle: number };
   moved: boolean;
-  guides: readonly { a: Point2D; b: Point2D; label: string }[];
+  guides: readonly Guide[];
   carry?: import('../../application/commands/studio-commands').Carried;
   initialDist?: number; initialZoom?: number;
 }
@@ -372,7 +374,7 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
     onPointerDown, onPointerMove, onPointerUp, onWheel,
     isEditing: () => !!drag && drag.kind !== 'pan' && drag.kind !== 'pinch',
     extendWall, setTool, getTool: () => activeTool, cancelDrawing,
-    getWallDrawState: () => wallDrawStart && wallDrawCurrent ? { start: wallDrawStart, current: wallDrawCurrent } : null,
+    getWallDrawState: (): WallDraft | null => wallDrawStart && wallDrawCurrent ? { start: wallDrawStart, current: wallDrawCurrent } : null,
     getWallActionTarget: () => wallActionTarget,
     clearWallActionTarget: () => { wallActionTarget = null; scheduleRefresh(); },
     getGuides: () => drag?.guides ?? [],

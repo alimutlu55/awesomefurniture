@@ -30,20 +30,31 @@ export function createCabinetAccents({ studioCtx }: { readonly studioCtx: Studio
     (group.userData.ownedMaterials ??= []).push(material);
   }
 
-  /** The soft contact shadow on the floor under a piece whose cabinet stands `floorY` above the floor: one under each
-   * stretch of floor board, so the floor of a bay open to it is lit as the room's is. */
-  function addFloorShadow(design: EditorDesign, group: THREE.Group, material: THREE.Material, floorY: number) {
-    material.opacity *= Math.exp(-Math.max(0, floorY) / 22);
+  /** The soft contact shadow on the floor under a piece: one under each stretch of floor board, so the floor of a bay open to
+   * it is lit as the room's is. `placeDrawn` lays it on the floor. */
+  function addFloorShadow(design: EditorDesign, group: THREE.Group, material: THREE.Material) {
     const stock = wardrobePanelThickness(studioCtx, design);
     for (const run of floorRuns(design, partitionLines(sectionWidths(studioCtx, design), stock), stock)) {
       const x0 = run.x0 - stock, x1 = run.x1 + stock, shadow = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) * 1.45, design.d * 2.7), material);
       shadow.rotation.x = -Math.PI / 2;
-      shadow.position.set((x0 + x1 - design.w) / 2, .12 - floorY, 0);
-      shadow.userData.floorShadow = true;
+      shadow.position.x = (x0 + x1 - design.w) / 2;
+      shadow.userData.floorShadow = material.opacity;
       group.add(shadow);
     }
   }
   return { addCabinetLighting, addFloorShadow };
+}
+
+/** Puts a drawn piece where it stands. Its shadow stays on the floor, fainter the higher the piece hangs over it. */
+export function placeDrawn(group: THREE.Object3D, { x, y = 0, z, angle }: { readonly x: number; readonly y?: number | undefined; readonly z: number; readonly angle: number }) {
+  group.position.set(x, y, z);
+  group.rotation.y = angle * Math.PI / 180;
+  for (const part of group.children) {
+    if (!part.userData.floorShadow) continue;
+    part.position.y = .12 - y;
+    ((part as THREE.Mesh).material as THREE.Material).opacity = part.userData.floorShadow * Math.exp(-Math.max(0, y) / 22);
+  }
+  group.updateMatrixWorld(true);
 }
 
 export function addCabinetVentilation(design: EditorDesign, box: BoxBuilder, material: THREE.Material) {

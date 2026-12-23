@@ -1,3 +1,4 @@
+import { designKey } from '../../domain/design/design-settings';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { canHangDoors } from '../../domain/wardrobe/door-plans';
@@ -32,7 +33,14 @@ export function createDoorKinds({ studioCtx }: { readonly studioCtx: StudioConte
   /** Whether a choice of the doors' kind goes to this piece among several: only one with doors of its own that can be of that kind. */
   const takesDoorKind = (design: EditorDesign, kind: unknown): boolean =>
     hasOwnDoors(design) && ((kind !== 'glass' && kind !== 'hinged') || canHangDoors(studioCtx, design, sectionWidths(studioCtx, design), kind));
-  return { takesDoorKind };
+  let read = '', taken = { hinged: false, glass: false };
+  /** The kinds that any of these pieces can take. It builds a piece to see, so the answer is kept until one of them changes. */
+  function kindsTaken(designs: readonly EditorDesign[]) {
+    const now = JSON.stringify(designs.map(designKey));
+    if (now !== read) { read = now; taken = { hinged: designs.some(d => takesDoorKind(d, 'hinged')), glass: designs.some(d => takesDoorKind(d, 'glass')) }; }
+    return taken;
+  }
+  return { takesDoorKind, kindsTaken };
 }
 
 const NONE = 'push-to-open';
@@ -47,8 +55,8 @@ const shared = (values: readonly string[]): string | undefined => values.length 
  */
 export function createDoorsScope({ panel, scope, design, lifetime, window: win, studioCtx }: DoorsScopePorts) {
   requireStudioCtx(studioCtx, 'createDoorsScope');
-  const { takesDoorKind } = createDoorKinds({ studioCtx }), { sizingShown, seatShown } = createDrawersTab({ studioCtx });
-  let frame = 0, on = false, kinds = '', takers: Record<string, boolean> = {}, read = '', sizings: string[] = [], seats: string[] = [];
+  const { kindsTaken } = createDoorKinds({ studioCtx }), { sizingShown, seatShown } = createDrawersTab({ studioCtx });
+  let frame = 0, on = false, read = '', sizings: string[] = [], seats: string[] = [];
   const mark = (b: HTMLElement, chosen: boolean) => {
     if (b.classList.contains('on') !== chosen) b.classList.toggle('on', chosen);
     if (b.getAttribute('aria-pressed') !== String(chosen)) b.setAttribute('aria-pressed', String(chosen));
@@ -75,7 +83,7 @@ export function createDoorsScope({ panel, scope, design, lifetime, window: win, 
   /** The Drawers tab: how drawer fronts share their height and how they sit, each among the pieces where that is to choose,
    * read anew only when a piece changed. No tab where none has drawers with fronts to set. */
   function drawers(root: HTMLElement, fronted: readonly EditorDesign[]) {
-    const tab = root.querySelector<HTMLElement>('[data-drawers-tab]'), pieces = JSON.stringify(fronted);
+    const tab = root.querySelector<HTMLElement>('[data-drawers-tab]'), pieces = JSON.stringify(fronted.map(designKey));
     if (pieces !== read) {
       read = pieces;
       sizings = fronted.map(sizingShown).flatMap(way => way === undefined ? [] : [way ?? 'own']);
@@ -93,15 +101,12 @@ export function createDoorsScope({ panel, scope, design, lifetime, window: win, 
     const all = ids.map(design).filter((d): d is EditorDesign => !!d), fronted = all.filter(hasFronts), doored = all.filter(hasOwnDoors);
     root.dataset.scope = 'several';
 
-    // The doors' kind: among the pieces that have doors of their own. Which can take each kind is worked out anew only
-    // when a piece's doors changed, since it builds the piece to see.
-    const now = all.map(d => d.doors + JSON.stringify(d.fronts ?? 0) + d.w + 'x' + d.h + 'x' + d.secs.length).join('|');
-    if (now !== kinds) { kinds = now; takers = { hinged: doored.some(d => takesDoorKind(d, 'hinged')), glass: doored.some(d => takesDoorKind(d, 'glass')) }; }
-    const type = root.querySelector<HTMLElement>('[data-door-type]');
+    // The doors' kind: among the pieces that have doors of their own.
+    const takers = kindsTaken(doored), type = root.querySelector<HTMLElement>('[data-door-type]');
     show(type, doored.length > 0);
     if (type) {
       row(type, '[data-d]', b => b.dataset.d, doored.map(d => d.doors), type.querySelector('h4'));
-      for (const b of type.querySelectorAll<HTMLButtonElement>('[data-d="hinged"],[data-d="glass"]')) { const off = !takers[b.dataset.d!]; if (b.disabled !== off) b.disabled = off; }
+      for (const b of type.querySelectorAll<HTMLButtonElement>('[data-d="hinged"],[data-d="glass"]')) { const off = !takers[b.dataset.d as 'hinged' | 'glass']; if (b.disabled !== off) b.disabled = off; }
     }
     // The fronts' style and the gap round them: among the pieces that have a front.
     const style = root.querySelector<HTMLElement>('[data-door-style]'), fronts = fronted.map(d => resolveFronts(studioCtx, d));
@@ -124,7 +129,7 @@ export function createDoorsScope({ panel, scope, design, lifetime, window: win, 
   function watch() {
     const root = panel(), ids = root?.offsetParent ? scope() : null;
     if (root && ids) { on = true; apply(root, ids); }
-    else if (root && on) { on = false; kinds = ''; leave(root); }
+    else if (root && on) { on = false; leave(root); }
     frame = win?.requestAnimationFrame(watch) ?? 0;
   }
   frame = win?.requestAnimationFrame(watch) ?? 0;

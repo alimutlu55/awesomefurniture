@@ -10,6 +10,7 @@ import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createSceneHistory } from '../../src/application/history/scene-history';
 import { createCabinetDrag } from '../../src/presentation/editor/cabinet-drag.js';
+import { placeDrawn } from '../../src/presentation/viewport/cabinet-accents';
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -52,7 +53,7 @@ test('pointer movement snaps a 1 mm gap while preserving larger gaps', () => {
       groundPoint: (e: { clientX: number }) => ({ x: e.clientX / 100, z: 0 }), cast: () => null },
     sceneCommands: { ...commands, alignSnap() { forced++; throw new Error('Unexpected magnetic move'); },
       wallSnap: () => null }, cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes),
-    callbacks: { cancelMovement() {}, wallGuide() {}, assist() {} } } as never);
+    callbacks: { cancelMovement() {}, wallGuide() {}, assist() {}, placeDrawn } } as never);
   const pointer = (x: number) => ({ clientX: x, clientY: 0, pointerType: 'mouse', shiftKey: false });
   drag.beginWardrobeDrag(pointer(0), 'floor');
   for (const gap of [5, 4, 3, 2, 1, 0, 1, 5, 10, 5]) {
