@@ -43,6 +43,14 @@ export interface SketchDesk {
   showInside(): void;
 }
 
+/** What is picked as the drawing now stands: nothing, once the space, board or fitting it was is gone. `found`: whether a
+ * fitting is still there. */
+export function stillThere(picked: Picked, drawing: SketchDrawing, seen: SketchReading['seen'], found: (ref: ObjectRef) => boolean): Picked {
+  if (picked.cell !== undefined && !seen.cells.some(c => c.path === picked.cell)) return {};
+  if (picked.panel && !drawing.panels.some(p => p.id === picked.panel)) return {};
+  return picked.item && !found(picked.item) ? {} : picked;
+}
+
 /** Why a drawing cannot be built that could before: the first problem it adds. Doors too wide are put right (two doors). */
 export function newProblem(desk: SketchDesk, next: SketchDrawing): string | undefined {
   const known = new Set(desk.read().problems.map(p => p.message));

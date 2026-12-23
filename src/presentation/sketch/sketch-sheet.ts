@@ -1,7 +1,6 @@
 import { doorBuildProblem } from '../../domain/wardrobe/door-build';
-import { newSketch, type Sketch, type SketchItem, type SketchRect } from '../../domain/sketch/sketch';
+import { newSketch, type Sketch, type SketchRect } from '../../domain/sketch/sketch';
 import { boardOf, emptyDrawing, plinthOfDrawing, type SketchDrawing } from '../../domain/sketch/sketch-panels';
-import { INK_START } from '../../domain/sketch/ink/ink-read';
 import { drawingFromSketch, recognize, tidyFrame } from '../../domain/sketch/sketch-recognize';
 import { builtBoards } from '../../domain/sketch/sketch-built';
 import { resizeFrame } from '../../domain/sketch/sketch-edits';
@@ -17,7 +16,7 @@ import { createSketchHands } from './sketch-hands';
 import { createSketchBar } from './sketch-bar';
 import { createSketchKit } from './sketch-kit';
 import { createSketchPicked } from './sketch-picked';
-import { isLeafProblem, newProblem, type Picked, type SketchDesk, type SketchReading, type SketchTool } from './sketch-desk';
+import { isLeafProblem, newProblem, stillThere, type Picked, type SketchDesk, type SketchReading, type SketchTool } from './sketch-desk';
 import { catalogMarkup } from './sketch-catalog-bar';
 import { aboveKeyboard } from './sketch-keyboard';
 import { createSketchView, placeBeside } from './sketch-view';
@@ -25,16 +24,11 @@ import { createSketchRulers, panelSpan, pathSpan } from './sketch-rulers';
 import { onLengthUnitChange } from '../editor/length-unit-state';
 import { SHEET_MARKUP } from './sketch-sheet-markup';
 import type { SketchSheetPorts } from './sketch-sheet.ports';
+import { createSketchKeys } from './sketch-keys';
+import { sketchStatus, type SketchSaying } from './sketch-status';
 import { createCabinetStates } from '../../application/projects/editor-state';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 import type { InkFrameLimits } from '../../domain/sketch/ink/ink-frame';
-
-const TOOL_KEYS: Readonly<Record<string, SketchTool>> = { v: 'move', p: 'draw', e: 'erase' };
-const HINTS: Readonly<Record<SketchTool, string>> = {
-  draw: 'Draw a line for a shelf or an upright. Add drawers, rails and the rest, and tap anything to change it.',
-  move: 'Drag anything to move it. Drag the paper to look around.',
-  erase: 'Tap what should go, or rub over it.',
-};
 
 /**
  * The sketch sheet: a piece drawn from the front as on paper. With the pen (Draw, as it opens) whatever is drawn shows as
@@ -64,13 +58,13 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   let drawing: SketchDrawing = emptyDrawing(), past: SketchDrawing[] = [], future: SketchDrawing[] = [], label = 'Build in 3D';
   let picked: Picked = {}, laid = false, tool: SketchTool = 'draw', hideFronts = false, framing = false;
   /** While something is held: the drawing it would make, what is drawn over it, and what to say. */
-  let live: SketchDrawing | null = null, preview: SketchScene['preview'], note: { message: string; bad: boolean } | undefined;
+  let live: SketchDrawing | null = null, preview: SketchScene['preview'], note: SketchSaying | undefined;
   let popMarkup = '', catalog: { group: SketchCatalogGroup; open: boolean } = { group: 'wardrobes', open: false };
   /** The outer sizes a piece drawn here may have: a frame drawn outside them is made the nearest it can be. */
   let limits: InkFrameLimits | undefined;
   /** The last thing the sheet had to say about what was just tried (a board that cannot go there, a piece that does not fit
    * in the room), in its own status line: the editor's toast is under the sheet. Kept until the drawing next changes. */
-  let empty: SketchReading['design'] = null, notice: { message: string; bad: boolean } | null = null, clipboard: SketchItem | undefined;
+  let empty: SketchReading['design'] = null, notice: SketchSaying | null = null;
   /** Each drawing read and built once. */
   let readings = new WeakMap<SketchDrawing, SketchReading>();
   function read(d: SketchDrawing = drawing): SketchReading {
@@ -112,31 +106,26 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   function render() {
     if (root.hidden) return;
     const { piece } = read(), over = live ?? drawing, { seen, problems, design } = read(over);
-    if (picked.cell !== undefined && !read().seen.cells.some(c => c.path === picked.cell) || picked.panel && !drawing.panels.some(p => p.id === picked.panel)
-      || picked.item && !(piece && findObject(studioCtx, piece, picked.item))) picked = {};
+    picked = stillThere(picked, drawing, read().seen, ref => !!piece && !!findObject(studioCtx, piece, ref));
     view.apply();
     const badCells = new Set(problems.map(p => p.path).filter(p => p !== 'frame')), thing = live ? undefined : chosen.thing();
     const built = design && seen.box ? builtBoards(studioCtx, design, seen.box) : undefined;
     svg.innerHTML = sketchCanvasMarkup({ drawing: over, seen, built, px: view.px(), view: view.visible(), picked: live ? undefined : picked, preview, badCells, hideFronts: hideFronts || !!preview?.ghost,
       thing: thing && { rect: thing.rect, edges: !!thing.item } }) + corners.render({ drawing: over, seen, design }, view.px());
     updateRulers();
-    for (const b of root.querySelectorAll<HTMLElement>('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
-    for (const b of root.querySelectorAll<HTMLButtonElement>('.sk-rail-btn[data-act="undo"]')) b.disabled = !past.length;
-    for (const b of root.querySelectorAll<HTMLButtonElement>('.sk-rail-btn[data-act="redo"]')) b.disabled = !future.length;
-    q('[data-act="fronts"]').setAttribute('aria-pressed', String(hideFronts));
+    showRail(root, { tool, undo: past.length > 0, redo: future.length > 0, inside: hideFronts });
     root.classList.toggle('has-doors', seen.cells.some(c => c.cell.front !== 'open'));
     q<HTMLElement>('.sk-size').hidden = !seen.sketch;
     field('w', seen.sketch?.w); field('h', seen.sketch?.h); field('d', drawing.d);
     kit.render(read().design ?? (empty ??= check(newSketch(100, 200, drawing.d)).design), !piece, offersFitting);
-    const now = read(), first = now.seen.problems[0]?.message ?? now.problems[0]?.message, status = q<HTMLElement>('.sk-status');
-    // Before there is a piece nothing is wrong: the lines drawn so far are on their way to one.
-    const wrong = now.seen.sketch ? first : undefined, said = note ?? notice;
-    status.textContent = said?.message || wrong || (kit.inHand ? `${kit.inHandName}: tap where it goes.` : now.seen.sketch ? HINTS[tool] : drawing.panels.length ? 'Keep going: two sides and a top make the piece.' : INK_START);
+    // Asked after the kit, which may put back what was in hand: that draws the sheet again.
+    const status = sketchStatus({ reading: read(), begun: drawing.panels.length > 0, said: note ?? notice, inHand: kit.inHand && { name: kit.inHandName }, tool }), line = q<HTMLElement>('.sk-status');
+    line.textContent = status.text;
     // A hint is the desk's alone: on a phone only what has to be said shows.
-    status.classList.toggle('is-hint', !said?.message && !wrong && !kit.inHand);
-    status.classList.toggle('is-bad', said?.message ? said.bad : !!wrong);
+    line.classList.toggle('is-hint', status.hint);
+    line.classList.toggle('is-bad', status.bad);
     const build = q<HTMLButtonElement>('[data-act="build"]');
-    build.lastChild!.textContent = label; build.disabled = !now.seen.sketch || !!first;
+    build.lastChild!.textContent = label; build.disabled = !status.ready;
     q<HTMLElement>('.sk-empty').hidden = drawing.panels.length > 0; renderPop();
   }
   function field(key: 'w' | 'h' | 'd', value: number | undefined) { const input = q<HTMLInputElement>(`[data-frame="${key}"]`); if (value !== undefined && input !== focused()) input.value = String(value); }
@@ -285,31 +274,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     if ('message' in resized) { say(resized.message); return; }
     commit(corners.fit(drawingFromSketch(resized.sketch, { x: seen.box.x0 }, drawing.boardThickness, drawing.plinthHeight)));
   });
-  // While the sheet is open the keys are its own, wherever the last click left the focus.
-  lifetime.listen(root.ownerDocument, 'keydown', (e: Event) => {
-    const ev = e as KeyboardEvent, at = ev.composedPath()[0] as HTMLElement | undefined;
-    if (root.hidden || q('.intro-card:not([hidden])')) return;
-    const typing = !!at && ['INPUT', 'SELECT', 'TEXTAREA'].includes(at.tagName), key = ev.key.toLowerCase(), command = ev.metaKey || ev.ctrlKey;
-    if (ev.key === 'Escape') {
-      ev.stopPropagation();
-      if (typing) at!.blur();
-      if (bar.shut()) return;
-      if (hands.giveUp()) return;
-      if (kit.inHand || kit.pulling) kit.putBack(); else { corners.unpick(); desk.pick({}); }
-      return;
-    }
-    if (typing) return;
-    const done = () => { ev.preventDefault(); ev.stopPropagation(); }, step = ev.shiftKey ? 10 : 1;
-    const arrow = ({ arrowup: [0, step], arrowdown: [0, -step], arrowleft: [-step, 0], arrowright: [step, 0] } as const)[key as 'arrowup'];
-    if (command && (key === 'z' || key === 'y')) { done(); action(key === 'y' || ev.shiftKey ? 'redo' : 'undo'); }
-    else if (command && key === 'd') { done(); chosen.duplicate(); }
-    else if (command && key === 'c' && chosen.copied()) { done(); clipboard = chosen.copied(); }
-    else if (command && key === 'v' && clipboard) { done(); if (!hands.pasteAt(clipboard)) say('Point at the space to paste it into.', false); }
-    else if (command || ev.altKey) return;
-    else if (key === 'delete' || key === 'backspace') { done(); chosen.remove(); }
-    else if (arrow && (picked.panel || picked.item)) { done(); chosen.nudge(arrow[0], arrow[1]); }
-    else if (TOOL_KEYS[key]) { done(); take(TOOL_KEYS[key]!); }
-  }, { capture: true });
+  createSketchKeys({ root, lifetime, desk, bar, hands, kit, corners, chosen, action, take });
   function build() { const { seen } = read(); if (!seen.sketch) return; const left = finish(seen.sketch); if (left.length) { say(left[0]!.message); return; } close(); }
   function open(start: SketchDrawing, buildLabel: string) {
     if (!root.isConnected) dom.$('#app').append(root);
@@ -320,6 +285,14 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   }
   function close() { kit.putBack(); hands.reset(); live = null; preview = undefined; root.hidden = true; shown?.(false); }
   return { open, close, get active() { return !root.hidden; }, get drawing() { return drawing; }, root };
+}
+
+/** The buttons beside the drawing: the tool taken, what can be undone and done again, and whether one sees inside. */
+function showRail(root: HTMLElement, { tool, undo, redo, inside }: { readonly tool: SketchTool; readonly undo: boolean; readonly redo: boolean; readonly inside: boolean }) {
+  for (const b of root.querySelectorAll<HTMLElement>('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
+  for (const b of root.querySelectorAll<HTMLButtonElement>('.sk-rail-btn[data-act="undo"]')) b.disabled = !undo;
+  for (const b of root.querySelectorAll<HTMLButtonElement>('.sk-rail-btn[data-act="redo"]')) b.disabled = !redo;
+  root.querySelector('[data-act="fronts"]')!.setAttribute('aria-pressed', String(inside));
 }
 
 export type { Sketch };
