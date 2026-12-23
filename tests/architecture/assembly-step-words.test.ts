@@ -9,6 +9,7 @@ import { drawerStepWords } from '../../src/domain/make/make-instructions';
 import { type MakePiece, makePiece } from '../../src/domain/make/make-parts';
 import { type Stage, STAGES } from '../../src/domain/make/make-sequence';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import { stepCaption, stepInstruction, stepMoment, stepPhase } from '../../src/presentation/make/assembly-step-words';
 import { createAssemblyStudio } from '../../src/presentation/make/assembly-studio';
 import type { MakePlayer } from '../../src/presentation/make/make-player';
 
@@ -122,12 +123,29 @@ function expected(piece: MakePiece, stage: Stage, cargo: boolean) {
     instruction: (cargoSays ? undefined : drawer?.bench) ?? own?.instruction ?? spec.summary };
 }
 
-for (const [name, piece, cargo] of [['a piece without drawers', PLAIN, false], ['a piece with drawers', DRAWERS, false],
-  ['a cargo pull-out', CARGO, true], ['a cargo pull-out beside drawers', CARGO_AND_DRAWERS, true]] as const) {
+const PIECES = [['a piece without drawers', PLAIN, false], ['a piece with drawers', DRAWERS, false],
+  ['a cargo pull-out', CARGO, true], ['a cargo pull-out beside drawers', CARGO_AND_DRAWERS, true]] as const;
+for (const [name, piece, cargo] of PIECES) {
   test(`${name}: every stage has its name, caption and instruction`, () => {
     for (const stage of STAGES) assert.deepEqual(shown(piece, stage), expected(piece, stage, cargo), stage);
   });
 }
+test('the caption and the instruction of every stage are said from the step and its moment alone', () => {
+  for (const [name, piece, cargo] of PIECES) for (const stage of STAGES) {
+    const step: Step = { n: 1, stage, boards: [], fittings: fittings(['screw']), items: [] }, moment = { phase: 'complete', hardware: step.fittings, way: undefined } as const;
+    const { caption, instruction } = expected(piece, stage, cargo);
+    assert.deepEqual([stepCaption(step, moment, cargo, piece), stepInstruction(step, moment, cargo, piece)], [caption, instruction], `${name}, ${stage}`);
+  }
+});
+test('the moment of a step is the first thing still to do, and the hardware is what is being fixed, else the step\'s', () => {
+  const phase = (drill: number, place: number, hang: number, fixing = false, adjusting = false) => stepPhase({ drill, place, hang }, fixing, adjusting);
+  assert.deepEqual([phase(0, 0, 0, true, true), phase(.9, 0, 0, false, true), phase(1, .9, 0, false, true), phase(1, 1, .9, false, true), phase(1, 1, 1, false, true), phase(1, 1, 1)],
+    ['fix', 'drill', 'place', 'hang', 'adjust', 'complete']);
+  const step: Step = { n: 1, stage: 'doors', boards: [], fittings: fittings(['handle']), items: [] };
+  const head = { step: 0, drill: 1, place: 1, hang: 1, fix: 1, adjust: .5, t: 0 }, hinges = fittings(['hinge']);
+  assert.deepEqual(stepMoment(step, { head, fixing: () => null, adjusting: () => ({ gaps: [], way: 'side' }) }), { phase: 'adjust', hardware: step.fittings, way: 'side' });
+  assert.deepEqual(stepMoment(step, { head, fixing: () => ({ lines: [], holes: [], hardware: hinges }), adjusting: () => null }), { phase: 'fix', hardware: hinges, way: undefined });
+});
 
 test('drawers change what a drawer chapter says', () => {
   assert.ok(DRAWERS.drawers.length);
