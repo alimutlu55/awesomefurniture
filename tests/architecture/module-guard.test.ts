@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { connections, leaks, moduleIssues, moduleOf } from '../../scripts/architecture/module-guard.mjs';
+import knownLeaks from '../../scripts/architecture/known-leaks.json';
 import modules from '../../scripts/architecture/modules.json';
 
 const three = [
@@ -32,6 +33,11 @@ test('a known leak passes, and must leave the list once it is closed', () => {
   assert.match(moduleIssues({ modules: three, files, connections: [down], known: ['furniture/domain/door.ts -> build/domain/boards.ts'] })[0]!, /is closed/);
 });
 
+test('the list of known leaks only gets shorter', () => {
+  const most = 183;
+  assert.ok(knownLeaks.length <= most, `${knownLeaks.length} known leaks, at most ${most}: a new connection to a module above is mended, not listed`);
+});
+
 test('every folder of src/ is a module, and every module has its folder', () => {
   assert.match(moduleIssues({ modules: three, files: [...files, 'paint/domain/red.ts'], connections: [], known: [] })[0]!, /src\/paint is no module/);
   assert.match(moduleIssues({ modules: three, files: files.slice(0, 2), connections: [], known: [] })[0]!, /build has no folder/);
@@ -46,6 +52,14 @@ test('an import is followed to its file: with and without its ending, a .js that
     ['build/domain/boards.ts', 'basics/domain/box.ts'], ['build/domain/boards.ts', 'build/domain/later.js'],
     ['build/domain/boards.ts', 'build/domain/look.css'], ['build/domain/boards.ts', 'furniture/domain/door.ts'],
   ]);
+});
+
+test('a type that only a comment of a .js file takes is a connection too', () => {
+  const texts: Record<string, string> = {
+    'furniture/domain/state.js': "export const state = () => ({\n  /** The chosen board. @type {import('../../build/domain/boards').Board | null} */\n  board: null,\n});\n",
+    'build/domain/boards.ts': '',
+  };
+  assert.deepEqual(connections(Object.keys(texts), file => texts[file]!), [['furniture/domain/state.js', 'build/domain/boards.ts']]);
 });
 
 test('each module has one job, said in one short line', () => {

@@ -8,10 +8,11 @@ function hasValueBindings(namedBindings) {
     namedBindings.elements.length === 0 || namedBindings.elements.some(element => !element.isTypeOnly);
 }
 
+/** The modules a file names: its imports, those inside a function or a type, and the types its JSDoc takes from a file. */
 export function moduleReferences(source, onComputedImport) {
   const references = [];
   const add = (specifier, value) => references.push({ specifier: specifier.text, value });
-  walk(source, node => {
+  const read = node => {
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
       const clause = node.importClause;
       add(node.moduleSpecifier, !clause || (!clause.isTypeOnly && (!!clause.name || hasValueBindings(clause.namedBindings))));
@@ -31,7 +32,10 @@ export function moduleReferences(source, onComputedImport) {
       if (argument && ts.isStringLiteralLike(argument)) add(argument, true);
       else onComputedImport();
     }
-  });
+    if (ts.isJSDocImportTag(node) && ts.isStringLiteral(node.moduleSpecifier)) add(node.moduleSpecifier, false);
+    for (const doc of node.jsDoc ?? []) walk(doc, read);
+  };
+  walk(source, read);
   return references;
 }
 

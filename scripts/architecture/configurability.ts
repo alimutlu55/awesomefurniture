@@ -7,10 +7,10 @@ const wardrobe = 'src/furniture/domain/wardrobe/';
 const constructionFiles = new Set([
   wardrobe + 'carcass.ts', wardrobe + 'catalog.js', wardrobe + 'front-styles.ts', wardrobe + 'plinth-values.ts',
   wardrobe + 'back-values.ts', wardrobe + 'front-values.ts', wardrobe + 'drawer-stacks.ts',
-  wardrobe + 'plinth-setback.ts', wardrobe + 'open-floor.ts', wardrobe + 'wall-strips.ts', 'src/furniture/domain/construction/base-methods.ts',
+  wardrobe + 'plinth-setback.ts', wardrobe + 'open-floor.ts', wardrobe + 'wall-strips.ts', 'src/spec/domain/keep-in.ts',
 ]);
 /** The rules of furniture itself and of building it, and the folders of the same subjects in the other modules. */
-const constructionDirectories = ['src/furniture/domain', 'src/build/domain', 'src/planner/domain'];
+const constructionDirectories = ['src/furniture/domain', 'src/furniture/domain/construction', 'src/build/domain', 'src/planner/domain'];
 const constructionSubjects = new Set(['kitchen', 'make', 'boards', 'furniture', 'planner', 'hardware']);
 
 export function isConstructionFile(file: string): boolean {

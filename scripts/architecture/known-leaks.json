@@ -82,6 +82,8 @@
  "editing/application/projects/editor-model.ts -> layout/application/projects/installation-reconciliation.ts",
  "editing/application/projects/editor-model.ts -> layout/domain/kitchen/end-panels.ts",
  "editing/application/projects/editor-model.ts -> saving/application/editor-mapper.ts",
+ "editing/presentation/selection-state.js -> furniture/presentation/board-focus.ts",
+ "editing/presentation/selection-state.js -> view-3d/presentation/studio-renderer.ts",
  "furniture/application/commands/appearance-commands.ts -> doors/domain/door-plans.ts",
  "furniture/application/commands/appearance-commands.ts -> setup/domain/collections-section.ts",
  "furniture/application/commands/design-commands.ts -> doors/application/commands/front-commands.ts",

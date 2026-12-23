@@ -1,4 +1,4 @@
-import { notReached } from './agent-reach';
+import { notReached } from '../application/agent-reach';
 import { STUDIO_TEMPLATES } from '../../design/domain/studio/studio-templates';
 import { everyAction } from './agent-actions';
 import { CATALOG_TOPICS } from './agent-catalog-topics';

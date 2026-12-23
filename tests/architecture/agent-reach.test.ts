@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { AGENT_STEPS, SPEC_STEPS, MAX_SPEC_STEPS } from '../../src/spec/application/spec-steps';
-import { NOT_REACHED, agentReach, personCan, reachNames } from '../../src/assistants/app/agent-reach';
+import { NOT_REACHED, agentReach, personCan, reachNames } from '../../src/assistants/application/agent-reach';
 import { ROOM_STEPS } from '../../src/spec/application/room-steps';
 import { createMakeReport } from '../../src/spec/application/make-report';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';

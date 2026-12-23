@@ -20,7 +20,7 @@ export function connections(files, textOf) {
     const found = moduleReferences(parseSource(file, textOf(file)), () => {}).flatMap(({ specifier }) => {
       if (!specifier.startsWith('.')) return [];
       const base = posix.join(posix.dirname(file), specifier.replace(/\?.*$/, ''));
-      return [base, `${base}.ts`, `${base}.js`, base.replace(/\.js$/, '.ts')].find(path => known.has(path)) ?? [];
+      return [base, `${base}.ts`, `${base}.js`, `${base}.d.ts`, `${base}/index.ts`, base.replace(/\.js$/, '.ts')].find(path => known.has(path)) ?? [];
     });
     return [...new Set(found)].map(to => /** @type {Connection} */ ([file, to]));
   });

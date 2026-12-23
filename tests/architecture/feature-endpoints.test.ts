@@ -10,7 +10,7 @@ import type { BusinessEntry } from '../../src/setup/application/business/busines
 import { requestBusiness } from '../../src/setup/infrastructure/business/entry-catalog';
 import { createCreditRuntime } from '../../src/account/infrastructure/credits/credit-environment';
 import { featureForEndpoint } from '../../src/setup/domain/features/feature-registry';
-import { sourceFiles } from '../../scripts/architecture/source.mjs';
+import { layerOf, sourceFiles } from '../../scripts/architecture/source.mjs';
 import { FURNIDRAW_BUSINESS, FURNIDRAW_KNOWN, handleFurnidrawImage } from './furnidraw-business';
 import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
@@ -165,7 +165,7 @@ test('every route the API answers belongs to exactly one feature or is listed as
   // Every API path the server code names is one of these routes, or a prefix the router matches on.
   const known = new Set([...ROUTES.map(([, path]) => path), '/api/security/csp-report', '/api/credits/orders']);
   for (const file of sourceFiles('src')) {
-    if (!/^src\/(app|infrastructure\/(credits|account|analytics|gemini|http))\//.test(file)) continue;
+    if (!['app', 'infrastructure'].includes(layerOf(file) ?? '')) continue;
     for (const [literal] of readFileSync(file, 'utf8').matchAll(/(?<=['"`])\/api\/[A-Za-z0-9/_.-]*(?=['"`])/g)) {
       if (literal.endsWith('/') || literal === '/api/credits') continue;
       assert.ok(known.has(literal), `${file} names ${literal}, which the route walk does not know`);

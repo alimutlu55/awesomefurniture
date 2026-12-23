@@ -5,7 +5,7 @@ import { handleAgentMcp } from '../../src/assistants/app/agent-mcp';
 import { AGENT_MCP_PATH } from '../../src/setup/infrastructure/business/entry-serving';
 import { memoryDesignStores } from '../../src/spec/application/agent-design-store';
 import { createSpecOffer } from '../../src/spec/application/spec-offer';
-import { COMMANDS_WITHOUT_STEP, ROOM_EDITS_WITHOUT_STEP } from '../../src/assistants/app/agent-reach';
+import { COMMANDS_WITHOUT_STEP, ROOM_EDITS_WITHOUT_STEP } from '../../src/assistants/application/agent-reach';
 import { SPEC_STEPS } from '../../src/spec/application/spec-steps';
 import { ROOM_STEPS } from '../../src/spec/application/room-steps';
 import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
@@ -221,7 +221,7 @@ test('every action of the room and of a piece says what it stands for: a tool a 
   for (const step of [...SPEC_STEPS, ...ROOM_STEPS]) assert.ok(step.tools.length || step.hand, `${step.key} stands for no tool and no hand`);
 });
 
-const specSource = readdirSync('src/spec/application').filter(file => file.endsWith('.ts') && file !== 'agent-reach.ts').map(file => readFileSync('src/spec/application/' + file, 'utf8')).join('\n');
+const specSource = readdirSync('src/spec/application').filter(file => file.endsWith('.ts')).map(file => readFileSync('src/spec/application/' + file, 'utf8')).join('\n');
 /** The map holds exactly the functions no step runs: a new one needs a step or a line, a line for one now run is stale. */
 function held(names: readonly string[], run: (name: string) => boolean, map: Readonly<Record<string, { why: string }>>, what: string) {
   for (const name of names) if (!run(name)) assert.ok(map[name], `${what} "${name}" is run by no step: give it one (SPEC_STEPS, ROOM_STEPS), or name it in agent-reach.ts with why it needs none`);

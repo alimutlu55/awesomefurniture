@@ -1,7 +1,7 @@
 # Planner
 
 The original capacity and reach engine remains in `wardrobe-planner.js`, behind
-`wardrobe-planner.d.ts`. It operates on centimetres and plain data without DOM,
+`wardrobe-planner.d.ts` (both in `src/furniture/domain/planner`). It operates on centimetres and plain data without DOM,
 storage or rendering dependencies. Measured box dimensions now feed its minimum
 compartment heights and packing capacity through `storage-boxes.ts`.
 

@@ -8,7 +8,7 @@ import { stacked } from './agent-examples';
 import { piecesGuide } from './agent-pieces-guide';
 import { specStepsGuide } from '../../spec/application/spec-steps';
 import { type MakeReport, createMakeReport } from '../../spec/application/make-report';
-import { notReachedGuide } from './agent-reach';
+import { notReachedGuide } from '../application/agent-reach';
 import type { SceneReport } from '../../spec/application/describe-scene';
 import { createEditorMapper } from '../../saving/application/editor-mapper';
 import { designInput } from '../../checks/application/engine-service';
