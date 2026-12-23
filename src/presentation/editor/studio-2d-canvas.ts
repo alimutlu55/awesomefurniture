@@ -6,6 +6,7 @@ import { detectRooms, door2DPlan, wall2DPlan, window2DPlan, type Point2D } from 
 export type { Point2D };
 import { isWallUtility, openingNoun } from '../../domain/studio/wall-utilities';
 import type { RoomSelection } from '../viewport/studio-renderer';
+import { esc } from './editor-format.js';
 
 export interface ViewportTransform {
   readonly panX: number;
@@ -63,10 +64,10 @@ export function renderWalls(studio: Studio, selection: RoomSelection): string {
     if (!plan) continue;
     const isSel = selection?.kind === 'wall' && selection.id === w.id;
     const pts = plan.solid.map(p => `${p.x},${p.z}`).join(' ');
-    out.push(`<polygon points="${pts}" class="sp2d-wall-poly ${isSel ? 'selected' : ''}" data-wall-id="${w.id}" vector-effect="non-scaling-stroke"/>`);
+    out.push(`<polygon points="${pts}" class="sp2d-wall-poly ${isSel ? 'selected' : ''}" data-wall-id="${esc(w.id)}" vector-effect="non-scaling-stroke"/>`);
 
     const pA = plan.faceFrom, pB = plan.faceTo;
-    out.push(`<line x1="${pA.x}" y1="${pA.z}" x2="${pB.x}" y2="${pB.z}" class="sp2d-wall-face ${isSel ? 'selected' : ''}" data-wall-id="${w.id}" vector-effect="non-scaling-stroke"/>`);
+    out.push(`<line x1="${pA.x}" y1="${pA.z}" x2="${pB.x}" y2="${pB.z}" class="sp2d-wall-face ${isSel ? 'selected' : ''}" data-wall-id="${esc(w.id)}" vector-effect="non-scaling-stroke"/>`);
 
 
   }
@@ -86,7 +87,7 @@ export function renderOpenings(studio: Studio, selection: RoomSelection): string
       const r = dp.radius;
       const sweep = dp.swingDir > 0 ? 1 : 0;
       const arcPath = `M ${c.x} ${c.z} A ${r} ${r} 0 0 ${sweep} ${op.x} ${op.z}`;
-      out.push(`<g class="sp2d-opening sp2d-door ${isSel ? 'selected' : ''}" data-opening-id="${o.id}">
+      out.push(`<g class="sp2d-opening sp2d-door ${isSel ? 'selected' : ''}" data-opening-id="${esc(o.id)}">
         <path d="${arcPath}" class="sp2d-door-arc" vector-effect="non-scaling-stroke"/>
         <line x1="${h.x}" y1="${h.z}" x2="${op.x}" y2="${op.z}" class="sp2d-door-leaf" vector-effect="non-scaling-stroke"/>
         <circle cx="${h.x}" cy="${h.z}" r="3.5" class="sp2d-door-hinge" vector-effect="non-scaling-stroke"/>
@@ -99,7 +100,7 @@ export function renderOpenings(studio: Studio, selection: RoomSelection): string
       const midA = { x: (iA.x + oA.x) / 2, z: (iA.z + oA.z) / 2 };
       const midB = { x: (iB.x + oB.x) / 2, z: (iB.z + oB.z) / 2 };
       const poly = `${iA.x},${iA.z} ${iB.x},${iB.z} ${oB.x},${oB.z} ${oA.x},${oA.z}`;
-      out.push(`<g class="sp2d-opening sp2d-window ${isSel ? 'selected' : ''}" data-opening-id="${o.id}">
+      out.push(`<g class="sp2d-opening sp2d-window ${isSel ? 'selected' : ''}" data-opening-id="${esc(o.id)}">
         <polygon points="${poly}" class="sp2d-window-reveal"/>
         <line x1="${iA.x}" y1="${iA.z}" x2="${oA.x}" y2="${oA.z}" class="sp2d-window-frame" vector-effect="non-scaling-stroke"/>
         <line x1="${iB.x}" y1="${iB.z}" x2="${oB.x}" y2="${oB.z}" class="sp2d-window-frame" vector-effect="non-scaling-stroke"/>
@@ -114,7 +115,7 @@ export function renderOpenings(studio: Studio, selection: RoomSelection): string
         x: line.a.x + line.ux * o.offset + line.nx * half,
         z: line.a.z + line.uz * o.offset + line.nz * half,
       };
-      out.push(`<g class="sp2d-opening sp2d-utility ${isSel ? 'selected' : ''}" data-opening-id="${o.id}" transform="translate(${pos.x}, ${pos.z})">
+      out.push(`<g class="sp2d-opening sp2d-utility ${isSel ? 'selected' : ''}" data-opening-id="${esc(o.id)}" transform="translate(${pos.x}, ${pos.z})">
         <rect x="-8" y="-8" width="16" height="16" rx="3" class="sp2d-util-box" vector-effect="non-scaling-stroke"/>
         <text x="0" y="3" class="sp2d-util-icon">${openingNoun(o.kind).slice(0, 1).toUpperCase()}</text>
       </g>`);
@@ -172,13 +173,13 @@ export function renderHandles(studio: Studio, selection: RoomSelection, zoom = 1
   const out: string[] = [];
   for (const c of studio.corners) {
     const isCornerSel = selection?.kind === 'wall' && (studio.walls.find(w => w.id === selection.id)?.a === c.id || studio.walls.find(w => w.id === selection.id)?.b === c.id);
-    out.push(`<g class="sp2d-corner-handle-group" data-corner-id="${c.id}">
+    out.push(`<g class="sp2d-corner-handle-group" data-corner-id="${esc(c.id)}">
       <circle cx="${c.x}" cy="${c.z}" r="${22 / zoom}" class="sp2d-hit-target" fill="transparent" pointer-events="all"/>
-      <circle cx="${c.x}" cy="${c.z}" r="${(isCornerSel ? 9 : 7) * Math.min(1, zoom / .6) / zoom}" class="sp2d-handle-corner ${isCornerSel ? 'selected' : ''}" aria-label="Corner ${c.id}" vector-effect="non-scaling-stroke"/>
+      <circle cx="${c.x}" cy="${c.z}" r="${(isCornerSel ? 9 : 7) * Math.min(1, zoom / .6) / zoom}" class="sp2d-handle-corner ${isCornerSel ? 'selected' : ''}" aria-label="Corner ${esc(c.id)}" vector-effect="non-scaling-stroke"/>
     </g>`);
   }
   for (const handle of wallExtensionHandles(studio, zoom)) {
-    out.push(`<g class="sp2d-handle-extend" data-extend-id="${handle.cornerId}" transform="translate(${handle.x},${handle.z})"
+    out.push(`<g class="sp2d-handle-extend" data-extend-id="${esc(handle.cornerId)}" transform="translate(${handle.x},${handle.z})"
       role="button" tabindex="0" aria-label="Add wall from open end">
       <circle r="${22 / zoom}" fill="transparent" pointer-events="all"/>
       <circle r="${9 / zoom}" class="sp2d-extend-circle" vector-effect="non-scaling-stroke"/>
