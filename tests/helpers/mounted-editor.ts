@@ -1,0 +1,135 @@
+/**
+ * The editor opened whole, for a test: the app's own entry (`src/app/editor.ts`) or its workspace, in the browser page of
+ * `browser-page.ts`, under FurniDraw's own profile. The test uses it as a person does (`page`) and reads what it saved.
+ * `expected` is the same design with no page: the commands alone, for what the editor should have saved.
+ */
+import './vite-imports';
+import { page } from './browser-page';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import type { TestContext } from 'node:test';
+import { siteEntry } from '../../scripts/lib/site-entry';
+import { appFeatures, appSpecOffer, appStudio } from '../../src/app/audience';
+import { readPageCatalog, type PageCatalog } from '../../src/app/page-catalog';
+import type { SessionPlatform } from '../../src/app/session-bootstrap';
+import { createDesignCommands } from '../../src/application/commands/design-commands';
+import { createSceneCommands } from '../../src/application/commands/scene-commands';
+import { createSceneHistory } from '../../src/application/history/scene-history';
+import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { createEditorModel } from '../../src/application/projects/editor-model';
+import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
+import type { ProjectDocument } from '../../src/domain/project/project';
+import { starterDesignHref, type StarterDesign } from '../../src/domain/project/starter-design';
+import { withPageEntry } from '../../src/infrastructure/business/business-page';
+import { createBrowserDrafts } from '../../src/infrastructure/persistence/browser-drafts';
+import { MemoryProjectRepository } from '../../src/infrastructure/persistence/memory/memory-project-repository';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import type { mountEditor } from '../../src/presentation/editor/mount-editor';
+
+export { page };
+
+/** FurniDraw's own agreement but for what reaches a server as the page opens: accounts (a design is then saved in the
+ * browser, and nothing costs credits) and the figures sent of a visit. */
+const SERVED = ['account', 'analytics'];
+const { record, rawProfile, source } = await siteEntry();
+const html = withPageEntry(readFileSync('editor.html', 'utf8'), {
+  id: record.id, agreement: record.agreement.filter(key => !SERVED.includes(key)), assets: source.assets!, profile: rawProfile,
+});
+
+type Editor = ReturnType<typeof mountEditor>;
+
+/** The page at `address`, before any of the app runs. Whatever is reported as an error from then on fails the next check. */
+function openPage(t: TestContext, address: string) {
+  const errors: string[] = [];
+  for (const kind of ['error', 'warn'] as const) t.mock.method(console, kind, (...said: unknown[]) => { errors.push(said.map(String).join(' ')); });
+  t.mock.method(console, 'info', () => {});
+  page.open(address, html);
+  const catalog = readPageCatalog(page.window.document), root = page.window.document.querySelector<HTMLElement>('#editor-root')!;
+  return { catalog, root, errors, drafts: createBrowserDrafts(catalog.studioCtx, page.window.localStorage, 'guest'),
+    /** The saved design is the expected one, and nothing was reported. */
+    check(step: string, saved: ProjectDocument | undefined, expected: ProjectDocument) {
+      assert.deepEqual(errors, [], step);
+      assert.ok(saved, `${step}: nothing was saved`);
+      assert.deepEqual(asSaved(catalog, saved), asSaved(catalog, expected), step);
+    },
+    /** Taps the furniture in the picture, at a point of the room (cm). */
+    tap: (editor: Editor, x: number, y: number, z: number) => page.tap(page.the('picture', /^Wardrobe editor/), editor.projectPoint(x, y, z)),
+  };
+}
+
+/** A starter as the page makes it, and the same without a page. */
+function starting(catalog: PageCatalog, starter: StarterDesign) {
+  const document = buildStarterDesign(starter, randomUUID(), appSpecOffer(catalog), appStudio(catalog).startingRoom)!;
+  return { document, expected: withoutPage(catalog, document) };
+}
+
+let opened = 0;
+/** The app's entry, run as the page's script, on the link that starts `starter`; `expected` is that design without a page. */
+export async function openEditor(t: TestContext, starter: StarterDesign) {
+  const shown = openPage(t, starterDesignHref('en', starter)), { expected } = starting(shown.catalog, starter);
+  t.after(() => page.leave());
+  // The entry runs as it is read: under a new name each time, so that it is read again.
+  await import(`../../src/app/editor.ts?opened=${++opened}`);
+  await page.pause();
+  return { ...shown, expected,
+    get editor() { return (page.window as unknown as { __furnidrawEditor: Editor | null }).__furnidrawEditor; },
+    /** The design as the editor saved it by itself is the expected one. */
+    saved(step: string) { shown.check(step, shown.drafts.read()?.document, expected.document()); },
+  };
+}
+
+/** The app's workspace (the editor, and the person's designs beside it) as the entry makes it for someone with an account,
+ * whose designs a repository in memory keeps. It opens on `starter`. */
+export async function openWorkspace(t: TestContext, starter: StarterDesign) {
+  const { createDesignWorkspace } = await import('../../src/app/design-workspace');
+  const shown = openPage(t, '/editor/'), { catalog, drafts, root } = shown, { document, expected } = starting(catalog, starter);
+  const repository = new MemoryProjectRepository(catalog.studioCtx);
+  const session = { page: catalog, client: null, user: null, repository, drafts, draft: { document, expectedRevision: null }, saved: false, deferCreation: true,
+    warning: null, handover: { status: 'none' }, sharedSession: null, switched: () => false } as unknown as SessionPlatform;
+  let editor: Editor | null = null;
+  const workspace = createDesignWorkspace({ root, platform: session, features: appFeatures(catalog, session), studio: appStudio(catalog), specOffer: appSpecOffer(catalog),
+    changed: value => { editor = value; }, initialLink: () => Promise.resolve() });
+  const close = async () => { workspace.dispose(); await page.pause(0); };
+  t.after(close);
+  await workspace.start();
+  await page.pause();
+  return { ...shown, expected, close, get editor() { return editor; },
+    /** The designs the repository keeps, in the order of their names. */
+    async kept() {
+      const rows = await Promise.all((await repository.list()).map(row => repository.load(row.id)));
+      return rows.map(row => row!.document).sort((a, b) => a.name.localeCompare(b.name));
+    },
+  };
+}
+
+/** The same design with no page: a copy of its own, and the commands the editor runs on it. One that is refused throws. */
+function withoutPage(catalog: PageCatalog, document: ProjectDocument) {
+  const { studioCtx } = catalog, { startingRoom } = appStudio(catalog), { projectToScene, sceneToProject } = createEditorMapper({ studioCtx });
+  const model = createEditorModel(studioCtx, projectToScene(document, startingRoom), undefined, furnitureOffer(studioCtx).firstKind, startingRoom);
+  const history = createSceneHistory(model.snapshot, model.restore);
+  const steps = { checkpoint: () => history.checkpoint(), discardCheckpoint: history.discardCheckpoint, report: (message: string) => { throw new Error('Refused: ' + message); } };
+  const commands = {
+    scene: createSceneCommands(() => model.scene, { studioCtx, startingRoom, ...steps }),
+    piece: createDesignCommands(studioCtx, () => model.activeCabinet().state, steps, { fittings: undefined, items: studioCtx, limits: studioCtx.limits }),
+    get cabinet() { return model.activeCabinet(); },
+    undo: history.undo, redo: history.redo,
+  };
+  const now = () => { model.snapshot(); return sceneToProject(document, model.scene); };
+  return { commands, document: now,
+    /** Runs a command. One that changes nothing is a mistake in the test: the page would be asked for nothing. */
+    does(command: (on: typeof commands) => unknown) {
+      const before = JSON.stringify(now());
+      command(commands);
+      assert.notEqual(JSON.stringify(now()), before, String(command) + ' changed nothing');
+    },
+  };
+}
+
+/** A design as it is saved and read again, with each identity named by its place: those are drawn anew for every design. */
+function asSaved(catalog: PageCatalog, document: ProjectDocument) {
+  const names = new Map<string, string>(), nameOf = (id: string) => names.get(id) ?? names.set(id, `identity ${names.size + 1}`).get(id)!;
+  const text = createProjectCodec({ studioCtx: catalog.studioCtx }).serializeProject(document);
+  return JSON.parse(text.replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, nameOf)) as unknown;
+}
