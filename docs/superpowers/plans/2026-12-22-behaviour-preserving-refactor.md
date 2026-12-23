@@ -156,6 +156,18 @@ The engineering audit found that no test loads `mount-editor.ts`, `editor-runtim
 - [ ] Tests first: a saved file with two faults keeps the order of its issues.
 - [ ] Split. No function over 30 decisions.
 
+### Task 13: The small points the reviews left
+
+None changes what the app does; each is one line to a few.
+
+- [ ] `make/overall-of.ts:7`: the comment says what the size is of, without "the same".
+- [ ] `application/spec`: `finishPiece` hands its strips to `closeToWalls`, which makes a second `createSpecStrips`; the wall id is built by `wallId` in one place.
+- [ ] `commands/cabinet-resize.ts`: the header names the one thing it says itself (`settleWidth`). `InstallationPose` lives where `installation-steps.ts` need not import it back from `installation-layout.ts`.
+- [ ] `viewport/fitting-place.ts`: the comment over `fittingPlace` is wrapped like its neighbours. `tenth` is defined once for `movement.js` and `free-move.js`.
+- [ ] `suggestion-scores.test.ts`: a case on each side of every threshold in `SUITS`; planted faults in the thresholds turn it red. The cards of `add-suggestions.js` get a typedef in place of `any[]`. `WALL_TARGETS` in `room-smart-guides.ts` is the length of the list it counts.
+- [ ] `scripts/architecture-baseline.json`: `studio-editor.ts` names four kinds, not five.
+- [ ] `domain/planner/wardrobe-planner.d.ts` declares project types (`PlannerProposal`, `PlannerMetrics`, `PlannerConfig` and others) that no type check covers: they move to a `.ts` beside it, and the `.d.ts` only types the locked file. The two reasons in `port-types-checked.test.ts` and the comment in `inspector-presenter.ports.ts:4` (probed resizes keep to the business's catalog) say exactly what is true.
+
 ### Task 9: The slow paths
 
 **Files:** modify `src/domain/make/make-construction.ts` (`constructionOf`) and `src/domain/geometry/outline-overlap.ts`, then what the profile names next. Test: `tests/architecture/remembered-answers.test.ts`.

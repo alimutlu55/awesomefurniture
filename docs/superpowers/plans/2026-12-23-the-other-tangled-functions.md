@@ -4,7 +4,7 @@
 
 **Goal:** no function in `src` has more than 30 decisions of its own, except where the report of its task says why it reads better whole; nothing the app does is different.
 
-**Architecture:** as in stage 2: each function keeps its name, signature and place and calls steps beside it, at the top level of its file or of a new one next to it. 85 functions in 12 tasks with disjoint files, up to four tasks at a time, each in its own worktree.
+**Architecture:** as in stage 2: each function keeps its name, signature and place and calls steps beside it, at the top level of its file or of a new one next to it. 89 functions in 12 tasks with disjoint files, up to four tasks at a time, each in its own worktree.
 
 **Tech stack:** as before, no new dependency.
 
