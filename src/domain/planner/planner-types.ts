@@ -29,7 +29,8 @@ export interface PlannerProposal {
   structureKey?: string;
   partCount?: number;
   positionSum?: number;
-  composition?: {upperTopSpread?:number;dailyQuality?:{fillerHeight:number;lowFoldedHeight:number;drawerGroups:number;penalty:number};upperAligned:boolean;upperBayCount:number;upperShelfHeight:number|null;alignmentSpread:number;balance:number;score:number};
+  composition?: {upperTopSpread?:number;dailyQuality?:{fillerHeight:number;lowFoldedHeight:number;drawerGroups:number;penalty:number};
+    upperAligned:boolean;upperBayCount:number;upperShelfHeight:number|null;alignmentSpread:number;balance:number;score:number};
   id: string; title: string; summary: string; sections: PlannerSection[];
   /** For each shelf possession asked for (handbags...): how many were asked for and how many the plan holds. */
   held?: Record<string,{requested:number;placed:number}> | undefined;
