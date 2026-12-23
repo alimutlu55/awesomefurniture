@@ -1,5 +1,8 @@
 import type { SessionDraft } from './session-autosave';
 
+/** What a person is told when a design opens without the browser's copy of it. */
+export const UNREADABLE_COPY = 'The previous browser draft could not be read. It is still stored.';
+
 /** The browser could not keep its copy of a design: its storage is full, or switched off. */
 export class BrowserCopyError extends Error {}
 

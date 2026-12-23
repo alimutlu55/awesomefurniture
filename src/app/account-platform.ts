@@ -12,7 +12,7 @@ import { authCaptchaOptions } from '../account/infrastructure/auth-captcha';
  * designs and credits into the account (src/account/infrastructure/guest-handover.ts) before any design opens.
  */
 export function createAccountPlatform(platform: SessionPlatform, workspace: { save(): Promise<boolean> }): AccountPlatform | undefined {
-  const { client, user } = platform;
+  const { client, user, storage } = platform;
   if (!client) return undefined;
   const auth = client.auth;
   const email = user && !user.is_anonymous ? user.email ?? null : null;
@@ -30,7 +30,7 @@ export function createAccountPlatform(platform: SessionPlatform, workspace: { sa
   /** Signs in (the work), then reloads: the next start moves the guest into the account. */
   async function signInWith(work: () => Promise<{ error: unknown }>) {
     changing = true;
-    await rememberGuest(client!, localStorage).catch(() => undefined);
+    await rememberGuest(client!, storage).catch(() => undefined);
     const { error } = await work().catch((e: unknown) => ({ error: e }));
     if (error) fail(error);
     location.reload();
@@ -51,18 +51,18 @@ export function createAccountPlatform(platform: SessionPlatform, workspace: { sa
     offer: () => offer,
     async adopt() {
       const project = resolveSupabaseProject(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
-      await adoptGuest(client, { url: project.url, key: project.publishableKey }, localStorage);
+      await adoptGuest(client, { url: project.url, key: project.publishableKey }, storage);
       // The page starts again, quietly: the added designs are in the library and the design that was open opens.
       changing = true; location.reload();
       return new Promise<never>(() => { /* the page is reloading */ });
     },
-    decline() { declineGuest(localStorage); offer = null; },
+    decline() { declineGuest(storage); offer = null; },
     signIn: (address, password) => signInWith(async () => auth.signInWithPassword({ email: address, password,
       options: await authCaptchaOptions() })),
     async signUp(address, password) {
       // Remembered first: a project that confirms new accounts at once signs in within signUp itself.
       changing = true;
-      await rememberGuest(client, localStorage).catch(() => undefined);
+      await rememberGuest(client, storage).catch(() => undefined);
       const captcha = await authCaptchaOptions().catch(fail);
       const { data, error } = await auth.signUp({ email: address, password, options: { emailRedirectTo: location.href, ...captcha } })
         .catch((e: unknown) => ({ data: null, error: e }));
@@ -81,7 +81,7 @@ export function createAccountPlatform(platform: SessionPlatform, workspace: { sa
     },
     async google() {
       changing = true;
-      await rememberGuest(client, localStorage).catch(() => undefined);
+      await rememberGuest(client, storage).catch(() => undefined);
         // Supabase leaves for Google at once; the person comes back to this page, signed in.
       const { error } = await auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href } });
       if (error) fail(error);
@@ -105,7 +105,7 @@ export function createAccountPlatform(platform: SessionPlatform, workspace: { sa
       if (!await workspace.save().catch(() => false)) fail(Object.assign(new Error('Unsaved changes.'), { code: 'unsaved_changes' }));
       const { error } = await auth.signOut({ scope: 'local' });
       if (error) fail(error);
-      if (user) forgetDrafts(localStorage, user.id);
+      if (user) forgetDrafts(storage, user.id);
       try { ['wardrobe:credits:resume', 'wardrobe:credits:after-sign-in', 'wardrobe:credits:confirming'].forEach(key => sessionStorage.removeItem(key)); }
       catch { /* private mode: nothing was kept */ }
       location.reload();

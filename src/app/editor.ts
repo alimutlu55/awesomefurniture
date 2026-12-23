@@ -5,6 +5,7 @@ import { useFirstVisitLengthUnit } from '../kit/presentation/length-unit-state';
 import { startPage } from './page-install';
 import type { PageCatalog } from './page-catalog';
 import { bindLocalizedUi } from '../kit/presentation/i18n/localized-ui';
+import { browserStorage } from '../kit/infrastructure/browser-storage';
 import { preloadOakTextures } from '../view-3d/presentation/wood-textures';
 import type { mountEditor } from '../editor/presentation/mount-editor';
 import { checkSpec, createAgentApi, registerWebMcpTools, specFromLink } from '../assistants/app/agent-api';
@@ -42,12 +43,11 @@ let shareOpenDesign:()=>Promise<string>=()=>Promise.reject(new Error('Your desig
 let platform:SessionPlatform|null=null;
 // The page's catalog, resolved from its entry as the page starts (startPage); null until then, and when it failed.
 let page:PageCatalog|null=null;
+// This browser's visits, for the Welcome back card: how long the person was away. Never sent.
+const visits=openVisitHistory(browserStorage('localStorage'));
 // First-party product analytics: off in automated browsers and with Do Not Track, and sent only once
 // an installed catalog agrees `analytics` (B88).
-const storage=(kind:'localStorage'|'sessionStorage')=>{try{return window[kind];}catch{return null;}};
-// This browser's visits, for the Welcome back card: how long the person was away. Never sent.
-const visits=openVisitHistory(storage('localStorage'));
-const usageStore=openUsageConsentStore({local:storage('localStorage'),session:storage('sessionStorage')});
+const usageStore=openUsageConsentStore({local:browserStorage('localStorage'),session:browserStorage('sessionStorage')});
 const analytics=createAnalyticsPlatform(new URL(location.href),document,()=>appAgrees(page,'analytics'),usageStore.sessionId);
 const leaving=()=>{analytics.flush();visits.touch();};
 const onPageHidden=()=>{if(document.visibilityState==='hidden')leaving();};

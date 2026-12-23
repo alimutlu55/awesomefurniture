@@ -4,6 +4,8 @@ import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { siteEntry } from '../../scripts/lib/site-entry';
 import { createProject, type ProjectDocument } from '../../src/design/domain/project/project';
+import { BrowserCopyError, UNREADABLE_COPY as UNREADABLE } from '../../src/saving/application/browser-copy';
+import { BLOCKED_STORAGE_MESSAGE } from '../../src/saving/infrastructure/persistence/blocked-storage';
 import { createBrowserDrafts } from '../../src/saving/infrastructure/persistence/browser-drafts';
 import { PUBLIC_SUPABASE_PROJECT } from '../../src/kit/infrastructure/supabase/project-config';
 import { SHARED_ELSEWHERE_MESSAGE, SHARED_UNAVAILABLE_MESSAGE } from '../../src/saving/infrastructure/supabase/project-repository';
@@ -19,10 +21,12 @@ const TOKENS = 'sb-' + new URL(PUBLIC_SUPABASE_PROJECT.url).hostname.split('.')[
 const UNDER = pageCatalogOf((await siteEntry()).source);
 
 interface Row { readonly id: string; readonly owner: string; readonly document: unknown; readonly revision: number; readonly updated_at: string; readonly shared?: boolean }
-/** The server: the rows it holds, what it refuses (a path that contains the key answers with the status), and what it was asked. */
-const server = { rows: [] as Row[], refuses: {} as Record<string, number>, elsewhere: false, asked: [] as string[] };
-/** This browser: what it keeps, whether it lets the page use its storage, and the locks that were taken. */
-const browser = { kept: new Map<string, string>(), blocked: false, locks: [] as string[] };
+/** The server: the rows it holds, what it refuses (a path that contains the key answers with the status), what it was asked, and
+ * what goes on here while it is asked about a design. */
+const server = { rows: [] as Row[], refuses: {} as Record<string, number>, elsewhere: false, asked: [] as string[], meanwhile: async () => {} };
+/** This browser: what it keeps, the locks that were taken, and whether the page may use either. With cookies blocked the very
+ * name of its storage throws, and so does a lock; a browser inside another app may have no storage at all. */
+const browser = { kept: new Map<string, string>(), storage: 'open' as 'open' | 'blocked' | 'none', locks: [] as string[] };
 
 const segment = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
 const tokensOf = (id: string, anonymous: boolean, use = 1) => ({
@@ -48,22 +52,24 @@ async function serve(input: RequestInfo | URL, init?: RequestInit) {
   const url = new URL(input instanceof Request ? input.url : input), body = init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : {};
   const about = url.searchParams.get('id')?.slice(3) ?? body.p_id;
   server.asked.push(url.pathname.replace(/^\/(rest|auth)\/v1\//, '') + (typeof about === 'string' ? ' ' + about : ''));
+  if (url.searchParams.has('id')) await server.meanwhile();
   const refused = Object.entries(server.refuses).find(([part]) => (url.pathname + url.search).includes(part));
   return refused ? Response.json({ message: 'refused by the test' }, { status: refused[1] }) : Response.json(answer(url, body));
 }
-const allowed = <T>(value: T) => { if (browser.blocked) throw new DOMException('The operation is insecure.', 'SecurityError'); return value; };
+const refuseBlocked = () => { if (browser.storage === 'blocked') throw new DOMException('Access is denied for this document.', 'SecurityError'); };
 const storage: Storage = {
-  get length() { return allowed(browser.kept.size); }, key: index => allowed([...browser.kept.keys()][index] ?? null), getItem: key => allowed(browser.kept.get(key) ?? null),
-  setItem: (key, value) => { allowed(browser.kept).set(key, value); }, removeItem: key => { allowed(browser.kept).delete(key); }, clear: () => { allowed(browser.kept).clear(); },
+  get length() { return browser.kept.size; }, key: index => [...browser.kept.keys()][index] ?? null, getItem: key => browser.kept.get(key) ?? null,
+  setItem: (key, value) => { browser.kept.set(key, value); }, removeItem: key => { browser.kept.delete(key); }, clear: () => { browser.kept.clear(); },
 };
-const locks = { request: async (name: string, ...rest: unknown[]) => { browser.locks.push(name); return await (rest.at(-1) as (lock: object) => unknown)({ name }); } };
+const locks = { request: async (name: string, ...rest: unknown[]) => { refuseBlocked(); browser.locks.push(name); return await (rest.at(-1) as (lock: object) => unknown)({ name }); } };
 const nothing = () => {};
 // Each start is a page of its own, so the client's word on finding another in the same page is left out.
 console.warn = nothing;
 for (const [name, value] of Object.entries({
   window: { addEventListener: nothing, removeEventListener: nothing, location: { href: 'https://studio.test/editor/' } }, document: { addEventListener: nothing, removeEventListener: nothing, visibilityState: 'hidden' },
-  localStorage: storage, navigator: { locks }, fetch: serve, BroadcastChannel: undefined,
+  navigator: { locks }, fetch: serve, BroadcastChannel: undefined,
 })) Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => { refuseBlocked(); return browser.storage === 'none' ? null : storage; } });
 
 const { prepareSession } = await import('../../src/app/session-bootstrap');
 type Session = Awaited<ReturnType<typeof prepareSession>>;
@@ -71,8 +77,8 @@ const open = (query = '', { starter = null, designLink = true, cloud = true }: {
   prepareSession(UNDER, new URL('https://studio.test/editor/' + query), starter, designLink, cloud);
 
 beforeEach(() => {
-  Object.assign(server, { rows: [], refuses: {}, elsewhere: false, asked: [] });
-  Object.assign(browser, { blocked: false, locks: [] });
+  Object.assign(server, { rows: [], refuses: {}, elsewhere: false, asked: [], meanwhile: async () => {} });
+  Object.assign(browser, { storage: 'open', locks: [] });
   browser.kept.clear();
 });
 const inCloud = (id: string, over: Partial<Row> = {}, name = 'Design ' + id) => {
@@ -164,10 +170,9 @@ test('a copy that cannot be read is told of and kept, and the newest design open
   signedInAs(ACCOUNT);
   const key = `wardrobe:draft:${ACCOUNT}:broken`;
   browser.kept.set(key, '{"document":{}}'); browser.kept.set(`wardrobe:active:${ACCOUNT}`, 'broken');
-  const warning = 'The previous browser draft could not be read. It is still stored.';
-  assert.deepEqual(seen(await open()), { ...UNTITLED, warning });
+  assert.deepEqual(seen(await open()), { ...UNTITLED, warning: UNREADABLE });
   inCloud('newer');
-  assert.deepEqual(seen(await open()), { name: 'Design newer', revision: 3, saved: true, deferCreation: false, warning, sharedSession: null });
+  assert.deepEqual(seen(await open()), { name: 'Design newer', revision: 3, saved: true, deferCreation: false, warning: UNREADABLE, sharedSession: null });
   assert.equal(browser.kept.get(key), '{"document":{}}');
 });
 
@@ -237,7 +242,7 @@ test('without an identity the design stays in this browser: said, and only a des
   assert.deepEqual(seen(await open('?session=second')), { ...UNTITLED, name: 'Second', deferCreation: false, warning });
   // A copy that cannot be read is what the person has to know first.
   browser.kept.set('wardrobe:draft:guest:local', '{"document":{}}');
-  assert.deepEqual(seen(await open()), { ...UNTITLED, warning: 'The previous browser draft could not be read. It is still stored.' });
+  assert.deepEqual(seen(await open()), { ...UNTITLED, warning: UNREADABLE });
   await assert.rejects(open('?session=elsewhere'), /^Error: This design is not available in this browser while cloud saving is unavailable\.$/);
 });
 
@@ -253,10 +258,61 @@ test('a page that saves nothing in the cloud asks no server, and keeps its desig
   assert.equal(session.switched(), false);
 });
 
-test('a browser that keeps nothing for the page still opens a design without the cloud, and says what it could not read', async () => {
-  browser.blocked = true;
-  assert.deepEqual(seen(await open('', { cloud: false })), { ...UNTITLED, warning: 'The previous browser draft could not be read. It is still stored.' });
-  await assert.rejects(open('?session=mine', { cloud: false }), /The operation is insecure/);
+test('a browser that keeps nothing for the page still opens a design, whatever the address asks for, and says what to do', async () => {
+  for (const [storage, cloud] of [['blocked', true], ['blocked', false], ['none', false]] as const) for (const query of ['', '?session=mine']) {
+    browser.storage = storage;
+    const session = await open(query, { cloud });
+    assert.deepEqual(seen(session), { ...UNTITLED, warning: BLOCKED_STORAGE_MESSAGE }, `${storage} ${cloud} ${query}`);
+    assert.throws(() => session.drafts.write(session.draft), BrowserCopyError);
+  }
+});
+
+test('what was kept from before there was an identity does not stop the start when it cannot be read', async () => {
+  signedInAs(GUEST, true);
+  browser.kept.set('wardrobe:draft:guest:broken', 'cut sho'); browser.kept.set('wardrobe:active:guest', 'broken');
+  assert.deepEqual(seen(await open()), { ...UNTITLED, warning: UNREADABLE });
+  assert.equal(browser.kept.get('wardrobe:draft:guest:broken'), 'cut sho');
+});
+
+test('a design whose copy here cannot be read opens as the cloud has it, and the copy stays out of the way of its next save', async () => {
+  signedInAs(ACCOUNT);
+  inCloud('mine');
+  const key = `wardrobe:draft:${ACCOUNT}:mine`, stored = { name: 'Design mine', revision: 3, saved: true, deferCreation: false, warning: null, sharedSession: null };
+  for (const query of ['?session=mine', '']) {
+    browser.kept.set(key, 'cut sho'); browser.kept.set(`wardrobe:active:${ACCOUNT}`, 'mine');
+    const session = await open(query);
+    assert.deepEqual(seen(session), { ...stored, warning: UNREADABLE }, query);
+    await session.drafts.write(session.draft);
+    assert.ok([...browser.kept.values()].includes('cut sho'), 'it is still stored');
+    assert.deepEqual(seen(await open(query)), stored, 'told once');
+  }
+  // With no cloud to ask there is only the copy: a new design opens, where trying again would find the same.
+  signedInAs(GUEST, true); browser.kept.set('wardrobe:draft:guest:mine', 'cut sho');
+  assert.deepEqual(seen(await open('?session=mine', { cloud: false })), { ...UNTITLED, warning: UNREADABLE });
+  assert.equal(browser.kept.get('wardrobe:draft:guest:mine'), 'cut sho');
+});
+
+test('what another tab writes of a design while the cloud is asked for it is what opens', async () => {
+  signedInAs(ACCOUNT);
+  inCloud('mine');
+  await inBrowser(ACCOUNT, 'mine', 3, 'As it was');
+  server.meanwhile = () => inBrowser(ACCOUNT, 'mine', 3, 'As it was left');
+  assert.equal((await open('?session=mine')).draft.document.name, 'As it was left');
+  await inBrowser(ACCOUNT, 'mine', 3, 'As it was');
+  server.refuses = { design_sessions: 400 };
+  assert.equal((await open('?session=mine')).draft.document.name, 'As it was left');
+});
+
+test('the newest design, opened as the last one cannot be, has what was changed in it here and not saved yet', async () => {
+  signedInAs(ACCOUNT);
+  inCloud('newest');
+  await inBrowser(ACCOUNT, 'newest', 3, 'Changed here');
+  browser.kept.set(`wardrobe:draft:${ACCOUNT}:last`, 'cut sho'); browser.kept.set(`wardrobe:active:${ACCOUNT}`, 'last');
+  const opened = { name: 'Changed here', revision: 3, saved: false, deferCreation: false, warning: UNREADABLE, sharedSession: null };
+  assert.deepEqual(seen(await open()), opened);
+  // Left behind by the cloud, the copy here is not the newest: the cloud's opens.
+  server.rows[0] = { ...server.rows[0]!, revision: 4 };
+  assert.deepEqual(seen(await open()), { ...opened, name: 'Design newest', revision: 4, saved: true });
 });
 
 test('a starter opens as it is given, unless the address names a design; a design in the link opens over an empty one', async () => {
