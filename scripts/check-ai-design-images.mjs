@@ -1,12 +1,12 @@
 // Run with Vite on 5177: node --import tsx scripts/check-ai-design-images.mjs
 // No provider calls: generation is mocked at the browser boundary; reference capture is real WebGL.
-import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
-import { studioContext } from '../src/domain/catalog/studio-context.ts';
+import { catalogFromSource } from '../src/setup/domain/catalog-source.ts';
+import { studioContext } from '../src/catalogue/domain/studio-context.ts';
 import assert from 'node:assert/strict';
 import { writeFile, mkdir, unlink } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
-import { modelSpecification } from '../src/application/projects/design-image-model-specification.ts';
+import { modelSpecification } from '../src/pictures/application/projects/design-image-model-specification.ts';
 import { drawingFixture } from './professional-drawing-fixtures.mjs';
 import { siteEntry } from './lib/site-entry.ts';
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
@@ -20,11 +20,12 @@ await mkdir(output, { recursive: true });
 const fixture = '.ai-image-review.html';
 await writeFile(fixture, `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
 <main id="fixture" style="height:100dvh;width:100%"></main><script type="module">
-import { mountEditor } from '/src/presentation/editor/mount-editor.ts'; import { platformMount } from '/scripts/lib/platform-mount.mjs';
-import { buildFromSpec, specOffer } from '/src/application/spec/build-from-spec.ts';
-import { platformCatalog } from '/src/domain/catalog/platform-catalog.ts';
+import { mountEditor } from '/src/editor/presentation/mount-editor.ts'; import { platformMount } from '/scripts/lib/platform-mount.mjs';
+import { buildFromSpec } from '/src/spec/application/build-from-spec.ts';
+import { specOffer } from '/src/spec/application/spec-offer.ts';
+import { platformCatalog } from '/src/setup/domain/platform-catalog.ts';
 const offer = specOffer(platformCatalog());
-import { createEditorMapper } from '/src/application/projects/editor-mapper.ts';
+import { createEditorMapper } from '/src/saving/application/editor-mapper.ts';
 const { projectToScene } = createEditorMapper({ studioCtx: offer.studioCtx });
 import { verifyNeutralReferenceCapture } from '/scripts/verify-neutral-reference-capture.mjs';
 // platformMount installs the page's entry (B87), which building the fixtures below reads.
@@ -131,7 +132,7 @@ try {
     if (kind === 'under-stairs') {
       const visibility = await page.evaluate(async references => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
         const THREE = await import('/node_modules/.vite/deps/three.js');
-        const { createStudioRenderer } = await import('/src/presentation/viewport/studio-renderer.ts');
+        const { createStudioRenderer } = await import('/src/view-3d/presentation/studio-renderer.ts');
         const scene = new THREE.Scene(), studio = createStudioRenderer(pageStudioCtx, scene);
         try {
           studio.sync(window.fixtureScene.studio);

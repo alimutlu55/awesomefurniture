@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { outlineRoom } from '../../src/domain/practice/read-room';
-import { PRACTICE_RULES, practiceFindings } from '../../src/domain/practice/practice-rules';
-import { buildModel } from '../../src/domain/engine/build-model';
-import { evaluate } from '../../src/domain/engine/rules/rule-packs';
+import { outlineRoom } from '../../src/checks/domain/practice/read-room';
+import { PRACTICE_RULES, practiceFindings } from '../../src/checks/domain/practice/practice-rules';
+import { buildModel } from '../../src/checks/domain/build-model';
+import { evaluate } from '../../src/checks/domain/rules/rule-packs';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
 import { practiceAgent, type PracticeDesign, practiceDesign, practiceDocument } from '../helpers/practice-designs';
 

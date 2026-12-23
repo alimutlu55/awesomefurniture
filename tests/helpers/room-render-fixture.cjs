@@ -1,22 +1,24 @@
 const { PLATFORM_STUDIO } = require('./platform-catalog.cjs');
 const THREE = require('three');
-const { createEditorState } = require('../../src/application/projects/editor-state.ts');
-const { createEditorModel } = require('../../src/application/projects/editor-model.ts');
-const { createSceneCommands } = require('../../src/application/commands/scene-commands.ts');
-const { createStudioEditor } = require('../../src/presentation/editor/studio-editor.ts');
-const { createShapeInspector } = require('../../src/presentation/editor/shape-inspector.ts');
-const { createCabinetRenderer } = require('../../src/presentation/viewport/cabinet-renderer.js');
-const { createRenderState } = require('../../src/presentation/viewport/render-state.js');
-const { createSelectionState } = require('../../src/presentation/editor/selection-state.js');
-const { createInteractionState } = require('../../src/presentation/editor/interaction-state.js');
-const { createCameraState } = require('../../src/presentation/viewport/camera-state.ts');
-const { rectangleStudio } = require('../../src/domain/studio/studio-templates.ts');
-const { createSceneHistory } = require('../../src/application/history/scene-history.ts');
-const { createShapeSession } = require('../../src/presentation/editor/surface-shape-session.ts');
-const { surfaceProfile } = require('../../src/domain/studio/surface-profile.ts');
-const { studioContext } = require('../../src/domain/catalog/studio-context.ts');
-const { furnitureOffer } = require('../../src/domain/furniture/furniture-offer.ts');
-const { platformCatalog } = require('../../src/domain/catalog/platform-catalog.ts');
+const { createEditorState } = require('../../src/furniture/application/projects/editor-state.ts');
+const { createEditorModel } = require('../../src/ideas/application/projects/session-start.ts');
+const { createSceneCommands } = require('../../src/layout/application/commands/scene-commands.ts');
+const { createStudioEditor } = require('../../src/layout/presentation/studio-editor.ts');
+const { createShapeInspector } = require('../../src/furniture/presentation/shape-inspector.ts');
+const { createCabinetRenderer } = require('../../src/view-3d/presentation/cabinet-renderer.js');
+const { createRenderState } = require('../../src/view-3d/presentation/render-state.js');
+const { createSelectionState } = require('../../src/editing/presentation/selection-state.js');
+const { createInteractionState } = require('../../src/editing/presentation/interaction-state.js');
+const { createCameraState } = require('../../src/view-3d/presentation/camera-state.ts');
+const { rectangleStudio } = require('../../src/design/domain/studio/studio-templates.ts');
+const { createSceneHistory } = require('../../src/editing/application/history/scene-history.ts');
+const { tightInFront } = require('../../src/checks/domain/drawings/walking-space.ts');
+const { drawingInputOf } = require('../../src/layout/application/scene-input.ts');
+const { createShapeSession } = require('../../src/room/presentation/surface-shape-session.ts');
+const { surfaceProfile } = require('../../src/room/domain/surface-profile.ts');
+const { studioContext } = require('../../src/catalogue/domain/studio-context.ts');
+const { furnitureOffer } = require('../../src/furniture/domain/furniture-offer.ts');
+const { platformCatalog } = require('../../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 const platformPort = studioContext(platformCatalog());
 
@@ -101,12 +103,13 @@ exports.roomRenderFixture = function (t, { run = 'along', width = 1280, wardrobe
     const shapeInspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom, model, sceneCommands: commands, picking, selectionState, offer: furnitureOffer(platformPort),
         callbacks: { rebuild: () => renderer.build(), refresh: () => renderer.build(), histUI() {} } });
     renderer = createCabinetRenderer({ studioCtx: PLATFORM_STUDIO, dom, model, resources, renderState, interactionState, selectionState, cameraState,
-        inspector, shapeInspector, picking, studioEditor: editor, settings: { budget: 900 }, lifetime, shellState: {}, commands: {} });
+        inspector, shapeInspector, picking, studioEditor: editor, settings: { budget: 900 }, lifetime, shellState: {}, commands: {},
+        tightInFront: (scene, id) => tightInFront(PLATFORM_STUDIO, drawingInputOf(scene), id) });
     renderer.build();
     t.after(() => { disposers.forEach(fn => fn()); });
     /** The Shape editor's drag of one corner of the ceiling's outline: `move(index, to)` previews it, `end` commits. */
     const shaping = (ref = { kind: 'ceiling', id: 'k1' }) => {
-        const session = createShapeSession({ studioCtx: PLATFORM_STUDIO, model, sceneCommands: commands, history: { checkpoint },
+        const session = createShapeSession({ model, sceneCommands: commands, history: { checkpoint },
             callbacks: { redraw: () => renderer.redrawStudio(), rebuild: () => renderer.build(), refresh: () => renderer.build(), report: m => messages.push(m), history() {} } });
         session.begin(ref);
         const start = surfaceProfile(model.scene.studio, ref).points;

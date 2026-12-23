@@ -8,10 +8,11 @@ function hasValueBindings(namedBindings) {
     namedBindings.elements.length === 0 || namedBindings.elements.some(element => !element.isTypeOnly);
 }
 
+/** The modules a file names: its imports, those inside a function or a type, and the types its JSDoc takes from a file. */
 export function moduleReferences(source, onComputedImport) {
   const references = [];
   const add = (specifier, value) => references.push({ specifier: specifier.text, value });
-  walk(source, node => {
+  const read = node => {
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
       const clause = node.importClause;
       add(node.moduleSpecifier, !clause || (!clause.isTypeOnly && (!!clause.name || hasValueBindings(clause.namedBindings))));
@@ -31,7 +32,10 @@ export function moduleReferences(source, onComputedImport) {
       if (argument && ts.isStringLiteralLike(argument)) add(argument, true);
       else onComputedImport();
     }
-  });
+    if (ts.isJSDocImportTag(node) && ts.isStringLiteral(node.moduleSpecifier)) add(node.moduleSpecifier, false);
+    for (const doc of node.jsDoc ?? []) walk(doc, read);
+  };
+  walk(source, read);
   return references;
 }
 
@@ -41,20 +45,16 @@ const REMOVED_STATE = new Set(['installCatalog', 'activeCatalog', 'installedCata
   'whileAnswering', 'whileResolving', 'CodecScope']);
 const REMOVED_MODULES = /(^|\/)(active-catalog|installed-items)(\.ts)?$/;
 /** Types and calls that hold a catalog or its items. */
-const CATALOG_TYPE = /\b(Catalog|CatalogForStudio|KnownItems|StudioContext|CatalogSource|SpecOffer|PageCatalog)\b/;
+const CATALOG_TYPE = /\b(Catalog|CatalogForStudio|KnownItems|StudioContext|CatalogSource|CatalogOrigin|SpecOffer|PageCatalog)\b/;
 const CATALOG_CALLS = new Set(['catalogFromSource', 'resolveCatalog', 'knownItems', 'studioContext', 'specOffer', 'createSpecOffer', 'readPageCatalog']);
 /**
  * Module scopes that hold a catalog on purpose, each the start of its own runtime or a constant:
  * the editor page's entry keeps the catalog it resolved from the page, for its start-up error page and analytics;
- * a design worker's module is the worker's runtime (it resolves its catalog from the page's source, its first message);
- * a worker client keeps the source its one worker was started with, and starts another worker on another source;
  * the registries' own catalog is the same for every studio (tests and build scripts read it, no studio does).
  */
 export const CATALOG_STATE_FILES = new Set([
   'src/app/editor.ts',
-  'src/presentation/editor/planner-worker.ts', 'src/presentation/experience/spec-worker.ts',
-  'src/presentation/editor/planner-worker-client.ts', 'src/presentation/experience/spec-worker-client.ts',
-  'src/domain/catalog/platform-catalog.ts', 'src/domain/catalog/known-items.ts',
+  'src/setup/domain/platform-catalog.ts',
 ]);
 
 const mentionsCatalog = (declaration, source) => {

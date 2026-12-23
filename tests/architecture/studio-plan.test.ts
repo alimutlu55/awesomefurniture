@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStudio } from '../../src/domain/studio/studio-templates';
-import { wallLine } from '../../src/domain/studio/studio';
-import { detectRooms, door2DPlan, removeStudioCorner, stepStudioWall, wall2DPlan, window2DPlan } from '../../src/domain/studio/studio-plan';
+import { createStudio } from '../../src/design/domain/studio/studio-templates';
+import { wallLine } from '../../src/design/domain/studio/studio';
+import { detectRooms, door2DPlan, removeStudioCorner, stepStudioWall, wall2DPlan, window2DPlan } from '../../src/room/domain/studio-plan';
 
 test('detectRooms calculates area and centroid for built-in bedroom', () => {
   const bedroom = createStudio('bedroom');

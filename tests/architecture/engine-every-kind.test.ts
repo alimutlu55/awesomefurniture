@@ -1,15 +1,15 @@
 // Design check on every kind of piece (C4): contents and carriers come from the openings' items whatever the piece is
 // (engine/physics/contents.ts), so a kitchen shelf is checked as a wardrobe shelf is; hinge, lift and runner loads cover
 // every front and fitting. Loads never block (nothing certain is over a limit here).
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildModel } from '../../src/domain/engine/build-model';
-import { evaluate } from '../../src/domain/engine/rules/rule-packs';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
+import { buildModel } from '../../src/checks/domain/build-model';
+import { evaluate } from '../../src/checks/domain/rules/rule-packs';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 const one = (design: EditorDesign): DrawingInput => ({ pieces: [{ id: 4, name: 'P', x: 0, y: 0, z: 0, angle: 0, design }] });
 const sagOf = (design: EditorDesign) => evaluate(PLATFORM_STUDIO, buildModel(PLATFORM_STUDIO, one(design))).findings.filter(f => f.id.startsWith('engineering:shelf-sag'));

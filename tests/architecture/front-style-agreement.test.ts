@@ -1,3 +1,4 @@
+import { FRONT_STYLES } from '../../src/catalogue/domain/wardrobe/front-style-items';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
@@ -5,14 +6,13 @@ import type * as THREE from 'three';
 import assert from 'node:assert/strict';
 import { goldenWardrobes, welcomeSpaces } from './rule-fixtures';
 import { renderDoorHandles, renderFittings } from './front-style-probe';
-import { KITCHEN_PRESETS, kitchenPreset } from '../../src/domain/kitchen/kitchen-design';
-import { defaultMaterials, resolveMaterials } from '../../src/domain/materials/configured-materials';
-import { FRONT_STYLES } from '../../src/domain/wardrobe/front-styles';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { hardwareList } from '../../src/domain/drawings/hardware-list';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import type { MountedBoard } from '../../src/domain/drawings/cabinet-boards';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { KITCHEN_PRESETS, kitchenPreset } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { defaultMaterials, resolveMaterials } from '../../src/catalogue/domain/materials/configured-materials';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import type { MountedBoard } from '../../src/furniture/domain/boards/cabinet-boards';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 /**
  * On every leaf, 3D, Make and the hardware list agree on the style a front is made in, whether it is its own grip and
@@ -87,9 +87,9 @@ test('a drawer front at the grip\'s threshold is a rail or has a handle alike in
 });
 
 test('every kitchen preset: Make and 3D agree on every front hung on the carcass, leaf by leaf (where, how many, which side or edge, the handle); a wall unit\'s handle is at its bottom', async () => {
-  const { createDoorRenderer } = await import('../../src/presentation/viewport/door-renderer');
+  const { createDoorRenderer } = await import('../../src/view-3d/presentation/door-renderer');
   const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
-  const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
+  const { createWardrobeGeometry } = await import('../../src/furniture/domain/geometry/wardrobe-geometry.js');
   const THREE = await import('three');
   let doors = 0, fittings = 0;
   for (const p of KITCHEN_PRESETS) {

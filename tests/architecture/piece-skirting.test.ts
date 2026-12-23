@@ -1,26 +1,26 @@
-// The room's skirting board where furniture stands in it (domain/pieces/piece-skirting.ts): taken off along the piece in the
+// The room's skirting board where furniture stands in it (layout/domain/pieces/piece-skirting.ts): taken off along the piece in the
 // 3D view and as the assembly plan's first job.
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import * as THREE from 'three';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { withMethod } from '../../src/domain/construction/piece-methods';
-import { assemblyPlan } from '../../src/domain/make/assembly-plan';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { roomSkirtingTakenOff, skirtingTakenOff, type SkirtedPiece } from '../../src/domain/pieces/piece-skirting';
-import { setSkirting } from '../../src/domain/studio/skirting';
-import { wallFace, type Studio } from '../../src/domain/studio/studio';
-import { drawPlan } from '../../src/domain/studio/studio-draw';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { withMethod } from '../../src/furniture/domain/construction/piece-methods';
+import { assemblyPlan } from '../../src/build/domain/assembly-plan';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { roomSkirtingTakenOff, skirtingTakenOff, type SkirtedPiece } from '../../src/layout/domain/pieces/piece-skirting';
+import { setSkirting } from '../../src/room/domain/skirting';
+import { wallFace, type Studio } from '../../src/design/domain/studio/studio';
+import { drawPlan } from '../../src/room/domain/studio-draw';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 const S = PLATFORM_STUDIO;
 /** A room `wide` between its side walls' faces, middle at 0, its back wall's face at z 0. */
 const room = (wide: number): Studio => {
-  const x = wide / 2 + 5, plan = drawPlan(S, [{ x: -x, z: -5 }, { x, z: -5 }, { x, z: 395 }, { x: -x, z: 395 }], [], { thickness: 10, height: 240 }, () => null);
+  const x = wide / 2 + 5, plan = drawPlan([{ x: -x, z: -5 }, { x, z: -5 }, { x, z: 395 }, { x: -x, z: 395 }], [], { thickness: 10, height: 240 }, () => null);
   assert.equal(plan.refused, undefined);
   return plan.studio;
 };
@@ -85,7 +85,7 @@ test('the assembly plan begins with taking the skirting off, with its length at 
 const { roomRenderFixture } = createRequire(import.meta.url)('../helpers/room-render-fixture.cjs') as { roomRenderFixture(t: unknown, options: { wardrobes: number }): unknown };
 test('the 3D view leaves the skirting out where it is taken off, and nowhere else', async t => {
   roomRenderFixture(t, { wardrobes: 0 });
-  const { createStudioRenderer } = await import('../../src/presentation/viewport/studio-renderer');
+  const { createStudioRenderer } = await import('../../src/view-3d/presentation/studio-renderer');
   const studio = setSkirting(room(400), { height: 9, thickness: 2 }), scene = new THREE.Scene(), renderer = createStudioRenderer(S, scene);
   /** The skirting drawn on the back wall, as the lengths it covers between the side walls. */
   const drawn = () => {

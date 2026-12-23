@@ -1,14 +1,14 @@
-import type { StudioContext } from '../../src/domain/catalog/studio-context';
-import type { EngineFinding } from '../../src/domain/engine/rules/engine-rules';
-import { COMFORT } from '../../src/domain/ergonomics/comfort';
-import { hangsOnWall } from '../../src/domain/furniture/piece-stand';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { interiorFloorOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
-import { cabinetDoors } from '../../src/domain/wardrobe/door-layout';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { doorsEqual, equalDoors } from '../../src/domain/wardrobe/equal-doors';
-import { fitting } from '../../src/domain/wardrobe/fittings';
-import { openFloorsOf } from '../../src/domain/wardrobe/open-floor';
+import type { StudioContext } from '../../src/catalogue/domain/studio-context';
+import type { EngineFinding } from '../../src/checks/domain/rules/engine-rules';
+import { COMFORT } from '../../src/furniture/domain/ergonomics/comfort';
+import { hangsOnWall } from '../../src/design/domain/furniture/piece-stand';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { interiorFloorOf, wardrobePanelThickness } from '../../src/furniture/domain/wardrobe/carcass';
+import { cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { doorsEqual, equalDoors } from '../../src/furniture/domain/wardrobe/equal-doors';
+import { fitting } from '../../src/design/domain/wardrobe/fittings';
+import { openFloorsOf } from '../../src/furniture/domain/wardrobe/open-floor';
 
 /** How high over the room's floor (cm) the board over the knees is where a person sits at it: from a small child's table (a
  * lower one is a bench, sat on) to a desk; a higher one is stood at. */

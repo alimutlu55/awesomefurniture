@@ -1,12 +1,12 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { constructionCases } from './construction-cases';
 import { alone, goldenWardrobes, wardrobe, welcomeSpaces } from './rule-fixtures';
-import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { fitting } from '../../src/domain/wardrobe/fittings';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { fitting } from '../../src/design/domain/wardrobe/fittings';
 
 /** A slot between two boards (manufacturing-rules/board-slot.ts): two fittings left a little apart get a board each,
  * with a gap between that nothing goes in. The check warns; closing the gap makes them one board. */

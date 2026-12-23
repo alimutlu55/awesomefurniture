@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { PUBLIC_BUSINESS, platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { piecePreset } from '../../src/domain/furniture/piece-presets';
-import { unitTypeOf } from '../../src/domain/kitchen/kitchen-unit-types';
-import { findDecor } from '../../src/domain/materials/decor-catalog';
-import { findHinge } from '../../src/domain/wardrobe/hinges';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { PUBLIC_BUSINESS, platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { piecePreset } from '../../src/furniture/domain/piece-presets';
+import { unitTypeOf } from '../../src/furniture/domain/kitchen/kitchen-unit-types';
+import { findDecor } from '../../src/catalogue/domain/materials/decor-catalog';
+import { findHinge } from '../../src/furniture/domain/wardrobe/hinge-rules';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { completeProfile } from '../helpers/complete-profile';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 

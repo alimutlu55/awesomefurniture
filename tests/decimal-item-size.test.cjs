@@ -1,14 +1,14 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {createEditorState}=require('../src/application/projects/editor-state.ts');
-const {createWardrobeGeometry}=require('../src/domain/geometry/wardrobe-geometry.js');
-const {createDesignCommands}=require('../src/application/commands/design-commands.ts');
-const {createItemResize}=require('../src/presentation/editor/item-resize.js');
-const {createSceneHistory}=require('../src/application/history/scene-history.ts');
+const {createEditorState}=require('../src/furniture/application/projects/editor-state.ts');
+const {createWardrobeGeometry}=require('../src/furniture/domain/geometry/wardrobe-geometry.js');
+const {createDesignCommands}=require('../src/planner/application/commands/design-commands.ts');
+const {createItemResize}=require('../src/editor/presentation/item-resize.js');
+const {createSceneHistory}=require('../src/editing/application/history/scene-history.ts');
 
-const { studioContext } = require('../src/domain/catalog/studio-context.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 function fixture(){
  let state={...createEditorState(platform),product:'kitchen',unit:'upper',w:60,h:42,d:58,n:1,wt:[100],sel:0,item:0,

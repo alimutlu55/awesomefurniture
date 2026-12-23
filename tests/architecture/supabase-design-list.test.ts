@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
-import type { Database } from '../../src/infrastructure/supabase/database.types';
-import { SupabaseProjectRepository } from '../../src/infrastructure/supabase/project-repository';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
+import type { Database } from '../../src/saving/infrastructure/supabase/database.types';
+import { SupabaseProjectRepository } from '../../src/saving/infrastructure/supabase/project-repository';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 
 // Exercise the real client query builder against a deterministic transport, not a live user's records.
 test('cloud design listing pages beyond 100 records and scopes every query to the owner and the business', async () => {

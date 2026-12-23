@@ -14,10 +14,10 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
       await page.route(base+'/drawer-light-test', route => route.fulfill({ contentType:'text/html', body:'<!doctype html><meta name="viewport" content="width=device-width">' }));
       await page.goto(base+'/drawer-light-test');
       const result = await page.evaluate(async () => {
-        const {drawerMechanism} = await import('/src/domain/wardrobe/drawer-mechanism.ts');
-        const {RUNNER_ENTRY} = await import('/src/domain/hardware/drawer-hardware.ts');
-        const {decorCatalog} = await import('/src/domain/materials/decor-catalog.ts');
-        const view = '/src/presentation/viewport/';
+        const {drawerMechanism} = await import('/src/furniture/domain/wardrobe/drawer-mechanism.ts');
+        const {RUNNER_ENTRY} = await import('/src/catalogue/domain/hardware/drawer-hardware.ts');
+        const {decorCatalog} = await import('/src/catalogue/domain/materials/decor-catalog.ts');
+        const view = '/src/view-3d/presentation/';
         const {drawerSlide} = await import(view+'drawer-slide.ts');
         const {boardBox} = await import(view+'board-geometry.ts');
         const {productContact} = await import(view+'product-contact.ts');

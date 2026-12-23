@@ -1,35 +1,36 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { METHODS } from '../../src/domain/construction/methods';
-import { PLINTH_FRAME_MIN_CM } from '../../src/domain/construction/base-methods';
-import { methodHardware, pieceMethods, withMethod } from '../../src/domain/construction/piece-methods';
-import { parameter, parameterRange } from '../../src/domain/construction/parameters';
-import { certifyFamily } from '../../src/domain/construction/method-certify';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { cuttingList } from '../../src/domain/drawings/cutting-list';
-import { hardwareList } from '../../src/domain/drawings/hardware-list';
-import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-pieces';
-import { inspect } from '../../src/domain/engine/inspect';
-import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
-import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { KITCHEN_UNIT_KEYS } from '../../src/domain/kitchen/kitchen-units';
-import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { assemblyPlan } from '../../src/domain/make/assembly-plan';
-import { plinthBoardThickness } from '../../src/domain/make/board-values';
-import { LEG_ENTRY, PLINTH_CLIP_ENTRY } from '../../src/domain/hardware/legs-brackets-hardware';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { METHODS } from '../../src/furniture/domain/construction/methods';
+import { PLINTH_FRAME_MIN_CM } from '../../src/furniture/domain/construction/base-methods';
+import { methodHardware, pieceMethods, withMethod } from '../../src/furniture/domain/construction/piece-methods';
+import { parameter, parameterRange } from '../../src/furniture/domain/construction/parameters';
+import { certifyFamily } from '../../src/setup/domain/construction/method-certify';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { cuttingList } from '../../src/build/domain/drawings/cutting-list';
+import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { inspect } from '../../src/checks/domain/inspect';
+import { PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
+import { createPresetDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { KITCHEN_UNIT_KEYS } from '../../src/design/domain/kitchen/kitchen-units';
+import { kitchenSpans } from '../../src/furniture/domain/kitchen/kitchen-runs';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { assemblyPlan } from '../../src/build/domain/assembly-plan';
+import { plinthBoardThickness } from '../../src/catalogue/domain/make/board-values';
+import { LEG_ENTRY, PLINTH_CLIP_ENTRY } from '../../src/catalogue/domain/hardware/legs-brackets-hardware';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { constructionCases } from './construction-cases';
 import { alone, goldenWardrobes } from './rule-fixtures';
 import { walkMethodFamily } from './method-walk';
-import { METHOD_MODELS } from '../../src/presentation/viewport/method-models';
+import { METHOD_MODELS } from '../../src/view-3d/presentation/method-models';
 import { completeProfile } from '../helpers/complete-profile';
 
 const limits = studioContext(platformCatalog()).limits;
@@ -183,8 +184,8 @@ test('base · walked through every consumer for each method', () => {
 });
 
 test('base · no branch on the kind or the method decides the base', () => {
-  const files = ['src/domain/drawings/cabinet-boards.ts', 'src/domain/make/make-hardware.ts', 'src/domain/hardware/piece-hardware.ts',
-    'src/presentation/viewport/frame-geometry.ts', 'src/presentation/viewport/cabinet-layout-renderer.js'];
+  const files = ['src/furniture/domain/boards/cabinet-boards.ts', 'src/build/domain/make-hardware.ts', 'src/furniture/domain/hardware/piece-hardware.ts',
+    'src/view-3d/presentation/frame-geometry.ts', 'src/view-3d/presentation/cabinet-layout-renderer.js'];
   for (const file of files) {
     readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
       const at = `${file}:${i + 1}: ${line.trim()}`;
@@ -192,13 +193,13 @@ test('base · no branch on the kind or the method decides the base', () => {
       if (/plinth|\blegs?\b|sidesFrom/i.test(line)) assert.doesNotMatch(line, /isKitchen|kitchenUnit\(/, `${at}: the kind decides no base`);
     });
   }
-  for (const file of [...files, 'src/domain/wardrobe/plinth-values.ts', 'src/domain/wardrobe/plinth-setback.ts', 'src/presentation/viewport/method-models.ts']) {
+  for (const file of [...files, 'src/furniture/domain/wardrobe/plinth-values.ts', 'src/furniture/domain/wardrobe/plinth-setback.ts', 'src/view-3d/presentation/method-models.ts']) {
     // A board's stock may be 'plinth'; a base method is never named.
     assert.doesNotMatch(readFileSync(file, 'utf8'), /(base|method)\w*(\])?\s*[=!]==?\s*'(plinth|legs)'|'legs'/, `${file} compares with a base method`);
   }  // B85: the leg's height limits the plinth through `hardwareLimits`, never by name.
   // B32: the live check's method-limit rule and the release's blockers walk the registries, never naming the leg or the plinth.
-  for (const file of ['src/domain/construction/piece-methods.ts', 'src/domain/construction/parameter-limits.ts', 'src/domain/catalog/catalog-checks.ts',
-    'src/domain/drawings/manufacturing-rules/method-limits.ts', 'src/domain/engine/release-blockers.ts']) {
+  for (const file of ['src/furniture/domain/construction/piece-methods.ts', 'src/furniture/domain/construction/parameter-limits.ts', 'src/setup/domain/catalog-checks.ts',
+    'src/checks/domain/drawings/manufacturing-rules/method-limits.ts', 'src/checks/domain/release-blockers.ts']) {
     assert.doesNotMatch(readFileSync(file, 'utf8'), /'(legs?|plinthHeight)'/, `${file} names the leg, the legs or the plinth height`);
   }
 });

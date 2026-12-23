@@ -1,10 +1,11 @@
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hardware } from '../../src/domain/hardware/hardware-registry';
-import { pieceHardware } from '../../src/domain/hardware/piece-hardware';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { constructionOf, JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
+import { hardware } from '../../src/catalogue/domain/hardware/hardware-registry';
+import { pieceHardware } from '../../src/furniture/domain/hardware/piece-hardware';
+import { makePiece } from '../../src/build/domain/make-parts';
 import { constructionCases } from './construction-cases';
 import { alone, goldenWardrobes, wardrobe } from './rule-fixtures';
 

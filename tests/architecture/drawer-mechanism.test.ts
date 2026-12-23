@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { drawerMechanism } from '../../src/domain/wardrobe/drawer-mechanism';
-import { drawerExtension, runnerSideGap } from '../../src/domain/wardrobe/drawer-runners';
-import { SHOWN_OPEN } from '../../src/domain/hardware/drawer-hardware';
-import { pieceRunner } from '../../src/domain/hardware/piece-runner';
+import { drawerMechanism } from '../../src/furniture/domain/wardrobe/drawer-mechanism';
+import { drawerExtension, runnerSideGap } from '../../src/furniture/domain/wardrobe/drawer-runners';
+import { SHOWN_OPEN } from '../../src/catalogue/domain/hardware/drawer-hardware';
+import { pieceRunner } from '../../src/catalogue/domain/hardware/piece-runner';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { DRAWER_SLIDE, drawerSlide, slidingPart } from '../../src/presentation/viewport/drawer-slide';
+import { DRAWER_SLIDE, drawerSlide, slidingPart } from '../../src/view-3d/presentation/drawer-slide';
 
 // A 50 cm bay in a 60 cm deep wardrobe, a drawer 20 cm tall on the board under it.
 const bay = { x0: -25, x1: 25, floor: 50, ceiling: 70, frontY1: 70, frontBack: 26.5, rear: -29.4 };

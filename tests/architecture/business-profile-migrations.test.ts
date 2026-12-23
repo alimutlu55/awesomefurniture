@@ -2,23 +2,23 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { ZodError } from 'zod';
-import { collectionRegistry, defineCollection } from '../../src/domain/catalog/collection-registry';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { defineParameter, parameterRegistry } from '../../src/domain/construction/parameter-registry';
-import { parameter } from '../../src/domain/construction/parameters';
+import { collectionRegistry, defineCollection } from '../../src/catalogue/domain/collection-registry';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { defineParameter, parameterRegistry } from '../../src/furniture/domain/construction/parameter-registry';
+import { parameter } from '../../src/furniture/domain/construction/parameters';
 import {
   businessProfileSchema, deserializeBusinessProfile, parseBusinessProfile, serializeBusinessProfile,
-} from '../../src/infrastructure/serialization/business-profile-codec';
+} from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import {
   CURRENT_PROFILE_VERSION, migrateBusinessProfile, PROFILE_MIGRATIONS, type ProfileMigration,
-} from '../../src/infrastructure/serialization/business-profile-migrations';
+} from '../../src/setup/infrastructure/serialization/business-profile-migrations';
 import { completeProfile } from '../helpers/complete-profile';
 
 const sampleCollection = {
   key: 'surfaces', label: 'Surfaces',
   items: () => [{ id: 'plain' }], idOf: (item: { id: string }) => item.id, labelOf: (item: { id: string }) => item.id,
 };
-const sampleSlot = { key: 'sides', label: 'Sides', kinds: () => true, platformDefault: () => 'plain', assign: (design: import('../../src/domain/wardrobe/editor-design').EditorDesign) => design };
+const sampleSlot = { key: 'sides', label: 'Sides', kinds: () => true, platformDefault: () => 'plain', assign: (design: import('../../src/design/domain/wardrobe/editor-design').EditorDesign) => design };
 const sampleParameter = parameter('plinthHeight');
 
 test('former keys cannot claim current keys or other former keys', () => {

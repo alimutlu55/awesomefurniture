@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
+const { setLengthUnit } = require('../src/kit/presentation/length-unit-state.ts');
 
 test('each hanging garment is animated once and disappears with its own rail', t => {
     const { model, renderer, renderState } = roomRenderFixture(t, { wardrobes: 2 });
@@ -28,6 +29,34 @@ test('switching from an unfocused piece reuses it without leaving a hover highli
     renderer.build();
     assert.equal(renderState.wardrobeGroups[0] === first, true);
     assert.equal(hover.visible, false);
+});
+
+test('a piece that could not be drawn does not stop the others', t => {
+    const { model, renderer, renderState } = roomRenderFixture(t, { wardrobes: 2 }), [first, second] = model.scene.wardrobes, height = second.state.h + 1;
+    let fails = true;
+    renderState.renderCabinet = null;
+    // Its height can be read by everyone but, once, by the drawing itself.
+    Object.defineProperty(second.state, 'h', { enumerable: true, get() {
+        if (fails && renderState.renderCabinet === second) { fails = false; throw new Error('cannot be drawn'); }
+        return height;
+    } });
+    assert.throws(() => renderer.build(), /cannot be drawn/);
+    first.x += 10;
+    renderer.build();
+    assert.equal(renderState.wardrobeGroups[0].position.x, first.x);
+});
+
+test('the clothes on a rail are drawn again when their owner hangs them closer together', t => {
+    const { model, renderer, renderState } = roomRenderFixture(t, { wardrobes: 1 }), { state } = model.scene.wardrobes[0];
+    state.n = 4; state.secs[0] = [{ k: 'short', h: 100 }];
+    const hung = density => {
+        state.profile = { ...state.profile, density };
+        renderer.build();
+        return renderState.garments.length;
+    };
+    const comfort = hung('comfort');
+    assert.ok(hung('compact') > comfort);
+    assert.ok(hung('spacious') < comfort);
 });
 
 test('a door by a wall is drawn stopped square, and opens all the way again once its piece is moved away', t => {
@@ -62,6 +91,63 @@ test('the reach line follows the reach the project sets, and is not drawn withou
     delete model.scene.maxReach;
     renderer.build();
     assert.deepEqual(line(), []);
+});
+
+test('the reach line stays at its height while the piece is hung higher', t => {
+    const { model, renderer, renderState, selectionState } = roomRenderFixture(t, { wardrobes: 1 });
+    const [piece] = model.scene.wardrobes, height = () => renderState.labs.filter(l => l.reachFrom).map(l => piece.y + l.reachFrom.y);
+    selectionState.focusOn = true; model.scene.maxReach = 190;
+    renderer.build();
+    assert.deepEqual(height(), [190]);
+    piece.y = 40;
+    renderer.build();
+    assert.deepEqual(height(), [190]);
+});
+
+test('the shadow of a piece lies on the floor, fainter the higher the piece hangs, whatever else is drawn again', t => {
+    const { model, renderer, renderState } = roomRenderFixture(t, { wardrobes: 2 }), [piece, other] = model.scene.wardrobes;
+    const shadow = () => {
+        const group = renderState.wardrobeGroups[0], part = group.children.find(o => o.userData.floorShadow);
+        return { floor: Math.round((group.position.y + part.position.y) * 100) / 100, opacity: part.material.opacity };
+    };
+    const standing = shadow();
+    const hung = [40, 80].map((y, i) => {
+        piece.y = y;
+        // The second time its neighbour is drawn again too.
+        if (i) other.state.h -= 10;
+        renderer.build();
+        return shadow();
+    });
+    assert.deepEqual([standing, ...hung].map(s => s.floor), [.12, .12, .12]);
+    assert.ok(standing.opacity > hung[0].opacity && hung[0].opacity > hung[1].opacity);
+    piece.y = 0;
+    renderer.build();
+    assert.deepEqual(shadow(), standing);
+});
+
+test('the sizes on a piece are written in the unit that is set now', t => {
+    t.after(() => setLengthUnit('cm'));
+    const { renderer, renderState, selectionState } = roomRenderFixture(t, { wardrobes: 1 });
+    const width = () => renderState.labs.map(l => l.el.innerHTML || l.el.textContent).find(text => /^W /.test(text));
+    selectionState.focusOn = true;
+    renderer.build();
+    assert.match(width(), /^W 156.4 cm$/);
+    setLengthUnit('mm');
+    renderer.build();
+    assert.match(width(), /^W 1564 mm$/);
+});
+
+test('a board that is moved shows it on the chosen piece, also after only its neighbour was drawn again', t => {
+    const { model, renderer, renderState, selectionState, inspector } = roomRenderFixture(t, { wardrobes: 2 }), [piece, other] = model.scene.wardrobes;
+    inspector.editableDividerClearance = () => {};
+    piece.state.dividers = [{ i: 0, orientation: 'vertical', x: 80, y0: 0, y1: 100 }];
+    Object.assign(piece.state, { sel: 0, divider: 0 }); selectionState.focusOn = true;
+    renderer.build();
+    const board = renderState.dividerVisuals[0];
+    assert.ok(board);
+    other.state.h -= 10;
+    renderer.build();
+    assert.equal(renderState.dividerVisuals[0] === board, true);
 });
 
 test('a rounded corner made wider is drawn so on an empty wardrobe', t => {

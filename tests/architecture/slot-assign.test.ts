@@ -1,14 +1,14 @@
+import type { ResolvedCollection } from '../../src/catalogue/domain/resolved-catalog';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import type { AnyCollection } from '../../src/domain/catalog/collection-registry';
-import type { ResolvedCollection } from '../../src/domain/catalog/resolve-collection';
-import { COLLECTIONS } from '../../src/domain/catalog/collections';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { FURNITURE } from '../../src/domain/furniture/furniture';
-import { DEFAULT_HINGE } from '../../src/domain/wardrobe/hinges';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import type { AnyCollection } from '../../src/catalogue/domain/collection-registry';
+import { COLLECTIONS } from '../../src/setup/domain/collections';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { FURNITURE } from '../../src/furniture/domain/furniture';
+import { DEFAULT_HINGE } from '../../src/furniture/domain/wardrobe/hinge-rules';
 import { completeProfile } from '../helpers/complete-profile';
 
 test('settable slots round-trip offered items and preserve new pieces at the platform defaults', () => {

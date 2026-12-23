@@ -5,11 +5,11 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import baseline from '../../scripts/architecture-baseline.json';
 import fixedConstants from '../../scripts/fixed-constants.json';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { bayClearHeights } from '../../src/domain/planner/bay-ceilings';
-import { PLATFORM_CARCASS, interiorHeightOf, plannerCarcass } from '../../src/domain/planner/planner-carcass';
-import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { bayClearHeights } from '../../src/planner/domain/bay-ceilings';
+import { PLATFORM_CARCASS, interiorHeightOf, plannerCarcass } from '../../src/furniture/domain/planner/planner-carcass';
+import { interiorFloorOf } from '../../src/furniture/domain/wardrobe/carcass';
 import { blank19, ceilingMargins, config, firstProposal, liveIssues, platformPort, withoutCarcass } from './planner-carcass-cases';
 
 /**

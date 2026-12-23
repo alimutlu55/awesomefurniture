@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createWebGLContext, WebGLContextError } from '../../src/presentation/viewport/webgl-context';
+import { createWebGLContext, WebGLContextError } from '../../src/view-3d/presentation/webgl-context';
 import { startupFailureProperties } from '../../src/app/startup-failure';
-import { cleanProperties } from '../../src/domain/analytics/analytics-validation';
+import { cleanProperties } from '../../src/usage/domain/analytics-validation';
 
 function canvasContext(accept: (api: string, attributes: WebGLContextAttributes) => boolean, statusMessage = '') {
   const listeners = new Set<EventListener>();

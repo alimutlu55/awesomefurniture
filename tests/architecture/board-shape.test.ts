@@ -1,14 +1,14 @@
+import { thinAxis, tiltOf } from '../../src/furniture/domain/boards/board-measures';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { constructionCases } from './construction-cases';
-import { cabinetBoards, type Board } from '../../src/domain/drawings/cabinet-boards';
+import { cabinetBoards, type Board } from '../../src/furniture/domain/boards/cabinet-boards';
 import {
   contourTightest, faceOutline, perimeter, polygonArea, roundedRectangle, routedOnCnc, withContour,
-} from '../../src/domain/drawings/board-shape';
-import { thinAxis, tiltOf } from '../../src/domain/make/make-measures';
-import { findJoints } from '../../src/domain/make/make-joints';
-import { cornerLength } from '../../src/domain/wardrobe/shape/corners';
+} from '../../src/furniture/domain/drawings/board-shape';
+import { findJoints } from '../../src/build/domain/make-joints';
+import { cornerLength } from '../../src/basics/domain/geometry/corners';
 
 /** Layer 2 of rounded corners (D2): a board's contour and form, and the one face outline every reader asks. */
 

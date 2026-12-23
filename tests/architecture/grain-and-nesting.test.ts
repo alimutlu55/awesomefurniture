@@ -1,22 +1,22 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createInitialDesign, createPresetDesign } from '../../src/domain/wardrobe/default-design';
-import { defaultMaterials } from '../../src/domain/materials/configured-materials';
-import { platformPreset } from '../../src/domain/furniture/piece-presets';
-import { buildPreset } from '../../src/domain/furniture/preset-builder';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
-import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
-import { compileFactoryJob, exportJobCutListCsv } from '../../src/domain/factory/compile-factory-job';
-import { pieceCutLayout, runningPanels } from '../../src/domain/make/make-cut-layout';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { pieceGrain, runningGrain, type GrainFace } from '../../src/domain/make/running-grain';
-import { assemblyPlan } from '../../src/domain/make/assembly-plan';
-import { getDecor } from '../../src/domain/materials/decor-catalog';
-import { PLATFORM_SHEET, stockSheetForDecor, stockSheetOf } from '../../src/domain/make/stock-sheet';
-import type { BoardDecorSKU } from '../../src/domain/materials/decor-types';
+import { createInitialDesign, createPresetDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { defaultMaterials } from '../../src/catalogue/domain/materials/configured-materials';
+import { platformPreset } from '../../src/furniture/domain/piece-presets';
+import { buildPreset } from '../../src/furniture/domain/preset-builder';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
+import { compileFactoryJob, exportJobCutListCsv } from '../../src/documents/domain/factory/compile-factory-job';
+import { pieceCutLayout, runningPanels } from '../../src/build/domain/make-cut-layout';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { pieceGrain, runningGrain, type GrainFace } from '../../src/build/domain/running-grain';
+import { assemblyPlan } from '../../src/build/domain/assembly-plan';
+import { getDecor } from '../../src/catalogue/domain/materials/decor-catalog';
+import { PLATFORM_SHEET, stockSheetForDecor, stockSheetOf } from '../../src/furniture/domain/make/stock-sheet';
+import type { BoardDecorSKU } from '../../src/catalogue/domain/materials/decor-types';
 
 const asInput = (design: EditorDesign, name = 'Wardrobe'): DrawingInput => ({
   pieces: [{ id: 1, name, x: 0, y: 0, z: 0, angle: 0, design }],

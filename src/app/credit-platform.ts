@@ -1,4 +1,4 @@
-import type { CreditsPlatform } from '../presentation/credits/credits.ports';
+import type { CreditsPlatform } from '../account/presentation/credits/credits.ports';
 import type { SessionPlatform } from './session-bootstrap';
 
 export interface CheckoutReturn { orderId: string; outcome: 'success' | 'cancel' }

@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
-import { decorCatalog } from '../../src/domain/materials/decor-catalog';
-import { isMirror } from '../../src/domain/materials/decor-types';
-import { newSketch, type Sketch } from '../../src/domain/sketch/sketch';
-import { glassDecor, glassKind, sketchToDesign } from '../../src/domain/sketch/sketch-design';
-import { designToSketch } from '../../src/domain/sketch/sketch-read';
-import { createLeafPopovers } from '../../src/presentation/editor/leaf-popovers';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
+import { decorCatalog } from '../../src/catalogue/domain/materials/decor-catalog';
+import { isMirror } from '../../src/catalogue/domain/materials/decor-types';
+import { newSketch, type Sketch } from '../../src/design/domain/sketch/sketch';
+import { glassDecor, glassKind, sketchToDesign } from '../../src/furniture/domain/sketch/sketch-design';
+import { designToSketch } from '../../src/furniture/domain/sketch/sketch-read';
+import { createLeafPopovers } from '../../src/doors/presentation/leaf-popovers';
 import { completeProfile } from '../helpers/complete-profile';
 
 /** B82: a mirror is told from glass by `isMirror` (how it is made), never by its name. A business's own mirror called

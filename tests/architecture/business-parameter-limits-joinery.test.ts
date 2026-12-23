@@ -1,18 +1,18 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createMakeCommands } from '../../src/application/commands/make-commands';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { parameterRange } from '../../src/domain/construction/parameters';
-import { withHardwareVariant } from '../../src/domain/hardware/piece-variants';
-import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
-import { plinthOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { createMakeCommands } from '../../src/build/application/commands/make-commands';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { parameterRange } from '../../src/furniture/domain/construction/parameters';
+import { withHardwareVariant } from '../../src/catalogue/domain/hardware/piece-variants';
+import { resolveFronts } from '../../src/furniture/domain/wardrobe/front-styles';
+import { plinthOf, wardrobePanelThickness } from '../../src/furniture/domain/wardrobe/carcass';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 
 /** B69 with joinery installed (own file: it installs a catalog for the whole process): its ranges bind a client's edits,
  * not only the stamp. Plinth 10–16 cm, fronts 1.8–2.6 cm, carcass 19–22 mm, reveal 2–4 mm. */

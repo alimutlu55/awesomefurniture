@@ -3,11 +3,11 @@
 // dump `merged-fittings.test.ts` compares, recorded from develop before the merge (tests/fixtures/c4-merged-kinds.json).
 import { PLATFORM_STUDIO } from './platform-catalog';
 import { createHash } from 'node:crypto';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { makePlacedPiece } from '../../src/domain/make/make-parts';
-import { hardwareList } from '../../src/domain/drawings/hardware-list';
-import { piecefronts } from '../../src/domain/drawings/fronts';
-import { cornerFaceWidths } from '../../src/domain/drawings/corner-widths';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { makePlacedPiece } from '../../src/build/domain/make-parts';
+import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
+import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
+import { cornerFaceWidths } from '../../src/furniture/domain/boards/corner-widths';
 
 type Scene = { wardrobes: { id: number; name: string; x: number; y: number; z: number; angle: number; state: unknown }[] };
 const NAMES: [RegExp, string][] = [

@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { languages, homePath } from '../../src/presentation/marketing/translations';
-import { guides } from '../../src/presentation/marketing/guides';
-import { homeCopy } from '../../src/presentation/marketing/home-copy';
-import { translatedPages, pageVersions, pagesInLanguage } from '../../src/presentation/marketing/translated-pages';
+import { languages, homePath } from '../../src/website/presentation/translations';
+import { guides } from '../../src/website/presentation/guides';
+import { homeCopy } from '../../src/website/presentation/home-copy';
+import { translatedPages, pageVersions, pagesInLanguage } from '../../src/website/presentation/translated-pages';
 import { renderMarketing, sitemap, publicPaths } from '../../scripts/marketing-site';
-import { escapeHtml } from '../../src/presentation/marketing/seo';
+import { escapeHtml } from '../../src/website/presentation/seo';
 
 const template = readFileSync('index.html', 'utf8');
 const others = languages.filter(c => c.lang !== 'en');

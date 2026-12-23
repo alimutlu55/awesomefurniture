@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bindEscapeKey } from '../../src/presentation/editor/bindings/keyboard.js';
-import { MODS } from '../../src/domain/wardrobe/catalog.js';
+import { bindEscapeKey } from '../../src/editor/presentation/bindings/keyboard.js';
+import { MODS } from '../../src/furniture/domain/wardrobe/catalog.js';
 
 /** The kinds the fitting letters add when `key` is pressed in a view. */
 function pressed(viewMode: string, key: string): string[] {

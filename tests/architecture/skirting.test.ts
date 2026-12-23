@@ -1,18 +1,18 @@
-// The room's skirting board (domain/studio/skirting.ts): its size, none, how it is saved, set by an agent and read back.
+// The room's skirting board (room/domain/skirting.ts): its size, none, how it is saved, set by an agent and read back.
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSpecFor } from '../../src/app/agent-design';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { PlacedBox } from '../../src/domain/studio/scene-gaps';
-import { DEFAULT_SKIRTING, setSkirting, skirtingOf, skirtingUnder } from '../../src/domain/studio/skirting';
-import { wallFace, type Studio } from '../../src/domain/studio/studio';
-import { drawPlan } from '../../src/domain/studio/studio-draw';
-import { createStudio } from '../../src/domain/studio/studio-templates';
-import { createProject } from '../../src/domain/project/project';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { checkSpecFor } from '../../src/assistants/app/agent-design';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import type { PlacedBox } from '../../src/room/domain/scene-gaps';
+import { DEFAULT_SKIRTING, setSkirting, skirtingOf, skirtingUnder } from '../../src/room/domain/skirting';
+import { wallFace, type Studio } from '../../src/design/domain/studio/studio';
+import { drawPlan } from '../../src/room/domain/studio-draw';
+import { createStudio } from '../../src/design/domain/studio/studio-templates';
+import { createProject } from '../../src/design/domain/project/project';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 
 const S = PLATFORM_STUDIO;
 const codec = createProjectCodec({ studioCtx: S }), mapper = createEditorMapper({ studioCtx: S });
@@ -71,7 +71,7 @@ test('an agent sets it with the room or by a step, and reads it back', () => {
 
 /** A room `wide` between its side walls' faces, middle at 0, its back wall's face at z 0. Walls: 1 back, 2 right, 3 front, 4 left. */
 const square = (wide: number): Studio => {
-  const x = wide / 2 + 5, plan = drawPlan(S, [{ x: -x, z: -5 }, { x, z: -5 }, { x, z: 395 }, { x: -x, z: 395 }], [], { thickness: 10, height: 250 }, () => null);
+  const x = wide / 2 + 5, plan = drawPlan([{ x: -x, z: -5 }, { x, z: -5 }, { x, z: 395 }, { x: -x, z: 395 }], [], { thickness: 10, height: 250 }, () => null);
   return plan.studio;
 };
 /** The stretches a box stands in, measured inside the room from the wall's left end. */

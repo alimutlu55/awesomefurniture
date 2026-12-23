@@ -1,15 +1,15 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { createEngineService } from '../../src/application/engine/engine-service';
-import { applyFix } from '../../src/application/engine/engine-fixes';
-import { diffScenes } from '../../src/domain/engine/scene-diff';
-import type { EngineFinding } from '../../src/domain/engine/rules/engine-rules';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { createEngineService } from '../../src/checks/application/engine-service';
+import { applyFix } from '../../src/checks/application/engine-fixes';
+import { diffScenes } from '../../src/checks/domain/scene-diff';
+import type { EngineFinding } from '../../src/checks/domain/rules/engine-rules';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
 
 /** A scene with one 124 cm wardrobe of one bay: two shelves of bedding over a hanging rail, wider than a shelf may span. */

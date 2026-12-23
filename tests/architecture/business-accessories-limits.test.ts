@@ -1,12 +1,12 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
-import { hardwareThicknessLimits } from '../../src/domain/construction/parameter-limits';
-import { pieceHardwareLimits } from '../../src/domain/hardware/piece-hardware';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import type { BusinessProfile } from '../../src/setup/domain/business-profile';
+import { hardwareThicknessLimits } from '../../src/furniture/domain/construction/parameter-limits';
+import { pieceHardwareLimits } from '../../src/furniture/domain/hardware/piece-hardware';
 import { completeProfile } from '../helpers/complete-profile';
 
 /**

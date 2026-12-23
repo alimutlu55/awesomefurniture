@@ -1,18 +1,18 @@
+import type { DesignFronts } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultMaterials } from '../../src/domain/materials/configured-materials';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { materialSchedule } from '../../src/domain/drawings/material-schedule';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import type { DesignFronts } from '../../src/domain/wardrobe/front-styles';
+import { defaultMaterials } from '../../src/catalogue/domain/materials/configured-materials';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { materialSchedule } from '../../src/documents/domain/material-schedule';
+import { placePieces } from '../../src/layout/domain/room-pieces';
 import { renderFittings } from './front-style-probe';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { hardwareList } from '../../src/domain/drawings/hardware-list';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 const platform = studioContext(platformCatalog());
 
@@ -74,7 +74,7 @@ test('a wardrobe\'s drawer fronts on show take its style; behind doors they stay
 });
 
 test('the material schedule lists no style a front is not made in: leaves all too narrow for Shaker\'s frame are slabs', async () => {
-  const { makePiece } = await import('../../src/domain/make/make-parts');
+  const { makePiece } = await import('../../src/build/domain/make-parts');
   const narrow = { ...wardrobe({ style: 'shaker' }), w: 64, n: 4, wt: [1, 1, 1, 1], secs: [[], [], [], []] };
   const doors = makePiece(PLATFORM_STUDIO, one(narrow), 1)!.parts.filter(p => p.stock === 'door');
   assert.ok(doors.length && doors.every(p => p.name === 'Door' && p.boards.every(b => b.x1 - b.x0 <= 17)), 'every leaf at most 17 cm wide: a slab');
@@ -83,7 +83,7 @@ test('the material schedule lists no style a front is not made in: leaves all to
 });
 
 test('a drawer in its own decor, one Shaker is not made in, is a slab in 3D, Make, the hardware list and the schedule', async () => {
-  const { makePiece } = await import('../../src/domain/make/make-parts');
+  const { makePiece } = await import('../../src/build/domain/make-parts');
   const design = { ...wardrobe({ style: 'shaker' }), doors: 'none' as const, n: 1, wt: [1], secs: [[{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22, decor: 'egger-h1318-st10' }] as never] };
   const parts = makePiece(PLATFORM_STUDIO, one(design), 1)!.parts.filter(p => p.boards[0]!.name === 'Drawer front');
   assert.deepEqual(parts.map(p => p.name).sort(), ['Drawer front', 'Drawer front, Shaker 65/6'], 'Make: the matte drawer Shaker, the woodgrain one a slab');
@@ -97,7 +97,7 @@ test('a drawer in its own decor, one Shaker is not made in, is a slab in 3D, Mak
 });
 
 test('a drawer front at the Shaker frame\'s threshold is a Shaker or a slab alike in 3D and Make', async () => {
-  const { makePiece } = await import('../../src/domain/make/make-parts');
+  const { makePiece } = await import('../../src/build/domain/make-parts');
   // 65 mm rails need a front over 2 × 6.5 + 4 = 17 cm high.
   for (const h of [16, 17, 17.5, 18, 19]) {
     const design = { ...wardrobe({ style: 'shaker' }), doors: 'none' as const, n: 1, wt: [1], secs: [[{ k: 'drawer', h }] as never] };

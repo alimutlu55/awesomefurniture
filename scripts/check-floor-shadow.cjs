@@ -20,7 +20,7 @@ const spec = { specVersion: 1, room: { width: 360, depth: 300, height: 260 },
       await page.waitForTimeout(1500);
       if (process.env.SHADOW_OUTPUT) await page.screenshot({path: process.env.SHADOW_OUTPUT + '-' + width + '.png'});
       const result = await page.evaluate(async () => {
-        const { createViewportResources } = await import('/src/presentation/viewport/viewport-resources.js');
+        const { createViewportResources } = await import('/src/view-3d/presentation/viewport-resources.js');
         const res = createViewportResources(document.createElement('canvas'));
         try {
           const canvas = res.contact.material.map.image;

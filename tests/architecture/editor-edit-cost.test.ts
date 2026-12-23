@@ -1,12 +1,12 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { createBoardGeometryCache } from '../../src/presentation/viewport/board-geometry';
-import { wardrobeDesignFingerprint } from '../../src/presentation/viewport/cabinet-build-cache.js';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { createBoardGeometryCache } from '../../src/view-3d/presentation/board-geometry';
+import { wardrobeDesignFingerprint } from '../../src/view-3d/presentation/cabinet-build-cache.js';
 
 const catalog = studioContext(platformCatalog());
 

@@ -1,12 +1,12 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDesignCommands } from '../../src/application/commands/design-commands.js';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { WardrobePlanner } from '../../src/domain/planner/wardrobe-planner.js';
-import { plannerMin } from '../../src/domain/wardrobe/fittings';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands.js';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { WardrobePlanner } from '../../src/furniture/domain/planner/wardrobe-planner.js';
+import { plannerMin } from '../../src/design/domain/wardrobe/fittings';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
 
 // A 120 cm wardrobe with one shelf board; the space above it is `above` cm tall (interior 218.4 cm, board 1.8 cm).

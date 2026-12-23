@@ -1,12 +1,12 @@
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { constructionOf } from '../../src/domain/make/make-construction';
-import { railDropOf, railRadius } from '../../src/domain/wardrobe/interior-values';
-import { FIGURE_FACTS } from '../../src/presentation/marketing/home-figures';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { railDropOf, railRadius } from '../../src/furniture/domain/wardrobe/interior-values';
+import { FIGURE_FACTS } from '../../src/website/presentation/home-figures';
 import { railDrops, railsBehindDoors } from './interior-probe';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 
 /** B14: every reader hangs a rail the piece's rail drop under the top of its space; the 3D rail has the rail entry's

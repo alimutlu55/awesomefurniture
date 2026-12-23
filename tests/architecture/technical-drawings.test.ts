@@ -1,16 +1,16 @@
+import type { DrawingInput, DrawingPiece } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
-import { paginateDrawingSheets } from '../../src/presentation/drawings/table-marks';
+import { paginateDrawingSheets } from '../../src/documents/presentation/table-marks';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hingePostDepth } from '../../src/domain/drawings/hinge-posts';
-import { technicalDrawings as createDrawings } from '../../src/domain/drawings/technical-drawings';
-import type { Dimensions, Item, Sheet } from '../../src/domain/drawings/drawing';
-import type { DrawingInput, DrawingPiece } from '../../src/domain/drawings/room-pieces';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { FURNITURE } from '../../src/domain/furniture/furniture';
-import { drawingsPdf } from '../../src/presentation/drawings/drawings-viewer';
+import { hingePostDepth } from '../../src/furniture/domain/drawings/hinge-posts';
+import { technicalDrawings as createDrawings } from '../../src/documents/domain/technical-drawings';
+import type { Dimensions, Item, Sheet } from '../../src/basics/domain/drawings/drawing';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { FURNITURE } from '../../src/furniture/domain/furniture';
+import { drawingsPdf } from '../../src/documents/presentation/drawings-viewer';
 
 const technicalDrawings = (input: DrawingInput, options = {}) => createDrawings(PLATFORM_STUDIO, input, { preset: 'installation', upperPlan: false, ...options });
 

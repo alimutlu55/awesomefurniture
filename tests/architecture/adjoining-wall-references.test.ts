@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStudio } from '../../src/domain/studio/studio-templates';
-import { surfaceProfile } from '../../src/domain/studio/surface-profile';
-import { adjoiningWallReferences } from '../../src/presentation/editor/adjoining-wall-references';
-import { neighbourPoints } from '../../src/presentation/editor/studio-align';
-import { autoProfileValue, snapCorner, snapSlide, snapMove, profileSmartGuides } from '../../src/presentation/editor/surface-shape-snap';
-import { applyShapeField } from '../../src/presentation/editor/surface-shape-fields';
-import { drawingBox, drawingMarkup } from '../../src/presentation/editor/surface-shape-drawing';
+import { createStudio } from '../../src/design/domain/studio/studio-templates';
+import { surfaceProfile } from '../../src/room/domain/surface-profile';
+import { adjoiningWallReferences } from '../../src/room/presentation/adjoining-wall-references';
+import { neighbourPoints } from '../../src/room/presentation/studio-align';
+import { autoProfileValue, snapCorner, snapSlide, snapMove, profileSmartGuides } from '../../src/room/presentation/surface-shape-snap';
+import { applyShapeField } from '../../src/room/presentation/surface-shape-fields';
+import { drawingBox, drawingMarkup } from '../../src/room/presentation/surface-shape-drawing';
 
 function fixture(view: 'front' | 'side' = 'front') {
   const original = createStudio('bedroom');

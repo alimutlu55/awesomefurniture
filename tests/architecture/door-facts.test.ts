@@ -1,15 +1,15 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { hardwareList } from '../../src/domain/drawings/hardware-list';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { leafKey } from '../../src/domain/wardrobe/front-styles';
-import { doorFacts } from '../../src/domain/drawings/door-facts';
-import { doorFactsHtml } from '../../src/presentation/editor/door-facts';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { cabinetDoorLeaves } from '../../src/furniture/domain/wardrobe/door-layout';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { leafKey } from '../../src/furniture/domain/wardrobe/front-styles';
+import { doorFacts } from '../../src/checks/domain/drawings/door-facts';
+import { doorFactsHtml } from '../../src/checks/presentation/door-facts';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 // A chosen door's facts (P1-11) say what the hardware list says for that leaf, and what the rules say about it.
 const input = (design: EditorDesign) => ({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] });

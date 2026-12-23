@@ -1,13 +1,13 @@
-// Filler strips in the editor: put on, taken off and made wider (application/commands/wall-strip-commands.ts), and kept as
-// wide as their gaps after every edit, in the same undo step (application/projects/strips-follow.ts).
+// Filler strips in the editor: put on, taken off and made wider (layout/application/commands/wall-strip-commands.ts), and kept as
+// wide as their gaps after every edit, in the same undo step (layout/application/projects/strips-follow.ts).
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSeveralCommands } from '../../src/application/commands/several-commands';
-import { createSketchCommands } from '../../src/application/commands/sketch-commands';
-import { moveWall } from '../../src/domain/studio/studio-edit';
-import type { Studio } from '../../src/domain/studio/studio';
-import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
+import { createSeveralCommands } from '../../src/editor/application/commands/several-commands';
+import { createSketchCommands } from '../../src/ideas/application/commands/sketch-commands';
+import { moveWall } from '../../src/room/domain/studio-edit';
+import type { Studio } from '../../src/design/domain/studio/studio';
+import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { editor, room, settled, wardrobe } from '../helpers/piece-in-room';
 
 const S = PLATFORM_STUDIO;
@@ -78,7 +78,7 @@ test('strips · a wall moved, the piece resized, moved away or a neighbour put i
   const edit = async (change: () => unknown) => { change(); await settled(); };
   // The right wall 3 cm out.
   await edit(() => { e.history.checkpoint(e.model.snapshot()); const studio = e.model.scene.studio!, wall = wallAt(studio, 115);
-    const out = [3, -3].map(by => moveWall(S, studio, wall.id, by)!).find(next => next.corners.some(c => Math.abs(c.x - 118) < .01))!; e.model.scene.studio = out; });
+    const out = [3, -3].map(by => moveWall(studio, wall.id, by)!).find(next => next.corners.some(c => Math.abs(c.x - 118) < .01))!; e.model.scene.studio = out; });
   assert.deepEqual([e.strips(), e.gone], [{ left: 5, right: 8 }, []]);
   await edit(() => e.commands.setCabinetSize('w', 212));
   assert.deepEqual([e.strips(), e.edges()], [{ left: 4, right: 7 }, [-106, 106]]);

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { offeredIds } from '../../src/domain/wardrobe/front-styles';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { offeredIds } from '../../src/furniture/domain/wardrobe/front-styles';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 
 /** B67: `StudioContext.offered` names what a business offers, so the spec's and the guide's texts list it. */
 const FRONT_COLLECTIONS = ['front-styles', 'front-overlays', 'hinges', 'handles', 'handle-finishes', 'materials'] as const;

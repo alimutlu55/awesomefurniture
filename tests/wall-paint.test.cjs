@@ -2,20 +2,21 @@ const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
-const { createStudio } = require('../src/domain/studio/studio-templates.ts');
-const { paintWalls, wallAppearance } = require('../src/domain/studio/studio-paint.ts');
-const { splitWall, moveWall } = require('../src/domain/studio/studio-edit.ts');
-const { createCabinetGeometry } = require('../src/domain/geometry/cabinet-geometry.js');
-const { studioObstacles } = require('../src/domain/studio/studio-obstacles.ts');
-const { createEditorModel } = require('../src/application/projects/editor-model.ts');
-const { createSceneHistory } = require('../src/application/history/scene-history.ts');
-const { createSceneCommands } = require('../src/application/commands/scene-commands.ts');
-const { createProject } = require('../src/domain/project/project.ts');
-const { createEditorMapper } = require('../src/application/projects/editor-mapper.ts');
+const { createStudio } = require('../src/design/domain/studio/studio-templates.ts');
+const { paintWalls, wallAppearance } = require('../src/room/domain/studio-paint.ts');
+const { splitWall, moveWall } = require('../src/room/domain/studio-edit.ts');
+const { createCabinetGeometry } = require('../src/layout/domain/geometry/cabinet-geometry.js');
+const { studioObstacles } = require('../src/room/domain/studio-obstacles.ts');
+const { createEditorModel } = require('../src/ideas/application/projects/session-start.ts');
+const { createSceneHistory } = require('../src/editing/application/history/scene-history.ts');
+const { createSceneCommands } = require('../src/layout/application/commands/scene-commands.ts');
+const { createProject } = require('../src/design/domain/project/project.ts');
+const { createEditorMapper } = require('../src/saving/application/editor-mapper.ts');
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
-const { createProjectCodec } = require('../src/infrastructure/serialization/project-codec.ts');
-const { platformStudio, studioContext } = require('../src/domain/catalog/studio-context.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { createProjectCodec } = require('../src/saving/infrastructure/serialization/project-codec.ts');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformStudio } = require('../src/setup/domain/platform-catalog.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 const platformPort = studioContext(platformCatalog());
 
@@ -41,7 +42,7 @@ test('Apply to all walls changes every wall, while no-op and invalid choices lea
 
 test('split walls retain the selected paint and surface finish', () => {
     const room = paintWalls(createStudio('bedroom'), 'w1', { color: '#c7aaa0', finish: 'satin' });
-    const next = splitWall(PLATFORM_STUDIO, room, 'w1');
+    const next = splitWall(room, 'w1');
     assert.equal(next.walls.filter(w => w.color === '#c7aaa0' && w.finish === 'satin').length, 2);
 });
 
@@ -88,7 +89,7 @@ for (const all of [false, true]) test(`paint and sheen work behind overlapping f
     assert.equal(commands.editStudio(room => paintWalls(room, 'w1', { finish: 'satin' }, all)), false);
     assert.equal(history.undoCount, 2, 'unchanged paint adds no history');
     const snapshot = model.snapshot();
-    assert.equal(commands.editStudio(room => paintWalls(moveWall(PLATFORM_STUDIO, room, 'w1', 40), 'w1', { color: '#c7aaa0' }, all)), false);
+    assert.equal(commands.editStudio(room => paintWalls(moveWall(room, 'w1', 40), 'w1', { color: '#c7aaa0' }, all)), false);
     assert.match(messages.at(-1), /wardrobe is in the way/, 'paint cannot bypass collision checks on a wall move');
     assert.equal(model.snapshot(), snapshot);
     assert.equal(commands.editStudio(room => ({ ...room, walls: room.walls.map(w => ({ ...w, color: 'bad' })) })), false);
@@ -107,7 +108,7 @@ test('painting under a ceiling never refits furniture or changes its contents', 
 test('the renderer applies per-wall color and sheen, including ceilings attached to that wall', t => {
     const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
     const f = roomRenderFixture(t, { wardrobes: 0 });
-    const { createStudioRenderer } = require('../src/presentation/viewport/studio-renderer.ts');
+    const { createStudioRenderer } = require('../src/view-3d/presentation/studio-renderer.ts');
     const scene = new THREE.Scene(), renderer = createStudioRenderer(PLATFORM_STUDIO, scene);
     t.after(() => renderer.dispose());
     renderer.sync(paintWalls(f.model.scene.studio, 'w1', { color: '#9da995', finish: 'satin' }));
@@ -125,12 +126,12 @@ test('the renderer applies per-wall color and sheen, including ceilings attached
 test('deleting the last wall clears its floor and supports rendering a new first wall', t => {
     const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
     roomRenderFixture(t, { wardrobes: 0 });
-    const { createStudioRenderer } = require('../src/presentation/viewport/studio-renderer.ts');
-    const { removeWall } = require('../src/domain/studio/studio-edit.ts');
+    const { createStudioRenderer } = require('../src/view-3d/presentation/studio-renderer.ts');
+    const { removeWall } = require('../src/room/domain/studio-edit.ts');
     const renderer = createStudioRenderer(PLATFORM_STUDIO, new THREE.Scene()), wall = createStudio('wall');
     t.after(() => renderer.dispose());
     renderer.sync(wall); assert.ok(renderer.pickables().length > 0);
-    assert.doesNotThrow(() => renderer.sync(removeWall(PLATFORM_STUDIO, wall, 'w1')));
+    assert.doesNotThrow(() => renderer.sync(removeWall(wall, 'w1')));
     assert.equal(renderer.pickables().length, 0);
     assert.doesNotThrow(() => renderer.sync(wall)); assert.ok(renderer.pickables().length > 0);
 });
@@ -138,11 +139,11 @@ test('deleting the last wall clears its floor and supports rendering a new first
 test('collinear wall splits do not render vertical contact shadows at the split seam', t => {
     const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
     roomRenderFixture(t, { wardrobes: 0 });
-    const { createStudioRenderer } = require('../src/presentation/viewport/studio-renderer.ts');
+    const { createStudioRenderer } = require('../src/view-3d/presentation/studio-renderer.ts');
     const scene = new THREE.Scene(), renderer = createStudioRenderer(PLATFORM_STUDIO, scene);
     t.after(() => renderer.dispose());
     const bedroom = createStudio('bedroom');
-    const split = splitWall(PLATFORM_STUDIO, bedroom, 'w1', 200);
+    const split = splitWall(bedroom, 'w1', 200);
     renderer.sync(split);
     const verticalShadows = [];
     scene.traverse(o => {

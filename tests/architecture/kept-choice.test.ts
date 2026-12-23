@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { keptFirst } from '../../src/presentation/editor/kept-choice';
+import { keptFirst } from '../../src/kit/presentation/kept-choice';
 
 /** The one rule for a saved choice the business no longer offers: it comes first, from the known items. */
 const offered = [{ id: 'a' }, { id: 'b' }] as const, idOf = (x: { id: string }) => x.id, known = (id: string) => id === 'gone' ? undefined : { id };

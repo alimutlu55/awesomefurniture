@@ -1,21 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyFix, type FixPorts } from '../../src/application/engine/engine-fixes';
-import { drawingInputOf as input } from '../../src/application/engine/scene-input';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { createWorktopSettling } from '../../src/application/projects/worktop-settling';
-import { buildFromSpec, createSpecOffer } from '../../src/application/spec/build-from-spec';
-import { fixAsActions } from '../../src/application/spec/fix-actions';
-import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
-import { changeSpec, type AgentAction } from '../../src/app/agent-apply';
-import { buildModel } from '../../src/domain/engine/build-model';
-import { evaluate } from '../../src/domain/engine/rules/rule-packs';
-import { holdsHood } from '../../src/domain/kitchen/hob-kinds';
-import { hobUnder, hobsOf } from '../../src/domain/kitchen/hood-over-hob';
-import { worktopsOf } from '../../src/domain/kitchen/on-worktop';
-import { BESIDE_HOB, worktopBeside } from '../../src/domain/kitchen/worktop-room';
+import { applyFix, type FixPorts } from '../../src/checks/application/engine-fixes';
+import { drawingInputOf as input } from '../../src/layout/application/scene-input';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { createWorktopSettling } from '../../src/layout/application/projects/worktop-settling';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { createSpecOffer } from '../../src/spec/application/spec-offer';
+import { fixAsActions } from '../../src/spec/application/fix-actions';
+import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
+import { changeSpec, type AgentAction } from '../../src/assistants/app/agent-apply';
+import { buildModel } from '../../src/checks/domain/build-model';
+import { evaluate } from '../../src/checks/domain/rules/rule-packs';
+import { holdsHood } from '../../src/design/domain/kitchen/hob-kinds';
+import { hobUnder, hobsOf } from '../../src/layout/domain/kitchen/hood-over-hob';
+import { worktopsOf } from '../../src/layout/domain/kitchen/on-worktop';
+import { BESIDE_HOB, worktopBeside } from '../../src/layout/domain/kitchen/worktop-room';
 import { PLATFORM_STUDIO as studioCtx } from '../helpers/platform-catalog';
 
 /**

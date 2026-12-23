@@ -5,11 +5,11 @@ import { lineAt, walk } from './source.mjs';
 // B20: a front style is data. Only its registry, the geometries and their drawings name a platform style or a geometry by
 // its key, or read a style's numbers by field name; everything else asks madeStyle, styleGrips, styleOverlays,
 // styleLabel and the geometry's own functions.
-const WARDROBE = 'src/domain/wardrobe/';
+const WARDROBE = 'src/furniture/domain/wardrobe/';
 const OWNERS = [
-  /^src\/domain\/wardrobe\/front-styles\.ts$/, /^src\/domain\/wardrobe\/front-geometr(?:y|ies)[\w-]*\.ts$/,
-  /^src\/presentation\/viewport\/front-[\w-]*3d\.ts$/, /^src\/presentation\/viewport\/front-style-geometry\.ts$/,
-  /^src\/presentation\/editor\/front-style-art\.ts$/,
+  /^src\/furniture\/domain\/wardrobe\/front-styles\.ts$/, /^src\/furniture\/domain\/wardrobe\/front-geometr(?:y|ies)[\w-]*\.ts$/,
+  /^src\/view-3d\/presentation\/front-[\w-]*3d\.ts$/, /^src\/view-3d\/presentation\/front-style-geometry\.ts$/,
+  /^src\/furniture\/presentation\/front-style-art\.ts$/,
 ];
 /** Where a style or geometry key would be chosen: a property, a comparison with one of these fields, a call to these. */
 const FIELDS = new Set(['style', 'geometry', 'fallback', 'frontStyle']);
@@ -25,7 +25,7 @@ const KEY = /key: '([a-z][a-z-]*)', name: '/g;
 export function frontStyleKeys() {
   const keys = (text) => [...text.matchAll(KEY)].map(m => m[1]);
   // FRONT_STYLES' entries only: the same file defines the overlays (full, half, inset), which are not style keys.
-  const text = readFileSync(`${WARDROBE}front-styles.ts`, 'utf8'), from = text.indexOf('export const FRONT_STYLES = [');
+  const text = readFileSync('src/catalogue/domain/wardrobe/front-style-items.ts', 'utf8'), from = text.indexOf('export const FRONT_STYLES = [');
   const styles = from < 0 ? [] : keys(text.slice(from, text.indexOf('] as const', from)));
   const geometries = readdirSync(WARDROBE).filter(f => /^front-geometries[\w-]*\.ts$/.test(f)).flatMap(f => keys(readFileSync(WARDROBE + f, 'utf8')));
   if (styles.length < 4 || geometries.length < 3) throw new Error('Could not read the front styles and geometries; update the patterns in front-styles.mjs.');

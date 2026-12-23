@@ -1,23 +1,23 @@
 import { pageCatalogOf } from '../helpers/platform-catalog';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { appCatalog } from '../../src/app/audience';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createSketchCommands } from '../../src/application/commands/sketch-commands';
-import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { storagePieceSize } from '../../src/domain/catalog/stamp';
-import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
-import { presetChoice } from '../../src/domain/furniture/piece-presets';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import type { Sketch } from '../../src/domain/sketch/sketch';
-import { sketchCatalog, sketchTemplate, templateDrawing } from '../../src/domain/sketch/sketch-catalog';
-import { offeredSketchTemplates } from '../../src/domain/sketch/sketch-catalog-offer';
-import { recognize } from '../../src/domain/sketch/sketch-recognize';
-import { plinthOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createSketchCommands } from '../../src/ideas/application/commands/sketch-commands';
+import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { storagePieceSize } from '../../src/furniture/domain/catalog/stamp';
+import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
+import { presetChoice } from '../../src/furniture/domain/piece-presets';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import type { Sketch } from '../../src/design/domain/sketch/sketch';
+import { sketchCatalog, sketchTemplate, templateDrawing } from '../../src/ideas/domain/sketch/sketch-catalog';
+import { offeredSketchTemplates } from '../../src/ideas/domain/sketch/sketch-catalog-offer';
+import { recognize } from '../../src/ideas/domain/sketch/sketch-recognize';
+import { plinthOf, wardrobePanelThickness } from '../../src/furniture/domain/wardrobe/carcass';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { alone } from './rule-fixtures';
 
 /** B75 with joinery installed: its own Oak chest is a Sketch template after the platform's chest, drawn with its own
@@ -29,7 +29,7 @@ const testStudio = studioContext(testCatalog);
 const OAK = 'b:joinery:oak-chest';
 /** The templates the sheet shows, as the sheet asks for them. */
 const shown = () => {
-  const offer = furnitureOffer(appCatalog(testPage));
+  const offer = readyMadeOffer(appCatalog(testPage));
   return offeredSketchTemplates(testStudio, offer, sketchCatalog(preset => storagePieceSize(testStudio, preset), offer.storagePresets));
 };
 const fittingsOf = (state: EditorState) => state.secs.slice(0, state.n).flat().map(item => item.k);
@@ -74,7 +74,7 @@ test('joinery own presets in Sketch · a dropped Oak chest is drawn with a new O
 });
 
 test('joinery own presets in Sketch · sketch-templates narrows the platform\'s templates only; an own preset not offered has none', () => {
-  const offer = furnitureOffer(appCatalog(testPage)), own = offer.storagePresets;
+  const offer = readyMadeOffer(appCatalog(testPage)), own = offer.storagePresets;
   const none = { ...offer, offersSketchTemplate: () => false };
   assert.deepEqual(offeredSketchTemplates(testStudio, none, sketchCatalog(preset => storagePieceSize(testStudio, preset), own)).map(t => t.id), [OAK]);
   const notOak = { ...offer, offersPreset: (id: string) => id !== OAK && offer.offersPreset(id) };

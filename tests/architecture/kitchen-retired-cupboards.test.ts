@@ -1,21 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cupboard, savedPiece, savedProject, type SavedItem, type SavedKitchen } from '../helpers/production-kitchens';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { readCupboards } from '../../src/infrastructure/serialization/retired-shelves';
-import { createProjectMigrations } from '../../src/infrastructure/serialization/project-migrations';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { createProject, type ProjectDocument } from '../../src/domain/project/project';
-import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
-import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { makePlacedPiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { cabinetDoorLeaves, cabinetDoors } from '../../src/domain/wardrobe/door-layout';
-import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import { migrateKitchenDoors } from '../../src/domain/kitchen/kitchen-migration';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { horizontalDividerUnderside } from '../../src/domain/wardrobe/carcass';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { readCupboards } from '../../src/saving/infrastructure/serialization/retired-shelves';
+import { createProjectMigrations } from '../../src/saving/infrastructure/serialization/project-migrations';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { createProject, type ProjectDocument } from '../../src/design/domain/project/project';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { type EditorScene, type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { makePlacedPiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { cabinetDoorLeaves, cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
+import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { migrateKitchenDoors } from '../../src/furniture/domain/kitchen/kitchen-migration';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { horizontalDividerUnderside } from '../../src/furniture/domain/wardrobe/carcass';
 
 /**
  * Kitchens saved by production (`main`): a unit saved `doors: 'none'`, its door a `cupboard` item's own, with the shelves

@@ -1,6 +1,6 @@
 import { PLATFORM_STUDIO } from '../tests/helpers/platform-catalog.ts';
 import * as THREE from 'three';
-import { createCaptureDesignReferences } from '../src/presentation/viewport/capture-design-references.ts';
+import { createCaptureDesignReferences } from '../src/pictures/presentation/viewport/capture-design-references.ts';
 const { captureDesignReferences } = createCaptureDesignReferences({ studioCtx: PLATFORM_STUDIO });
 
 /** Real GPU regression: differently oriented faces must retain the configured sRGB color despite warm scene lights. */

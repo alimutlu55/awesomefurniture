@@ -1,14 +1,14 @@
-import type { StudioContext } from '../../src/domain/catalog/studio-context';
+import type { StudioContext } from '../../src/catalogue/domain/studio-context';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import * as THREE from 'three';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { fittingPanels, sectionDividerBoards, sectionUprights } from '../../src/domain/geometry/shared-board-spans';
-import { interiorFloorOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../src/domain/wardrobe/carcass';
-import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
-import { createFittingRenderer } from '../../src/presentation/viewport/fitting-renderer';
-import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import type { EditorState } from '../../src/application/projects/editor-scene';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { fittingPanels, sectionDividerBoards, sectionUprights } from '../../src/furniture/domain/geometry/shared-board-spans';
+import { interiorFloorOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../src/furniture/domain/wardrobe/carcass';
+import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';
+import { createFittingRenderer } from '../../src/view-3d/presentation/fitting-renderer';
+import { createDoorRenderer } from '../../src/view-3d/presentation/door-renderer';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 
 const M = (color: string, options?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), ...options });
 const boxIn = (group: THREE.Object3D) => (w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material, parent?: THREE.Object3D) => {

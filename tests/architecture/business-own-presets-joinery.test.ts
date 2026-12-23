@@ -3,27 +3,27 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { appCatalog, appSpecOffer } from '../../src/app/audience';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
-import { allowsPresetFitting, piecePreset, PIECE_PRESETS, presetChoice } from '../../src/domain/furniture/piece-presets';
-import { sizeKindOf } from '../../src/domain/furniture/size-kinds';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { createProject } from '../../src/domain/project/project';
-import { starterDesignFromUrl } from '../../src/domain/project/starter-design';
-import { MENU_KINDS } from '../../src/domain/wardrobe/fittings';
-import { POSSESSION_KEYS } from '../../src/domain/wardrobe/possessions';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { storagePieceSize } from '../../src/domain/catalog/stamp';
-import { createPiecePresetArt } from '../../src/presentation/editor/piece-preset-art';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { buildStarterDesign } from '../../src/ideas/application/projects/build-starter-design';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
+import { allowsPresetFitting, piecePreset, PIECE_PRESETS, presetChoice } from '../../src/furniture/domain/piece-presets';
+import { sizeKindOf } from '../../src/furniture/domain/size-kinds';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { createProject } from '../../src/design/domain/project/project';
+import { starterDesignFromUrl } from '../../src/ideas/domain/project/starter-design';
+import { MENU_KINDS } from '../../src/design/domain/wardrobe/fittings';
+import { POSSESSION_KEYS } from '../../src/design/domain/wardrobe/possessions';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { storagePieceSize } from '../../src/furniture/domain/catalog/stamp';
+import { createPiecePresetArt } from '../../src/furniture/presentation/piece-preset-art';
 import { alone } from './rule-fixtures';
-import { cabinetPieceKind } from '../../src/domain/pieces/piece-kinds';
+import { cabinetPieceKind } from '../../src/layout/domain/pieces/piece-kinds';
 
 /** B63 with joinery installed: its own storage preset, the Oak chest (a chest of drawers 100 cm wide, filed under Chests),
  * is offered, drawn, made, linked, saved and reopened after it is retired (own file: it installs a catalog for the whole
@@ -42,7 +42,7 @@ const room = () => {
 const size = (design: { w: number; h: number; d: number }) => ({ w: design.w, h: design.h, d: design.d });
 
 test('joinery own presets · the offer lists the Oak chest after the platform\'s, under Chests', () => {
-  const offer = furnitureOffer(appCatalog(testPage));
+  const offer = readyMadeOffer(appCatalog(testPage));
   assert.deepEqual(offer.storagePresets.map(p => p.id), [...PIECE_PRESETS.map(p => p.id), OAK]);
   assert.ok(offer.offersPreset(OAK));
   assert.ok(offer.tiles.some(tile => tile.id === 'chests'));
@@ -50,7 +50,7 @@ test('joinery own presets · the offer lists the Oak chest after the platform\'s
 });
 
 test('joinery own presets · the Add sheet shows an Oak chest card tagged chests, drawn 100 cm wide', () => {
-  const offer = furnitureOffer(appCatalog(testPage)), html = piecePresetButtons(offer.storagePresets, preset => storagePieceSize(testStudio, preset));
+  const offer = readyMadeOffer(appCatalog(testPage)), html = piecePresetButtons(offer.storagePresets, preset => storagePieceSize(testStudio, preset));
   const card = html.split('</button>').find(button => button.includes(`data-add-piece="${OAK}"`));
   assert.ok(card, html);
   assert.match(card, /data-product-category="chests"/);
@@ -82,7 +82,7 @@ test('joinery own presets · a new Oak chest is the chest of drawers under its n
 
 test('joinery own presets · ?starter=piece&preset=b:joinery:oak-chest opens an Oak chest', () => {
   const offer = appSpecOffer(testPage);
-  const starter = starterDesignFromUrl(new URL(`https://example.test/editor/?starter=piece&preset=${OAK}`), furnitureOffer(appCatalog(testPage)));
+  const starter = starterDesignFromUrl(new URL(`https://example.test/editor/?starter=piece&preset=${OAK}`), readyMadeOffer(appCatalog(testPage)));
   assert.deepEqual(starter, { kind: 'piece', preset: OAK });
   const project = buildStarterDesign(starter!, 'oak-starter', offer)!;
   assert.equal(project.name, 'My oak chest');
@@ -101,7 +101,7 @@ test('joinery own presets · D3: a saved Oak chest opens, sizes and resets as on
   profile.collections['piece-presets']!.retired = [OAK];
   const retired = resolveCatalog(deserializeBusinessProfile(JSON.stringify(profile)), { business: 'joinery', assets: '/businesses/joinery/' });
   assert.ok(retired.ok, JSON.stringify(retired.ok || retired.problems));
-  assert.equal(furnitureOffer(appCatalog(testPage)).offersPreset(OAK), true);
+  assert.equal(readyMadeOffer(appCatalog(testPage)).offersPreset(OAK), true);
   // The page opened under that version reads and builds with its catalog.
   const retiredKnown = studioContext(retired.catalog);
   const { projectToScene } = createEditorMapper({ studioCtx: retiredKnown });

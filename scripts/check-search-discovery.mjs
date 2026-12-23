@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { publicPaths, isIndexableBuild } from './marketing-site.ts';
-import { languages, homePath } from '../src/presentation/marketing/translations.ts';
+import { languages, homePath } from '../src/website/presentation/translations.ts';
 import { siteEntry } from './lib/site-entry.ts';
 
 // Audit emitted HTML rather than a client-side reconstruction. Runs after the build in CI.

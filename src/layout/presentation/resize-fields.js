@@ -1,0 +1,68 @@
+import { createKitchenConstructionFields } from './kitchen-construction-fields';
+import { syncFitToRoomFields } from './fit-to-room-fields';
+import { furnitureModule } from '../../furniture/domain/furniture';
+import { setCabinetWidths } from '../../furniture/domain/kitchen/kitchen-fit';
+import { sectionWidths } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
+import { measureNumber, unitSuffix } from '../../kit/presentation/editor-format.js';
+import { syncSizeRange } from '../../kit/presentation/size-control';
+import { createCabinetSizeRange } from '../application/commands/cabinet-size-range';
+import { requireStudioCtx } from '../../catalogue/domain/studio-context';
+
+/** Whole-piece limits are queried when Size opens, and after each completed edit.
+ * Hidden controls must not run boundary searches during an item drag.
+ * @param {ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>} dom
+ * @param {Pick<import('../../editing/application/projects/editor-model').EditorModel, 'scene'>} model
+ * @param {import('../../catalogue/domain/studio-context').StudioContext} studioCtx the business's, which the probed resizes keep to (B78) */
+export function createCabinetSizeSync(studioCtx, dom, model) {
+    requireStudioCtx(studioCtx, 'createCabinetSizeSync');
+    const { syncCabinetSizeLimits } = createResizeFields({ studioCtx });
+    const query = createCabinetSizeRange(studioCtx, () => model.scene);
+    /** @type {Record<'w' | 'h' | 'd', [number, number]> | undefined} */
+    let bounds;
+    return (design, editingSize) => {
+        const panel = dom.$('#left'), open = dom.$('#app').classList.contains('props-open')
+            && panel.dataset.contextSection === 'resize' && panel.dataset.roomResize === undefined;
+        if (!bounds || (open && !editingSize)) bounds = query() ?? undefined;
+        syncCabinetSizeLimits(dom, design, editingSize, bounds);
+    };
+}
+
+/**
+ * The Size panel's limits, from the studio's size kinds.
+ * @param {{ readonly studioCtx: import('../../catalogue/domain/studio-context').StudioContext }} ports
+ */
+export function createResizeFields({ studioCtx }) {
+  requireStudioCtx(studioCtx, 'createResizeFields');
+  const { syncKitchenConstruction } = createKitchenConstructionFields({ studioCtx });
+
+  /** Size fields and sliders take the selected furniture's limits (a wall cabinet's are not a wardrobe's). A slider
+   * being dragged keeps its scale while a gesture changes the front/rear height difference.
+   * @param {ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>} dom
+   * @param {import('../../design/domain/wardrobe/editor-design').EditorDesign} design
+   * @param {false | 'w' | 'h' | 'd'} editingSize
+   * @param {Record<'w' | 'h' | 'd', readonly [number, number]>} [sizes] */
+  function syncCabinetSizeLimits(dom, design, editingSize, sizes = furnitureModule(design).sizes(studioCtx, design)) {
+      syncKitchenConstruction(dom, design);
+      syncFitToRoomFields(dom);
+      for (const axis of /** @type {const} */ (['w', 'h', 'd'])) {
+          const min = String(Math.min(sizes[axis][0], design[axis])), max = String(Math.max(sizes[axis][1], design[axis]));
+          const input = /** @type {HTMLInputElement} */ (dom.$('#' + axis));
+          input.min = min;
+          input.max = max;
+          const range = /** @type {HTMLInputElement | null} */ (dom.document.querySelector('[data-dimension="' + axis + '"]'));
+          if (range) syncSizeRange(range, editingSize === axis ? range.min : min, editingSize === axis ? range.max : max, String(design[axis]));
+          input.value = String(design[axis]);
+      }
+      syncMadeWidths(dom, design, sizes.w[0], sizes.w[1]);
+  }
+
+  /** Under the width, the ones a cabinet can have for what is made in set widths in it (waste bins); nothing for any other. */
+  function syncMadeWidths(dom, design, least, most) {
+      const made = (setCabinetWidths(studioCtx, design, sectionWidths(studioCtx, design)) ?? []).map(s => s.usual).filter(w => w >= least && w <= most);
+      const note = dom.$('#made-widths');
+      if (!note) return;
+      note.hidden = !made.length;
+      if (made.length) note.textContent = 'Can be ' + made.map(measureNumber).join(', ') + unitSuffix() + ', for what it holds';
+  }
+  return { syncCabinetSizeLimits };
+}

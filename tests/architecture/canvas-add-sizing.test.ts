@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, PerspectiveCamera, Vector3 } from 'three';
-import { sizeCanvasAdd } from '../../src/presentation/viewport/canvas-add-sizing';
+import { sizeCanvasAdd } from '../../src/view-3d/presentation/canvas-add-sizing';
 
 function fixture() {
     const view = { width: 375, height: 812 }, camera = new PerspectiveCamera(50, view.width / view.height, 1, 10000);

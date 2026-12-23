@@ -1,7 +1,7 @@
 import { access, cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import type { Plugin } from 'vite';
-import type { BusinessPageStudio, HostAnswer } from '../src/application/business/business-directory';
+import type { BusinessPageStudio, HostAnswer } from '../src/setup/application/business/business-directory';
 import {
   hasHostSuffix,
   hostEntry,
@@ -9,26 +9,26 @@ import {
   isHostName,
   isHostSuffix,
   type DevelopmentHosts,
-} from '../src/domain/business/business-host';
-import { resolveCatalog } from '../src/domain/catalog/resolve-catalog';
-import { checkPilotAgreement } from '../src/domain/features/features-section';
-import type { FeatureKey } from '../src/domain/features/feature-registry';
+} from '../src/setup/domain/business/business-host';
+import { resolveCatalog } from '../src/setup/domain/resolve-catalog';
+import { checkPilotAgreement } from '../src/setup/domain/features/features-section';
+import type { FeatureKey } from '../src/setup/domain/features/feature-registry';
 import {
   BUSINESS_ASSETS_PREFIX,
   businessAssetRelativePath,
   createFileBusinessDirectory,
   type DirectoryFile,
   type DirectoryRecord,
-} from '../src/infrastructure/business/file-business-directory';
+} from '../src/setup/infrastructure/business/file-business-directory';
 import {
   businessEditorPage,
   businessManifest,
   unavailablePage,
   withPageEntry,
   type PageEntry,
-} from '../src/infrastructure/business/business-page';
-import { entryRoute, ROBOTS_DISALLOW } from '../src/infrastructure/business/entry-serving';
-import { parseBusinessProfile } from '../src/infrastructure/serialization/business-profile-codec';
+} from '../src/setup/infrastructure/business/business-page';
+import { entryRoute, ROBOTS_DISALLOW } from '../src/setup/infrastructure/business/entry-serving';
+import { parseBusinessProfile } from '../src/setup/infrastructure/serialization/business-profile-codec';
 
 export const BUSINESSES_DIST_DIR = '_businesses';
 

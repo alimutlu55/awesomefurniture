@@ -20,11 +20,11 @@ const step = option('step') === undefined ? undefined : Number(option('step')), 
 
 if (shard) {
   const { fitCases } = await import('./lib/fit-cases');
-  const { fitDefects } = await import('../src/domain/fit/fit-proof');
-  const { makePlacedPiece } = await import('../src/domain/make/make-parts');
-  const { placePieces } = await import('../src/domain/drawings/room-pieces');
-  const { leafSize } = await import('../src/domain/drawings/manufacturing-rules/leaf-size');
-  const { platformStudio } = await import('../src/domain/catalog/studio-context');
+  const { fitDefects } = await import('../src/build/domain/fit/fit-proof');
+  const { makePlacedPiece } = await import('../src/build/domain/make-parts');
+  const { placePieces } = await import('../src/layout/domain/room-pieces');
+  const { leafSize } = await import('../src/checks/domain/drawings/manufacturing-rules/leaf-size');
+  const { platformStudio } = await import('../src/setup/domain/platform-catalog');
   const studioCtx = platformStudio();
   const [at, of] = shard.split('/').map(Number) as [number, number];
   const cases = fitCases(step).filter(c => !only || only.includes(c.group)).filter((_, i) => i % of === at);

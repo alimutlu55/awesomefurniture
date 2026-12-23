@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { makeGarmentSpec, buildGarmentGeometry, smooth, DRAPE, GARMENT_TYPES } from '../../src/presentation/viewport/garment-shape';
-import { GARMENT_COLOURS } from '../../src/presentation/viewport/fabric';
-import { createGarmentMaterials } from '../../src/presentation/viewport/garment-materials';
+import { makeGarmentSpec, buildGarmentGeometry, smooth, DRAPE, GARMENT_TYPES } from '../../src/view-3d/presentation/garment-shape';
+import { GARMENT_COLOURS } from '../../src/view-3d/presentation/fabric';
+import { createGarmentMaterials } from '../../src/view-3d/presentation/garment-materials';
 
 test('shirt body matches Drape Lab dimensions at every panel vertex', () => {
   const sp = makeGarmentSpec(11, 110, 43, GARMENT_COLOURS[0]);

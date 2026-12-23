@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { readRoom, type RoomReading } from '../../src/domain/practice/read-room';
-import { drawPlan } from '../../src/domain/studio/studio-draw';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { readRoom, type RoomReading } from '../../src/checks/domain/practice/read-room';
+import { drawPlan } from '../../src/room/domain/studio-draw';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { practiceDesign, type PracticeDesign } from '../helpers/practice-designs';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
 
@@ -26,7 +26,7 @@ test('a corner strip is closed, not free, and the row that turns is there by its
   assert.deepEqual(w.floorRow.map(q => [q.piece, q.from, q.to, q.sideOn ?? false]), [[17, 0, 58, true], [1, 63, 123, false], [2, 123, 183, false], [4, 183, 227, false], [5, 232, 290, true]]);
 });
 test('a piece’s own filler strip closes the wall beside it, on whichever side it is', () => {
-  const P = (x: number, z: number) => ({ x, z }), { studio } = drawPlan(S, [P(0, 0), P(300, 0), P(300, 240), P(0, 240)], [], { thickness: 10, height: 260 }, () => null);
+  const P = (x: number, z: number) => ({ x, z }), { studio } = drawPlan([P(0, 0), P(300, 0), P(300, 240), P(0, 240)], [], { thickness: 10, height: 260 }, () => null);
   const design: EditorDesign = { ...createEditorState(S), w: 60, h: 220 }, across = 300 - 10 - design.w;
   const beside = (side: 'left' | 'right', strips?: { left?: number; right?: number }) => wall(readRoom(S, { studio, pieces: [{ id: 1, name: 'Wardrobe', angle: 0, y: 0, z: 5 + design.d / 2,
     x: 5 + (side === 'left' ? 4 : across - 4) + design.w / 2, design: { ...design, ...(strips ? { wallStrips: strips } : {}) } }] }), 1);
@@ -77,7 +77,7 @@ test('a design with no room, and one with nothing in it', () => {
 });
 test('a piece on the back of a wall between two rooms is in that face’s row, not in the front’s', () => {
   const P = (x: number, z: number) => ({ x, z }), size = { thickness: 10, height: 260 };
-  const studio = drawPlan(S, [P(0, 0), P(800, 0), P(800, 400), P(0, 400)], [{ from: P(400, 0), to: P(400, 400) }], size, () => null).studio;
+  const studio = drawPlan([P(0, 0), P(800, 0), P(800, 400), P(0, 400)], [{ from: P(400, 0), to: P(400, 400) }], size, () => null).studio;
   const design = createKitchenDesign(S, 'base', 'base'), mid = studio.walls.find(w => { const a = studio.corners.find(c => c.id === w.a)!, b = studio.corners.find(c => c.id === w.b)!; return a.x === b.x && Math.abs(a.x - studio.corners.reduce((s, c) => s + c.x, 0) / studio.corners.length) < 1; })!;
   const end = (id: string) => studio.corners.find(c => c.id === id)!, a = end(mid.a), b = end(mid.b), x = a.x, z = (a.z + b.z) / 2, n = Number(mid.id.slice(1));
   const stood = [90, -90].map((angle, i) => readRoom(S, { studio, pieces: [{ id: 1, name: 'Base', x: x + (i ? -1 : 1) * (5 + design.d / 2), y: 0, z, angle, design }] }));

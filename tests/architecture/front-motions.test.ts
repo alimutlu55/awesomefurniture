@@ -2,24 +2,24 @@
 // frontMotions). Walked over every fitting in the registry whose front opens and is cut from board, in every kitchen unit
 // it goes in, and over the presets named in the task: doors swing (an appliance's too), a flap lifts, a dishwasher's
 // door drops, drawers and pull-outs slide; an appliance's own face and a fixed panel stay. Angles come from the hardware.
+import { frontOf } from '../../src/furniture/domain/boards/board-measures';
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
-import { fittingFit } from '../../src/domain/furniture/fitting-fit';
+import { fittingFit } from '../../src/furniture/domain/fitting-fit';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FITTINGS, fitting, kitchenFrontOpening } from '../../src/domain/wardrobe/fittings';
-import { createKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
-import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
-import { frontMotionKind, kitchenFrontMotion, piecefronts } from '../../src/domain/drawings/fronts';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { pieceBoards } from '../../src/domain/drawings/unit-detail';
-import { frontMotions, tiltAngle, tiltPoint, type Motion } from '../../src/domain/make/front-motions';
-import { frontOf } from '../../src/domain/make/make-hardware';
-import { APPLIANCE_KIT_ENTRY, LIFT_FITTING_ENTRY } from '../../src/domain/hardware/hardware-registry';
-import { resolveHinge } from '../../src/domain/wardrobe/hinges';
-import { clampedFront } from '../../src/domain/make/front-weight';
-import { frontSolids } from '../../src/domain/wardrobe/front-travel';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { FITTINGS, fitting, kitchenFrontOpening } from '../../src/design/domain/wardrobe/fittings';
+import { createKitchenDesign, kitchenInside } from '../../src/furniture/domain/kitchen/kitchen-design';
+import type { KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
+import { frontMotionKind, kitchenFrontMotion, piecefronts } from '../../src/furniture/domain/drawings/fronts';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { frontMotions, tiltAngle, tiltPoint, type Motion } from '../../src/build/domain/front-motions';
+import { APPLIANCE_KIT_ENTRY, LIFT_FITTING_ENTRY } from '../../src/catalogue/domain/hardware/hardware-registry';
+import { resolveHinge } from '../../src/furniture/domain/wardrobe/hinges';
+import { clampedFront } from '../../src/furniture/domain/boards/front-weight';
+import { frontSolids } from '../../src/build/domain/wardrobe/front-travel';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { alone } from './rule-fixtures';
 
 type FittingShape = { key: string; kitchen?: object; fits: { maxWidth?: number; minWidth?: number }; ownFront?: boolean };
@@ -155,13 +155,13 @@ test('a tilting front is held as boxes round its slanted board, closed exactly w
 // The editor and Make open a door to one angle: the hinge resolveHinge chooses with the room beside the piece (a door at
 // an end beside another cabinet takes the wide hinge, one by a wall is stopped square), in both.
 import * as THREE from 'three';
-import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { TIGHT_SIDE } from '../../src/domain/wardrobe/hinges';
-import { NOTHING_BESIDE, type SideRoom } from '../../src/domain/wardrobe/door-room';
+import { createDoorRenderer } from '../../src/view-3d/presentation/door-renderer';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { NOTHING_BESIDE } from '../../src/furniture/domain/wardrobe/door-room';
+import { type SideRoom, TIGHT_SIDE } from '../../src/furniture/domain/wardrobe/hinge-rules';
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
 
 test('a door beside another cabinet, or by a wall, opens to the same angle in the editor as in Make', () => {

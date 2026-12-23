@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { offeredItem } from '../../src/domain/catalog/offered-item';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { COLLECTIONS } from '../../src/domain/catalog/collections';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { offeredItem } from '../../src/catalogue/domain/offered-item';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { COLLECTIONS } from '../../src/setup/domain/collections';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 
 /** B68: one rule, "offered", behind every command that sets an item id. */

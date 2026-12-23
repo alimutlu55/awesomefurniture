@@ -1,10 +1,10 @@
+import type { DrawingPiece } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import { RULES, type Rule } from '../../src/domain/drawings/manufacturing-rules/index';
-import type { DrawingPiece } from '../../src/domain/drawings/room-pieces';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
+import { RULES, type Rule } from '../../src/checks/domain/drawings/manufacturing-rules/index';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 
 /** Engineering rules: each one reports the limit, what the design measures and the change that clears it. */
 

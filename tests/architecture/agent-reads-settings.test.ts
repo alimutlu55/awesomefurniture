@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createSceneDescriber } from '../../src/application/spec/describe-scene';
-import type { PieceDress } from '../../src/application/spec/describe-piece';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { createSceneDescriber } from '../../src/spec/application/describe-scene';
+import type { PieceDress } from '../../src/spec/application/describe-piece';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { practiceAgent } from '../helpers/practice-designs';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
 

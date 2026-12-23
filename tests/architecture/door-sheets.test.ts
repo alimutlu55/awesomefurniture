@@ -1,12 +1,13 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { doorSheets, doorHolePoint } from '../../src/domain/drawings/door-sheet';
-import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
-import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-pieces';
-import { flatHoles } from '../../src/domain/make/make-assembly';
-import { makePiece } from '../../src/domain/make/make-parts';
-import type { Item, P } from '../../src/domain/drawings/drawing';
+import { doorSheets, doorHolePoint } from '../../src/build/domain/drawings/door-sheet';
+import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { flatHoles } from '../../src/build/domain/make-assembly';
+import { makePiece } from '../../src/build/domain/make-parts';
+import type { Item, P } from '../../src/basics/domain/drawings/drawing';
 import { goldenWardrobes } from './rule-fixtures';
 
 /** Door sheets (P1-14): every kind of door leaf drawn with its hinge cups and handle holes where Make drills them. */

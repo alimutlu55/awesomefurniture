@@ -1,11 +1,11 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import { RULES } from '../../src/domain/drawings/manufacturing-rules/index';
-import { hangingDepth } from '../../src/domain/drawings/manufacturing-rules/hanging-depth';
-import { minHangingDepthOf } from '../../src/domain/wardrobe/interior-values';
-import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
+import { RULES } from '../../src/checks/domain/drawings/manufacturing-rules/index';
+import { hangingDepth } from '../../src/checks/domain/drawings/manufacturing-rules/hanging-depth';
+import { minHangingDepthOf } from '../../src/furniture/domain/wardrobe/interior-values';
+import type { EditorDesign, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
 import { alone, goldenWardrobes, wardrobe, welcomeSpaces } from './rule-fixtures';
 
 /** A side-facing hanging rail needs 530 mm of clear fitting depth (D3): critical behind doors, a warning without. */

@@ -1,11 +1,11 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { Dimensions } from '../../src/domain/drawings/drawing';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { unitDetailLegend, unitDetailViews } from '../../src/domain/drawings/unit-detail';
-import { sheetPresentation } from '../../src/presentation/drawings/sheet-marks';
+import type { Dimensions } from '../../src/basics/domain/drawings/drawing';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { unitDetailLegend, unitDetailViews } from '../../src/documents/domain/unit-detail';
+import { sheetPresentation } from '../../src/documents/presentation/sheet-marks';
 
 // A tall wardrobe with a drawer stack and shelves: the kind whose strings used to fill with 18 mm boards and 10 mm joints.
 const drawer = { k: 'drawer', h: 22 } as const, shelf = { k: 'shelf', h: 20 } as const;

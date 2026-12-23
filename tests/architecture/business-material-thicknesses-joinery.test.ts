@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { checkRetirement } from '../../src/domain/catalog/retirement';
-import { stocksOf } from '../../src/domain/materials/material-stocks';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { checkRetirement } from '../../src/setup/domain/retirement';
+import { stocksOf } from '../../src/catalogue/domain/materials/material-stocks';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 
 // B84: joinery's oak is one entry with four thicknesses. Each resolves to the very stock the four separate entries gave
 // before (`joinery-oak-before-b84.json`, the entries as they were at d1417060), field by field.

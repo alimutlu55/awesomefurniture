@@ -4,14 +4,15 @@ const {chromium}=require('playwright');
 // Node builds the design with the platform's catalog installed, as the page does from its studio entry (B87).
 const {selectFurniture}=require('./lib/select-furniture.cjs');
 const {openSize,setSize,sizeField}=require('./lib/size-field.cjs');
-const {createEditorState}=require('../src/application/projects/editor-state.ts');
-const { studioContext, platformStudio } = require('../src/domain/catalog/studio-context.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const {createEditorState}=require('../src/furniture/application/projects/editor-state.ts');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformStudio } = require('../src/setup/domain/platform-catalog.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
-const {createDesignCommands}=require('../src/application/commands/design-commands.ts');
-const { createEditorMapper }=require('../src/application/projects/editor-mapper.ts');
-const {createProject}=require('../src/domain/project/project.ts');
-const { createProjectCodec }=require('../src/infrastructure/serialization/project-codec.ts');
+const {createDesignCommands}=require('../src/planner/application/commands/design-commands.ts');
+const { createEditorMapper }=require('../src/saving/application/editor-mapper.ts');
+const {createProject}=require('../src/design/domain/project/project.ts');
+const { createProjectCodec }=require('../src/saving/infrastructure/serialization/project-codec.ts');
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});try{
  for(const width of [375,1440]){
   const page=await browser.newPage({viewport:{width,height:812},hasTouch:true,isMobile:width===375,reducedMotion:'reduce'}),errors=[];

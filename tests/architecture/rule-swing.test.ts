@@ -1,20 +1,21 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
-import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import { RULES } from '../../src/domain/drawings/manufacturing-rules/index';
-import { swing } from '../../src/domain/drawings/manufacturing-rules/swing';
-import { pieceOperations } from '../../src/domain/drawings/plan-operations';
-import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-pieces';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
+import { RULES } from '../../src/checks/domain/drawings/manufacturing-rules/index';
+import { swing } from '../../src/checks/domain/drawings/manufacturing-rules/swing';
+import { pieceOperations } from '../../src/documents/domain/plan-operations';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
 import { alone, wardrobe } from './rule-fixtures';
-import { createEditorState } from '../../src/application/projects/editor-state';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { closedKitchen } from '../helpers/closed-kitchen';
-import { PUSH_TO_OPEN } from '../../src/domain/wardrobe/handles';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
+import { PUSH_TO_OPEN } from '../../src/catalogue/domain/wardrobe/handles';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /** Door swing (P1-13): each leaf swings as far as it opens where it stands, on the plan and in the check; a wall, a piece or a

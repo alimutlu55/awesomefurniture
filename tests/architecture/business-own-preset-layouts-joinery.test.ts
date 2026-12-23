@@ -3,28 +3,28 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { appCatalog, appSpecOffer } from '../../src/app/audience';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { stampNewPiece } from '../../src/domain/catalog/stamp';
-import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
-import { piecePreset, presetChoice } from '../../src/domain/furniture/piece-presets';
-import { withPresetLayout } from '../../src/domain/furniture/new-storage-piece';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { resolveMaterials } from '../../src/domain/materials/configured-materials';
-import { createProject } from '../../src/domain/project/project';
-import { starterDesignFromUrl } from '../../src/domain/project/starter-design';
-import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
-import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { buildStarterDesign } from '../../src/ideas/application/projects/build-starter-design';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
+import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
+import { piecePreset, presetChoice } from '../../src/furniture/domain/piece-presets';
+import { withPresetLayout } from '../../src/furniture/domain/new-storage-piece';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { resolveMaterials } from '../../src/catalogue/domain/materials/configured-materials';
+import { createProject } from '../../src/design/domain/project/project';
+import { starterDesignFromUrl } from '../../src/ideas/domain/project/starter-design';
+import { createPresetDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { resolveFronts } from '../../src/furniture/domain/wardrobe/front-styles';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 
 /** B74 with joinery installed: its Oak chest carries a layout of four drawers with open fronts. Every path that makes a
@@ -74,7 +74,7 @@ test('joinery own preset layouts · Add furniture makes an Oak chest with its fo
 });
 
 test('joinery own preset layouts · a starter link opens an Oak chest with its four drawers', () => {
-  const starter = starterDesignFromUrl(new URL(`https://example.test/editor/?starter=piece&preset=${OAK}`), furnitureOffer(appCatalog(testPage)));
+  const starter = starterDesignFromUrl(new URL(`https://example.test/editor/?starter=piece&preset=${OAK}`), readyMadeOffer(appCatalog(testPage)));
   const project = buildStarterDesign(starter!, 'oak-starter', appSpecOffer(testPage))!;
   fourDrawers(projectToScene(project)!.wardrobes[0]!.state);
 });

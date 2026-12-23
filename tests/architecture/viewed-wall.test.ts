@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { viewedWall } from '../../src/domain/studio/viewed-wall';
-import { wallLine } from '../../src/domain/studio/studio';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { viewedWall } from '../../src/room/domain/viewed-wall';
+import { wallLine } from '../../src/design/domain/studio/studio';
 
 const room = rectangleStudio(200, 400);
 for (const wall of room.walls) {
@@ -25,7 +25,7 @@ test('panning beyond the room retains the faced wall; a vertical or empty view i
   assert.equal(viewedWall({ ...room, walls: [] }, { x: 0, z: 0 }, { x: 0, z: -1 }), undefined);
 });
 test('the view gives the point on the wall straight ahead, so a new piece stands in front of the viewer', async () => {
-  const { viewedSpot } = await import('../../src/domain/studio/viewed-wall');
+  const { viewedSpot } = await import('../../src/room/domain/viewed-wall');
   const wall = room.walls[0]!, line = wallLine(room, wall)!;
   for (const along of [40, line.length / 2, line.length - 40]) {
     const at = { x: line.a.x + line.ux * along, z: line.a.z + line.uz * along };

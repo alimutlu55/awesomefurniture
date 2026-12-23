@@ -2,8 +2,8 @@
 <body><h1>Language UI regression checks</h1><button id="run">Run language checks</button><output id="result" role="status">Ready</output>
 <div id="mount"></div><div id="unrelated">Width</div>
 <script type="module">
-import { bindLocalizedUi } from '/src/presentation/i18n/localized-ui.ts';
-import { setLanguage } from '/src/presentation/i18n/language.ts';
+import { bindLocalizedUi } from '/src/kit/presentation/i18n/localized-ui.ts';
+import { setLanguage } from '/src/kit/presentation/i18n/language.ts';
 const result = document.querySelector('#result');
 const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 document.querySelector('#run').addEventListener('click', async () => {

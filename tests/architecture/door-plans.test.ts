@@ -1,18 +1,19 @@
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { cabinetDoors } from '../../src/domain/wardrobe/door-layout';
-import { doorLayouts, doorOver, layDoors } from '../../src/domain/wardrobe/door-plans';
-import { frontsProblems, leafKey, savedFronts } from '../../src/domain/wardrobe/front-styles';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
+import { doorLayouts, doorOver, layDoors } from '../../src/doors/domain/door-plans';
+import { frontsProblems, leafKey, savedFronts } from '../../src/furniture/domain/wardrobe/front-styles';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
 import { alone } from './rule-fixtures';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
 
 /** Doors planned in one go (door-plans.ts): a layout for the whole piece, or one door dragged over spaces, on the piece

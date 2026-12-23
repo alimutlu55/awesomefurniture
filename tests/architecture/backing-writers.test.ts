@@ -4,19 +4,19 @@ import { join, relative } from 'node:path';
 import test from 'node:test';
 
 /**
- * B72: `withBacking` (`domain/make/backing-stock.ts`) is the only writer of a piece's `backingDecorId`, so the drawers'
+ * B72: `withBacking` (`catalogue/domain/make/backing-stock.ts`) is the only writer of a piece's `backingDecorId`, so the drawers'
  * bottom stock is always saved with it. Read from the sources, as the architecture checks do: any `backingDecorId:` or
  * `backingDecorId =` outside the allowed places fails, as does a write through `materialZoneFields` that could reach the
  * backing.
  */
 const ROOT = new URL('../../', import.meta.url).pathname;
 const ALLOWED: Record<string, RegExp> = {
-  'src/domain/make/backing-stock.ts': /./,
+  'src/catalogue/domain/make/backing-stock.ts': /./,
   // The saved shape: the type and the schema.
-  'src/domain/materials/configured-materials.ts': /^\s*backingDecorId\?: string \| undefined;$/,
-  'src/infrastructure/serialization/materials-schema.ts': /backingDecorId: decorId\('backing'\)\.optional\(\)/,
+  'src/design/domain/wardrobe/material-choices.ts': /^\s*backingDecorId\?: string \| undefined;$/,
+  'src/saving/infrastructure/serialization/materials-schema.ts': /backingDecorId: decorId\('backing'\)\.optional\(\)/,
   // The designer palettes' data (each names a backing; applyDesignerPalette writes it through withBacking).
-  'src/domain/materials/designer-palettes.ts': /^\s*\{ drawerDecorId: '[^']+', backingDecorId: '[^']+'/,
+  'src/catalogue/domain/materials/designer-palettes.ts': /^\s*\{ drawerDecorId: '[^']+', backingDecorId: '[^']+'/,
 };
 // A key in an object literal (never after a `.`: `a ? m.backingDecorId : b` is a read) or an assignment.
 const WRITE = /(?<![.\w])backingDecorId\??\s*:|\bbackingDecorId\s*=(?!=)/;
@@ -54,5 +54,5 @@ test('backing writers · the check catches a write elsewhere', () => {
   assert.equal(backingWriters({ 'src/x.ts': 'materials[materialZoneFields[zone]] = id;' }).length, 1);
   assert.equal(backingWriters({ 'src/x.ts': 'if (m.backingDecorId === id) return;' }).length, 0, 'a read is not a write');
   assert.equal(backingWriters({ 'src/x.ts': 'const id = m.backingDecorId ? m.backingDecorId : m.carcassDecorId;' }).length, 0);
-  assert.equal(backingWriters({ 'src/domain/make/backing-stock.ts': 'return { backingDecorId: backing.id };' }).length, 0);
+  assert.equal(backingWriters({ 'src/catalogue/domain/make/backing-stock.ts': 'return { backingDecorId: backing.id };' }).length, 0);
 });

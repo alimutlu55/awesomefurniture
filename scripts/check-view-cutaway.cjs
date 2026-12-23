@@ -150,7 +150,7 @@ const lifts = page => page.evaluate(() => {
     '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>');
    await page.goto(base + '/view-cutaway-fixture');
    await page.evaluate(async studio => {
-    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+    const { mountEditor } = await import('/src/editor/presentation/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
     const T = await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name), f = window.cutawayCheck = { T };
     const look = T.Object3D.prototype.lookAt, update = T.Object3D.prototype.updateMatrixWorld;
     T.Object3D.prototype.lookAt = function (x, y, z) { if (this.isPerspectiveCamera && x?.isVector3) { f.cam = this; f.target = x; } return look.call(this, x, y, z); };

@@ -1,11 +1,12 @@
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { makePiece, makeParts } from '../../src/domain/make/make-parts';
-import type { Board } from '../../src/domain/drawings/cabinet-boards';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { cuttingList } from '../../src/domain/drawings/cutting-list';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { makePiece, makeParts } from '../../src/build/domain/make-parts';
+import type { Board } from '../../src/furniture/domain/boards/cabinet-boards';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { cuttingList } from '../../src/build/domain/drawings/cutting-list';
 const design = {...createInitialDesign(),w:100,h:220,d:60,n:1,wt:[1],secs:[[]]};
 const input = (d=design) => ({pieces:[{id:1,name:'Audit',x:0,y:0,z:0,angle:0,design:d}]});
 const exact = (a:number,b:number) => assert.ok(Math.abs(a-b)<1e-8,`expected ${b} mm, actual ${a} mm`);
@@ -33,7 +34,7 @@ test('technical cutting list includes the same drawer-box boards as construction
  assert.ok(rows.some(r=>r[1]==='Box bottom'));
 });
 
-import { hardwareList } from '../../src/domain/drawings/hardware-list';
+import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
 test('technical hardware includes modeled connectors and nails with identical quantities',()=>{
  const m=makePiece(PLATFORM_STUDIO,input(), 1)!,rows=hardwareList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, input())).flatMap(t=>t.rows);
  for(const [kind,label] of [['confirmat','Connector screw'],['nail','Nail']] as const) {
@@ -45,7 +46,7 @@ test('different back machining keeps parts separate even with identical stock an
  assert.equal(makeParts(PLATFORM_STUDIO,[{...board,machining:machining(0)},{...board,machining:machining(.6)}], design).length,2);
 });
 
-import { drillingChecks } from '../../src/domain/make/make-assembly';
+import { drillingChecks } from '../../src/build/domain/make-assembly';
 test('blind edge bore cannot travel 501 mm through a 500 mm board',()=>{
  const holes=[{board:0,kind:'pilot' as const,at:[0,.9,10] as [number,number,number],axis:0 as const,sign:1 as const,d:5,depth:501}];
  assert.ok(drillingChecks([board],holes).some(f=>f.kind==='breakout'));
@@ -60,8 +61,8 @@ test('a cup wholly inside the bounding box must still clear the sloped material 
  assert.ok(drillingChecks([door],holes).some(f=>f.kind==='edge'));
 });
 
-import { cutLayout } from '../../src/domain/make/make-cut-layout';
-import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
+import { cutLayout } from '../../src/build/domain/make-cut-layout';
+import { PLATFORM_SHEET } from '../../src/furniture/domain/make/stock-sheet';
 test('1 mm banding: cut layout and cut schedule use the same 498 × 398 mm blank',()=>{
  const p=makeParts(PLATFORM_STUDIO,[{...board,edges:'L2 W2'}], design);
  const placed=cutLayout(PLATFORM_STUDIO,p,PLATFORM_SHEET, 1).sheets[0]!.parts[0]!;
@@ -84,8 +85,7 @@ test('380 mm grooved wardrobe: 300 mm runners leave real rear clearance behind t
 });
 
 import { constructionCases } from './construction-cases';
-import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
-import { boreMaterial } from '../../src/domain/make/bore-material';
+import { boreMaterial } from '../../src/build/domain/bore-material';
 for(const [name,d] of constructionCases) for(const back of ['nailed','grooved'] as const) for(const joints of JOINT_SYSTEMS) test(`material matrix: ${name}/${back}/${joints}`,()=>{
  const m=makePiece(PLATFORM_STUDIO,{pieces:[{id:1,name,x:0,y:0,z:0,angle:0,design:{...d,construction:{back,joints}}}]}, 1);
  if(!m)return;
@@ -93,8 +93,8 @@ for(const [name,d] of constructionCases) for(const back of ['nailed','grooved'] 
  assert.equal(m.parts.reduce((n,p)=>n+p.boards.length,0),m.boards.length);
 });
 
-import { partOperations } from '../../src/domain/make/part-operations';
-import { createMakeExport } from '../../src/presentation/make/make-export';
+import { partOperations } from '../../src/build/domain/part-operations';
+import { createMakeExport } from '../../src/documents/presentation/make/make-export';
 test('machining export preserves local millimetre volumes and full drill axes',()=>{
  const m=makePiece(PLATFORM_STUDIO,input({...design,construction:{joints:'confirmat',back:'grooved'}} as typeof design), 1)!;
  const p=m.parts.find(p=>p.name==='Top')!,ops=partOperations(m,p);
@@ -112,7 +112,7 @@ test('an 8 mm edge bore centred 1 mm from the face breaks out by 3 mm',()=>{
  assert.deepEqual(findings,[{kind:'edge',gap:-3}]);
 });
 
-import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
 const { cutListCsv } = createMakeExport({ studioCtx: PLATFORM_STUDIO });
 test('a 100 mm twisted two-axis roof difference cannot be released as complete construction',()=>{
  const d={...design,shape:{template:'custom' as const,top:[{x:0,y:220},{x:100,y:190}],back:[210,190]}};

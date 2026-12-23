@@ -2,12 +2,12 @@ const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
-const { ceilingClearance } = require('../src/domain/studio/studio-clearance.ts');
-const { resolveShape, regularShape } = require('../src/domain/wardrobe/shape/wardrobe-shape.ts');
-const { surfaceProfile, withSurfaceProfile } = require('../src/domain/studio/surface-profile.ts');
-const { wallLine } = require('../src/domain/studio/studio.ts');
-const { createCabinetGeometry } = require('../src/domain/geometry/cabinet-geometry.js');
-const { studioObstacles } = require('../src/domain/studio/studio-obstacles.ts');
+const { ceilingClearance } = require('../src/layout/domain/studio/studio-clearance.ts');
+const { resolveShape, regularShape } = require('../src/furniture/domain/wardrobe/shape/wardrobe-shape.ts');
+const { surfaceProfile, withSurfaceProfile } = require('../src/room/domain/surface-profile.ts');
+const { wallLine } = require('../src/design/domain/studio/studio.ts');
+const { createCabinetGeometry } = require('../src/layout/domain/geometry/cabinet-geometry.js');
+const { studioObstacles } = require('../src/room/domain/studio-obstacles.ts');
 
 function fits(f) {
     const collision = createCabinetGeometry(PLATFORM_STUDIO, () => f.model.scene.wardrobes, () => studioObstacles(f.model.scene.studio));

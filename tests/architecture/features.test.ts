@@ -3,31 +3,32 @@ import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createAgentApi, registerWebMcpTools } from '../../src/app/agent-api';
-import { sessionAudience } from '../../src/app/audience';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { creditFeature } from '../../src/domain/credits/credit-catalog';
-import { featureOn, featuresOn, featuresPort } from '../../src/domain/features/feature-on';
-import { checkPilotAgreement } from '../../src/domain/features/features-section';
+import { createAgentApi, registerWebMcpTools } from '../../src/assistants/app/agent-api';
+import { sessionAudience } from '../../src/setup/domain/features/session-audience';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { creditFeature } from '../../src/catalogue/domain/credits/credit-catalog';
+import { featureOn, featuresOn, featuresPort } from '../../src/setup/domain/features/feature-on';
+import { checkPilotAgreement } from '../../src/setup/domain/features/features-section';
 import {
   CORE_ACTIONS, CORE_PANELS, defineFeature, FEATURES, feature, featureForEndpoint, featureRegistry,
-} from '../../src/domain/features/feature-registry';
-import { FURNITURE } from '../../src/domain/furniture/furniture';
-import { PIECE_PRESET_IDS } from '../../src/domain/furniture/piece-presets';
-import { nextStep } from '../../src/domain/project/next-step';
-import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
-import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
-import { starterDesignFromUrl, starterDesignHref, STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH } from '../../src/domain/project/starter-design';
-import { designToSketch } from '../../src/domain/sketch/sketch-read';
+} from '../../src/setup/domain/features/feature-registry';
+import { FURNITURE } from '../../src/furniture/domain/furniture';
+import { PIECE_PRESET_IDS } from '../../src/furniture/domain/piece-presets';
+import { nextStep } from '../../src/design/domain/project/next-step';
+import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { starterDesignFromUrl, starterDesignHref, STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH } from '../../src/ideas/domain/project/starter-design';
+import { designToSketch } from '../../src/furniture/domain/sketch/sketch-read';
 import {
   contextualActions, furnitureMoreActionsFor, furnitureMoreFor, installationMoreActions, itemMoreActions,
   makeViewActions, makeViewActionsFor, studioMoreActions,
-} from '../../src/domain/wardrobe/contextual-actions.js';
-import { businessProfileSchema, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+} from '../../src/layout/domain/pieces/contextual-actions.js';
+import { businessProfileSchema, parseBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { actionKeyIssues, panelIssues, readDeclaredSurfaces } from '../../scripts/architecture/features.mjs';
 import { parseSource } from '../../scripts/architecture/source.mjs';
 import { completeProfile } from '../helpers/complete-profile';
@@ -72,7 +73,7 @@ test('public catalog surfaces match the recorded public-surfaces fixture', () =>
   ];
   assert.deepEqual(starterSpecs.map(spec => {
     const href = starterDesignHref('en', spec);
-    return { href, parsed: starterDesignFromUrl(new URL(href, 'https://example.test'), furnitureOffer(platformPort)) };
+    return { href, parsed: starterDesignFromUrl(new URL(href, 'https://example.test'), readyMadeOffer(platformPort)) };
   }), publicSurfaces.starterLinks);
 });
 
@@ -257,13 +258,13 @@ test('every surface filters disabled features through featuresPort and the regis
 
 test('architecture guard fails on unclassified action keys and panels', () => {
   const declared = readDeclaredSurfaces();
-  const badActions = parseSource('src/domain/wardrobe/contextual-actions.js', "export const extra = [['invented-tool', 'Invented']];");
+  const badActions = parseSource('src/layout/domain/pieces/contextual-actions.js', "export const extra = [['invented-tool', 'Invented']];");
   assert.match(actionKeyIssues(badActions, declared.actions)[0] ?? '', /invented-tool/);
 
   const badHtml = '<aside id="unregistered-drawer" aria-label="Mystery"></aside>';
   assert.match(panelIssues(badHtml, [], declared.panels)[0] ?? '', /unregistered-drawer/);
 
-  const badDialog = parseSource('src/presentation/unknown/secret-modal.ts', 'export const m = \'<div role="dialog"></div>\';');
+  const badDialog = parseSource('src/unknown/presentation/secret-modal.ts', 'export const m = \'<div role="dialog"></div>\';');
   assert.match(panelIssues('', [badDialog], declared.panels)[0] ?? '', /secret-modal\.ts/);
 });
 

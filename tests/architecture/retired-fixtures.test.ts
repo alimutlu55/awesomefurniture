@@ -1,14 +1,14 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createProject } from '../../src/domain/project/project';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { fixturePlace } from '../../src/domain/studio/fixtures/fixture-place';
-import { currentSetup } from '../../src/domain/studio/fixtures/fixture-setup';
-import { studioProblems } from '../../src/domain/studio/studio-validation';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { createBrowserDrafts } from '../../src/infrastructure/persistence/browser-drafts';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
+import { createProject } from '../../src/design/domain/project/project';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { fixturePlace } from '../../src/room/domain/fixtures/fixture-place';
+import { currentSetup } from '../../src/layout/domain/studio/fixtures/fixture-setup';
+import { studioProblems } from '../../src/layout/domain/studio/studio-validation';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { createBrowserDrafts } from '../../src/saving/infrastructure/persistence/browser-drafts';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 
 /** A design as the reverted fixtures build saved it: version 3, an enclosure on the back wall with a wall-hung toilet
  * on it, a vanity with a vessel basin on it, and a tap and a mirror, which this editor has no fixture for. */

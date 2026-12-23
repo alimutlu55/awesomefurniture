@@ -2,8 +2,8 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const {designFixture}=require('./helpers/editor-fixture.cjs');
-const {FITTINGS,fitting}=require('../src/domain/wardrobe/fittings.ts');
-const {edgeStopText}=require('../src/domain/geometry/wardrobe-rules/edge-resize.ts');
+const {FITTINGS,fitting}=require('../src/design/domain/wardrobe/fittings.ts');
+const {edgeStopText}=require('../src/furniture/domain/geometry/wardrobe-rules/edge-resize.ts');
 
 /** One bay, 100 cm wide inside, its interior 200 cm tall unless `design` says otherwise. */
 function bay(items,design={}){

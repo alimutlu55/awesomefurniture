@@ -148,8 +148,8 @@ const roomLink=template=>'/editor.html#spec='+encodeURIComponent(JSON.stringify(
  await page.goto(base+'/editor.html');
  await page.locator('[data-editor-id="add-furniture-btn"]').waitFor();
  await page.evaluate(async()=>{
-  const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = studioContext(platformCatalog());
-  const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+  const { createEditorState } = await import('/src/furniture/application/projects/editor-state.ts'); const { studioContext } = await import('/src/catalogue/domain/studio-context.ts'); const { platformCatalog } = await import('/src/setup/domain/platform-catalog.ts'); const platform = studioContext(platformCatalog());
+  const { mountEditor } = await import('/src/editor/presentation/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
   const root=document.createElement('div'); root.style.cssText='position:absolute;inset:0'; document.getElementById('editor-root').replaceWith(root);
   mountEditor({ ...platformMount(), root, initialScene: { activeWardrobe: 1, nextWardrobeId: 3, wardrobes: [
    { id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platform) },

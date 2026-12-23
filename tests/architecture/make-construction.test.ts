@@ -1,16 +1,17 @@
+import { thinAxis } from '../../src/furniture/domain/boards/board-measures';
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { hardwareList } from '../../src/domain/drawings/hardware-list';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { makePiece, type MakePiece } from '../../src/domain/make/make-parts';
-import { connectorStations, findJoints, hi, isTilted, lo } from '../../src/domain/make/make-joints';
-import { drillingChecks, flatHoles } from '../../src/domain/make/make-assembly';
-import { constructionOf, JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
-import { thinAxis } from '../../src/domain/make/make-measures';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { makePiece, type MakePiece } from '../../src/build/domain/make-parts';
+import { connectorStations, findJoints, hi, isTilted, lo } from '../../src/build/domain/make-joints';
+import { drillingChecks, flatHoles } from '../../src/build/domain/make-assembly';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 // A two-bay wardrobe with drawers and shelves in one bay, a long hang in the other, and hinged doors; and kitchen units.
 const wardrobe: EditorDesign = { ...createInitialDesign(), w: 100, h: 220, d: 60, n: 2, wt: [1, 1], doors: 'hinged',
@@ -167,15 +168,15 @@ test('holes are marked on their board lying flat, inside it', () => {
 });
 
 // Saving: the choice is one undo step, written only when it differs from the defaults, and kept by a project round trip.
-import { createMakeCommands } from '../../src/application/commands/make-commands';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { createProject } from '../../src/domain/project/project';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { buildModel } from '../../src/domain/engine/build-model';
-import { inspect } from '../../src/domain/engine/inspect';
-import { assemblyGate } from '../../src/domain/engine/assembly-gate';
+import { createMakeCommands } from '../../src/build/application/commands/make-commands';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { createProject } from '../../src/design/domain/project/project';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { buildModel } from '../../src/checks/domain/build-model';
+import { inspect } from '../../src/checks/domain/inspect';
+import { assemblyGate } from '../../src/checks/domain/assembly-gate';
 
 test('the joint system and back fixing are one undo step each, saved with the project', () => {
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...structuredClone(wardrobe), wt: [1, 1, 1, 1, 1, 1], secs: [...structuredClone(wardrobe.secs), [], [], [], []] } }], activeWardrobe: 1, nextWardrobeId: 2 };
@@ -284,8 +285,8 @@ test('wardrobe stock changes sliding board leaves and keeps the plinth screws cl
 });
 
 // The cut layout: every board on a stock sheet once, inside its trim, clear of every other by the saw kerf.
-import { cutLayout } from '../../src/domain/make/make-cut-layout';
-import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
+import { cutLayout } from '../../src/build/domain/make-cut-layout';
+import { PLATFORM_SHEET } from '../../src/furniture/domain/make/stock-sheet';
 
 test('the cut layout puts every board on a stock sheet once, inside the trim and a kerf apart, grain along the sheet', () => {
   for (const [name, design] of Object.entries(designs)) {
@@ -316,9 +317,10 @@ test('the cut layout puts every board on a stock sheet once, inside the trim and
 });
 
 // Saving: the drawings as an A3 PDF, the cut list as CSV.
-import { createMakeExport } from '../../src/presentation/make/make-export';
-import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createMakeExport } from '../../src/documents/presentation/make/make-export';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { cutListCsv, makePdf } = createMakeExport({ studioCtx: PLATFORM_STUDIO });
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
@@ -340,7 +342,7 @@ test('the cut list has a line a part in millimetres and the drawings are one PDF
 });
 
 test('glass doors hang on clamp hinges: nothing is drilled in them', async () => {
-  const { resolveMaterials } = await import('../../src/domain/materials/configured-materials');
+  const { resolveMaterials } = await import('../../src/catalogue/domain/materials/configured-materials');
   const glassy = { ...wardrobe, materials: { ...resolveMaterials(wardrobe), frontDecorId: 'agc-glass-planibel-grey-float' } } as EditorDesign;
   const mp = make(glassy), doors = mp.boards.map((b, i) => ({ b, i })).filter(({ b }) => b.name === 'Door');
   assert.ok(doors.length > 0);

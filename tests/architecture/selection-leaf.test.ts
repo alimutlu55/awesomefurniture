@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chosenLeaf, createSelectionState } from '../../src/presentation/editor/selection-state.js';
+import { chosenLeaf, createSelectionState } from '../../src/editing/presentation/selection-state.js';
 
 // A chosen door leaf holds while its wardrobe is focused and its bay is chosen with nothing inside it.
 test('a chosen leaf lets go when anything else is chosen', () => {

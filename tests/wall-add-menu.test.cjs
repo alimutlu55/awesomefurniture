@@ -3,18 +3,18 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
-const { createAddMenuPresenter } = require('../src/presentation/editor/add-menu-presenter.js');
-const { storagePieceSize } = require('../src/domain/catalog/stamp');
-const { createEditorState } = require('../src/application/projects/editor-state.ts');
-const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
+const { createAddMenuPresenter } = require('../src/editor/presentation/add-menu-presenter.js');
+const { storagePieceSize } = require('../src/furniture/domain/catalog/stamp');
+const { createEditorState } = require('../src/furniture/application/projects/editor-state.ts');
+const { createWardrobeGeometry } = require('../src/furniture/domain/geometry/wardrobe-geometry.js');
 
-const { studioContext } = require('../src/domain/catalog/studio-context.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const { furnitureOffer } = require('../src/domain/furniture/furniture-offer.ts');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
+const { furnitureOffer } = require('../src/furniture/domain/furniture-offer.ts');
 const platform = studioContext(platformCatalog());
 test('Add to wall does not include the All tab or force wardrobe items', () => {
     // 1. Verify CSS does not force button[data-category="all"] to display:flex
-    const css = readFileSync(path.join(__dirname, '../src/presentation/editor/mobile-sheet.css'), 'utf8');
+    const css = readFileSync(path.join(__dirname, '../src/kit/presentation/mobile-sheet.css'), 'utf8');
     assert.ok(!css.includes('button[data-category="all"]'), 'mobile-sheet.css must not have rogue display:flex for all button');
 
     // 2. Set up DOM for add menu presenter

@@ -1,11 +1,11 @@
-// The view cutaway (domain/studio/view-cutaway.ts) held to its promises from every side: the camera walked round a
+// The view cutaway (room/domain/view-cutaway.ts) held to its promises from every side: the camera walked round a
 // furnished room at every height and distance, with each piece chosen in turn. Written against the promises, not the
 // code: the crossing test here is its own (points sampled along the sight line).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { wallLine, type Studio } from '../../src/domain/studio/studio';
-import { viewCutaway, type CutawayView, type ViewBody, type ViewPoint } from '../../src/domain/studio/view-cutaway';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { wallLine, type Studio } from '../../src/design/domain/studio/studio';
+import { viewCutaway, type CutawayView, type ViewBody, type ViewPoint } from '../../src/room/domain/view-cutaway';
 
 const ref = (id: string, family = 'cabinet') => ({ family, id });
 function against(studio: Studio, wallId: string, along: number, id: string, size: Partial<ViewBody> = {}): ViewBody {

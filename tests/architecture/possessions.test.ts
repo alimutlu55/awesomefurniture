@@ -3,26 +3,27 @@ import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { POSSESSIONS, SHELF_POSSESSIONS, POSSESSION_KEYS, defaultNeeds, unitsOnShelf } from '../../src/domain/wardrobe/possessions';
-import { ALL_PURPOSES } from '../../src/domain/wardrobe/purposes';
-import { CATEGORIES, SELECTION_RULES, buildDemand } from '../../src/domain/planner/selection-config';
-import { PURPOSE, compatiblePurposes } from '../../src/domain/wardrobe/catalog.js';
-import { WardrobePlanner } from '../../src/domain/planner/wardrobe-planner.js';
-import { modulesFor } from '../../src/domain/planner/selection-modules';
-import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import { heldOnShelves } from '../../src/domain/planner/possession-report';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
-import { zoneColor, zoneText, ICONP } from '../../src/presentation/editor/editor-format.js';
-import { possessionFields, withPossessionFields, POSSESSION_FIELDS_MARKER } from '../../src/presentation/editor/possession-fields';
-import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { POSSESSIONS, SHELF_POSSESSIONS, POSSESSION_KEYS, defaultNeeds, unitsOnShelf } from '../../src/design/domain/wardrobe/possessions';
+import { ALL_PURPOSES } from '../../src/design/domain/wardrobe/purposes';
+import { CATEGORIES, SELECTION_RULES, buildDemand } from '../../src/planner/domain/selection-config';
+import { PURPOSE, compatiblePurposes } from '../../src/furniture/domain/wardrobe/catalog.js';
+import { WardrobePlanner } from '../../src/furniture/domain/planner/wardrobe-planner.js';
+import { modulesFor } from '../../src/planner/domain/selection-modules';
+import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-composer';
+import { heldOnShelves } from '../../src/planner/domain/possession-report';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { createAddSuggestions } from '../../src/editor/presentation/add-suggestions.js';
+import { zoneColor, zoneText, ICONP } from '../../src/kit/presentation/editor-format.js';
+import { possessionFields, withPossessionFields, POSSESSION_FIELDS_MARKER } from '../../src/furniture/presentation/possession-fields';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 
 /**
- * Adding a possession means adding one entry to src/domain/wardrobe/possessions.ts. These tests walk
+ * Adding a possession means adding one entry to src/design/domain/wardrobe/possessions.ts. These tests walk
  * EVERY entry through EVERY place that must know about it, so a new entry is checked with no new test.
  * A failure here names the step that is missing.
  */
@@ -65,16 +66,16 @@ test('wizard · every shelf possession gets a count field with its own label and
   }
   assert.equal(possessionFields().split('<label').length - 1, SHELF_POSSESSIONS.length);
   // The clothing possessions are written in the markup, and the marker sits in the real editor.
-  const editor = readFileSync('src/presentation/editor/editor.html', 'utf8');
+  const editor = readFileSync('src/editor/presentation/editor.html', 'utf8');
   assert.ok(editor.includes(POSSESSION_FIELDS_MARKER), 'editor.html has the marker');
   for (const p of POSSESSIONS.filter(q => q.engine === 'bespoke')) assert.ok(editor.includes(`id="need-${p.key}"`), `${p.key}: field written in editor.html`);
 });
 
 test('saved projects · every possession round trips as a need and as a purpose', async () => {
-  const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
+  const { createEditorMapper } = await import('../../src/saving/application/editor-mapper');
   const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
-  const { createProject } = await import('../../src/domain/project/project');
-  const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
+  const { createProject } = await import('../../src/design/domain/project/project');
+  const { createProjectCodec } = await import('../../src/saving/infrastructure/serialization/project-codec');
   const state = createEditorState(platformPort);
   Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0, dividers: [] });
   state.profile.needs = Object.fromEntries(POSSESSIONS.map((p, i) => [p.key, i + 1])) as never;
@@ -87,10 +88,10 @@ test('saved projects · every possession round trips as a need and as a purpose'
 });
 
 test('saved projects · a project saved before a possession existed opens with its default count', async () => {
-  const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
+  const { createEditorMapper } = await import('../../src/saving/application/editor-mapper');
   const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
-  const { createProject } = await import('../../src/domain/project/project');
-  const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
+  const { createProject } = await import('../../src/design/domain/project/project');
+  const { createProjectCodec } = await import('../../src/saving/infrastructure/serialization/project-codec');
   const state = createEditorState(platformPort);
   const scene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
   const doc = JSON.parse(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), scene as never)));

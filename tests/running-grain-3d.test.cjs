@@ -3,14 +3,14 @@ const assert = require('node:assert/strict');
 const THREE = require('three');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
-const { createEditorState } = require('../src/application/projects/editor-state.ts');
-const { defaultMaterials } = require('../src/domain/materials/configured-materials.ts');
-const { createKitchenDesign } = require('../src/domain/kitchen/kitchen-design.ts');
-const { boardBox, boardSeed, boardUVs, scanMapping } = require('../src/presentation/viewport/board-geometry.ts');
-const { getDecor } = require('../src/domain/materials/decor-catalog.ts');
-const { onScan } = require('../src/presentation/viewport/running-figure.ts');
-const { makePiece } = require('../src/domain/make/make-parts.ts');
-const { createMake3d } = require('../src/presentation/make/make-3d.ts');
+const { createEditorState } = require('../src/furniture/application/projects/editor-state.ts');
+const { defaultMaterials } = require('../src/catalogue/domain/materials/configured-materials.ts');
+const { createKitchenDesign } = require('../src/furniture/domain/kitchen/kitchen-design.ts');
+const { boardBox, boardSeed, boardUVs, scanMapping } = require('../src/view-3d/presentation/board-geometry.ts');
+const { getDecor } = require('../src/catalogue/domain/materials/decor-catalog.ts');
+const { onScan } = require('../src/view-3d/presentation/running-figure.ts');
+const { makePiece } = require('../src/build/domain/make-parts.ts');
+const { createMake3d } = require('../src/documents/presentation/make/make-3d.ts');
 
 /** Running grain in the 3D view (running-figure.ts), read from the meshes the editor draws: a front's texture as the place on
  * its decor's scan, in centimetres, of any point of its face. */

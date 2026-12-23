@@ -1,12 +1,13 @@
 // A design saved with a setting that nothing builds any more opens as it was saved, without it.
+import { startingScene } from '../../src/editing/application/projects/editor-scene';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
-import { presetChoice } from '../../src/domain/furniture/piece-presets';
-import { createProject } from '../../src/domain/project/project';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { presetChoice } from '../../src/furniture/domain/piece-presets';
+import { createProject } from '../../src/design/domain/project/project';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 
 const { parseProject } = createProjectCodec({ studioCtx: PLATFORM_STUDIO });
 /** A saved room with a chest of drawers built with a grooved back and a kitchen unit of drawers, as the file holds it. */

@@ -3,24 +3,24 @@ import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createImageSpecifications } from '../../src/application/projects/image-design-specification';
-import { IMAGE_VIEWS, type DesignImageRequest } from '../../src/application/projects/design-image';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createImageSpecifications } from '../../src/pictures/application/projects/image-design-specification';
+import { IMAGE_VIEWS, type DesignImageRequest } from '../../src/pictures/application/projects/design-image';
 import { handleFurnidrawImage as handleDesignImage } from './furnidraw-business';
-import { MAX_REQUEST_BYTES, generatedImageData, imageData } from '../../src/infrastructure/gemini/design-image-contract';
-import { modelSpecification } from '../../src/application/projects/design-image-model-specification';
-import { photoGeometry } from '../../src/presentation/viewport/capture-design-references';
+import { MAX_REQUEST_BYTES, generatedImageData, imageData } from '../../src/pictures/infrastructure/gemini/design-image-contract';
+import { modelSpecification } from '../../src/pictures/application/projects/design-image-model-specification';
+import { photoGeometry } from '../../src/pictures/presentation/viewport/capture-design-references';
 import worker from '../../src/app/worker';
-import { requestDesignImage } from '../../src/presentation/ai/design-image-client';
-import { designImageErrorMessage, DesignImageUserError } from '../../src/presentation/ai/design-image-errors';
-import { buildSystemInstruction } from '../../src/infrastructure/gemini/design-image-prompt';
-import { STYLE_PROMPTS } from '../../src/infrastructure/gemini/design-image-styles';
-import { createConfigurationSummary } from '../../src/application/projects/configuration-summary';
-import { defaultMaterials, resolveMaterials } from '../../src/domain/materials/configured-materials';
-import { decorCatalog } from '../../src/domain/materials/decor-catalog';
-import { createSelectedDecors } from '../../src/application/projects/selected-decors';
-import { createDecorSwatchInputs } from '../../src/infrastructure/gemini/decor-swatch-inputs';
+import { requestDesignImage } from '../../src/pictures/presentation/design-image-client';
+import { designImageErrorMessage, DesignImageUserError } from '../../src/pictures/presentation/design-image-errors';
+import { buildSystemInstruction } from '../../src/pictures/infrastructure/gemini/design-image-prompt';
+import { STYLE_PROMPTS } from '../../src/pictures/infrastructure/gemini/design-image-styles';
+import { createConfigurationSummary } from '../../src/pictures/application/projects/configuration-summary';
+import { defaultMaterials, resolveMaterials } from '../../src/catalogue/domain/materials/configured-materials';
+import { decorCatalog } from '../../src/catalogue/domain/materials/decor-catalog';
+import { createSelectedDecors } from '../../src/pictures/application/projects/selected-decors';
+import { createDecorSwatchInputs } from '../../src/pictures/infrastructure/gemini/decor-swatch-inputs';
 import { siteAssets } from './site-assets';
 
 const { imageDesignSpecification } = createImageSpecifications({ studioCtx: PLATFORM_STUDIO });
@@ -438,7 +438,7 @@ test('photo geometry removes editing overlays, restores ghosted materials and cl
 
 test('Worker serves existing assets and keeps unknown API routes out of the static fallback', async () => {
   let assets = 0;
-  const env = { ...environment, API_RATE_LIMITER: environment.AI_RATE_LIMITER,
+  const env = { ...environment, API_RATE_LIMITER: environment.AI_RATE_LIMITER, MCP_RATE_LIMITER: environment.AI_RATE_LIMITER,
     ASSETS: { async fetch(request: Request) { assets++; return site.fetch(request); } } };
   const site = siteAssets(async () => new Response('editor'));
   assert.equal(await (await worker.fetch(new Request('https://furnidraw.com/editor.html'), env)).text(), 'editor');

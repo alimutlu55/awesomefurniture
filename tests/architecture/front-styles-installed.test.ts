@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { defaultMaterials } from '../../src/domain/materials/configured-materials';
-import { frontStyle, madeStyle, resolveFronts, withFrontStyle } from '../../src/domain/wardrobe/front-styles';
-import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
-import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { defaultMaterials } from '../../src/catalogue/domain/materials/configured-materials';
+import { frontStyle, madeStyle, resolveFronts, withFrontStyle } from '../../src/furniture/domain/wardrobe/front-styles';
+import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';
+import { createDoorRenderer } from '../../src/view-3d/presentation/door-renderer';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { completeProfile } from '../helpers/complete-profile';
 
 /** B20: with a business's catalog installed, a front style is looked up in it: its own style resolves everywhere. Its own

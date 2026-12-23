@@ -2,13 +2,14 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { constructionCases } from './construction-cases';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { cabinetOpenings, doorFit, doorSpaces } from '../../src/domain/wardrobe/door-layout';
-import { FITTINGS, ownsFront } from '../../src/domain/wardrobe/fittings';
-import { kitchenItemFrontRects } from '../../src/domain/kitchen/owned-fronts';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { isKitchen } from '../../src/domain/furniture/furniture-module';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { cabinetOpenings, doorSpaces } from '../../src/furniture/domain/wardrobe/door-layout';
+import { doorFit } from '../../src/furniture/domain/wardrobe/door-fit';
+import { FITTINGS, ownsFront } from '../../src/design/domain/wardrobe/fittings';
+import { kitchenItemFrontRects } from '../../src/furniture/domain/kitchen/owned-fronts';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { isKitchen } from '../../src/design/domain/furniture/furniture-traits';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 const ws = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null })).widths() as number[];
 
@@ -46,7 +47,7 @@ test("a kitchen unit's door spaces leave out the fronts its fittings show", () =
 });
 
 test("a tap on a kitchen fitting's own front says why no door goes there", async () => {
-  const { ownedFrontProblem } = await import('../../src/domain/wardrobe/door-shaping');
+  const { ownedFrontProblem } = await import('../../src/furniture/domain/wardrobe/door-shaping');
   const drawers = createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers');
   assert.equal(ownedFrontProblem(PLATFORM_STUDIO, drawers, 30, 30), 'Drawers alone take no door: their own fronts close the space.');
   const oven = createKitchenDesign(PLATFORM_STUDIO, 'base', 'oven-under');

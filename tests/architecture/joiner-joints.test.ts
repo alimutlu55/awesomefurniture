@@ -3,22 +3,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { constructionCases } from './construction-cases';
 import { alone } from './rule-fixtures';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { withMethod } from '../../src/domain/construction/piece-methods';
-import { hardware } from '../../src/domain/hardware/hardware-registry';
-import { BISCUIT_DEPTH_MM, BISCUIT_MOUTH_MM, DOMINO_DEPTH_STOPS_MM, DOMINO_TENON } from '../../src/domain/hardware/joiner-hardware';
-import { assemblyPlan } from '../../src/domain/make/assembly-plan';
-import { boresClash } from '../../src/domain/make/bore-clearance';
-import { CONNECTORS, dominoDepths } from '../../src/domain/make/make-connectors';
-import { jointMaking } from '../../src/domain/construction/joint-methods';
-import { drillingSignature } from '../../src/domain/make/make-assembly';
-import { type MakePiece, makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { compilePartProgram } from '../../src/domain/factory/part-program';
-import { partProgramToMpr } from '../../src/domain/factory/cam/mpr-post';
-import { partProgramToCix } from '../../src/domain/factory/cam/cix-post';
-import { partProgramToDxf } from '../../src/domain/factory/cam/dxf-post';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { withMethod } from '../../src/furniture/domain/construction/piece-methods';
+import { hardware } from '../../src/catalogue/domain/hardware/hardware-registry';
+import { BISCUIT_DEPTH_MM, BISCUIT_MOUTH_MM, DOMINO_DEPTH_STOPS_MM, DOMINO_TENON } from '../../src/catalogue/domain/hardware/joiner-hardware';
+import { assemblyPlan } from '../../src/build/domain/assembly-plan';
+import { boresClash } from '../../src/furniture/domain/boards/bore-clearance';
+import { CONNECTORS, dominoDepths } from '../../src/build/domain/make-connectors';
+import { jointMaking } from '../../src/catalogue/domain/construction/joint-methods';
+import { drillingSignature } from '../../src/build/domain/make-assembly';
+import { type MakePiece, makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { compilePartProgram } from '../../src/build/domain/factory/part-program';
+import { partProgramToMpr } from '../../src/documents/domain/factory/cam/mpr-post';
+import { partProgramToCix } from '../../src/documents/domain/factory/cam/cix-post';
+import { partProgramToDxf } from '../../src/build/domain/factory/cam/dxf-post';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 /**
  * Joints cut with a joiner at the bench and glued: a loose tenon (Festool DOMINO 5 × 30) in a mortise in each board, a

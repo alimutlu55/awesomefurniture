@@ -2,12 +2,12 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/domain/spec/design-spec';
-import { createRunFit } from '../../src/application/commands/run-fit';
-import { fitRun, type RunFitPiece } from '../../src/domain/kitchen/run-fit';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/spec/domain/design-spec';
+import { createRunFit } from '../../src/layout/application/commands/run-fit';
+import { fitRun, type RunFitPiece } from '../../src/layout/domain/kitchen/run-fit';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const { runGap, runLength } = createRunFit({ studioCtx: PLATFORM_STUDIO });
 
@@ -131,4 +131,12 @@ test('Fit to wall is offered only where it would work, and found once for each s
   assert.ok(gap && Math.abs(gap.right - 14.6) < .11);
   assert.equal(createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }).fittableGap(short)!.key, gap.key, 'the same kitchen, the same answer');
   assert.equal(createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }).fittableGap(kitchen(400, true)), null, 'a kitchen at its walls is offered nothing');
+});
+
+test('Fit to wall is not offered any more once what is in the cabinets keeps them at their width', () => {
+  const { fittableGap, fitRunToWall } = createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }), scene = kitchen(400, false);
+  assert.ok(fittableGap(scene));
+  for (const { state } of scene.wardrobes) state.secs = [[{ k: 'oven', h: 60, y: 10 }], [], [], [], [], []];
+  assert.equal(fitRunToWall(scene).ok, false, 'an oven is made to a width');
+  assert.equal(fittableGap(scene), null);
 });

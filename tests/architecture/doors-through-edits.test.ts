@@ -1,16 +1,18 @@
+import type { LeafSettings } from '../../src/design/domain/wardrobe/front-settings';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { edgeEdit } from '../../src/application/commands/item-edge-resize';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { cabinetDoors, doorSpaces, doorTop, type CabinetDoor } from '../../src/domain/wardrobe/door-layout';
-import { doorOffers, putDoors } from '../../src/domain/wardrobe/door-offers';
-import { leafKey, type LeafSettings } from '../../src/domain/wardrobe/front-styles';
-import { HINGE_LEAST_EDGE } from '../../src/domain/wardrobe/hinges';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { edgeEdit } from '../../src/furniture/application/commands/item-edge-resize';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { cabinetDoors, doorSpaces, type CabinetDoor } from '../../src/furniture/domain/wardrobe/door-layout';
+import { doorTop } from '../../src/furniture/domain/wardrobe/door-leaf';
+import { doorOffers, putDoors } from '../../src/doors/domain/door-offers';
+import { leafKey } from '../../src/furniture/domain/wardrobe/front-styles';
+import { HINGE_LEAST_EDGE } from '../../src/furniture/domain/wardrobe/hinge-rules';
 
 /**
  * Doors stay as they were hung through every edit that is not about doors (the owner, 2026-12-22): each way a piece's inside

@@ -1,15 +1,14 @@
-import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStudio } from '../../src/domain/studio/studio-templates';
-import { moveCorner, translateStudio } from '../../src/domain/studio/studio-edit';
-import { alignments, gapsAround, nearerWallEnds, wallEndsAround, type PlacedBox } from '../../src/domain/studio/scene-gaps';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { cornerAngle, snapCorner, wardrobeGap } from '../../src/presentation/editor/studio-drag';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createStudio } from '../../src/design/domain/studio/studio-templates';
+import { moveCorner, translateStudio } from '../../src/room/domain/studio-edit';
+import { alignments, gapsAround, nearerWallEnds, wallEndsAround, type PlacedBox } from '../../src/room/domain/scene-gaps';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { cornerAngle, snapCorner, wardrobeGap } from '../../src/room/presentation/studio-drag';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -39,7 +38,7 @@ test('gaps to the side wall, the next wardrobe, the wall behind, the room in fro
 
 test('a gap is the smallest of three readings, as a tape at the top, middle and bottom of an opening', () => {
   // The left wall leans in at the front: the gap is smaller there than at the back.
-  const room = moveCorner(PLATFORM_STUDIO, bedroom(), 'c4', -186, 320)!, a = box();
+  const room = moveCorner(bedroom(), 'c4', -186, 320)!, a = box();
   const left = gapsAround(a, [a], room, ['left'])[0]!;
   assert.ok(left.distance < 20, 'smaller than at the back wall: ' + left.distance);
 });
@@ -100,7 +99,7 @@ test('a dragged corner shows its angle and snaps straight or parallel to another
   const room = bedroom();
   assert.equal(cornerAngle(room, 'c2')!.label, '90°');
   assert.equal(cornerAngle(room, 'c2')!.info, false, 'square: shown green');
-  const leaning = moveCorner(PLATFORM_STUDIO, room, 'c2', 230, -30)!;
+  const leaning = moveCorner(room, 'c2', 230, -30)!;
   assert.match(cornerAngle(leaning, 'c2')!.label, /^\d+(\.5)?°$/, 'a plain reading when not square');
   assert.equal(cornerAngle(leaning, 'c2')!.info, true);
   // Two walls along a diagonal meet at c9: dragged near their line, it snaps straight (one straight run).
@@ -128,7 +127,7 @@ test('a wall pushed towards a wardrobe shows the gap to it', () => {
 });
 
 test('a quarter turn from its neighbour (an L-shaped run), a piece lines its side up with the front, and says so', async () => {
-  const { cornerMoves } = await import('../../src/domain/studio/scene-gaps');
+  const { cornerMoves } = await import('../../src/room/domain/scene-gaps');
   // A along the back wall facing +z, its front at z = 30; B a quarter turn, its side 3 cm short of A's front plane.
   const a = box({ id: 1, x: 0, z: 0, w: 200, d: 60 }), b = box({ id: 2, x: -150, z: 33 + 30, angle: 90, w: 60, d: 60 });
   const moves = cornerMoves(b, a).across.map(m => Math.round(m.move * 10) / 10);

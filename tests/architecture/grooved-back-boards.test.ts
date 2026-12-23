@@ -1,24 +1,24 @@
 // A back slid into a groove and the uprights it meets: one that runs past an upright leaves it whole, two that meet in one
 // leave board standing between their grooves, and a groove that leaves none is a defect of the piece.
+import { startingScene } from '../../src/editing/application/projects/editor-scene';
+import type { Groove } from '../../src/furniture/domain/boards/joinery';
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { startingScene } from '../../src/application/projects/editor-mapper';
-import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import { compileFactoryJob } from '../../src/domain/factory/compile-factory-job';
-import type { GrooveOp } from '../../src/domain/factory/part-program';
-import { PIECE_PRESET_IDS, presetChoice } from '../../src/domain/furniture/piece-presets';
-import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
-import { parameter } from '../../src/domain/construction/parameters';
-import { assemblyPlan } from '../../src/domain/make/assembly-plan';
-import { constructionOf } from '../../src/domain/make/make-construction';
-import type { Groove } from '../../src/domain/make/make-joints';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { backFaceOf } from '../../src/domain/wardrobe/carcass';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
+import { compileFactoryJob } from '../../src/documents/domain/factory/compile-factory-job';
+import type { GrooveOp } from '../../src/build/domain/factory/part-program';
+import { PIECE_PRESET_IDS, presetChoice } from '../../src/furniture/domain/piece-presets';
+import { KITCHEN_PRESETS } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { parameter } from '../../src/furniture/domain/construction/parameters';
+import { assemblyPlan } from '../../src/build/domain/assembly-plan';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { backFaceOf } from '../../src/furniture/domain/wardrobe/carcass';
 import { alone } from './rule-fixtures';
 
 const ctx = PLATFORM_STUDIO;

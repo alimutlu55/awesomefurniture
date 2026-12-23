@@ -1,25 +1,23 @@
+import type { WardrobeShape } from '../../src/design/domain/wardrobe/shape/outline';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PANEL, PLINTH } from '../fixtures/platform-carcass';
-import {
-  addStep, ceilingMax, ceilingMin, ceilingPieces, fitSpans, isRegularShape, maxHeight, minimumShapeHeight, partitionPositions,
-  removePoint, resizeShape, resolveShape, setPanelAngle, setPoint, setStepRise, shapeBoards, shapePanels, shapeProblems, splitPanel,
-  type WardrobeShape,
-} from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import { SHAPE_TEMPLATES, createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
-import { clipBelowTop } from '../../src/domain/wardrobe/shape/angle-cut';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createProject } from '../../src/domain/project/project';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { addStep, ceilingMax, ceilingMin, ceilingPieces, fitSpans, isRegularShape, maxHeight, minimumShapeHeight, partitionPositions, removePoint, resizeShape, resolveShape, setPanelAngle, setPoint, setStepRise, shapeBoards, shapePanels, shapeProblems, splitPanel } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { SHAPE_TEMPLATES, createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
+import { clipBelowTop } from '../../src/furniture/domain/wardrobe/shape/angle-cut';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createProject } from '../../src/design/domain/project/project';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { sceneToProject, projectToScene, sceneDesignKey } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
@@ -258,7 +256,7 @@ test('resizing a shaped wardrobe scales the skeleton and rejects impossible size
 });
 
 test('auto design on a shaped wardrobe keeps every fitting under the top', async () => {
-  const { selectStorageLayouts } = await import('../../src/domain/planner/selection-planner');
+  const { selectStorageLayouts } = await import('../../src/planner/domain/selection-planner');
   const start = createFromTemplate('under-stairs', { studioCtx: PLATFORM_STUDIO, w: 200, h: 230, maxN: 6 });
   const state = design(start.shape, { n: start.n, wt: start.wt });
   const commands = createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });

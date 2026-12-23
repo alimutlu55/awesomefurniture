@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readInk, type InkCornerOffer, type InkMeaning, type InkOptions } from '../../src/domain/sketch/ink/ink-read';
-import { inkShape, type InkPoint } from '../../src/domain/sketch/ink/ink-shape';
-import { emptyDrawing, markSpace, type SketchDrawing } from '../../src/domain/sketch/sketch-panels';
-import { recognize } from '../../src/domain/sketch/sketch-recognize';
-import type { CarcassCorner } from '../../src/domain/wardrobe/shape/piece-corners';
+import { readInk, type InkCornerOffer, type InkMeaning, type InkOptions } from '../../src/ideas/domain/sketch/ink/ink-read';
+import { inkShape, type InkPoint } from '../../src/ideas/domain/sketch/ink/ink-shape';
+import { emptyDrawing, markSpace, type SketchDrawing } from '../../src/ideas/domain/sketch/sketch-panels';
+import { recognize } from '../../src/ideas/domain/sketch/sketch-recognize';
+import type { CarcassCorner } from '../../src/design/domain/wardrobe/shape/piece-corners';
 import strokes from '../helpers/hand-strokes.cjs';
 
 // Sketch is drawn freely and put right afterwards. Every stroke here is one a hand makes

@@ -3,15 +3,15 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
-const { createCornerChanges } = require('../src/application/commands/corner-commands.ts');
+const { createCornerChanges } = require('../src/furniture/application/commands/corner-commands.ts');
 const { cornerChange } = createCornerChanges({ studioCtx: PLATFORM_STUDIO });
-const { withMethod } = require('../src/domain/construction/piece-methods.ts');
-const { resolveShape, outerPolyline } = require('../src/domain/wardrobe/shape/wardrobe-shape.ts');
-const { outerBottomPolyline } = require('../src/domain/wardrobe/shape/bottom-profile.ts');
-const { pieceSidesFrom } = require('../src/domain/make/method-parts.ts');
-const { wardrobePanelThickness } = require('../src/domain/wardrobe/carcass.ts');
-const { studioContext } = require('../src/domain/catalog/studio-context.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { withMethod } = require('../src/furniture/domain/construction/piece-methods.ts');
+const { resolveShape, outerPolyline } = require('../src/furniture/domain/wardrobe/shape/wardrobe-shape.ts');
+const { outerBottomPolyline } = require('../src/furniture/domain/wardrobe/shape/bottom-profile.ts');
+const { pieceSidesFrom } = require('../src/furniture/domain/make/method-parts.ts');
+const { wardrobePanelThickness } = require('../src/furniture/domain/wardrobe/carcass.ts');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 
 const port = studioContext(platformCatalog());
 

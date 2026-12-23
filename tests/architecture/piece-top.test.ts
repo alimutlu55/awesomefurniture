@@ -1,31 +1,31 @@
 /**
- * A piece's own top (domain/wardrobe/top-values.ts): cut from a thicker board, standing out past the fronts and the sides,
+ * A piece's own top (furniture/domain/wardrobe/top-values.ts): cut from a thicker board, standing out past the fronts and the sides,
  * its edge shaped. The piece keeps its outer size, the inside gives what a thicker top takes, the fronts end under a top
  * that stands out over them on one line, and what cannot be built is refused with the reason.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
-import { createMethodChoices } from '../../src/application/commands/method-commands';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
-import { createMisfit } from '../../src/application/projects/misfit';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { withMethod, methodRefusal } from '../../src/domain/construction/piece-methods';
-import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
-import { PIECE_PRESETS, presetChoice } from '../../src/domain/furniture/piece-presets';
-import { fitDefects } from '../../src/domain/fit/fit-proof';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { createProject } from '../../src/domain/project/project';
-import { frontStacks, sizingOf } from '../../src/domain/wardrobe/drawer-stacks';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { withTop, type TopChange } from '../../src/domain/wardrobe/top-change';
-import { insetAt } from '../../src/domain/wardrobe/top-edge';
-import { topOverFrontsProblem } from '../../src/domain/wardrobe/top-over-fronts';
-import { topThicknessMm } from '../../src/domain/wardrobe/top-values';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { createMethodChoices } from '../../src/furniture/application/commands/method-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createMisfit } from '../../src/build/application/projects/misfit';
+import { type EditorScene, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { withMethod, methodRefusal } from '../../src/furniture/domain/construction/piece-methods';
+import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
+import { PIECE_PRESETS, presetChoice } from '../../src/furniture/domain/piece-presets';
+import { fitDefects } from '../../src/build/domain/fit/fit-proof';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { createProject } from '../../src/design/domain/project/project';
+import { frontStacks, sizingOf } from '../../src/furniture/domain/wardrobe/drawer-stacks';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { withTop, type TopChange } from '../../src/furniture/domain/wardrobe/top-change';
+import { insetAt } from '../../src/furniture/domain/wardrobe/top-edge';
+import { topOverFrontsProblem } from '../../src/furniture/domain/wardrobe/top-over-fronts';
+import { topThicknessMm } from '../../src/furniture/domain/wardrobe/top-values';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 
 /** A new piece of a preset, or a wardrobe, in a room of its own. */
 function pieceOf(preset?: string, change?: (design: EditorDesign) => void) {

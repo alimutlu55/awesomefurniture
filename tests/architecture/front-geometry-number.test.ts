@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FRONT_GEOMETRIES, type FrontGeometryDef, type FrontNumberField } from '../../src/domain/wardrobe/front-geometries';
+import { FRONT_GEOMETRIES, type FrontGeometryDef, type FrontNumberField } from '../../src/furniture/domain/wardrobe/front-geometries';
 
 /**
  * B20: a number added to one geometry reaches every reader with no other code: the own-item fields (and their check),
@@ -16,12 +16,12 @@ const OWN = { id: 'nib', name: 'Nibbed slats', code: 'N-1', supplier: 'Acme', ge
   direction: 'vertical', backing: 'board', remainder: 'ends', rhythm: 'leaf', testNibMm: 4, decors: ['natural_veneer'] };
 
 test('a test-only geometry number reaches the own-item fields, their check, the codec, styleLabel and the 3D builder', async () => {
-  const { FRONT_STYLES_COLLECTION } = await import('../../src/domain/wardrobe/front-collections');
-  const { resolveCatalog } = await import('../../src/domain/catalog/resolve-catalog');
-  const { studioContext } = await import('../../src/domain/catalog/studio-context');
-  const { deserializeBusinessProfile } = await import('../../src/infrastructure/serialization/business-profile-codec');
-  const { styleLabel } = await import('../../src/domain/wardrobe/made-fronts');
-  const { FRONT_BUILDERS, styledFront } = await import('../../src/presentation/viewport/front-style-geometry');
+  const { FRONT_STYLES_COLLECTION } = await import('../../src/furniture/domain/wardrobe/front-collections');
+  const { resolveCatalog } = await import('../../src/setup/domain/resolve-catalog');
+  const { studioContext } = await import('../../src/catalogue/domain/studio-context');
+  const { deserializeBusinessProfile } = await import('../../src/setup/infrastructure/serialization/business-profile-codec');
+  const { styleLabel } = await import('../../src/furniture/domain/wardrobe/made-fronts');
+  const { FRONT_BUILDERS, styledFront } = await import('../../src/view-3d/presentation/front-style-geometry');
   // Loaded after the number is added: the helper reads the collections.
   const { completeProfile } = await import('../helpers/complete-profile');
   const profile = (own: Record<string, unknown>) => completeProfile({ collections: { 'front-styles': { own: [own] } } });

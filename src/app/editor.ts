@@ -1,31 +1,31 @@
-import { graphicsFallback } from '../presentation/experience/graphics-fallback';
-import { plannedRefused } from '../domain/sets/set-requirements';
-import { initializeLanguage, setDocumentTitle } from '../presentation/i18n/language';
-import { useFirstVisitLengthUnit } from '../presentation/editor/length-unit-state';
+import { graphicsFallback } from '../website/presentation/experience/graphics-fallback';
+import { plannedRefused } from '../spec/domain/sets/set-requirements';
+import { initializeLanguage, setDocumentTitle } from '../kit/presentation/i18n/language';
+import { useFirstVisitLengthUnit } from '../kit/presentation/length-unit-state';
 import { startPage } from './page-install';
 import type { PageCatalog } from './page-catalog';
-import { bindLocalizedUi } from '../presentation/i18n/localized-ui';
-import { preloadOakTextures } from '../presentation/viewport/wood-textures';
-import type { mountEditor } from '../presentation/editor/mount-editor';
-import { checkSpec, createAgentApi, registerWebMcpTools, specFromLink } from './agent-api';
-import { specLinkMade } from './agent-design';
-import { designFromLink, hasDesign } from './design-link';
+import { bindLocalizedUi } from '../kit/presentation/i18n/localized-ui';
+import { preloadOakTextures } from '../view-3d/presentation/wood-textures';
+import type { mountEditor } from '../editor/presentation/mount-editor';
+import { checkSpec, createAgentApi, registerWebMcpTools, specFromLink } from '../assistants/app/agent-api';
+import { specLinkMade } from '../assistants/app/agent-design';
+import { designFromLink, hasDesign } from '../assistants/app/design-link';
 import { prepareSession } from './session-bootstrap';
 import { createDesignWorkspace } from './design-workspace';
 import { takeCheckoutReturn } from './credit-platform';
-import { createLoadingPlaceholder } from '../presentation/components/loading-state';
+import { createLoadingPlaceholder } from '../kit/presentation/components/loading-state';
 import { createAnalyticsPlatform, sessionStart } from './analytics-platform';
 import { usageConsentFor } from './usage-consent';
-import { openUsageConsentStore } from '../infrastructure/analytics/usage-consent-store';
-import { openVisitHistory } from '../infrastructure/analytics/visit-history';
+import { openUsageConsentStore } from '../usage/infrastructure/usage-consent-store';
+import { openVisitHistory } from '../usage/infrastructure/visit-history';
 import { keepWorkFor, returnVisitFor } from './return-visit';
 import type { SessionPlatform } from './session-bootstrap';
-import { starterDesignFromUrl } from '../domain/project/starter-design';
-import { furnitureOffer } from '../domain/furniture/furniture-offer';
-import { buildStarterDesign } from '../application/projects/build-starter-design';
+import { starterDesignFromUrl } from '../ideas/domain/project/starter-design';
+import { readyMadeOffer } from '../ideas/domain/ready-made-offer';
+import { buildStarterDesign } from '../ideas/application/projects/build-starter-design';
 import { startupFailureProperties } from './startup-failure';
 import { appAgrees, appCatalog, appFeatures, appSpecOffer, appStudio } from './audience';
-import '../presentation/components/loading-state.css';
+import '../kit/presentation/components/loading-state.css';
 
 const root=document.querySelector<HTMLElement>('#editor-root');
 if(!root) throw new Error('Editor mount point is missing.');
@@ -69,7 +69,7 @@ async function main(): Promise<void> {
  const url=new URL(location.href);
  preloadOakTextures(document);
  // A starter the business does not offer is refused: the session opens as if there were none (B24).
- const offer = furnitureOffer(appCatalog(here));
+ const offer = readyMadeOffer(appCatalog(here));
  const requestedStarter = starterDesignFromUrl(url, offer, key => appFeatures(here, null).link(key), plannedRefused(offer, appFeatures(here, null).on('auto-design')));
  // The starter is built under the same catalog's offer and items (B67).
  const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID(), appSpecOffer(here), studio.startingRoom, appFeatures(here, null).on('auto-design'));
@@ -138,7 +138,7 @@ void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch
   const features = appFeatures(here, platform);
   if (platform?.deferCreation && !location.hash && !params.has('project') && !params.has('session') &&
       (!params.has('starter') || params.get('starter') === 'room') && features.on('welcome') && features.link('room') &&
-      graphicsFallback(errorRoot, furnitureOffer(appCatalog(here)), appSpecOffer(here), features.on('auto-design'), appStudio(here).name, params.get('room') ?? undefined)) return;
+      graphicsFallback(errorRoot, readyMadeOffer(appCatalog(here)), appSpecOffer(here), features.on('auto-design'), appStudio(here).name, params.get('room') ?? undefined)) return;
   say('h1','This browser cannot show the 3D editor').role='alert';
   say('p','The browser could not start 3D graphics. Enable graphics acceleration in your browser settings, restart the browser, then try again.');
   say('p','If it still fails, update your browser and graphics driver, or open this design in another browser or device.');

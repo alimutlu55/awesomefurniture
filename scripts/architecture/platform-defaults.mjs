@@ -3,14 +3,13 @@
 // Reports each parameter default, destructuring default and right side of `??`, `??=`, `||` or `||=` that refers to
 // the platform's catalog, items or ports, called or named (`||` falls back just as `??` does). The caller holds the business's: pass it in.
 //
-// A function that defines a platform name (the memoized platformCatalog, platformKnownItems, platformStudio) is the framework, not a
+// A function that defines a platform name (the memoized platformCatalog, platformStudio) is the framework, not a
 // forgetful caller: a fallback in its own body is not reported, in the file PLATFORM_DEFINITIONS ties it to only.
 //
 // No catalog fallback (B87): a lookup on the items passed (`.get(<collection>, id)`) is never followed by `??`, `||` or a
 // ternary that names a registry (REGISTRY_NAMES): the id lookups read the items they are given and nothing after them.
 //
-// The rule covers the folders in PLATFORM_DEFAULT_FOLDERS: every layer under src/ (B70 started it with src/infrastructure/
-// and src/app/, B78 added src/domain/ and src/application/, B79 src/presentation/). src/domain/catalog/ is checked like the rest:
+// The rule covers the folders in PLATFORM_DEFAULT_FOLDERS: every module and layer under src/ (B70, B78, B79). src/setup/domain/ is checked like the rest:
 // its memoized platformCatalog is a definition, not a default. kitchenPreset is reported too (B78): as a
 // default it hands the platform's kitchen presets.
 import ts from 'typescript';
@@ -19,7 +18,7 @@ import { lineAt, walk } from './source.mjs';
 export const PLATFORM_DEFAULT_FOLDERS = ['src/'];
 
 export const PLATFORM_NAMES = new Set([
-  'platformCatalog', 'platformKnownItems', 'platformStudio',
+  'platformCatalog', 'platformStudio',
   'decorCatalog', 'kitchenPreset',
 ]);
 
@@ -31,9 +30,8 @@ export const REGISTRY_NAMES = new Set([
 /** The definitions whose own bodies may fall back to the platform, each tied to the file that defines it: the memoized
  * platform names. The same name defined anywhere else is checked like any function. */
 export const PLATFORM_DEFINITIONS = Object.freeze({
-  platformCatalog: 'src/domain/catalog/platform-catalog.ts',
-  platformKnownItems: 'src/domain/catalog/known-items.ts',
-  platformStudio: 'src/domain/catalog/studio-context.ts',
+  platformCatalog: 'src/setup/domain/platform-catalog.ts',
+  platformStudio: 'src/setup/domain/platform-catalog.ts',
 });
 
 const FALLBACK_OPERATORS = new Set([

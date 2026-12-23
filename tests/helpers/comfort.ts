@@ -1,19 +1,20 @@
 import { PLATFORM_STUDIO } from './platform-catalog';
-import { applyFix } from '../../src/application/engine/engine-fixes';
-import { designInput } from '../../src/application/engine/engine-service';
-import { createHeightFit } from '../../src/application/commands/height-fit';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { buildFromSpec, createSpecOffer } from '../../src/application/spec/build-from-spec';
-import { fixAsActions } from '../../src/application/spec/fix-actions';
-import { changeSpec, type AgentAction } from '../../src/app/agent-apply';
-import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
-import { buildModel } from '../../src/domain/engine/build-model';
-import { comfortPack } from '../../src/domain/engine/rules/comfort-pack';
-import type { EngineFinding, FixAction } from '../../src/domain/engine/rules/engine-rules';
-import { evaluate } from '../../src/domain/engine/rules/rule-packs';
+import { applyFix } from '../../src/checks/application/engine-fixes';
+import { designInput } from '../../src/checks/application/engine-service';
+import { createHeightFit } from '../../src/layout/application/commands/height-fit';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { type EditorScene, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { createSpecOffer } from '../../src/spec/application/spec-offer';
+import { fixAsActions } from '../../src/spec/application/fix-actions';
+import { changeSpec, type AgentAction } from '../../src/assistants/app/agent-apply';
+import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
+import { buildModel } from '../../src/checks/domain/build-model';
+import { comfortPack } from '../../src/checks/domain/rules/comfort-pack';
+import type { EngineFinding, FixAction } from '../../src/checks/domain/rules/engine-rules';
+import { evaluate } from '../../src/checks/domain/rules/rule-packs';
 
 /** The Comfort check over a scene, and its fixes taken both ways: by a tap in the panel and as an agent's actions. */
 const studioCtx = PLATFORM_STUDIO, offer = createSpecOffer(studioCtx), { projectToScene } = createEditorMapper({ studioCtx }), { parseDesignSpec } = createDesignSpecCodec({ studioCtx });

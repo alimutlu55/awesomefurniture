@@ -1,9 +1,9 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fieldChoices } from '../../src/domain/construction/field-choices';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { fieldChoices } from '../../src/catalogue/domain/construction/field-choices';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { completeProfile } from '../helpers/complete-profile';
 
 /** B76 with a listed front thickness (own file: it installs a catalog for the whole process): 1.8 or 2.5 cm, with an own

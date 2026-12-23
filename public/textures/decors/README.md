@@ -176,7 +176,7 @@ Kronospan woodgrains are reduced from 1200×1800 to 800×1200 WebP; they keep th
 ## Sharp scans for boards in 3D (downloaded 2026-12-15)
 
 `public/textures/boards/` holds the same scans larger, under the same names (`.webp`), for boards drawn in 3D only
-(`src/domain/materials/board-scans.ts`); panels, cards and AI references keep the small files here. Egger: the same CDN images at
+(`src/furniture/domain/materials/board-scans.ts`); panels, cards and AI references keep the small files here. Egger: the same CDN images at
 `width=2048` (2048×1152, about 8.9 px per cm of board). Kronospan woodgrains: the manufacturer's full 1200×1800. Files over 380 KB are
 compressed to about that. Egger image addresses of the first library scans, matched pixel for pixel to the files here:
 

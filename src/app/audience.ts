@@ -1,12 +1,10 @@
-import type { StudioContext } from '../domain/catalog/studio-context';
-import type { StudioSettings } from '../domain/catalog/business-profile';
-import { featuresPort, type FeaturesPort } from '../domain/features/feature-on';
-import type { FeatureKey } from '../domain/features/feature-registry';
-import { createSpecOffer, type SpecOffer } from '../application/spec/build-from-spec';
+import type { StudioContext } from '../catalogue/domain/studio-context';
+import type { StudioSettings } from '../setup/domain/business-profile';
+import { featuresPort, type FeaturesPort } from '../setup/domain/features/feature-on';
+import type { FeatureKey } from '../setup/domain/features/feature-registry';
+import { createSpecOffer, type SpecOffer } from '../spec/application/spec-offer';
 import type { PageCatalog } from './page-catalog';
-import { sessionAudience } from './session-audience';
-
-export { sessionAudience };
+import { sessionAudience } from '../setup/domain/features/session-audience';
 
 /** Feature switches for the page's catalog and the current session's audience. */
 export function appFeatures(page: PageCatalog, session: unknown): FeaturesPort {

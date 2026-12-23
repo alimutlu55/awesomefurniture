@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
-const { createScenePicking } = require('../src/presentation/editor/scene-picking.js');
+const { createScenePicking } = require('../src/view-3d/presentation/scene-picking.js');
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 
 for (const reverse of [false, true]) test(`a divider owns the overlap with adjacent fitting hit boxes regardless of build order ${reverse}`, () => {

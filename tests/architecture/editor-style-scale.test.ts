@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { editorSheets } from '../helpers/editor-sheets';
 
 /** The editor's type and corner sizes, and its one chosen look (the accent): blue is for measuring and drawing only. */
 const TYPE = new Set([11, 12, 13, 15, 16, 18, 22, 28]), CORNERS = new Set([0, 4, 8, 12, 16, 22, 28, 999]);
-const folder = 'src/presentation/editor/';
-const sheets = readdirSync(folder).filter(file => file.endsWith('.css'))
-  .map(file => ({ file, css: readFileSync(folder + file, 'utf8') }));
+const sheets = editorSheets().map(file => ({ file, css: readFileSync(file, 'utf8') }));
 const px = (text: string) => [...text.matchAll(/([\d.]+)px/g)].map(match => Number(match[1]));
 
 test('editor text uses the type scale', () => {

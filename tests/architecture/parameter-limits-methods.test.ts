@@ -1,17 +1,17 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
-import { defineParameter } from '../../src/domain/construction/parameter-registry';
-import { gateByMethods } from '../../src/domain/construction/method-parameters';
-import { PARAMETERS } from '../../src/domain/construction/parameters';
-import { rangeForParameter } from '../../src/domain/construction/parameter-limits';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { parameterLimits } from '../../src/domain/catalog/parameter-limits-port';
-import { withMethod } from '../../src/domain/construction/piece-methods';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/catalogue/domain/construction/method-registry';
+import { defineParameter } from '../../src/furniture/domain/construction/parameter-registry';
+import { gateByMethods } from '../../src/furniture/domain/construction/method-parameters';
+import { PARAMETERS } from '../../src/furniture/domain/construction/parameters';
+import { rangeForParameter } from '../../src/furniture/domain/construction/parameter-limits';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { parameterLimits } from '../../src/catalogue/domain/parameter-limits-port';
+import { withMethod } from '../../src/furniture/domain/construction/piece-methods';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { completeProfile } from '../helpers/complete-profile';
 
 /** A test registry (B28): a parameter with an `off` value and a family whose methods limit it as a range and as a list. */

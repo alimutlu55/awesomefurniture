@@ -18,7 +18,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { deserialize, serialize } from 'node:v8';
-import type { CatalogSource } from '../../src/domain/catalog/catalog-source';
+import type { CatalogSource } from '../../src/setup/domain/catalog-source';
 import { PLATFORM_SOURCE } from './platform-catalog';
 
 const ROOT = resolve(import.meta.dirname, '../..');

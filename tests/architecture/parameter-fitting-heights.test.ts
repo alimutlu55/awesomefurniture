@@ -1,25 +1,25 @@
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
 import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { migrateBusinessProfile } from '../../src/infrastructure/serialization/business-profile-migrations';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { stampNewPiece } from '../../src/domain/catalog/stamp';
-import { parameterRegistry, type ParameterAssignRejectReason } from '../../src/domain/construction/parameter-registry';
-import { PARAMETERS, param, parameter, parameterRange, type ParameterKey } from '../../src/domain/construction/parameters';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { FITTING_HEIGHT_PARAMETERS, fittingHeightKeys, fittingHeightParameters } from '../../src/domain/make/fitting-size-parameters';
-import { constructionOf } from '../../src/domain/make/make-construction';
-import { createProject } from '../../src/domain/project/project';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { fittingHeightsOf } from '../../src/domain/wardrobe/fitting-size-values';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { migrateBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-migrations';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
+import { parameterRegistry, type ParameterAssignRejectReason } from '../../src/furniture/domain/construction/parameter-registry';
+import { PARAMETERS, param, parameter, parameterRange, type ParameterKey } from '../../src/furniture/domain/construction/parameters';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { FITTING_HEIGHT_PARAMETERS, fittingHeightKeys, fittingHeightParameters } from '../../src/furniture/domain/construction/fitting-size-parameters';
+import { createProject } from '../../src/design/domain/project/project';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { fittingHeightsOf } from '../../src/furniture/domain/wardrobe/fitting-size-values';
 import {
   FITTINGS, HEIGHT_SET_KINDS, fitting, fittingHeightPlatformMm, hasTrait, type FittingDef, type HeightSetKind,
-} from '../../src/domain/wardrobe/fittings';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+} from '../../src/design/domain/wardrobe/fittings';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { editorState, parameterDesigns } from '../fixtures/parameter-designs';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { completeProfile } from '../helpers/complete-profile';
 const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 

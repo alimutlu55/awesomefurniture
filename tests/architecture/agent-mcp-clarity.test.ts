@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { handleAgentMcp } from '../../src/app/agent-mcp';
-import { AGENT_MCP_PATH } from '../../src/infrastructure/business/entry-serving';
-import { memoryDesignStores } from '../../src/application/spec/agent-design-store';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { AGENT_STEPS } from '../../src/application/spec/spec-steps';
-import { ROOM_STEPS } from '../../src/application/spec/room-steps';
-import { fixAsActions } from '../../src/application/spec/fix-actions';
-import { STUDIO_TEMPLATES } from '../../src/domain/studio/studio-templates';
-import type { BoardDecorSKU } from '../../src/domain/materials/decor-types';
+import { handleAgentMcp } from '../../src/assistants/app/agent-mcp';
+import { AGENT_MCP_PATH } from '../../src/setup/infrastructure/business/entry-serving';
+import { memoryDesignStores } from '../../src/spec/application/agent-design-store';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { AGENT_STEPS } from '../../src/spec/application/spec-steps';
+import { ROOM_STEPS } from '../../src/spec/application/room-steps';
+import { fixAsActions } from '../../src/spec/application/fix-actions';
+import { STUDIO_TEMPLATES } from '../../src/design/domain/studio/studio-templates';
+import type { BoardDecorSKU } from '../../src/catalogue/domain/materials/decor-types';
 import { FURNIDRAW_BUSINESS } from './furnidraw-business';
 
 /**

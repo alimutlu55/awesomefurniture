@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readCornerStroke, type CornerStroke, type StrokePoint } from '../../src/domain/sketch/sketch-corner-stroke';
+import { readCornerStroke, type CornerStroke, type StrokePoint } from '../../src/ideas/domain/sketch/sketch-corner-stroke';
 
 // A frame 100 wide, 230 high, its base 10 above the floor (a plinth frame's sides run on down to it).
 const frame = { x0: 0, x1: 100, bottom: 10, y1: 230, floor: 0 };

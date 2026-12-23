@@ -1,10 +1,12 @@
+import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
-import { setPieces } from '../../src/domain/sets/furniture-set';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { specOffer } from '../../src/spec/application/spec-offer';
+import { setPieces } from '../../src/spec/domain/sets/furniture-set';
 
 
 const ROOM = { width: 520, depth: 420 };
@@ -18,7 +20,7 @@ test('a studio adds sets and rooms of its own: its pieces in them, its own sets 
   assert.ok(set && set.layer === 'own', 'the own set is offered');
   assert.deepEqual(setPieces(set.item).map(({ piece }) => 'storage' in piece && piece.storage.piece), ['b:joinery:oak-chest', 'bookcase', 'b:joinery:oak-chest']);
   assert.equal(set.item.shape, 'straight', 'what it does not say is its base\'s');
-  const room = offer.roomTemplates.find(entry => entry.id === 'b:joinery:oak-living');
+  const room = readyMadeOffer(offer.studioCtx).roomTemplates.find(entry => entry.id === 'b:joinery:oak-living');
   assert.ok(room, 'the own room is offered');
   assert.equal(room.item.room, 'living');
   assert.deepEqual(room.item.spec.sets, [{ set: 'b:joinery:oak-chest-wall', against: 1, from: 0, fill: true }]);

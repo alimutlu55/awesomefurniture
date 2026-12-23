@@ -4,14 +4,14 @@ const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
-const { drawPlan } = require('../src/domain/studio/studio-draw.ts');
-const { rectangleStudio } = require('../src/domain/studio/studio-templates.ts');
-const { boundedRoomPolygons, roomFloors } = require('../src/domain/studio/room-polygons.ts');
+const { drawPlan } = require('../src/room/domain/studio-draw.ts');
+const { rectangleStudio } = require('../src/design/domain/studio/studio-templates.ts');
+const { boundedRoomPolygons, roomFloors } = require('../src/room/domain/room-polygons.ts');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
 
 /** A flat of three rooms: its outer walls, then the walls between rooms. */
 function flat() {
-  const drawn = drawPlan(PLATFORM_STUDIO, [{ x: 0, z: 0 }, { x: 1200, z: 0 }, { x: 1200, z: 900 }, { x: 0, z: 900 }], [
+  const drawn = drawPlan([{ x: 0, z: 0 }, { x: 1200, z: 0 }, { x: 1200, z: 900 }, { x: 0, z: 900 }], [
     { from: { x: 400, z: 0 }, to: { x: 400, z: 400 }, thickness: 10 }, { from: { x: 0, z: 400 }, to: { x: 400, z: 400 }, thickness: 10 },
     { from: { x: 800, z: 900 }, to: { x: 800, z: 500 }, thickness: 10 }, { from: { x: 800, z: 500 }, to: { x: 1200, z: 500 }, thickness: 10 },
   ], { thickness: 20, height: 260 }, () => null);
@@ -36,7 +36,7 @@ function covers(mesh, at) {
 /** The room's flat surfaces as the view draws them: its floor (just under the ground) and its ceiling (at the walls' tops). */
 function surfaces(studio, t) {
   roomRenderFixture(t, { wardrobes: 0 });
-  const { createStudioRenderer } = require('../src/presentation/viewport/studio-renderer.ts');
+  const { createStudioRenderer } = require('../src/view-3d/presentation/studio-renderer.ts');
   const scene = new THREE.Scene(), renderer = createStudioRenderer(PLATFORM_STUDIO, scene);
   t.after(() => renderer.dispose());
   renderer.sync(studio);
@@ -76,7 +76,7 @@ test('one room keeps the floor and ceiling it had: its own loop of walls, wall t
 
 test('a wall that ends inside a room is not part of its floor\'s edge: the floor runs past both its faces', t => {
   // A room with a wall standing a metre and a half into it from its back wall.
-  const drawn = drawPlan(PLATFORM_STUDIO, [{ x: 0, z: 0 }, { x: 600, z: 0 }, { x: 600, z: 400 }, { x: 0, z: 400 }],
+  const drawn = drawPlan([{ x: 0, z: 0 }, { x: 600, z: 0 }, { x: 600, z: 400 }, { x: 0, z: 400 }],
     [{ from: { x: 300, z: 0 }, to: { x: 300, z: 150 } }], { thickness: 10, height: 250 }, () => null);
   assert.equal(drawn.refused, undefined);
   const [face] = boundedRoomPolygons(drawn.studio), [floor] = roomFloors(drawn.studio);
@@ -88,11 +88,11 @@ test('a wall that ends inside a room is not part of its floor\'s edge: the floor
 });
 
 test('walls that close no room stand on a stretch of floor, as before', t => {
-  const drawn = drawPlan(PLATFORM_STUDIO, undefined, [{ from: { x: 0, z: 0 }, to: { x: 400, z: 0 } }], { thickness: 10, height: 250 }, () => null);
+  const drawn = drawPlan(undefined, [{ from: { x: 0, z: 0 }, to: { x: 400, z: 0 } }], { thickness: 10, height: 250 }, () => null);
   assert.deepEqual(roomFloors(drawn.studio), []);
   const scene = new THREE.Scene();
   roomRenderFixture(t, { wardrobes: 0 });
-  const renderer = require('../src/presentation/viewport/studio-renderer.ts').createStudioRenderer(PLATFORM_STUDIO, scene);
+  const renderer = require('../src/view-3d/presentation/studio-renderer.ts').createStudioRenderer(PLATFORM_STUDIO, scene);
   t.after(() => renderer.dispose());
   renderer.sync(drawn.studio);
   const flats = [];

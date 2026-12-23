@@ -1,19 +1,19 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
-import { makePiece } from '../../src/domain/make/make-parts';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { makePiece } from '../../src/build/domain/make-parts';
 import {
   cutSizeFromBanding,
   edgeDeductionsMm,
   resolveBanding,
   type EdgeBandMap,
   type EdgeBandPolicy,
-} from '../../src/domain/factory/part-edges';
-import { compilePartProgram } from '../../src/domain/factory/part-program';
-import { compileFactoryJob } from '../../src/domain/factory/compile-factory-job';
+} from '../../src/furniture/domain/boards/part-edges';
+import { compilePartProgram } from '../../src/build/domain/factory/part-program';
+import { compileFactoryJob } from '../../src/documents/domain/factory/compile-factory-job';
 
 const asInput = (design: EditorDesign, name = 'Wardrobe'): DrawingInput => ({
   pieces: [{ id: 1, name, x: 0, y: 0, z: 0, angle: 0, design }],

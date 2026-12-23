@@ -1,13 +1,13 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createSceneHistory } from '../../src/application/history/scene-history';
-import { createMeasurementPreview } from '../../src/application/commands/measurement-preview';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
+import { createSceneHistory } from '../../src/editing/application/history/scene-history';
+import { createMeasurementPreview } from '../../src/layout/application/commands/measurement-preview';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
 
 function fixture() {
@@ -55,10 +55,10 @@ test('wall badge works with an empty Studio, including cancel and undo', () => {
     assert.equal(history.undoCount, 1); history.undo(); assert.equal(model.snapshot(), before);
 });
 test('opening badges share width and wall-clearance validation without overlapping room ends', async () => {
-    const { addOpening } = await import('../../src/domain/studio/studio-edit');
+    const { addOpening } = await import('../../src/room/domain/studio-edit');
     const { model, edit } = fixture();
     model.scene.wardrobes = []; model.scene.activeWardrobe = 0;
-    model.scene.studio = addOpening(PLATFORM_STUDIO, rectangleStudio(300, 250), 'w1', 'door')!;
+    model.scene.studio = addOpening(rectangleStudio(300, 250), 'w1', 'door')!;
     const id = model.scene.studio.openings[0]!.id;
     const width = { kind: 'studio', selection: 'opening', id, field: 'width' } as const, start = edit.read(width)!;
     edit.begin(width); assert.equal(edit.preview(10), start + 10); edit.finish(false);
@@ -67,7 +67,7 @@ test('opening badges share width and wall-clearance validation without overlappi
     const right = edit.read({ ...width, field: 'right' })!; assert.ok(right >= 0);
 });
 test('ceiling height badge retains physical validation and cancellation', async () => {
-    const { addCeiling } = await import('../../src/domain/studio/studio-ceiling');
+    const { addCeiling } = await import('../../src/room/domain/studio-ceiling');
     const { model, edit, history } = fixture();
     model.scene.wardrobes = []; model.scene.activeWardrobe = 0;
     model.scene.studio = addCeiling(rectangleStudio(300, 250), 'w1', 'slope')!;

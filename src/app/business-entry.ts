@@ -1,6 +1,6 @@
-import type { CatalogSource } from '../domain/catalog/catalog-source';
-import type { FeatureKey } from '../domain/features/feature-registry';
-import { parseBusinessProfile } from '../infrastructure/serialization/business-profile-codec';
+import type { CatalogSource } from '../setup/domain/catalog-source';
+import type { FeatureKey } from '../setup/domain/features/feature-registry';
+import { parseBusinessProfile } from '../setup/infrastructure/serialization/business-profile-codec';
 
 export const BUSINESS_SCRIPT_ID = 'fd-business';
 

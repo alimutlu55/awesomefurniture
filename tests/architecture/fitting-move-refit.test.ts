@@ -1,8 +1,8 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 
 test('dragging a full-width hanging rail beside an L-corner refits it to the clear open column instead of staying stuck', () => {
   const design = {

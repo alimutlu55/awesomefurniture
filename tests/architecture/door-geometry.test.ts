@@ -1,11 +1,13 @@
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
+import type { DesignFronts } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cabinetOpenings } from '../../src/domain/wardrobe/door-layout';
+import { cabinetOpenings } from '../../src/furniture/domain/wardrobe/door-layout';
 import { PANEL, PLINTH } from '../fixtures/platform-carcass';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import type { EditorState } from '../../src/application/projects/editor-scene';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 
 /** Door leaves: where their edges fall on the carcass, for every overlay and reveal. Centimetres. */
 
@@ -27,17 +29,16 @@ test('full overlay: leaves cover both outer sides and meet on the partitions\' c
   close(a!.y0, PLINTH + .2, 'one reveal above the plinth');
 });
 
-import { doorFit, doorTop, fittingDepthOf } from '../../src/domain/wardrobe/door-layout';
-import { doorStandoff } from '../../src/domain/wardrobe/front-values';
-import { piecefronts } from '../../src/domain/drawings/fronts';
-import { cuttingList } from '../../src/domain/drawings/cutting-list';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { pieceBoards } from '../../src/domain/drawings/unit-detail';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { constructionDetails } from '../../src/domain/drawings/construction-details';
-import type { DesignFronts } from '../../src/domain/wardrobe/front-styles';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { doorTop } from '../../src/furniture/domain/wardrobe/door-leaf';
+import { doorFit, fittingDepthOf } from '../../src/furniture/domain/wardrobe/door-fit';
+import { doorStandoff } from '../../src/furniture/domain/wardrobe/front-values';
+import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
+import { cuttingList } from '../../src/build/domain/drawings/cutting-list';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { constructionDetails } from '../../src/documents/domain/construction-details';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 
 const twoBays = (fronts?: DesignFronts) => doors({ w: 200, n: 2, wt: [1, 1, 1, 1, 1, 1], ...(fronts ? { fronts } : {}) });

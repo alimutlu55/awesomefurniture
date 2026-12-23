@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, rm, readFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readBoundedText, RequestBodyError } from '../../src/infrastructure/http/request-body';
-import { SECURITY_HEADERS } from '../../src/infrastructure/http/security-headers';
-import { protectRequest, sensitivePath } from '../../src/infrastructure/http/request-security';
+import { readBoundedText, RequestBodyError } from '../../src/kit/infrastructure/http/request-body';
+import { SECURITY_HEADERS } from '../../src/kit/infrastructure/http/security-headers';
+import { protectRequest } from '../../src/app/request-protection';
+import { sensitivePath } from '../../src/kit/infrastructure/http/request-security';
 import { auditPublicAssets } from '../../scripts/security-build';
 import { handleFurnidrawImage as handleDesignImage } from './furnidraw-business';
-import { handleAccount } from '../../src/infrastructure/account/account-http';
-import { CreditError } from '../../src/application/credits/credit-service';
-import type { FeatureCharge } from '../../src/infrastructure/credits/image-charge';
+import { handleAccount } from '../../src/account/infrastructure/account-http';
+import { CreditError } from '../../src/account/application/credits/credit-service';
+import type { FeatureCharge } from '../../src/account/infrastructure/credits/image-charge';
 import worker from '../../src/app/worker';
 import { securitySmoke } from '../../scripts/security-smoke.mjs';
 import { siteAssets } from './site-assets';
@@ -117,7 +118,7 @@ test('CSP reporting logs only a validated directive, never supplied URLs or payl
 
 test('static and API responses share security headers, with full CSP staged as report-only', async () => {
   const file = await readFile('public/_headers', 'utf8');
-  const env = { ...imageEnv, API_RATE_LIMITER: allowed, ASSETS: siteAssets(async () => new Response('editor')) };
+  const env = { ...imageEnv, API_RATE_LIMITER: allowed, MCP_RATE_LIMITER: allowed, ASSETS: siteAssets(async () => new Response('editor')) };
   for (const path of ['/', '/api/missing', '/.env']) {
     const response = await worker.fetch(new Request('https://furnidraw.com' + path), env);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) {

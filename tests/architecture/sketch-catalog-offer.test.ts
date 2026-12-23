@@ -2,20 +2,20 @@ import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { resolveCatalog, type Catalog } from '../../src/domain/catalog/resolve-catalog';
-import { storageStartingSize } from '../../src/domain/catalog/starting-values';
-import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
-import { piecePreset, PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
-import { SKETCH_CATALOG, sketchCatalog } from '../../src/domain/sketch/sketch-catalog';
-import { offeredSketchTemplates } from '../../src/domain/sketch/sketch-catalog-offer';
-import { SKETCH_TEMPLATES_COLLECTION } from '../../src/domain/sketch/sketch-collections';
-import { COLLECTIONS } from '../../src/domain/catalog/collections';
-import { stampNewPiece, storagePieceSize, storagePieceStart } from '../../src/domain/catalog/stamp';
-import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { catalogMarkup } from '../../src/presentation/sketch/sketch-catalog-bar';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { resolveCatalog, type Catalog } from '../../src/setup/domain/resolve-catalog';
+import { storageStartingSize } from '../../src/furniture/domain/catalog/starting-values';
+import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
+import { piecePreset, PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
+import { SKETCH_CATALOG, sketchCatalog } from '../../src/ideas/domain/sketch/sketch-catalog';
+import { offeredSketchTemplates } from '../../src/ideas/domain/sketch/sketch-catalog-offer';
+import { SKETCH_TEMPLATES_COLLECTION } from '../../src/ideas/domain/sketch/sketch-collections';
+import { COLLECTIONS } from '../../src/setup/domain/collections';
+import { stampNewPiece, storagePieceSize, storagePieceStart } from '../../src/furniture/domain/catalog/stamp';
+import { createPresetDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { catalogMarkup } from '../../src/ideas/presentation/sketch/sketch-catalog-bar';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { completeProfile } from '../helpers/complete-profile';
 const platformPort = studioContext(platformCatalog());
 
@@ -28,7 +28,7 @@ const catalogOf = (business: string): Catalog => {
   assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
   return result.catalog;
 };
-const shown = (catalog: Catalog) => offeredSketchTemplates(PLATFORM_STUDIO, furnitureOffer(studioContext(catalog)), sketchCatalog(preset => storageStartingSize(preset, catalog.parameters, PLATFORM_STUDIO)));
+const shown = (catalog: Catalog) => offeredSketchTemplates(PLATFORM_STUDIO, readyMadeOffer(studioContext(catalog)), sketchCatalog(preset => storageStartingSize(PLATFORM_STUDIO, preset, catalog.parameters)));
 const ids = (templates: readonly { id: string }[]) => templates.map(t => t.id);
 
 test('ready-made sketches are the seventeenth collection, the catalogue\'s own templates under their names', () => {
@@ -39,7 +39,7 @@ test('ready-made sketches are the seventeenth collection, the catalogue\'s own t
 });
 
 test('the platform shows every template at today\'s sizes', () => {
-  const platform = offeredSketchTemplates(PLATFORM_STUDIO, furnitureOffer(platformPort), SKETCH_CATALOG);
+  const platform = offeredSketchTemplates(PLATFORM_STUDIO, readyMadeOffer(platformPort), SKETCH_CATALOG);
   assert.deepEqual(platform, SKETCH_CATALOG);
   // A walk-in dressing unit (B81) is no template; every other storage preset is, drawn with its own layout (C5).
   for (const preset of PIECE_PRESETS.filter(p => !('sketched' in p))) {
@@ -47,7 +47,7 @@ test('the platform shows every template at today\'s sizes', () => {
     assert.deepEqual({ w: t.sketch.w, h: t.sketch.h, d: t.sketch.d }, preset.size, preset.id);
   }
   // Built from the platform's starting values, the catalogue is the same.
-  assert.deepEqual(sketchCatalog(preset => storageStartingSize(preset, catalogOf('minimal').parameters, PLATFORM_STUDIO)), SKETCH_CATALOG);
+  assert.deepEqual(sketchCatalog(preset => storageStartingSize(PLATFORM_STUDIO, preset, catalogOf('minimal').parameters)), SKETCH_CATALOG);
 });
 
 test('kitchen-studio shows nothing ready-made, and says so', () => {
@@ -72,7 +72,7 @@ test('a template needs its kind, its storage preset and every fitting of its pie
   const offerOf = (collections: object) => {
     const result = resolveCatalog(completeProfile({ collections }) as never, { business: 'test' });
     assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
-    return furnitureOffer(studioContext(result.catalog));
+    return readyMadeOffer(studioContext(result.catalog));
   };
   assert.ok(!ids(offeredSketchTemplates(PLATFORM_STUDIO, offerOf({ 'piece-presets': { retired: ['chest'] } }), SKETCH_CATALOG)).includes('chest'));
   const noDrawers = ids(offeredSketchTemplates(PLATFORM_STUDIO, offerOf({ fittings: { retired: ['drawer'] } }), SKETCH_CATALOG));

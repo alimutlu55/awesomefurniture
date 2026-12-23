@@ -1,9 +1,9 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {WardrobePlanner}=require('../src/domain/planner/wardrobe-planner.js');
-const {additionalGate,modulesFor}=require('../src/domain/planner/selection-modules.ts');
-const {scoreLayout}=require('../src/domain/planner/layout-score.ts');
+const {WardrobePlanner}=require('../src/furniture/domain/planner/wardrobe-planner.js');
+const {additionalGate,modulesFor}=require('../src/planner/domain/selection-modules.ts');
+const {scoreLayout}=require('../src/planner/domain/layout-score.ts');
 const base={w:63.6,h:230,d:60,growth:0,upper:'none',needs:{short:0,long:0,pants:0,folded:12,shoes:0,small:0}};
 test('drawer gates use the same floor-relative limit for standard and accessible reach',()=>{
  for(const [reach,accessible,limit] of [[140,false,100],[150,false,105],[185,false,130],[200,false,135],[210,false,135],[100,true,100],[122,true,105]]){

@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { callsNamed, lineAt, parseSource, walk } from './source.mjs';
+import { layerOf, callsNamed, lineAt, parseSource, walk } from './source.mjs';
 
-const REGISTRY_FILE = 'src/domain/features/feature-registry.ts';
-const FRONT_STYLES_FILE = 'src/domain/wardrobe/front-styles.ts';
-const ACTIONS_FILE = 'src/domain/wardrobe/contextual-actions.js';
-const EDITOR_HTML_FILE = 'src/presentation/editor/editor.html';
+const REGISTRY_FILE = 'src/setup/domain/features/feature-registry.ts';
+const FRONT_SETTINGS_FILE = 'src/design/domain/wardrobe/front-settings.ts';
+const ACTIONS_FILE = 'src/layout/domain/pieces/contextual-actions.js';
+const EDITOR_HTML_FILE = 'src/editor/presentation/editor.html';
 
 /** Static panels in editor.html -> key in FEATURES[*].surfaces.panels or CORE_PANELS. */
 export const STATIC_PANEL_KEYS = Object.freeze({
@@ -22,16 +22,16 @@ export const STATIC_PANEL_KEYS = Object.freeze({
 
 /** Presentation files that mount a mobile sheet or dialog -> key in FEATURES[*].surfaces.panels or CORE_PANELS. */
 export const DIALOG_FILE_PANELS = Object.freeze({
-  'src/presentation/editor/shell-bindings.js': 'left-panel',
-  'src/presentation/experience/welcome.ts': 'welcome',
-  'src/presentation/experience/reveal.ts': 'welcome',
-  'src/presentation/experience/mood-control.ts': 'moods',
-  'src/presentation/insight/insight-panel.ts': 'design-check',
-  'src/presentation/make/make-view.ts': 'make',
-  'src/presentation/ai/design-image-viewer.ts': 'ai-images',
-  'src/presentation/account/account-markup.ts': 'account',
-  'src/presentation/credits/credit-gate.ts': 'credits',
-  'src/presentation/credits/wallet-markup.ts': 'credits',
+  'src/editor/presentation/shell-bindings.js': 'left-panel',
+  'src/website/presentation/experience/welcome.ts': 'welcome',
+  'src/website/presentation/experience/reveal.ts': 'welcome',
+  'src/website/presentation/experience/mood-control.ts': 'moods',
+  'src/checks/presentation/insight-panel.ts': 'design-check',
+  'src/documents/presentation/make/make-view.ts': 'make',
+  'src/pictures/presentation/design-image-viewer.ts': 'ai-images',
+  'src/account/presentation/account-markup.ts': 'account',
+  'src/account/presentation/credits/credit-gate.ts': 'credits',
+  'src/account/presentation/credits/wallet-markup.ts': 'credits',
 });
 
 function propertyKeyName(name) {
@@ -66,7 +66,7 @@ function readStringArrayProp(obj, propName) {
 export function readDeclaredSurfaces() {
   const registryText = readFileSync(REGISTRY_FILE, 'utf8');
   const registrySource = parseSource(REGISTRY_FILE, registryText);
-  const frontText = readFileSync(FRONT_STYLES_FILE, 'utf8');
+  const frontText = readFileSync(FRONT_SETTINGS_FILE, 'utf8');
   const maxLeavesMatch = frontText.match(/\bMAX_LEAVES\s*=\s*(\d+)/);
   const maxLeaves = maxLeavesMatch ? Number(maxLeavesMatch[1]) : 4;
 
@@ -130,7 +130,7 @@ export function actionKeyIssues(source, allowedActions) {
   return issues;
 }
 
-/** Checks that every static panel in editor.html and every modal/sheet in src/presentation/ maps to a declared panel key. */
+/** Checks that every static panel in editor.html and every modal/sheet of the presentation layer maps to a declared panel key. */
 export function panelIssues(htmlText, presentationSources, allowedPanels) {
   const issues = [];
   const lines = htmlText.split('\n');
@@ -154,7 +154,7 @@ export function panelIssues(htmlText, presentationSources, allowedPanels) {
 
   for (const source of presentationSources) {
     const file = source.fileName;
-    if (file === 'src/presentation/editor/mobile-sheet.js') continue;
+    if (file === 'src/kit/presentation/mobile-sheet.js') continue;
     const sheetCalls = callsNamed(source, 'mountMobileSheet');
     const dialogLine = (() => {
       const idx = source.text.search(/\brole=["'](?:dialog|alertdialog)["']/);
@@ -171,13 +171,13 @@ export function panelIssues(htmlText, presentationSources, allowedPanels) {
   return issues;
 }
 
-/** Runs the full feature-surface completeness guard against contextual-actions.js, editor.html, and src/presentation/. */
+/** Runs the full feature-surface completeness guard against contextual-actions.js, editor.html, and the presentation layer. */
 export function featureSurfaceIssues(sourcesByFile) {
   const declared = readDeclaredSurfaces();
   const actionsSource = sourcesByFile.get(ACTIONS_FILE) ?? parseSource(ACTIONS_FILE, readFileSync(ACTIONS_FILE, 'utf8'));
   const htmlText = readFileSync(EDITOR_HTML_FILE, 'utf8');
   const presentationSources = [...sourcesByFile.entries()]
-    .filter(([file]) => file.startsWith('src/presentation/'))
+    .filter(([file]) => layerOf(file) === 'presentation')
     .map(([, source]) => source);
   return [
     ...actionKeyIssues(actionsSource, declared.actions),

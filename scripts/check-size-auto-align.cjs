@@ -12,12 +12,12 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
       await fixtureRoute(page, base, base + '/auto-align-fixture', '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><div id="editor" style="max-width:450px"></div>');
       await page.goto(base + '/auto-align-fixture');
       await page.evaluate(async () => {
-        await import('/src/presentation/editor/surface-shape.css');
-        const { createSurfaceShapeEditor } = await import('/src/presentation/editor/surface-shape-editor.ts');
-        const { createEditorModel } = await import('/src/application/projects/editor-model.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = studioContext(platformCatalog());
-        const { createSceneCommands } = await import('/src/application/commands/scene-commands.ts');
-        const { createStudio } = await import('/src/domain/studio/studio-templates.ts');
-        const { surfaceProfile, withSurfaceProfile } = await import('/src/domain/studio/surface-profile.ts');
+        await import('/src/room/presentation/surface-shape.css');
+        const { createSurfaceShapeEditor } = await import('/src/room/presentation/surface-shape-editor.ts');
+        const { createEditorModel } = await import('/src/ideas/application/projects/session-start.ts'); const { studioContext } = await import('/src/catalogue/domain/studio-context.ts'); const { platformCatalog } = await import('/src/setup/domain/platform-catalog.ts'); const platform = studioContext(platformCatalog());
+        const { createSceneCommands } = await import('/src/layout/application/commands/scene-commands.ts');
+        const { createStudio } = await import('/src/design/domain/studio/studio-templates.ts');
+        const { surfaceProfile, withSurfaceProfile } = await import('/src/room/domain/surface-profile.ts');
         const model = createEditorModel(platform);
         model.scene.wardrobes = [];
         model.scene.studio = createStudio('bedroom');
@@ -26,7 +26,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
         model.scene.studio = withSurfaceProfile(model.scene.studio, ref, s.points.map((p, i) => ({ ...p, y: i === 2 ? 238.7 : i === 3 ? 250 : p.y })));
         const checkpoints = [], redo = [];
         const sceneCommands = createSceneCommands(() => model.scene, { studioCtx: platform, checkpoint: () => checkpoints.push(model.snapshot()) });
-        const editor = createSurfaceShapeEditor({ studioCtx: platform, document, model, sceneCommands,
+        const editor = createSurfaceShapeEditor({ document, model, sceneCommands,
           history: { checkpoint: s => checkpoints.push(s) }, listen: (el, type, fn, options) => el.addEventListener(type, fn, options),
           callbacks: { refresh: () => editor.render(), redraw() {}, rebuild() {}, report(m) { throw Error(m); }, viewChanged() {},
             history(step) {

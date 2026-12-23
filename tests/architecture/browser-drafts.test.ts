@@ -1,15 +1,17 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createBrowserDrafts } from '../../src/infrastructure/persistence/browser-drafts';
-import { createProject } from '../../src/domain/project/project';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { addCeiling } from '../../src/domain/studio/studio-ceiling';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createBrowserDrafts } from '../../src/saving/infrastructure/persistence/browser-drafts';
+import { BrowserCopyError } from '../../src/saving/application/browser-copy';
+import { createProject } from '../../src/design/domain/project/project';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { addCeiling } from '../../src/room/domain/studio-ceiling';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());
 
@@ -48,7 +50,18 @@ test('unreadable future-version drafts stay on disk rather than being reset', ()
 test('storage failures surface synchronously so leaving the page can warn instead of discarding a design', () => {
   const disk = storage(); disk.setItem = () => { throw new Error('Quota exceeded'); };
   const drafts = createBrowserDrafts(platformStudio(), disk, 'owner');
-  assert.throws(() => drafts.write({ document: createProject('one', 'Design'), expectedRevision: null }), /Quota/);
+  assert.throws(() => drafts.write({ document: createProject('one', 'Design'), expectedRevision: null }),
+    (error: unknown) => error instanceof BrowserCopyError && /Quota/.test(error.message));
+  assert.doesNotThrow(() => drafts.activate('one'), 'which design opens next time never stops the open one');
+});
+
+test('dropping a browser copy keeps the design: another tab may still write it', async () => {
+  const disk = storage(), drafts = createBrowserDrafts(platformStudio(), disk, 'owner');
+  const draft = { document: createProject('one', 'Design'), expectedRevision: 1 };
+  await drafts.write(draft); drafts.discard('one');
+  assert.equal(drafts.read(), null); assert.equal(drafts.deleted('one'), false);
+  await drafts.write({ ...draft, expectedRevision: 2 });
+  assert.equal(drafts.read()?.expectedRevision, 2);
 });
 
 test('saving a scene after removing its room does not resurrect the previous room', () => {

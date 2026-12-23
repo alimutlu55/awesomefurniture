@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { addRoomBeside } from '../../src/domain/studio/studio-rooms';
-import { viewedSpot } from '../../src/domain/studio/viewed-wall';
-import { insideFloor, planRooms, roomAround } from '../../src/domain/studio/room-polygons';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import type { Studio } from '../../src/domain/studio/studio';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { addRoomBeside } from '../../src/room/domain/studio-rooms';
+import { viewedSpot } from '../../src/room/domain/viewed-wall';
+import { insideFloor, planRooms, roomAround } from '../../src/room/domain/room-polygons';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import type { Studio } from '../../src/design/domain/studio/studio';
 
 const platform = studioContext(platformCatalog());
 

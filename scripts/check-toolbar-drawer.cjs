@@ -1,4 +1,4 @@
-// Real browser check: the toolbar's drawer (src/presentation/editor/toolbar-drawer.ts). Its handle is pulled up and down
+// Real browser check: the toolbar's drawer (src/kit/presentation/toolbar-drawer.ts). Its handle is pulled up and down
 // or tapped on a phone, rested on or clicked with a mouse, and worked by keyboard; every action is a tile on the bar,
 // which has grown taller: one surface, and on a kitchen unit each tile above a tool.
 // Screenshots go to SHOT_DIR when it is set.

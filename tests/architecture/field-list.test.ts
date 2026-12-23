@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkField, type ListFieldDescriptor } from '../../src/domain/construction/field-descriptors';
+import { checkField, type ListFieldDescriptor } from '../../src/catalogue/domain/construction/field-descriptors';
 
 // The list field (B84): rows of their own fields, checked by checkField, the only place its rules live.
 

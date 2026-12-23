@@ -1,21 +1,21 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { studioBounds } from '../../src/domain/studio/studio';
+import { studioBounds } from '../../src/design/domain/studio/studio';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arrayCount, arrayPoses, besidePose, kitchenRuns, kitchenSpans, type UnitPose } from '../../src/domain/kitchen/kitchen-runs';
-import { createKitchenCover, createKitchenDesign, isCoverUnit } from '../../src/domain/kitchen/kitchen-design';
-import { WORKTOP } from '../../src/domain/kitchen/kitchen-units';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { hasTrait } from '../../src/domain/wardrobe/fittings';
-import { createStudio, rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { boundedRoomPolygons } from '../../src/domain/studio/room-polygons';
-import { containsPoint } from '../../src/domain/geometry/profile-clearance';
-import { pieceOf, roomOf } from '../../src/domain/pieces/pieces';
-import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
-import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { arrayCount, arrayPoses, besidePose, kitchenRuns, kitchenSpans, type UnitPose } from '../../src/furniture/domain/kitchen/kitchen-runs';
+import { createKitchenCover, createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { WORKTOP, isCoverUnit } from '../../src/design/domain/kitchen/kitchen-units';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { hasTrait } from '../../src/design/domain/wardrobe/fittings';
+import { createStudio, rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { boundedRoomPolygons } from '../../src/room/domain/room-polygons';
+import { containsPoint } from '../../src/basics/domain/geometry/profile-clearance';
+import { pieceOf, roomOf } from '../../src/layout/domain/pieces/pieces';
+import type { EditorCabinet, EditorScene } from '../../src/editing/application/projects/editor-scene';
+import type { KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -127,7 +127,7 @@ test('copies stop at a wall of the room and at other furniture', () => {
 });
 
 test('the Storage panel counts the whole kitchen along the wall and says what it still lacks', async () => {
-  const { kitchenStorage } = await import('../../src/domain/kitchen/kitchen-storage');
+  const { kitchenStorage } = await import('../../src/furniture/domain/kitchen/kitchen-storage');
   const units = [unit(1, 'base', 0, 0, 0, 60, 'sink'), unit(2, 'base', 60, 0, 0, 60, 'drawers'), unit(3, 'tall', 120, 0, 0, 60, 'fridge'), unit(4, 'upper', 0, -11.5, 0, 60, 'upper'), unit(9, 'base', 0, 400)];
   // Fronts has hung doors on the sink unit and the empty wall cabinet (a unit starts open).
   units[0]!.state.doors = 'hinged'; units[3]!.state.doors = 'hinged';
@@ -162,7 +162,7 @@ test('Reset keeps a narrow kitchen cover and its installed dimensions', () => {
 });
 
 test('a cabinet\'s own Add stands the new unit beside it, whatever wall is in view', async () => {
-  const { standsAgainst } = await import('../../src/domain/studio/studio-placement');
+  const { standsAgainst } = await import('../../src/room/domain/studio/studio-placement');
   const room = rectangleStudio(400, 300, 260), s: EditorScene = { ...scene(), studio: room };
   const commands = createSceneCommands(() => s, { studioCtx: platformPort, initialDesign: preset => createEditorState(platform, preset) });
   const first = room.walls[0]!, second = room.walls[2]!;
@@ -257,7 +257,7 @@ test('side copies preserve exact contact at fractional positions and rotated wal
 });
 
 test('extending a run with + fits a narrower cabinet (>= 30 cm), a filler cover (< 30 cm), or a corner cover in a dead corner pocket', async () => {
-  const { isCoverUnit } = await import('../../src/domain/kitchen/kitchen-design');
+  const { isCoverUnit } = await import('../../src/design/domain/kitchen/kitchen-units');
   // 1. A 45 cm gap before another cabinet: fits a 45 cm cabinet.
   const s1 = scene(unit(1, 'base', 0, 0, 0, 60, 'base'), unit(2, 'base', 105, 0, 0, 60));
   const cmd1 = createSceneCommands(() => s1, { studioCtx: platformPort });

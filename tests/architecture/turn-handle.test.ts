@@ -1,9 +1,9 @@
-// Where a turnable piece's turn handle goes (domain/pieces/turn-handle.ts): on its ring at the front left, at the level
+// Where a turnable piece's turn handle goes (furniture/domain/pieces/turn-handle.ts): on its ring at the front left, at the level
 // the piece itself is at, and never far from it, whatever its size or whether it stands or hangs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TURN_REACH, turnButtonAt, turnHandleIn, turnRingRadius } from '../../src/domain/pieces/turn-handle';
-import { pieceAxes } from '../../src/domain/pieces/piece-motion';
+import { TURN_REACH, turnButtonAt, turnHandleIn, turnRingRadius } from '../../src/furniture/domain/pieces/turn-handle';
+import { pieceAxes } from '../../src/kit/domain/pieces/piece-motion';
 
 const sizes = [30, 45, 60, 80, 100, 120, 180, 240, 300, 360].flatMap(width => [20, 35, 45, 58, 65, 80, 100, 200].map(depth => ({ width, depth })));
 

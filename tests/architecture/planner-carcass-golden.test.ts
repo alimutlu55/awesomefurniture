@@ -1,9 +1,9 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PLATFORM_CARCASS } from '../../src/domain/planner/planner-carcass';
-import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import { WardrobePlanner } from '../../src/domain/planner/wardrobe-planner.js';
+import { PLATFORM_CARCASS } from '../../src/furniture/domain/planner/planner-carcass';
+import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-composer';
+import { WardrobePlanner } from '../../src/furniture/domain/planner/wardrobe-planner.js';
 import { GOLDEN, goldenBlank } from './rule-fixtures';
 import { config, withoutCarcass } from './planner-carcass-cases';
 

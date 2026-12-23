@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { everyAction } from '../../src/app/agent-actions';
+import { everyAction } from '../../src/assistants/app/agent-actions';
 import { practiceAgent } from '../helpers/practice-designs';
 
 /** What a designer does in one move, an agent does in one action: a row made as long as its wall (`fit-to-wall`). */

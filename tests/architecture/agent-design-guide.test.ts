@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { agentDesignGuide } from '../../src/app/agent-design-guide';
-import { PRACTICE_RULES } from '../../src/domain/practice/practice-rules';
-import { FITTINGS } from '../../src/domain/wardrobe/fittings';
-import { CASING_WIDTH } from '../../src/domain/studio/opening-fit';
-import { FIXTURES } from '../../src/domain/studio/fixtures/fixture-kinds';
-import { FURNISHINGS } from '../../src/domain/studio/furnishings/furnishing-kinds';
-import { KEPT_PURPOSES } from '../../src/domain/wardrobe/purposes';
-import { studioSizes } from '../../src/app/agent-catalog-topics';
+import { agentDesignGuide } from '../../src/assistants/app/agent-design-guide';
+import { PRACTICE_RULES } from '../../src/checks/domain/practice/practice-rules';
+import { FITTINGS } from '../../src/design/domain/wardrobe/fittings';
+import { CASING_WIDTH } from '../../src/room/domain/opening-fit';
+import { FIXTURES } from '../../src/design/domain/studio/fixtures/fixture-kinds';
+import { FURNISHINGS } from '../../src/design/domain/studio/furnishings/furnishing-kinds';
+import { KEPT_PURPOSES } from '../../src/design/domain/wardrobe/purposes';
+import { studioSizes } from '../../src/assistants/app/agent-catalog-topics';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { practiceAgent } from '../helpers/practice-designs';
 

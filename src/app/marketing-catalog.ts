@@ -1,4 +1,4 @@
-import type { StudioContext } from '../domain/catalog/studio-context';
+import type { StudioContext } from '../catalogue/domain/studio-context';
 import { readPageCatalog } from './page-catalog';
 
 /**

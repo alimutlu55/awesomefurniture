@@ -1,16 +1,16 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {createEditorModel}=require('../src/application/projects/editor-model.ts');
-const {createEditorState}=require('../src/application/projects/editor-state.ts');
-const {createSceneCommands}=require('../src/application/commands/scene-commands.ts');
-const {createWardrobeSizeBackend}=require('../src/presentation/editor/wardrobe-size-backend.ts');
-const {createShapeSession}=require('../src/presentation/editor/surface-shape-session.ts');
-const {applyShapeField}=require('../src/presentation/editor/surface-shape-fields.ts');
-const {addPoint,stepEdge}=require('../src/domain/geometry/profile-polygon.ts');
-const {wardrobeDrawingRoof}=require('../src/domain/wardrobe/shape/size-drawing-profile.ts');
-const { studioContext } = require('../src/domain/catalog/studio-context.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const {createEditorModel}=require('../src/ideas/application/projects/session-start.ts');
+const {createEditorState}=require('../src/furniture/application/projects/editor-state.ts');
+const {createSceneCommands}=require('../src/layout/application/commands/scene-commands.ts');
+const {createWardrobeSizeBackend}=require('../src/layout/presentation/wardrobe-size-backend.ts');
+const {createShapeSession}=require('../src/room/presentation/surface-shape-session.ts');
+const {applyShapeField}=require('../src/room/presentation/surface-shape-fields.ts');
+const {addPoint,stepEdge}=require('../src/basics/domain/geometry/profile-polygon.ts');
+const {wardrobeDrawingRoof}=require('../src/layout/domain/size-drawing-profile.ts');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 const platformPort = studioContext(platformCatalog());
 function fixture(){
@@ -20,7 +20,7 @@ function fixture(){
  const commands=createSceneCommands(()=>model.scene,{ studioCtx: platformPort, checkpoint:()=>history.checkpoint(model.snapshot()),report:m=>messages.push(m)});
  const backend=createWardrobeSizeBackend({studioCtx:PLATFORM_STUDIO,model,sceneCommands:commands,history,rebuild(){},report:m=>messages.push(m)});
  const callbacks={redraw(){},rebuild(){},refresh(){}};
- const session=createShapeSession({studioCtx: PLATFORM_STUDIO, model,sceneCommands:commands,history,callbacks,backend});
+ const session=createShapeSession({model,sceneCommands:commands,history,callbacks,backend});
  const ref={kind:'wall',id:'wardrobe:1'};
  return{model,commands,backend,session,ref,checkpoints,messages,state:()=>model.activeCabinet().state,read:view=>backend.read(ref,view)};
 }

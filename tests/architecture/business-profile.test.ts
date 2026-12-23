@@ -1,28 +1,28 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { furnitureModule } from '../../src/domain/furniture/furniture';
-import { METHODS } from '../../src/domain/construction/methods';
-import { withMethod } from '../../src/domain/construction/piece-methods';
+import { furnitureModule } from '../../src/furniture/domain/furniture';
+import { METHODS } from '../../src/furniture/domain/construction/methods';
+import { withMethod } from '../../src/furniture/domain/construction/piece-methods';
 import test from 'node:test';
 import { ZodError } from 'zod';
-import { businessParameters, checkCollectionShape, checkParameterChoice } from '../../src/domain/catalog/business-profile';
-import { defineCollection } from '../../src/domain/catalog/collection-registry';
-import { resolveCollection } from '../../src/domain/catalog/resolve-collection';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { collection, COLLECTIONS } from '../../src/domain/catalog/collections';
-import { defineParameter } from '../../src/domain/construction/parameter-registry';
-import { parameter } from '../../src/domain/construction/parameters';
-import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
-import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-parameters';
-import { STARTING_PARAMETERS } from '../../src/domain/furniture/starting-size-parameters';
-import { FURNITURE } from '../../src/domain/furniture/furniture';
-import { APP_LANGUAGES } from '../../src/domain/language/app-languages';
+import { businessParameters, checkCollectionShape, checkParameterChoice } from '../../src/setup/domain/business-profile';
+import { defineCollection } from '../../src/catalogue/domain/collection-registry';
+import { resolveCollection } from '../../src/setup/domain/resolve-collection';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { collection, COLLECTIONS } from '../../src/setup/domain/collections';
+import { defineParameter } from '../../src/furniture/domain/construction/parameter-registry';
+import { parameter } from '../../src/furniture/domain/construction/parameters';
+import { FITTING_HEIGHT_PARAMETERS } from '../../src/furniture/domain/construction/fitting-size-parameters';
+import { SIZE_LIMIT_PARAMETERS } from '../../src/furniture/domain/size-limit-parameters';
+import { STARTING_PARAMETERS } from '../../src/furniture/domain/starting-size-parameters';
+import { FURNITURE } from '../../src/furniture/domain/furniture';
+import { APP_LANGUAGES } from '../../src/basics/domain/language/app-languages';
 import {
   businessProfileSchema, deserializeBusinessProfile, MAX_BUSINESS_PROFILE_BYTES, parseBusinessProfile, serializeBusinessProfile,
-} from '../../src/infrastructure/serialization/business-profile-codec';
-import { APP_LANGUAGES as presentationLanguages } from '../../src/presentation/i18n/languages';
+} from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { APP_LANGUAGES as presentationLanguages } from '../../src/kit/presentation/i18n/languages';
 import { completeProfile } from '../helpers/complete-profile';
 
 test('business defaults belong to workshop standards that apply to a new piece', () => {

@@ -42,10 +42,11 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
             await p.goto(origin + '/recording-host');
             await p.evaluate(async (spec) => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
             const { projectToScene } = createEditorMapper({ studioCtx: pageStudioCtx });
-                const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
-                const { buildFromSpec, specOffer } = await import('/src/application/spec/build-from-spec.ts');
-                const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
-                const { createEditorMapper } = await import('/src/application/projects/editor-mapper.ts');
+                const { mountEditor } = await import('/src/editor/presentation/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+                const { buildFromSpec } = await import('/src/spec/application/build-from-spec.ts');
+                const { specOffer } = await import('/src/spec/application/spec-offer.ts');
+                const { platformCatalog } = await import('/src/setup/domain/platform-catalog.ts');
+                const { createEditorMapper } = await import('/src/saving/application/editor-mapper.ts');
                 const built = buildFromSpec(spec, 'landing-wardrobe', { offer: specOffer(platformCatalog()) });
                 mountEditor({ ...platformMount(), root: document.querySelector('main'), initialScene: projectToScene(built.project) });
             }, spec);

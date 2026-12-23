@@ -4,16 +4,17 @@ const { PLATFORM_STUDIO } = require('../tests/helpers/platform-catalog.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 // Node builds the design with the platform's catalog installed, as the page does from its studio entry (B87).
-const { buildFromSpec, specOffer } = require('../src/application/spec/build-from-spec.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { buildFromSpec } = require('../src/spec/application/build-from-spec.ts');
+const { specOffer } = require('../src/spec/application/spec-offer.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 /** The platform's offer and items: buildFromSpec holds a spec to the offer it is given (B23, B67). */
 const offer = specOffer(platformCatalog());
-const { createEditorMapper }=require('../src/application/projects/editor-mapper.ts');
+const { createEditorMapper }=require('../src/saving/application/editor-mapper.ts');
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
-const {flushAgainst}=require('../src/domain/studio/studio-placement.ts');
-const {studioPlacementObstacles}=require('../src/domain/studio/studio-obstacles.ts');
-const {createCabinetGeometry}=require('../src/domain/geometry/cabinet-geometry.js');
-const {ceilingClearance}=require('../src/domain/studio/studio-clearance.ts');
+const {flushAgainst}=require('../src/room/domain/studio/studio-placement.ts');
+const {studioPlacementObstacles}=require('../src/room/domain/studio-obstacles.ts');
+const {createCabinetGeometry}=require('../src/layout/domain/geometry/cabinet-geometry.js');
+const {ceilingClearance}=require('../src/layout/domain/studio/studio-clearance.ts');
 const baseURL=process.env.MOBILE_TEST_URL||'http://127.0.0.1:4173';
 const roomSpec={specVersion:1,room:{width:150,depth:115,height:270,openings:[{wall:4,kind:'door',width:80}]},
  ceilings:[{wall:1,shape:'landing',depth:115,points:[[0,245],[50,190],[150,190]]}],wardrobes:[]};

@@ -1,12 +1,12 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { insetPolygon, type Point2 } from '../../src/domain/geometry/polygon-offset';
-import { roundedRectangle } from '../../src/domain/drawings/board-shape';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { buildModel } from '../../src/domain/engine/build-model';
-import { LIFT_FITTING_ENTRY } from '../../src/domain/hardware/kitchen-hardware';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { insetPolygon, type Point2 } from '../../src/basics/domain/geometry/polygon-offset';
+import { roundedRectangle } from '../../src/furniture/domain/drawings/board-shape';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { buildModel } from '../../src/checks/domain/build-model';
+import { LIFT_FITTING_ENTRY } from '../../src/catalogue/domain/hardware/kitchen-hardware';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 const approx = (actual: number, expected: number, eps = 1e-6, msg?: string) => {
   assert.ok(Math.abs(actual - expected) <= eps, `${msg ?? 'mismatch'}: got ${actual}, expected ${expected}`);

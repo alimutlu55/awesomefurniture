@@ -1,20 +1,21 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { risesAbove } from '../../src/application/commands/ceiling-commands';
-import { createShapeInspector } from '../../src/presentation/editor/shape-inspector';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
-import { studioObstacles } from '../../src/domain/studio/studio-obstacles';
-import { addCeiling, moveCeilingPoint } from '../../src/domain/studio/studio-ceiling';
-import { moveWall } from '../../src/domain/studio/studio-edit';
-import { maxHeight, shapeProblems } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import type { EditorCabinet } from '../../src/application/projects/editor-scene';
-import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
-import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { risesAbove } from '../../src/layout/application/commands/ceiling-commands';
+import { createShapeInspector } from '../../src/furniture/presentation/shape-inspector';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry.js';
+import { studioObstacles } from '../../src/room/domain/studio-obstacles';
+import { addCeiling, moveCeilingPoint } from '../../src/room/domain/studio-ceiling';
+import { moveWall } from '../../src/room/domain/studio-edit';
+import { maxHeight, shapeProblems } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import type { EditorCabinet } from '../../src/editing/application/projects/editor-scene';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -222,7 +223,7 @@ test('wardrobes against a wall go with it when it moves, and stop it when they w
   s.commands.placeStudio('bedroom');
   const carried = s.commands.standingAgainst('w1');
   assert.deepEqual(carried.list.map(c => c.id), [1], 'the wardrobe against the back wall');
-  const out = moveWall(PLATFORM_STUDIO, s.model.scene.studio!, 'w1', -40)!;
+  const out = moveWall(s.model.scene.studio!, 'w1', -40)!;
   assert.equal(s.commands.studioProblem(out, carried), null);
   s.model.scene.studio = out;
   s.commands.carryWardrobes(carried, out);
@@ -232,14 +233,14 @@ test('wardrobes against a wall go with it when it moves, and stop it when they w
   const small = scene();
   small.commands.placeStudio('walk-in');
   const held = small.commands.standingAgainst('w1');
-  assert.match(small.commands.studioProblem(moveWall(PLATFORM_STUDIO, held.from, 'w1', 200)!, held)!, /in the way/, 'pushed into the opposite wall: refused');
+  assert.match(small.commands.studioProblem(moveWall(held.from, 'w1', 200)!, held)!, /in the way/, 'pushed into the opposite wall: refused');
 });
 
 test('ceilings and fitted wardrobes save with the project; a broken ceiling is refused', async () => {
-  const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
+  const { createEditorMapper } = await import('../../src/saving/application/editor-mapper');
   const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
-  const { createProject } = await import('../../src/domain/project/project');
-  const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
+  const { createProject } = await import('../../src/design/domain/project/project');
+  const { createProjectCodec } = await import('../../src/saving/infrastructure/serialization/project-codec');
   const s = scene();
   s.commands.placeStudio('under-stairs');
   const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), s.model.scene as never));

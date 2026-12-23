@@ -1,18 +1,18 @@
+import type { Fitting } from '../../src/furniture/domain/boards/joinery';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { constructionCases } from './construction-cases';
 import { alone, goldenWardrobes, welcomeSpaces } from './rule-fixtures';
-import { makePiece, type MakePiece } from '../../src/domain/make/make-parts';
-import { MECHANISMS, frontMechanism, workingMotions } from '../../src/domain/make/front-mechanism';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { buildModel } from '../../src/domain/engine/build-model';
-import { buildabilityPack } from '../../src/domain/engine/rules/buildability-pack';
-import type { Fitting } from '../../src/domain/make/make-joints';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { makePiece, type MakePiece } from '../../src/build/domain/make-parts';
+import { MECHANISMS, frontMechanism, workingMotions } from '../../src/build/domain/front-mechanism';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { buildModel } from '../../src/checks/domain/build-model';
+import { buildabilityPack } from '../../src/checks/domain/rules/buildability-pack';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 /**
  * A front opens only on its mechanism (make/front-mechanism.ts), as in a workshop: hinges on an upright, a lift fitting,

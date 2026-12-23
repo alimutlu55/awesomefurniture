@@ -1,7 +1,7 @@
 import { PLATFORM_STUDIO } from '../tests/helpers/platform-catalog.ts';
-import { decorCatalog } from '../src/domain/materials/decor-catalog.ts';
-import { createKitchenDesign, kitchenPreset } from '../src/domain/kitchen/kitchen-design.ts';
-import { PUSH_TO_OPEN } from '../src/domain/wardrobe/handles.ts';
+import { decorCatalog } from '../src/catalogue/domain/materials/decor-catalog.ts';
+import { createKitchenDesign, kitchenPreset } from '../src/furniture/domain/kitchen/kitchen-design.ts';
+import { PUSH_TO_OPEN } from '../src/catalogue/domain/wardrobe/handles.ts';
 
 /** Reference dimension chains from the supplied 15 October 2026 plan, with explicit construction.
  * Appliance envelopes and example service plates are modeled allocations, not manufacturer cut-out templates. */

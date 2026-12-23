@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { BUSINESS_ID_PATTERN } from '../../src/domain/business/business-host';
-import { PUBLIC_BUSINESS } from '../../src/domain/catalog/platform-catalog';
+import { BUSINESS_ID_PATTERN } from '../../src/setup/domain/business/business-host';
+import { PUBLIC_BUSINESS } from '../../src/setup/domain/platform-catalog';
 
 const MIGRATIONS = 'supabase/migrations';
 const migration = readdirSync(MIGRATIONS).filter(f => f.endsWith('_businesses.sql')).sort();

@@ -1,9 +1,9 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');const assert=require('node:assert/strict');
-const {upperShelfHeight,upperShelfSpaces}=require('../src/domain/planner/upper-shelf.ts');
-const {finishStorageCompartments}=require('../src/domain/planner/storage-compartments.ts');
-const {designAll}=require('../src/domain/planner/selection-planner.ts');
-const {scoreLayout}=require('../src/domain/planner/layout-score.ts');
+const {upperShelfHeight,upperShelfSpaces}=require('../src/planner/domain/upper-shelf.ts');
+const {finishStorageCompartments}=require('../src/planner/domain/storage-compartments.ts');
+const {designAll}=require('../src/planner/domain/selection-planner.ts');
+const {scoreLayout}=require('../src/planner/domain/layout-score.ts');
 const cfg={w:187.2,h:230,d:60,reach:180,longDrop:160,growth:0,upper:'fill',needs:{short:0,long:12,pants:0,folded:12,shoes:0,small:0}};
 test('finishing preserves a common upper line instead of lowering the middle shelf',()=>{
  const sections=[0,1,2].map(i=>({width:60,items:[i===1?{k:'folded',purpose:'folded',h:22.8,x:0,y:147.4,w:60}:{k:'long',purpose:'long',h:176.2,x:0,y:0,w:60},{k:'seasonal',purpose:'seasonal',boxes:1,h:42.2,x:0,y:176.2,w:60}]}));
@@ -25,7 +25,7 @@ test('shoe-dominant storage uses a reachable shelf line and preserves long garme
  const c=require('./fixtures/planner-review-cases.cjs').find(([name])=>name==='shoe-heavy')[1];
  assert.equal(upperShelfHeight(c),1752);
  const plans=designAll(PLATFORM_STUDIO, c).plans;assert.ok(plans.length&&plans[0].complete);
- const {createSpaceModel}=require('../src/domain/planner/selection-spaces.ts');
+ const {createSpaceModel}=require('../src/planner/domain/selection-spaces.ts');
  for(const p of plans)assert.deepEqual(createSpaceModel({...c,fixedSections:p.sections,fixedDividers:p.dividers}).spaces,[]);
  assert.ok(upperShelfHeight({...c,needs:{...c.needs,long:1},reach:180})>=1750,'long garments still require hook and hem clearance');
 });
@@ -48,7 +48,7 @@ test('generated upper shelves share the preplanned line and no fitting crosses i
 });
 
 test('the shared line has a physical support board when daily reach leaves a gap beneath it',()=>{
- const {completeStorageEnvelope}=require('../src/domain/planner/storage-envelope.ts');
+ const {completeStorageEnvelope}=require('../src/planner/domain/storage-envelope.ts');
  const c={...cfg,w:63.6,needs:{...cfg.needs,long:0}};
  const sections=[{width:60,items:[{k:'folded',purpose:'folded',x:0,y:147.4,w:60,h:22.8},{k:'seasonal',purpose:'seasonal',boxes:1,x:0,y:176.2,w:60,h:42.2}]}];
  const result=completeStorageEnvelope(sections,[],c);

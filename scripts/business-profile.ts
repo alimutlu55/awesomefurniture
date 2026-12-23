@@ -16,11 +16,11 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
-import { platformEntries } from '../src/domain/catalog/collection-registry';
-import { profileGaps } from '../src/domain/catalog/profile-completeness';
-import { profileRegistries, type ProfileRegistries } from '../src/domain/catalog/profile-sections';
-import { hasOffer, registryProfile } from '../src/domain/catalog/registry-profile';
-import type { FieldProblem } from '../src/domain/construction/field-descriptors';
+import { platformEntries } from '../src/catalogue/domain/collection-registry';
+import { profileGaps } from '../src/setup/domain/profile-completeness';
+import { profileRegistries, type ProfileRegistries } from '../src/setup/domain/profile-sections';
+import { hasOffer, registryProfile } from '../src/setup/domain/registry-profile';
+import type { FieldProblem } from '../src/catalogue/domain/construction/field-descriptors';
 
 type Json = Record<string, unknown>;
 const isRecord = (value: unknown): value is Json => !!value && typeof value === 'object' && !Array.isArray(value);

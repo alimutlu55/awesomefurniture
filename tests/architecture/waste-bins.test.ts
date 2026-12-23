@@ -3,17 +3,17 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fittingFit } from '../../src/domain/furniture/fitting-fit';
-import { hardware } from '../../src/domain/hardware/hardware-registry';
-import { createKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
-import { kitchenUnit } from '../../src/domain/kitchen/kitchen-units';
-import { makePiece, type MakePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { piecesContents } from '../../src/domain/engine/physics/contents';
-import { fitDefects } from '../../src/domain/fit/fit-proof';
-import { pieceSolids } from '../../src/domain/fit/piece-solids';
-import { setIn } from '../../src/domain/wardrobe/fitting-sets';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { fittingFit } from '../../src/furniture/domain/fitting-fit';
+import { hardware } from '../../src/catalogue/domain/hardware/hardware-registry';
+import { createKitchenDesign, kitchenInside } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { kitchenUnit } from '../../src/design/domain/kitchen/kitchen-units';
+import { makePiece, type MakePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { piecesContents } from '../../src/furniture/domain/strength/contents';
+import { fitDefects } from '../../src/build/domain/fit/fit-proof';
+import { pieceSolids } from '../../src/build/domain/fit/piece-solids';
+import { setIn } from '../../src/furniture/domain/wardrobe/fitting-sets';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { alone } from './rule-fixtures';
 
 /** The makers' figures, written again here by hand: the cabinet, its inside width, and the litres of its tall and low sets. */

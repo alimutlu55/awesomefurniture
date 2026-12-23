@@ -1,14 +1,14 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pieceRunner } from '../../src/domain/hardware/piece-runner';
+import { pieceRunner } from '../../src/catalogue/domain/hardware/piece-runner';
 import * as THREE from 'three';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
-import { drawerPull } from '../../src/domain/make/front-motions';
-import { backFaceOf } from '../../src/domain/wardrobe/carcass';
-import { createKitchenFittingRenderer } from '../../src/presentation/viewport/kitchen-fitting-renderer';
-import { slidingPart } from '../../src/presentation/viewport/drawer-slide';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { kitchenShelfSpan } from '../../src/furniture/domain/kitchen/kitchen-shelves';
+import { drawerPull } from '../../src/build/domain/front-motions';
+import { backFaceOf } from '../../src/furniture/domain/wardrobe/carcass';
+import { createKitchenFittingRenderer } from '../../src/view-3d/presentation/kitchen-fitting-renderer';
+import { slidingPart } from '../../src/view-3d/presentation/drawer-slide';
 
 for (const preset of ['laundry-baskets', 'laundry-tower', 'laundry-cleaning']) {
   test(preset + ' pulls the wire basket and front together on fixed runners', () => {

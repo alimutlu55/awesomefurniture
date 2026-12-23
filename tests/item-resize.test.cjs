@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const {designFixture,gestureFixture}=require('./helpers/editor-fixture.cjs');
-const {createWardrobeGeometry}=require('../src/domain/geometry/wardrobe-geometry.js');
+const {createWardrobeGeometry}=require('../src/furniture/domain/geometry/wardrobe-geometry.js');
 const context=createWardrobeGeometry(PLATFORM_STUDIO, ()=>({}));
 const g={x0:12,x1:62,bayL:2,bw:100,w:50,h:30,y0:20,y1:50};
 const resize=(edge,delta,neighbors=[])=>context.itemEdgeSize(g,edge,delta,neighbors,-1,25,15,40);
@@ -47,7 +47,7 @@ function model(secs){
 
 function edgeGestureFixture(items,index=1,design={}){
  const c=model(items);Object.assign(c.S,{d:60,doors:'none',open:true,sel:0,item:index,dividers:[],profile:{longDrop:160},proposal:null},design);
- const {createItemResize}=require('../src/presentation/editor/item-resize.js');
+ const {createItemResize}=require('../src/editor/presentation/item-resize.js');
  const history=[],interactionState={},labels={dataset:{}};
  const handle={classList:{add(){},remove(){}},setPointerCapture(){},hasPointerCapture(){return false}};
  const api=createItemResize({studioCtx: PLATFORM_STUDIO, dom:{$:()=>labels},geometry:c,commands:c,
@@ -147,7 +147,7 @@ test('top dragging and numeric height edits stop where the fitting above is at i
 });
 
 test('every fitting kind uses downward clearance, then what the drawer under it gives, up to its own most height',()=>{
- const {FITTINGS}=require('../src/domain/wardrobe/fittings.ts');
+ const {FITTINGS}=require('../src/design/domain/wardrobe/fittings.ts');
  for(const def of FITTINGS){
   const {c}=edgeGestureFixture([],1,{h:600,w:200});
   const h=c.effectiveMin(def.key);
@@ -202,7 +202,7 @@ test('cancelled resizing restores the item',()=>{
 });
 
  test('edge resizing lets go of a flight and never turns or moves the view, on mobile and desktop',()=>{
- const {createItemResize}=require('../src/presentation/editor/item-resize.js');
+ const {createItemResize}=require('../src/editor/presentation/item-resize.js');
  for(const width of [390,1200]){
   const calls=[];
   const item={k:'drawer',h:22};

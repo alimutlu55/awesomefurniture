@@ -1,16 +1,17 @@
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
-import { methodHardware, methodLimits, pieceMethods, withMethod } from '../../src/domain/construction/piece-methods';
-import { constructionOf, isDefaultConstruction } from '../../src/domain/make/make-construction';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { createProject } from '../../src/domain/project/project';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/catalogue/domain/construction/method-registry';
+import { methodHardware, methodLimits, pieceMethods, withMethod } from '../../src/furniture/domain/construction/piece-methods';
+import { isDefaultConstruction } from '../../src/design/domain/make/make-construction';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { createProject } from '../../src/design/domain/project/project';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 const registry = methodRegistry([

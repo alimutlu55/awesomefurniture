@@ -4,23 +4,23 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { ZodError } from 'zod';
-import { defineCollection } from '../../src/domain/catalog/collection-registry';
-import { COLLECTIONS } from '../../src/domain/catalog/collections';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { profileGaps } from '../../src/domain/catalog/profile-completeness';
-import { registryProfile } from '../../src/domain/catalog/registry-profile';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { defineParameter } from '../../src/domain/construction/parameter-registry';
-import { PARAMETERS, parameter } from '../../src/domain/construction/parameters';
-import { FEATURES } from '../../src/domain/features/feature-registry';
-import { HINGES_COLLECTION } from '../../src/domain/wardrobe/front-collections';
-import { HINGES } from '../../src/domain/wardrobe/hinges';
-import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { defineCollection } from '../../src/catalogue/domain/collection-registry';
+import { COLLECTIONS } from '../../src/setup/domain/collections';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { profileGaps } from '../../src/setup/domain/profile-completeness';
+import { registryProfile } from '../../src/setup/domain/registry-profile';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { defineParameter } from '../../src/furniture/domain/construction/parameter-registry';
+import { PARAMETERS, parameter } from '../../src/furniture/domain/construction/parameters';
+import { FEATURES } from '../../src/setup/domain/features/feature-registry';
+import { HINGES_COLLECTION } from '../../src/furniture/domain/wardrobe/front-collections';
+import { HINGES } from '../../src/furniture/domain/wardrobe/hinge-rules';
+import { parseBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { buildBusinessDirectory } from '../../scripts/business-directory';
 import { adoptIn, declineIn, declineMethodIn, newProfile, profileFiles, repoGaps } from '../../scripts/business-profile';
-import { METHODS } from '../../src/domain/construction/methods';
-import { defineMethod, methodRegistry } from '../../src/domain/construction/method-registry';
+import { METHODS } from '../../src/furniture/domain/construction/methods';
+import { defineMethod, methodRegistry } from '../../src/catalogue/domain/construction/method-registry';
 import { businessCodeIssues, publicBusinessId } from '../../scripts/architecture/business-code.mjs';
 import { savedFieldIssues } from '../../scripts/architecture/saved-fields.mjs';
 import { parseSource, sourceFiles } from '../../scripts/architecture/source.mjs';
@@ -226,20 +226,20 @@ test('a new business starts from furnidraw\'s profile without its identity, ever
 test('only platform-catalog.ts imports the registries\' profile in src/ (business-code.mjs)', () => {
   const publicId = publicBusinessId();
   const importing = (file: string) => parseSource(file, `import { registryProfile } from './registry-profile';\nexport const p = registryProfile();\n`);
-  assert.match(businessCodeIssues(importing('src/domain/catalog/stamp.ts'), publicId).join('\n'), /registries' profile outside platform-catalog\.ts/);
-  assert.deepEqual(businessCodeIssues(importing('src/domain/catalog/platform-catalog.ts'), publicId), []);
+  assert.match(businessCodeIssues(importing('src/furniture/domain/catalog/stamp.ts'), publicId).join('\n'), /registries' profile outside platform-catalog\.ts/);
+  assert.deepEqual(businessCodeIssues(importing('src/setup/domain/platform-catalog.ts'), publicId), []);
   const src = sourceFiles('src').filter(file => readFileSync(file, 'utf8').includes('registry-profile'));
-  assert.deepEqual(src.filter(file => file !== 'src/domain/catalog/registry-profile.ts'), ['src/domain/catalog/platform-catalog.ts']);
+  assert.deepEqual(src.filter(file => file !== 'src/setup/domain/registry-profile.ts'), ['src/setup/domain/platform-catalog.ts']);
 });
 
 test('the saved-field guard reports a new reader on an entry without unsaved, and nothing on the branch', () => {
   const sources = new Map(sourceFiles('src').map(file => [file, parseSource(file, readFileSync(file, 'utf8'))]));
   assert.deepEqual(savedFieldIssues(sources), []);
-  const definition = parseSource('src/domain/test/test-parameters.ts', `
+  const definition = parseSource('src/test/domain/test-parameters.ts', `
     export const TEST = defineParameter({ key: 'testDepth', saved: savedField('testDepthMm', always), fallback: () => 4 });
     export const MARKED = defineParameter({ key: 'testMarked', saved: savedField('testMarkedMm', always), unsaved: 'Its own rule.', fallback: () => 4 });
   `);
-  const reader = parseSource('src/domain/test/test-reader.ts', `
+  const reader = parseSource('src/test/domain/test-reader.ts', `
     const depthMm = savedField('testDepthMm', always);
     const markedMm = savedField('testMarkedMm', always);
     const strayMm = savedField('testStrayMm', always);

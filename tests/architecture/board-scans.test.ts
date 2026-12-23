@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import * as THREE from 'three';
-import { boardScan } from '../../src/domain/materials/board-scans';
-import { decorCatalog, getDecor } from '../../src/domain/materials/decor-catalog';
-import { createDecorMaterial } from '../../src/presentation/viewport/cabinet-materials';
+import { boardScan } from '../../src/furniture/domain/materials/board-scans';
+import { decorCatalog, getDecor } from '../../src/catalogue/domain/materials/decor-catalog';
+import { createDecorMaterial } from '../../src/view-3d/presentation/cabinet-materials';
 
 const boards = new URL('../../public/textures/boards/', import.meta.url);
 

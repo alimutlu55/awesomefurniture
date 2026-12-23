@@ -1,26 +1,26 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { registryDefault } from '../../src/domain/catalog/registry-profile';
-import { withRegistryItems } from '../../src/domain/catalog/registry-items';
-import { profileRegistries } from '../../src/domain/catalog/profile-sections';
+import { registryDefault } from '../../src/setup/domain/registry-profile';
+import { withRegistryItems } from '../../src/setup/domain/registry-items';
+import { profileRegistries } from '../../src/setup/domain/profile-sections';
 import test from 'node:test';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
-import { defineCollection, platformEntries } from '../../src/domain/catalog/collection-registry';
-import { COLLECTIONS, collection } from '../../src/domain/catalog/collections';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { resolveCatalog, type CatalogResult } from '../../src/domain/catalog/resolve-catalog';
-import { PARAMETERS, parameterRange } from '../../src/domain/construction/parameters';
-import { FEATURES } from '../../src/domain/features/feature-registry';
-import { featureOn } from '../../src/domain/features/feature-on';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { resolveCollection } from '../../src/domain/catalog/resolve-collection';
-import { FURNITURE, type FurnitureModule } from '../../src/domain/furniture/furniture';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import type { BusinessProfile } from '../../src/setup/domain/business-profile';
+import { defineCollection, platformEntries } from '../../src/catalogue/domain/collection-registry';
+import { COLLECTIONS, collection } from '../../src/setup/domain/collections';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { resolveCatalog, type CatalogResult } from '../../src/setup/domain/resolve-catalog';
+import { PARAMETERS, parameterRange } from '../../src/furniture/domain/construction/parameters';
+import { FEATURES } from '../../src/setup/domain/features/feature-registry';
+import { featureOn } from '../../src/setup/domain/features/feature-on';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { resolveCollection } from '../../src/setup/domain/resolve-collection';
+import { FURNITURE, type FurnitureModule } from '../../src/furniture/domain/furniture';
 
 import { parameterDesigns } from '../fixtures/parameter-designs';
 import { completeCollection, completeProfile } from '../helpers/complete-profile';
-import { registryProfile } from '../../src/domain/catalog/registry-profile';
+import { registryProfile } from '../../src/setup/domain/registry-profile';
 
 const thirdKind: FurnitureModule = {
   ...FURNITURE[0]!,

@@ -2,12 +2,13 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
-import { BUILT_IN_LAYOUTS } from '../../src/application/projects/built-in-layouts';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { interiorFloorOf, dividerBoardRect, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { cabinetDoors, doorFit, doorSpaces } from '../../src/domain/wardrobe/door-layout';
+import { BUILT_IN_LAYOUTS } from '../../src/ideas/application/projects/built-in-layouts';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { interiorFloorOf, dividerBoardRect, wardrobePanelThickness } from '../../src/furniture/domain/wardrobe/carcass';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { cabinetDoors, doorSpaces } from '../../src/furniture/domain/wardrobe/door-layout';
+import { doorFit } from '../../src/furniture/domain/wardrobe/door-fit';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 test('starter cupboards above fittings have a fixed floor, usable openings and one continuous door group', () => {

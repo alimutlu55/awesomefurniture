@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-layout';
-import { MIN_CUT_BOARD } from '../../src/domain/wardrobe/shape/angle-cut';
+import { DOOR_LIMITS } from '../../src/furniture/domain/wardrobe/door-leaf';
+import { MIN_CUT_BOARD } from '../../src/furniture/domain/wardrobe/shape/angle-cut';
 import { practiceAgent } from '../helpers/practice-designs';
 
 /**
@@ -85,7 +85,7 @@ test('an empty kitchen cabinet, or a wardrobe closed over nothing, is a warning;
 });
 
 test('a piece taken out by a change is not brought back by the same change', async () => {
-  const { buildFromSpec } = await import('../../src/application/spec/build-from-spec'), { PLATFORM_OFFER } = await import('./platform-offer'), { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
+  const { buildFromSpec } = await import('../../src/spec/application/build-from-spec'), { PLATFORM_OFFER } = await import('./platform-offer'), { createEditorMapper } = await import('../../src/saving/application/editor-mapper');
   const { PLATFORM_STUDIO } = await import('../helpers/platform-catalog'), room = { width: 400, depth: 340, height: 255 };
   const built = buildFromSpec({ specVersion: 1, room, kitchen: [unit('base', 0, 80), unit('base', 80, 80)] } as never, 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok); const onto = createEditorMapper({ studioCtx: PLATFORM_STUDIO }).projectToScene(built.project);

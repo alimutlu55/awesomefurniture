@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PARAMETERS } from '../../src/domain/construction/parameters';
-import { PARAMETER_GROUPS, defineParameterGroup, parameterGroup } from '../../src/domain/construction/parameter-groups';
-import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
-import { STARTING_PARAMETERS } from '../../src/domain/furniture/starting-size-parameters';
-import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-parameters';
+import { PARAMETERS } from '../../src/furniture/domain/construction/parameters';
+import { PARAMETER_GROUPS, defineParameterGroup, parameterGroup } from '../../src/catalogue/domain/construction/parameter-groups';
+import { FITTING_HEIGHT_PARAMETERS } from '../../src/furniture/domain/construction/fitting-size-parameters';
+import { STARTING_PARAMETERS } from '../../src/furniture/domain/starting-size-parameters';
+import { SIZE_LIMIT_PARAMETERS } from '../../src/furniture/domain/size-limit-parameters';
 
 /** The parameter groups (B56): the sections of a business's form. Every parameter is in one; none is empty. */
 test('parameter groups · every parameter names a known group, and every group has a parameter', () => {

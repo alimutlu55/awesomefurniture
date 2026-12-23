@@ -1,37 +1,37 @@
 /**
- * A top that stands out past its piece, on paper and in Make (domain/drawings/top-drawing.ts, overall-size.ts): the sizes
+ * A top that stands out past its piece, on paper and in Make (documents/domain/top-drawing.ts, overall-size.ts): the sizes
  * people measure and carry by are to the top's ends, the fronts are drawn ending under it, its shaped edge is drawn as it
  * is cut and named on its part, and a piece whose top is its carcass's says and draws none of it.
  */
+import { decorOf } from '../../src/furniture/domain/boards/board-decor';
+import type { PlacedPiece } from '../../src/furniture/domain/placed-piece';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { TopEdit } from '../../src/application/commands/top-commands';
-import { startingScene } from '../../src/application/projects/editor-mapper';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import type { Dimensions, Item, Line } from '../../src/domain/drawings/drawing';
-import { overallOf } from '../../src/domain/drawings/overall-size';
-import { pieceFront } from '../../src/domain/drawings/piece-front';
-import type { PlacedPiece } from '../../src/domain/drawings/room-pieces';
-import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
-import { unitDetailViews } from '../../src/domain/drawings/unit-detail';
-import { presetChoice } from '../../src/domain/furniture/piece-presets';
-import { assemblyPlan } from '../../src/domain/make/assembly-plan';
-import { pieceCutLayout } from '../../src/domain/make/make-cut-layout';
-import { pieceMeasures } from '../../src/domain/make/make-measures';
-import { standUpHeight } from '../../src/domain/make/stand-up';
-import { buildModel } from '../../src/domain/engine/build-model';
-import { BUILDER_PROFILES } from '../../src/domain/engine/catalog/builder-profiles';
-import { boardEurM2 } from '../../src/domain/engine/catalog/price-list';
-import { quote } from '../../src/domain/engine/catalog/quote';
-import { weightOf } from '../../src/domain/engine/physics/structure';
-import { decorOf, makePiece } from '../../src/domain/make/make-parts';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { createMakeExport } from '../../src/presentation/make/make-export';
-import { profiledBoardGeometry } from '../../src/presentation/viewport/profiled-board-3d';
-import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import type { TopEdit } from '../../src/furniture/application/commands/top-commands';
+import { type EditorScene, startingScene } from '../../src/editing/application/projects/editor-scene';
+import type { Dimensions, Item, Line } from '../../src/basics/domain/drawings/drawing';
+import { overallOf } from '../../src/build/domain/overall-of';
+import { pieceFront } from '../../src/documents/domain/piece-front';
+import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
+import { unitDetailViews } from '../../src/documents/domain/unit-detail';
+import { presetChoice } from '../../src/furniture/domain/piece-presets';
+import { assemblyPlan } from '../../src/build/domain/assembly-plan';
+import { pieceCutLayout } from '../../src/build/domain/make-cut-layout';
+import { pieceMeasures } from '../../src/build/domain/make-measures';
+import { standUpHeight } from '../../src/furniture/domain/make/stand-up';
+import { buildModel } from '../../src/checks/domain/build-model';
+import { BUILDER_PROFILES } from '../../src/checks/domain/catalog/builder-profiles';
+import { boardEurM2 } from '../../src/catalogue/domain/engine/catalog/price-list';
+import { quote } from '../../src/checks/domain/catalog/quote';
+import { weightOf } from '../../src/checks/domain/physics/structure';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { createMakeExport } from '../../src/documents/presentation/make/make-export';
+import { profiledBoardGeometry } from '../../src/view-3d/presentation/profiled-board-3d';
+import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
 
 /** A sideboard on the wall of a room, its top as it is asked for: the drawings' input, and the piece taken apart. */
 function sideboard(top?: TopEdit) {

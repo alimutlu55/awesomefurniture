@@ -1,16 +1,17 @@
-import type { ProjectDocument } from '../../src/domain/project/project';
+import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
+import type { ProjectDocument } from '../../src/design/domain/project/project';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
-import { addFurnitureSet, roomPlan, setCandidates, setPlacements, setPlan } from '../../src/application/commands/ready-made-commands';
-import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { buildRoom } from '../../src/application/spec/build-spec-plan';
-import { DESIGN_SPEC_VERSION } from '../../src/domain/spec/design-spec';
-import { coveredOpenings } from '../../src/domain/studio/opening-cover';
+import { addFurnitureSet, roomPlan, setCandidates, setPlacements, setPlan } from '../../src/ideas/application/commands/ready-made-commands';
+import { buildStarterDesign } from '../../src/ideas/application/projects/build-starter-design';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { buildRoom } from '../../src/spec/application/build-spec-plan';
+import { DESIGN_SPEC_VERSION } from '../../src/spec/domain/design-spec';
+import { coveredOpenings } from '../../src/layout/domain/opening-cover';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /** Ready-made furniture and rooms in Add furniture: a set goes along the first wall it fits, each card has a plan. */
@@ -81,7 +82,7 @@ test('every set and room card has a plan with pieces, a room with its outline', 
     assert.ok(plan && plan.pieces.length, id);
     assert.equal(plan.outline, null);
   }
-  for (const { id } of PLATFORM_OFFER.roomTemplates) {
+  for (const { id } of readyMadeOffer(PLATFORM_OFFER.studioCtx).roomTemplates) {
     const plan = roomPlan(id, PLATFORM_OFFER);
     assert.ok(plan && plan.pieces.length && plan.outline && plan.outline.length >= 3, id);
   }

@@ -1,20 +1,21 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createStudio, rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { studioObstacles } from '../../src/domain/studio/studio-obstacles';
-import { standsAgainst } from '../../src/domain/studio/studio-placement';
-import { removeWall, splitWall } from '../../src/domain/studio/studio-edit';
-import { wallLine } from '../../src/domain/studio/studio';
-import { presetChoice } from '../../src/domain/furniture/piece-presets';
-import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry';
-import { ceilingClearance } from '../../src/domain/studio/studio-clearance';
-import { resolveShape } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import type { Studio } from '../../src/domain/studio/studio';
-import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createStudio, rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { studioObstacles } from '../../src/room/domain/studio-obstacles';
+import { standsAgainst } from '../../src/room/domain/studio/studio-placement';
+import { removeWall, splitWall } from '../../src/room/domain/studio-edit';
+import { wallLine } from '../../src/design/domain/studio/studio';
+import { presetChoice } from '../../src/furniture/domain/piece-presets';
+import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry';
+import { ceilingClearance } from '../../src/layout/domain/studio/studio-clearance';
+import { resolveShape } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import type { Studio } from '../../src/design/domain/studio/studio';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -145,7 +146,7 @@ test('flat room ceilings constrain creation even without a ceiling feature', () 
 });
 
 test('placement preserves access to a doorway in the narrow studio', async () => {
-  const { studioPlacementObstacles } = await import('../../src/domain/studio/studio-obstacles');
+  const { studioPlacementObstacles } = await import('../../src/room/domain/studio-obstacles');
   const studio = { ...rectangleStudio(150, 115), openings: [{ id: 'o1', wall: 'w4', kind: 'door' as const, offset: 63.5, width: 80, height: 205, sill: 0 }] };
   const f = fixture(studio), added = f.commands.addCabinet(); assert.ok(added);
   assert.equal(createCabinetGeometry(PLATFORM_STUDIO, () => f.model.scene.wardrobes, () => studioPlacementObstacles(studio)).cabinetCollides(added), false);
@@ -162,10 +163,10 @@ test('width, depth and height fit a translated, rotated room with thick walls', 
 });
 
 test('room-fit results survive save/reload and one undo restores the original empty studio', async () => {
-  const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
+  const { createEditorMapper } = await import('../../src/saving/application/editor-mapper');
   const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
-  const { createProject } = await import('../../src/domain/project/project');
-  const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
+  const { createProject } = await import('../../src/design/domain/project/project');
+  const { createProjectCodec } = await import('../../src/saving/infrastructure/serialization/project-codec');
   const f = fixture(rectangleStudio(150, 115)); assert.ok(f.commands.addCabinet());
   const restored = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('studio-test', 'Studio'), f.model.scene))));
   assert.ok(restored); const checked = fixture(restored.studio!); checked.model.restore(JSON.stringify(restored)); assertPhysics(checked);
@@ -189,7 +190,7 @@ test('a low wardrobe fits below a window after ceiling fitting', () => {
 });
 
 /** A room whose front is left open: three walls, 130 cm wide inside; the side walls run on to z = 172, where they end. */
-const openRoom = () => removeWall(PLATFORM_STUDIO, rectangleStudio(130, 160), 'w3')!;
+const openRoom = () => removeWall(rectangleStudio(130, 160), 'w3')!;
 const insideOpenRoom = (c: { x: number; z: number; angle: number; state: { w: number; d: number } }) => {
   const turned = Math.abs(Math.sin(c.angle * Math.PI / 180)) > .5, hx = (turned ? c.state.d : c.state.w) / 2, hz = (turned ? c.state.w : c.state.d) / 2;
   return c.x - hx >= -65 - .01 && c.x + hx <= 65 + .01 && c.z - hz >= -.01 && c.z + hz <= 172 + .01;
@@ -205,7 +206,7 @@ test('Add furniture in a room with an open side keeps the wardrobe inside the wa
 });
 
 test('Add furniture with a short return in view goes on another wall of the room, not outside it', () => {
-  const room = splitWall(PLATFORM_STUDIO, openRoom(), 'w2', 25)!, short = room.walls.find(w => Math.round(wallLine(room, w)!.length) === 25)!;
+  const room = splitWall(openRoom(), 'w2', 25)!, short = room.walls.find(w => Math.round(wallLine(room, w)!.length) === 25)!;
   const f = fixture(room), added = f.commands.addCabinet(false, undefined, undefined, { placementWall: short.id, fallbackToRoom: true });
   assert.ok(added);
   assert.ok(insideOpenRoom(added), `inside the walls (${added.x}, ${added.z})`);

@@ -2,12 +2,12 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { categoriesForSpace, createAddSuggestions, orderForSpace } from '../../src/presentation/editor/add-suggestions.js';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { categoriesForSpace, createAddSuggestions, orderForSpace } from '../../src/editor/presentation/add-suggestions.js';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /** The phone Add item sheet follows the selected space: products and category pills in the order that suits it. */

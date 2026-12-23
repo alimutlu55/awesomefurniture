@@ -1,8 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { catalogStateIssues, moduleReferences } from './architecture/catalog-boundary.mjs';
+import { connections, moduleIssues } from './architecture/module-guard.mjs';
+import { hiddenTypeIssues } from './architecture/module-types.mjs';
 import { studioContextIssues } from './architecture/studio-context-rule.mjs';
-import { parseSource, sourceFiles } from './architecture/source.mjs';
+import { layerOf, parseSource, sourceFiles } from './architecture/source.mjs';
 
 const root = resolve('src');
 const allowed = {
@@ -13,7 +15,7 @@ const allowed = {
   app: new Set(['app', 'presentation', 'infrastructure', 'application', 'domain']),
 };
 const errors = [];
-const layer = file => relative(root, file).split(sep)[0];
+const layer = file => layerOf(`src/${relative(root, file).split(sep).join('/')}`);
 
 function checkImport(file, specifier) {
   const from = layer(file);
@@ -36,5 +38,12 @@ for (const file of sourceFiles('src')) {
   errors.push(...catalogStateIssues(source));
   errors.push(...studioContextIssues(source));
 }
+
+// The module order.
+const modules = JSON.parse(readFileSync('scripts/architecture/modules.json', 'utf8'));
+const files = readdirSync('src', { recursive: true, withFileTypes: true }).filter(entry => entry.isFile())
+  .map(entry => relative('src', resolve(entry.parentPath, entry.name)).split(sep).join('/')).sort();
+errors.push(...moduleIssues({ modules, files, connections: connections(files, file => readFileSync(`src/${file}`, 'utf8')) }), ...hiddenTypeIssues(modules, files));
+
 if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
 else console.log('Architecture dependency boundaries passed.');

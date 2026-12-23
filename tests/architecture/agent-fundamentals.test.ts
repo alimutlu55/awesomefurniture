@@ -1,16 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { handleAgentMcp } from '../../src/app/agent-mcp';
-import { AGENT_MCP_PATH } from '../../src/infrastructure/business/entry-serving';
-import { memoryDesignStores } from '../../src/application/spec/agent-design-store';
-import { createSpecOffer } from '../../src/application/spec/build-from-spec';
-import { COMMANDS_WITHOUT_STEP, ROOM_EDITS_WITHOUT_STEP } from '../../src/application/spec/agent-reach';
-import { SPEC_STEPS } from '../../src/application/spec/spec-steps';
-import { ROOM_STEPS } from '../../src/application/spec/room-steps';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { createEditorState } from '../../src/application/projects/editor-state';
+import { handleAgentMcp } from '../../src/assistants/app/agent-mcp';
+import { AGENT_MCP_PATH } from '../../src/setup/infrastructure/business/entry-serving';
+import { memoryDesignStores } from '../../src/spec/application/agent-design-store';
+import { createSpecOffer } from '../../src/spec/application/spec-offer';
+import { COMMANDS_WITHOUT_STEP, ROOM_EDITS_WITHOUT_STEP } from '../../src/assistants/application/agent-reach';
+import { SPEC_STEPS } from '../../src/spec/application/spec-steps';
+import { ROOM_STEPS } from '../../src/spec/application/room-steps';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { FURNIDRAW_BUSINESS } from './furnidraw-business';
 
 /**
@@ -221,7 +221,7 @@ test('every action of the room and of a piece says what it stands for: a tool a 
   for (const step of [...SPEC_STEPS, ...ROOM_STEPS]) assert.ok(step.tools.length || step.hand, `${step.key} stands for no tool and no hand`);
 });
 
-const specSource = readdirSync('src/application/spec').filter(file => file.endsWith('.ts') && file !== 'agent-reach.ts').map(file => readFileSync('src/application/spec/' + file, 'utf8')).join('\n');
+const specSource = readdirSync('src/spec/application').filter(file => file.endsWith('.ts')).map(file => readFileSync('src/spec/application/' + file, 'utf8')).join('\n');
 /** The map holds exactly the functions no step runs: a new one needs a step or a line, a line for one now run is stale. */
 function held(names: readonly string[], run: (name: string) => boolean, map: Readonly<Record<string, { why: string }>>, what: string) {
   for (const name of names) if (!run(name)) assert.ok(map[name], `${what} "${name}" is run by no step: give it one (SPEC_STEPS, ROOM_STEPS), or name it in agent-reach.ts with why it needs none`);
@@ -242,7 +242,7 @@ test('every command of a piece is run by a step, or named with why it needs none
 });
 
 test('every edit of the room is run by a step, or named with why it needs none', () => {
-  const edits = ['studio-edit', 'studio-rooms'].flatMap(file => [...readFileSync(`src/domain/studio/${file}.ts`, 'utf8').matchAll(/^export function (\w+)/gm)].map(m => m[1]!));
+  const edits = ['studio-edit', 'studio-rooms'].flatMap(file => [...readFileSync(`src/room/domain/${file}.ts`, 'utf8').matchAll(/^export function (\w+)/gm)].map(m => m[1]!));
   assert.ok(edits.length > 15);
   held(edits, name => new RegExp(`\\b${name}\\b`).test(specSource), ROOM_EDITS_WITHOUT_STEP, 'the room edit');
   assert.deepEqual(Object.values(ROOM_EDITS_WITHOUT_STEP).filter(entry => entry.why === 'open'), []);

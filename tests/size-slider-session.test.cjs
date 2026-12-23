@@ -1,16 +1,16 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createEditorModel } = require('../src/application/projects/editor-model.ts');
-const { createEditorState } = require('../src/application/projects/editor-state.ts');
-const { createDesignCommands } = require('../src/application/commands/design-commands.ts');
-const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
-const { createItemResize } = require('../src/presentation/editor/item-resize.js');
-const { bindSizeSlider, syncSizeRange } = require('../src/presentation/editor/size-control.ts');
-const { MODS } = require('../src/domain/wardrobe/catalog.js');
+const { createEditorModel } = require('../src/ideas/application/projects/session-start.ts');
+const { createEditorState } = require('../src/furniture/application/projects/editor-state.ts');
+const { createDesignCommands } = require('../src/planner/application/commands/design-commands.ts');
+const { createWardrobeGeometry } = require('../src/furniture/domain/geometry/wardrobe-geometry.js');
+const { createItemResize } = require('../src/editor/presentation/item-resize.js');
+const { bindSizeSlider, syncSizeRange } = require('../src/kit/presentation/size-control.ts');
+const { MODS } = require('../src/furniture/domain/wardrobe/catalog.js');
 
-const { studioContext } = require('../src/domain/catalog/studio-context.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 function fixture(kind = 'drawer') {
     const state = { ...createEditorState(platform), w: 123.6, n: 1, sel: 0, item: 0, divider: -1, doors: 'none' };

@@ -10,8 +10,8 @@ import {
   businessManifest,
   pageEntryScript,
   withPageEntry,
-} from '../../src/infrastructure/business/business-page';
-import { withSecurityHeaders } from '../../src/infrastructure/http/security-headers';
+} from '../../src/setup/infrastructure/business/business-page';
+import { withSecurityHeaders } from '../../src/kit/infrastructure/http/security-headers';
 import { marketingSitePageEntry } from '../../scripts/business-directory';
 import { completeProfile } from '../helpers/complete-profile';
 
@@ -40,6 +40,7 @@ function createFakeEnv(businessesDir: string): WorkerEnvironment {
   return {
     BUSINESS_BASE_DOMAIN: 'studio.furnidraw.com',
     API_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    MCP_RATE_LIMITER: { limit: async () => ({ success: true }) },
     AI_RATE_LIMITER: { limit: async () => ({ success: true }) },
     ASSETS: {
       async fetch(request: Request): Promise<Response> {

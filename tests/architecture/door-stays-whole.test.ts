@@ -3,16 +3,16 @@ import assert from 'node:assert/strict';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { alone } from './rule-fixtures';
 import { practiceAgent } from '../helpers/practice-designs';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { createAccordionShelves } from '../../src/application/commands/accordion-shelves';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { cabinetDoorLeaves, cabinetDoors } from '../../src/domain/wardrobe/door-layout';
-import { hangDoorsProblem } from '../../src/domain/wardrobe/door-plans';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createAccordionShelves } from '../../src/furniture/application/commands/accordion-shelves';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { cabinetDoorLeaves, cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
+import { hangDoorsProblem } from '../../src/doors/domain/door-plans';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
 
 /**
  * A door stays as the person hung it when what is behind it changes (the owner, 2026-12-22): a shelf or a partition added,

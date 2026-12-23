@@ -2,13 +2,13 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { alone } from './rule-fixtures';
-import { createMakeUsage, type FilmFacts } from '../../src/application/analytics/make-usage';
-import { ANALYTICS_EVENTS, type AnalyticsEventName } from '../../src/domain/analytics/analytics-events';
-import { cleanProperties } from '../../src/domain/analytics/analytics-validation';
-import { assemblyGate, findingRule } from '../../src/domain/engine/assembly-gate';
-import { inspect } from '../../src/domain/engine/inspect';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createMakeUsage, type FilmFacts } from '../../src/usage/application/make-usage';
+import { ANALYTICS_EVENTS, type AnalyticsEventName } from '../../src/usage/domain/analytics-events';
+import { cleanProperties } from '../../src/usage/domain/analytics-validation';
+import { assemblyGate, findingRule } from '../../src/checks/domain/assembly-gate';
+import { inspect } from '../../src/checks/domain/inspect';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 /** Make's usage analytics: what a visit to Make and to Assembly Studio is summed up as. */
 
@@ -92,6 +92,47 @@ test('Assembly Studio: where it was opened from, how far the film got and which 
     speed_changed: true, explore_used: true, parts_inspected: 1, connections_shown: 0, chapter_list_opened: true, guide_opened: false });
   const [closed] = of('make_closed');
   assert.deepEqual([closed!.assembly_opens, closed!.assembly_ms, closed!.last_action], [1, 20_000, 'assembly_closed']);
+});
+
+test('each control of Assembly Studio is counted as what it is, and what is not one counts for nothing', () => {
+  const told = (...actions: { action: string; value?: number }[]) => {
+    const { usage, of } = recorder();
+    usage.note({ kind: 'opened', parts: 12, findings: 0 });
+    usage.note({ kind: 'studio_opened', parts: 12, entry: 'toolbar', direct: false, step: 0 });
+    for (const action of actions) usage.note({ kind: 'studio', ...action });
+    usage.note({ kind: 'studio_closed', exit: 'exit', film: film() });
+    return of('assembly_studio_closed')[0]!;
+  };
+  const untouched = told();
+  const changes = (...actions: Parameters<typeof told>) => Object.fromEntries(Object.entries(told(...actions)).filter(([key, value]) => value !== untouched[key]));
+  assert.deepEqual(changes({ action: 'play' }), { play_presses: 1 });
+  assert.deepEqual(changes({ action: 'reverse' }), { play_presses: 1, reversed: true });
+  assert.deepEqual(changes({ action: 'previous' }, { action: 'next' }), { steps_stepped: 2 });
+  assert.deepEqual(changes({ action: 'chapter' }, { action: 'part-stage' }), { chapters_jumped: 2 });
+  assert.deepEqual(changes({ action: 'connection' }, { action: 'connection' }), { connections_shown: 2 });
+  assert.deepEqual(changes({ action: 'guide' }), { guide_opened: true });
+  for (const action of ['mode', 'fit', 'part']) assert.deepEqual(changes({ action }), { explore_used: true }, action);
+  assert.deepEqual(changes({ action: 'part', value: 0 }), { explore_used: true }, 'no part has the number 0');
+  assert.deepEqual(changes({ action: 'part', value: 3 }, { action: 'part', value: 5 }), { explore_used: true, parts_inspected: 2 });
+  for (const action of ['close', 'constructor', '']) assert.deepEqual(changes({ action, value: 3 }), {}, action);
+});
+
+test('what is noted out of turn counts for nothing, and Make goes on when the counting fails', () => {
+  const { usage, sent, of } = recorder();
+  for (const note of [{ kind: 'price' }, { kind: 'shown', studio: true }, { kind: 'studio', action: 'play' }, { kind: 'studio_closed', exit: 'exit', film: film() }, { kind: 'closed', exit: 'done' }] as const) usage.note(note);
+  assert.deepEqual(sent, [], 'Make is not open');
+  usage.note({ kind: 'opened', parts: 12, findings: 0 });
+  usage.note({ kind: 'studio_opened', parts: 12, entry: 'toolbar', direct: false, step: 0 });
+  usage.note({ kind: 'studio_opened', parts: 12, entry: 'part', direct: true, step: 4 });
+  assert.deepEqual(of('assembly_studio_opened').map(s => s.entry), ['toolbar'], 'it is open already');
+  usage.note({ kind: 'price' });
+  usage.note({ kind: 'opened', parts: 7, findings: 2 });
+  assert.deepEqual(of('make_closed').map(s => [s.exit, s.part_count, s.price_opened]), [['editor_closed', 12, true]], 'opened again: the first visit is summed up');
+  usage.note({ kind: 'closed', exit: 'done' });
+  assert.deepEqual(of('make_closed').map(s => [s.exit, s.part_count, s.price_opened]).at(-1), ['done', 7, false], 'the price was the first visit\'s');
+
+  const broken = createMakeUsage({ track: () => { throw new Error('no analytics'); }, product: () => 'wardrobe' });
+  assert.doesNotThrow(() => { broken.note({ kind: 'opened', parts: 1, findings: 0 }); broken.note({ kind: 'closed', exit: 'done' }); });
 });
 
 test('a hidden page sums the visit up before it may close, and a visit shown again is counted as resumed', () => {

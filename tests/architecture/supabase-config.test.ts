@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PUBLIC_SUPABASE_PROJECT, resolveSupabaseProject } from '../../src/infrastructure/supabase/project-config';
+import { PUBLIC_SUPABASE_PROJECT, resolveSupabaseProject } from '../../src/kit/infrastructure/supabase/project-config';
 
 test('deployment has a public Supabase connection without environment variables', () => {
   const project = resolveSupabaseProject();

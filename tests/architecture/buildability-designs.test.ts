@@ -1,11 +1,11 @@
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { goldenWardrobes, welcomeSpaces } from './rule-fixtures';
 import { make, proposals, say } from './buildability-cases';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { makePiece } from '../../src/build/domain/make-parts';
 
 /** Buildability (buildability.test.ts) over the designs the app makes itself: the golden wardrobes, the welcome spaces, low pieces. */
 

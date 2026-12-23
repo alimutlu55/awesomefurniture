@@ -1,0 +1,61 @@
+/**
+ * Fixture edits. Each takes a studio and returns the edited copy, or null when the edit does not apply. They do not
+ * validate: the caller checks studioProblems() and refuses an invalid result with its reason. Centimetres.
+ */
+import { nextId, wall, wallFace } from '../../../../design/domain/studio/studio';
+import type { Studio, StudioFixture } from '../../../../design/domain/studio/studio';
+import { fixtureKind, fixtureType } from '../../../../design/domain/studio/fixtures/fixture-kinds';
+import { Fixture } from '../../pieces/fixture-piece';
+import { changePieceLook, roundPiece as round } from '../../pieces/piece';
+
+import type { StudioContext } from '../../../../catalogue/domain/studio-context';
+import { swap, withFixtures } from './fixture-list';
+
+/** The type a kind starts with: its first setup's, else its first type. */
+export function startType(kind: string) {
+  const k = fixtureKind(kind);
+  return k && (k.setups?.find(s => s.id === k.start)?.type ?? k.types[0]!.id);
+}
+
+/** Adds a fixture of `kind` to a wall, its middle `offset` along it, at its type's usual size. Its id is the last fixture's. */
+export function addFixture(studio: Studio, wallId: string, kind: string, offset: number, type = startType(kind)): Studio | null {
+  const t = type && fixtureType(kind, type);
+  if (!t || !wall(studio, wallId)) return null;
+  const fixture: StudioFixture = { id: nextId('f', studio.fixtures ?? []), wall: wallId, kind, type: t.id, offset: round(offset), ...t.size };
+  return withFixtures(studio, [...studio.fixtures ?? [], fixture]);
+}
+
+/** A copy beside it on the same wall, `offset` along it. Its id is the last fixture's. */
+export function duplicateFixture(studio: Studio, id: string, offset: number): Studio | null {
+  const f = studio.fixtures?.find(x => x.id === id);
+  return f ? withFixtures(studio, [...studio.fixtures!, { ...f, id: nextId('f', studio.fixtures!), offset: round(offset) }]) : null;
+}
+
+/** Sets its width, depth or height. Width grows from its middle. */
+export function setFixtureSize(studioCtx: StudioContext, studio: Studio, id: string, size: Partial<Pick<StudioFixture, 'width' | 'depth' | 'height'>>): Studio | null {
+  return swap(studio, id, f => new Fixture(studioCtx, f).withSize(size));
+}
+
+export function setFixtureType(studioCtx: StudioContext, studio: Studio, id: string, type: string): Studio | null {
+  return swap(studio, id, f => new Fixture(studioCtx, f).withType(type));
+}
+
+/** Sets a finish or a basin's tap. Absent finish values use the registry's default. */
+export function setFixtureLook(studio: Studio, id: string, look: Partial<Pick<StudioFixture, 'ceramic' | 'metal' | 'front' | 'tap'>>): Studio | null {
+  return swap(studio, id, f => changePieceLook<StudioFixture>(f, look));
+}
+
+export function setFixtureFinish(studioCtx: StudioContext, studio: Studio, id: string, group: string, choice: string): Studio | null {
+  return swap(studio, id, f => new Fixture(studioCtx, f).withFinish(group, choice));
+}
+
+export function removeFixture(studio: Studio, id: string): Studio | null {
+  return studio.fixtures?.some(f => f.id === id) ? withFixtures(studio, studio.fixtures.filter(f => f.id !== id)) : null;
+}
+
+/** How far its side is from the inside end of its wall on the `left` (corner a) or `right`, as a tape reads it. */
+export function fixtureFromEnd(studio: Studio, f: StudioFixture, side: 'left' | 'right'): number | null {
+  const w = wall(studio, f.wall), face = w && wallFace(studio, w);
+  if (!face) return null;
+  return side === 'left' ? f.offset - f.width / 2 - face.start : face.end - f.offset - f.width / 2;
+}

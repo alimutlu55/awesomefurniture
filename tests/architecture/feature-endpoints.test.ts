@@ -6,22 +6,22 @@ import { resolve } from 'node:path';
 import worker, { type WorkerEnvironment } from '../../src/app/worker';
 import { handleApi } from '../../src/app/api-router';
 import { UNOWNED_ENDPOINTS, unownedEndpoint } from '../../src/app/api-features';
-import type { BusinessEntry } from '../../src/application/business/business-directory';
-import { requestBusiness } from '../../src/infrastructure/business/entry-catalog';
-import { createCreditRuntime } from '../../src/infrastructure/credits/credit-environment';
-import { featureForEndpoint } from '../../src/domain/features/feature-registry';
-import { sourceFiles } from '../../scripts/architecture/source.mjs';
+import type { BusinessEntry } from '../../src/setup/application/business/business-directory';
+import { requestBusiness } from '../../src/setup/infrastructure/business/entry-catalog';
+import { createCreditRuntime } from '../../src/account/infrastructure/credits/credit-environment';
+import { featureForEndpoint } from '../../src/setup/domain/features/feature-registry';
+import { layerOf, sourceFiles } from '../../scripts/architecture/source.mjs';
 import { FURNIDRAW_BUSINESS, FURNIDRAW_KNOWN, handleFurnidrawImage } from './furnidraw-business';
 import { PLATFORM_OFFER } from './platform-offer';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createImageSpecifications } from '../../src/application/projects/image-design-specification';
-import { IMAGE_VIEWS } from '../../src/application/projects/design-image';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { resolveMaterials } from '../../src/domain/materials/configured-materials';
-import { createConfigurationSummary } from '../../src/application/projects/configuration-summary';
-import { handleDesignImage } from '../../src/infrastructure/gemini/design-image-handler';
-import { createDesignImageContract } from '../../src/infrastructure/gemini/design-image-contract';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createImageSpecifications } from '../../src/pictures/application/projects/image-design-specification';
+import { IMAGE_VIEWS } from '../../src/pictures/application/projects/design-image';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { resolveMaterials } from '../../src/catalogue/domain/materials/configured-materials';
+import { createConfigurationSummary } from '../../src/pictures/application/projects/configuration-summary';
+import { handleDesignImage } from '../../src/pictures/infrastructure/gemini/design-image-handler';
+import { createDesignImageContract } from '../../src/pictures/infrastructure/gemini/design-image-contract';
 
 const { imageDesignSpecification } = createImageSpecifications({ studioCtx: PLATFORM_STUDIO });
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
@@ -53,6 +53,7 @@ function fixtureEnv(): WorkerEnvironment {
     GEMINI_API_KEY: 'gemini-test-key', SUPABASE_URL: 'https://supabase.test', SUPABASE_SECRET_KEY: 'sb_secret_test',
     STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x',
     API_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    MCP_RATE_LIMITER: { limit: async () => ({ success: true }) },
     AI_RATE_LIMITER: { limit: async () => ({ success: true }) },
     ASSETS: { async fetch(request: Request) {
       const file = files.get(new URL(request.url).pathname);
@@ -164,7 +165,7 @@ test('every route the API answers belongs to exactly one feature or is listed as
   // Every API path the server code names is one of these routes, or a prefix the router matches on.
   const known = new Set([...ROUTES.map(([, path]) => path), '/api/security/csp-report', '/api/credits/orders']);
   for (const file of sourceFiles('src')) {
-    if (!/^src\/(app|infrastructure\/(credits|account|analytics|gemini|http))\//.test(file)) continue;
+    if (!['app', 'infrastructure'].includes(layerOf(file) ?? '')) continue;
     for (const [literal] of readFileSync(file, 'utf8').matchAll(/(?<=['"`])\/api\/[A-Za-z0-9/_.-]*(?=['"`])/g)) {
       if (literal.endsWith('/') || literal === '/api/credits') continue;
       assert.ok(known.has(literal), `${file} names ${literal}, which the route walk does not know`);

@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-OUTPUT = Path('src/presentation/viewport/textures')
+OUTPUT = Path('src/view-3d/presentation/textures')
 OUTPUT.mkdir(parents=True, exist_ok=True)
 for source in sorted(Path('public/textures').glob('*/*.jpg')):
     image = Image.open(source)

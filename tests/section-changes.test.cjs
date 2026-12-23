@@ -1,13 +1,13 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');const assert=require('node:assert/strict');
-const {createEditorState}=require('../src/application/projects/editor-state.ts');
-const {createDesignCommands}=require('../src/application/commands/design-commands.ts');
-const {scoreLayout}=require('../src/domain/planner/layout-score.ts');
-const {createWardrobeGeometry}=require('../src/domain/geometry/wardrobe-geometry.js');
-const { createSectionChangePlan }=require('../src/application/commands/section-change-plan.ts');
+const {createEditorState}=require('../src/furniture/application/projects/editor-state.ts');
+const {createDesignCommands}=require('../src/planner/application/commands/design-commands.ts');
+const {scoreLayout}=require('../src/planner/domain/layout-score.ts');
+const {createWardrobeGeometry}=require('../src/furniture/domain/geometry/wardrobe-geometry.js');
+const { createSectionChangePlan }=require('../src/planner/application/commands/section-change-plan.ts');
 const { planSectionChange } = createSectionChangePlan({ studioCtx: PLATFORM_STUDIO });
-const { studioContext } = require('../src/domain/catalog/studio-context.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 const need={short:0,long:0,pants:0,folded:12,shoes:0,small:0};
 function setup(state){const history=[],reports=[];let changes=0;
@@ -56,7 +56,7 @@ test('empty wardrobes change immediately without engaging Auto design',()=>{
 test('section planning never writes live geometry or silently drops custom dividers',()=>{
  const state=createEditorState(platform);state.dividers=[{i:0,orientation:'horizontal',y:80,x0:0,x1:196.4}];
  const before=structuredClone(state),g=createWardrobeGeometry(PLATFORM_STUDIO, ()=>state);
- const plan=planSectionChange(state,1, g.plannerConfig());assert.ok(plan);assert.equal(plan.proposal,null);assert.deepEqual(state,before);
+ const plan=planSectionChange(state,1, g.plannerConfig());assert.ok(plan);assert.equal(plan.layout,null);assert.deepEqual(state,before);
  const {commands,history}=setup(state);commands.changeSections(1);
  assert.deepEqual(state,before);assert.equal(history.length,0);
 });

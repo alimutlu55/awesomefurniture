@@ -2,17 +2,17 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { PIECE_PRESETS_COLLECTION } from '../../src/domain/furniture/furniture-collections';
-import { basePresetOf, piecePreset, PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { PIECE_PRESETS_COLLECTION } from '../../src/furniture/domain/furniture-collections';
+import { basePresetOf, piecePreset, PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
 import { ZodError } from 'zod';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { presetStorageStartingSize, presetStorageStartingValues, storageStartingSize } from '../../src/domain/catalog/starting-values';
-import { SIZE_KINDS, sizeKindOf } from '../../src/domain/furniture/size-kinds';
-import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
-import { starterDesignFromUrl } from '../../src/domain/project/starter-design';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { presetStorageStartingSize, presetStorageStartingValues, storageStartingSize } from '../../src/furniture/domain/catalog/starting-values';
+import { SIZE_KINDS, sizeKindOf } from '../../src/furniture/domain/size-kinds';
+import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
+import { starterDesignFromUrl } from '../../src/ideas/domain/project/starter-design';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { changeCollections } from '../helpers/complete-profile';
 const platformPort = studioContext(platformCatalog());
 
@@ -104,7 +104,7 @@ test('own storage presets · sized through the base\'s kind: its own size wins o
   // Through the installed catalog's known items: the lookups, the size kind and the stamp's starting values.
   assert.equal(piecePreset(studioContext(catalog), 'b:joinery:tall-chest'), tall);
   assert.equal(sizeKindOf(studioContext(catalog), { piecePreset: 'b:joinery:tall-chest' })?.key, 'chestPiece');
-  assert.deepEqual(storageStartingSize('b:joinery:tall-chest', catalog.parameters, studioContext(catalog)), { w: 100, h: 110, d: 45 });
+  assert.deepEqual(storageStartingSize(studioContext(catalog), 'b:joinery:tall-chest', catalog.parameters), { w: 100, h: 110, d: 45 });
   assert.equal(sizeKindOf(studioContext(catalog), { piecePreset: 'b:joinery:no-such-piece' }), undefined);
   assert.equal(piecePreset(PLATFORM_STUDIO, 'b:joinery:tall-chest'), undefined, 'the platform knows no own preset');
   assert.equal(SIZE_KINDS.filter(kind => kind.preset).length, PIECE_PRESETS.length, 'an own preset has no kind of its own');
@@ -121,17 +121,17 @@ test('own storage presets · a starting size outside the base kind\'s business l
 test('own storage presets · the offer lists them after the platform\'s, under their category, and links may ask for them', () => {
   const result = resolveWith([OAK]);
   assert.ok(result.ok);
-  const offer = furnitureOffer(studioContext(result.catalog));
+  const offer = readyMadeOffer(studioContext(result.catalog));
   assert.deepEqual(offer.storagePresets.map(p => p.id), [...PIECE_PRESETS.map(p => p.id), 'b:joinery:oak-chest']);
   assert.ok(offer.offersPreset('b:joinery:oak-chest'));
   assert.ok(offer.tiles.some(tile => tile.id === 'chests'));
   const link = new URL('https://example.test/editor/?starter=piece&preset=b:joinery:oak-chest');
   assert.deepEqual(starterDesignFromUrl(link, offer), { kind: 'piece', preset: 'b:joinery:oak-chest' });
-  assert.equal(starterDesignFromUrl(link, furnitureOffer(platformPort)), null, 'refused on the platform');
+  assert.equal(starterDesignFromUrl(link, readyMadeOffer(platformPort)), null, 'refused on the platform');
   // Retired: still known, no longer offered.
   const retired = resolveWith([OAK], { retired: ['b:joinery:oak-chest'] });
   assert.ok(retired.ok);
-  assert.equal(furnitureOffer(studioContext(retired.catalog)).offersPreset('b:joinery:oak-chest'), false);
+  assert.equal(readyMadeOffer(studioContext(retired.catalog)).offersPreset('b:joinery:oak-chest'), false);
   assert.ok(retired.catalog.collections.get('piece-presets').isKnown('b:joinery:oak-chest'));
 });
 

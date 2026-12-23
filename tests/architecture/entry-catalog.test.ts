@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { type WorkerEnvironment } from '../../src/app/worker';
-import type { BusinessEntry } from '../../src/application/business/business-directory';
-import { entryCatalog } from '../../src/infrastructure/business/entry-catalog';
+import type { BusinessEntry } from '../../src/setup/application/business/business-directory';
+import { entryCatalog } from '../../src/setup/infrastructure/business/entry-catalog';
 import { FURNIDRAW_BUSINESS } from './furnidraw-business';
 
 const entry = (over: Partial<BusinessEntry> = {}): BusinessEntry => ({ ...FURNIDRAW_BUSINESS.entry, ...over });
@@ -44,6 +44,7 @@ test('the Worker answers an API request on an entry whose profile does not resol
   const env: WorkerEnvironment = {
     BUSINESS_BASE_DOMAIN: 'studio.test',
     API_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    MCP_RATE_LIMITER: { limit: async () => ({ success: true }) },
     AI_RATE_LIMITER: { limit: async () => ({ success: true }) },
     ASSETS: { async fetch(request: Request) {
       const file = files[new URL(request.url).pathname];

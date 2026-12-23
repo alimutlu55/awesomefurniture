@@ -1,6 +1,6 @@
-import { catalogFromSource, type CatalogSource } from '../domain/catalog/catalog-source';
-import { studioContext, type StudioContext } from '../domain/catalog/studio-context';
-import type { Catalog } from '../domain/catalog/resolve-catalog';
+import { catalogFromSource, type CatalogSource } from '../setup/domain/catalog-source';
+import { studioContext, type StudioContext } from '../catalogue/domain/studio-context';
+import type { Catalog } from '../setup/domain/resolve-catalog';
 import { readBusinessCatalogSource } from './business-entry';
 
 /** The page's catalog: resolved once, where the page starts, from its `#fd-business` entry (B86), and handed to what the

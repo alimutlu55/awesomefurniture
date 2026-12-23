@@ -1,26 +1,26 @@
 // Doors of equal width: a workshop sets out the leaves first, equal across the whole front, and stands the partitions where
 // they meet (wardrobe/equal-doors.ts). Read from the fronts as they are cut (piecefronts), never from the rule itself.
+import type { FrontOverlay, LeafSettings } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createMakeCommands } from '../../src/application/commands/make-commands';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { createPieceDescriber } from '../../src/application/spec/describe-piece';
-import { piecefronts } from '../../src/domain/drawings/fronts';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { layDoors } from '../../src/domain/wardrobe/door-plans';
-import type { EditorDesign, EditorDivider, EditorItem } from '../../src/domain/wardrobe/editor-design';
-import { doorsEqual, equalDoors } from '../../src/domain/wardrobe/equal-doors';
-import type { FrontOverlay, LeafSettings } from '../../src/domain/wardrobe/front-styles';
-import { frontsKept } from '../../src/domain/wardrobe/fronts-kept';
-import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import { createEqualDoorsOffer } from '../../src/presentation/editor/equal-doors-offer';
-import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { createMakeCommands } from '../../src/build/application/commands/make-commands';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { createPieceDescriber } from '../../src/spec/application/describe-piece';
+import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { layDoors } from '../../src/doors/domain/door-plans';
+import type { EditorDesign, EditorDivider, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
+import { doorsEqual, equalDoors } from '../../src/furniture/domain/wardrobe/equal-doors';
+import { frontsKept } from '../../src/furniture/domain/wardrobe/fronts-kept';
+import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { createEqualDoorsOffer } from '../../src/furniture/presentation/equal-doors-offer';
+import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
 import { PLATFORM_OFFER } from './platform-offer';
 import { alone, wardrobe } from './rule-fixtures';
 

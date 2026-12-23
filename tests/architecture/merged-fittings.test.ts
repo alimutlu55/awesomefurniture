@@ -5,11 +5,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { withMergedFittings } from '../../src/infrastructure/serialization/merged-fittings';
-import { FITTINGS } from '../../src/domain/wardrobe/fittings';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { withMergedFittings } from '../../src/saving/infrastructure/serialization/merged-fittings';
+import { FITTINGS } from '../../src/design/domain/wardrobe/fittings';
 import { mergedKindsHash } from '../helpers/merged-kinds-built';
 
 const known = platformStudio();

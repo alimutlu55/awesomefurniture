@@ -1,26 +1,26 @@
 // One fittings list (C4, D4): whether a fitting goes in a piece is its fit (furniture/fitting-fit.ts), read from its `fits`,
 // on every kind of piece; what the piece is called decides what Add fitting offers (what goes inside a piece of its kind). Every entry is walked through every kind of piece;
 // each that fits is built there and proved buildable by verifyPiece in every joint system.
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FITTINGS, suits, type FittingDef } from '../../src/domain/wardrobe/fittings';
-import { addKinds, fittingFit, fitsPiece, goesInside } from '../../src/domain/furniture/fitting-fit';
-import { hangsItsFront } from '../../src/domain/kitchen/fitting-fronts';
-import { createKitchenDesign, kitchenInside, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
-import { createPresetDesign, createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
-import { fittingHeightsOf, fittingUsualHeightOf } from '../../src/domain/wardrobe/fitting-size-values';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
+import { FITTINGS, suits, type FittingDef } from '../../src/design/domain/wardrobe/fittings';
+import { addKinds, fittingFit, fitsPiece, goesInside } from '../../src/furniture/domain/fitting-fit';
+import { hangsItsFront } from '../../src/furniture/domain/kitchen/fitting-fronts';
+import { createKitchenDesign, kitchenInside, KITCHEN_PRESETS } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { createPresetDesign, createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
+import { fittingHeightsOf, fittingUsualHeightOf } from '../../src/furniture/domain/wardrobe/fitting-size-values';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import type { KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
 import { alone } from './rule-fixtures';
 
 const platform = studioContext(platformCatalog());

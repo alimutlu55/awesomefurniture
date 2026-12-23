@@ -1,20 +1,20 @@
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { constructionOf } from '../../src/domain/make/make-construction';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import type { PlannerConfig } from '../../src/domain/planner/wardrobe-planner.js';
-import { interiorFloorOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
-import { maxHeight } from '../../src/domain/wardrobe/shape/wardrobe-shape';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-composer';
+import type { PlannerConfig } from '../../src/furniture/domain/planner/planner-types';
+import { interiorFloorOf, wardrobePanelThickness } from '../../src/furniture/domain/wardrobe/carcass';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
+import { maxHeight } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { alone } from './rule-fixtures';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 export const platformPort = studioContext(platformCatalog());
 
 /** What the planner-carcass tests share (planner-carcass*.test.ts). */

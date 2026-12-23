@@ -1,27 +1,28 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
-import { checkSpec } from '../../src/app/agent-api';
+import { checkSpec } from '../../src/assistants/app/agent-api';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
-import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
-import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import { SELECTION_RULES } from '../../src/domain/planner/selection-config';
-import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createProject } from '../../src/domain/project/project';
-import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
-import { createItemTypeChoices } from '../../src/presentation/editor/item-type-choices';
-import { MODS } from '../../src/domain/wardrobe/catalog.js';
-import { fitting } from '../../src/domain/wardrobe/fittings';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
+import { PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-composer';
+import { SELECTION_RULES } from '../../src/planner/domain/selection-config';
+import { createPresetDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createProject } from '../../src/design/domain/project/project';
+import { createAddSuggestions } from '../../src/editor/presentation/add-suggestions.js';
+import { createItemTypeChoices } from '../../src/furniture/presentation/item-type-choices';
+import { MODS } from '../../src/furniture/domain/wardrobe/catalog.js';
+import { fitting } from '../../src/design/domain/wardrobe/fittings';
 
 /** B23 with minimal installed: it offers nine wardrobe fittings, so Add item, a fitting's type menu, the add command and
  * Auto design keep to them, and a saved design holding another still opens and edits (own file: it installs a catalog

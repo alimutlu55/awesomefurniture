@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { renderMarketing } from '../../scripts/marketing-site';
-import { languages, homePath } from '../../src/presentation/marketing/translations';
-import { homeCopy } from '../../src/presentation/marketing/home-copy';
-import { escapeHtml } from '../../src/presentation/marketing/seo';
-import { APP_LANGUAGES } from '../../src/presentation/i18n/languages';
+import { languages, homePath } from '../../src/website/presentation/translations';
+import { homeCopy } from '../../src/website/presentation/home-copy';
+import { escapeHtml } from '../../src/website/presentation/seo';
+import { APP_LANGUAGES } from '../../src/kit/presentation/i18n/languages';
 
 const template = readFileSync('index.html', 'utf8');
 test('the homepage selector covers every studio language and marks the current route', () => {
@@ -48,7 +48,7 @@ test('localized routes render the Sketch hook, the studio sheets and all six fea
 });
 
 test('every ready-made layout has a localized card, matching preview and editor link before JavaScript', async () => {
-  const { BUILT_IN_LAYOUTS } = await import('../../src/application/projects/built-in-layouts');
+  const { BUILT_IN_LAYOUTS } = await import('../../src/ideas/application/projects/built-in-layouts');
   const ids = Object.keys(BUILT_IN_LAYOUTS).sort();
   const byRoom = new Map<string, Set<string>>();
   for (const { lang } of languages) {

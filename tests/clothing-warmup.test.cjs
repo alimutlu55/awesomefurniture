@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const THREE=require('three');
-const {createClothingWarmup}=require('../src/presentation/viewport/clothing-warmup.ts');
+const {createClothingWarmup}=require('../src/view-3d/presentation/clothing-warmup.ts');
 function fixture(shouldThrow=false){
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(35,1,5,1000);
  camera.position.set(0,100,700);camera.lookAt(0,100,0);

@@ -1,28 +1,31 @@
 import { handleApi, sweepCredits, type ApiEnvironment } from './api-router';
-import { handleAgentMcp } from './agent-mcp';
-import { withSecurityHeaders } from '../infrastructure/http/security-headers';
-import { protectRequest, type RequestLimiter } from '../infrastructure/http/request-security';
-import { safeError } from '../infrastructure/http/safe-error';
-import { recordAgentFetch } from '../infrastructure/analytics/agent-fetches';
-import { serverAnalyticsFor } from '../infrastructure/analytics/analytics-store';
-import { createFileBusinessDirectory } from '../infrastructure/business/file-business-directory';
+import { handleAgentMcp } from '../assistants/app/agent-mcp';
+import { withSecurityHeaders } from '../kit/infrastructure/http/security-headers';
+import { protectRequest } from './request-protection';
+import type { RequestLimiter } from '../kit/infrastructure/http/request-security';
+import { safeError } from '../kit/infrastructure/http/safe-error';
+import { recordAgentFetch } from '../usage/infrastructure/agent-fetches';
+import { serverAnalyticsFor } from '../usage/infrastructure/analytics-store';
+import { createFileBusinessDirectory } from '../setup/infrastructure/business/file-business-directory';
 import {
   BUSINESS_INTERNAL_PREFIX,
   entryReportsCsp,
   entryRoute,
   ROBOTS_DISALLOW,
-} from '../infrastructure/business/entry-serving';
+} from '../setup/infrastructure/business/entry-serving';
 import {
   businessEditorPage,
   businessManifest,
   unavailablePage,
-} from '../infrastructure/business/business-page';
-import { requestBusiness } from '../infrastructure/business/entry-catalog';
-import type { BusinessDirectory, BusinessEntry } from '../application/business/business-directory';
+} from '../setup/infrastructure/business/business-page';
+import { requestBusiness } from '../setup/infrastructure/business/entry-catalog';
+import type { BusinessDirectory, BusinessEntry } from '../setup/application/business/business-directory';
 
 export interface WorkerEnvironment extends ApiEnvironment {
   ASSETS: { fetch(request: Request): Promise<Response> };
   API_RATE_LIMITER: RequestLimiter;
+  /** The agents' server's own, larger allowance: an assistant calls from its company's addresses, many people from one. */
+  MCP_RATE_LIMITER: RequestLimiter;
   BUSINESS_BASE_DOMAIN?: string;
 }
 
@@ -69,7 +72,7 @@ async function serveEntry(
     return res.ok ? res : notFound();
   }
 
-  const guarded = await protectRequest(request, env.API_RATE_LIMITER);
+  const guarded = await protectRequest(request, route.kind === 'agent-mcp' ? env.MCP_RATE_LIMITER : env.API_RATE_LIMITER);
   if (guarded) return guarded;
   // The entry's catalog is resolved for the agents' server as for the API: only when it is asked.
   if (route.kind === 'agent-mcp') return handleAgentMcp(request, env, { business: requestBusiness(entry), waitUntil });

@@ -4,30 +4,31 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { startingScene, createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { PIECE_PRESETS, presetChoice } from '../../src/domain/furniture/piece-presets';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { registryProfile } from '../../src/domain/catalog/registry-profile';
-import { PARAMETERS } from '../../src/domain/construction/parameters';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { standOf } from '../../src/domain/furniture/piece-stand';
-import { SHELF_POSSESSIONS } from '../../src/domain/wardrobe/possessions';
-import { furnitureModule } from '../../src/domain/furniture/furniture';
-import { pieceOf, roomOf } from '../../src/domain/pieces/pieces';
-import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
-import { createCabinetDrag } from '../../src/presentation/editor/cabinet-drag.js';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { piecefronts } from '../../src/domain/drawings/fronts';
-import { pieceHardware } from '../../src/domain/hardware/piece-hardware';
-import { CABINET_HANGER_ENTRY, WALL_BRACKET_ENTRY } from '../../src/domain/hardware/legs-brackets-hardware';
-import { interiorFloorOf, plinthOf } from '../../src/domain/wardrobe/carcass';
-import { topThickness } from '../../src/domain/wardrobe/top-values';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { createProject, type ProjectDocument } from '../../src/domain/project/project';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { type EditorScene, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { PIECE_PRESETS, presetChoice } from '../../src/furniture/domain/piece-presets';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { registryProfile } from '../../src/setup/domain/registry-profile';
+import { PARAMETERS } from '../../src/furniture/domain/construction/parameters';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { standOf } from '../../src/design/domain/furniture/piece-stand';
+import { SHELF_POSSESSIONS } from '../../src/design/domain/wardrobe/possessions';
+import { furnitureModule } from '../../src/furniture/domain/furniture';
+import { pieceOf, roomOf } from '../../src/layout/domain/pieces/pieces';
+import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry.js';
+import { createCabinetDrag } from '../../src/editor/presentation/cabinet-drag.js';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
+import { pieceHardware } from '../../src/furniture/domain/hardware/piece-hardware';
+import { CABINET_HANGER_ENTRY, WALL_BRACKET_ENTRY } from '../../src/catalogue/domain/hardware/legs-brackets-hardware';
+import { interiorFloorOf, plinthOf } from '../../src/furniture/domain/wardrobe/carcass';
+import { topThickness } from '../../src/furniture/domain/wardrobe/top-values';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { createProject, type ProjectDocument } from '../../src/design/domain/project/project';
 
 const platform = studioContext(platformCatalog());
 const room = () => {
@@ -219,11 +220,11 @@ for (const [name, add] of Object.entries(hungPieces)) test(`piece stand · a ${n
 
 // A piece is hung by how it stands, never by how high it is saved: a wardrobe saved a few centimetres off the floor
 // still stands on its plinth, so it has no wall hangers and no hanger-load finding (it is raised, not hung).
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { inspect } from '../../src/domain/engine/inspect';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { inspect } from '../../src/checks/domain/inspect';
 import { alone, wardrobe } from './rule-fixtures';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { createEditorState } from '../../src/application/projects/editor-state';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 test('a wardrobe saved a few centimetres up stands on its plinth: no hangers, no hanger load; only the wall hangs', () => {
   for (const y of [0, 3.5, 17]) {
     const base = alone(wardrobe({ w: 240, h: 240, n: 1 })), input = { ...base, pieces: base.pieces.map(p => ({ ...p, y })) };

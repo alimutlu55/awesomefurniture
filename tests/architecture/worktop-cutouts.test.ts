@@ -1,17 +1,18 @@
 // The hole a worktop has for a sink or a hob (kitchen/worktop-cutouts.ts) is one rule: its size and place are the same in
 // the cutting list, on the set-out sheet, in the factory's files and in the 3D view.
+import type { DrawingPiece } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cuttingList } from '../../src/domain/drawings/cutting-list';
-import { type DrawingPiece, placePieces } from '../../src/domain/drawings/room-pieces';
-import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
-import { compileFactoryJob, exportJobDxf } from '../../src/domain/factory/compile-factory-job';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
-import { worktopsOf } from '../../src/domain/kitchen/on-worktop';
-import { bowlUnder, cutoutCorners, sinkBowl, worktopCutouts } from '../../src/domain/kitchen/worktop-cutouts';
-import type { WorktopUnit } from '../../src/domain/kitchen/worktop-places';
+import { cuttingList } from '../../src/build/domain/drawings/cutting-list';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
+import { compileFactoryJob, exportJobDxf } from '../../src/documents/domain/factory/compile-factory-job';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import type { KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
+import { worktopsOf } from '../../src/layout/domain/kitchen/on-worktop';
+import { bowlUnder, cutoutCorners, sinkBowl, worktopCutouts } from '../../src/layout/domain/kitchen/worktop-cutouts';
+import type { WorktopUnit } from '../../src/layout/domain/kitchen/worktop-places';
 
 const unit = (id: number, key: KitchenUnitKey, x: number, z: number, size: { w?: number; d?: number } = {}, angle = 0): WorktopUnit => {
   const state = { ...createKitchenDesign(PLATFORM_STUDIO, key), ...size };

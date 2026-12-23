@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {bindPropertiesToggle}=require('../src/presentation/editor/shell-bindings.js');
+const {bindPropertiesToggle}=require('../src/editor/presentation/shell-bindings.js');
 
 function fixture(desktop=false,section='resize',shaped=false) {
  const classes=new Set(['props-open']),view={},left={dataset:{contextSection:section},hasAttribute:()=>shaped},events=new Map();

@@ -1,20 +1,20 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { FURNITURE } from '../../src/domain/furniture/furniture';
-import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
-import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { KITCHEN_UNITS, pieceForm } from '../../src/domain/kitchen/kitchen-units';
-import { FIXTURES } from '../../src/domain/studio/fixtures/fixture-kinds';
-import { FURNISHINGS } from '../../src/domain/studio/furnishings/furnishing-kinds';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { removeWall, splitWall } from '../../src/domain/studio/studio-edit';
-import { PIECE_KINDS, newFixturePiece, newFurnishingPiece, pieceOf, roomOf, roomPiece } from '../../src/domain/pieces/pieces';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { FURNITURE } from '../../src/furniture/domain/furniture';
+import { PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
+import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { KITCHEN_UNITS, pieceForm } from '../../src/design/domain/kitchen/kitchen-units';
+import { FIXTURES } from '../../src/design/domain/studio/fixtures/fixture-kinds';
+import { FURNISHINGS } from '../../src/design/domain/studio/furnishings/furnishing-kinds';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { removeWall, splitWall } from '../../src/room/domain/studio-edit';
+import { PIECE_KINDS, newFixturePiece, newFurnishingPiece, pieceOf, roomOf, roomPiece } from '../../src/layout/domain/pieces/pieces';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -88,12 +88,12 @@ test('piece commands edit, preview, copy and remove by ID across all three piece
 test('wall placements follow splits and disappear when their supporting wall is removed', () => {
   const studio = rectangleStudio(500, 500), fixture = newFixturePiece(PLATFORM_STUDIO, 'basin')!;
   const f = { ...fixture.data, id: 'f1', wall: 'w1', offset: 370 };
-  const before = { ...studio, fixtures: [f] }, next = splitWall(PLATFORM_STUDIO, before, 'w1', 250)!;
+  const before = { ...studio, fixtures: [f] }, next = splitWall(before, 'w1', 250)!;
   assert.ok(next);
   const moved = next.fixtures![0]!;
   assert.notEqual(moved.wall, f.wall);
   assert.equal(moved.offset, 120);
-  assert.equal(removeWall(PLATFORM_STUDIO, next, moved.wall)?.fixtures?.length, 0);
+  assert.equal(removeWall(next, moved.wall)?.fixtures?.length, 0);
 });
 
 test('a cabinet can be committed by key with another cabinet selected', () => {

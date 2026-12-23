@@ -1,0 +1,59 @@
+import type { PlannerProposal } from '../../planner/domain/planner-proposal';
+
+/** Keep the top result. Prefer different capacities for the next two slots,
+ * without changing the rank used by Apply or by analytics. */
+export function shortlist(ideas: PlannerProposal[], requested: string[]) {
+  const ranks = new Set<number>(), signatures = new Set<string>();
+  ideas.forEach((idea,i) => {
+    const key = requested.map(k => Math.floor(idea.metrics.capacities[k] ?? 0)).join(',');
+    if (ranks.size < 3 && !signatures.has(key)) ranks.add(i);
+    signatures.add(key);
+  });
+  for (let i=0; ranks.size < Math.min(3,ideas.length); i++) ranks.add(i);
+  return ranks;
+}
+
+export function bindComparison(grid: HTMLElement, ranks: Set<number>) {
+  const cards = [...grid.querySelectorAll<HTMLElement>('article.idea')];
+  grid.classList.remove('comparing');
+  if (cards.length < 2) return;
+  const doc = grid.ownerDocument, tools = doc.createElement('div');
+  tools.className = 'layout-tools';
+  const all = doc.createElement('button'), compare = doc.createElement('button');
+  compare.type = all.type = 'button';
+  tools.append(compare,all);
+  grid.prepend(tools);
+  let expanded = false, comparing = false;
+  const picks = new Set<number>();
+  const draw = () => {
+    all.hidden = comparing || cards.length <= ranks.size;
+    all.textContent = expanded ? 'Top picks' : 'All ' + cards.length + ' layouts';
+    all.setAttribute('aria-expanded',String(expanded));
+    compare.disabled = picks.size !== 2;
+    compare.textContent = comparing ? 'End comparison' : 'Compare (' + picks.size + '/2)';
+    grid.classList.toggle('comparing',comparing);
+    cards.forEach((card,i) => {
+      card.hidden = comparing ? !picks.has(i) : !(expanded || ranks.has(i) || picks.has(i));
+      card.style.order = String(i);
+      const pick = card.querySelector<HTMLButtonElement>('.layout-pick')!;
+      pick.setAttribute('aria-pressed',String(picks.has(i)));
+      pick.textContent = picks.has(i) ? '✓ Pinned' : 'Pin';
+      pick.disabled = comparing || (!picks.has(i) && picks.size === 2);
+    });
+  };
+  cards.forEach((card,i) => {
+    const pick = doc.createElement('button');
+    pick.type = 'button';
+    pick.className = 'layout-pick';
+    pick.setAttribute('aria-label','Pin layout ' + (i+1));
+    pick.onclick = () => { if (!picks.delete(i)) picks.add(i); draw(); };
+    card.querySelector('h4')!.append(pick);
+  });
+  all.onclick = () => { expanded = !expanded; draw(); };
+  compare.onclick = () => {
+    comparing = !comparing;
+    draw();
+    tools.scrollIntoView({block:'start'});
+  };
+  draw();
+}

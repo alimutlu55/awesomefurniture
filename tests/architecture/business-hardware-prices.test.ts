@@ -1,22 +1,22 @@
 // What a business pays for its own hardware: an optional price on any own product (a runner, a hinge, a handle, a rail),
 // counted in the estimate in place of the usual price of that kind of hardware.
+import { startingScene } from '../../src/editing/application/projects/editor-scene';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { startingScene } from '../../src/application/projects/editor-mapper';
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext, type StudioContext } from '../../src/domain/catalog/studio-context';
-import { buildModel } from '../../src/domain/engine/build-model';
-import { hardwareEur } from '../../src/domain/engine/catalog/price-list';
-import { quote } from '../../src/domain/engine/catalog/quote';
-import { BUILDER_PROFILES } from '../../src/domain/engine/catalog/builder-profiles';
-import { buildProductTree } from '../../src/domain/factory/product-tree';
-import { compileJobHardware } from '../../src/domain/factory/job-hardware';
-import { presetChoice } from '../../src/domain/furniture/piece-presets';
-import { HARDWARE } from '../../src/domain/hardware/hardware-registry';
-import { withHardwareVariant } from '../../src/domain/hardware/piece-variants';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext, type StudioContext } from '../../src/catalogue/domain/studio-context';
+import { buildModel } from '../../src/checks/domain/build-model';
+import { hardwareEur } from '../../src/catalogue/domain/engine/catalog/price-list';
+import { quote } from '../../src/checks/domain/catalog/quote';
+import { BUILDER_PROFILES } from '../../src/checks/domain/catalog/builder-profiles';
+import { buildProductTree } from '../../src/documents/domain/factory/product-tree';
+import { compileJobHardware } from '../../src/documents/domain/factory/job-hardware';
+import { presetChoice } from '../../src/furniture/domain/piece-presets';
+import { HARDWARE } from '../../src/catalogue/domain/hardware/hardware-registry';
+import { withHardwareVariant } from '../../src/catalogue/domain/hardware/piece-variants';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { alone } from './rule-fixtures';
 
 type Profile = { collections: Record<string, { own?: { id: string; name: string; code: string; supplier: string; priceEur?: number }[] }> };

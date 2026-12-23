@@ -1,23 +1,23 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStudio, rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { wallLine } from '../../src/domain/studio/studio';
-import { door2DPlan } from '../../src/domain/studio/studio-plan';
-import { OPENING_KINDS } from '../../src/domain/studio/wall-utilities';
-import { addOpening } from '../../src/domain/studio/studio-edit';
-import { FIXTURES } from '../../src/domain/studio/fixtures/fixture-kinds';
-import { addFixture } from '../../src/domain/studio/fixtures/fixture-edit';
-import { fixturePlace } from '../../src/domain/studio/fixtures/fixture-place';
-import { FINGER_REACH, nearbyWall, nearbyWallAsset, createStudio2dAssets } from '../../src/presentation/editor/studio-2d-assets';
-import { overlayInsets, planScale } from '../../src/presentation/editor/studio-2d-overlays';
-import { layoutPlanLabels, renderPlanLabels } from '../../src/presentation/editor/studio-2d-labels';
+import { createStudio, rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { wallLine } from '../../src/design/domain/studio/studio';
+import { door2DPlan } from '../../src/room/domain/studio-plan';
+import { OPENING_KINDS } from '../../src/design/domain/studio/wall-utilities';
+import { addOpening } from '../../src/room/domain/studio-edit';
+import { FIXTURES } from '../../src/design/domain/studio/fixtures/fixture-kinds';
+import { addFixture } from '../../src/layout/domain/studio/fixtures/fixture-edit';
+import { fixturePlace } from '../../src/room/domain/fixtures/fixture-place';
+import { FINGER_REACH, nearbyWall, nearbyWallAsset, createStudio2dAssets } from '../../src/layout/presentation/studio-2d-assets';
+import { overlayInsets, planScale } from '../../src/room/presentation/studio-2d-overlays';
+import { layoutPlanLabels, renderPlanLabels } from '../../src/layout/presentation/studio-2d-labels';
 const { slideWallAsset } = createStudio2dAssets({ studioCtx: PLATFORM_STUDIO });
 
 for (const zoom of [.2, .6, 2.5]) {
   test(`wall assets have a finger-sized target at zoom ${zoom}`, () => {
     for (const kind of OPENING_KINDS) {
-      const studio = addOpening(PLATFORM_STUDIO, rectangleStudio(600, 500), 'w1', kind)!;
+      const studio = addOpening(rectangleStudio(600, 500), 'w1', kind)!;
       assert.ok(studio, kind);
       const o = studio.openings[0]!, line = wallLine(studio, studio.walls[0]!)!;
       const at = { x: line.a.x + line.ux * o.offset, z: line.a.z + line.uz * o.offset + 6 };

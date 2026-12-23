@@ -1,26 +1,27 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { regularShape } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { wallLine } from '../../src/domain/studio/studio';
-import type { Studio } from '../../src/domain/studio/studio';
-import { addOpening, moveWall, translateStudio } from '../../src/domain/studio/studio-edit';
-import { furnishingPiece, roomOf } from '../../src/domain/pieces/pieces';
-import { snapTurn } from '../../src/domain/pieces/piece-motion';
-import { studioProblems } from '../../src/domain/studio/studio-validation';
-import { studioObstacles } from '../../src/domain/studio/studio-obstacles';
-import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry';
-import { FURNISHINGS, FURNISHING_FINISHES } from '../../src/domain/studio/furnishings/furnishing-kinds';
-import { addFurnishing, moveFurnishing, removeFurnishing, setFurnishingLook, setFurnishingSize, setFurnishingType } from '../../src/domain/studio/furnishings/furnishing-edit';
-import { furnishingPoint, steadyGap } from '../../src/domain/studio/furnishings/furnishing-place';
-import { createProject } from '../../src/domain/project/project';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { regularShape } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { wallLine } from '../../src/design/domain/studio/studio';
+import type { Studio } from '../../src/design/domain/studio/studio';
+import { addOpening, moveWall, translateStudio } from '../../src/room/domain/studio-edit';
+import { furnishingPiece, roomOf } from '../../src/layout/domain/pieces/pieces';
+import { snapTurn } from '../../src/kit/domain/pieces/piece-motion';
+import { studioProblems } from '../../src/layout/domain/studio/studio-validation';
+import { studioObstacles } from '../../src/room/domain/studio-obstacles';
+import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry';
+import { FURNISHINGS, FURNISHING_FINISHES } from '../../src/design/domain/studio/furnishings/furnishing-kinds';
+import { addFurnishing, moveFurnishing, removeFurnishing, setFurnishingLook, setFurnishingSize, setFurnishingType } from '../../src/layout/domain/studio/furnishings/furnishing-edit';
+import { furnishingPoint, steadyGap } from '../../src/room/domain/furnishings/furnishing-place';
+import { createProject } from '../../src/design/domain/project/project';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -103,7 +104,7 @@ test('wardrobes stop at a bed, and a bed is refused where a wardrobe stands', ()
 test('a wall pushed into a bed is refused with the reason', () => {
   const e = editor();
   e.commands.addStudioFurnishing('bed', 'w1');
-  const pushed = moveWall(PLATFORM_STUDIO, e.studio(), 'w3', 200);
+  const pushed = moveWall(e.studio(), 'w3', 200);
   assert.ok(!pushed || studioProblems(PLATFORM_STUDIO, pushed).length > 0);
 });
 
@@ -169,7 +170,7 @@ test('a furnishing\'s gap lines start from the middle of each side, so they slid
 });
 
 test('furnishings follow the rules every piece shares: no doorways, turned out of walls, gaps read to cabinets', () => {
-  const e = editor(addOpening(PLATFORM_STUDIO, room(), 'w3', 'door')!), door = e.studio().openings[0]!;
+  const e = editor(addOpening(room(), 'w3', 'door')!), door = e.studio().openings[0]!;
   const id = e.commands.addStudioFurnishing('armchair')!;
   const line = wallLine(e.studio(), e.studio().walls.find(w => w.id === 'w3')!)!;
   const inDoorway = moveFurnishing(e.studio(), id, { x: line.a.x + line.ux * door.offset + line.nx * 50, z: line.a.z + line.uz * door.offset + line.nz * 50, angle: line.angle })!;

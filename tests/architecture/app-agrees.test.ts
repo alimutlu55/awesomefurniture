@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { appAgrees, appFeatures } from '../../src/app/audience';
 import type { PageCatalog } from '../../src/app/page-catalog';
-import { catalogFromSource, type CatalogSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { catalogFromSource, type CatalogSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { parseBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { siteEntry } from '../../scripts/lib/site-entry';
 
 /** B88: what tells furnidraw from a business is the page catalog's agreement, read by `appAgrees`. */

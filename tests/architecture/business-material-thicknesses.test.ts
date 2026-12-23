@@ -1,11 +1,11 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveCollection, type CollectionChoice } from '../../src/domain/catalog/resolve-collection';
-import { MATERIALS } from '../../src/domain/materials/material-collections';
-import { stocksOf } from '../../src/domain/materials/material-stocks';
-import { isPlatformFamily, type BoardDecorSKU } from '../../src/domain/materials/decor-types';
-import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { resolveCollection, type CollectionChoice } from '../../src/setup/domain/resolve-collection';
+import { MATERIALS } from '../../src/catalogue/domain/materials/material-collections';
+import { stocksOf } from '../../src/catalogue/domain/materials/material-stocks';
+import { isPlatformFamily, type BoardDecorSKU } from '../../src/catalogue/domain/materials/decor-types';
+import { parseBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { completeCollection, completeProfile } from '../helpers/complete-profile';
 
 // B84: an own material entered once, with every thickness the business stocks, becomes one stock per thickness.

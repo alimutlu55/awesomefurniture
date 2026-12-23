@@ -1,10 +1,10 @@
-// Knee space in Fittings (presentation/editor/knee-space-card.ts): a card where the chosen section can be open to the floor.
+// Knee space in Fittings (editor/presentation/knee-space-card.ts): a card where the chosen section can be open to the floor.
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { createKneeSpaceCard } from '../../src/presentation/editor/knee-space-card';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { createKneeSpaceCard } from '../../src/editor/presentation/knee-space-card';
 
 const { kneeSpaceCard, placeOfCard } = createKneeSpaceCard({ studioCtx: PLATFORM_STUDIO });
 const desk = (sel: number) => ({ ...createEditorState(PLATFORM_STUDIO, 'desk'), sel });

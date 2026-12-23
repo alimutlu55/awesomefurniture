@@ -1,10 +1,9 @@
-import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStudio } from '../../src/domain/studio/studio-templates';
-import { wallFace } from '../../src/domain/studio/studio';
-import { createSurfaceShapeBackend } from '../../src/presentation/editor/shape-editor-backend';
-import type { Studio } from '../../src/domain/studio/studio';
+import { createStudio } from '../../src/design/domain/studio/studio-templates';
+import { wallFace } from '../../src/design/domain/studio/studio';
+import { createSurfaceShapeBackend } from '../../src/room/presentation/shape-editor-backend';
+import type { Studio } from '../../src/design/domain/studio/studio';
 
 /** A wall's Size (the Shape editor) offers its length inside the room, and typing it resizes the wall, not its outline. */
 function backend(withLength = true) {
@@ -15,7 +14,7 @@ function backend(withLength = true) {
   };
   const callbacks = { redraw() {}, rebuild() {}, refresh() {}, report(m: string) { reports.push(m); }, history() {}, viewChanged() {} };
   const model = { scene: { studio, wardrobes: [] }, snapshot: () => '', restore() {} } as never;
-  return { studio, calls, reports, shape: createSurfaceShapeBackend({ studioCtx: PLATFORM_STUDIO, model, sceneCommands, callbacks }) };
+  return { studio, calls, reports, shape: createSurfaceShapeBackend({ model, sceneCommands, callbacks }) };
 }
 
 test('a wall with nothing picked offers its length inside the room, and typing it resizes the wall', () => {

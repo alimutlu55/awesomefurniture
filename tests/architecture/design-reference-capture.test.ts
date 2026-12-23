@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { designReferenceCameras, referenceSubjectCorners } from '../../src/presentation/viewport/design-reference-camera';
-import { neutralReferenceMaterials } from '../../src/presentation/viewport/design-reference-materials';
+import { designReferenceCameras, referenceSubjectCorners } from '../../src/pictures/presentation/viewport/design-reference-camera';
+import { neutralReferenceMaterials } from '../../src/pictures/presentation/viewport/design-reference-materials';
 
 interface Piece { x: number; z: number; y?: number; angle?: number; w: number; h: number; d: number }
 const straight: Piece[] = [{ x: 0, z: 0, w: 600, h: 240, d: 65 }];

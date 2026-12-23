@@ -1,14 +1,15 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState as createInitialDesign } from '../../src/application/projects/editor-state';
-import { createProject } from '../../src/domain/project/project';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { MemoryProjectRepository } from '../../src/infrastructure/persistence/memory/memory-project-repository';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createEditorState as createInitialDesign } from '../../src/furniture/application/projects/editor-state';
+import { createProject } from '../../src/design/domain/project/project';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { MemoryProjectRepository } from '../../src/saving/infrastructure/persistence/memory/memory-project-repository';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { sceneToProject, projectToScene, sceneDesignKey } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());
 
@@ -46,7 +47,7 @@ test('fresh editors start with a room and no wardrobe, so the user picks furnitu
  assert.equal(fresh?.wardrobes.length,0);
  assert.equal(fresh?.studio?.walls.length,4);
  assert.equal(fresh?.studio?.openings.length,2);
- const {createEditorModel}=await import('../../src/application/projects/editor-model');
+ const {createEditorModel}=await import('../../src/ideas/application/projects/session-start');
  const model=createEditorModel(platform);
  assert.equal(model.scene.wardrobes.length,1);
  const design=model.activeCabinet().state;
@@ -93,7 +94,7 @@ test('duplicate editor cabinet IDs are rejected before opening',()=>{
 });
 
 test('item and divider identities survive reordering and duplication',async()=>{
- const {ensureEditorIdentities}=await import('../../src/application/projects/editor-identities');
+ const {ensureEditorIdentities}=await import('../../src/editing/application/projects/editor-identities');
  const initial=scene();let counter=0;
  ensureEditorIdentities(initial.wardrobes,()=>`entity-${++counter}`);
  const project=createProject('identities','Identity');
@@ -109,8 +110,8 @@ test('item and divider identities survive reordering and duplication',async()=>{
 });
 
 test('save after undo uses the latest storage revision; stale saves preserve local design',async()=>{
- const {createProjectService}=await import('../../src/application/projects/project-service');
- const {createEditorProjectSession}=await import('../../src/application/projects/editor-project-session');
+ const {createProjectService}=await import('../../src/saving/application/project-service');
+ const {createEditorProjectSession}=await import('../../src/saving/application/editor-project-session');
  const repository=new MemoryProjectRepository(platformStudio());
  const projects=createProjectService(repository,()=> 'session');
  const initial=await projects.create('Session');
@@ -131,8 +132,8 @@ test('save after undo uses the latest storage revision; stale saves preserve loc
 });
 
 test('failed save can be retried and does not advance the session revision',async()=>{
- const {createProjectService}=await import('../../src/application/projects/project-service');
- const {createEditorProjectSession}=await import('../../src/application/projects/editor-project-session');
+ const {createProjectService}=await import('../../src/saving/application/project-service');
+ const {createEditorProjectSession}=await import('../../src/saving/application/editor-project-session');
  const repository=new MemoryProjectRepository(platformStudio());
  const projects=createProjectService(repository,()=> 'retry');
  const initial=await projects.create('Retry');
@@ -148,7 +149,7 @@ test('failed save can be retried and does not advance the session revision',asyn
 
 test('IndexedDB saves complete editor metadata across closed connections',async()=>{
  const {IDBFactory}=await import('fake-indexeddb');
- const {IndexedDbProjectRepository}=await import('../../src/infrastructure/persistence/indexeddb/indexeddb-project-repository');
+ const {IndexedDbProjectRepository}=await import('../../src/saving/infrastructure/persistence/indexeddb/indexeddb-project-repository');
  const factory=new IDBFactory();
  const first=new IndexedDbProjectRepository(platformStudio(), factory);
  const project=sceneToProject(createProject('indexed-design','Indexed design'), scene());

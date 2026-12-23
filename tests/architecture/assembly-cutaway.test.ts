@@ -2,10 +2,10 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { createMakePlayer } from '../../src/presentation/make/make-player';
-import { createMake3d } from '../../src/presentation/make/make-3d';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { createMakePlayer } from '../../src/documents/presentation/make/make-player';
+import { createMake3d } from '../../src/documents/presentation/make/make-3d';
 
 const fixture = () => makePiece(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'Drawer review', x: 0, y: 0, z: 0, angle: 0, design: {
   ...createInitialDesign(), w: 80, h: 220, d: 60, n: 1, wt: [1], doors: 'none',

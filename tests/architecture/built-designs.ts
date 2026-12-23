@@ -1,7 +1,7 @@
 import { builtOnce } from '../helpers/built-once';
 import { constructionCases } from './construction-cases';
 import { goldenWardrobes, welcomeSpaces } from './rule-fixtures';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 /** Every design the app builds itself: units and presets, the golden and welcome designs. */
 function* build(): Generator<[string, EditorDesign]> {

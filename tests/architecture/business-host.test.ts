@@ -5,12 +5,12 @@ import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { buildBusinessDirectory } from '../../scripts/business-directory';
-import { hostEntry, isBusinessRecordId, isHostName, isHostSuffix, type HostTable } from '../../src/domain/business/business-host';
+import { hostEntry, isBusinessRecordId, isHostName, isHostSuffix, type HostTable } from '../../src/setup/domain/business/business-host';
 import {
   BUSINESS_ASSETS_PREFIX,
   businessAssetRelativePath,
   createFileBusinessDirectory,
-} from '../../src/infrastructure/business/file-business-directory';
+} from '../../src/setup/infrastructure/business/file-business-directory';
 
 /** A host table as the built index gives it: furnidraw's own hosts, the development mapping, and label records. */
 const TABLE: HostTable = {

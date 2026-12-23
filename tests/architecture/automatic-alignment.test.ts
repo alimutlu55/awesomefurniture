@@ -1,21 +1,21 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AUTO_ALIGN_CM, resolveAlignment } from '../../src/domain/geometry/alignment';
-import { axisGuide, autoGuideTranslation } from '../../src/presentation/editor/smart-guides';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { createTactileEdits } from '../../src/application/commands/tactile-edits';
-import { createStudio } from '../../src/domain/studio/studio-templates';
-import { setOpeningSize } from '../../src/domain/studio/studio-edit';
-import { alignRoomField } from '../../src/presentation/editor/room-field-alignment';
-import { autoProfileValue, snapCorner, snapMove } from '../../src/presentation/editor/surface-shape-snap';
-import { createEditorGestures } from '../../src/presentation/editor/editor-gestures.js';
-import type { Studio } from '../../src/domain/studio/studio';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { AUTO_ALIGN_CM, resolveAlignment } from '../../src/basics/domain/geometry/alignment';
+import { axisGuide, autoGuideTranslation } from '../../src/kit/presentation/smart-guides';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { createTactileEdits } from '../../src/layout/application/commands/tactile-edits';
+import { createStudio } from '../../src/design/domain/studio/studio-templates';
+import { setOpeningSize } from '../../src/room/domain/studio-edit';
+import { alignRoomField } from '../../src/room/presentation/room-field-alignment';
+import { autoProfileValue, snapCorner, snapMove } from '../../src/room/presentation/surface-shape-snap';
+import { createEditorGestures } from '../../src/editor/presentation/editor-gestures.js';
+import type { Studio } from '../../src/design/domain/studio/studio';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -84,7 +84,7 @@ test('room height fields snap at 1 mm, ignore targets outside 1 mm, and skip blo
     const room = { ...base, openings: [
         { id: 'a', kind: 'window' as const, wall, offset: 100, width: 40, sill: 50, height: 60 },
         { id: 'b', kind: 'window' as const, wall, offset: 220, width: 40, sill: 50, height: 80 }] };
-    const edit = (r: Studio, v: number) => setOpeningSize(PLATFORM_STUDIO, r, 'a', { height: v });
+    const edit = (r: Studio, v: number) => setOpeningSize(r, 'a', { height: v });
     const run = (v: number, allowed = true) => alignRoomField(room, { kind: 'opening', id: 'a' }, 'height', v,
         edit, () => allowed)!.openings.find(o => o.id === 'a')!.height;
     near(run(79.9), 80); near(run(79.8), 79.8); near(run(79.9, false), 79.9);
@@ -103,7 +103,7 @@ test('profile pointer and typed edits catch at 10 mm at every zoom and do not pu
 });
 
 test('dragging catches within a few screen pixels, holds through the release and starts free', async () => {
-    const { snapToleranceCm, snapArmed, INTERIOR_SNAP_CM, ROOM_SNAP_CM } = await import('../../src/domain/geometry/alignment');
+    const { snapToleranceCm, snapArmed, INTERIOR_SNAP_CM, ROOM_SNAP_CM } = await import('../../src/basics/domain/geometry/alignment');
     near(snapToleranceCm(4), 2); near(snapToleranceCm(4, true), 3.5);
     near(snapToleranceCm(.1), ROOM_SNAP_CM); near(snapToleranceCm(.1, false, INTERIOR_SNAP_CM), INTERIOR_SNAP_CM);
     near(snapToleranceCm(1000), AUTO_ALIGN_CM); near(snapToleranceCm(0), AUTO_ALIGN_CM);
@@ -117,7 +117,7 @@ test('dragging catches within a few screen pixels, holds through the release and
 });
 
 test('a wardrobe slid across the floor is offered sides, fronts and walls, never centres, levels or equal spacing', async () => {
-    const { createSceneSmartGuides } = await import('../../src/presentation/editor/scene-smart-guides');
+    const { createSceneSmartGuides } = await import('../../src/layout/presentation/scene-smart-guides');
     const { cabinetSmartGuides } = createSceneSmartGuides({ studioCtx: PLATFORM_STUDIO });
     const state = { ...createEditorState(platform), w: 100, h: 200, n: 1 };
     const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state },

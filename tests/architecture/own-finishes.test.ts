@@ -1,19 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { createProject } from '../../src/domain/project/project';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { hardwareList } from '../../src/domain/drawings/hardware-list';
-import { materialSchedule } from '../../src/domain/drawings/material-schedule';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { accessoryDescription, hardwareDescription, withAccessoryFinish, withHandleFinish } from '../../src/domain/materials/configured-materials';
-import { findHandleFinish, handleLabel, resolveHandle } from '../../src/domain/wardrobe/handles';
-import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createProject } from '../../src/design/domain/project/project';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
+import { materialSchedule } from '../../src/documents/domain/material-schedule';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { accessoryDescription, hardwareDescription, withAccessoryFinish, withHandleFinish } from '../../src/catalogue/domain/materials/configured-materials';
+import { findHandleFinish, handleLabel, resolveHandle } from '../../src/catalogue/domain/wardrobe/handles';
+import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';
 import { completeProfile } from '../helpers/complete-profile';
 
 /** B82: a business's own handle and accessory finishes are known by their ids everywhere. Its own file: it installs a
@@ -80,7 +80,7 @@ test('a design with own finishes saves and loads them', () => {
 });
 
 test('Fronts shows the own finishes by their names, in their colours', async () => {
-  const { createHandlesPanel } = await import('../../src/presentation/editor/handles-panel');
+  const { createHandlesPanel } = await import('../../src/furniture/presentation/handles-panel');
   const panel = { className: '', innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [] };
   createHandlesPanel({ createElement: () => panel } as unknown as Document, { studioCtx: port, handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
   const colour = panel.innerHTML.slice(panel.innerHTML.indexOf('data-row="colour"'), panel.innerHTML.indexOf('data-row="size"'));

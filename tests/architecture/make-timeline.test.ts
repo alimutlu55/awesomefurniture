@@ -1,17 +1,16 @@
+import { tiltOf } from '../../src/furniture/domain/boards/board-measures';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { adjustingNow, arrivalAt, assemblyTimeline, CLIPPED_ON, doorNudge, drillAt, drilled, FITTED_FIRST, fittedAt, HANG_OUT, INTRO, OUTRO, playhead, seeThrough, stepStart } from '../../src/domain/make/make-timeline';
-import { lyingDir, lyingFlat, lyingPoint, stagingLayout } from '../../src/domain/make/make-staging';
-import { doorGaps, entryOf } from '../../src/domain/make/make-fixing';
-import { tiltOf } from '../../src/domain/make/make-measures';
-import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
-import { jointMaking } from '../../src/domain/construction/joint-methods';
-import { hardware } from '../../src/domain/hardware/hardware-registry';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { adjustingNow, arrivalAt, assemblyTimeline, CLIPPED_ON, doorNudge, drillAt, drilled, FITTED_FIRST, fittedAt, HANG_OUT, INTRO, OUTRO, playhead, seeThrough, stepStart } from '../../src/build/domain/make-timeline';
+import { lyingDir, lyingFlat, lyingPoint, stagingLayout } from '../../src/build/domain/make-staging';
+import { doorGaps, entryOf } from '../../src/build/domain/make-fixing';
+import { JOINT_SYSTEMS, jointMaking } from '../../src/catalogue/domain/construction/joint-methods';
+import { hardware } from '../../src/catalogue/domain/hardware/hardware-registry';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 // The assembly film: a pure function of time, so playing, scrubbing and replaying all show the same thing.
 const wardrobe: EditorDesign = { ...createInitialDesign(), w: 100, h: 220, d: 60, n: 2, wt: [1, 1], doors: 'hinged',
@@ -271,7 +270,7 @@ test('a door is hung by clipping its hinges onto the plates: held in front, seen
 });
 
 test('built lying down, the carcass lies on its front edges until the top and back are on, then is stood up', async () => {
-  const { lyingAt, tipPoint, tipDir, RAISE } = await import('../../src/domain/make/make-timeline');
+  const { lyingAt, tipPoint, tipDir, RAISE } = await import('../../src/build/domain/make-timeline');
   const mp = make(wardrobe), standing = assemblyTimeline(mp), tl = assemblyTimeline(mp, { lying: true });
   assert.equal(standing.raise, null, 'built standing unless the plan says lying');
   assert.equal(lyingAt(standing, 10), 0);

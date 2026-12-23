@@ -1,37 +1,39 @@
 /**
- * The pieces the fit proof (src/domain/fit/fit-proof.ts) is run over: each kitchen unit and storage piece and a wardrobe
+ * The pieces the fit proof (src/build/domain/fit/fit-proof.ts) is run over: each kitchen unit and storage piece and a wardrobe
  * with its doors on at the smallest, the starting and the largest of each of its sizes, resized by the editor's own command
  * (with a step given, every size between: `--step=.1` walks every millimetre of width, by hand, not on every push); a wardrobe under every shape of top, empty and with a fitting in it; every fitting kind in a wardrobe behind every
  * kind of door; sliding doors of every count; every storage piece and a wardrobe under a top of its own, in each thickness and reach, and on legs in sight; every space of the welcome, every ready-made set and room. `scripts/check-fit.ts` runs them.
  */
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
+import type { ShapeTemplateId } from '../../src/design/domain/wardrobe/shape/outline';
 import { PLATFORM_OFFER } from '../../tests/architecture/platform-offer';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { BUILT_IN_LAYOUTS } from '../../src/application/projects/built-in-layouts';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { leafSize } from '../../src/domain/drawings/manufacturing-rules/leaf-size';
-import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-pieces';
-import { furnitureModule } from '../../src/domain/furniture/furniture';
-import { fittingFit } from '../../src/domain/furniture/fitting-fit';
-import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
-import { offeredLegs } from '../../src/domain/furniture/stand-choice';
-import { legHeights } from '../../src/domain/wardrobe/legs-change';
-import { createKitchenDesign, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
-import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
-import type { FurnitureSet } from '../../src/domain/sets/furniture-set';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { createFromTemplate, SHAPE_TEMPLATES } from '../../src/domain/wardrobe/shape/shape-templates';
-import { maxHeight, type ShapeTemplateId } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import { PERSONAS, personaBelongings, SPACES, spaceSpec } from '../../src/presentation/experience/spaces';
-import { FITTINGS, startingPurpose, type FittingDef } from '../../src/domain/wardrobe/fittings';
-import { withFrontOverlay } from '../../src/domain/wardrobe/front-styles';
-import { topOverFrontsProblem } from '../../src/domain/wardrobe/top-over-fronts';
-import { slidingProblem } from '../../src/domain/wardrobe/sliding-doors';
-import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { BUILT_IN_LAYOUTS } from '../../src/ideas/application/projects/built-in-layouts';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { leafSize } from '../../src/checks/domain/drawings/manufacturing-rules/leaf-size';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { furnitureModule } from '../../src/furniture/domain/furniture';
+import { fittingFit } from '../../src/furniture/domain/fitting-fit';
+import { PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
+import { offeredLegs } from '../../src/furniture/domain/stand-choice';
+import { legHeights } from '../../src/furniture/domain/wardrobe/legs-change';
+import { createKitchenDesign, KITCHEN_PRESETS } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { FURNITURE_SETS } from '../../src/spec/domain/sets/furniture-sets';
+import type { FurnitureSet } from '../../src/spec/domain/sets/furniture-set';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { createFromTemplate, SHAPE_TEMPLATES } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
+import { maxHeight } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { PERSONAS, personaBelongings, SPACES, spaceSpec } from '../../src/website/presentation/experience/spaces';
+import { FITTINGS, startingPurpose, type FittingDef } from '../../src/design/domain/wardrobe/fittings';
+import { withFrontOverlay } from '../../src/furniture/domain/wardrobe/front-styles';
+import { topOverFrontsProblem } from '../../src/furniture/domain/wardrobe/top-over-fronts';
+import { slidingProblem } from '../../src/furniture/domain/wardrobe/sliding-doors';
+import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
 
 const platform = studioContext(platformCatalog());
 const { projectToScene } = createEditorMapper({ studioCtx: platform });

@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { marksToPdf } from '../../src/presentation/drawings/pdf-writer';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { marksToPdf } from '../../src/documents/presentation/pdf-writer';
 import { completeProfile } from '../helpers/complete-profile';
 
 test('studio supportEmail is validated as an email address and studio.logo resolves through the assets prefix', () => {

@@ -3,20 +3,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { constructionCases } from './construction-cases';
 import { alone } from './rule-fixtures';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { withMethod } from '../../src/domain/construction/piece-methods';
-import { hardware } from '../../src/domain/hardware/hardware-registry';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { withMethod } from '../../src/furniture/domain/construction/piece-methods';
+import { hardware } from '../../src/catalogue/domain/hardware/hardware-registry';
 import {
   CABINEO_POCKET, CABINEO_SCREW_LINE_MM, CLAMEX_ACCESS, CLAMEX_GROOVE, CLAMEX_MOUTH_MM,
-} from '../../src/domain/hardware/knockdown-hardware';
-import { assemblyPlan } from '../../src/domain/make/assembly-plan';
-import { boresClash } from '../../src/domain/make/bore-clearance';
-import { CONNECTORS } from '../../src/domain/make/make-connectors';
-import { jointMaking } from '../../src/domain/construction/joint-methods';
-import { type MakePiece, makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { compilePartProgram } from '../../src/domain/factory/part-program';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+} from '../../src/catalogue/domain/hardware/knockdown-hardware';
+import { assemblyPlan } from '../../src/build/domain/assembly-plan';
+import { boresClash } from '../../src/furniture/domain/boards/bore-clearance';
+import { CONNECTORS } from '../../src/build/domain/make-connectors';
+import { jointMaking } from '../../src/catalogue/domain/construction/joint-methods';
+import { type MakePiece, makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { compilePartProgram } from '../../src/build/domain/factory/part-program';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 /**
  * Knock-down connectors tightened from inside once the boards meet, with no glue: a Cabineo (Lamello) pressed into a

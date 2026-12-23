@@ -1,15 +1,16 @@
+import { fillRoom, interiorRect } from '../../src/furniture/domain/sketch/sketch-layout';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createSketchCommands } from '../../src/application/commands/sketch-commands';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { cornerProblem } from '../../src/domain/geometry/wardrobe-rules/corner-fit';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { fillRoom, interiorRect, newSketch, type Sketch, type SketchCell, type SketchNode } from '../../src/domain/sketch/sketch';
-import { drawingFromSketch, recognize } from '../../src/domain/sketch/sketch-recognize';
-import { sketchToDesign } from '../../src/domain/sketch/sketch-design';
+import { createSketchCommands } from '../../src/ideas/application/commands/sketch-commands';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { cornerProblem } from '../../src/furniture/domain/geometry/wardrobe-rules/corner-fit';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { newSketch, type Sketch, type SketchCell, type SketchNode } from '../../src/design/domain/sketch/sketch';
+import { drawingFromSketch, recognize } from '../../src/ideas/domain/sketch/sketch-recognize';
+import { sketchToDesign } from '../../src/furniture/domain/sketch/sketch-design';
 import { alone } from './rule-fixtures';
 
 /**

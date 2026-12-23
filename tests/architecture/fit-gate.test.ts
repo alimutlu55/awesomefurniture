@@ -2,27 +2,29 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createSceneHistory } from '../../src/application/history/scene-history';
-import { checkSpec } from '../../src/app/agent-api';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { type Misfit, createMisfit } from '../../src/application/projects/misfit';
-import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
-import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
-import { createFitNotices } from '../../src/presentation/editor/fit-notices';
-import { createReportingHistory } from '../../src/presentation/editor/reporting-history';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createSceneHistory } from '../../src/editing/application/history/scene-history';
+import { checkSpec } from '../../src/assistants/app/agent-api';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { type Misfit, createMisfit } from '../../src/build/application/projects/misfit';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { specOffer } from '../../src/spec/application/spec-offer';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
+import { createFitNotices } from '../../src/editor/presentation/fit-notices';
+import { createReportingHistory } from '../../src/editor/presentation/reporting-history';
 const { openedNotice } = createFitNotices({ studioCtx: PLATFORM_STUDIO });
 const { newMisfit } = createMisfit({ studioCtx: PLATFORM_STUDIO });
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /**
- * The editor's gate (application/projects/misfit.ts): an edit that leaves a piece whose fronts cannot open or shut, or
+ * The editor's gate (build/application/projects/misfit.ts): an edit that leaves a piece whose fronts cannot open or shut, or
  * whose parts stand in each other, is put back with the reason, whatever made it. A drinks cabinet 60 cm high is one: its
  * glass doors are left 14 cm tall, and their two hinges need the same place.
  */
@@ -139,7 +141,7 @@ test('a unit moved so that it covers another\'s front is held to what that one c
 });
 
 test('what was not kept is said at every screen size, over an open Size panel too', () => {
-  const css = (file: string) => readFileSync('src/presentation/editor/' + file, 'utf8'), shell = css('editor-shell.js'), runtime = css('editor-runtime.ts');
+  const css = (file: string) => readFileSync('src/editor/presentation/' + file, 'utf8'), shell = css('editor-shell.js'), runtime = css('editor-runtime.ts');
   assert.match(shell, /notice\?\.say\(message, hold\)/, 'one way for every message (edit-notice.test.ts)');
   assert.match(css('mobile.css').split('@media')[0]!, /\.edit-notice\{position:absolute/, 'styled outside the phone rules');
   assert.doesNotMatch(css('focused-editing.css'), /edit-notice/, 'and not hidden while a size is set');

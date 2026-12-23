@@ -1,14 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { columnChoices, columnDoors, doorColumns, topAt, type ColumnDoors } from '../../src/domain/wardrobe/door-choices';
-import { cabinetDoorLeaves, cabinetDoors, doorFit } from '../../src/domain/wardrobe/door-layout';
-import { tooWideForDoors } from '../../src/domain/wardrobe/door-offers';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { columnChoices, columnDoors, doorColumns, topAt, type ColumnDoors } from '../../src/doors/domain/door-choices';
+import { cabinetDoorLeaves, cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
+import { doorFit } from '../../src/furniture/domain/wardrobe/door-fit';
+import { tooWideForDoors } from '../../src/doors/domain/door-offers';
 import { constructionCases } from './construction-cases';
 
 /** Doors chosen column by column (door-choices.ts): what each column takes, and that a choice changes that column alone. */

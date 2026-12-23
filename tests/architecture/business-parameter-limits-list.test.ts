@@ -1,19 +1,21 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { agentGuide } from '../../src/app/agent-api';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
-import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { createProject } from '../../src/domain/project/project';
-import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
-import { createDoorStylePicker } from '../../src/presentation/editor/door-style-picker';
+import { agentGuide } from '../../src/assistants/app/agent-api';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { specOffer } from '../../src/spec/application/spec-offer';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { createProject } from '../../src/design/domain/project/project';
+import { resolveFronts } from '../../src/furniture/domain/wardrobe/front-styles';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
+import { createDoorStylePicker } from '../../src/doors/presentation/door-style-picker';
 import { completeProfile } from '../helpers/complete-profile';
 
 /** B69 with a listed limit (own file: it installs a catalog for the whole process): fronts 1.8 or 2.5 cm (with an own

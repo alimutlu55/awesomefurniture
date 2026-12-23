@@ -3,9 +3,9 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Group } from 'three';
-import { createFrontAnimation, registerFront } from '../../src/presentation/viewport/front-animation';
-import { createFrontMotionState } from '../../src/presentation/viewport/front-motion-state';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createFrontAnimation, registerFront } from '../../src/view-3d/presentation/front-animation';
+import { createFrontMotionState } from '../../src/view-3d/presentation/front-motion-state';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 const STEP = 1 / 60;
 /** Drawers side by side with nothing in their way, some with a damper, moved frame by frame. */

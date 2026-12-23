@@ -1,10 +1,12 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { planInBackground } from '../../src/presentation/editor/planner-worker-client';
+import { BACKGROUND_WORK } from '../../src/app/background-work';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { completeProfile } from '../helpers/complete-profile';
+
+const { planInBackground } = BACKGROUND_WORK;
 
 test('the planner worker resolves its catalog from the page\'s source before accepting a job', async t => {
   const replies: unknown[] = [];
@@ -16,7 +18,7 @@ test('the planner worker resolves its catalog from the page\'s source before acc
   const oldMessage = globals.onmessage, oldPost = globals.postMessage;
   t.after(() => { globals.onmessage = oldMessage; globals.postMessage = oldPost; });
   Object.assign(globals, scope);
-  await import('../../src/presentation/editor/planner-worker');
+  await import('../../src/app/planner-worker');
   const cfg = createWardrobeGeometry(PLATFORM_STUDIO, () => createEditorState(PLATFORM_STUDIO)).plannerConfig();
   const send = (data: unknown) => globals.onmessage({ data });
   // No source yet: the worker has no catalog and plans nothing.
@@ -24,7 +26,7 @@ test('the planner worker resolves its catalog from the page\'s source before acc
   assert.deepEqual(replies, [{ id: 1, result: null }]);
 
   const catalog = { business: 'planner-shop', profile: completeProfile() };
-  send({ catalog });
+  send({ origin: catalog });
   send({ id: 2, cfg });
   assert.ok(Array.isArray((replies[1] as { result: unknown }).result));
 
@@ -45,5 +47,5 @@ test('the planner worker resolves its catalog from the page\'s source before acc
     else Reflect.deleteProperty(globalThis, 'Worker');
   });
   assert.deepEqual(await planInBackground(cfg, catalog), []);
-  assert.deepEqual(messages, [{ catalog }, { id: 1, cfg }]);
+  assert.deepEqual(messages, [{ origin: catalog }, { id: 1, cfg }]);
 });

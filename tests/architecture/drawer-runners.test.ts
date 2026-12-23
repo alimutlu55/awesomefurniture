@@ -2,30 +2,29 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { startingScene } from '../../src/application/projects/editor-mapper';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { hardwareList } from '../../src/domain/drawings/hardware-list';
-import { buildModel } from '../../src/domain/engine/build-model';
-import { presetChoice } from '../../src/domain/furniture/piece-presets';
-import { RUNNER_ENTRY } from '../../src/domain/hardware/hardware-registry';
-import { NARROWEST_DRAWER_MM } from '../../src/domain/hardware/own-runner';
-import { runnerGeometry } from '../../src/domain/hardware/piece-runner';
-import { withHardwareVariant } from '../../src/domain/hardware/piece-variants';
-import { assemblyPlan } from '../../src/domain/make/assembly-plan';
-import { isDrawerBoxFitting } from '../../src/domain/make/board-values';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { backFaceOf } from '../../src/domain/wardrobe/carcass';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { FITTINGS } from '../../src/domain/wardrobe/fittings';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { createAssemblyPlanText } from '../../src/presentation/make/assembly-plan-text';
-import { instructionFor } from '../../src/presentation/make/assembly-studio';
-import { createMakePanelTabs } from '../../src/presentation/make/make-panel-tabs';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
+import { buildModel } from '../../src/checks/domain/build-model';
+import { presetChoice } from '../../src/furniture/domain/piece-presets';
+import { RUNNER_ENTRY } from '../../src/catalogue/domain/hardware/hardware-registry';
+import { NARROWEST_DRAWER_MM } from '../../src/catalogue/domain/hardware/own-runner';
+import { runnerGeometry } from '../../src/catalogue/domain/hardware/piece-runner';
+import { withHardwareVariant } from '../../src/catalogue/domain/hardware/piece-variants';
+import { assemblyPlan } from '../../src/build/domain/assembly-plan';
+import { isDrawerBoxFitting } from '../../src/catalogue/domain/make/board-values';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { backFaceOf } from '../../src/furniture/domain/wardrobe/carcass';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { FITTINGS } from '../../src/design/domain/wardrobe/fittings';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { createAssemblyPlanText } from '../../src/documents/presentation/make/assembly-plan-text';
+import { instructionFor } from '../../src/documents/presentation/make/assembly-step-words';
+import { createMakePanelTabs } from '../../src/documents/presentation/make/make-panel-tabs';
 import { completeProfile } from '../helpers/complete-profile';
 import { alone } from './rule-fixtures';
 
@@ -35,7 +34,7 @@ const sources = (dir: string): string[] => readdirSync(dir, { withFileTypes: tru
 test('only the hardware registry reads the runner entry\'s numbers: everything else asks the piece\'s runner (pieceRunner)', () => {
   // What a list says of any runner is not a number a drawer is built to.
   const said = /^\.(key|name|display\.listLine)\b/;
-  const found = sources('src').filter(file => !file.startsWith(join('src', 'domain', 'hardware'))).flatMap(file => {
+  const found = sources('src').filter(file => !/[\\/]domain[\\/]hardware[\\/]/.test(file)).flatMap(file => {
     const code = readFileSync(file, 'utf8').replace(/^import[^;]*;/gm, '').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
     return [...[...code.matchAll(/\bRUNNER_ENTRY\b/g)].filter(m => !said.test(code.slice(m.index + m[0].length))).map(() => `${file}: RUNNER_ENTRY`),
       ...[...code.matchAll(/\b(?:requireH|h)ardware\(['"]runner['"]\)|\bRUNNER_[A-Z]+\b/g)].filter(m => m[0] !== 'RUNNER_ENTRY' && m[0] !== 'RUNNER_MOUNTINGS').map(m => `${file}: ${m[0]}`)];

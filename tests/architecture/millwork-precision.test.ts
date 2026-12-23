@@ -1,9 +1,9 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shareMillimetres, toMm } from '../../src/domain/geometry/millimetres';
-import { sectionWidths, partitionPositions, sectionOrigins } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import { partitionOptions } from '../../src/domain/planner/selection-spaces';
+import { shareMillimetres, toMm } from '../../src/basics/domain/geometry/millimetres';
+import { sectionWidths, partitionPositions, sectionOrigins } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { partitionOptions } from '../../src/planner/domain/selection-spaces';
 import { PANEL } from '../fixtures/platform-carcass';
 
 /** Carpenter-grade widths: every bay is a whole millimetre, and the bays plus both sides and every
@@ -63,7 +63,7 @@ test('Auto design plans bays in whole millimetres that close on the inner width'
 });
 
 test('carcass boards never run into each other along the depth', async () => {
-  const { DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM, baseDepthOf, fittingDepth, interiorDepth, depthForFitting } = await import('../../src/domain/wardrobe/carcass');
+  const { DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM, baseDepthOf, fittingDepth, interiorDepth, depthForFitting } = await import('../../src/furniture/domain/wardrobe/carcass');
   const back = DEFAULT_BACK_MM / 10, setback = DEFAULT_FITTING_SETBACK_MM / 10;
   for (const d of [35, 45, 58.6, 60, 78]) {
     const design = { d, construction: {} };
@@ -80,7 +80,7 @@ test('carcass boards never run into each other along the depth', async () => {
 });
 
 test('a fitting measures its gaps to the real neighbour, never through it', async () => {
-  const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
+  const { createWardrobeGeometry } = await import('../../src/furniture/domain/geometry/wardrobe-geometry.js');
   const S: any = { w: 200, h: 230, d: 60, n: 3, wt: [100, 100, 100], dividers: [], profile: { longDrop: 160 },
     secs: [[{ k: 'short', h: 102.4 }, { k: 'shelf', h: 27.8 }, { k: 'shelf', h: 27.8 }], [], []] };
   const g = createWardrobeGeometry(PLATFORM_STUDIO, () => S), m = g.itemMeasurements(0, 1)!;
@@ -94,9 +94,9 @@ test('a fitting measures its gaps to the real neighbour, never through it', asyn
 });
 
 test('rail drop, drawer stack and an open shelf’s clear opening', async () => {
-  const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
-  const { INTERIOR_FLOOR } = await import('../../src/domain/wardrobe/carcass');
-  const RAIL_DROP = (await import('../../src/domain/wardrobe/interior-values')).railDropOf({});
+  const { createWardrobeGeometry } = await import('../../src/furniture/domain/geometry/wardrobe-geometry.js');
+  const { INTERIOR_FLOOR } = await import('../../src/furniture/domain/wardrobe/carcass');
+  const RAIL_DROP = (await import('../../src/furniture/domain/wardrobe/interior-values')).railDropOf({});
   const S: any = { w: 200, h: 230, d: 60, n: 3, wt: [100, 100, 100], dividers: [], profile: { longDrop: 160 },
     secs: [[{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'short', h: 106 }], [{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], []] };
   const g = createWardrobeGeometry(PLATFORM_STUDIO, () => S);
@@ -114,8 +114,8 @@ test('rail drop, drawer stack and an open shelf’s clear opening', async () => 
 });
 
 test('under a sloped top a free space is measured where it is tallest, and stays under the top', async () => {
-  const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
-  const { createFromTemplate } = await import('../../src/domain/wardrobe/shape/shape-templates');
+  const { createWardrobeGeometry } = await import('../../src/furniture/domain/geometry/wardrobe-geometry.js');
+  const { createFromTemplate } = await import('../../src/furniture/domain/wardrobe/shape/shape-templates');
   const start = createFromTemplate('sloped', { studioCtx: PLATFORM_STUDIO, w: 200, h: 230, maxN: 6 });
   const S: any = { w: 200, h: 230, d: 60, n: start.n, wt: start.wt, shape: start.shape, dividers: [], profile: { longDrop: 160 }, secs: [[], [], [], [], [], []] };
   const g = createWardrobeGeometry(PLATFORM_STUDIO, () => S);
@@ -129,7 +129,7 @@ test('under a sloped top a free space is measured where it is tallest, and stays
 });
 
 test('kitchen elevations reconcile: plinth, base carcass, worktop, splashback gap, wall unit', async () => {
-  const { kitchenUnit, WORKTOP } = await import('../../src/domain/kitchen/kitchen-units');
+  const { kitchenUnit, WORKTOP } = await import('../../src/design/domain/kitchen/kitchen-units');
   const { PLINTH } = await import('../fixtures/platform-carcass');
   const base = kitchenUnit('base'), upper = kitchenUnit('upper'), tall = kitchenUnit('tall');
   const counter = base.elevation + base.h + WORKTOP.thickness;
@@ -142,8 +142,8 @@ test('kitchen elevations reconcile: plinth, base carcass, worktop, splashback ga
 });
 
 test('a fitting resizes from its bottom edge: the top stays, what is under it gives way to its least height', async () => {
-  const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
-  const { sectionAfterEdgeResize } = await import('../../src/application/commands/item-edge-resize');
+  const { createWardrobeGeometry } = await import('../../src/furniture/domain/geometry/wardrobe-geometry.js');
+  const { sectionAfterEdgeResize } = await import('../../src/furniture/application/commands/item-edge-resize');
   const S: any = { w: 200, h: 230, d: 60, n: 3, wt: [100, 100, 100], dividers: [], profile: { longDrop: 160 },
     secs: [[{ k: 'drawer', h: 22 }, { k: 'shelf', h: 30, y: 40 }], [], []] };
   const g = createWardrobeGeometry(PLATFORM_STUDIO, () => S), geom = g.itemGeom(0, 1)!, layout = g.resizeObstacles(0);

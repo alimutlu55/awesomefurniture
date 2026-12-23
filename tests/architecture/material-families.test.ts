@@ -1,14 +1,14 @@
+import { FRONT_STYLES, type FrontStyleDef, madeIn } from '../../src/catalogue/domain/wardrobe/front-style-items';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { collection } from '../../src/domain/catalog/collections';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import type { ChoiceFieldDescriptor } from '../../src/domain/construction/field-descriptors';
-import { decorCatalog } from '../../src/domain/materials/decor-catalog';
-import { CATEGORY_PHYSICS } from '../../src/domain/materials/decor-factory';
-import { MATERIAL_FAMILIES, type BoardDecorSKU } from '../../src/domain/materials/decor-types';
-import { matchesMaterialFilter } from '../../src/domain/materials/material-browser';
-import { MATERIAL_FAMILIES_COLLECTION } from '../../src/domain/materials/material-collections';
-import { FRONT_STYLES, madeIn, type FrontStyleDef } from '../../src/domain/wardrobe/front-styles';
+import { collection } from '../../src/setup/domain/collections';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import type { ChoiceFieldDescriptor } from '../../src/catalogue/domain/construction/field-descriptors';
+import { decorCatalog } from '../../src/catalogue/domain/materials/decor-catalog';
+import { CATEGORY_PHYSICS } from '../../src/catalogue/domain/materials/decor-factory';
+import { MATERIAL_FAMILIES, type BoardDecorSKU } from '../../src/catalogue/domain/materials/decor-types';
+import { matchesMaterialFilter } from '../../src/catalogue/domain/materials/material-browser';
+import { MATERIAL_FAMILIES_COLLECTION } from '../../src/catalogue/domain/materials/material-collections';
 import { completeProfile } from '../helpers/complete-profile';
 
 // B82: material families are a collection. A business adds its own family based on a platform one; its materials are

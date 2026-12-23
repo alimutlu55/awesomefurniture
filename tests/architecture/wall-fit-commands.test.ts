@@ -1,13 +1,13 @@
-// Fit between walls and Up to the ceiling in the editor (application/commands/fill-commands.ts): the carcass, its filler
-// strips and its doors in one tap and one undo step, by the rule of domain/wardrobe/wall-fit.ts.
+// Fit between walls and Up to the ceiling in the editor (layout/application/commands/fill-commands.ts): the carcass, its filler
+// strips and its doors in one tap and one undo step, by the rule of furniture/domain/wardrobe/wall-fit.ts.
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { EditorCabinet, EditorState } from '../../src/application/projects/editor-scene';
-import { assemblyPlan } from '../../src/domain/make/assembly-plan';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { drawPlan } from '../../src/domain/studio/studio-draw';
-import { doorsEqual } from '../../src/domain/wardrobe/equal-doors';
+import type { EditorCabinet, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { assemblyPlan } from '../../src/build/domain/assembly-plan';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { drawPlan } from '../../src/room/domain/studio-draw';
+import { doorsEqual } from '../../src/furniture/domain/wardrobe/equal-doors';
 import { alone } from './rule-fixtures';
 import { editor, room, settled, wardrobe } from '../helpers/piece-in-room';
 
@@ -83,7 +83,7 @@ test('fit between walls · a piece on the wall takes no strip: it keeps a hand�
 
 test('fit between walls · a wall that is not square: the strip closes the gap at the front, the carcass clears the wall behind', async () => {
   // The left wall leans in towards the back by about 4 cm over the piece's depth.
-  const plan = drawPlan(S, [{ x: -115, z: -5 }, { x: 115, z: -5 }, { x: 115, z: 395 }, { x: -141, z: 395 }], [], { thickness: 10, height: 240 }, () => null);
+  const plan = drawPlan([{ x: -115, z: -5 }, { x: 115, z: -5 }, { x: 115, z: 395 }, { x: -141, z: 395 }], [], { thickness: 10, height: 240 }, () => null);
   const e = editor(wardrobe({ w: 180 }), plan.studio);
   assert.ok(e.commands.fillSpace(), e.said.join());
   await settled();

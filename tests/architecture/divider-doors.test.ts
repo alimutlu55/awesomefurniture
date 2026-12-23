@@ -1,18 +1,18 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { createFrontMotionState, doorFrontKey } from '../../src/presentation/viewport/front-motion-state';
-import { createFrontAnimation } from '../../src/presentation/viewport/front-animation';
-import { HINGES } from '../../src/domain/wardrobe/hinges';
+import { createFrontMotionState, doorFrontKey } from '../../src/view-3d/presentation/front-motion-state';
+import { createFrontAnimation } from '../../src/view-3d/presentation/front-animation';
+import { HINGES } from '../../src/furniture/domain/wardrobe/hinge-rules';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, Mesh, BoxGeometry, MeshBasicMaterial } from 'three';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { cabinetOpenings } from '../../src/domain/wardrobe/door-layout';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { cabinetOpenings } from '../../src/furniture/domain/wardrobe/door-layout';
 import { PANEL, PLINTH } from '../fixtures/platform-carcass';
-import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { createDoorRenderer } from '../../src/view-3d/presentation/door-renderer';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 

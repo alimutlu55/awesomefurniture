@@ -2,11 +2,11 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
-import { IMAGE_VIEWS, type DesignImageRequest } from '../../src/application/projects/design-image';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createImageSpecifications } from '../../src/application/projects/image-design-specification';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { resolveMaterials } from '../../src/domain/materials/configured-materials';
+import { IMAGE_VIEWS, type DesignImageRequest } from '../../src/pictures/application/projects/design-image';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createImageSpecifications } from '../../src/pictures/application/projects/image-design-specification';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { resolveMaterials } from '../../src/catalogue/domain/materials/configured-materials';
 import { PLATFORM_OFFER } from './platform-offer';
 
 const { imageDesignSpecification } = createImageSpecifications({ studioCtx: PLATFORM_STUDIO });
@@ -34,8 +34,8 @@ const CHILD = `
   import { readFileSync } from 'node:fs';
   import { handleApi } from './src/app/api-router.ts';
   import worker from './src/app/worker.ts';
-  import { requestBusiness } from './src/infrastructure/business/entry-catalog.ts';
-  import { createCreditRuntime } from './src/infrastructure/credits/credit-environment.ts';
+  import { requestBusiness } from './src/setup/infrastructure/business/entry-catalog.ts';
+  import { createCreditRuntime } from './src/account/infrastructure/credits/credit-environment.ts';
   import { siteEntry } from './scripts/lib/site-entry.ts';
   import { siteAssets } from './tests/architecture/site-assets.ts';
   const { good, unknownHandle } = JSON.parse(readFileSync(0, 'utf8'));
@@ -43,7 +43,7 @@ const CHILD = `
   const business = requestBusiness({ id: site.record.id, agreement: site.record.agreement, assets: site.source.assets,
     studio: site.record.studio ?? { name: site.record.name }, profile: site.rawProfile });
   const limiter = { limit: async () => ({ success: true }) };
-  const env = { CREDITS_MODE: 'test', GEMINI_API_KEY: '', AI_MOCK_DELAY_MS: 0, AI_RATE_LIMITER: limiter, API_RATE_LIMITER: limiter };
+  const env = { CREDITS_MODE: 'test', GEMINI_API_KEY: '', AI_MOCK_DELAY_MS: 0, AI_RATE_LIMITER: limiter, API_RATE_LIMITER: limiter, MCP_RATE_LIMITER: limiter };
   const origin = 'http://localhost:5173';
   const credits = createCreditRuntime(env, origin, { allowTest: true });
   credits.test.grant((await credits.authenticate(new Request(origin))).id, 100);

@@ -1,13 +1,14 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { deflateRawSync } = require('node:zlib');
-const { createEditorState } = require('../src/application/projects/editor-state.ts');
-const { studioContext, platformStudio } = require('../src/domain/catalog/studio-context.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { createEditorState } = require('../src/furniture/application/projects/editor-state.ts');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformStudio } = require('../src/setup/domain/platform-catalog.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
-const { createEditorMapper } = require('../src/application/projects/editor-mapper.ts');
-const { createProject } = require('../src/domain/project/project.ts');
-const { createProjectCodec } = require('../src/infrastructure/serialization/project-codec.ts');
+const { createEditorMapper } = require('../src/saving/application/editor-mapper.ts');
+const { createProject } = require('../src/design/domain/project/project.ts');
+const { createProjectCodec } = require('../src/saving/infrastructure/serialization/project-codec.ts');
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4181';
 (async () => {
  const browser = await chromium.launch({headless:true});
@@ -18,7 +19,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4181';
    await page.route('https://*.supabase.co/**',r=>r.fulfill({status:400,body:'{}'}));
    // Expose the real controller only in this local Vite test response, without
    // adding a debug API to the shipped app or changing its camera behavior.
-   await page.route('**/src/presentation/viewport/camera-controller.js*',async route=>{
+   await page.route('**/src/view-3d/presentation/camera-controller.js*',async route=>{
     const response=await route.fetch(),source=await response.text();
     assert.ok(source.includes('return { cameraAngleDelta,'));
     await route.fulfill({response,body:source.replace('return { cameraAngleDelta,','window.__selectionCamera = {now:camNow,camRelease,cameraApply,model,resources,renderState}; return { cameraAngleDelta,')});

@@ -2,7 +2,7 @@
 // `is.null` filters the repository sends, inserts with B37's default business and refuses an inactive one as the
 // trigger does (42501), so tests read what a business's library, restore and saves would see.
 import { createClient } from '@supabase/supabase-js';
-import type { Database } from '../../src/infrastructure/supabase/database.types';
+import type { Database } from '../../src/saving/infrastructure/supabase/database.types';
 
 export interface SessionRow {
   id: string; owner_id: string; business_id: string; document: object;

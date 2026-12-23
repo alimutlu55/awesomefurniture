@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { oakMaps, preloadOakTextures } from '../../src/presentation/viewport/wood-textures';
+import { oakMaps, preloadOakTextures } from '../../src/view-3d/presentation/wood-textures';
 
 function fixture() {
   const requested: ImageStub[] = [];

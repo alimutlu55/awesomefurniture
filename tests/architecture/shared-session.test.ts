@@ -3,11 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
-import type { Database } from '../../src/infrastructure/supabase/database.types';
-import { createProjectRecords, SHARED_ELSEWHERE_MESSAGE, SHARED_UNAVAILABLE_MESSAGE, unopenedShareMessage } from '../../src/infrastructure/supabase/project-repository';
-import { PUBLIC_BUSINESS } from '../../src/domain/catalog/platform-catalog';
-import { createProject } from '../../src/domain/project/project';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
+import type { Database } from '../../src/saving/infrastructure/supabase/database.types';
+import { createProjectRecords, SHARED_ELSEWHERE_MESSAGE, SHARED_UNAVAILABLE_MESSAGE, unopenedShareMessage } from '../../src/saving/infrastructure/supabase/project-repository';
+import { PUBLIC_BUSINESS } from '../../src/setup/domain/platform-catalog';
+import { createProject } from '../../src/design/domain/project/project';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 
 interface Call { readonly method: string; readonly path: string; readonly body: unknown }
 

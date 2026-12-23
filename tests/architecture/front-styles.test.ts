@@ -1,18 +1,19 @@
+import { FRONT_STYLES, type FrontStyleDef } from '../../src/catalogue/domain/wardrobe/front-style-items';
+import { FRONT_OVERLAYS, type FrontOverlayDef } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_FRONT, FRONT_OVERLAYS, FRONT_STYLES, frontOverlay, frontStyle, styleOverlays,
-  type FrontOverlayDef, type FrontStyleDef } from '../../src/domain/wardrobe/front-styles';
-import { frontGeometry } from '../../src/domain/wardrobe/front-geometries';
-import { checkField } from '../../src/domain/construction/field-descriptors';
-import { FRONT_REVEAL_MM, frontRevealMmOf, frontRevealSteps, isFrontRevealIn } from '../../src/domain/wardrobe/front-values';
-import { cabinetOpenings } from '../../src/domain/wardrobe/door-layout';
+import { DEFAULT_FRONT, frontOverlay, frontStyle, styleOverlays } from '../../src/furniture/domain/wardrobe/front-styles';
+import { frontGeometry } from '../../src/furniture/domain/wardrobe/front-geometries';
+import { checkField } from '../../src/catalogue/domain/construction/field-descriptors';
+import { FRONT_REVEAL_MM, frontRevealMmOf, frontRevealSteps, isFrontRevealIn } from '../../src/furniture/domain/wardrobe/front-values';
+import { cabinetOpenings } from '../../src/furniture/domain/wardrobe/door-layout';
 import { PLINTH } from '../fixtures/platform-carcass';
-import { MATERIAL_FAMILIES } from '../../src/domain/materials/decor-types';
-import { decorCatalog as DECORS } from '../../src/domain/materials/decor-catalog';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { MATERIAL_FAMILIES } from '../../src/catalogue/domain/materials/decor-types';
+import { decorCatalog as DECORS } from '../../src/catalogue/domain/materials/decor-catalog';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 
 /**
@@ -92,9 +93,9 @@ test('front styles · the default is slab, full overlay, 2 mm on a wardrobe: equ
 });
 
 test('front styles · the legacy frontProfile is read from the platform styles\' materialProfile', async () => {
-  const { createMaterialsSchema } = await import('../../src/infrastructure/serialization/materials-schema');
-  const { defaultMaterials } = await import('../../src/domain/materials/configured-materials');
-  const { platformStudio } = await import('../../src/domain/catalog/studio-context');
+  const { createMaterialsSchema } = await import('../../src/saving/infrastructure/serialization/materials-schema');
+  const { defaultMaterials } = await import('../../src/catalogue/domain/materials/configured-materials');
+  const { platformStudio } = await import('../../src/setup/domain/platform-catalog');
   const schema = createMaterialsSchema(platformStudio()), materials = defaultMaterials();
   for (const frontProfile of styles.flatMap(s => s.materialProfile ? [s.materialProfile] : [])) {
     assert.ok(schema.safeParse({ ...materials, frontProfile }).success, frontProfile);
@@ -104,8 +105,8 @@ test('front styles · the legacy frontProfile is read from the platform styles\'
 });
 
 test('front styles · the door picker lists the catalog\'s styles, each card drawn from its geometry, overlays by their names', async () => {
-  const { doorStyleHtml } = await import('../../src/presentation/editor/door-style-picker');
-  const { frontStyleArt } = await import('../../src/presentation/editor/front-style-art');
+  const { doorStyleHtml } = await import('../../src/doors/presentation/door-style-picker');
+  const { frontStyleArt } = await import('../../src/furniture/presentation/front-style-art');
   const html = doorStyleHtml(platformPort);
   assert.deepEqual([...html.matchAll(/data-front-style="([^"]+)"/g)].map(m => m[1]), styles.map(s => s.key));
   assert.deepEqual([...html.matchAll(/data-front-overlay="[^"]+" title="[^"]+">([^<]+)</g)].map(m => m[1]), ['Full', 'Half', 'Inset']);

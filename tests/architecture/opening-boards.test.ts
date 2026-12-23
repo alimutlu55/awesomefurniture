@@ -1,12 +1,12 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { cabinetDoors } from '../../src/domain/wardrobe/door-layout';
-import { doorOffers, putDoors } from '../../src/domain/wardrobe/door-offers';
-import { createOpeningBoardCommands } from '../../src/application/commands/opening-boards';
-import type { EditorState } from '../../src/application/projects/editor-scene';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
+import { doorOffers, putDoors } from '../../src/doors/domain/door-offers';
+import { createOpeningBoardCommands } from '../../src/doors/application/commands/opening-boards';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 
 /** A divider or a fixed shelf put in an opening doors do not fit, where the person puts it (opening-boards.ts). */
 

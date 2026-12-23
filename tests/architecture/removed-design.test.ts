@@ -1,17 +1,17 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDesignCollection, DesignUnavailableError, type DesignDraftStore } from '../../src/application/projects/design-collection';
-import type { ProjectRepository } from '../../src/application/ports/project-repository';
-import type { SessionDraft } from '../../src/application/projects/session-autosave';
-import { createProject } from '../../src/domain/project/project';
+import { createDesignCollection, DesignUnavailableError, type DesignDraftStore } from '../../src/saving/application/design-collection';
+import type { ProjectRepository } from '../../src/saving/application/ports/project-repository';
+import type { SessionDraft } from '../../src/saving/application/session-autosave';
+import { createProject } from '../../src/design/domain/project/project';
 
 const draft = (id: string, revision: number | null): SessionDraft => ({ document: createProject(id, 'Design ' + id), expectedRevision: revision });
 function store(drafts: SessionDraft[]): DesignDraftStore {
   return {
     list: () => drafts.map(d => ({ id: d.document.id, name: d.document.name, revision: d.expectedRevision ?? 0, updatedAt: '2026-10-25T10:00:00.000Z' })),
     read: id => drafts.find(d => d.document.id === id) ?? null,
-    write: async () => {}, deleted: () => false, remove: () => {},
+    write: async () => {}, discard: () => {}, deleted: () => false, remove: () => {},
   };
 }
 const repository = (cloud: string[], failing = false): ProjectRepository => ({

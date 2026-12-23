@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { practiceAgent } from '../helpers/practice-designs';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 

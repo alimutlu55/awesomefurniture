@@ -1,15 +1,15 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { panelHeights } from '../../src/domain/wardrobe/sliding-doors';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { createSlidingDoorsChoices } from '../../src/presentation/editor/sliding-doors-choices';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
+import type { BusinessProfile } from '../../src/setup/domain/business-profile';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { panelHeights } from '../../src/furniture/domain/wardrobe/sliding-doors';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { createSlidingDoorsChoices } from '../../src/doors/presentation/sliding-doors-choices';
 
 /** B83 with joinery installed: its own panel layout, Low rail (one transom at 30 % of the leaf), is the fifth layout card,
  * splits every leaf at its height and is told apart from Two by that height. Its own file: it installs a catalog. */

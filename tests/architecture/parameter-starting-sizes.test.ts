@@ -1,28 +1,28 @@
 import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { resolveCatalog, type Catalog } from '../../src/domain/catalog/resolve-catalog';
-import { stampNewPiece } from '../../src/domain/catalog/stamp';
-import { presetStartingSize, presetStartingValues, startingElevation } from '../../src/domain/catalog/starting-values';
-import { defineParameter, type ParameterDefinition } from '../../src/domain/construction/parameter-registry';
-import { PARAMETERS, parameter } from '../../src/domain/construction/parameters';
-import { FURNITURE, furnitureModule } from '../../src/domain/furniture/furniture';
-import { piecePreset } from '../../src/domain/furniture/piece-presets';
-import { SIZE_KINDS, sizeKindOf } from '../../src/domain/furniture/size-kinds';
-import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-parameters';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { resolveCatalog, type Catalog } from '../../src/setup/domain/resolve-catalog';
+import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
+import { presetStartingSize, presetStartingValues, startingElevation } from '../../src/furniture/domain/catalog/starting-values';
+import { defineParameter, type ParameterDefinition } from '../../src/furniture/domain/construction/parameter-registry';
+import { PARAMETERS, parameter } from '../../src/furniture/domain/construction/parameters';
+import { FURNITURE, furnitureModule } from '../../src/furniture/domain/furniture';
+import { piecePreset } from '../../src/furniture/domain/piece-presets';
+import { SIZE_KINDS, sizeKindOf } from '../../src/furniture/domain/size-kinds';
+import { SIZE_LIMIT_PARAMETERS } from '../../src/furniture/domain/size-limit-parameters';
 import {
   ELEVATION_PARAMETERS, HANG_HEIGHT_PARAMETERS, PRESET_SIZE_PARAMETERS, STARTING_PARAMETERS, STARTING_SIZE_PARAMETERS,
-} from '../../src/domain/furniture/starting-size-parameters';
-import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
-import { createKitchenDesign, kitchenPreset, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
-import { kitchenUnit } from '../../src/domain/kitchen/kitchen-units';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+} from '../../src/furniture/domain/starting-size-parameters';
+import { FITTING_HEIGHT_PARAMETERS } from '../../src/furniture/domain/construction/fitting-size-parameters';
+import { createKitchenDesign, kitchenPreset, KITCHEN_PRESETS } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { kitchenUnit } from '../../src/design/domain/kitchen/kitchen-units';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { completeProfile } from '../helpers/complete-profile';
 const platformPort = studioContext(platformCatalog());
 
@@ -222,7 +222,7 @@ const catalogOf = (parameters: Record<string, unknown>, presets?: readonly strin
 /** A new unit as the kitchen command makes it: the preset's design, stamped with the preset's own starting values. */
 const newUnit = (key: string, catalog: Catalog) => {
   const preset = kitchenPreset(key)!;
-  return stampNewPiece(withStamp(PLATFORM_STUDIO, catalog), createKitchenDesign(PLATFORM_STUDIO, preset.unit, preset.key), presetStartingValues(preset, catalog.parameters, PLATFORM_STUDIO));
+  return stampNewPiece(withStamp(PLATFORM_STUDIO, catalog), createKitchenDesign(PLATFORM_STUDIO, preset.unit, preset.key), presetStartingValues(PLATFORM_STUDIO, preset, catalog.parameters));
 };
 const size = (design: EditorDesign) => [design.w, design.h, design.d];
 
@@ -255,16 +255,16 @@ test('starting sizes · a preset keeps its own size over the unit\'s, unless the
   assert.equal(newUnit('hood', units).design.w, 60);
   const hoods = catalogOf({ upperUnitDefaultWidth: { defaults: { kitchen: 900 } }, hoodPresetWidth: { defaults: { kitchen: 900 } } });
   assert.equal(newUnit('hood', hoods).design.w, 90);
-  assert.deepEqual(presetStartingSize(kitchenPreset('hood')!, hoods.parameters, PLATFORM_STUDIO), { w: 90, h: 40, d: 35 });
+  assert.deepEqual(presetStartingSize(PLATFORM_STUDIO, kitchenPreset('hood')!, hoods.parameters), { w: 90, h: 40, d: 35 });
 });
 
 test('starting sizes · a new wall unit hangs at the business height; a shelf and a sink keep their own', () => {
   const catalog = catalogOf({ upperUnitElevation: { defaults: { kitchen: 1500 } } });
-  assert.equal(startingElevation('upper', catalog.parameters, PLATFORM_STUDIO), 150);
-  assert.equal(startingElevation('shelf', catalog.parameters, PLATFORM_STUDIO), 142);
-  assert.equal(startingElevation('sink-top', catalog.parameters, PLATFORM_STUDIO), 90);
-  assert.equal(startingElevation('base', catalog.parameters, PLATFORM_STUDIO), 0);
-  assert.equal(startingElevation('upper', catalogOf({}).parameters, PLATFORM_STUDIO), 142);
+  assert.equal(startingElevation(PLATFORM_STUDIO, 'upper', catalog.parameters), 150);
+  assert.equal(startingElevation(PLATFORM_STUDIO, 'shelf', catalog.parameters), 142);
+  assert.equal(startingElevation(PLATFORM_STUDIO, 'sink-top', catalog.parameters), 90);
+  assert.equal(startingElevation(PLATFORM_STUDIO, 'base', catalog.parameters), 0);
+  assert.equal(startingElevation(PLATFORM_STUDIO, 'upper', catalogOf({}).parameters), 142);
 });
 test('starting sizes · a starting height is stamped before the limits, which hold it', () => {
   const catalog = catalogOf({ baseUnitDefaultHeight: { defaults: { kitchen: 900 } }, baseUnitMinHeight: { defaults: { kitchen: 900 } } });
@@ -333,7 +333,7 @@ test('starting sizes · the public app makes every preset as before', () => {
   for (const preset of KITCHEN_PRESETS) {
     const raw = createKitchenDesign(PLATFORM_STUDIO, preset.unit, preset.key);
     assert.deepEqual(newUnit(preset.key, platform), stampNewPiece(withStamp(PLATFORM_STUDIO, platform), raw), preset.key);
-    assert.deepEqual(presetStartingSize(preset, platform.parameters, PLATFORM_STUDIO), { w: raw.w, h: raw.h, d: raw.d }, preset.key);
+    assert.deepEqual(presetStartingSize(PLATFORM_STUDIO, preset, platform.parameters), { w: raw.w, h: raw.h, d: raw.d }, preset.key);
   }
   assert.deepEqual(size(createInitialDesign()), [200, 230, 60]);
 });
@@ -349,7 +349,7 @@ test('starting sizes · a height the contents do not fit in is refused, and the 
   const oven = newUnit('oven-under', low);
   assert.deepEqual(oven.skipped, [{ key: 'baseUnitDefaultHeight', value: 700, reason: 'does-not-fit' }]);
   assert.deepEqual([oven.design.h, ...contents(oven.design)], [86, 'drawer 14.4', 'oven 60']);
-  assert.equal(presetStartingSize(kitchenPreset('oven-under')!, low.parameters, PLATFORM_STUDIO).h, 86);
+  assert.equal(presetStartingSize(PLATFORM_STUDIO, kitchenPreset('oven-under')!, low.parameters).h, 86);
   for (const key of ['oven-under', 'dishwasher', 'fridge-under'] as const) {
     const preset = kitchenPreset(key)!;
     assert.equal(startAt(createKitchenDesign(PLATFORM_STUDIO, preset.unit, preset.key), { h: 70 }), null, key);

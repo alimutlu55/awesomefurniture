@@ -1,17 +1,17 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pieceRunner } from '../../src/domain/hardware/piece-runner';
+import { pieceRunner } from '../../src/catalogue/domain/hardware/piece-runner';
 import * as THREE from 'three';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { cargoPulloutGeometry } from '../../src/domain/kitchen/cargo-pullout';
-import { isTallCargo } from '../../src/domain/kitchen/cargo-sizes';
-import { pulloutRoom } from '../../src/domain/kitchen/kitchen-seats';
-import { cargoTravel } from '../../src/domain/make/front-motions';
-import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { createKitchenFittingRenderer } from '../../src/presentation/viewport/kitchen-fitting-renderer';
-import { DRAWER_SLIDE, slidingPart } from '../../src/presentation/viewport/drawer-slide';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { cargoPulloutGeometry } from '../../src/furniture/domain/kitchen/cargo-pullout';
+import { isTallCargo } from '../../src/furniture/domain/kitchen/cargo-sizes';
+import { pulloutRoom } from '../../src/furniture/domain/kitchen/kitchen-seats';
+import { cargoTravel } from '../../src/catalogue/domain/make/cargo-travel';
+import { kitchenShelfSpan } from '../../src/furniture/domain/kitchen/kitchen-shelves';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { createKitchenFittingRenderer } from '../../src/view-3d/presentation/kitchen-fitting-renderer';
+import { DRAWER_SLIDE, slidingPart } from '../../src/view-3d/presentation/drawer-slide';
 
 /**
  * A pull-out frame opens on its runners, as Make sets them out (make-hardware.ts): the cabinet member of each runner

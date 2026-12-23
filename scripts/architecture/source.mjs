@@ -12,6 +12,16 @@ export function sourceFiles(directory) {
     .sort();
 }
 
+/** The layer of a file: the folder inside its module, and `app` for the module that starts everything. @param {string} file */
+export function layerOf(file) {
+  const [, module, layer] = file.split('/');
+  return module === 'app' ? 'app' : layer;
+}
+
+const CATALOG_FOLDERS = new Set(['src/catalogue/domain', 'src/setup/domain', 'src/furniture/domain/catalog']);
+/** Whether a file is one of those that build a business's catalog: they name items the rest reads from it. @param {string} file */
+export const isCatalogFile = file => CATALOG_FOLDERS.has(posix.dirname(file));
+
 export function parseSource(file, text) {
   return ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
 }

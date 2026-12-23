@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   CORNER_CURVES, cornerCurve, cornerInnerBend, cornerLength, cornerLine, isCornerCurve, leastCornerLeg,
-} from '../../src/domain/wardrobe/shape/corners';
+} from '../../src/basics/domain/geometry/corners';
 
 /** Layer 1 of rounded corners: every curve of the registry, its ends square to the
  * boards it joins, its tightest radius and its length, measured from its own points rather than from its formula. */

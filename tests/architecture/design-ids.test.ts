@@ -2,28 +2,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { addFixture } from '../../src/domain/studio/fixtures/fixture-edit';
-import { FIXTURES } from '../../src/domain/studio/fixtures/fixture-kinds';
-import { createProject } from '../../src/domain/project/project';
-import type { Studio } from '../../src/domain/studio/studio';
-import { addOpening } from '../../src/domain/studio/studio-edit';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { WALL_UTILITIES } from '../../src/domain/studio/wall-utilities';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { renderHandles, renderOpenings, renderWalls } from '../../src/presentation/editor/studio-2d-canvas';
-import { renderFixtures } from '../../src/presentation/editor/studio-2d-fixtures';
-import { renderFurnishings } from '../../src/presentation/editor/studio-2d-furnishings';
-import { rotationHandle } from '../../src/presentation/editor/studio-2d-rotate';
-import { renderUtilities } from '../../src/presentation/editor/studio-2d-utilities';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
+import { addFixture } from '../../src/layout/domain/studio/fixtures/fixture-edit';
+import { FIXTURES } from '../../src/design/domain/studio/fixtures/fixture-kinds';
+import { createProject } from '../../src/design/domain/project/project';
+import type { Studio } from '../../src/design/domain/studio/studio';
+import { addOpening } from '../../src/room/domain/studio-edit';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { WALL_UTILITIES } from '../../src/design/domain/studio/wall-utilities';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { renderHandles, renderOpenings, renderWalls } from '../../src/room/presentation/studio-2d-canvas';
+import { renderFixtures } from '../../src/layout/presentation/studio-2d-fixtures';
+import { renderFurnishings } from '../../src/layout/presentation/studio-2d-furnishings';
+import { rotationHandle } from '../../src/layout/presentation/studio-2d-rotate';
+import { renderUtilities } from '../../src/room/presentation/studio-2d-utilities';
 
 const MARKUP = '"><i>';
 
 /** A room with one of each part the plan draws. One wall is taken out, so that its open ends can be extended. */
 function furnishedRoom(): Studio {
   let room = rectangleStudio(600, 400);
-  for (const kind of ['door', 'window', WALL_UTILITIES[0]!.kind] as const) room = addOpening(PLATFORM_STUDIO, room, kind === 'window' ? 'w2' : 'w1', kind)!;
+  for (const kind of ['door', 'window', WALL_UTILITIES[0]!.kind] as const) room = addOpening(room, kind === 'window' ? 'w2' : 'w1', kind)!;
   room = addFixture(room, 'w3', FIXTURES[0]!.key, 200)!;
   assert.equal(room.openings.length, 3);
   assert.equal(room.fixtures!.length, 1);

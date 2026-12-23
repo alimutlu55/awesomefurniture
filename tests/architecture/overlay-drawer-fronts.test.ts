@@ -1,27 +1,27 @@
 // A drawer's front follows its opening (C5): behind a door an inner front with a finger grip; with no door over it, on a
 // piece set to overlay, an overlay front in the piece's overlay and reveal, with its handle. Older designs keep inner fronts.
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startingScene } from '../../src/application/projects/editor-mapper';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createFrontCommands } from '../../src/application/commands/front-commands';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { PIECE_PRESETS, presetChoice } from '../../src/domain/furniture/piece-presets';
-import { drawerFronts } from '../../src/domain/drawings/drawer-fronts';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { backFaceOf } from '../../src/domain/wardrobe/carcass';
-import { cabinetDoorLeaves, doorFit } from '../../src/domain/wardrobe/door-layout';
-import { doorsEverywhere } from '../../src/domain/wardrobe/door-plans';
-import { leafKey } from '../../src/domain/wardrobe/front-styles';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { createFrontCommands } from '../../src/doors/application/commands/front-commands';
+import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { PIECE_PRESETS, presetChoice } from '../../src/furniture/domain/piece-presets';
+import { drawerFronts } from '../../src/furniture/domain/drawings/drawer-fronts';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { backFaceOf } from '../../src/furniture/domain/wardrobe/carcass';
+import { cabinetDoorLeaves } from '../../src/furniture/domain/wardrobe/door-layout';
+import { doorFit } from '../../src/furniture/domain/wardrobe/door-fit';
+import { doorsEverywhere } from '../../src/doors/domain/door-plans';
+import { leafKey } from '../../src/furniture/domain/wardrobe/front-styles';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
 import { alone } from './rule-fixtures';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 const platform = studioContext(platformCatalog());
 const widths = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null }) as never).widths() as number[];

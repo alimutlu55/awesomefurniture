@@ -1,29 +1,30 @@
+import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
 import { PLATFORM_CATALOG, PLATFORM_STUDIO, pageCatalogOf } from '../helpers/platform-catalog';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
 import { roomFaults } from '../helpers/room-manners';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { buildRoom } from '../../src/application/spec/build-spec-plan';
-import { setEntries } from '../../src/application/spec/build-spec-sets';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { designInput } from '../../src/application/engine/engine-service';
-import { CATALOG_TOPICS } from '../../src/app/agent-catalog-topics';
-import { startDesign } from '../../src/app/agent-designs';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { buildRoom } from '../../src/spec/application/build-spec-plan';
+import { setEntries } from '../../src/spec/application/build-spec-sets';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { designInput } from '../../src/checks/application/engine-service';
+import { CATALOG_TOPICS } from '../../src/assistants/app/agent-catalog-topics';
+import { startDesign } from '../../src/assistants/app/agent-designs';
 import { appSpecOffer } from '../../src/app/audience';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { hasOwnNumbers } from '../../src/domain/catalog/own-numbers';
-import { roomIsPlanned } from '../../src/domain/sets/set-requirements';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { memoryDesignStores } from '../../src/application/spec/agent-design-store';
-import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
-import { roomSpecs, starterLayouts } from '../../src/application/projects/starter-layouts';
-import { BUILT_IN_LAYOUTS } from '../../src/application/projects/built-in-layouts';
-import { buildModel } from '../../src/domain/engine/build-model';
-import { evaluate, RULE_PACKS } from '../../src/domain/engine/rules/rule-packs';
-import { ROOM_TEMPLATES } from '../../src/domain/rooms/room-templates';
-import type { DesignSpec } from '../../src/domain/spec/design-spec';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { hasOwnNumbers } from '../../src/furniture/domain/catalog/own-numbers';
+import { roomIsPlanned } from '../../src/spec/domain/sets/set-requirements';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { memoryDesignStores } from '../../src/spec/application/agent-design-store';
+import { buildStarterDesign } from '../../src/ideas/application/projects/build-starter-design';
+import { roomSpecs, starterLayouts } from '../../src/ideas/application/projects/starter-layouts';
+import { BUILT_IN_LAYOUTS } from '../../src/ideas/application/projects/built-in-layouts';
+import { buildModel } from '../../src/checks/domain/build-model';
+import { evaluate, RULE_PACKS } from '../../src/checks/domain/rules/rule-packs';
+import { ROOM_TEMPLATES } from '../../src/ideas/domain/rooms/room-templates';
+import type { DesignSpec } from '../../src/spec/domain/design-spec';
 
 /** The gallery's rooms, as a person opens them: every one is held to the same by `npm run check:starters`. */
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
@@ -104,29 +105,29 @@ test('a studio with numbers of its own opens a room as its sets lay it out, at t
 test('a room whose sets do not go on its walls in a studio opens as the gallery drew it', () => {
   // The room by its sets made too short for them: a studio's own sizes can do the same.
   const id = 'under-stairs-desk-room', { offer } = studio('joinery'), short = { width: 200, depth: 200, height: 240 };
-  const roomTemplates = offer.roomTemplates.map(entry => entry.id !== id ? entry : { ...entry, item: { ...entry.item, spec: { ...entry.item.spec, room: short } } });
-  const room = starterLayouts({ ...offer, roomTemplates }, true).find(entry => entry.id === id)!;
+  const roomTemplates = readyMadeOffer(offer.studioCtx).roomTemplates.map(entry => entry.id !== id ? entry : { ...entry, item: { ...entry.item, spec: { ...entry.item.spec, room: short } } });
+  const room = starterLayouts(offer, true, roomTemplates).find(entry => entry.id === id)!;
   assert.equal(room.item.spec, BUILT_IN_LAYOUTS[id]);
 });
 
 test('every room a studio can build is listed there, one it cannot build as drawn as well', async () => {
   for (const [business, missing] of [['minimal', 'walk-in-u'], ['kitchen-studio', 'garage-tall-room'], ['joinery', 'home-office']] as const) {
     const { offer, listed, opened, size } = studio(business);
-    assert.deepEqual(listed.map(room => room.id), offer.roomTemplates.map(room => room.id), business);
+    assert.deepEqual(listed.map(room => room.id), readyMadeOffer(offer.studioCtx).roomTemplates.map(room => room.id), business);
     assert.deepEqual(await opened(missing), size(missing), `${business}: ${missing}`);
   }
 });
 
 test('where Auto design is off, a room it would plan is opened as drawn or not at all', () => {
   const { offer } = studio('joinery'), setOf = (id: string) => offer.furnitureSets.find(set => set.id === id)?.item;
-  const planned = offer.roomTemplates.filter(room => roomIsPlanned(room.item.spec, setOf)), without = starterLayouts(offer, false);
+  const planned = readyMadeOffer(offer.studioCtx).roomTemplates.filter(room => roomIsPlanned(room.item.spec, setOf)), without = starterLayouts(offer, false);
   assert.ok(planned.length);
-  assert.ok(without.length && without.length <= offer.roomTemplates.length);
+  assert.ok(without.length && without.length <= readyMadeOffer(offer.studioCtx).roomTemplates.length);
   for (const room of without) for (const spec of roomSpecs(room)) assert.equal(roomIsPlanned(spec, setOf), false, room.id);
 });
 
 test('starter rooms · every room\'s own sets go on its walls, so a studio with its own sizes can start from them too', () => {
-  const refused = PLATFORM_OFFER.roomTemplates.flatMap(({ id, item: { spec } }) => {
+  const refused = readyMadeOffer(PLATFORM_OFFER.studioCtx).roomTemplates.flatMap(({ id, item: { spec } }) => {
     const problems: Parameters<typeof buildRoom>[2] = [], studio = spec.room && buildRoom(PLATFORM_OFFER, { ...spec, name: '' }, problems);
     const laid = studio && setEntries({ wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio }, spec, PLATFORM_OFFER);
     return !laid ? [id] : 'problems' in laid ? laid.problems.map(p => id + ': ' + p.message) : [];

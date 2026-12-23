@@ -1,21 +1,21 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { handleless } from '../helpers/handleless';
-import { cornerCabinetWidths } from '../../src/domain/kitchen/corner-widths';
-import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
-import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
-import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import { ventilationDetails } from '../../src/domain/drawings/ventilation-details';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { sheetPresentation } from '../../src/presentation/drawings/sheet-marks';
+import { cornerCabinetWidths } from '../../src/furniture/domain/kitchen/corner-widths';
+import { kitchenSpans } from '../../src/furniture/domain/kitchen/kitchen-runs';
+import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
+import { ventilationDetails } from '../../src/build/domain/drawings/ventilation-details';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { sheetPresentation } from '../../src/documents/presentation/sheet-marks';
 import { installationDrawingFixture } from '../../scripts/installation-drawing-fixture.mjs';
-import { drawingInputOf } from '../../src/application/engine/scene-input';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { installationSlab } from '../../src/domain/kitchen/installation-parts';
-import { materialSchedule } from '../../src/domain/drawings/material-schedule';
-import { hardwareList } from '../../src/domain/drawings/hardware-list';
+import { drawingInputOf } from '../../src/layout/application/scene-input';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { installationSlab } from '../../src/furniture/domain/kitchen/installation-parts';
+import { materialSchedule } from '../../src/documents/domain/material-schedule';
+import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
 
 test('arbitrary corner sizes and rotations retain their own exact face, strip and return dimensions', () => {
   const corner = { id: 1, x: 0, z: 0, y: 0, angle: 0,

@@ -6,12 +6,12 @@ import { CATALOG_STATE_FILES, catalogStateIssues } from '../../scripts/architect
 import { constantUseIssues, constantUseLines } from '../../scripts/architecture/constant-uses.mjs';
 import { PLATFORM_DEFAULT_FOLDERS, platformDefaultIssues } from '../../scripts/architecture/platform-defaults.mjs';
 import {
-  closedLists, constantClassificationIssues, domainPath, isConstructionFile, listClassificationIssues, numericExports, serializationPath,
+  closedLists, constantClassificationIssues, isConstructionFile, isDomainFile, isSerializationFile, listClassificationIssues, numericExports,
 } from '../../scripts/architecture/configurability';
 import { parseSource, sourceFiles } from '../../scripts/architecture/source.mjs';
-import { platformEntries, type AnyCollection } from '../../src/domain/catalog/collection-registry';
-import { COLLECTIONS } from '../../src/domain/catalog/collections';
-import { PARAMETERS } from '../../src/domain/construction/parameters';
+import { platformEntries, type AnyCollection } from '../../src/catalogue/domain/collection-registry';
+import { COLLECTIONS } from '../../src/setup/domain/collections';
+import { PARAMETERS } from '../../src/furniture/domain/construction/parameters';
 import baseline from '../../scripts/architecture-baseline.json';
 import fixedConstants from '../../scripts/fixed-constants.json';
 import closedListEntries from '../../scripts/closed-lists.json';
@@ -23,9 +23,9 @@ const collectionIds = new Map<string, ReadonlySet<string>>(COLLECTIONS.map((coll
 ]));
 const taskIds = new Set<string>(JSON.parse(readFileSync('scripts/architecture/task-ids.json', 'utf8')));
 
-const catalogFile = 'src/domain/catalog/stamp.ts';
-const carcassFile = 'src/domain/wardrobe/carcass.ts';
-const schemaFile = 'src/infrastructure/serialization/fronts-schema.ts';
+const catalogFile = 'src/furniture/domain/catalog/stamp.ts';
+const carcassFile = 'src/furniture/domain/wardrobe/carcass.ts';
+const schemaFile = 'src/saving/infrastructure/serialization/fronts-schema.ts';
 
 test('business comparisons and own item IDs need to use the catalog', () => {
   for (const snippet of [
@@ -39,7 +39,7 @@ test('business comparisons and own item IDs need to use the catalog', () => {
     assert.match(businessCodeIssues(parseSource(catalogFile, snippet), publicId).join('\n'), /Use profile data/);
   }
   for (const snippet of ["'b:acme:oak'", '`b:${business}:oak`']) {
-    assert.match(businessCodeIssues(parseSource('src/domain/materials/decor-types.ts', snippet), publicId).join('\n'), /ownItemId/);
+    assert.match(businessCodeIssues(parseSource('src/catalogue/domain/materials/decor-types.ts', snippet), publicId).join('\n'), /ownItemId/);
     assert.deepEqual(businessCodeIssues(parseSource(catalogFile, snippet), publicId), []);
   }
   for (const snippet of [
@@ -62,14 +62,14 @@ test('no catalog is shared state: the installed catalog\'s names and modules are
     ['whileResolving(known, () => resolve());', 'whileResolving'],
     ['const scope: CodecScope = run => run();', 'CodecScope'],
   ] as const) {
-    for (const file of ['src/app/editor.ts', 'src/presentation/editor/planner-worker.ts', 'src/domain/catalog/stamp.ts']) {
+    for (const file of ['src/app/editor.ts', 'src/app/planner-worker.ts', 'src/furniture/domain/catalog/stamp.ts']) {
       const found = issues(file, text);
       assert.equal(found.length, 1, `${file}: ${text}`);
       assert.match(found[0]!, new RegExp(`^${file}:1 ${name}: there is no installed catalog\\.`));
     }
   }
-  assert.match(issues('src/app/agent-mcp.ts', "import { NO_CATALOG } from '../domain/catalog/installed-items';").join('\n'), /installed catalog was removed/);
-  assert.match(issues('src/app/agent-mcp.ts', "export type { CatalogSource } from '../domain/catalog/active-catalog';").join('\n'), /installed catalog was removed/);
+  assert.match(issues('src/assistants/app/agent-mcp.ts', "import { NO_CATALOG } from '../domain/catalog/installed-items';").join('\n'), /installed catalog was removed/);
+  assert.match(issues('src/assistants/app/agent-mcp.ts', "export type { CatalogSource } from '../domain/catalog/active-catalog';").join('\n'), /installed catalog was removed/);
   // Outside src/ (tests, scripts) the names are not checked.
   assert.deepEqual(issues('tests/architecture/a.test.ts', 'installCatalog(source);'), []);
 });
@@ -83,8 +83,9 @@ test('no catalog is kept in module state outside a runtime\'s start (B87)', () =
     'let offer = specOffer(catalog);',
     'let current = studioContext(catalogFromSource(source));',
     'let page: PageCatalog | null = null;',
+    'let origin: CatalogOrigin | null = null;',
   ]) {
-    const found = issues('src/application/commands/scene-commands.ts', text);
+    const found = issues('src/layout/application/commands/scene-commands.ts', text);
     assert.equal(found.length, 1, text);
     assert.match(found[0]!, /A catalog kept in module state\. Pass it from where the runtime starts \(B87\)\./);
   }
@@ -93,7 +94,7 @@ test('no catalog is kept in module state outside a runtime\'s start (B87)', () =
     'const port = studioContext(platformCatalog());',
     'function start(source: CatalogSource) { let catalog = catalogFromSource(source); return catalog; }',
     'let count = 0;',
-  ]) assert.deepEqual(issues('src/application/commands/scene-commands.ts', text), [], text);
+  ]) assert.deepEqual(issues('src/layout/application/commands/scene-commands.ts', text), [], text);
   for (const file of CATALOG_STATE_FILES) assert.deepEqual(issues(file, 'let catalog: Catalog | null = null;'), [], file);
   assert.ok(CATALOG_STATE_FILES.has('src/app/editor.ts'));
 });
@@ -102,14 +103,14 @@ test('no platform studio identity: isPlatform, PLATFORM_STUDIO and StudioIdentit
   const issues = (file: string, text: string) => businessCodeIssues(parseSource(file, text), publicId);
   for (const [file, text, name] of [
     ['src/app/editor.ts', 'setDocumentTitle(studio.isPlatform ? null : studio.name);', 'isPlatform'],
-    ['src/domain/catalog/platform-catalog.ts', 'export interface Studio { readonly isPlatform: boolean }', 'isPlatform'],
+    ['src/setup/domain/platform-catalog.ts', 'export interface Studio { readonly isPlatform: boolean }', 'isPlatform'],
     ['src/app/audience.ts', 'const studio = { name: "x", isPlatform: true };', 'isPlatform'],
     ['src/app/audience.ts', "const studio = { name: 'x', 'isPlatform': true };", 'isPlatform'],
-    ['src/presentation/editor/mount-editor.ts', 'class Studio { #isPlatform = true; }', 'isPlatform'],
-    ['src/domain/catalog/platform-catalog.ts', "export const PLATFORM_STUDIO = { name: 'FurniDraw' };", 'PLATFORM_STUDIO'],
+    ['src/editor/presentation/mount-editor.ts', 'class Studio { #isPlatform = true; }', 'isPlatform'],
+    ['src/setup/domain/platform-catalog.ts', "export const PLATFORM_STUDIO = { name: 'FurniDraw' };", 'PLATFORM_STUDIO'],
     ['scripts/lib/platform-mount.mjs', 'const studio = catalog.PLATFORM_STUDIO;', 'PLATFORM_STUDIO'],
-    ['src/presentation/editor/mount-editor.ts', 'function mount(studio: StudioIdentity) {}', 'StudioIdentity'],
-    ['src/domain/catalog/platform-catalog.ts', 'export interface StudioIdentity extends StudioSettings {}', 'StudioIdentity'],
+    ['src/editor/presentation/mount-editor.ts', 'function mount(studio: StudioIdentity) {}', 'StudioIdentity'],
+    ['src/setup/domain/platform-catalog.ts', 'export interface StudioIdentity extends StudioSettings {}', 'StudioIdentity'],
   ] as const) {
     const found = issues(file, text);
     assert.equal(found.length, 1, text);
@@ -117,16 +118,16 @@ test('no platform studio identity: isPlatform, PLATFORM_STUDIO and StudioIdentit
   }
   // Platform items, not the platform studio: other names stay.
   for (const text of ['isPlatformFamily(family);', 'const unit = isPlatformUnit(key);', 'if (isPlatformFrontDecor(decor)) {}', 'const isPlatformy = 1;']) {
-    assert.deepEqual(issues('src/domain/materials/material-collections.ts', text), [], text);
+    assert.deepEqual(issues('src/catalogue/domain/materials/material-collections.ts', text), [], text);
   }
 });
 
 test('no page signal: platformOnly and hasBusinessScript are refused by exact name (B88)', () => {
   const issues = (file: string, text: string) => businessCodeIssues(parseSource(file, text), publicId);
   for (const [file, text, name] of [
-    ['src/domain/features/feature-registry.ts', 'export interface Feature { readonly platformOnly?: true }', 'platformOnly'],
-    ['src/domain/features/features-section.ts', 'const keys = features.filter(entry => !entry.platformOnly);', 'platformOnly'],
-    ['src/domain/features/feature-registry.ts', "const entry = { key: 'price-estimates', 'platformOnly': true };", 'platformOnly'],
+    ['src/setup/domain/features/feature-registry.ts', 'export interface Feature { readonly platformOnly?: true }', 'platformOnly'],
+    ['src/setup/domain/features/features-section.ts', 'const keys = features.filter(entry => !entry.platformOnly);', 'platformOnly'],
+    ['src/setup/domain/features/feature-registry.ts', "const entry = { key: 'price-estimates', 'platformOnly': true };", 'platformOnly'],
     ['src/app/editor.ts', "const hasBusinessScript = !!document.getElementById('fd-business');", 'hasBusinessScript'],
     ['scripts/lib/platform-mount.mjs', 'if (page.hasBusinessScript) skip();', 'hasBusinessScript'],
   ] as const) {
@@ -147,13 +148,13 @@ test('no platform host kind and no fixed host list: every host is served from it
     ['src/app/worker.ts', "if (answer.kind === 'platform') serve();", KIND],
     ['src/app/worker.ts', "const reportCsp = 'platform' !== match.kind;", KIND],
     ['scripts/business-directory.ts', "if (answer['kind'] == 'platform') next();", KIND],
-    ['src/infrastructure/business/file-business-directory.ts', "if ((matched.kind as string) === 'platform') return;", KIND],
-    ['src/domain/business/business-host.ts', "const platform = kind === 'platform';", KIND],
+    ['src/setup/infrastructure/business/file-business-directory.ts', "if ((matched.kind as string) === 'platform') return;", KIND],
+    ['src/setup/domain/business/business-host.ts', "const platform = kind === 'platform';", KIND],
     ['src/app/worker.ts', "switch (answer.kind) { case 'platform': break; }", KIND],
-    ['src/domain/business/business-host.ts', 'export const PLATFORM_HOSTS = new Set<string>();', 'Host list PLATFORM_HOSTS. Hosts come from the directory: a record\'s hosts or the development mapping (B89).'],
+    ['src/setup/domain/business/business-host.ts', 'export const PLATFORM_HOSTS = new Set<string>();', 'Host list PLATFORM_HOSTS. Hosts come from the directory: a record\'s hosts or the development mapping (B89).'],
     ['scripts/business-directory.ts', 'if (hosts.PLATFORM_HOSTS.has(host)) next();', 'Host list PLATFORM_HOSTS. Hosts come from the directory: a record\'s hosts or the development mapping (B89).'],
-    ['src/domain/business/business-host.ts', "const own = new Set(['furnidraw.com', 'www.furnidraw.com']);", LIST],
-    ['src/domain/business/business-host.ts', "const local = ['localhost', '127.0.0.1', '[::1]'];", LIST],
+    ['src/setup/domain/business/business-host.ts', "const own = new Set(['furnidraw.com', 'www.furnidraw.com']);", LIST],
+    ['src/setup/domain/business/business-host.ts', "const local = ['localhost', '127.0.0.1', '[::1]'];", LIST],
     ['scripts/business-directory.ts', "const dev = ['localhost'];", LIST],
   ] as const) {
     const found = issues(file, text);
@@ -177,8 +178,8 @@ test('no platform host kind and no fixed host list: every host is served from it
 });
 
 test('infrastructure and the app take no platform default', () => {
-  const codec = 'src/infrastructure/serialization/project-codec.ts';
-  const link = 'src/app/design-link.ts';
+  const codec = 'src/saving/infrastructure/serialization/project-codec.ts';
+  const link = 'src/assistants/app/design-link.ts';
   const issues = (file: string, text: string) => platformDefaultIssues(parseSource(file, text));
   for (const [text, name] of [
     ['function parse(value: unknown, known = platformStudio()) {}', 'platformStudio'],
@@ -204,26 +205,26 @@ test('infrastructure and the app take no platform default', () => {
 });
 
 test('the domain and the application take no platform default (B78)', () => {
-  const stamp = 'src/domain/catalog/stamp.ts';
-  const scene = 'src/application/commands/scene-commands.ts';
+  const stamp = 'src/furniture/domain/catalog/stamp.ts';
+  const scene = 'src/layout/application/commands/scene-commands.ts';
   const issues = (file: string, text: string) => platformDefaultIssues(parseSource(file, text));
   for (const [file, text, name] of [
     [stamp, 'export function stampNewPiece(design: EditorDesign, catalog = platformCatalog()) {}', 'platformCatalog'],
     [scene, 'function createSceneCommands(getScene: () => Scene, { catalog = studioContext(platformCatalog()) } = {}) {}', 'platformCatalog'],
-    ['src/domain/sketch/sketch-design.ts', 'function sketchToDesign(sketch: Sketch, materials = decorCatalog) {}', 'decorCatalog'],
-    ['src/application/commands/kitchen-commands.ts', 'function createKitchenCommands({ presetOf = kitchenPreset }: Options) {}', 'kitchenPreset'],
-    ['src/domain/kitchen/kitchen-design.ts', 'const preset = given ?? kitchenPreset;', 'kitchenPreset'],
+    ['src/furniture/domain/sketch/sketch-design.ts', 'function sketchToDesign(sketch: Sketch, materials = decorCatalog) {}', 'decorCatalog'],
+    ['src/layout/application/commands/kitchen-commands.ts', 'function createKitchenCommands({ presetOf = kitchenPreset }: Options) {}', 'kitchenPreset'],
+    ['src/furniture/domain/kitchen/kitchen-design.ts', 'const preset = given ?? kitchenPreset;', 'kitchenPreset'],
   ] as const) {
     const found = issues(file, text);
     assert.equal(found.length, 1, text);
     assert.match(found[0]!, new RegExp(`^${file}:1 .*${name}\\. Pass it in: the caller holds the business's\\.$`));
   }
   // The memoized platform names are definitions, and a value that names the platform is not a default.
-  assert.deepEqual(issues('src/domain/catalog/platform-catalog.ts', 'export function platformCatalog(): Catalog { return cached ?? resolveCatalog(); }'), []);
+  assert.deepEqual(issues('src/setup/domain/platform-catalog.ts', 'export function platformCatalog(): Catalog { return cached ?? resolveCatalog(); }'), []);
   // B87: a lookup is no definition: a platform fallback in one is reported.
-  assert.equal(issues('src/domain/materials/decor-catalog.ts', 'export function decors(known: StudioContext) { return known.all("materials") ?? decorCatalog; }').length, 1);
+  assert.equal(issues('src/catalogue/domain/materials/decor-catalog.ts', 'export function decors(known: StudioContext) { return known.all("materials") ?? decorCatalog; }').length, 1);
   // The same definitions anywhere else are checked like any function.
-  assert.equal(issues('src/domain/catalog/stamp.ts', 'export function platformCatalog(): Catalog { return given ?? platformCatalog(); }').length, 1);
+  assert.equal(issues('src/furniture/domain/catalog/stamp.ts', 'export function platformCatalog(): Catalog { return given ?? platformCatalog(); }').length, 1);
   assert.deepEqual(issues(scene, 'const platform = studioContext(platformCatalog());'), []);
   assert.deepEqual(issues(stamp, 'export function stampNewPiece(design: EditorDesign, catalog: StampCatalog) {}'), []);
 });
@@ -240,7 +241,7 @@ test('no lookup falls back to a registry (B87)', () => {
     ['const finish = known.get("accessory-finishes", key)?.item ?? ACCESSORY_FINISH_CATALOG[0];', 'ACCESSORY_FINISH_CATALOG'],
     ['const preset = known.get("piece-presets", id)?.item ?? PIECE_PRESETS[0];', 'PIECE_PRESETS'],
   ] as const) {
-    const found = issues('src/domain/wardrobe/handles.ts', text);
+    const found = issues('src/catalogue/domain/wardrobe/handles.ts', text);
     assert.ok(found.some(issue => fallback(name).test(issue)), text);
   }
   // The lookup the code keeps, the draw defaults after a lookup function, and plain registry reads are not fallbacks.
@@ -249,23 +250,23 @@ test('no lookup falls back to a registry (B87)', () => {
     'const def = findHandleFinish(key, known) ?? HANDLE_FINISH_DEFS[0];',
     'const def = HANDLES.find(h => raw.startsWith(h.name)) ?? handleKind("bar");',
     'const own = map.get(key) ?? other;',
-  ]) assert.deepEqual(issues('src/domain/wardrobe/handles.ts', text), [], text);
+  ]) assert.deepEqual(issues('src/catalogue/domain/wardrobe/handles.ts', text), [], text);
 });
 
 test('the presentation takes no platform default (B79)', () => {
   const issues = (file: string, text: string) => platformDefaultIssues(parseSource(file, text));
   for (const [file, text, name] of [
-    ['src/presentation/editor/mount-editor.ts', "export function mountEditor({ root, features = featuresPort(platformCatalog(), 'clients') }: Options) {}", 'platformCatalog'],
-    ['src/presentation/editor/decor-picker.ts', 'function bindDecorPicker(dom: Dom, catalog = studioContext(platformCatalog())) {}', 'platformCatalog'],
-    ['src/presentation/editor/material-panel.ts', 'const materials = ports.materials ?? decorCatalog;', 'decorCatalog'],
-    ['src/presentation/editor/editor-runtime.ts', 'function startEditor(features: FeaturesPort, offer = specOffer(platformCatalog())) {}', 'platformCatalog'],
-    ['src/presentation/editor/add-menu-presenter.js', 'function createAddMenuPresenter({ offer = furnitureOffer(studioContext(platformCatalog())) }) {}', 'platformCatalog'],
+    ['src/editor/presentation/mount-editor.ts', "export function mountEditor({ root, features = featuresPort(platformCatalog(), 'clients') }: Options) {}", 'platformCatalog'],
+    ['src/doors/presentation/decor-picker.ts', 'function bindDecorPicker(dom: Dom, catalog = studioContext(platformCatalog())) {}', 'platformCatalog'],
+    ['src/furniture/presentation/material-panel.ts', 'const materials = ports.materials ?? decorCatalog;', 'decorCatalog'],
+    ['src/editor/presentation/editor-runtime.ts', 'function startEditor(features: FeaturesPort, offer = specOffer(platformCatalog())) {}', 'platformCatalog'],
+    ['src/editor/presentation/add-menu-presenter.js', 'function createAddMenuPresenter({ offer = furnitureOffer(studioContext(platformCatalog())) }) {}', 'platformCatalog'],
   ] as const) {
     const found = issues(file, text);
     assert.equal(found.length, 1, text);
     assert.match(found[0]!, new RegExp(`^${file}:1 .*${name}\\. Pass it in: the caller holds the business's\\.$`));
   }
-  assert.deepEqual(issues('src/presentation/editor/decor-picker.ts', 'function bindDecorPicker(dom: Dom, catalog: StudioContext) {}'), []);
+  assert.deepEqual(issues('src/doors/presentation/decor-picker.ts', 'function bindDecorPicker(dom: Dom, catalog: StudioContext) {}'), []);
 });
 
 test('the constant ratchet counts distinct identifier lines and excludes comments, strings and import/export declarations', () => {
@@ -340,7 +341,7 @@ test('a closed list must name a registered collection or its specific migration 
 
 test('construction exports and closed lists match the checked-in classifications', () => {
   const files = new Set([
-    ...sourceFiles('src').filter(file => isConstructionFile(file) || file.startsWith(domainPath) || file.startsWith(serializationPath)),
+    ...sourceFiles('src').filter(file => isConstructionFile(file) || isDomainFile(file) || isSerializationFile(file)),
     ...Object.keys(fixedConstants), ...Object.keys(closedListEntries),
   ]);
   const errors = [];

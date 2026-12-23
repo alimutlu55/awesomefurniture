@@ -17,11 +17,11 @@ try {
     const shot = async name => { if (output) await page.screenshot({ path: `${output}/${name}-${width}.png` }); };
     await page.route('**/credit-loading-review*', route => route.fulfill({ contentType: 'text/html', body: `
       <body style="margin:0;background:#e9e5df"><div id="host"></div><script type="module">
-      import {bindCreditWallet} from '/src/presentation/credits/credit-wallet.ts';
-      import {createEditorLifetime} from '/src/presentation/viewport/editor-lifetime.js';
-      import {CREDIT_PACKS,CREDIT_FEATURES,packCredits,packSaving} from '/src/domain/credits/credit-catalog.ts';
-      import css from '/src/presentation/credits/credits.css?raw';
-      import loadingCss from '/src/presentation/components/loading-state.css?raw';
+      import {bindCreditWallet} from '/src/account/presentation/credits/credit-wallet.ts';
+      import {createEditorLifetime} from '/src/kit/presentation/viewport/editor-lifetime.js';
+      import {CREDIT_PACKS,CREDIT_FEATURES,packCredits,packSaving} from '/src/catalogue/domain/credits/credit-catalog.ts';
+      import css from '/src/account/presentation/credits/credits.css?raw';
+      import loadingCss from '/src/kit/presentation/components/loading-state.css?raw';
       const host=document.querySelector('#host'),shadow=host.attachShadow({mode:'open'});
       shadow.innerHTML='<style>:host{font:14px system-ui;container-type:inline-size;display:block;min-height:100vh;--panel:#faf8f3;--ink:#302d26;--line:#dfd9ce}'+css+loadingCss+'</style><div id="app"><div id="menu"><div class="dd-title">Menu</div></div></div>';
       window.review={redirects:[],payload:{balance:50,account:{anonymous:false,email:'test@example.com',required:false},features:CREDIT_FEATURES.map(f=>({...f,freeLeft:0})),packs:CREDIT_PACKS.map(p=>({...p,price:p.prices.pln,currency:'pln',featured:!!p.featured,intro:!!p.intro,total:packCredits(p),saving:packSaving(p,'pln')})),history:[],passes:[],providers:[]}};

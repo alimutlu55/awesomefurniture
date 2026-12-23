@@ -1,15 +1,15 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boardAlignTargets, type BayView } from '../../src/domain/geometry/board-alignment';
-import { resolveAlignment } from '../../src/domain/geometry/alignment';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createDividerAlign } from '../../src/application/commands/divider-align';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { boardAlignTargets, type BayView } from '../../src/furniture/domain/geometry/board-alignment';
+import { resolveAlignment } from '../../src/basics/domain/geometry/alignment';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { createDividerAlign } from '../../src/furniture/application/commands/divider-align';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { PANEL as T } from '../fixtures/platform-carcass';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 
 /** Boards (shelf boards and dividers) line up through the shared alignment rule while they are dragged. */

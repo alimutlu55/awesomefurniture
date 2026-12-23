@@ -1,25 +1,26 @@
-import { plannedRefused } from '../domain/sets/set-requirements';
-import { mountEditor } from '../presentation/editor/mount-editor';
-import { bindPageViewport } from '../presentation/editor/page-viewport';
-import { mountDesignLibrary } from '../presentation/designs/design-library';
-import { createDesignPreview } from '../presentation/designs/design-preview';
-import { createDesignCollection } from '../application/projects/design-collection';
-import { DesignUnavailableError, type OpenDesign } from '../application/projects/design-collection';
-import { createEditorMapper } from '../application/projects/editor-mapper';
+import { plannedRefused } from '../spec/domain/sets/set-requirements';
+import { mountEditor } from '../editor/presentation/mount-editor';
+import { BACKGROUND_WORK } from './background-work';
+import { bindPageViewport } from '../kit/presentation/page-viewport';
+import { mountDesignLibrary } from '../saving/presentation/designs/design-library';
+import { createDesignPreview } from '../saving/presentation/designs/design-preview';
+import { createDesignCollection } from '../saving/application/design-collection';
+import { DesignUnavailableError, type OpenDesign } from '../saving/application/design-collection';
+import { createEditorMapper } from '../saving/application/editor-mapper';
 import { connectSessions } from './session-platform';
 import type { SessionPlatform } from './session-bootstrap';
 import { createCreditPlatform, type CheckoutReturn } from './credit-platform';
 import { createAccountPlatform } from './account-platform';
-import { createLoadingState, paintLoading } from '../presentation/components/loading-state';
-import { noopAnalytics, type AnalyticsPort } from '../application/analytics/analytics-port';
-import type { AnalyticsEventMap } from '../domain/analytics/analytics-events';
-import { starterDesignFromUrl } from '../domain/project/starter-design';
-import { furnitureOffer } from '../domain/furniture/furniture-offer';
-import type { KeepWorkOffer, ReturnVisit } from '../presentation/retention/return-card.ports';
-import type { UsageConsentPort } from '../presentation/retention/usage-consent.ports';
-import type { StudioSettings } from '../domain/catalog/business-profile';
-import type { FeaturesPort } from '../domain/features/feature-on';
-import type { SpecOffer } from '../application/spec/build-from-spec';
+import { createLoadingState, paintLoading } from '../kit/presentation/components/loading-state';
+import { noopAnalytics, type AnalyticsPort } from '../usage/application/analytics-port';
+import type { AnalyticsEventMap } from '../usage/domain/analytics-events';
+import { starterDesignFromUrl } from '../ideas/domain/project/starter-design';
+import { readyMadeOffer } from '../ideas/domain/ready-made-offer';
+import type { KeepWorkOffer, ReturnVisit } from '../account/presentation/retention/return-card.ports';
+import type { UsageConsentPort } from '../account/presentation/retention/usage-consent.ports';
+import type { StudioSettings } from '../setup/domain/business-profile';
+import type { FeaturesPort } from '../setup/domain/features/feature-on';
+import type { SpecOffer } from '../spec/application/spec-offer';
 
 export interface WorkspaceOptions {
   root: HTMLElement;
@@ -61,7 +62,7 @@ export function createDesignWorkspace({
   let disposed = false, navigation = 0;
   const opened = Date.now();
   // A starter the business does not offer opens the session as if there were none (B24).
-  const offer = furnitureOffer(specOffer.studioCtx);
+  const offer = readyMadeOffer(specOffer.studioCtx);
   const starterLink = (key: 'set' | 'room') => features.link(key);
   const initialStarterUrl = starterDesignFromUrl(new URL(location.href), offer, starterLink, plannedRefused(offer, features.on('auto-design'))) ? location.href : null;
   let firstWork = false;
@@ -146,7 +147,7 @@ export function createDesignWorkspace({
     const greeting = initialize && returnVisit ? { ...returnVisit, designName: design.draft.document.name } : undefined;
     const editor = mountEditor({ designId: design.draft.document.id, returnVisit: greeting, keepWork: initialize ? keepWork ?? undefined : undefined,
       usageConsent: usageConsent ?? undefined,
-      root, initialScene:projectToScene(design.draft.document, studio.startingRoom), credits, account, analytics, features, specOffer, studio, legalPages,
+      root, initialScene:projectToScene(design.draft.document, studio.startingRoom), credits, account, analytics, features, specOffer, backgroundWork: BACKGROUND_WORK, studio, legalPages,
       onDesignEdit: pieceCount => {
         if (firstWork) return;
         firstWork = true;

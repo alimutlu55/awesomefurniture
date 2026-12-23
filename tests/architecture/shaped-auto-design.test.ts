@@ -1,15 +1,16 @@
+import type { ShapeTemplateId } from '../../src/design/domain/wardrobe/shape/outline';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
-import { maxHeight, type ShapeTemplateId } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import { WardrobePlanner } from '../../src/domain/planner/wardrobe-planner.js';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
+import { maxHeight } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-composer';
+import { WardrobePlanner } from '../../src/furniture/domain/planner/wardrobe-planner.js';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
 
 /** Auto design for a shaped wardrobe plans under its top, so the idea a person picks is exactly

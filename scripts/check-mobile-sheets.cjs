@@ -14,8 +14,8 @@ const base=process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
     '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor-root{margin:0;width:100%;height:100%;overflow:hidden}</style></head><body><div id="editor-root"></div></body></html>');
    await page.goto(base+'/mobile-sheet-fixture');
    await page.evaluate(async id=>{
-    const {mountEditor}=await import('/src/presentation/editor/mount-editor.ts');const {platformMount}=await import('/scripts/lib/platform-mount.mjs');
-    const {createEditorState}=await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = studioContext(platformCatalog());
+    const {mountEditor}=await import('/src/editor/presentation/mount-editor.ts');const {platformMount}=await import('/scripts/lib/platform-mount.mjs');
+    const {createEditorState}=await import('/src/furniture/application/projects/editor-state.ts'); const { studioContext } = await import('/src/catalogue/domain/studio-context.ts'); const { platformCatalog } = await import('/src/setup/domain/platform-catalog.ts'); const platform = studioContext(platformCatalog());
     const state=createEditorState(platform);state.doors='none';state.open=true;
     state.secs[0]=[{k:'shelf',h:30}];state.item=id==='pop3'?0:-1;
     state.dividers=[{i:0,orientation:'horizontal',x0:0,x1:64.3,y:100,area:{x0:0,x1:64.3,y0:0,y1:218.4}}];

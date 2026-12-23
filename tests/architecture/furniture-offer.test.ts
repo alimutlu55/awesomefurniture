@@ -1,38 +1,40 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
-import { fittingOffered } from '../../src/domain/wardrobe/fitting-offer';
+import { fittingOffered } from '../../src/furniture/domain/wardrobe/fitting-offer';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { studioContext, platformStudio } from '../../src/domain/catalog/studio-context';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { FURNITURE, furnitureKind } from '../../src/domain/furniture/furniture';
-import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
-import { FURNITURE_CATEGORIES, ROOMS, categoryPath, leafCategories } from '../../src/domain/furniture/furniture-taxonomy';
-import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
-import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
-import { SHAPE_TEMPLATES } from '../../src/domain/wardrobe/shape/shape-templates';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { createAddMenuPresenter } from '../../src/presentation/editor/add-menu-presenter.js';
-import { createShapeInspector } from '../../src/presentation/editor/shape-inspector';
-import { storagePieceSize } from '../../src/domain/catalog/stamp';
-import { starterDesignFromUrl } from '../../src/domain/project/starter-design';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { buildStarterDesign, createFirstPieces } from '../../src/application/projects/build-starter-design';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { DESIGN_SPEC_VERSION } from '../../src/domain/spec/design-spec';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { FITTINGS } from '../../src/domain/wardrobe/fittings';
-import { plannerTakes } from '../../src/domain/planner/planner-fittings';
-import { KITCHEN_PRESETS, STARTING_KITCHEN_PRESET, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
-import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { KITCHEN_MODULE, kitchenPresetCategory } from '../../src/domain/kitchen/kitchen-module';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { FURNITURE } from '../../src/furniture/domain/furniture';
+import { furnitureKind } from '../../src/design/domain/furniture/furniture-traits';
+import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
+import { FURNITURE_CATEGORIES, ROOMS, categoryPath, leafCategories } from '../../src/design/domain/furniture/furniture-taxonomy';
+import { PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
+import { createPresetDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { SHAPE_TEMPLATES } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { createAddMenuPresenter } from '../../src/editor/presentation/add-menu-presenter.js';
+import { createShapeInspector } from '../../src/furniture/presentation/shape-inspector';
+import { storagePieceSize } from '../../src/furniture/domain/catalog/stamp';
+import { starterDesignFromUrl } from '../../src/ideas/domain/project/starter-design';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
+import { buildStarterDesign, createFirstPieces } from '../../src/ideas/application/projects/build-starter-design';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { DESIGN_SPEC_VERSION } from '../../src/spec/domain/design-spec';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { FITTINGS } from '../../src/design/domain/wardrobe/fittings';
+import { plannerTakes } from '../../src/planner/domain/planner-fittings';
+import { KITCHEN_PRESETS, STARTING_KITCHEN_PRESET, createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { createAddSuggestions } from '../../src/editor/presentation/add-suggestions.js';
+import { KITCHEN_UNITS } from '../../src/design/domain/kitchen/kitchen-units';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { KITCHEN_MODULE, kitchenPresetCategory } from '../../src/furniture/domain/kitchen/kitchen-module';
 import { completeProfile } from '../helpers/complete-profile';
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
@@ -42,29 +44,29 @@ const platformPort = studioContext(platformCatalog());
 const offerOf = (profile: object, business = 'fixture') => {
   const result = resolveCatalog(completeProfile({ ...profile }) as never, { business });
   assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
-  return furnitureOffer(studioContext(result.catalog));
+  return readyMadeOffer(studioContext(result.catalog));
 };
 const fixture = (business: string) => {
   const json = readFileSync(new URL(`../fixtures/businesses/${business}.json`, import.meta.url), 'utf8');
   const result = resolveCatalog(deserializeBusinessProfile(json), { business, assets: `/businesses/${business}/` });
   assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
-  return furnitureOffer(studioContext(result.catalog));
+  return readyMadeOffer(studioContext(result.catalog));
 };
 const ids = (entries: readonly { id: string }[]) => entries.map(entry => entry.id);
 const labels = (entries: readonly { label: string }[]) => entries.map(entry => entry.label);
 /** Every card Add furniture can draw, with the kind it makes and the category it is filed under; a kitchen preset's card
  * only where the business offers that preset (B80). */
-type Card = { what: string; kind: string; category: string; offered?: (offer: ReturnType<typeof furnitureOffer>) => boolean };
+type Card = { what: string; kind: string; category: string; offered?: (offer: ReturnType<typeof readyMadeOffer>) => boolean };
 const cards: Card[] = [
   ...FURNITURE.map(module => ({ what: `module ${module.key}`, kind: module.key as string, category: module.category as string })),
   ...PIECE_PRESETS.map(preset => ({ what: `preset ${preset.id}`, kind: furnitureKind(createPresetDesign(PLATFORM_STUDIO, preset.id)!) as string, category: preset.category as string })),
   ...KITCHEN_PRESETS.map(preset => ({ what: `kitchen preset ${preset.key}`, kind: KITCHEN_MODULE.key, category: kitchenPresetCategory(preset),
-    offered: (offer: ReturnType<typeof furnitureOffer>) => offer.offersKitchenPreset(preset.key) })),
+    offered: (offer: ReturnType<typeof readyMadeOffer>) => offer.offersKitchenPreset(preset.key) })),
 ];
-const cardOffered = (card: Card, offer: ReturnType<typeof furnitureOffer>) => offer.offersKind(card.kind) && (card.offered?.(offer) ?? true);
+const cardOffered = (card: Card, offer: ReturnType<typeof readyMadeOffer>) => offer.offersKind(card.kind) && (card.offered?.(offer) ?? true);
 
 test('the platform offers today\'s lists: every kind, category, room and shape, with today\'s names', () => {
-  const offer = furnitureOffer(platformPort);
+  const offer = readyMadeOffer(platformPort);
   assert.deepEqual(offer.kinds.map(entry => entry.item), FURNITURE);
   assert.deepEqual(offer.categories.map(entry => entry.item), FURNITURE_CATEGORIES);
   assert.deepEqual(labels(offer.categories), FURNITURE_CATEGORIES.map(c => c.label));
@@ -176,7 +178,7 @@ test('a category that is not offered is no tile, even when it holds an offered k
 // ----- The Add sheet draws only what is offered (add-menu-presenter.js). -------------------------------------------------
 
 /** Renders the Add sheet's cards with a minimal stand-in for the DOM (as wall-add-menu.test.cjs does). */
-function addSheet(offer: ReturnType<typeof furnitureOffer>) {
+function addSheet(offer: ReturnType<typeof readyMadeOffer>) {
   const node = () => ({ innerHTML: '', textContent: '', dataset: {}, scrollLeft: 0, prepend() {}, querySelector: () => null,
     querySelectorAll: () => [], ownerDocument: { createElement: () => ({ className: '', textContent: '' }) } });
   const categories = node(), products = node(), shapes = node();
@@ -199,7 +201,7 @@ function addSheet(offer: ReturnType<typeof furnitureOffer>) {
 }
 
 test('the Add sheet: kitchen-studio draws no wardrobe, shape or storage card; minimal no kitchen card and only Regular', () => {
-  const platform = addSheet(furnitureOffer(platformPort));
+  const platform = addSheet(readyMadeOffer(platformPort));
   assert.ok(platform.wardrobe && platform.kitchen);
   assert.deepEqual(platform.shapes, SHAPE_TEMPLATES.map(t => t.id));
   assert.deepEqual(platform.padShapes, SHAPE_TEMPLATES.map(t => t.id));
@@ -220,11 +222,11 @@ test('the Add sheet: kitchen-studio draws no wardrobe, shape or storage card; mi
 // ----- Starter links, the first piece of a session, and saved designs. ----------------------------------------------------
 
 // The offer is required (B63): absent here, the platform's.
-const starter = (query: string, offer = furnitureOffer(platformPort)) => starterDesignFromUrl(new URL('https://example.test/editor/?' + query), offer);
+const starter = (query: string, offer = readyMadeOffer(platformPort)) => starterDesignFromUrl(new URL('https://example.test/editor/?' + query), offer);
 const WARDROBE_LINK = 'starter=wardrobe&width=240&shape=regular';
 
 test('starter links: a kind, shape or preset\'s kind the business does not offer is refused; without an offer, as today', () => {
-  const platform = furnitureOffer(platformPort), kitchenStudio = fixture('kitchen-studio');
+  const platform = readyMadeOffer(platformPort), kitchenStudio = fixture('kitchen-studio');
   const minimal = offerOf({ collections: { 'furniture-kinds': { allow: ['wardrobe'] }, 'wardrobe-shapes': { allow: ['regular'] } } });
   const preset = PIECE_PRESETS[0]!.id;
   for (const query of [WARDROBE_LINK, 'starter=wardrobe&width=240&shape=alcove', 'starter=kitchen', `starter=piece&preset=${preset}`, 'starter=other']) {
@@ -241,7 +243,7 @@ test('starter links: a kind, shape or preset\'s kind the business does not offer
 
 test('the first piece of an empty session: today\'s wardrobe on the platform, a base unit where kitchens come first', () => {
   const today = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platformPort) }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const platform = furnitureOffer(platformPort).firstKind;
+  const platform = readyMadeOffer(platformPort).firstKind;
   assert.deepEqual(createEditorModel(platformPort, undefined, undefined, platform).scene, createEditorModel(platformPort, today).scene, 'deep-equal to today\'s scene');
   assert.deepEqual(createEditorModel(platformPort).scene, createEditorModel(platformPort, today).scene, 'the default is unchanged');
 
@@ -277,12 +279,12 @@ test('saved designs open whatever the business offers: a wardrobe under kitchen-
 // ----- The Shape tool offers the business's shapes, and a piece's own (shape-inspector.ts). ----------------------------
 
 test('the Shape tool: minimal shows Regular, and a saved sloped wardrobe keeps its own chip', () => {
-  const chipsOf = (offer: ReturnType<typeof furnitureOffer> | undefined, template?: 'sloped') => {
+  const chipsOf = (offer: ReturnType<typeof readyMadeOffer> | undefined, template?: 'sloped') => {
     const model = createEditorModel(platformPort);
     const nodes = new Map<string, { innerHTML: string; textContent: string; open: boolean }>();
     const $ = (selector: string) => nodes.get(selector) ?? nodes.set(selector, { innerHTML: '', textContent: '', open: false }).get(selector)!;
     const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom: { $ } as never, model, sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort }), picking: {} as never,
-      selectionState: { shapeEditing: false, focusOn: false }, callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: offer ?? furnitureOffer(platformPort) });
+      selectionState: { shapeEditing: false, focusOn: false }, callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: offer ?? readyMadeOffer(platformPort) });
     if (template) inspector.chooseTemplate(template);
     inspector.render();
     const html = $('#shape-templates').innerHTML;
@@ -303,7 +305,7 @@ test('the Shape tool: minimal shows Regular, and a saved sloped wardrobe keeps i
 /** B23: what goes in a piece. */
 
 test('the platform offers every fitting, kitchen preset and storage piece, and no fitting limit', () => {
-  const offer = furnitureOffer(platformPort);
+  const offer = readyMadeOffer(platformPort);
   assert.deepEqual(offer.fittings.map(entry => entry.item), FITTINGS);
   for (const f of FITTINGS) assert.ok(offer.offersFitting(f.key), f.key);
   assert.equal(offer.fittingLimit, undefined, 'the planner is told nothing new on the platform');
@@ -359,7 +361,7 @@ test('a kitchen starts from the starting preset, a plain unit of the first unit 
 });
 
 test('Auto design on the platform: the planner configuration has no fittings key, the same with or without the offer', () => {
-  const offer = furnitureOffer(platformPort);
+  const offer = readyMadeOffer(platformPort);
   const states = [createEditorState(platformPort), Object.assign(createEditorState(platformPort), { w: 100 }), { ...createEditorState(platformPort), ...createPresetDesign(PLATFORM_STUDIO, 'chest') }];
   for (const state of states) {
     const before = createWardrobeGeometry(PLATFORM_STUDIO, () => state as never).plannerConfig();

@@ -1,13 +1,13 @@
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { drawingInputOf } from '../../src/application/engine/scene-input';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import type { Catalog } from '../../src/domain/catalog/resolve-catalog';
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { drawingInputOf } from '../../src/layout/application/scene-input';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import type { Catalog } from '../../src/setup/domain/resolve-catalog';
 import { PLATFORM_CATALOG } from '../helpers/platform-catalog';
-import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
-import { assemblyGate } from '../../src/domain/engine/assembly-gate';
-import { inspect } from '../../src/domain/engine/inspect';
-import { createDrawingRelease } from '../../src/presentation/drawings/drawing-release';
+import { assemblyGate } from '../../src/checks/domain/assembly-gate';
+import { inspect } from '../../src/checks/domain/inspect';
+import { createDrawingRelease } from '../../src/documents/presentation/drawing-release';
 
 /** B32: the live check (D6) of one piece, as the editor reads it: the engine's evaluation, the assembly gate and the
  * drawing release, over one scene. Each `live-check*.test.ts` installs its own catalog (one per process) and asserts all three. */

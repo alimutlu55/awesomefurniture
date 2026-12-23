@@ -1,16 +1,17 @@
+import type { SlidingFronts } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
-import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import type { DesignSpec } from '../../src/domain/spec/design-spec';
-import type { SlidingFronts } from '../../src/domain/wardrobe/front-styles';
-import { slidingSetup } from '../../src/domain/wardrobe/sliding-doors';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { specOffer } from '../../src/spec/application/spec-offer';
+import type { BusinessProfile } from '../../src/setup/domain/business-profile';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import type { DesignSpec } from '../../src/spec/domain/design-spec';
+import { slidingSetup } from '../../src/furniture/domain/wardrobe/sliding-doors';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { changeCollections } from '../helpers/complete-profile';
-import { type CollectionChoice } from '../../src/domain/catalog/resolve-collection';
+import { type CollectionChoice } from '../../src/setup/domain/resolve-collection';
 
 /** B83: a design spec's sliding doors keep to what the business offers, as the sliding commands do: a leaf build or gear it
  * does not offer is refused at its path, naming what it offers, and `{}` starts on what it offers (slidingStart). */

@@ -38,7 +38,7 @@ const rooms = { hall: { x: -100, z: -300 }, bedroom: { x: -156, z: 216 }, small:
     await page.evaluate(async studio => {
      const f = window.roomFixture ??= {};
      f.editor?.dispose?.(); document.querySelector('#editor').replaceChildren();
-     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+     const { mountEditor } = await import('/src/editor/presentation/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
      f.THREE ??= await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name);
      // The view's orbit target: the live vector the camera looks at each frame, the one a pan moves.
      if (!f.lookPatched) {
@@ -81,8 +81,8 @@ const rooms = { hall: { x: -100, z: -300 }, bedroom: { x: -156, z: 216 }, small:
     await page.waitForFunction(() => window.roomFixture.editor.scene().wardrobes.length === 1);
     await page.waitForTimeout(500);
     const placed = await page.evaluate(async ([p]) => {
-     const { roomAround, insideFloor } = await import('/src/domain/studio/room-polygons.ts');
-     const { standsAgainst } = await import('/src/domain/studio/studio-placement.ts');
+     const { roomAround, insideFloor } = await import('/src/room/domain/room-polygons.ts');
+     const { standsAgainst } = await import('/src/room/domain/studio/studio-placement.ts');
      const scene = window.roomFixture.editor.scene(), c = scene.wardrobes[0], room = roomAround(scene.studio, p);
      const against = scene.studio.walls.filter(w => standsAgainst(scene.studio, w.id, c, { w: c.state.w, d: c.state.d })).map(w => w.id);
      return { x: c.x, z: c.z, inRoom: insideFloor(room.floor, c.x, c.z), against, roomWalls: room.walls };

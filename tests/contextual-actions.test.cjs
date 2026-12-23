@@ -1,8 +1,8 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {contextualActions,overflowActions,hasOwnMore,MAX_BAR_TOOLS,MAX_WIDE_BAR_TOOLS,removeTool,moreActionsFor,TOOL_ACTIONS,wardrobeMoreActions,itemMoreActions,furnitureMoreActions,furnitureMenus,furnitureMoreFor}=require('../src/domain/wardrobe/contextual-actions.js');
-const {fixturePiece,furnishingPiece}=require('../src/domain/pieces/pieces');
+const {contextualActions,overflowActions,hasOwnMore,MAX_BAR_TOOLS,MAX_WIDE_BAR_TOOLS,removeTool,moreActionsFor,TOOL_ACTIONS,wardrobeMoreActions,itemMoreActions,furnitureMoreActions,furnitureMenus,furnitureMoreFor}=require('../src/layout/domain/pieces/contextual-actions.js');
+const {fixturePiece,furnishingPiece}=require('../src/layout/domain/pieces/pieces');
 const toilet=fixturePiece(PLATFORM_STUDIO, {id:'f1',kind:'toilet',type:'wall-hung'}).capabilities;
 // Every bar is ranked by use: a wide bar holds eight tools, a phone's five, the rest lead More. Taking a selection out is
 // the bin beside its name (removeTool), not a tool of the bar. Auto design and Sketch are a wardrobe's, not a kitchen cabinet's.
@@ -20,7 +20,7 @@ test('a wardrobe on a phone keeps Fittings, Size, Make, Finish and Fronts on its
  assert.equal(furnitureMoreFor('item',true),undefined);
 });
 test('Make holds the toolbar while it is open: Done first, then its own tools; View lists the views, looks, opening the doors and part numbers',()=>{
- const {makeViewActions}=require('../src/domain/wardrobe/contextual-actions.js');
+ const {makeViewActions}=require('../src/layout/domain/pieces/contextual-actions.js');
  assert.deepEqual(contextualActions('make').map(([key])=>key),['make-done','make-assembly','make-fronts','make-measures','make-view','make-parts','undo','redo']);
  assert.deepEqual(makeViewActions.map(([key])=>key),['view-iso','view-front','view-side','view-top','look-lines','look-material','look-xray','make-open','make-numbers','make-apart']);
 });
@@ -34,7 +34,7 @@ test('every kind of furniture has Duplicate, Drawings and Reset in More; Remove 
 });
 test('no toolbar offers Move: furniture, an item or a divider is dragged where it goes',()=>{for(const s of ['wardrobe','kitchen','item','divider'])assert.ok(!contextualActions(s).some(([key])=>key==='move'),s);});
 test('a fitting has no More of its own: what it stores is on its bar',()=>{assert.deepEqual(itemMoreActions,[]);assert.ok(contextualActions('item').some(([key,label])=>key==='stores'&&label==='Stores'));});
-const {studioMoreActions,fieldActions}=require('../src/domain/wardrobe/contextual-actions.js');
+const {studioMoreActions,fieldActions}=require('../src/layout/domain/pieces/contextual-actions.js');
 test('a selected wall offers Add, Size, Paint and Split on its bar, Remove on the bin; every room part its own tools',()=>{
  assert.deepEqual(contextualActions('wall').map(([key])=>key),['new','wall-size','wall-paint','split','undo','redo']);
  assert.equal(contextualActions('wall')[0][1],'Add');
@@ -57,7 +57,7 @@ test('every editable selection has exactly one Size entry and no separate Shape 
  }
 });
 test('a chosen door has a drawer\'s bar on every screen; how many doors, its side and Details are in More',()=>{
- const {MAX_LEAVES}=require('../src/domain/wardrobe/front-styles');
+ const {MAX_LEAVES}=require('../src/design/domain/wardrobe/front-settings');
  const counts=Array.from({length:MAX_LEAVES},(_,n)=>'leaves-'+(n+1));
  for(const compact of [true,false]){
   assert.deepEqual(contextualActions('leaf',undefined,compact).map(([,label])=>label),['Size','Front','Finish','Open','More','Undo','Redo']);
@@ -84,7 +84,7 @@ test('Studio pieces expose exactly the tools their capabilities support',()=>{
  assert.deepEqual(keys(contextualActions('room-furnishing',{...armchair,duplicable:false})),['fixture-size','fixture-finish','turn','undo','redo']);
 });
 test('the same finish tool has one name for every selection and view',()=>{
- const {makeViewActions}=require('../src/domain/wardrobe/contextual-actions.js');
+ const {makeViewActions}=require('../src/layout/domain/pieces/contextual-actions.js');
  for(const [selection,key] of [['wardrobe','fronts'],['kitchen','fronts'],['leaf','leaf-material'],['item','drawer-material'],['room-fixture','fixture-finish']]){
   const can=selection==='room-fixture'?toilet:undefined;
   assert.equal([...contextualActions(selection,can),...overflowActions(selection,can),...(furnitureMoreFor(selection)??[])].find(a=>a[0]===key)?.[1],'Finish');
@@ -103,7 +103,7 @@ test('nothing selected: an empty room adds furniture, a kitchen is one item, oth
  assert.deepEqual(keys(TOOL_ACTIONS),['measure','copy-finish','select-several'],'the tools More offers whatever is selected');
 });
 test('no selection shows more than its bar holds (five tools on a phone, eight on a wide bar) beside More, Undo and Redo; the rest lead More in priority order',()=>{
- const {FURNITURE}=require('../src/domain/furniture/furniture');
+ const {FURNITURE}=require('../src/furniture/domain/furniture');
  const chrome=['more','undo','redo'];
  assert.equal(MAX_BAR_TOOLS,5);
  assert.equal(MAX_WIDE_BAR_TOOLS,8);

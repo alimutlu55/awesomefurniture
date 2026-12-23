@@ -3,18 +3,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { everyDesign } from './built-designs';
 import { wardrobe } from './rule-fixtures';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { interiorOf, type InteriorBoard, type Rect } from '../../src/domain/interior/interior';
-import { removeShelfBoard, shelfBoardAt, type ShelfBoardRef } from '../../src/domain/interior/shelf-boards';
-import { horizontalDividerOrdinate } from '../../src/domain/wardrobe/carcass';
-import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
-import { hasTrait } from '../../src/domain/wardrobe/fittings';
-import { isKitchen } from '../../src/domain/furniture/furniture';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { interiorOf, type InteriorBoard, type Rect } from '../../src/furniture/domain/interior/interior';
+import { removeShelfBoard, shelfBoardAt, type ShelfBoardRef } from '../../src/furniture/domain/interior/shelf-boards';
+import { horizontalDividerOrdinate } from '../../src/furniture/domain/wardrobe/carcass';
+import type { EditorDesign, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
+import { hasTrait } from '../../src/design/domain/wardrobe/fittings';
+import { isKitchen } from '../../src/design/domain/furniture/furniture-traits';
 
-/** Taking out a shelf board an opening brings with it (domain/interior/shelf-boards.ts): the two rooms join, no other
+/** Taking out a shelf board an opening brings with it (furniture/domain/interior/shelf-boards.ts): the two rooms join, no other
  * board changes, and nothing passes the heights set for the piece. */
 
 const base = { w: 104, h: 220, d: 60, n: 1, wt: [1], doors: 'none' as const };

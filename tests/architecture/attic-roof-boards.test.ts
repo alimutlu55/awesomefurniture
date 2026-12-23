@@ -1,23 +1,23 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
-import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
-import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { compileFactoryJob } from '../../src/domain/factory/compile-factory-job';
-import { depthSlopeOf } from '../../src/domain/wardrobe/shape/depth-shape';
-import { createStudio } from '../../src/domain/studio/studio-templates';
-import { wallLine } from '../../src/domain/studio/studio';
-import { addCeiling } from '../../src/domain/studio/studio-ceiling';
-import { depthSlopedCeilingFit } from '../../src/domain/studio/studio-fit';
-import { ceilingClearance } from '../../src/domain/studio/studio-clearance';
-import { getDecor } from '../../src/domain/materials/decor-catalog';
-import { defaultMaterials } from '../../src/domain/materials/configured-materials';
-import type { BoardDecorSKU } from '../../src/domain/materials/decor-types';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { compileFactoryJob } from '../../src/documents/domain/factory/compile-factory-job';
+import { depthSlopeOf } from '../../src/furniture/domain/wardrobe/shape/depth-shape';
+import { createStudio } from '../../src/design/domain/studio/studio-templates';
+import { wallLine } from '../../src/design/domain/studio/studio';
+import { addCeiling } from '../../src/room/domain/studio-ceiling';
+import { depthSlopedCeilingFit } from '../../src/layout/domain/studio/studio-fit';
+import { ceilingClearance } from '../../src/layout/domain/studio/studio-clearance';
+import { getDecor } from '../../src/catalogue/domain/materials/decor-catalog';
+import { defaultMaterials } from '../../src/catalogue/domain/materials/configured-materials';
+import type { BoardDecorSKU } from '../../src/catalogue/domain/materials/decor-types';
 
 const asInput = (design: EditorDesign, name = 'Attic Wardrobe'): DrawingInput => ({
   pieces: [{ id: 1, name, x: 0, y: 0, z: 0, angle: 0, design }],
@@ -183,8 +183,8 @@ for (const [frontY, rearY] of [[220, 160], [160, 220]] as const) {
 }
 
 test('attic depth slope · the CNC program, Make and Section A–A cut the sides and top to the slope', async () => {
-  const { unitDetailViews } = await import('../../src/domain/drawings/unit-detail');
-  const { partOperations } = await import('../../src/domain/make/part-operations');
+  const { unitDetailViews } = await import('../../src/documents/domain/unit-detail');
+  const { partOperations } = await import('../../src/build/domain/part-operations');
   const design = atticDesign();
   const input = asInput(design);
   const job = compileFactoryJob(PLATFORM_STUDIO, input);
@@ -245,8 +245,8 @@ test('attic depth slope · a grooved back with horizontal grain keeps each slope
 });
 
 test('attic depth slope · the WoodWOP and CIX programs route a sloped side and a rounded front out of the blank; a square part is left to the saw', async () => {
-  const { partProgramToMpr } = await import('../../src/domain/factory/cam/mpr-post');
-  const { partProgramToCix } = await import('../../src/domain/factory/cam/cix-post');
+  const { partProgramToMpr } = await import('../../src/documents/domain/factory/cam/mpr-post');
+  const { partProgramToCix } = await import('../../src/documents/domain/factory/cam/cix-post');
   const job = compileFactoryJob(PLATFORM_STUDIO, asInput(atticDesign()));
   const side = job.programs.find(p => p.name === 'Side')!, shelf = job.programs.find(p => p.name === 'Shelf')!;
   const slopeU = Math.max(...side.outlineCutMm.filter(p => p.v === 0).map(p => p.u));

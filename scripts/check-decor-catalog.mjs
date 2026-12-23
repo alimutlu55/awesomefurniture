@@ -9,12 +9,12 @@ const fixture = '.decor-review.html';
 await mkdir(output, { recursive: true });
 await writeFile(fixture, `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0"><main id="fixture" style="height:100dvh;width:100%"></main><script type="module">
-import { mountEditor } from '/src/presentation/editor/mount-editor.ts'; import { platformMount } from '/scripts/lib/platform-mount.mjs';
-import { createEditorModel } from '/src/application/projects/editor-model.ts';
-import { studioContext } from '/src/domain/catalog/studio-context.ts';
-import { platformCatalog } from '/src/domain/catalog/platform-catalog.ts';
+import { mountEditor } from '/src/editor/presentation/mount-editor.ts'; import { platformMount } from '/scripts/lib/platform-mount.mjs';
+import { createEditorModel } from '/src/ideas/application/projects/session-start.ts';
+import { studioContext } from '/src/catalogue/domain/studio-context.ts';
+import { platformCatalog } from '/src/setup/domain/platform-catalog.ts';
 const platform = studioContext(platformCatalog());
-import { rectangleStudio } from '/src/domain/studio/studio-templates.ts';
+import { rectangleStudio } from '/src/design/domain/studio/studio-templates.ts';
 import { verifyDecorColors } from '/scripts/verify-decor-colors.mjs';
 window.decorColorCheck = await verifyDecorColors();
 const model = createEditorModel(platform), state = model.activeCabinet().state;

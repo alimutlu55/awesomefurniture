@@ -10,13 +10,13 @@
  * Tests only: a studio's profile is a file that states each setting itself. Runs inside `withRegistryItems`.
  */
 import { PLATFORM_STUDIO } from './platform-catalog';
-import { businessParameters, CURRENT_PROFILE_VERSION, type BusinessProfile, type ParameterChoice } from '../../src/domain/catalog/business-profile';
-import { platformEntries, type AnyCollection } from '../../src/domain/catalog/collection-registry';
-import { profileRegistries, type ProfileRegistries } from '../../src/domain/catalog/profile-sections';
-import { hasOffer, registryParameter, registrySlotDefaults } from '../../src/domain/catalog/registry-profile';
-import { withRegistryItems } from '../../src/domain/catalog/registry-items';
-import type { CollectionChoice } from '../../src/domain/catalog/resolve-collection';
-import { familyDefault } from '../../src/domain/construction/method-registry';
+import { businessParameters, CURRENT_PROFILE_VERSION, type BusinessProfile, type ParameterChoice } from '../../src/setup/domain/business-profile';
+import { platformEntries, type AnyCollection } from '../../src/catalogue/domain/collection-registry';
+import { profileRegistries, type ProfileRegistries } from '../../src/setup/domain/profile-sections';
+import { hasOffer, registryParameter, registrySlotDefaults } from '../../src/setup/domain/registry-profile';
+import { withRegistryItems } from '../../src/setup/domain/registry-items';
+import type { CollectionChoice } from '../../src/setup/domain/resolve-collection';
+import { familyDefault } from '../../src/catalogue/domain/construction/method-registry';
 
 type Json = Record<string, unknown>;
 type Registries = Required<ProfileRegistries>;

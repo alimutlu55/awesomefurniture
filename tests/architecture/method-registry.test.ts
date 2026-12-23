@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defineMethod, defineMethodFamily, familyDefault, methodRegistry } from '../../src/domain/construction/method-registry';
+import { defineMethod, defineMethodFamily, familyDefault, methodRegistry } from '../../src/catalogue/domain/construction/method-registry';
 
 const family = defineMethodFamily({ key: 'test-base', label: 'Test base', appliesTo: module => module.autoDesign, default: 'flat' });
 const flat = defineMethod({ family: 'test-base', key: 'flat', label: 'Flat', model3d: 'test-flat' });

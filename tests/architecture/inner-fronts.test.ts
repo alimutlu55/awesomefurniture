@@ -1,16 +1,16 @@
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { glassDecors } from '../../src/domain/materials/decor-library';
-import { innerFrontThickness } from '../../src/domain/wardrobe/front-values';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { glassDecors } from '../../src/catalogue/domain/materials/decor-library';
+import { innerFrontThickness } from '../../src/furniture/domain/wardrobe/front-values';
 import { drawersBehindDoors, innerFrontThicknesses } from './inner-front-probe';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { pieceBoards } from '../../src/domain/drawings/unit-detail';
-import { constructionOf } from '../../src/domain/make/make-construction';
+import { placePieces } from '../../src/layout/domain/room-pieces';
 import { alone } from './rule-fixtures';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
 
 /** B49: a drawer's own front behind the doors has one thickness in the drawings, Make and the 3D view

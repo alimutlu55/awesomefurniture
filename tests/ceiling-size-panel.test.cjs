@@ -1,8 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { mountResizeFields } = require('../src/presentation/editor/resize-fields.js');
-const { createStudioResizePanel } = require('../src/presentation/editor/studio-resize-panel.ts');
-const { moveCeilingPoint } = require('../src/domain/studio/studio-ceiling.ts');
+const { mountSizeControls } = require('../src/kit/presentation/size-control.ts');
+const { createStudioResizePanel } = require('../src/layout/presentation/studio-resize-panel.ts');
+const { moveCeilingPoint } = require('../src/room/domain/studio-ceiling.ts');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
 
 function node(tagName) {
@@ -16,7 +16,7 @@ function node(tagName) {
 for (const cancel of [false, true]) test(`shared ceiling sizing slider ${cancel ? 'cancels atomically' : 'commits its previews as one undo step'}`, t => {
     const f = roomRenderFixture(t), input = node(), label = node(); input.label = label;
     let control; label.replaceWith = next => control = next;
-    mountResizeFields({ dom: { document: { createElement: node } }, fields: [{ input, axis: 'height' }], model: f.model,
+    mountSizeControls({ dom: { document: { createElement: node } }, fields: [{ input, axis: 'height' }], model: f.model,
         lifetime: { listen: (el, event, fn) => el.handlers[event] = fn },
         history: { checkpoint: s => { f.checkpoints.push(s); f.history.checkpoint(s); } },
         preview: (_input, value) => f.commands.editStudio(room => moveCeilingPoint(room, 'k1', 1, room.ceilings[0].profile[1].t, value), false, true),

@@ -1,18 +1,18 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { specOffer } from '../../src/application/spec/build-from-spec';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createSketchCommands } from '../../src/application/commands/sketch-commands';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { furnitureModule } from '../../src/domain/furniture/furniture';
-import { presetChoice } from '../../src/domain/furniture/piece-presets';
-import { newSketch } from '../../src/domain/sketch/sketch';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { specOffer } from '../../src/spec/application/spec-offer';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createSketchCommands } from '../../src/ideas/application/commands/sketch-commands';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { furnitureModule } from '../../src/furniture/domain/furniture';
+import { presetChoice } from '../../src/furniture/domain/piece-presets';
+import { newSketch } from '../../src/design/domain/sketch/sketch';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 
 /** B15 with joinery installed: its wardrobes are at most 300 cm wide and 260 cm tall, stamped on each new one and held
  * by typing, the design spec and Sketch; a chest (a storage piece) has its own limits (B53) (own file: it installs a

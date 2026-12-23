@@ -1,40 +1,40 @@
-// Filler strips (domain/wardrobe/wall-strips.ts): the narrow boards that close the gap between a piece and the walls
+// Filler strips (furniture/domain/wardrobe/wall-strips.ts): the narrow boards that close the gap between a piece and the walls
 // beside it or the ceiling. Their boards, how they are held, and that a piece with them is built, stands shut and opens.
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
+import type { WallStrips } from '../../src/design/domain/wardrobe/wall-strips';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { cabinetBoards, type MountedBoard } from '../../src/domain/drawings/cabinet-boards';
-import { frontRevealOf } from '../../src/domain/wardrobe/front-values';
-import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
-import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import type { WallStrips } from '../../src/domain/wardrobe/wall-strips';
-import { startingStrip } from '../../src/domain/catalog/starting-values';
-import { parameter } from '../../src/domain/construction/parameters';
-import { METHODS } from '../../src/domain/construction/methods';
-import { methodRefusal, withMethod } from '../../src/domain/construction/piece-methods';
-import { buildProductTree } from '../../src/domain/factory/product-tree';
-import { compilePartProgram } from '../../src/domain/factory/part-program';
-import { compileFactoryJob, exportJobCutListCsv, exportJobDxf } from '../../src/domain/factory/compile-factory-job';
-import { cuttingList } from '../../src/domain/drawings/cutting-list';
-import { cutOnSite } from '../../src/domain/make/make-parts';
-import { buildModel } from '../../src/domain/engine/build-model';
-import type { Dimensions, Item, Line } from '../../src/domain/drawings/drawing';
-import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
-import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
-import { drawPlan } from '../../src/domain/studio/studio-draw';
-import { HINGE_ENTRY } from '../../src/domain/hardware/hinges-hardware';
-import { assemblyPlan } from '../../src/domain/make/assembly-plan';
-import { flatHoles, flatOutline } from '../../src/domain/make/make-assembly';
-import { pieceAllPartDxf } from '../../src/domain/make/part-dxf';
-import { unheldBattens } from '../../src/domain/make/strip-joints';
-import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
-import { createProject } from '../../src/domain/project/project';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { createMakeExport, partsListCsv } from '../../src/presentation/make/make-export';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { cabinetBoards, type MountedBoard } from '../../src/furniture/domain/boards/cabinet-boards';
+import { frontRevealOf } from '../../src/furniture/domain/wardrobe/front-values';
+import type { EditorDesign, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
+import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { startingStrip } from '../../src/furniture/domain/catalog/starting-values';
+import { parameter } from '../../src/furniture/domain/construction/parameters';
+import { METHODS } from '../../src/furniture/domain/construction/methods';
+import { methodRefusal, withMethod } from '../../src/furniture/domain/construction/piece-methods';
+import { buildProductTree } from '../../src/documents/domain/factory/product-tree';
+import { compilePartProgram } from '../../src/build/domain/factory/part-program';
+import { compileFactoryJob, exportJobCutListCsv, exportJobDxf } from '../../src/documents/domain/factory/compile-factory-job';
+import { cuttingList } from '../../src/build/domain/drawings/cutting-list';
+import { cutOnSite } from '../../src/build/domain/make-parts';
+import { buildModel } from '../../src/checks/domain/build-model';
+import type { Dimensions, Item, Line } from '../../src/basics/domain/drawings/drawing';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
+import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
+import { drawPlan } from '../../src/room/domain/studio-draw';
+import { HINGE_ENTRY } from '../../src/catalogue/domain/hardware/hinges-hardware';
+import { assemblyPlan } from '../../src/build/domain/assembly-plan';
+import { flatHoles, flatOutline } from '../../src/build/domain/make-assembly';
+import { pieceAllPartDxf } from '../../src/build/domain/part-dxf';
+import { unheldBattens } from '../../src/build/domain/strip-joints';
+import { PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
+import { createProject } from '../../src/design/domain/project/project';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { createMakeExport, partsListCsv } from '../../src/documents/presentation/make/make-export';
 import { alone } from './rule-fixtures';
 import { constructionCases } from './construction-cases';
 import { make, say } from './buildability-cases';
@@ -249,7 +249,7 @@ test('strips · saved with the piece and read back; a design saved before has no
 
 /** The wardrobe between two walls 220 cm apart, under a ceiling 15 cm over it, its back against the wall behind it. */
 const alcove = (wallStrips?: WallStrips): DrawingInput => {
-  const x = 115, plan = drawPlan(S, [{ x: -x, z: -5 }, { x, z: -5 }, { x, z: 395 }, { x: -x, z: 395 }], [], { thickness: 10, height: 245 }, () => null);
+  const x = 115, plan = drawPlan([{ x: -x, z: -5 }, { x, z: -5 }, { x, z: 395 }, { x: -x, z: 395 }], [], { thickness: 10, height: 245 }, () => null);
   return { studio: plan.studio, pieces: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 30, angle: 0, design: wardrobe(wallStrips ? { wallStrips } : {}) }] };
 };
 const sheetOf = (input: DrawingInput, title: string, preset: 'installation' | 'layout' = 'installation') => technicalDrawings(S, input, { preset }).find(s => s.title === title)!;
