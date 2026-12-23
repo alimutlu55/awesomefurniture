@@ -1,4 +1,3 @@
-import { designKey } from '../../design/domain/design-settings';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { canHangDoors } from '../domain/door-plans';
@@ -8,6 +7,8 @@ import { resolveHandle } from '../../catalogue/domain/wardrobe/handles';
 import { sectionWidths } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { slides } from '../../furniture/domain/wardrobe/sliding-doors';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
+import type { Edits } from '../../editing/application/redraws';
+import type { SettingsPanel } from '../../kit/presentation/settings-panel';
 import { createDrawersTab } from './drawers-tab';
 
 export interface DoorsScopePorts {
@@ -18,9 +19,9 @@ export interface DoorsScopePorts {
   /** The pieces a choice goes to when it is not the selected one's alone (editor-tools.ts); null: the selected piece. */
   scope(): readonly number[] | null;
   design(id: number): EditorDesign | undefined;
+  readonly settings: SettingsPanel;
+  readonly edits: Edits;
   readonly lifetime: { cleanup(dispose: () => void): void };
-  /** The editor's window, for a pass each frame; none where there is no view (tests). */
-  readonly window: Pick<Window, 'requestAnimationFrame' | 'cancelAnimationFrame'> | null | undefined;
 }
 
 /** Whether a piece has a front at all: doors of its own, or a fitting that closes its space with its own front. */
@@ -33,13 +34,8 @@ export function createDoorKinds({ studioCtx }: { readonly studioCtx: StudioConte
   /** Whether a choice of the doors' kind goes to this piece among several: only one with doors of its own that can be of that kind. */
   const takesDoorKind = (design: EditorDesign, kind: unknown): boolean =>
     hasOwnDoors(design) && ((kind !== 'glass' && kind !== 'hinged') || canHangDoors(studioCtx, design, sectionWidths(studioCtx, design), kind));
-  let read = '', taken = { hinged: false, glass: false };
-  /** The kinds that any of these pieces can take. It builds a piece to see, so the answer is kept until one of them changes. */
-  function kindsTaken(designs: readonly EditorDesign[]) {
-    const now = JSON.stringify(designs.map(designKey));
-    if (now !== read) { read = now; taken = { hinged: designs.some(d => takesDoorKind(d, 'hinged')), glass: designs.some(d => takesDoorKind(d, 'glass')) }; }
-    return taken;
-  }
+  /** The kinds that any of these pieces can take. */
+  const kindsTaken = (designs: readonly EditorDesign[]) => ({ hinged: designs.some(d => takesDoorKind(d, 'hinged')), glass: designs.some(d => takesDoorKind(d, 'glass')) });
   return { takesDoorKind, kindsTaken };
 }
 
@@ -51,12 +47,13 @@ const shared = (values: readonly string[]): string | undefined => values.length 
  * Fronts for several pieces at once (every piece with nothing selected, or those picked with Select several).
  * The panel is drawn for one piece; here it is made true to them all: what is one piece's own business (its door
  * layout, drawing doors, the handle's side, opening it) gives way (styled off by `data-scope`), a choice shows as
- * chosen only where every piece it applies to has it, and a row whose pieces differ says Mixed. Runs each frame while the panel is on show, as the door layouts do (door-mode.ts).
+ * chosen only where every piece it applies to has it, and a row whose pieces differ says Mixed. Made true while the panel is
+ * on show: when it opens, and at every change, after the panel itself was drawn for it.
  */
-export function createDoorsScope({ panel, scope, design, lifetime, window: win, studioCtx }: DoorsScopePorts) {
+export function createDoorsScope({ panel, scope, design, settings, edits, lifetime, studioCtx }: DoorsScopePorts) {
   requireStudioCtx(studioCtx, 'createDoorsScope');
   const { kindsTaken } = createDoorKinds({ studioCtx }), { sizingShown, seatShown } = createDrawersTab({ studioCtx });
-  let frame = 0, on = false, read = '', sizings: string[] = [], seats: string[] = [];
+  let on = false;
   const mark = (b: HTMLElement, chosen: boolean) => {
     if (b.classList.contains('on') !== chosen) b.classList.toggle('on', chosen);
     if (b.getAttribute('aria-pressed') !== String(chosen)) b.setAttribute('aria-pressed', String(chosen));
@@ -80,15 +77,11 @@ export function createDoorsScope({ panel, scope, design, lifetime, window: win, 
     delete root.dataset.scope;
     for (const note of root.querySelectorAll<HTMLElement>('.hp-mixed')) note.hidden = true;
   }
-  /** The Drawers tab: how drawer fronts share their height and how they sit, each among the pieces where that is to choose,
-   * read anew only when a piece changed. No tab where none has drawers with fronts to set. */
+  /** The Drawers tab: how drawer fronts share their height and how they sit, each among the pieces where that is to choose.
+   * No tab where none has drawers with fronts to set. */
   function drawers(root: HTMLElement, fronted: readonly EditorDesign[]) {
-    const tab = root.querySelector<HTMLElement>('[data-drawers-tab]'), pieces = JSON.stringify(fronted.map(designKey));
-    if (pieces !== read) {
-      read = pieces;
-      sizings = fronted.map(sizingShown).flatMap(way => way === undefined ? [] : [way ?? 'own']);
-      seats = fronted.map(seatShown).flatMap(form => form ?? []);
-    }
+    const tab = root.querySelector<HTMLElement>('[data-drawers-tab]'), sizings = fronted.map(sizingShown).flatMap(way => way === undefined ? [] : [way ?? 'own']);
+    const seats = fronted.map(seatShown).flatMap(form => form ?? []);
     for (const [name, values] of [['drawer-sizing', sizings], ['drawer-fronts', seats]] as const) {
       const rows = root.querySelector<HTMLElement>(`[data-front-row="${name}"]`);
       show(rows, values.length > 0);
@@ -126,12 +119,11 @@ export function createDoorsScope({ panel, scope, design, lifetime, window: win, 
     row(root, '[data-handle-size]', b => b.dataset.handleSize, gripped.map(h => String(h.size)), head('size'));
     row(root, '[data-accessory-finish]', b => b.dataset.accessoryFinish, materials.map(m => String(m.internalAccessoryFinish)), head('fittings'));
   }
-  function watch() {
-    const root = panel(), ids = root?.offsetParent ? scope() : null;
+  function sync() {
+    const root = panel(), ids = settings.shows('handles') ? scope() : null;
     if (root && ids) { on = true; apply(root, ids); }
     else if (root && on) { on = false; leave(root); }
-    frame = win?.requestAnimationFrame(watch) ?? 0;
   }
-  frame = win?.requestAnimationFrame(watch) ?? 0;
-  lifetime.cleanup(() => { if (frame) win?.cancelAnimationFrame(frame); frame = 0; });
+  settings.listen(sync);
+  lifetime.cleanup(edits.listen(sync));
 }

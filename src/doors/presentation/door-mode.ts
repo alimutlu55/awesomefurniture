@@ -26,9 +26,9 @@ const WHOLE = { inside: { item: -1, divider: -1, space: null }, leaf: null, boar
  */
 export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
   requireStudioCtx(studioCtx, 'createDoorMode');
-  const { view, lifetime, selectionState, commands } = ports, win = view.ownerDocument.defaultView;
+  const { view, lifetime, selectionState, commands, settings, edits } = ports;
   const { canStartSliding } = createSlidingDoorsChoices({ studioCtx });
-  let board: PlacingBoard | null = null, from: ChosenLeaf | null = null, frame = 0, seen: unknown[] = [], columns: readonly DoorColumn[] = [];
+  let board: PlacingBoard | null = null, from: ChosenLeaf | null = null, seen: unknown[] = [], columns: readonly DoorColumn[] = [];
 
   const active = () => selectionState.placingDoors;
   const size = (cm: number) => lengthWithUnit(unitSuffix().trim() === 'cm' ? Math.round(cm) : cm);
@@ -72,14 +72,13 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
   }
   /** On for as long as the panel is open on a chosen piece, or a board is being placed; and keeps what is drawn true to the
    * piece after any change (an undo too). */
-  function watch() {
+  function sync() {
     const piece = ports.piece(), wanted = !!piece && selectionState.focusOn && (!!board || ports.panelOpen());
     if (wanted !== active()) { if (wanted) start(); else stop(); }
     else if (wanted) {
       const now = [...doorsState(piece), board, unitSuffix(), selectionState.doorColumn];
       if (now.some((v, i) => v !== seen[i])) { seen = now; render(); }
     }
-    frame = win?.requestAnimationFrame(watch) ?? 0;
   }
   function start() {
     ports.closeFronts();
@@ -126,7 +125,8 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     const next = commands.boardPreview(board.key, board.kind, Math.round(at));
     if (!next || next.at === board.at) return;
     board = { ...next, key: board.key, kind: board.kind };
-    ports.refresh();
+    sync();
+    ports.boardMoved();
   }
   function putBoard() {
     if (!board) return;
@@ -178,8 +178,9 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     marks.hover(key);
     view.classList.toggle('door-offered', !!key);
   }
-  frame = win?.requestAnimationFrame(watch) ?? 0;
-  const dispose = () => { stop(); if (frame) win?.cancelAnimationFrame(frame); frame = 0; marks.dispose(); bar.dispose(); };
+  settings.listen(sync);
+  const deaf = edits.listen(sync);
+  const dispose = () => { deaf(); stop(); marks.dispose(); bar.dispose(); };
   lifetime.cleanup(dispose);
   return { stop, back, active, act, tap, hover, placing: () => board, dispose };
 }
