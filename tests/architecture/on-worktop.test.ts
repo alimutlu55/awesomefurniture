@@ -231,9 +231,11 @@ test('while its cabinet is dragged a sink is drawn where it is settled when the 
 test('Design check blocks a sink off its worktop, holds the drawings, and one tap moves it onto it', () => {
   const k = kitchen(['base', 'base']), sink = k.add('sink-top'), [first] = k.units as [EditorCabinet];
   assert.deepEqual(found(k), []);
-  sink.x = first.x;
+  // As wide as one cabinet holds, so where it hangs past the end is all that is wrong with it.
+  sink.state.w = 50;
+  sink.x = first.x - 15;
   assert.deepEqual(found(k).map(f => [f.severity, f.title, f.fixes[0]!.label]), [['blocking', 'K3: the sink hangs 10 cm past the end of the worktop', 'Move it onto the worktop']]);
-  assert.deepEqual(engineBlockers(studioCtx, input(k.scene)).map(f => f.message), ['K3: the sink hangs 10 cm past the end of the worktop']);
+  assert.deepEqual(engineBlockers(studioCtx, input(k.scene)).map(f => f.message).filter(message => /the sink/.test(message)), ['K3: the sink hangs 10 cm past the end of the worktop']);
   const steps = k.steps();
   assert.ok(fix(k));
   assert.equal(k.steps(), steps + 1);
@@ -287,14 +289,14 @@ test('a place off the worktop is refused at its path with the nearest that works
   const run = [{ unit: 'base', against: 1, from: 50 }, { unit: 'base' }], sink = (place: object) => built([...run, { unit: 'sink-top', ...place }]);
   const refused = sink({ against: 1, from: 120 });
   assert.ok(!refused.ok);
-  assert.deepEqual(refused.problems, [{ path: 'kitchen[2].from', message: 'The sink would not be on a worktop there, with worktop all round it: the nearest "from" on wall 1 is 87.' }]);
-  const works = sink({ against: 1, from: 87 });
+  assert.deepEqual(refused.problems, [{ path: 'kitchen[2].from', message: 'The sink would not be on a worktop there, with worktop all round it: the nearest "from" on wall 1 is 115, 50 cm wide.' }]);
+  const works = sink({ against: 1, from: 115, width: 50 });
   assert.deepEqual(allOn(sceneOf(works)), [true]);
-  assert.ok(works.ok && works.report.wardrobes[2]!.from === 87 && works.report.wardrobes[2]!.against === 1, 'read back in the numbers it was given');
+  assert.ok(works.ok && works.report.wardrobes[2]!.from === 115 && works.report.wardrobes[2]!.against === 1, 'read back in the numbers it was given');
   const place = sink({ place: { x: 0, z: 150 } });
   assert.ok(!place.ok && place.problems[0]!.path === 'kitchen[2].place');
-  const [, x, z] = /"x": ([-\d.]+), "z": ([-\d.]+)/.exec(place.problems[0]!.message)!;
-  assert.deepEqual(allOn(sceneOf(sink({ place: { x: Number(x), z: Number(z) } }))), [true]);
+  const [, x, z, width] = /"x": ([-\d.]+), "z": ([-\d.]+).*, (\d+) cm wide/.exec(place.problems[0]!.message)!;
+  assert.deepEqual(allOn(sceneOf(sink({ place: { x: Number(x), z: Number(z) }, width: Number(width) }))), [true]);
   assert.ok(!sink({ against: 3, from: 10 }).ok, 'no worktop on that wall');
   assert.deepEqual(allOn(sceneOf(sink({ against: 1 }))), [true]);
 });

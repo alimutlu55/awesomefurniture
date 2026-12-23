@@ -2,6 +2,8 @@ import { NOTHING_BESIDE } from './wardrobe/door-room';
 import { hangsOnWall } from '../../design/domain/furniture/piece-stand';
 import { isKitchen } from '../../design/domain/furniture/furniture-traits';
 import { kitchenUnit } from '../../design/domain/kitchen/kitchen-units';
+import type { BoardRole } from './boards/cabinet-boards';
+import type { Solid } from './fit/solid';
 import type { SideRoom } from './wardrobe/hinge-rules';
 import type { Studio } from '../../design/domain/studio/studio';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
@@ -17,6 +19,9 @@ export interface DrawingPiece {
 /** What the drawings are made from: the room (if any) and the furniture in it. `maxReach`: the project's, where it
  * was set; it is never drawn, and is no part of what a drawing set is the revision of (the Comfort check reads it). */
 export interface DrawingInput { readonly studio?: Studio | undefined; readonly pieces: readonly DrawingPiece[]; readonly maxReach?: number | undefined }
+
+/** What hangs in a piece from the worktop over it, and which of the piece's own boards are cut open for it, by their role. */
+export interface LetInBody extends Solid { readonly opens: readonly BoardRole[] }
 
 /** A piece as the drawings place it: its mark, and the wall it stands against with where it starts and ends
  * along that wall's room face (centimetres from the wall's corner `a`, as openings are measured). */
@@ -36,6 +41,9 @@ export interface PlacedPiece extends DrawingPiece {
   /** What stands beside its left and right ends as you face it: another piece, a wall (door-room.ts). Its doors' hinges and
    * how far they open are worked out from it. */
   readonly sides: SideRoom;
+  /** What another piece has inside it, in its own frame: the bowl of a sink or the body of a hob let into the worktop over
+   * it (layout/domain/kitchen/let-in-bodies.ts). The piece is proved with it in it, as with a part of its own. */
+  readonly letIn: readonly LetInBody[];
 }
 
 /** How a piece stands by its design and the height of its base alone, whatever is around it. */
@@ -48,5 +56,5 @@ export function howItStands(design: EditorDesign, y: number): Pick<PlacedPiece, 
 /** A piece on the floor with no room and nothing else around it: enough for what only its own boards decide. */
 export function standingAlone(design: EditorDesign): PlacedPiece {
   return { id: 1, name: '', x: 0, y: 0, z: 0, angle: 0, design, mark: '', wall: null, lo: -design.w / 2, hi: design.w / 2, off: 0,
-    ...howItStands(design, 0), sides: { left: NOTHING_BESIDE, right: NOTHING_BESIDE } };
+    ...howItStands(design, 0), sides: { left: NOTHING_BESIDE, right: NOTHING_BESIDE }, letIn: [] };
 }

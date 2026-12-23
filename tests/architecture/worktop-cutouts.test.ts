@@ -12,7 +12,7 @@ import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-
 import type { KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
 import { worktopsOf } from '../../src/layout/domain/kitchen/on-worktop';
 import { bowlUnder, cutoutCorners, sinkBowl, worktopCutouts } from '../../src/layout/domain/kitchen/worktop-cutouts';
-import type { WorktopUnit } from '../../src/layout/domain/kitchen/worktop-places';
+import type { WorktopUnit } from '../../src/layout/domain/kitchen/on-worktop';
 
 const unit = (id: number, key: KitchenUnitKey, x: number, z: number, size: { w?: number; d?: number } = {}, angle = 0): WorktopUnit => {
   const state = { ...createKitchenDesign(PLATFORM_STUDIO, key), ...size };

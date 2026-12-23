@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import type { KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
 import { BOWL_DEPTH } from '../../src/layout/domain/kitchen/worktop-cutouts';
-import type { WorktopUnit } from '../../src/layout/domain/kitchen/worktop-places';
+import type { WorktopUnit } from '../../src/layout/domain/kitchen/on-worktop';
 import { createKitchenRunRenderer } from '../../src/view-3d/presentation/kitchen-run-renderer';
 import { type SinkBasin, sinkWithTap } from '../../src/view-3d/presentation/sink-model';
 import { roundHole, slabGeometry } from '../../src/view-3d/presentation/worktop-cut-3d';

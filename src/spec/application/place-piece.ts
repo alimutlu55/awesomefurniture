@@ -23,8 +23,8 @@ import { wallId } from './spec-walls';
  */
 type PlaceAsk = Pick<SpecEdit, 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'bottom'>;
 /** How a refusal names the piece: "Its width", "It does not fit"; or by its kind, where it is being added. `set`: a set lays
- * it out, so a sink or hob takes the nearest place that holds it. */
-interface Named { readonly its: string; readonly it: string; readonly set?: boolean }
+ * it out, so a sink or hob takes the nearest place that holds it. `isNew`: it is being added, not changed. */
+interface Named { readonly its: string; readonly it: string; readonly set?: boolean; readonly isNew?: boolean }
 /** What adding and taking away leaves on a number (66.39999999999998 for 66.4), cm: such a size is the one meant. */
 const SUM = 1e-6;
 const AXES = [['width', 'w'], ['height', 'h'], ['depth', 'd']] as const;
@@ -73,7 +73,7 @@ export function createPiecePlacing({ studioCtx }: { readonly studioCtx: StudioCo
     }
     if (onTop) {
       const wall = ask.against === undefined ? undefined : { id: wallId(ask.against), number: ask.against as number, from: ask.from, side: ask.side };
-      const off = wall ? standOnWorktop(build, cabinet, { wall }) : ask.place ? standOnWorktop(build, cabinet, { place: ask.place, set: !!named.set }) : null;
+      const off = wall ? standOnWorktop(build, cabinet, { wall, anyWidth: !!named.isNew && ask.width === undefined }) : ask.place ? standOnWorktop(build, cabinet, { place: ask.place, set: !!named.set }) : null;
       return off && { path: named.set ? path : `${path}.${off.field}`, message: off.message };
     }
     if (ask.against !== undefined) {

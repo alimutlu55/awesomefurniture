@@ -1,5 +1,9 @@
 import type { EditorCabinet, EditorScene } from '../../editing/application/projects/editor-scene';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
+import { createMisfit } from '../../build/application/projects/misfit';
+import { createSceneCommands } from '../../layout/application/commands/scene-commands';
+import { letInBodies } from '../../layout/domain/kitchen/let-in-bodies';
+import { worktopsOf } from '../../layout/domain/kitchen/on-worktop';
 import { AGENT_STEPS, runSpecSteps, type SpecStepDef, type StepOffer } from '../../spec/application/spec-steps';
 import { createSpecFit } from '../../spec/application/build-spec-fit';
 import { createPieceView } from '../../spec/application/piece-view';
@@ -152,6 +156,41 @@ function stepOffer(def: SpecStepDef, stands: { readonly scene: EditorScene; read
   return empty ? { why: `${String(empty.what)}: nothing is offered or fits here now.` } : { do: def.key, does: def.does, fields, example };
 }
 
+/** Why the editor would not keep a step done to a piece as its example has it, tried on a copy: the step's own reason, and under
+ * a sink or hob (`hung`) what would stand in what hangs there; null where it is kept. */
+function whyNotKept(stands: { readonly scene: EditorScene; readonly cabinet: EditorCabinet }, { piece: _piece, ...step }: Param, offer: StepOffer, hung: boolean): string | null {
+  const { studioCtx } = offer, scene = structuredClone(stands.scene), cabinet = scene.wardrobes[stands.scene.wardrobes.indexOf(stands.cabinet)]!;
+  let said: string | undefined;
+  const commands = createSceneCommands(() => scene, { studioCtx, report: message => { said = message; } });
+  const [refused] = runSpecSteps(cabinet.state, [step as never], offer, 'try', { scene, cabinet, commands, heard: () => said, listen: () => { said = undefined; } });
+  const misfit = refused || !hung ? null : createMisfit({ studioCtx }).newMisfit(stands.scene, scene);
+  return refused?.message ?? (misfit && `It would not work that way: ${misfit.what}.`);
+}
+
+/** The examples of a step to try: its own, then with another value in one field at a time, a number's in tenths of its range. */
+function* examplesOf({ fields, example }: ActionOffer): Generator<Param> {
+  yield example;
+  for (const [name, field] of Object.entries(fields)) {
+    if (!(name in example)) continue;
+    const { values, first, min, max } = field as { readonly values?: unknown; readonly first?: unknown; readonly min?: number; readonly max?: number };
+    const listed = Array.isArray(values) ? values : Array.isArray(first) ? first : min === undefined || max === undefined ? [] : Array.from({ length: 11 }, (_, n) => Math.round(min * 10 + (max - min) * n) / 10);
+    for (const value of listed) if (value !== example[name]) yield { ...example, [name]: value };
+  }
+}
+/** A step as it can be done to this part now, or why it cannot. Under a sink or hob (`hung`) what a step puts in may stand in
+ * what hangs there, so each is offered with an example that is kept, and is not offered where none is. */
+function keptOffer(def: SpecStepDef, stands: { readonly scene: EditorScene; readonly cabinet: EditorCabinet }, offer: StepOffer, ref: PartRef, hung: boolean): ActionOffer | { why: string } {
+  const found = stepOffer(def, stands, offer, ref);
+  if ('why' in found || !hung && !tryable(def)) return found;
+  let why: string | null = null;
+  for (const example of hung ? examplesOf(found) : [found.example]) {
+    const refused = whyNotKept(stands, example, offer, hung);
+    if (!refused) return { ...found, example };
+    why ??= refused;
+  }
+  return { why: why! };
+}
+
 /** What a piece has inside it, for naming its parts: its bays, how many fittings each bay has (left to right), its loose
  * boards, every space a door can go on (the `door` an action names) and those a door hangs on now. */
 function inside(studioCtx: StudioContext, state: EditorDesign) {
@@ -178,15 +217,10 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
     : ref.fitting !== undefined && !(ref.fitting >= 1 && ref.fitting <= fittings) ? `There is no fitting ${ref.fitting} in bay ${ref.bay ?? 1}: it has ${fittings}.`
       : ref.board !== undefined && !(ref.board >= 1 && ref.board <= boards) ? `There is no board ${ref.board}: the piece has ${boards} loose board${boards === 1 ? '' : 's'}.` : null;
   if (absent) return { part: ref, actions: [], notNow: [{ do: '', why: absent }] };
+  const hung = letInBodies(offer.studioCtx, worktopsOf(offer.studioCtx, scene.wardrobes), scene.wardrobes).has(cabinet.id);
   for (const def of AGENT_STEPS.filter(d => stepPart(d) === kind && (d.offeredOn?.(design) ?? true))) {
-    const found = stepOffer(def, { scene, cabinet }, offer, ref);
-    if ('why' in found) { notNow.push({ do: def.key, why: found.why }); continue; }
-    if (tryable(def)) {
-      const trial = structuredClone(design), { piece: _piece, ...fields } = found.example;
-      const refused = runSpecSteps(trial, [fields as never], offer, 'try');
-      if (refused.length) { notNow.push({ do: def.key, why: refused[0]!.message }); continue; }
-    }
-    actions.push(found);
+    const found = keptOffer(def, { scene, cabinet }, offer, ref, hung);
+    if ('why' in found) notNow.push({ do: def.key, why: found.why }); else actions.push(found);
   }
   if (kind === 'piece') {
     const at = (value: number) => Math.round(value * 10) / 10, onTop = isWorktopFixture(design);

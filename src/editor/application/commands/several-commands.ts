@@ -1,6 +1,7 @@
 import type { EditorCabinet, EditorScene } from '../../../editing/application/projects/editor-scene';
 import { createCabinetGeometry } from '../../../layout/domain/geometry/cabinet-geometry.js';
 import { studioObstacles } from '../../../room/domain/studio-obstacles';
+import { createMisfit } from '../../../build/application/projects/misfit';
 import { createSceneCommands } from '../../../layout/application/commands/scene-commands';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 
@@ -15,6 +16,7 @@ const front = (piece: EditorCabinet) => { const a = piece.angle * Math.PI / 180;
 /** Several pieces lined up or copied at once, under the studio's items. */
 export function createSeveralCommands({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createSeveralCommands');
+  const { roomUnder } = createMisfit({ studioCtx });
 
   /** Line up: the fronts of the picked pieces in one line, each slid along its own depth to the front that stands
    * furthest out, so none is pushed back into the wall behind it. A piece turned another way than the first one picked, or
@@ -43,7 +45,7 @@ export function createSeveralCommands({ studioCtx }: { readonly studioCtx: Studi
 
   /** A copy of each picked piece, placed as Duplicate places one. */
   function duplicatePieces(source: EditorScene, ids: readonly number[]): SeveralResult {
-    const scene = structuredClone(source), commands = createSceneCommands(() => scene, { studioCtx }), active = scene.activeWardrobe;
+    const scene = structuredClone(source), commands = createSceneCommands(() => scene, { studioCtx, roomUnder }), active = scene.activeWardrobe;
     let changed = 0;
     for (const id of ids) {
       if (!scene.wardrobes.some(w => w.id === id)) continue;

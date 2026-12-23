@@ -1,4 +1,5 @@
 import type { createSceneCommands } from '../../layout/application/commands/scene-commands';
+import type { RoomUnder } from '../../layout/application/projects/room-under';
 import type { EditorCabinet, EditorScene } from '../../editing/application/projects/editor-scene';
 import type { SpecProblem, SpecRoom, SpecRoomPiece } from '../domain/design-spec';
 import { wallFace } from '../../design/domain/studio/studio';
@@ -21,6 +22,8 @@ export interface RoomBuild {
   readonly studioCtx: StudioContext;
   readonly scene: EditorScene;
   readonly commands: Commands;
+  /** Asked of every place a sink or hob may go; undefined for a design given before, which opens as it was given. */
+  readonly roomUnder: RoomUnder | undefined;
   /** What the commands said since `listen()` was last called: the reason a command refused. */
   readonly heard: () => string | undefined;
   readonly listen: () => void;

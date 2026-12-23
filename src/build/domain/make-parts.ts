@@ -6,7 +6,7 @@ import type { Hole } from '../../catalogue/domain/hardware/placed-hardware';
 import { constructionOf } from '../../catalogue/domain/make/saved-construction';
 import { derivedFor } from '../../kit/domain/drawings/derive-once';
 import type { PaxLayout } from './pax-assembly';
-import type { Board, BoardStock } from '../../furniture/domain/boards/cabinet-boards';
+import type { Board, BoardStock, MountedBoard } from '../../furniture/domain/boards/cabinet-boards';
 import { overallSize } from '../../furniture/domain/drawings/overall-size';
 import { placedOnce } from '../../layout/domain/room-pieces';
 import { stripOnSite } from '../../furniture/domain/boards/strip-boards';
@@ -71,7 +71,7 @@ export interface MakePiece {
   /** Its size over all, where its top stands out past it (drawings/overall-size.ts); read by `overallOf`. */
   readonly overall?: MakePiece['size'] | undefined;
   /** Every board: the cutting list's, then the drawer boxes Make adds. */
-  readonly boards: readonly Board[];
+  readonly boards: readonly MountedBoard[];
   readonly construction: Construction;
   readonly holes: readonly Hole[];
   readonly grooves: readonly Groove[];
