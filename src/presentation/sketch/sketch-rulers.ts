@@ -93,127 +93,149 @@ function fmtLive(cm: number, unit: LengthUnit): string {
 export function sketchRulersMarkup(s: SketchRulerState): string {
   const w = Math.max(0, Math.round(s.width)), h = Math.max(0, Math.round(s.height));
   if (w < 60 || h < 60 || s.scale <= 0) return '';
-  const unit = s.unit ?? currentLengthUnit(), def = lengthUnit(unit);
-  const compact = w <= 640, leftW = compact ? 18 : 22, botH = compact ? 18 : 22;
-  const botY = h - botH, { minor, mid: midStep, major } = rulerStep(s.scale, unit);
-  const pxPerUnit = s.scale / def.perCm;
-  const toScreenX = (wx: number) => (wx - s.view.x0) * s.scale;
-  const toScreenY = (wy: number) => (s.view.y1 - wy) * s.scale;
-  const out: string[] = [];
-
-  // Pre-compute active pill positions so nearby ruler numbers clear cleanly out of their way.
-  const sxSpan = s.span?.x, sySpan = s.span?.y;
-  const xPill = sxSpan ? resolveAxisSpan(sxSpan, toScreenX(sxSpan.lo), toScreenX(sxSpan.hi), leftW, w, leftW + 18, w - 18, px => (px - leftW) / s.scale, unit) : null;
-  const yPill = sySpan ? resolveAxisSpan(sySpan, toScreenY(sySpan.hi), toScreenY(sySpan.lo), 0, botY, 18, botY - 18, py => (botY - py) / s.scale, unit) : null;
-
-  // Slim drafting L-strip along the left and bottom edges.
-  out.push(
-    `<path class="skr-bg" d="M0 0H${leftW}V${botY}H${w}V${h}H0Z"/>`,
-    `<line class="skr-edge" x1="${leftW - .5}" y1="0" x2="${leftW - .5}" y2="${botY}"/>`,
-    `<line class="skr-edge" x1="${leftW}" y1="${botY + .5}" x2="${w}" y2="${botY + .5}"/>`,
-  );
-
-  // Soft warm highlight bands behind active spans (under ticks for crisp layering).
-  if (xPill?.kind === 'span') {
-    out.push(`<rect class="skr-band" x="${r1(xPill.a)}" y="${botY}" width="${r1(xPill.b - xPill.a)}" height="${botH}"/>`);
-  }
-  if (yPill?.kind === 'span') {
-    out.push(`<rect class="skr-band" x="0" y="${r1(yPill.a)}" width="${leftW}" height="${r1(yPill.b - yPill.a)}"/>`);
-  }
-
-  // Bottom horizontal ruler: graduated ticks along the canvas edge with each number centered directly under its major tick.
-  const isDiv = (v: number, step: number) => Math.abs(v / step - Math.round(v / step)) < 1e-6;
-  const maxU_X = Math.floor((w - leftW - 2) / pxPerUnit / minor) * minor;
-  const majorTick = compact ? 6.5 : 8, midTick = compact ? 4.8 : 5.8, minorTick = compact ? 2.8 : 3.4;
-  const botTextY = r1(botY + majorTick + (botH - majorTick) / 2 + .5);
-  for (let u = 0; u <= maxU_X + 1e-6; u += minor) {
-    const val = Math.round(u * 1000) / 1000 || 0;
-    const sx = r1(leftW + val * pxPerUnit);
-    const isMajor = isDiv(val, major), isMid = !isMajor && isDiv(val, midStep);
-    const tick = isMajor ? majorTick : isMid ? midTick : minorTick;
-    const cls = isMajor ? 'skr-tick is-major' : isMid ? 'skr-tick is-mid' : 'skr-tick';
-    out.push(`<line class="${cls}" x1="${sx}" y1="${botY}" x2="${sx}" y2="${r1(botY + tick)}"/>`);
-    const clear = !xPill || Math.abs(sx - xPill.mid) > xPill.clear;
-    if (isMajor && clear && sx <= w - 12) {
-      const lx = val === 0 ? r1(leftW + 1) : sx, anchor = val === 0 ? 'start' : 'middle';
-      out.push(`<text class="skr-num${val === 0 ? ' is-zero' : ''}" x="${lx}" y="${botTextY}" text-anchor="${anchor}" dominant-baseline="central">${esc(fmtTick(val))}</text>`);
-    }
-  }
-
-  // Left vertical ruler: graduated ticks along the canvas edge with each number centered directly beside its major tick.
-  const maxU_Y = Math.floor((botY - 2) / pxPerUnit / minor) * minor;
-  const leftTextX = r1((leftW - majorTick) / 2);
-  for (let u = 0; u <= maxU_Y + 1e-6; u += minor) {
-    const val = Math.round(u * 1000) / 1000 || 0;
-    const sy = r1(botY - val * pxPerUnit);
-    const isMajor = isDiv(val, major), isMid = !isMajor && isDiv(val, midStep);
-    const tick = isMajor ? majorTick : isMid ? midTick : minorTick;
-    const cls = isMajor ? 'skr-tick is-major' : isMid ? 'skr-tick is-mid' : 'skr-tick';
-    out.push(`<line class="${cls}" x1="${r1(leftW - tick)}" y1="${sy}" x2="${leftW}" y2="${sy}"/>`);
-    const clear = !yPill || Math.abs(sy - yPill.mid) > yPill.clear;
-    if (isMajor && clear && sy >= 12) {
-      const ly = val === 0 ? r1(botY - 1) : sy, anchor = val === 0 ? 'start' : 'middle';
-      out.push(`<text class="skr-num${val === 0 ? ' is-zero' : ''}" x="${leftTextX}" y="${ly}" text-anchor="${anchor}" dominant-baseline="central" transform="rotate(-90 ${leftTextX} ${ly})">${esc(fmtTick(val))}</text>`);
-    }
-  }
-
-  // Active span lines, delicate end caps, and flush inset capsule pills.
-  if (xPill) {
-    if (xPill.kind === 'span') {
-      out.push(
-        `<line class="skr-span" x1="${r1(xPill.a)}" y1="${botY + .75}" x2="${r1(xPill.b)}" y2="${botY + .75}"/>`,
-        `<line class="skr-cap" x1="${r1(xPill.a)}" y1="${botY}" x2="${r1(xPill.a)}" y2="${botY + 5}"/>`,
-        `<line class="skr-cap" x1="${r1(xPill.b)}" y1="${botY}" x2="${r1(xPill.b)}" y2="${botY + 5}"/>`,
-        pill(xPill.mid, botY + botH / 2 + .5, xPill.text, 'is-span'),
-      );
-    } else {
-      out.push(
-        `<line class="skr-track" x1="${r1(xPill.mid)}" y1="${botY}" x2="${r1(xPill.mid)}" y2="${h}"/>`,
-        pill(xPill.mid, botY + botH / 2 + .5, xPill.text, 'is-pos'),
-      );
-    }
-  }
-  if (yPill) {
-    if (yPill.kind === 'span') {
-      out.push(
-        `<line class="skr-span" x1="${leftW - .75}" y1="${r1(yPill.a)}" x2="${leftW - .75}" y2="${r1(yPill.b)}"/>`,
-        `<line class="skr-cap" x1="${leftW - 5}" y1="${r1(yPill.a)}" x2="${leftW}" y2="${r1(yPill.a)}"/>`,
-        `<line class="skr-cap" x1="${leftW - 5}" y1="${r1(yPill.b)}" x2="${leftW}" y2="${r1(yPill.b)}"/>`,
-        pill(leftW / 2 - .5, yPill.mid, yPill.text, 'is-span', true),
-      );
-    } else {
-      out.push(
-        `<line class="skr-track" x1="0" y1="${r1(yPill.mid)}" x2="${leftW}" y2="${r1(yPill.mid)}"/>`,
-        pill(leftW / 2 - .5, yPill.mid, yPill.text, 'is-pos', true),
-      );
-    }
-  }
-
-  // Quiet hover ticks when not showing an active span on that axis.
-  if (s.cursor) {
-    const cx = r1(toScreenX(s.cursor.x)), cy = r1(toScreenY(s.cursor.y));
-    if (!xPill && cx >= leftW && cx <= w) out.push(`<line class="skr-track" x1="${cx}" y1="${botY}" x2="${cx}" y2="${botY + 6}"/>`);
-    if (!yPill && cy >= 0 && cy <= botY) out.push(`<line class="skr-track" x1="${leftW - 6}" y1="${cy}" x2="${leftW}" y2="${cy}"/>`);
-  }
-
-  // Active unit badge tucked into the bottom-left intersection.
-  out.push(`<text class="skr-unit" x="${r1(leftW / 2)}" y="${r1(botY + botH / 2 + .5)}" text-anchor="middle" dominant-baseline="central">${esc(def.short)}</text>`);
-  return out.join('');
+  const strip = stripOf(w, h, s.scale, s.unit ?? currentLengthUnit());
+  // The active pills first, so nearby ruler numbers clear cleanly out of their way.
+  const { x: xPill, y: yPill } = readouts(s, strip);
+  return [
+    edges(strip),
+    bands(strip, xPill, yPill),
+    bottomTicks(strip, xPill),
+    leftTicks(strip, yPill),
+    xPill ? bottomReadout(strip, xPill) : '',
+    yPill ? leftReadout(strip, yPill) : '',
+    pointerMarks(s, strip, xPill, yPill),
+    unitBadge(strip),
+  ].join('');
 }
 
-interface AxisReadout { readonly kind: 'span' | 'pos'; readonly a: number; readonly b: number; readonly mid: number; readonly text: string; readonly clear: number }
+/** The slim L along the left and bottom edges of a stage `w` × `h`, screen pixels, and how it is graduated. */
+interface Strip {
+  readonly w: number;
+  readonly h: number;
+  /** How wide the left ruler and how high the bottom one is, and where the bottom one begins. */
+  readonly leftW: number;
+  readonly botH: number;
+  readonly botY: number;
+  readonly unit: LengthUnit;
+  readonly pxPerUnit: number;
+  readonly step: RulerStep;
+  /** How long each kind of tick is. */
+  readonly tick: { readonly major: number; readonly mid: number; readonly minor: number };
+}
+/** Narrower on a phone. */
+function stripOf(w: number, h: number, scale: number, unit: LengthUnit): Strip {
+  const compact = w <= 640, side = compact ? 18 : 22;
+  return { w, h, leftW: side, botH: side, botY: h - side, unit, pxPerUnit: scale / lengthUnit(unit).perCm, step: rulerStep(scale, unit),
+    tick: compact ? { major: 6.5, mid: 4.8, minor: 2.8 } : { major: 8, mid: 5.8, minor: 3.4 } };
+}
 
-function resolveAxisSpan(span: SketchRulerSpan, rawA: number, rawB: number, minEdge: number, maxEdge: number, minMid: number, maxMid: number, posCm: (px: number) => number, unit: LengthUnit): AxisReadout | null {
-  const len = Math.abs(span.hi - span.lo);
-  const a = Math.max(minEdge, Math.min(maxEdge, Math.min(rawA, rawB)));
-  const b = Math.max(minEdge, Math.min(maxEdge, Math.max(rawA, rawB)));
-  const mid = Math.max(minMid, Math.min(maxMid, (a + b) / 2));
+const toScreenX = (s: SketchRulerState, wx: number) => (wx - s.view.x0) * s.scale;
+const toScreenY = (s: SketchRulerState, wy: number) => (s.view.y1 - wy) * s.scale;
+
+/** What each ruler reads out of the stroke or board in hand: its length along it, or where it is; null where nothing is. */
+function readouts(s: SketchRulerState, { w, leftW, botY, unit }: Strip): { readonly x: AxisReadout | null; readonly y: AxisReadout | null } {
+  const x = s.span?.x, y = s.span?.y;
+  return {
+    x: x ? resolveAxisSpan(x, toScreenX(s, x.lo), toScreenX(s, x.hi), { min: leftW, max: w, cm: px => (px - leftW) / s.scale }, unit) : null,
+    y: y ? resolveAxisSpan(y, toScreenY(s, y.hi), toScreenY(s, y.lo), { min: 0, max: botY, cm: py => (botY - py) / s.scale }, unit) : null,
+  };
+}
+
+/** Slim drafting L-strip along the left and bottom edges. */
+const edges = ({ w, h, leftW, botY }: Strip): string => `<path class="skr-bg" d="M0 0H${leftW}V${botY}H${w}V${h}H0Z"/>`
+  + `<line class="skr-edge" x1="${leftW - .5}" y1="0" x2="${leftW - .5}" y2="${botY}"/>`
+  + `<line class="skr-edge" x1="${leftW}" y1="${botY + .5}" x2="${w}" y2="${botY + .5}"/>`;
+
+/** Soft warm highlight bands behind active spans (under ticks for crisp layering). */
+const bands = ({ leftW, botH, botY }: Strip, x: AxisReadout | null, y: AxisReadout | null): string =>
+  (x?.kind === 'span' ? `<rect class="skr-band" x="${r1(x.a)}" y="${botY}" width="${r1(x.b - x.a)}" height="${botH}"/>` : '')
+  + (y?.kind === 'span' ? `<rect class="skr-band" x="0" y="${r1(y.a)}" width="${leftW}" height="${r1(y.b - y.a)}"/>` : '');
+
+/** One graduation: its value, how far from the corner it is (px), how long, and whether it carries a number. */
+interface Tick { readonly val: number; readonly off: number; readonly long: number; readonly cls: string; readonly numbered: boolean }
+/** The graduations of a ruler `room` pixels long, from 0 at the corner. */
+function ticksAlong(room: number, { step: { minor, mid, major }, pxPerUnit, tick }: Strip): Tick[] {
+  const isDiv = (v: number, step: number) => Math.abs(v / step - Math.round(v / step)) < 1e-6;
+  const most = Math.floor(room / pxPerUnit / minor) * minor, out: Tick[] = [];
+  for (let u = 0; u <= most + 1e-6; u += minor) {
+    const val = Math.round(u * 1000) / 1000 || 0, off = val * pxPerUnit;
+    if (isDiv(val, major)) out.push({ val, off, long: tick.major, cls: 'skr-tick is-major', numbered: true });
+    else if (isDiv(val, mid)) out.push({ val, off, long: tick.mid, cls: 'skr-tick is-mid', numbered: false });
+    else out.push({ val, off, long: tick.minor, cls: 'skr-tick', numbered: false });
+  }
+  return out;
+}
+/** Whether a number at `at` stands clear of the pill on its ruler. */
+const clearOf = (at: number, pill: AxisReadout | null) => !pill || Math.abs(at - pill.mid) > pill.clear;
+/** A number on a ruler, on the left one turned to read upwards. The 0 begins at the corner instead of standing astride it. */
+const numeral = (val: number, x: number, y: number, turned: boolean): string =>
+  `<text class="skr-num${val === 0 ? ' is-zero' : ''}" x="${x}" y="${y}" text-anchor="${val === 0 ? 'start' : 'middle'}" dominant-baseline="central"`
+  + `${turned ? ` transform="rotate(-90 ${x} ${y})"` : ''}>${esc(fmtTick(val))}</text>`;
+
+/** Bottom horizontal ruler: graduated ticks along the canvas edge with each number centered directly under its major tick. */
+function bottomTicks(strip: Strip, pill: AxisReadout | null): string {
+  const { w, leftW, botH, botY, tick } = strip, textY = r1(botY + tick.major + (botH - tick.major) / 2 + .5);
+  return ticksAlong(w - leftW - 2, strip).map(({ val, off, long, cls, numbered }) => {
+    const sx = r1(leftW + off), line = `<line class="${cls}" x1="${sx}" y1="${botY}" x2="${sx}" y2="${r1(botY + long)}"/>`;
+    return numbered && clearOf(sx, pill) && sx <= w - 12 ? line + numeral(val, val === 0 ? r1(leftW + 1) : sx, textY, false) : line;
+  }).join('');
+}
+
+/** Left vertical ruler: graduated ticks along the canvas edge with each number centered directly beside its major tick. */
+function leftTicks(strip: Strip, pill: AxisReadout | null): string {
+  const { leftW, botY, tick } = strip, textX = r1((leftW - tick.major) / 2);
+  return ticksAlong(botY - 2, strip).map(({ val, off, long, cls, numbered }) => {
+    const sy = r1(botY - off), line = `<line class="${cls}" x1="${r1(leftW - long)}" y1="${sy}" x2="${leftW}" y2="${sy}"/>`;
+    return numbered && clearOf(sy, pill) && sy >= 12 ? line + numeral(val, textX, val === 0 ? r1(botY - 1) : sy, true) : line;
+  }).join('');
+}
+
+/** On the bottom ruler: the span with delicate end caps, or a line where it is, and its flush inset capsule pill. */
+function bottomReadout({ h, botH, botY }: Strip, p: AxisReadout): string {
+  const a = r1(p.a), b = r1(p.b), mid = r1(p.mid), textY = botY + botH / 2 + .5;
+  if (p.kind === 'pos') return `<line class="skr-track" x1="${mid}" y1="${botY}" x2="${mid}" y2="${h}"/>` + pill(p.mid, textY, p.text, 'is-pos');
+  return `<line class="skr-span" x1="${a}" y1="${botY + .75}" x2="${b}" y2="${botY + .75}"/>`
+    + `<line class="skr-cap" x1="${a}" y1="${botY}" x2="${a}" y2="${botY + 5}"/>`
+    + `<line class="skr-cap" x1="${b}" y1="${botY}" x2="${b}" y2="${botY + 5}"/>` + pill(p.mid, textY, p.text, 'is-span');
+}
+/** The same on the left ruler. */
+function leftReadout({ leftW }: Strip, p: AxisReadout): string {
+  const a = r1(p.a), b = r1(p.b), mid = r1(p.mid), textX = leftW / 2 - .5;
+  if (p.kind === 'pos') return `<line class="skr-track" x1="0" y1="${mid}" x2="${leftW}" y2="${mid}"/>` + pill(textX, p.mid, p.text, 'is-pos', true);
+  return `<line class="skr-span" x1="${leftW - .75}" y1="${a}" x2="${leftW - .75}" y2="${b}"/>`
+    + `<line class="skr-cap" x1="${leftW - 5}" y1="${a}" x2="${leftW}" y2="${a}"/>`
+    + `<line class="skr-cap" x1="${leftW - 5}" y1="${b}" x2="${leftW}" y2="${b}"/>` + pill(textX, p.mid, p.text, 'is-span', true);
+}
+
+/** Quiet hover ticks when not showing an active span on that axis. */
+function pointerMarks(s: SketchRulerState, { w, leftW, botY }: Strip, xPill: AxisReadout | null, yPill: AxisReadout | null): string {
+  if (!s.cursor) return '';
+  const cx = r1(toScreenX(s, s.cursor.x)), cy = r1(toScreenY(s, s.cursor.y));
+  return (!xPill && cx >= leftW && cx <= w ? `<line class="skr-track" x1="${cx}" y1="${botY}" x2="${cx}" y2="${botY + 6}"/>` : '')
+    + (!yPill && cy >= 0 && cy <= botY ? `<line class="skr-track" x1="${leftW - 6}" y1="${cy}" x2="${leftW}" y2="${cy}"/>` : '');
+}
+
+/** Active unit badge tucked into the bottom-left intersection. */
+const unitBadge = ({ leftW, botH, botY, unit }: Strip): string =>
+  `<text class="skr-unit" x="${r1(leftW / 2)}" y="${r1(botY + botH / 2 + .5)}" text-anchor="middle" dominant-baseline="central">${esc(lengthUnit(unit).short)}</text>`;
+
+interface AxisReadout { readonly kind: 'span' | 'pos'; readonly a: number; readonly b: number; readonly mid: number; readonly text: string; readonly clear: number }
+/** A ruler from end to end (screen pixels), and the centimetres it reads at a point of it. */
+interface RulerAxis { readonly min: number; readonly max: number; cm(px: number): number }
+/** How near the end of a ruler its pill may stand, px. */
+const PILL_INSET = 18;
+
+function resolveAxisSpan(span: SketchRulerSpan, rawA: number, rawB: number, axis: RulerAxis, unit: LengthUnit): AxisReadout | null {
+  const len = Math.abs(span.hi - span.lo), { min, max } = axis;
+  const a = Math.max(min, Math.min(max, Math.min(rawA, rawB)));
+  const b = Math.max(min, Math.min(max, Math.max(rawA, rawB)));
+  const mid = Math.max(min + PILL_INSET, Math.min(max - PILL_INSET, (a + b) / 2));
   if (len >= 2 && b - a >= 3) {
     const text = fmtLive(len, unit);
     return { kind: 'span', a, b, mid, text, clear: Math.max(22, text.length * 3.5 + 15) };
   }
-  if (len < 2 && mid > minEdge && mid < maxEdge) {
-    const text = fmtLive(posCm((rawA + rawB) / 2), unit);
+  if (len < 2 && mid > min && mid < max) {
+    const text = fmtLive(axis.cm((rawA + rawB) / 2), unit);
     return { kind: 'pos', a: mid, b: mid, mid, text, clear: Math.max(20, text.length * 3.5 + 13) };
   }
   return null;
