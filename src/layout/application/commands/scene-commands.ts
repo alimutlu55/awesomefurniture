@@ -38,6 +38,7 @@ import { furnitureModule } from '../../../furniture/domain/furniture';
 import { furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
+import type { RoomUnder } from '../projects/room-under';
 import type { PresetAsk } from '../../../furniture/domain/new-storage-piece';
 import { furnitureOffer } from '../../../furniture/domain/furniture-offer';
 import { kitchenPreset } from '../../../furniture/domain/kitchen/kitchen-design';
@@ -51,6 +52,9 @@ interface SceneCommandOptions {
      * no place; a finish not listed in a thickness the piece has; why a top was not set. Not given: `report` says it. */
     announce?: (message: string) => void;
     track?: TrackEvent;
+    /** Asked of every place a sink or hob is put at. Not given: worktop all round is all a place is asked for, and a new one
+     * keeps its width (a trial in memory, or a design given before that is opened as it was given). */
+    roomUnder?: RoomUnder | undefined;
     /** What the studio offers (materials for stock-backed fronts, the kitchen presets `addKitchenUnit` adds) and what a
      * new piece is stamped with: the business's, always given (B78). */
     studioCtx: StudioContext;
@@ -58,7 +62,7 @@ interface SceneCommandOptions {
     startingRoom?: BuiltInStudioId | undefined;
 }
 export function createSceneCommands(getScene: () => EditorScene, { studioCtx, initialDesign = (preset, empty, asked) => createEditorState(studioCtx, preset, empty, asked), checkpoint = () => { },
-    discardCheckpoint = () => { }, report = () => { }, announce = report, track = noopAnalytics.track, startingRoom }: SceneCommandOptions) {
+    discardCheckpoint = () => { }, report = () => { }, announce = report, track = noopAnalytics.track, roomUnder, startingRoom }: SceneCommandOptions) {
     const { resetCabinetState } = createCabinetStates({ studioCtx });
     let spare: EditorCabinet | null = null;
     const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= emptyCabinet(createEditorState(studioCtx));
@@ -92,7 +96,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
     };
     /** A platform preset, else a card of a business's own unit type it offers (B73); an own one it does not offer is none. */
     const presetOf = (key: string) => kitchenPreset(key) ?? offer.kitchenPresets.find(entry => entry.id === key)?.item;
-    const kitchen = createKitchenCommands(getScene, { checkpoint, report, announce, placeAlone, presetOf, offered: () => offer.kitchenPresets.map(entry => entry.item), studioCtx });
+    const kitchen = createKitchenCommands(getScene, { checkpoint, report, announce, placeAlone, presetOf, offered: () => offer.kitchenPresets.map(entry => entry.item), roomUnder, studioCtx });
     /** Adds a unit of a kitchen preset the business offers (B23); one it does not offer is refused, with a message. */
     const addKitchenUnit: typeof kitchen.addKitchenUnit = (presetKey, placement) => {
         const preset = presetOf(presetKey);

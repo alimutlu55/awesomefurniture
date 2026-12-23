@@ -16,8 +16,8 @@ import { createSceneDescriber } from '../../src/spec/application/describe-scene'
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { keepIn } from '../../src/spec/domain/keep-in';
 import { createKitchenDesign, kitchenInside } from '../../src/furniture/domain/kitchen/kitchen-design';
-import { newPlaces, type WorktopUnit } from '../../src/layout/domain/kitchen/worktop-places';
-import { worktopsOf } from '../../src/layout/domain/kitchen/on-worktop';
+import { newPlaces } from '../../src/layout/domain/kitchen/worktop-places';
+import { type WorktopUnit, worktopsOf } from '../../src/layout/domain/kitchen/on-worktop';
 import { purposeDef } from '../../src/design/domain/wardrobe/purposes';
 import { createProject } from '../../src/design/domain/project/project';
 import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/spec/domain/design-spec';

@@ -1,4 +1,5 @@
-import type { Board } from '../../../furniture/domain/boards/cabinet-boards';
+import type { MountedBoard } from '../../../furniture/domain/boards/cabinet-boards';
+import type { LetInBody } from '../../../furniture/domain/placed-piece';
 import type { Motion } from '../front-motions';
 import type { MakePiece } from '../make-parts';
 import { pieceRunner } from '../../../catalogue/domain/hardware/piece-runner';
@@ -20,7 +21,7 @@ export interface PieceSolid extends Solid {
   readonly motion: Motion | null;
   /** The board it is, by its place in the piece's board list. */
   readonly board?: number;
-  readonly cut?: Board;
+  readonly cut?: MountedBoard;
   /** A hinge's plate and arm, with the door it carries. */
   readonly hinges?: number;
   /** A runner member screwed to the carcass: it needs a board against it. */
@@ -29,6 +30,8 @@ export interface PieceSolid extends Solid {
   readonly item?: string;
   /** A handle's: the front it is fitted to, by its place in the piece's board list. */
   readonly on?: number;
+  /** Of what hangs in the piece from the worktop over it (PlacedPiece.letIn): the piece's boards cut open for it, by their role. */
+  readonly opens?: LetInBody['opens'];
 }
 
 /** Room left over a runner's rail in the cabinet, centimetres. */
@@ -75,7 +78,7 @@ function bodies(studioCtx: StudioContext, mp: MakePiece): PieceSolid[] {
   });
 }
 
-/** The piece's solids: its boards, its hinges, its runners and its fittings' bodies. */
+/** The piece's solids: its boards, its hinges, its runners, its fittings' bodies, and what hangs in it from its worktop. */
 export function pieceSolids(studioCtx: StudioContext, mp: MakePiece): PieceSolid[] {
   return [
     ...mp.boards.map((b, i): PieceSolid => ({ name: b.name, x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, z0: b.z0, z1: b.z1, motion: mp.opens[i] ?? null, board: i, cut: b })),
@@ -84,5 +87,6 @@ export function pieceSolids(studioCtx: StudioContext, mp: MakePiece): PieceSolid
       return m?.kind === 'swing' && m.hinge ? [{ name: 'Hinge', motion: null, hinges: door!, ...hingeFixedBox(m.hinge, m.dir, f.at[1]) }] : [];
     }),
     ...handles(studioCtx, mp), ...runners(studioCtx, mp), ...bodies(studioCtx, mp),
+    ...mp.piece.letIn.map((s): PieceSolid => ({ ...s, motion: null })),
   ];
 }

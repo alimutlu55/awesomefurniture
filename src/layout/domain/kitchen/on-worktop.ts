@@ -3,6 +3,7 @@ import { automaticInstallationParts } from './automatic-installation';
 import type { PanelPose } from './end-panels';
 import { type KitchenSpan, type Pose, type UnitPose, kitchenSpans } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { isWorktopFixture } from '../../../design/domain/kitchen/kitchen-units';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 
 /**
@@ -22,6 +23,9 @@ const LAND = 3;
 const EPS = .01;
 /** Within this it stands on the worktop's top. */
 const LEVEL = .5;
+
+/** A piece of a kitchen with its whole design: a cabinet under a worktop, or a sink or hob on one. */
+export type WorktopUnit = UnitPose & { readonly state: UnitPose['state'] & EditorDesign };
 
 export type WorktopEdge = 'left' | 'right' | 'back' | 'front';
 const EDGES: readonly WorktopEdge[] = ['left', 'right', 'back', 'front'];

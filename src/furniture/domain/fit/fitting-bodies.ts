@@ -115,7 +115,7 @@ export const FITTING_BODIES = {
   drawer: { runners: 'A box of boards on runners.' },
   sdrawer: { runners: 'A box of boards on runners.' },
   shoepull: { runners: 'A low tray of boards on runners; one laid at an angle stands higher at its back.', solids: leaningTray },
-  hob: { runners: 'The shallow drawer under it is a box of boards on runners; the hob itself sits in the worktop.' },
+  hob: { runners: 'The shallow drawer under it is a box of boards on runners; the hob itself is let into the worktop (PlacedPiece.letIn).' },
   cargo: { solids: cargo },
   pantry: { solids: cargo },
   basket: { solids: o => o.showsFront
@@ -132,7 +132,7 @@ export const FITTING_BODIES = {
   oven: { solids: casing('Oven') }, fridge: { solids: casing('Fridge') }, wine: { solids: casing('Wine cooler') },
   microwave: { solids: casing('Microwave') }, dishwasher: { solids: casing('Dishwasher') }, washer: { solids: casing('Washing machine') },
   dryer: { solids: casing('Tumble dryer') }, hood: { solids: casing('Cooker hood') },
-  sink: { boards: 'The bowl hangs from the worktop into the room the unit keeps clear for it.' },
+  sink: { boards: 'Its bowl hangs from the worktop, so it is counted there with every other one (PlacedPiece.letIn).' },
   flap: { boards: 'Its front is a board; its lift fitting folds flat against the uprights.' },
   cover: { boards: 'It is one board.' },
   shelf: { boards: 'Open room; its shelf is a board.' }, folded: { boards: 'Open room; its shelf is a board.' },

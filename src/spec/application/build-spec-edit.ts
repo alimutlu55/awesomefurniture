@@ -19,8 +19,8 @@ import { wallId } from './spec-walls';
  * hood a place of its own.
  */
 export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefined, offer: StepOffer, before: EditorScene | null): { readonly onWorktops: () => void } {
-  const { scene, commands, problems } = build, pieces = [...scene.wardrobes], none = { onWorktops: () => {} };
-  const { placePiece } = createPiecePlacing({ studioCtx: offer.studioCtx }), { settleOnWorktops } = createWorktopSettling({ studioCtx: offer.studioCtx });
+  const { scene, commands, problems, roomUnder } = build, pieces = [...scene.wardrobes], none = { onWorktops: () => {} };
+  const { placePiece } = createPiecePlacing({ studioCtx: offer.studioCtx }), { settleOnWorktops } = createWorktopSettling({ studioCtx: offer.studioCtx, roomUnder });
   const stood = new Map(pieces.map(({ id, x, y, z, angle }) => [id, { x, y, z, angle }])), lifted = new Set<EditorCabinet>(), gone = new Set((edits ?? []).filter(e => e.remove).map(e => pieces[e.piece - 1]!));
   for (const [k, e] of (edits ?? []).entries()) {
     const path = `edit[${k}]`, cabinet = pieces[e.piece - 1];

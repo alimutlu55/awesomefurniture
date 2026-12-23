@@ -1,6 +1,8 @@
 import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
-import { kitchenUnit } from '../../../design/domain/kitchen/kitchen-units';
-import { type WorktopEdge, type WorktopStand, hasBoardRound, leastBoard, nearestPlace, onWorktop, shortEdges, turnOn, worktopStand, worktopsOf } from '../../../layout/domain/kitchen/on-worktop';
+import { roomUnder } from '../../../build/domain/fit/room-under';
+import { isWorktopFixture, kitchenUnit } from '../../../design/domain/kitchen/kitchen-units';
+import { type WorktopEdge, type WorktopStand, hasBoardRound, leastBoard, onWorktop, shortEdges, turnOn, worktopStand, worktopsOf } from '../../../layout/domain/kitchen/on-worktop';
+import { placeFor } from '../../../layout/domain/kitchen/worktop-places';
 import { hobsBeside } from '../practice/practice-rules';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import type { BuildModel } from '../build-model';
@@ -10,7 +12,8 @@ import { roomOutline } from './room-outline';
 /**
  * A sink or hob off its worktop (kitchen/on-worktop.ts), in an old project or a design made elsewhere: the editor and a
  * design spec never leave one there. It is let into a cut-out, so one with no worktop under its whole rim cannot be built
- * and blocks; one with little board beside it can, and is a warning. A hob with little at its side is the planning rule
+ * and blocks; so does one with no room for it in the cabinet under it, whose own faults the fit proof lists. One with little
+ * board beside it can be built, and is a warning. A hob with little at its side is the planning rule
  * `beside-hob`'s, which asks for more there. Part of the buildability pack.
  */
 const cm = (value: number) => Math.round(value * 10) / 10;
@@ -26,18 +29,23 @@ function whatIsWrong({ top, board, lift }: WorktopStand): { readonly what: strin
 }
 
 export function worktopFindings(studioCtx: StudioContext, model: BuildModel): EngineFinding[] {
-  const fixtures = model.placed.filter(p => p.fixture === 'sink' || p.fixture === 'hob');
+  const fixtures = model.placed.filter(p => isWorktopFixture(p.design));
   if (!fixtures.length) return [];
   const poseOf = (p: PlacedPiece) => ({ id: p.id, x: p.x, y: p.y, z: p.z, angle: p.angle, state: p.design });
-  const units = model.placed.map(poseOf), tops = worktopsOf(studioCtx, units, true);
+  const units = model.placed.map(poseOf), tops = worktopsOf(studioCtx, units, true), room = roomUnder(studioCtx, model.placed);
   const told = fixtures.some(p => p.fixture === 'hob') ? hobsBeside(roomOutline(studioCtx, model)) : new Set<number>();
   return fixtures.flatMap((p): EngineFinding[] => {
     const fixture = poseOf(p), stand = worktopStand(tops, fixture);
-    if (hasBoardRound(stand)) return [];
-    const noun = kitchenUnit(p.design.unit).name.toLowerCase(), place = nearestPlace(tops, fixture, units, { turn: turnOn(tops, fixture) });
-    const fix: Fix = place ? { label: 'Move it onto the worktop', action: { kind: 'onto-worktop', piece: p.id, place: { x: cm(place.x), z: cm(place.z), turn: place.angle } } }
-      : { label: 'Put a cabinet under it', action: { kind: 'cabinet-under', piece: p.id } };
+    const stands = hasBoardRound(stand);
+    if (stands && room(fixture)) return [];
+    const noun = kitchenUnit(p.design.unit).name.toLowerCase(), place = placeFor(studioCtx, tops, fixture, units, { turn: turnOn(tops, fixture) }, room);
+    const narrower = place && place.w < p.design.w ? place.w : undefined, width = narrower === undefined ? '' : `, ${narrower} cm wide`;
+    const fix: Fix = !place ? { label: 'Put a cabinet under it', action: { kind: 'cabinet-under', piece: p.id } }
+      : { label: stands ? `Put it where it has room${width}` : `Move it onto the worktop${width}`,
+        action: { kind: 'onto-worktop', piece: p.id, place: { x: cm(place.x), z: cm(place.z), turn: place.angle }, ...(narrower === undefined ? {} : { width: narrower }) } };
     const about = { pack: 'buildability' as const, piece: p.id, mark: p.mark };
+    if (stands) return [{ ...about, id: 'buildability:no-room-under:' + p.mark, severity: 'blocking', title: `${p.mark}: the ${noun} has no room in the cabinet under it`,
+      why: `A ${noun} hangs through the worktop into the cabinet under it, and parts of that cabinet are in its way.`, fixes: [fix, showPiece(p.id)] }];
     if (onWorktop(stand)) {
       const edge = shortEdges(stand).filter(e => !told.has(p.id) || e === 'front' || e === 'back').sort((a, b) => stand.board[a] - stand.board[b])[0];
       if (!edge) return [];

@@ -125,6 +125,12 @@
       "note": "How far off the hob's middle a hood still counts as over it: a guideline a finding is told by and a hood is hung by, never a size anything is cut at. To confirm with a workshop."
     }
   },
+  "src/layout/domain/kitchen/worktop-places.ts": {
+    "WIDTH_STEP": {
+      "reason": "not-construction",
+      "note": "The whole steps a sink, or the cabinet brought under one, is made narrower or wider in to fit: a place that is proposed, never a size anything is cut at. Any width in the sizes a business offers can still be typed."
+    }
+  },
   "src/furniture/domain/kitchen/kitchen-runs.ts": {
     "MAX_ARRAY_COPIES": {
       "reason": "not-construction",

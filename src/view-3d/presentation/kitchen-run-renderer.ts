@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { placedKey } from '../../editing/application/projects/scene-key';
 import { sharedSettings } from '../../design/domain/design-settings';
 import { kitchenSpans, type KitchenSpan } from '../../furniture/domain/kitchen/kitchen-runs';
-import type { WorktopUnit } from '../../layout/domain/kitchen/worktop-places';
+import type { WorktopUnit } from '../../layout/domain/kitchen/on-worktop';
 import { bowlUnder, builtInto, cornersIn, cutoutCorners, hasBowl, type OwnRect, worktopCutouts, type WorktopCutout } from '../../layout/domain/kitchen/worktop-cutouts';
 import { spanSlab } from './furniture-parts';
 import { HOB_MODELS } from './hob-models';

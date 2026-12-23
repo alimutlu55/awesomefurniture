@@ -70,7 +70,7 @@ export function createSpecKitchen({ studioCtx }: { readonly studioCtx: StudioCon
     if (!cabinet) return refuse({ path, message: build.heard() ?? `There is no room for the ${label}.` });
     if (onTop && scene.wardrobes.length > count + 1) build.notes.push({ piece: cabinet, said: build.heard() ?? '' });
     build.askedAt.set(cabinet.id, path);
-    const wrong = placePiece(build, cabinet, u, path, { its: `A ${label}'s`, it: `The ${label}`, set: !!placed });
+    const wrong = placePiece(build, cabinet, u, path, { its: `A ${label}'s`, it: `The ${label}`, set: !!placed, isNew: true });
     if (wrong) return refuse(wrong);
     scene.activeWardrobe = cabinet.id;
     if (u.hob !== undefined) {

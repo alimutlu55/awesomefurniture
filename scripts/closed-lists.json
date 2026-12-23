@@ -120,16 +120,11 @@
     }
   },
   "src/design/domain/kitchen/kitchen-units.ts": {
-    "fixture": {
-      "platform": "Platform fixture geometries assigned to units."
+    "WorktopFixture": {
+      "platform": "The platform fixtures let into a worktop, each with the body it hangs under it (worktop-cutouts.ts) and what it wants of its place (worktop-places.ts). A business narrows the units through kitchen-presets."
     },
     "installation": {
       "platform": "Geometry discriminants for fillers and end panels."
-    }
-  },
-  "src/layout/domain/kitchen/worktop-places.ts": {
-    "OnWorktop": {
-      "platform": "The platform fixtures let into a worktop (kitchen-units.ts fixture), each with what it wants of its place. A business narrows the units through kitchen-presets."
     }
   },
   "src/catalogue/domain/materials/configured-materials.ts": {
