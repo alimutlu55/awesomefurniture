@@ -1,6 +1,6 @@
 import type { EditorScene } from '../../application/projects/editor-scene';
 import type { Sheet } from '../../domain/drawings/drawing';
-import { furnitureModule } from '../../domain/furniture/furniture';
+import { furnitureTraits } from '../../domain/furniture/furniture-traits';
 import { type SheetSetInfo, sheetMarks } from './sheet-marks';
 import { marksToSvg } from './paper-marks';
 import { type DrawingRelease, releaseCurrent, createDrawingRelease } from './drawing-release';
@@ -39,7 +39,7 @@ const ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4
 
 /** What the title block calls the set: what is in it ("Cabinets and Wardrobe design"). */
 function project(scene: EditorScene) {
-  const labels = [...new Set(scene.wardrobes.map(c => furnitureModule(c.state).label))];
+  const labels = [...new Set(scene.wardrobes.map(c => furnitureTraits(c.state).label))];
   return (labels.length ? labels.join(' and ') : 'Room') + ' design';
 }
 

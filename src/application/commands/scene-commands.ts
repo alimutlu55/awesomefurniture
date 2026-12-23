@@ -34,6 +34,7 @@ import { hangOnBays } from '../../domain/wardrobe/bay-fronts';
 import { friendlyProblem, resolveShape, maxHeight, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { keepDoorsEqual } from '../../domain/wardrobe/equal-doors';
 import { furnitureModule } from '../../domain/furniture/furniture';
+import { furnitureTraits } from '../../domain/furniture/furniture-traits';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import type { PresetAsk } from '../../domain/furniture/new-storage-piece';
@@ -251,7 +252,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             const cabinet = active(), state = resetCabinetState(cabinet.state, initialDesign);
             if ('refused' in state) { report(state.refused); return false; }
             if (collision.cabinetCollides({ ...cabinet, state })) {
-                report('Move this ' + furnitureModule(cabinet.state).noun + ' before resetting it.');
+                report('Move this ' + furnitureTraits(cabinet.state).noun + ' before resetting it.');
                 return false;
             }
             checkpoint();

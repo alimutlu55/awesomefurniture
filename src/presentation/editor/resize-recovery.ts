@@ -5,7 +5,7 @@ import { createSceneDescriber } from '../../application/spec/describe-scene';
 import type { SpecOffer } from '../../application/spec/build-from-spec';
 import { generateDesignedLayouts } from '../../domain/planner/wardrobe-composer';
 import { isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
-import { furnitureModule } from '../../domain/furniture/furniture';
+import { furnitureTraits } from '../../domain/furniture/furniture-traits';
 import type { EditorScene, EditorState } from '../../application/projects/editor-scene';
 import type { WardrobeSizeBackendPorts } from './wardrobe-size-backend';
 import type { SurfaceShapeEditorPorts } from './surface-shape-editor.ports';
@@ -107,7 +107,7 @@ export function resizeRecovery(root: HTMLElement, { model, history, callbacks, l
     panel.hidden = false;
     text.textContent = bay === undefined ? `Cannot resize to ${lengthWithUnit(width)} here.`
       : `Section ${bay + 1} needs more room.`;
-    action.hidden = !(width < state.w && allowed(state) && furnitureModule(state).autoDesign && isRegularShape(state.shape)
+    action.hidden = !(width < state.w && allowed(state) && furnitureTraits(state).autoDesign && isRegularShape(state.shape)
       && state.profile.engaged && (state.dividers.length || state.secs.some(s => s.length)));
     action.disabled = false;
     action.textContent = 'Preview at ' + lengthWithUnit(width);

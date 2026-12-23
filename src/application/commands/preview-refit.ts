@@ -4,7 +4,7 @@ import type { SpecOffer } from '../spec/build-from-spec';
 import type { EditorScene } from '../projects/editor-scene';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
 import { withoutFittingFrontSettings } from '../../domain/kitchen/fitting-fronts';
-import { furnitureModule } from '../../domain/furniture/furniture';
+import { furnitureTraits } from '../../domain/furniture/furniture-traits';
 import { hangOnBays } from '../../domain/wardrobe/bay-fronts';
 import { frontsKept } from '../../domain/wardrobe/fronts-kept';
 import { isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
@@ -17,7 +17,7 @@ export async function previewRefit(source: EditorScene, width: number, offer: Sp
   const scene = structuredClone(source);
   const piece = scene.wardrobes.find(w => w.id === scene.activeWardrobe);
   if (!piece || !Number.isFinite(width) || width <= 0 || !isRegularShape(piece.state.shape)
-      || !furnitureModule(piece.state).autoDesign || width >= piece.state.w) return null;
+      || !furnitureTraits(piece.state).autoDesign || width >= piece.state.w) return null;
   const design = piece.state = withoutFittingFrontSettings(offer.studioCtx, piece.state);
   const was = { ...structuredClone(design), w: width };
   design.secs = design.secs.map(() => []);

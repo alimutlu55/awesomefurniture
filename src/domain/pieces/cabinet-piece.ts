@@ -7,7 +7,7 @@
  * mixin gives them to the floor cabinets and the wall units alike. */
 import type { Studio } from '../studio/studio';
 import { furnitureModule } from '../furniture/furniture';
-import { standsInRuns } from '../furniture/furniture-traits';
+import { standsInRuns, furnitureTraits } from '../furniture/furniture-traits';
 import { knownDecors } from '../materials/decor-catalog';
 import { boardFinishGroups, withBoardFinish, type ConfiguredMaterialsState, type LegacyFinish } from '../materials/configured-materials';
 import type { FurnitureDesign } from '../furniture/furniture-module';
@@ -57,7 +57,7 @@ type PieceClass = abstract new (...args: any[]) => Piece<CabinetData>;
 function cabinetPiece<B extends PieceClass>(Base: B) {
   abstract class CabinetPiece extends Base {
     get key(): PieceKey { return { family: 'cabinet', id: String(this.data.id) }; }
-    get noun() { return furnitureModule(this.data.state).noun; }
+    get noun() { return furnitureTraits(this.data.state).noun; }
     get needs() { return cabinetPieceKind(this.studioCtx, this.data.state).needs; }
     /** Its guides are the editor's (scene-smart-guides), which know its kitchen run. */
     protected override get linesUp() { return false; }

@@ -1,5 +1,5 @@
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
-import { furnitureModule } from '../../domain/furniture/furniture';
+import { furnitureTraits } from '../../domain/furniture/furniture-traits';
 import { kindStand, type PieceStand } from '../../domain/furniture/piece-stand';
 import { onFurnitureLegs, standChoiceOf, STAND_CHOICE_LABELS, type StandChoice } from '../../domain/furniture/stand-choice';
 import { standChoices } from '../../domain/furniture/stand-choices';
@@ -56,21 +56,21 @@ export function createPieceStandCommands(studioCtx: StudioContext, getScene: () 
     /** The chosen piece's legs: which, how tall and their colour; a piece on none is put on them. */
     setLegs(change: LegsChange): boolean {
       const cabinet = active();
-      if (!standChoices(studioCtx, cabinet.state).includes('legs')) { refused(`A ${furnitureModule(cabinet.state).noun} cannot stand on legs here.`); return false; }
+      if (!standChoices(studioCtx, cabinet.state).includes('legs')) { refused(`A ${furnitureTraits(cabinet.state).noun} cannot stand on legs here.`); return false; }
       return legs(cabinet, withLegs(studioCtx, cabinet.state, change), 0);
     },
     setPieceStand(choice: StandChoice): boolean {
-      const cabinet = active(), state = cabinet.state, module = furnitureModule(state);
+      const cabinet = active(), state = cabinet.state, traits = furnitureTraits(state);
       if (standChoiceOf(state) === choice) return false;
       if (!standChoices(studioCtx, state).includes(choice)) {
-        report(`A ${module.noun} cannot stand ${STAND_CHOICE_LABELS[choice].toLowerCase()} here.`);
+        report(`A ${traits.noun} cannot stand ${STAND_CHOICE_LABELS[choice].toLowerCase()} here.`);
         return false;
       }
       if (choice === 'legs') return legs(cabinet, withLegs(studioCtx, state), 0);
       const stand: PieceStand = choice;
       const studio = getScene().studio;
       if (stand === 'wall' && studio && !wallAgainst({ x: cabinet.x, z: cabinet.z, angle: cabinet.angle, d: state.d }, studio)) {
-        report(`Move the ${module.noun} against a wall to hang it.`);
+        report(`Move the ${traits.noun} against a wall to hang it.`);
         return false;
       }
       if (onFurnitureLegs(state)) {
@@ -83,7 +83,7 @@ export function createPieceStandCommands(studioCtx: StudioContext, getScene: () 
       const next = { ...stood, secs: stretchStacks(studioCtx, state, highest => Math.abs((highest.y ?? NaN) + highest.h - top) < .05 ? change : 0) };
       const secs = refitToInterior(studioCtx, next, top, change);
       if (!secs) {
-        report(`The ${module.noun}'s drawers reaching its top cannot give up the ${plinthOf(next)} cm plinth within their heights: make them lower first.`);
+        report(`The ${traits.noun}'s drawers reaching its top cannot give up the ${plinthOf(next)} cm plinth within their heights: make them lower first.`);
         return false;
       }
       const before = { y: cabinet.y, stands: state.stands, secs: state.secs };

@@ -18,7 +18,7 @@ import { openFloorsOf } from '../../domain/wardrobe/open-floor';
 import { cabinetDoors } from '../../domain/wardrobe/door-layout';
 import { doorTop } from '../../domain/wardrobe/door-leaf';
 import { leafKey } from '../../domain/wardrobe/front-styles';
-import { furnitureModule } from '../../domain/furniture/furniture';
+import { furnitureTraits } from '../../domain/furniture/furniture-traits';
 import { type KitchenSpan, unitAxes, worktopSteps } from '../../domain/kitchen/kitchen-runs';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { wallAppearance } from '../../domain/studio/studio-paint';
@@ -241,7 +241,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     };
     // What it holds of what it was planned for, counted as Auto design counts.
     // Only a piece planned for what it should hold (Auto design) is counted: every other piece carries the kind's defaults.
-    const planned = !!state.profile.engaged && !!furnitureModule(state).autoDesign;
+    const planned = !!state.profile.engaged && !!furnitureTraits(state).autoDesign;
     const asked = planned ? Object.entries(state.profile.needs ?? {}).filter(([, n]) => Number(n) > 0) as [string, number][] : [], holds: Record<string, { asked: number; holds: number }> = {};
     if (asked.length) {
       const metrics = WardrobePlanner.analyze(geometry.currentLayout(), geometry.plannerConfig());

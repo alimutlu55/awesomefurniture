@@ -1,7 +1,6 @@
 import { bindComparison, shortlist } from './compare-layouts';
 import { optionalControl } from './editor-dom.js';
-import { furnitureModule } from '../../domain/furniture/furniture';
-import { isKitchen } from '../../domain/furniture/furniture-traits';
+import { isKitchen, furnitureTraits } from '../../domain/furniture/furniture-traits';
 import { createKitchenPlan } from './kitchen-plan';
 import { takeMobilePanel } from './mobile-panel-owner.js';
 import { animateMobileSheetClose } from './mobile-sheet-motion.js';
@@ -18,7 +17,7 @@ import { createLoadingState, createLoadingPlaceholder } from '../components/load
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** wizard presentation behavior; the view ports provide transient UI state and application commands. */
 /** @param {import('./planner-presenter.ports').CreatePlannerPresenterPorts} ports */
-export function createPlannerPresenter({ studioCtx, catalogSource, dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track = () => {}, allowAutoDesign = piece => furnitureModule(piece).autoDesign }) {
+export function createPlannerPresenter({ studioCtx, catalogSource, dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track = () => {}, allowAutoDesign = piece => furnitureTraits(piece).autoDesign }) {
     requireStudioCtx(studioCtx, 'createPlannerPresenter');
     const kitchenPlan = createKitchenPlan({ studioCtx, $: dom.$, model });
     const { $, document } = dom;
@@ -179,7 +178,7 @@ export function createPlannerPresenter({ studioCtx, catalogSource, dom, inspecto
         shell.closeDD();
         // Auto design plans wardrobes; a kitchen cabinet is filled with Add item.
         if (!allowAutoDesign(model.activeCabinet().state)) {
-            if (furnitureModule(model.activeCabinet().state).autoDesign) return;
+            if (furnitureTraits(model.activeCabinet().state).autoDesign) return;
             shell.toast('Select a cabinet, then choose Add fitting.');
             return;
         }

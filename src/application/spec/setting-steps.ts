@@ -2,8 +2,7 @@ import type { EditorState } from '../projects/editor-scene';
 import { createMethodChoices } from '../commands/method-commands';
 import { createLegOffer } from '../commands/leg-offer';
 import { createTopChanges, type TopOffer } from '../commands/top-commands';
-import { furnitureModule } from '../../domain/furniture/furniture';
-import { standsInRuns, takesSlidingDoors } from '../../domain/furniture/furniture-traits';
+import { standsInRuns, takesSlidingDoors, furnitureTraits } from '../../domain/furniture/furniture-traits';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { STAND_CHOICES, STAND_CHOICE_LABELS, offeredLegs, onFurnitureLegs, type StandChoice } from '../../domain/furniture/stand-choice';
 import { standChoices } from '../../domain/furniture/stand-choices';
@@ -160,7 +159,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       build: { is: 'choice', what: 'How a leaf is made: a frameless board, or an aluminium frame round its infill', of: (_d, offer) => ids(offer, 'sliding-leaf-builds'), optional: true, topic: 'sliding-doors' },
       softClose: { ...oneOf('Soft-close dampers on every leaf', { yes: 'Each leaf is slowed and drawn shut at the end of its travel.', no: 'No dampers.' }), optional: true },
     }, tools: ['piece:handles'],
-    applies: design => takesSlidingDoors(design) ? true : `A ${furnitureModule(design).noun} takes no sliding doors.`,
+    applies: design => takesSlidingDoors(design) ? true : `A ${furnitureTraits(design).noun} takes no sliding doors.`,
     fits: (design, _at, offer) => slides(design) ? true : slidingProblem(offer.studioCtx, design) ?? true,
     run: ({ commands, value }) => {
       const change: SlidingFronts = {
@@ -211,7 +210,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       height: { is: 'choice', what: 'How tall the legs are, in cm', means: LENGTHS, of: (design, offer, _bay, given) => stoodHeights(design, offer, given.legs), refused: legsRefused, acceptNumber: true, optional: true },
       colour: { ...oneOf('A wooden leg\'s colour', LEG_COLOURS), optional: true },
     }, tools: ['piece:legs-top'], room: true,
-    applies: (design, offer) => standChoices(offer.studioCtx, design).length > 1 ? true : `A ${furnitureModule(design).noun} stands one way only.`,
+    applies: (design, offer) => standChoices(offer.studioCtx, design).length > 1 ? true : `A ${furnitureTraits(design).noun} stands one way only.`,
     run: ({ piece, value }) => {
       const { legs: style, height, colour } = value, chosen = style !== undefined || height !== undefined || colour !== undefined;
       if (value.stand !== 'legs') {

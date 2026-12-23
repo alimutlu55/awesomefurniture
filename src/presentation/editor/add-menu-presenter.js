@@ -4,7 +4,8 @@ import { categoriesForSpace, createAddSuggestions, menuGroup, orderForSpace } fr
 import { productArt as wardrobeFittingArt } from './product-art.js';
 import { kitchenFittingArt } from './kitchen-art';
 import { suits } from '../../domain/wardrobe/fittings';
-import { FURNITURE, furnitureModule } from '../../domain/furniture/furniture';
+import { FURNITURE } from '../../domain/furniture/furniture';
+import { furnitureTraits } from '../../domain/furniture/furniture-traits';
 /** Card art: a kitchen fitting's front, or the wardrobe fitting's drawing (a shelf on a cupboard's pins draws as a shelf). @param {string} k */
 const productArt = k => pickerPreview(k, () => suits(k, 'wardrobe') ? wardrobeFittingArt(k) : kitchenFittingArt(k));
 import { shelfPossession } from '../../domain/wardrobe/possessions';
@@ -38,7 +39,7 @@ const SCENE_CATEGORIES = ['room', 'wall', 'utilities', 'openings', 'ceilings', '
  *   readyMade?: import('./furniture-catalog').ReadyMadeCards;
  *   open?: () => boolean }} ports */
 export function createAddMenuPresenter({ studioCtx, $, model, selectionState, geometry, addCabinet, roomProducts = () => '', kitchenProducts = () => '', offer, startOf,
-    allowAutoDesign = piece => furnitureModule(piece).autoDesign, allowSketch = true, allowStudio = true, readyMade, open = () => false }) {
+    allowAutoDesign = piece => furnitureTraits(piece).autoDesign, allowSketch = true, allowStudio = true, readyMade, open = () => false }) {
     /** Add furniture's place: the room filter kept while the editor is open, the category picked each time it opens. */
     requireStudioCtx(studioCtx, 'createAddMenuPresenter');
     const { templateArt } = createShapeArt({ studioCtx });

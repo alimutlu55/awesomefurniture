@@ -1,6 +1,5 @@
 import { createDecorPicker } from './decor-picker';
-import { furnitureModule } from '../../domain/furniture/furniture';
-import { isKitchen } from '../../domain/furniture/furniture-traits';
+import { isKitchen, furnitureTraits } from '../../domain/furniture/furniture-traits';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { slides } from '../../domain/wardrobe/sliding-doors';
 import { fittingHingeSide, hangsItsFront } from '../../domain/kitchen/fitting-fronts';
@@ -71,8 +70,8 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         interactions.cancelMovement();
         hidePop();
         model.select(id);
-        const panel = $('#left'), module = furnitureModule(model.activeCabinet().state);
-        panel.toggleAttribute('data-shaped', module.shaped);
+        const panel = $('#left'), traits = furnitureTraits(model.activeCabinet().state);
+        panel.toggleAttribute('data-shaped', traits.shaped);
         model.activeCabinet().state.item = -1;
         model.activeCabinet().state.divider = -1;
         model.activeCabinet().state.space = null;
