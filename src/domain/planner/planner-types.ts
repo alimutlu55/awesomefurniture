@@ -36,7 +36,8 @@ export interface PlannerProposal {
   held?: Record<string,{requested:number;placed:number}> | undefined;
   metrics: PlannerMetrics; cost: number; score: number; coverage: Record<string, number>; reasons: string[]; warnings: string[];
 }
-/** The preserved numerical engine accepts partial configurations and normalizes defaults. */
+/** The preserved numerical engine accepts partial configurations and normalizes defaults. A configuration is never changed
+ * in place: bank-analysis.ts and selection-config.ts remember their answers by it. */
 export type PlannerConfig = Record<string, unknown> & {
   piecePreset?: string | undefined;
   /** The piece's board thickness and interior floor; the platform's when absent (planner-carcass.ts). */

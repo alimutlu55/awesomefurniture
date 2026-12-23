@@ -148,9 +148,8 @@ export const familyBuilds = (family: MethodFamily, design: EditorDesign): boolea
 
 /**
  * Lookups over a list of families and their methods. `methods.ts` binds the platform's lists; a test binds its own.
- * Given the kinds of furniture (`FURNITURE`), it also refuses a family whose default for a kind is a method that does not
- * apply to that kind. `methods.ts` cannot pass them while modules load (the furniture modules import the plinth's
- * readers, which read `METHODS`), so `methods.test.ts` checks the platform's registry with them.
+ * Given the traits of the kinds of furniture, it also refuses a family whose default for a kind is a method that does not
+ * apply to that kind. `methods.ts` gives none: `methods.test.ts` checks the platform's registry with every kind.
  */
 export function methodRegistry(families: readonly MethodFamily[], methods: readonly Method[], kinds: readonly FurnitureTraits[] = []) {
   const familyKeys = families.map(family => family.key);

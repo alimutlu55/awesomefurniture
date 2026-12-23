@@ -127,7 +127,7 @@ function failedRequest(error: unknown): Response {
 }
 
 /** `charge` takes credits for each image (src/app/api-router.ts always passes it); a failed or cancelled generation refunds them.
- * `known` is the request business's items (`knownItems` of its catalog, B90): the design is checked and described with them. */
+ * `studioCtx` is the studio context of the request's business: the design is checked and described with its items (B90). */
 export async function handleDesignImage(request: Request, env: ImageServiceEnvironment, fetcher: typeof fetch,
   charge: FeatureCharge | undefined, options: { allowMock?: boolean; studioCtx: StudioContext }) {
   const { allowMock = false, studioCtx } = options;
