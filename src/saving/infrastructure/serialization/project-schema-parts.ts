@@ -61,7 +61,8 @@ export const editorLayout = z.strictObject({
 export const shape = z.strictObject({
   template: z.enum(SHAPE_TEMPLATE_IDS),
   back: z.array(positive).min(2).max(40).optional(),
-  top: z.array(z.strictObject({ x: nonnegative, y: positive, partition: count.max(4).optional() })).min(2).max(40),
+  // Fewer than two points are no top at all: the piece is refused for it, and not checked further.
+  top: z.array(z.strictObject({ x: nonnegative, y: positive, partition: count.max(4).optional() })).min(2, { abort: true }).max(40),
 });
 export const preferences = z.strictObject({
   boxWidth:positive.max(100).optional(), boxHeight:positive.max(60).optional(), boxDepth:positive.max(100).optional(),

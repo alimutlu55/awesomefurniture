@@ -50,14 +50,15 @@ export function createPiecePlacing({ studioCtx }: { readonly studioCtx: StudioCo
   /** Sizes a piece, stands it and hangs it as asked. Null when it is all as asked, else the first thing that is not. */
   function placePiece(build: RoomBuild, cabinet: EditorCabinet, ask: PlaceAsk, path: string, named: Named): SpecProblem | null {
     const { scene, commands, listen, heard } = build, moves = ask.against !== undefined || ask.place !== undefined, room = scene.studio, onTop = isWorktopFixture(cabinet.state);
-    let free = false;
+    const free: (typeof AXES)[number][0][] = [], stood = cabinet.state.h;
     for (const [name, key] of AXES) {
       const asked = ask[name], value = asked !== undefined && Math.abs(asked - r1(asked)) < SUM ? r1(asked) : asked;
       const range = pieceOf(studioCtx, cabinet).limits()[name], outside = value !== undefined && range && (value < range[0]! || value > range[1]!);
       // A sink or hob is made at the size asked for, so its limits are asked here; anything else is sized to it.
       if (value === undefined || (cabinet.state[key] === value && !(onTop && outside))) continue;
       const size = () => { listen(); commands.setCabinetSize(key, value, false, cabinet); return cabinet.state[key] === value; };
-      if (!(onTop && outside) && (moves ? alone(build, cabinet, () => size() || (free = onOpenFloor(build, size))) : size())) continue;
+      const sizeAway = () => size() || (onOpenFloor(build, size) && !!free.push(name));
+      if (!(onTop && outside) && (moves ? alone(build, cabinet, sizeAway) : size())) continue;
       if (outside) return { path: `${path}.${name}`, message: `${named.its} ${name} is ${range[0]}–${range[1]} cm.` };
       // The size command stops under a ceiling without a word (a dragged edge just stops): the room's height is the reason.
       const refused = heard() ?? `It cannot be ${value} cm in ${name} there.${name === 'height' && room && value > cabinet.state.h ? ceilingSays(build) : ''}`;
@@ -89,8 +90,8 @@ export function createPiecePlacing({ studioCtx }: { readonly studioCtx: StudioCo
       if (refused) return { path: path + '.bottom', message: `${named.it} does not hang there: ${whyNotHung(build, cabinet, bottom, refused)}` };
     }
     // Sized away from the ceiling it now stands under, or hung nearer to it: asked here what the size command asks.
-    if ((free || bottom !== undefined) && overCeiling(build, cabinet)) {
-      const name = bottom !== undefined ? 'bottom' : ask.height !== undefined ? 'height' : 'width';
+    if ((free.length || bottom !== undefined) && overCeiling(build, cabinet)) {
+      const name = bottom !== undefined ? 'bottom' : cabinet.state.h !== stood ? 'height' : free[0]!;
       return { path: `${path}.${name}`, message: `It cannot be ${ask[name]} cm ${name === 'bottom' ? 'off the floor' : 'in ' + name} there.${ceilingSays(build)}` };
     }
     return null;

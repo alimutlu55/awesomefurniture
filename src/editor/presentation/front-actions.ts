@@ -69,13 +69,8 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
     }
     if (!key0 || !leaf || !(key.startsWith('leaf-') || key.startsWith('leaves-'))) return false;
     if (key === 'leaf-hinge') ports.commands.flipLeafHinge(key0);
-    else if (key === 'leaf-remove') {
-        // Let go before the command redraws: the bar is the piece's again, not the door's that is gone.
-        const was = ports.selectionState.leaf;
-        ports.selectionState.leaf = null;
-        if (ports.commands.takeDoorOff(key0) === null) ports.selectionState.leaf = was;
-        ports.redraw?.();
-    } else if (key === 'leaf-separate' || key.startsWith('leaf-join-')) {
+    else if (key === 'leaf-remove') takeOffDoor(key0, ports);
+    else if (key === 'leaf-separate' || key.startsWith('leaf-join-')) {
         // The door keeps being chosen under its first space's name.
         const was = ports.selectionState.leaf, next = key === 'leaf-separate' ? ports.commands.separateDoors(key0) : ports.commands.joinDoor(key0, key.slice('leaf-join-'.length) as DoorSide);
         if (was && next) {
@@ -102,6 +97,18 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
             : createFrontPanels({ studioCtx }).doorFrontPanel(doc, design, key0, { setLeafStyle: commands.setLeafStyle, setLeafHandle: commands.setLeafHandle, setLeafDecor, setFrontType }));
     }
     return true;
+}
+
+/** Takes the chosen door off, by its toolbar or a key. A sliding leaf stays: it goes with its piece's doors. */
+export function takeOffDoor(key: string, { selectionState, commands, redraw }: Pick<LeafActionPorts, 'redraw'> & {
+    readonly selectionState: Pick<SelectionState, 'leaf'>; readonly commands: Pick<LeafActionPorts['commands'], 'takeDoorOff'>;
+}) {
+    if (!parseLeafKey(key)) return;
+    // Let go before the command redraws: the bar is the piece's again, not the door's that is gone.
+    const was = selectionState.leaf;
+    selectionState.leaf = null;
+    if (commands.takeDoorOff(key) === null) selectionState.leaf = was;
+    redraw?.();
 }
 
 /** Mounts a contextual `#left` drawer panel for a selected leaf or drawer. */

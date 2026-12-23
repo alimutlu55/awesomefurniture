@@ -1,6 +1,5 @@
 import { BACK_FIXINGS } from '../../../catalogue/domain/construction/back-methods';
 import { JOINT_SYSTEMS } from '../../../catalogue/domain/construction/joint-methods';
-import { SERVICE_STATUSES } from '../../../design/domain/studio/service-status';
 import { z } from 'zod';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { requireStudioCtx } from '../../../catalogue/domain/studio-context';
@@ -10,7 +9,6 @@ import { methodsSchema, withoutDroppedMethods } from './methods-schema';
 import { createHardwareSchema } from './hardware-schema';
 import { METHODS } from '../../../furniture/domain/construction/methods';
 import type { MethodRegistry } from '../../../catalogue/domain/construction/method-registry';
-import { fixtureSchema, furnishingSchema } from './fixture-schema';
 import { createMergedFittings } from './merged-fittings';
 import type { ProjectDocument } from '../../../design/domain/project/project';
 import type { SavedAsIs } from '../../../design/domain/design-settings';
@@ -20,7 +18,6 @@ import { BOARD_STOCK_ROLES } from '../../../design/domain/make/make-construction
 import { LEG_FINISH_KEYS } from '../../../design/domain/hardware/leg-finishes';
 import { PIECE_STANDS } from '../../../furniture/domain/wardrobe/carcass';
 import { createFrontsSchema, createHandleOverrideSchema } from './fronts-schema';
-import { STUDIO_TEMPLATES, type StudioTemplateId } from '../../../design/domain/studio/studio-templates';
 import { studioProblems } from '../../../layout/domain/studio/studio-validation';
 import { cleanStudio } from '../../../room/domain/studio-clean';
 import type { Studio } from '../../../design/domain/studio/studio';
@@ -29,13 +26,13 @@ import type { KitchenUnitKey } from '../../../design/domain/kitchen/kitchen-unit
 import { cargoTierRange } from '../../../furniture/domain/kitchen/cargo-sizes';
 import { cornerConstructionSchema, cornersSchema } from './corner-schema';
 import { wallStripsSchema } from './strip-schema';
-import { PAINT_ID } from '../../../room/domain/paints/paint-catalogue';
+import { roomSchema } from './room-schema';
 import { createProjectMigrations } from './project-migrations';
 import { createCabinetAgreement } from './cabinet-agreement';
 
 import {
   id, finite, positive, nonnegative, count, kindEnum, purposeEnum, construction, fittingHeightsMm, sizeLimitsMm, pieceLength, name, panelThicknessMm,
-  area, editorLayout, shape, preferences, isPlatformUnit, openingKind, boundary,
+  area, editorLayout, shape, preferences, isPlatformUnit,
 } from './project-schema-parts';
 
 export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioContext }) {
@@ -150,20 +147,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
     });
   }
   /** A saved room, checked against the studio's items (a furnishing's size and type). */
-  const studioFor = () => z.strictObject({
-    template: z.enum([...STUDIO_TEMPLATES.map(t => t.id), 'custom'] as unknown as [string, ...string[]]) as unknown as z.ZodEnum<{ [K in StudioTemplateId]: K }>,
-    corners: z.array(z.strictObject({ id, x: finite, z: finite })),
-    walls: z.array(z.strictObject({ id, a: id, b: id, thickness: positive, height: positive, ...boundary,
-      color: z.string().regex(/^#[0-9a-f]{6}$/i).optional(), finish: z.enum(['matte', 'eggshell', 'satin']).optional(),
-      paint: z.string().regex(PAINT_ID).optional() })),
-    openings: z.array(z.strictObject({ id, wall: id, kind: openingKind, offset: finite, width: positive, height: positive, sill: nonnegative,
-      status: z.enum(SERVICE_STATUSES.map(s => s.key)).optional(), label: z.string().trim().max(80).optional(),
-      hinge: z.enum(['left', 'right']).optional(), swing: z.enum(['in', 'out']).optional() })),
-    ceilings: z.array(z.strictObject({ id, wall: id, run: z.enum(['along', 'across']), depth: positive, ...boundary, edgeRise: finite.optional(), profile: z.array(z.strictObject({ t: finite, y: nonnegative })) })).optional(),
-    fixtures: z.array(fixtureSchema).optional(),
-    furnishings: z.array(furnishingSchema).optional(),
-    skirting: z.union([z.literal('none'), z.strictObject({ height: positive, thickness: positive })]).optional(),
-  }).transform(room => cleanStudio(room as Studio)).superRefine((room, context) => {
+  const studioFor = () => roomSchema.transform(room => cleanStudio(room as Studio)).superRefine((room, context) => {
     // Saved rooms may hold points that meet (from rounding in an earlier edit): they are cleaned above, then checked.
     for (const message of studioProblems(studioCtx, room)) context.addIssue({ code: 'custom', message: `Studio: ${message}` });
   });

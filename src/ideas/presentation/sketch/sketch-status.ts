@@ -18,7 +18,7 @@ export interface SketchMoment {
   /** About what is held, or about what was just tried. */
   readonly said: SketchSaying | null | undefined;
   /** The fitting taken from the cards, waiting for its place. */
-  readonly inHand: { readonly name: string | undefined } | null;
+  readonly inHand: { readonly name: string } | null;
   readonly tool: SketchTool;
 }
 interface SketchStatus {

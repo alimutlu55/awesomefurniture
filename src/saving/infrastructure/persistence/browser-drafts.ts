@@ -70,6 +70,9 @@ export function createBrowserDrafts(studioCtx: StudioContext, storage: Storage, 
   const activeKey = `wardrobe:active:${scope}`;
   const deletedKey = (id: string) => `wardrobe:deleted:${scope}:${id}`;
   const previewKey = (id: string) => `wardrobe:preview:${scope}:${id}`;
+  /** The text of each copy as it was read whole or written here, by key: only that text is written over or dropped. */
+  const known = new Map<string, string>();
+  const readWhole = (key: string) => { const raw = storage.getItem(key); return raw === null || raw === known.get(key); };
   function load(key: string) {
     const raw = storage.getItem(key);
     if (!raw) return null;
@@ -85,24 +88,54 @@ export function createBrowserDrafts(studioCtx: StudioContext, storage: Storage, 
     }
     // The reverted fixtures build's drafts are read as version 1 by the codec; keep their original too.
     const retiredFixtures = isRetiredFixtureDocument(value.document);
+    let text = raw;
     if (recovered !== value.document || retiredFixtures) {
       // Preserve the complete original before replacing only the incompatible draft.
       const suffix = retiredFixtures ? 'before-fixture-rollback' : object(value.document) && value.document.schemaVersion === 2 ? 'before-ceiling-shape-rollback' : 'before-ceiling-rollback';
       const backup = `wardrobe:recovery:${scope}:${document.id}:${suffix}`;
-      if (storage.getItem(backup) === null) storage.setItem(backup, raw);
-      storage.setItem(key, JSON.stringify({ ...value, document }));
+      text = JSON.stringify({ ...value, document });
+      try {
+        if (storage.getItem(backup) === null) storage.setItem(backup, raw);
+        storage.setItem(key, text);
+      } catch { /* no room for both: it opens all the same, and its next save makes room (`makeWay`) */ }
     }
+    known.set(key, text);
     return { ...value, document, expectedRevision: revision as number | null };
   }
   /** The design that opens on the next visit. With no room to keep that, this one still opens and saves. */
   function activate(id: string) {
     try { storage.setItem(activeKey, id); } catch { /* the next visit opens the design it would have opened before */ }
   }
+  /** The copy of a design, by default of the one opened last. Null: there is none, or it cannot be read (`unreadable`). */
+  function read(id = storage.getItem(activeKey)): SessionDraft | null {
+    if (!id || storage.getItem(deletedKey(id))) return null;
+    try {
+      const value = load(prefix + id);
+      return value && { document: value.document, expectedRevision: value.expectedRevision };
+    } catch { return null; }
+  }
+  /** Whether there is a copy that cannot be read: cut short, damaged, or saved by a newer version of the app. */
+  const unreadable = (id = storage.getItem(activeKey)): boolean =>
+    !!id && !storage.getItem(deletedKey(id)) && !!storage.getItem(prefix + id) && !read(id);
+  /** Before a design is saved: a copy that was not read whole goes out of its way, and its text is kept. With no room to keep
+   * it this throws, and the copy stays where it is. */
+  function makeWay(id: string) {
+    const key = prefix + id;
+    if (readWhole(key)) return;
+    // Not read yet, or another tab has written it since.
+    read(id);
+    if (readWhole(key)) return;
+    storage.setItem(`wardrobe:recovery:${scope}:${id}:unreadable-${crypto.randomUUID()}`, storage.getItem(key)!);
+    storage.removeItem(key);
+  }
   return {
     deleted: (id: string) => storage.getItem(deletedKey(id)) !== null,
     activate,
-    /** Drops this browser's copy only: unlike `remove`, the design lives on in the cloud and may be written here again. */
-    discard(id: string) { storage.removeItem(prefix + id); },
+    read,
+    unreadable,
+    /** Drops this browser's copy only: unlike `remove`, the design lives on in the cloud and may be written here again. One
+     * that was not read whole stays: some of it may be nowhere else. */
+    discard(id: string) { if (readWhole(prefix + id)) storage.removeItem(prefix + id); },
     remove(id: string) {
       // Write the tombstone first: other tabs must stop saving this document.
       storage.setItem(deletedKey(id), 'true');
@@ -129,17 +162,15 @@ export function createBrowserDrafts(studioCtx: StudioContext, storage: Storage, 
       }
       return records.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     },
-    read(id = storage.getItem(activeKey)): SessionDraft | null {
-      if (!id) return null;
-      if (storage.getItem(deletedKey(id))) return null;
-      const value = load(prefix + id);
-      return value ? { document: value.document, expectedRevision: value.expectedRevision } : null;
-    },
     write(draft: SessionDraft, makeActive = true) {
-      if (storage.getItem(deletedKey(draft.document.id))) throw new Error('This design was deleted in another tab.');
-      try { storage.setItem(prefix + draft.document.id, JSON.stringify({ ...draft, savedAt: new Date().toISOString() })); }
-      catch (error) { throw new BrowserCopyError(error instanceof Error ? error.message : String(error), { cause: error }); }
-      if (makeActive) activate(draft.document.id);
+      const { id } = draft.document, key = prefix + id, text = JSON.stringify({ ...draft, savedAt: new Date().toISOString() });
+      if (storage.getItem(deletedKey(id))) throw new Error('This design was deleted in another tab.');
+      try {
+        makeWay(id);
+        storage.setItem(key, text);
+        known.set(key, text);
+      } catch (error) { throw new BrowserCopyError(error instanceof Error ? error.message : String(error), { cause: error }); }
+      if (makeActive) activate(id);
       return Promise.resolve();
     },
   };

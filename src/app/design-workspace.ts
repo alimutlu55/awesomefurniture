@@ -95,11 +95,12 @@ export function createDesignWorkspace({
     else if (currentId) url.searchParams.set('session', currentId);
     if (url.href !== location.href) history[replace ? 'replaceState' : 'pushState'](null, '', url);
   }
-  async function refresh() {
+  /** The library's list, asked again; `said`: what the person has to know of what was just done. */
+  async function refresh(said: string | null = null) {
     library.loading(true);
     try {
-      const result = await collection.list();
-      library.update({ ...result, currentId, localOnly: !platform.repository });
+      const { items, warning } = await collection.list();
+      library.update({ items, warning: warning ?? said, currentId, localOnly: !platform.repository });
     } catch (error) {
       library.error(error instanceof Error ? error.message : 'Your designs could not be loaded. Try again.');
     } finally { library.loading(false); }
@@ -193,14 +194,19 @@ export function createDesignWorkspace({
     if (push) route('designs');
     await refresh();
   }
+  /** A design from the library or the address, in the editor, with what there is to say of it. */
+  async function show(design: OpenDesign) {
+    await attach(design); library.hide();
+    if (design.warning) mounted?.notify(design.warning);
+  }
   async function open(id: string, push = true) {
     // Validate the destination before disposing a working editor.
     const design = await collection.open(id);
     await release();
     const previous = current;
     try {
-      await attach(design);
-      library.hide(); libraryAction('switched_design');
+      await show(design);
+      libraryAction('switched_design');
       if (push) route('editor');
     } catch (error) {
       if (!library.visible) await attach(previous);
@@ -217,7 +223,7 @@ export function createDesignWorkspace({
       const renamed = await collection.rename(id, name);
       if (currentId === id) current = renamed;
       libraryAction('renamed');
-      await refresh();
+      await refresh(renamed.warning);
     }),
     duplicate: id => ordered(async () => {
       const copy = await collection.duplicate(id);
@@ -227,7 +233,7 @@ export function createDesignWorkspace({
         previewCache.set(copy.draft.document.id, image);
         try { platform.drafts.preview(copy.draft.document.id, image); } catch { /* Optional cache. */ }
       }
-      await refresh();
+      await refresh(copy.warning);
     }),
     remove: (id, revision) => ordered(async () => {
       await collection.remove(id, revision);
@@ -246,7 +252,7 @@ export function createDesignWorkspace({
         if (id && (id !== currentId || !mounted)) {
           const design = await collection.open(id);
           if (token !== navigation) return;
-          await release(); await attach(design); library.hide(); route('editor', true);
+          await release(); await show(design); route('editor', true);
         } else if (!mounted && url.href === initialStarterUrl) {
           await attach({ draft: platform.draft, saved: false, deferCreation: true }); library.hide();
         } else if (!mounted && currentId) await open(currentId, false);

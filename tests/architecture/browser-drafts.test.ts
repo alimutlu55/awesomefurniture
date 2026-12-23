@@ -26,6 +26,8 @@ function storage(): Storage {
   };
 }
 
+const textsOf = (disk: Storage) => Array.from({ length: disk.length }, (_, i) => disk.getItem(disk.key(i)!)!);
+
 test('recovery drafts and active session pointers remain isolated between accounts and guests', async () => {
   const disk = storage();
   const owner = createBrowserDrafts(platformStudio(), disk, 'owner'); const other = createBrowserDrafts(platformStudio(), disk, 'other');
@@ -43,8 +45,32 @@ test('unreadable future-version drafts stay on disk rather than being reset', ()
   const disk = storage(); const raw = JSON.stringify({ document: { ...createProject('future', 'Future'), schemaVersion: 99 }, expectedRevision: 1 });
   disk.setItem('wardrobe:draft:owner:future', raw); disk.setItem('wardrobe:active:owner', 'future');
   const drafts = createBrowserDrafts(platformStudio(), disk, 'owner');
-  assert.throws(() => drafts.read()); assert.deepEqual(drafts.list(), []);
+  assert.deepEqual([drafts.read(), drafts.unreadable(), drafts.list()], [null, true, []]);
   assert.equal(disk.getItem('wardrobe:draft:owner:future'), raw);
+});
+
+test('a design saved over a copy that cannot be read leaves that copy stored, each time, in a full browser too', async () => {
+  const disk = storage(), key = 'wardrobe:draft:owner:one', draft = { document: createProject('one', 'Design'), expectedRevision: null };
+  const stored = () => textsOf(disk);
+  for (const text of ['cut sho', 'cut shor']) {
+    disk.setItem(key, text);
+    const drafts = createBrowserDrafts(platformStudio(), disk, 'owner');
+    await drafts.write(draft); await drafts.write(draft);
+    assert.deepEqual([drafts.read()?.document.id, drafts.unreadable()], ['one', false]);
+  }
+  // Written by another tab, on a newer version of the app, since this one read the design.
+  const drafts = createBrowserDrafts(platformStudio(), disk, 'owner');
+  assert.equal(drafts.list().length, 1);
+  disk.setItem(key, 'cut short');
+  await drafts.write(draft);
+  assert.deepEqual(stored().filter(text => text.startsWith('cut')), ['cut sho', 'cut shor', 'cut short']);
+  // With no room for both, it stays where it was, and the design is not kept here.
+  disk.clear(); disk.setItem(key, 'cut sho');
+  disk.setItem = () => { throw new Error('Quota exceeded'); };
+  const full = createBrowserDrafts(platformStudio(), disk, 'owner');
+  assert.throws(() => full.write(draft), BrowserCopyError);
+  full.discard('one');
+  assert.deepEqual(stored(), ['cut sho']);
 });
 
 test('storage failures surface synchronously so leaving the page can warn instead of discarding a design', () => {
@@ -123,17 +149,24 @@ test('ceiling recovery never hides other invalid fields or rewrites future forma
     const raw = JSON.stringify({ ...value, document: { ...value.document, ...change } });
     const key = 'wardrobe:draft:owner:kitchen'; disk.setItem(key, raw);
     const drafts = createBrowserDrafts(platformStudio(), disk, 'owner');
-    assert.throws(() => drafts.read('kitchen')); assert.deepEqual(drafts.list(), []);
+    assert.deepEqual([drafts.read('kitchen'), drafts.unreadable('kitchen'), drafts.list()], [null, true, []]);
     assert.equal(disk.getItem(key), raw); assert.equal(disk.length, 1);
   }
 });
 
-test('ceiling recovery retains the original if storing its backup fails', () => {
+test('ceiling recovery with no room for a backup opens the design and retains the original, when it is saved too', async () => {
   const disk = storage(), raw = JSON.stringify(rolledBackDraft());
   const key = 'wardrobe:draft:owner:kitchen'; disk.setItem(key, raw);
+  const write = disk.setItem;
   disk.setItem = () => { throw new Error('Quota exceeded'); };
-  assert.throws(() => createBrowserDrafts(platformStudio(), disk, 'owner').read('kitchen'), /Quota/);
+  const drafts = createBrowserDrafts(platformStudio(), disk, 'owner'), draft = drafts.read('kitchen')!;
+  assert.deepEqual([draft.document.id, drafts.unreadable('kitchen')], ['kitchen', false]);
+  assert.throws(() => drafts.write(draft), BrowserCopyError);
+  drafts.discard('kitchen');
   assert.equal(disk.getItem(key), raw);
+  disk.setItem = write;
+  await drafts.write(draft);
+  assert.deepEqual([drafts.read('kitchen'), textsOf(disk).includes(raw)], [draft, true]);
 });
 
 test('version 2 ceiling-shape drafts reopen from browser storage after the database is repaired', () => {

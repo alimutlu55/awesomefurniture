@@ -6,7 +6,7 @@ import { specOffer } from '../../src/spec/application/spec-offer';
 import { plannedByApp } from '../../src/spec/application/spec-piece-layout';
 import { whichRoomPiece } from '../../src/spec/application/spec-room-piece-checks';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
-import type { DesignSpec, SpecProblem, SpecRoom, SpecStorage, SpecWardrobe } from '../../src/spec/domain/design-spec';
+import type { DesignSpec, SpecEdit, SpecProblem, SpecRoom, SpecStorage, SpecWardrobe } from '../../src/spec/domain/design-spec';
 import { completeProfile } from '../helpers/complete-profile';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -164,6 +164,17 @@ const ROOM_PIECES: readonly { name: string; room: RoomPieces; there?: boolean; s
     ['room.fixtures[0].type', 'A basin comes as "wall-hung", "pedestal", "vanity", "countertop".'], ['room.fixtures[1].kind', `There is no fixture "nope": ${FIXTURE_KINDS}`]) },
 ];
 for (const { name, room, there = false, says } of ROOM_PIECES) test(`a room piece · ${name}`, () => assert.deepEqual(problemsOf(inRoom(room, there)), says));
+
+test('a piece changed until it reaches the ceiling hears which of its new sizes, or its height on the wall, does', () => {
+  const built = build({ room: { width: 300, depth: 110, height: 230 }, ceilings: [{ wall: 3, shape: 'slope' }], storage: [{ piece: 'wall-shelves', against: 1, from: 60 }] });
+  assert.ok(built.ok, JSON.stringify(problemsOf(built)));
+  const refused = (change: Partial<SpecEdit>) => problemsOf(build({ edit: [{ piece: 1, against: 3, ...change }] }, { onto: projectToScene(built.project) }));
+  const why = 'The ceiling is in the way: the room is 230 cm high.';
+  assert.deepEqual(refused({ depth: 60 }), said(['edit[0].depth', `It cannot be 60 cm in depth there. ${why}`]));
+  assert.deepEqual(refused({ depth: 60, width: 120 }), said(['edit[0].depth', `It cannot be 60 cm in depth there. ${why}`]), '120 cm wide it is under the ceiling');
+  assert.deepEqual(refused({ depth: 60, height: 60 }), said(['edit[0].depth', `It cannot be 60 cm in depth there. ${why}`]), 'it is 60 cm high already');
+  assert.deepEqual(refused({ bottom: 150 }), said(['edit[0].bottom', `It cannot be 150 cm off the floor there. ${why}`]));
+});
 
 test('a room piece without a room is refused once its kind is known', () => {
   assert.deepEqual(whichRoomPiece('furnishing', { kind: 'desk' }, 'here', [], undefined), { refused: { path: 'here', message: 'A desk and chair needs a room: add one under "room".' } });

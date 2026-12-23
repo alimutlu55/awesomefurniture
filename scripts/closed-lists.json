@@ -414,9 +414,6 @@
     "finish": {
       "platform": "Maps designs saved before the catalog to platform decors; a saved name, never offered."
     },
-    "finish@2": {
-      "platform": "Wall paint sheen is a scene rendering property."
-    },
     "held": {
       "platform": "How a shelf is held (interior/shelf-hold.ts ShelfHold): on four pins or fixed between the boards beside it, the two ways a shelf board is held."
     },
@@ -424,9 +421,6 @@
       "platform": "How a shelf is held (interior/shelf-hold.ts ShelfHold): on four pins or fixed between the boards beside it, the two ways a shelf board is held."
     },
     "hinge": {
-      "platform": "The geometry supplies a left or right side."
-    },
-    "hinge@2": {
       "platform": "The geometry supplies a left or right side."
     },
     "joints": {
@@ -448,29 +442,14 @@
     "product": {
       "platform": "A furniture kind is a module (code). A business narrows the kinds through furniture-kinds (B24) but cannot add one, and saved ids keep every known kind."
     },
-    "run": {
-      "platform": "Ceiling runs either follow or cross their wall."
-    },
     "schemaVersion": {
       "platform": "Version discriminator for a saved format."
-    },
-    "skirting": {
-      "platform": "Whether a room has a skirting board: none, or one with its height and thickness."
     },
     "stands": {
       "platform": "How a piece stands is how it is built and moved: on a plinth, on the floor or hung on a wall (piece-stand.ts PIECE_STANDS)."
     },
-    "status": {
-      "platform": "Service status is room planning metadata."
-    },
     "stockBacked": {
       "platform": "Saved board roles that explicitly opted into stock-backed selection."
-    },
-    "swing": {
-      "platform": "A room door swings inward or outward."
-    },
-    "template": {
-      "platform": "A wardrobe shape template is a generator (code). A business narrows and renames the shapes through wardrobe-shapes (B24), and saved ids keep every known shape."
     },
     "set": {
       "platform": "Which set of waste bins a cabinet takes, the low one or the tall one (wardrobe/fitting-sets.ts): the sizes the makers sell, not a business choice."
@@ -632,6 +611,29 @@
     },
     "upper": {
       "platform": "Auto design preference for upper storage."
+    }
+  },
+  "src/saving/infrastructure/serialization/room-schema.ts": {
+    "template": {
+      "platform": "The outline a saved room was started from (studio-templates.ts); a saved name, and every one still opens."
+    },
+    "finish": {
+      "platform": "Wall paint sheen is a scene rendering property."
+    },
+    "status": {
+      "platform": "Service status is room planning metadata."
+    },
+    "hinge": {
+      "platform": "The geometry supplies a left or right side."
+    },
+    "swing": {
+      "platform": "A room door swings inward or outward."
+    },
+    "run": {
+      "platform": "Ceiling runs either follow or cross their wall."
+    },
+    "skirting": {
+      "platform": "Whether a room has a skirting board: none, or one with its height and thickness."
     }
   },
   "src/saving/infrastructure/serialization/strip-schema.ts": {
