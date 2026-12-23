@@ -21,7 +21,7 @@ export interface FurnitureTraits {
   readonly addLabel: string;
   /** Auto design can plan its contents. */
   readonly autoDesign: boolean;
-  /** How its hinged doors sit on its carcass (door-layout.ts doorFit): `ends`, the share of a reveal left between a door
+  /** How its hinged doors sit on its carcass (door-fit.ts doorFit): `ends`, the share of a reveal left between a door
    * and the plinth or the top (a whole reveal on a wardrobe; half on a kitchen unit, whose doors reach over its bottom and
    * top boards as its fittings' fronts do); `onEdge`, a door whose middle stands half its thickness in front of the
    * carcass edge (a kitchen front) rather than at its hinge's standoff. */

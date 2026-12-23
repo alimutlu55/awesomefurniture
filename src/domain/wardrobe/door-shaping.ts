@@ -66,7 +66,7 @@ export function sagProblem(studioCtx: StudioContext, design: Design, areas: read
         return `A door ${Math.round(w)} cm wide needs more than ${MAX_LEAVES} leaves of at most ${DOOR_LIMITS.width} cm: put a partition in it.`;
     return undefined;
 }
-/** Why one door over these areas is too short to hang: its hinge edge has no room for two hinges (hinges.ts
+/** Why one door over these areas is too short to hang: its hinge edge has no room for two hinges (hinge-rules.ts
  * HINGE_LEAST_EDGE), or nothing. */
 export function shortProblem(design: Design, areas: readonly DoorArea[]): string | undefined {
     const h = heightOver(design, areas);

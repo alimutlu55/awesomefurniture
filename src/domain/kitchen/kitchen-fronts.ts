@@ -7,7 +7,7 @@ import { autoLeafCount } from '../wardrobe/door-leaf';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
 import type { StudioContext } from '../catalog/studio-context';
-/* Kitchen fronts read the front registries (front-styles.ts, hinges.ts, handles.ts) as wardrobes do. Their reveal, the
+/* Kitchen fronts read the front registries (front-styles.ts, hinge-rules.ts, handles.ts) as wardrobes do. Their reveal, the
  * gap between fronts, is the piece's own: front-values.ts frontRevealOf (the hinge entry's 3 mm unless the fronts set
  * another). */
 /** A fridge on its own has matching fronts up to the housing's top. Its appliance height stays independent.
@@ -36,7 +36,7 @@ export function kitchenFrontRect(unit: KitchenUnitKey | undefined, cx: number, y
   return { x0, x1, y0, y1 };
 }
 
-/** Hinged leaves across x0..x1 by the one leaf rule (door-layout autoLeafCount, D1/D8): one leaf within the hinged leaf
+/** Hinged leaves across x0..x1 by the one leaf rule (door-leaf autoLeafCount, D1/D8): one leaf within the hinged leaf
  * limit, hinged on `hinge` ('left' by default, handle on the opposite edge); a pair above it, hinged on the outer sides
  * and meeting in the middle unless `explicit` is true. */
 export function hingedLeaves(x0: number, x1: number, hinge: 'left' | 'right' = 'left', explicit = false): { x0: number; x1: number; hinge: 'left' | 'right' }[] {

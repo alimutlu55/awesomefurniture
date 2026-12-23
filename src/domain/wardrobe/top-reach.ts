@@ -11,7 +11,7 @@ import type { StudioContext } from '../catalog/studio-context';
  * the fronts end under it; on a piece with no front over its carcass (open, inset or sliding fronts) from the carcass's
  * front edge, which is the furthest thing there. At the sides it is measured from the sides' outer faces, both ends alike.
  * The piece's width and depth stay its carcass's. The one place that says what a top may do: its board (drawings/top-board.ts),
- * the fronts under it (door-layout.ts `DoorFit.underTop`), its footprint in the room and Size all read it.
+ * the fronts under it (door-fit.ts `DoorFit.underTop`), its footprint in the room and Size all read it.
  */
 export interface TopReach {
   /** Past the fronts, cm; absent where the top ends flush with the carcass's front edge, behind or level with the fronts. */

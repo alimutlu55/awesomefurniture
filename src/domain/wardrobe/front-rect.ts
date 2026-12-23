@@ -5,7 +5,7 @@ import type { DoorFit } from './door-fit';
 
 /**
  * One geometry for every front (C2): where a front stands from the boards and fronts round its opening, by the piece's
- * overlay and reveal (door-layout.ts doorFit: its fronts' overlay, its kind's share of the reveal at the ends and how its
+ * overlay and reveal (door-fit.ts doorFit: its fronts' overlay, its kind's share of the reveal at the ends and how its
  * fronts stand). A wardrobe's doors (cabinetOpenings) and a kitchen unit's fronts (kitchen/owned-fronts.ts) both read it.
  *
  * Each edge of an opening is one of: the piece's `outer` side, base or top (its outer `face`: the right side's is the

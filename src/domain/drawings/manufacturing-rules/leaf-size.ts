@@ -14,7 +14,7 @@ const split = (size: number, limit: number) => { const n = Math.ceil(size / limi
 
 /**
  * Hinged door leaf size (D1): every hinged leaf, as it is cut, at most DOOR_LIMITS wide and tall, and tall enough for
- * its two hinges (hinges.ts HINGE_LEAST_EDGE): on a wardrobe, a storage piece and every kitchen unit alike. The editor
+ * its two hinges (hinge-rules.ts HINGE_LEAST_EDGE): on a wardrobe, a storage piece and every kitchen unit alike. The editor
  * hangs no door shorter than that; one a design already has is advice, as the piece still builds. An appliance's door
  * (a fridge's) is the maker's, not checked here.
  */

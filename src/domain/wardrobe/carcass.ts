@@ -83,7 +83,7 @@ export function boardDepth(d: number, setback: number, rearFace: number) {
   return { z0, z1, depth: z1 - z0, centre: (z0 + z1) / 2 - d / 2 };
 }
 /** Shelves, fitting boards and the space a fitting may use. `inside` is depth the closed doors take from inside the
- * carcass (inset doors: door-layout.ts frontInside). */
+ * carcass (inset doors: door-fit.ts frontInside). */
 export const fittingDepth = (d: number, inside: number, rearFace: number, setback: number) => boardDepth(d, setback + inside, rearFace);
 /** How far the board over or under a drawer stops behind that drawer's own front, which closes over its edge: the
  * deeper shelf line would run into it. Centimetres. */
@@ -105,7 +105,7 @@ export const behindInnerFronts = (at: { readonly x0: number; readonly x1: number
   boards: readonly { readonly kind?: string | undefined; readonly overlay?: boolean | undefined; readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number; readonly z0: number }[]) =>
   Math.min(z1, ...boards.filter(b => b.kind && !b.overlay && b.x0 < at.x1 && b.x1 > at.x0 && b.y0 < at.y1 && b.y1 > at.y0).map(b => b.z0 - BEHIND_INNER_FRONT));
 /** Partitions between bays: from the back's face, which runs behind them. One that two grooved backs meet in runs to the rear
- * (back-construction.ts). `inside`: they stop further back, where sliding doors run past them (door-layout.ts
+ * (back-construction.ts). `inside`: they stop further back, where sliding doors run past them (door-fit.ts
  * partitionInside); the base runs on to the front under the tracks. */
 export const partitionDepthOf = (studioCtx: StudioContext, design: PanelStockDesign & { d: number; readonly doors?: string | undefined; readonly fronts?: { readonly style?: string | undefined } | undefined }, inside = 0) =>
   boardDepth(design.d, partitionSetbackFor(design) + inside, backFaceOf(studioCtx, design));

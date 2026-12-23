@@ -76,7 +76,7 @@ function factsOf(studioCtx: StudioContext, p: PlacedPiece, key: string, front: H
   const kind = resolveHinge(studioCtx, front, d, front.glass ?? leafClamped(studioCtx, d, leaf), p.sides), handle = resolveLeafHandle(studioCtx, materials, leaf.handle);
   const made = frontMadeStyle(studioCtx, d, pieceFront(studioCtx, d, { ...front, ...leaf, opens: 'side' }));
   const place = handlePlacement({ x0: front.x0, x1: front.x1, y0: front.y0, y1: front.y0 + height, outline: board?.outline, door: true, hinge: front.hinge }, handle, doorHandleHeight(d));
-  // Its hinges as Make sets them out; else as many as its height and its weight take (door-layout.ts leafHingeCount).
+  // Its hinges as Make sets them out; else as many as its height and its weight take (door-leaf.ts leafHingeCount).
   const centres = hingeCentres(built, index) ?? hingeStations(height, leafHingeCount(studioCtx, d, leaf, kind, height)).map(y => Math.round(y * 10));
   const findings = all.filter(f => f.at?.mark === p.mark && f.at.board === index);
   const clearance = index >= 0 ? blocked.find(b => b.blockedByDoor === index) : undefined;

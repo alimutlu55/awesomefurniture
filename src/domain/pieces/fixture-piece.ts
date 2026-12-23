@@ -1,6 +1,6 @@
 /** Toilets and basins: wall pieces whose kind (fixture-kinds.ts) says their types, sizes, finishes and the floor they need.
  * Where one stands comes from its wall and the boxing behind it (fixture-place.ts); its own rules (a window sill, its
- * boxing) stay in fixture-validation.ts and fixture-setup.ts, called from here. */
+ * boxing) stay in fixture-validation.ts and fixture-boxing.ts, called from here. */
 import type { Studio, StudioFixture, wallLine } from '../studio/studio';
 import { FINISHES, fixtureKind, fixtureType, type FinishGroup } from '../studio/fixtures/fixture-kinds';
 import { fixtureProblems, fixtureClashes } from '../studio/fixtures/fixture-validation';

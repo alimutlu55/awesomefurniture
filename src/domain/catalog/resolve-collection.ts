@@ -305,7 +305,7 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
   const byId = new Map(entries.map(entry => [entry.id, entry] as const));
 
   // Allow and declined: exact ids of the platform's items, each once across both (offer-lists.ts); what neither lists is a
-  // gap (profile-completeness.ts), never offered.
+  // gap (collection-gaps.ts), never offered.
   const knownPlatform = entries.slice(0, platform.length);
   const { allow: allowIds, problems: listProblems } = offerLists(choice, knownPlatform.map(entry => entry.id));
   problems.push(...listProblems);
