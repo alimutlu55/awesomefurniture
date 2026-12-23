@@ -1,5 +1,5 @@
 import type { CreditsPlatform } from '../account/presentation/credits/credits.ports';
-import type { SessionPlatform } from './session-bootstrap';
+import { accountToken, type SessionPlatform } from './session-bootstrap';
 
 export interface CheckoutReturn { orderId: string; outcome: 'success' | 'cancel' }
 
@@ -27,10 +27,7 @@ export function createCreditPlatform(platform: SessionPlatform, workspace: Works
   if (!client) return undefined;
   let returned = checkout;
   return {
-    async accessToken() {
-      const { data } = await client.auth.getSession();
-      return data.session?.access_token ?? null;
-    },
+    accessToken: () => accountToken(client),
     designId: workspace.designId,
     saveDesignForPass: workspace.saveDesignForPass,
     redirect(url) { location.assign(url); },

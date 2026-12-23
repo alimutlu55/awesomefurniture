@@ -2,6 +2,7 @@ import { currentLanguage, onLanguageChange, translate } from '../../../kit/prese
 import { bindLocalizedUi } from '../../../kit/presentation/i18n/localized-ui';
 import type { ProjectSummary } from '../../application/ports/project-repository';
 import { createDesignDialog } from './name-dialog';
+import { createLibraryTabs, type LibraryPage, type PageBeside } from './library-tabs';
 import styles from './design-library.css?raw';
 import loadingStyles from '../../../kit/presentation/components/loading-state.css?raw';
 import { createLoadingPlaceholder, createLoadingState } from '../../../kit/presentation/components/loading-state';
@@ -20,10 +21,13 @@ interface LibraryActions {
   remove(id: string, revision: number): Promise<void>;
   refresh(): Promise<void>;
   preview(id: string): Promise<string | null>;
+  /** The person turned to the other page. */
+  turned(page: LibraryPage): void;
 }
 
-/** Parent destination only. It never mutates the live editor or owns persistence. */
-export function mountDesignLibrary(document: Document, actions: LibraryActions) {
+/** Parent destination only. It never mutates the live editor or owns persistence. With a page `beside` the designs, the two
+ * share it: tabs stand where the heading is without one, under the way back to the current design. */
+export function mountDesignLibrary(document: Document, actions: LibraryActions, beside: PageBeside | null = null) {
   const host = document.createElement('div'); host.id = 'design-library'; host.hidden = true;
   host.dataset.theme = document.documentElement.dataset.theme ?? 'light';
   const shadow = host.attachShadow({ mode: 'open' });
@@ -36,8 +40,8 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions) 
   const heading = el('h1', '', 'Your designs'); heading.tabIndex = -1;
   const select = el('button', 'select', 'Select'); select.setAttribute('aria-pressed', 'false');
   const add = el('button', 'new', '＋'); add.setAttribute('aria-label', 'New design');
-  header.append(heading, select, add);
   const sort = el('p', 'sort', 'Recently edited');
+  header.append(beside ? sort : heading, select, add);
   const search = el('input', 'search'); search.type = 'search'; search.placeholder = 'Find a design'; search.setAttribute('aria-label', 'Find a design');
   const message = el('p', 'message'); message.setAttribute('role', 'status');
   const retry = el('button', 'retry', 'Retry'); retry.hidden = true;
@@ -52,7 +56,10 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions) 
   const bar = el('div', 'managebar'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Selected design actions');
   const rename = el('button', '', 'Rename'), duplicate = el('button', '', 'Duplicate'), remove = el('button', 'danger', 'Delete');
   bar.append(rename, duplicate, remove);
-  content.append(header, sort, search, message, retry, status, placeholder, list, empty, note); page.append(content); shadow.append(page, bar);
+  const designs = el('div'), back = el('button', 'back'); back.hidden = true; back.setAttribute('data-i18n-preserve-attributes', 'aria-label');
+  designs.append(header, ...(beside ? [] : [sort]), search, message, retry, status, placeholder, list, empty, note);
+  const tabs = beside && createLibraryTabs(document, designs, beside, turned => { if (selecting) choose(false); actions.turned(turned); });
+  content.append(...(beside && tabs ? [back, tabs.element, designs, beside.element] : [designs])); page.append(content); shadow.append(page, bar);
   const dialog = createDesignDialog(document, shadow);
   document.body.append(host);
   const stopTranslation = bindLocalizedUi(shadow);
@@ -75,12 +82,16 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions) 
       }).catch(finish);
     }
   }, { root: page, rootMargin: '200px' });
+  /** Where the keyboard starts on this page. */
+  const start = () => { if (tabs) tabs.focus(); else heading.focus({ preventScroll: true }); };
+  /** Rows are chosen, to rename, duplicate or delete, or opened. */
+  function choose(on: boolean) { selecting = on; selected = null; render(); }
   function selectedRow() { return state.items.find(item => item.id === selected); }
   function controls() {
     select.textContent = selecting ? 'Done' : 'Select'; select.setAttribute('aria-pressed', String(selecting));
     const waiting = busy || fetching || !loaded;
     select.disabled = waiting; add.disabled = waiting; emptyNew.disabled = waiting;
-    retry.disabled = waiting; search.disabled = waiting;
+    retry.disabled = waiting; search.disabled = waiting; back.disabled = waiting;
     bar.hidden = !selecting;
     for (const button of [rename, duplicate, remove]) button.disabled = waiting || !selectedRow();
     for (const row of list.querySelectorAll<HTMLButtonElement>('button')) {
@@ -116,6 +127,12 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions) 
       if (item.id === state.currentId) copy.append(el('span', 'badge', 'Current design'));
       row.append(frame, copy); list.append(row); observer.observe(row);
     }
+    const current = state.items.find(item => item.id === state.currentId);
+    back.hidden = !current;
+    if (current) {
+      const name = el('span', '', current.name); name.setAttribute('translate', 'no');
+      back.replaceChildren(name); back.setAttribute('aria-label', translate('Open') + ' ' + current.name);
+    }
     select.hidden = !state.items.length; search.hidden = state.items.length <= 8;
     sort.hidden = !state.items.length; empty.hidden = !!state.items.length;
     if (!items.length && state.items.length) list.append(el('p', 'message', 'No designs match your search.'));
@@ -124,11 +141,11 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions) 
     message.textContent = state.warning ?? ''; retry.hidden = !state.warning;
     controls();
   }
-  async function run(work: () => Promise<void>, label: string, id: string | null = selected) {
+  async function run(work: () => Promise<void>, label: string, id: string | null = selected, place: HTMLElement = id ? bar : add) {
     if (busy || fetching) return false;
     activeId = id;
     busy = true; status.textContent = label; message.classList.remove('error'); controls();
-    const action = createLoadingState(id ? bar : add); action.start();
+    const action = createLoadingState(place); action.start();
     const token = generation;
     try { await work(); return true; }
     catch (error) {
@@ -137,7 +154,7 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions) 
       return false;
     } finally {
       action.stop(); busy = false; activeId = null; status.textContent = ''; controls();
-      if (!host.hidden && token !== generation) (selecting ? select : heading).focus({ preventScroll: true });
+      if (!host.hidden && token !== generation) { if (selecting) select.focus({ preventScroll: true }); else start(); }
     }
   }
   async function create() {
@@ -147,7 +164,12 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions) 
     if (value !== null) await run(() => actions.create(value), 'Creating design…');
   }
   add.addEventListener('click', () => { void create(); }); emptyNew.addEventListener('click', () => { void create(); });
-  select.addEventListener('click', () => { selecting = !selecting; selected = null; render(); select.focus(); });
+  select.addEventListener('click', () => { choose(!selecting); select.focus(); });
+  back.addEventListener('click', async () => {
+    const id = state.currentId;
+    // What went wrong is said on the page of the designs.
+    if (id && !await run(() => actions.open(id), 'Opening design…', id, back)) tabs?.choose('designs');
+  });
   search.addEventListener('input', render);
   retry.addEventListener('click', () => { void run(actions.refresh, 'Loading designs…'); });
   list.addEventListener('click', event => {
@@ -166,12 +188,12 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions) 
     const row = selectedRow(); if (!row) return;
     if (await dialog.open('delete', row.name) === null) return;
     if (await run(() => actions.remove(row.id, row.revision), 'Deleting design…')) {
-      selecting = false; selected = null; render(); heading.focus();
+      choose(false); start();
     }
   });
   shadow.addEventListener('keydown', event => {
     if ((event as KeyboardEvent).key === 'Escape' && selecting && !shadow.querySelector('dialog[open]')) {
-      selecting = false; selected = null; render(); select.focus();
+      choose(false); select.focus();
     }
   });
   render();
@@ -185,9 +207,9 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions) 
       else if (!busy) status.textContent = '';
       controls();
     },
-    show() { host.dataset.theme = document.documentElement.dataset.theme ?? 'light'; host.hidden = false; heading.focus({ preventScroll: true }); },
-    hide() { host.hidden = true; selecting = false; selected = null; search.value = ''; },
+    show(page: LibraryPage = 'designs') { host.dataset.theme = document.documentElement.dataset.theme ?? 'light'; host.hidden = false; tabs?.show(page); start(); },
+    hide() { host.hidden = true; tabs?.show(null); selecting = false; selected = null; search.value = ''; },
     error(text: string) { loaded = true; message.textContent = text; message.classList.add('error'); retry.hidden = false; controls(); },
-    dispose() { stopDates(); stopTranslation(); observer.disconnect(); dialog.dispose(); host.remove(); },
+    dispose() { tabs?.dispose(); stopDates(); stopTranslation(); observer.disconnect(); dialog.dispose(); host.remove(); },
   };
 }

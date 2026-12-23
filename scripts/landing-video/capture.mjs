@@ -251,15 +251,20 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
             }
             if (stage === 'render') {
                 await shot('model');
-                await btn('Generate image with AI').click();
-                const dialog = p.getByRole('dialog', { name: /Generate image/i });
+                await btn('AI image').click();
+                const dialog = p.getByRole('dialog', { name: 'Choose a look' });
                 const style = process.env.RENDER_STYLE || 'realistic';
                 await dialog.locator('[data-style="' + style + '"]').click();
                 await shot('ai');
                 if (process.env.FURNIDRAW_STORAGE_STATE) {
-                    await dialog.locator('.ai-generate-button:visible').first().click();
-                    const result = p.locator('.ai-result-figure img');
-                    await Promise.race([result.waitFor({ timeout: 210000 }), p.locator('.ai-error:visible').first().waitFor({ timeout: 210000 }).then(async () => { throw Error(await p.locator('.ai-error:visible').first().innerText()); })]);
+                    await dialog.locator('.ai-create').click();
+                    const news = p.locator('.ai-news'), result = p.locator('.ai-one figure img');
+                    await news.locator('p').waitFor({ timeout: 210000 });
+                    if (!await news.locator('.ai-news-view').isVisible())
+                        throw Error(await news.innerText());
+                    await news.locator('.ai-news-view').click();
+                    await p.locator('.ai-card-open').first().click();
+                    await result.waitFor();
                     await result.evaluate(image => image.decode());
                     await shot('ai-result');
                     const photo = await result.evaluate(async (image) => { const bitmap = await createImageBitmap(await (await fetch(image.src)).blob()); const canvas = document.createElement('canvas'); canvas.width = bitmap.width; canvas.height = bitmap.height; canvas.getContext('2d').drawImage(bitmap, 0, 0); return canvas.toDataURL('image/jpeg', .96).split(',')[1]; });

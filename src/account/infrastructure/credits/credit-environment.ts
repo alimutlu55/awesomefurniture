@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { CreditUser, PaymentOrder, PaymentProvider } from '../../application/credits/credit-ports';
 import { createCreditService, type CreditService } from '../../application/credits/credit-service';
 import { PUBLIC_SUPABASE_PROJECT } from '../../../kit/infrastructure/supabase/project-config';
+import { serverSupabase, type ServerSupabaseEnvironment } from '../../../kit/infrastructure/supabase/server-client';
 import { requestUser } from '../supabase/server-identity';
 import { createMemoryCreditStore } from './memory-credit-store';
 import { createStripeProvider } from './stripe-provider';
@@ -10,12 +11,9 @@ import { createTestPaymentProvider } from './test-payment-provider';
 import type { ServerAnalytics } from '../../../usage/application/analytics-port';
 
 /** Server settings for credits. Secrets are Worker secrets (`wrangler secret put`), never `VITE_` variables. */
-export interface CreditEnvironment {
+export interface CreditEnvironment extends ServerSupabaseEnvironment {
   /** `live` (the default): Supabase ledger and real payment providers. `test`: see createCreditRuntime. */
   CREDITS_MODE?: string | undefined;
-  SUPABASE_URL?: string | undefined;
-  /** A Supabase secret key (`sb_secret_…`): the ledger functions are granted to service_role only. */
-  SUPABASE_SECRET_KEY?: string | undefined;
   STRIPE_SECRET_KEY?: string | undefined;
   STRIPE_WEBHOOK_SECRET?: string | undefined;
   /** `true` leaves Stripe's Managed Payments on (Stripe as the seller); the packs are priced for it off. */
@@ -63,9 +61,8 @@ export function createCreditRuntime(env: CreditEnvironment, origin: string,
     return testRuntime;
   }
   if (runtimes.has(env)) return runtimes.get(env)!;
-  const secret = env.SUPABASE_SECRET_KEY?.trim();
-  if (!secret) { runtimes.set(env, null); return null; }
-  const client = createClient(env.SUPABASE_URL?.trim() || PUBLIC_SUPABASE_PROJECT.url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
+  const client = serverSupabase(env);
+  if (!client) { runtimes.set(env, null); return null; }
   const providers: PaymentProvider[] = [];
   if (env.STRIPE_SECRET_KEY?.trim() && env.STRIPE_WEBHOOK_SECRET?.trim()) {
     providers.push(createStripeProvider(env.STRIPE_SECRET_KEY.trim(), env.STRIPE_WEBHOOK_SECRET.trim(), undefined, { managedPayments: env.STRIPE_MANAGED_PAYMENTS === 'true' }));

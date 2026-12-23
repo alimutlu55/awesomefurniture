@@ -13,8 +13,7 @@ import { getDecor } from '../../catalogue/domain/materials/decor-catalog';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { createMeasureTool, type MeasureToolPorts } from './measure-tool';
 import { createPieceMarks } from '../../kit/presentation/piece-marks';
-import { createEqualDoorsOffer } from '../../furniture/presentation/equal-doors-offer';
-import { createDoorKinds, createDoorsScope, hasFronts } from '../../doors/presentation/doors-scope';
+import { createDoorKinds, hasFronts } from '../../doors/presentation/doors-scope';
 
 type PieceCommands = ReturnType<typeof createDesignCommands>;
 
@@ -97,9 +96,6 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
   /** The pieces a panel's choice goes to when it is not the selected one's alone: those picked, or, with nothing
    * selected, every piece. Null: the selected piece. */
   const scope = (): number[] | null => several() ?? (furniture() && !selectionState.focusOn && pieces().length > 1 ? pieces().map(piece => piece.id) : null);
-  const fronts = { studioCtx, panel: () => dom.$('#hnds')?.querySelector<HTMLElement>('.hp') ?? null, lifetime, window: view.ownerDocument.defaultView };
-  createDoorsScope({ ...fronts, scope, design: id => pieces().find(piece => piece.id === id)?.state });
-  createEqualDoorsOffer({ ...fronts, designs: () => { const ids = scope() ?? [model.scene.activeWardrobe]; return pieces().filter(piece => ids.includes(piece.id)).map(piece => piece.state); } });
   return {
     /** The piece's commands as the panels call them: a choice made while several pieces are in scope goes to each. */
     scoped<C extends object>(commands: C): C {
@@ -131,6 +127,7 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
     tools: (): string[][] => furniture() && pieces().length
       ? TOOL_ACTIONS.filter(([key]) => key === 'measure' || pieces().length > 1 && (key !== 'copy-finish' || !!selectionState.focusOn)) : [],
     several,
+    scope,
     leave,
     /** Runs a tool or an action on several pieces; false when `key` is neither. */
     act(key: string): boolean {

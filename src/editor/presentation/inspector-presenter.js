@@ -12,6 +12,7 @@ import { refreshContextualToolbar } from './contextual-toolbar.js';
 import { createCabinetSizeSync } from '../../layout/presentation/resize-fields.js';
 import { syncResizeFields } from '../../kit/presentation/size-control';
 import { syncKneeSpaceCard } from './knee-space-card';
+import { bayAlone } from '../../editing/application/projects/editor-scene';
 import { animateMobileSheetClose } from '../../kit/presentation/mobile-sheet-motion.js';
 import { createMeasurementInspector } from './measurement-inspector.js';
 import { createItemActions } from './item-actions.js';
@@ -281,10 +282,20 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         showPop(null, '#pop2');
         $('#px').focus({ preventScroll: true });
     }
-    /** The design is another step of its history: what waited for a wall is over, and in Studio the room stays what is worked on. */
-    function steppedBack() {
-        if (selectionState.viewMode === 'studio') selectionState.change({ pendingStudioAction: null });
-        else selectionState.toFurniture();
+    /** Takes a step of the history, or says that there is `none`. It ends what waited for a wall, and selects nothing by itself:
+     * the piece the step is about is selected where one was, and a selected piece that the step takes away lets go. */
+    function step(take, none) {
+        const { focusOn } = selectionState, { wardrobes, activeWardrobe } = model.scene;
+        if (!take()) {
+            shell.toast(none);
+            return;
+        }
+        const gone = wardrobes.length > 0 && !model.scene.wardrobes.some(piece => piece.id === activeWardrobe);
+        changes.together(() => {
+            selectionState.change({ pendingStudioAction: null });
+            if (!focusOn) selectionState.change({ inside: bayAlone(model.activeCabinet().chosen) });
+            else if (gone) clearFocus();
+        });
     }
     function undo() {
         if (interactionState.itemEdgeGesture) {
@@ -297,11 +308,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         if (interactionState.rotationGesture) {
             interactions.finishRotation(true);
         }
-        if (!history.undo()) {
-            shell.toast('Nothing to undo');
-            return;
-        }
-        steppedBack();
+        step(() => history.undo(), 'Nothing to undo');
     }
     function redo() {
         if (interactionState.itemEdgeGesture) {
@@ -313,11 +320,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         if (interactionState.rotationGesture) {
             interactions.finishRotation(true);
         }
-        if (!history.redo()) {
-            shell.toast('Nothing to redo');
-            return;
-        }
-        steppedBack();
+        step(() => history.redo(), 'Nothing to redo');
     }
     function setCabinetPose(key, value) {
         if (sceneCommands.setCabinetPose(key, value)) hidePop();

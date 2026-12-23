@@ -18,8 +18,9 @@ export function neutralReferenceMaterials(scene: THREE.Scene) {
     if (!(object instanceof THREE.Mesh)) return;
     object.castShadow = object.receiveShadow = false;
     const convert = (source: ColoredMaterial) => {
-      // Transparent unlit overlays are painted contact shadows, AO, selection glows or picking targets.
-      if (source instanceof THREE.ShadowMaterial || source.opacity === 0
+      // Transparent unlit overlays are painted contact shadows, AO, selection glows or picking targets. What writes no
+      // colour is there for the sun alone (room-light-shell.ts): drawn, it would hide the whole design.
+      if (source instanceof THREE.ShadowMaterial || source.opacity === 0 || !source.colorWrite
         || (source instanceof THREE.MeshBasicMaterial && source.transparent && !source.depthWrite)) object.visible = false;
       let neutral = materials.get(source);
       if (!neutral) {

@@ -15,6 +15,7 @@
 /* The mood button and its dropdown, in the top bar: the same dropdown as the menu, opaque. */
 .xp-mood-button{gap:6px;white-space:nowrap}
 .xp-mood-button.on{background:var(--seg)}
+#menu .xp-light-item{display:none}.xp-light-item b{color:var(--mute);font-weight:600;font-variant-numeric:tabular-nums}
 #app .xp-mood{top:76px;right:16px;left:auto;width:340px;max-width:calc(100cqw - 24px);box-sizing:border-box;padding:12px 12px 8px;color:var(--ink)}
 .xp-mood[hidden]{display:none}
 .xp-mood h2{margin:2px 2px 8px;font:650 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
@@ -64,9 +65,8 @@
 .xp-reveal-actions button .xp-ic{width:16px;height:16px}
 .xp-reveal-actions .xp-primary,.xp-reveal-actions .xp-primary:is(:hover,:focus,:focus-visible,:active){margin-left:auto;background:var(--ink);color:var(--panel);border-color:var(--ink)}
 @media (max-width:900px){
-  .xp-mood-button span{display:none}
-  /* Room for the mood button: on phones the AI image button shows its sparkle alone (its name stays for assistive tools). */
-  .ai-image-button span{display:none}
+  /* The bar has no room for it on phones: the light is in the ⋮ menu there. */
+  .xp-day-button{display:none}#menu .xp-light-item{display:flex}
   #app .dd.xp-mood.mobile-sheet{position:absolute;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));top:calc(68px + var(--safe-top));bottom:auto;width:auto;max-width:none;max-height:calc(100% - 160px - var(--safe-top));overflow:auto}
   .xp-reveal ul{grid-template-columns:1fr 1fr;column-gap:14px}
   .xp-reveal-actions{bottom:calc(-1 * var(--mobile-sheet-padding));margin:0 calc(-1 * var(--mobile-sheet-padding)) calc(-1 * var(--mobile-sheet-padding));

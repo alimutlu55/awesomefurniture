@@ -2,21 +2,15 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Workers Builds provides the branch; change only its disposable build checkout.
- * Local builds keep the production default (use --env dev for local dev deploys).
- * Other branches keep the default for Cloudflare's preview deployment command. */
+/** Workers Builds provides the branch and deploys the top of wrangler.jsonc, which is the live site's. A build of develop
+ * puts the development site's settings (`env.dev`) there, in its disposable checkout; `env.dev` names every binding of
+ * its own (tests/cloudflare-build.test.cjs), as `wrangler deploy --env dev` needs it to. Every other build keeps the file: main, local ones, and the branches Cloudflare only previews. */
 export async function prepareCloudflareBuild(branch, configPath = resolve('wrangler.jsonc')) {
-  const name = branch === 'main' ? 'furnidraw-prod' : branch === 'develop' ? 'awesomefurniture-dev' : null;
-  if (!name) return;
-  const source = await readFile(configPath, 'utf8');
-  const supabaseUrl = branch === 'main'
-    ? 'https://yqeimymddjhqeghgpjcl.supabase.co'
-    : 'https://bcsdsuznpgnfyxzsaqzb.supabase.co';
-  const next = source.replace(/^(\s*"name"\s*:\s*)"[^"]+"/m, `$1"${name}"`)
-    .replace(/("SUPABASE_URL"\s*:\s*)"[^"]+"/, `$1"${supabaseUrl}"`);
-  if (next === source && !source.includes(`"name": "${name}"`)) throw new Error('Missing Worker name in wrangler.jsonc');
-  if (next !== source) await writeFile(configPath, next);
-  console.log(`Cloudflare branch ${branch}: ${name}`);
+  if (branch !== 'develop') return;
+  const config = JSON.parse((await readFile(configPath, 'utf8')).replace(/^\s*\/\/.*$/gm, ''));
+  const site = { ...config, ...config.env.dev };
+  await writeFile(configPath, JSON.stringify(site, null, 2) + '\n');
+  console.log(`Cloudflare branch ${branch}: ${site.name}`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

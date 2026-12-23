@@ -70,10 +70,12 @@ export function createViewModes({ dom, selectionState, changes, inspector, shell
         if (!allowStudio && mode === 'studio') return;
         if (selectionState.viewMode === mode) return;
         shell.closeDD();
-        endTools?.();
-        const wizard = optionalControl(dom, '#wizard');
-        if (wizard && !wizard.hidden) planner.closeWizard();
+        // As one deed. Told on its own, the end of the doors' tool would find its panel still open: it would start again, and
+        // starting shows the furniture.
         changes.together(() => {
+            endTools?.();
+            const wizard = optionalControl(dom, '#wizard');
+            if (wizard && !wizard.hidden) planner.closeWizard();
             inspector.clearFocus();
             selectionState.change({ viewMode: mode, studioView: '3d', room: null, pendingStudioAction: null });
             sync();

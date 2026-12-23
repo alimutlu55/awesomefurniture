@@ -1,0 +1,92 @@
+import { bindLoadingImage } from '../../kit/presentation/components/loading-image';
+import type { createEditorLifetime } from '../../kit/presentation/viewport/editor-lifetime.js';
+import { noopAnalytics, type TrackEvent } from '../../usage/application/analytics-port';
+import { IMAGE_DAYS, type DesignImageView } from '../application/projects/design-image';
+import { lookName } from './image-looks';
+import { createOneImage, lastDay } from './one-image';
+import type { YourImages } from './your-images';
+import styles from './your-images.css?raw';
+
+interface Ports {
+  readonly page: Document;
+  readonly lifetime: Pick<ReturnType<typeof createEditorLifetime>, 'listen'>;
+  readonly images: YourImages;
+  readonly track?: TrackEvent;
+}
+
+/** "Your images", the page beside the person's designs: a large card for each image they ordered in the last days, being
+ * made, ready to open or failed. */
+export function createYourImagesView({ page, lifetime, images, track = noopAnalytics.track }: Ports) {
+  const element = page.createElement('section');
+  element.className = 'ai-images';
+  element.innerHTML = `<style>${styles}</style><p class="ai-kept" tabindex="-1">Kept for ${IMAGE_DAYS} days, then deleted</p>`
+    + '<div class="ai-trouble" role="status" hidden><p></p><button type="button">Try again</button></div>'
+    + '<ul class="ai-cards"></ul>'
+    + '<div class="ai-none" hidden><h2>No images yet.</h2><p>Open a design and tap “AI image” to create one.</p></div>';
+  const list = element.querySelector<HTMLElement>('.ai-cards')!, none = element.querySelector<HTMLElement>('.ai-none')!;
+  const trouble = element.querySelector<HTMLElement>('.ai-trouble')!;
+  const large = createOneImage({ page, lifetime, images, saved: ({ style }) => { track('ai_image_downloaded', { style }); }, removed: () => { land(null); } });
+  element.append(large.element);
+  let shown = false;
+
+  function card(image: DesignImageView) {
+    const item = page.createElement('li'), ready = image.status === 'ready';
+    item.className = 'ai-card'; item.dataset.id = image.id;
+    const copy = (says: string) => `<span class="ai-card-copy">${lookName(image.style)} <small>${says}</small></span>`;
+    if (image.status === 'failed') item.innerHTML = copy('Could not be created. Your credits are back.') + ' <button type="button" class="ai-card-remove">Remove</button>';
+    else item.innerHTML = `<button type="button" class="ai-card-open"${ready ? '' : ' disabled'}><span class="ai-card-picture"><img alt="" hidden></span>`
+      + `${images.isNew(image.id) ? '<em>New</em> ' : ''}${copy(ready ? 'Until ' + lastDay(image) : 'Being created…')}</button>`;
+    return item;
+  }
+
+  /** Puts the keyboard on the card of an image, or on the first there is. */
+  function land(id: string | null) {
+    const card = [...list.children].find(item => (item as HTMLElement).dataset.id === id) ?? list.firstElementChild;
+    (card?.querySelector<HTMLElement>('button:not([disabled])') ?? element.querySelector<HTMLElement>('.ai-kept')!).focus();
+  }
+
+  /** Fetches the pictures one after another, for as long as their cards are shown. */
+  async function load(cards: readonly HTMLElement[]) {
+    const waiting = cards.flatMap(item => { const img = item.querySelector('img'); return img ? [{ id: item.dataset.id!, img, done: bindLoadingImage(img, img.parentElement!) }] : []; });
+    for (const { id, img, done } of waiting) {
+      if (images.list.find(image => image.id === id)?.status !== 'ready') continue;
+      if (!img.isConnected || !shown) return;
+      await images.picture(id).then(({ url }) => { img.src = url; }, done);
+    }
+  }
+
+  function render() {
+    if (!shown) return;
+    const root = element.getRootNode() as Document | ShadowRoot, focused = root.activeElement?.closest<HTMLElement>('.ai-card')?.dataset.id;
+    const cards = images.list.map(card);
+    list.replaceChildren(...cards);
+    if (focused) land(focused);
+    none.hidden = !!cards.length || !images.known || !!images.problem;
+    trouble.hidden = !images.problem;
+    trouble.querySelector('p')!.textContent = images.problem ?? '';
+    void load(cards);
+  }
+
+  lifetime.listen(list, 'click', (event: MouseEvent) => {
+    const button = (event.target as Element).closest('button'), image = images.list.find(one => one.id === button?.closest<HTMLElement>('.ai-card')?.dataset.id);
+    if (!button || !image) return;
+    if (image.status === 'ready') { void large.open(image); return; }
+    // One that could not be removed stays as it was; it goes by itself in the end.
+    images.remove(image.id).catch(() => undefined);
+  });
+  lifetime.listen(trouble.querySelector('button')!, 'click', () => { void images.refresh(); });
+  images.subscribe(render);
+
+  return {
+    title: 'Your images', element,
+    /** The page is on show, or not any more: then what was on it has been seen. */
+    shown(on: boolean) {
+      if (on === shown) return;
+      shown = on;
+      if (on) { render(); void images.refresh(); } else { large.close(); images.seen(); }
+    },
+    /** Whether an image waits here that has not been seen. */
+    get waiting() { return images.list.some(({ id }) => images.isNew(id)); },
+    subscribe: images.subscribe,
+  };
+}

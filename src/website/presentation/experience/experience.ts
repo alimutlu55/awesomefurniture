@@ -148,12 +148,15 @@ export function createExperience({ studioCtx }: { readonly studioCtx: StudioCont
       const scene = ports.scene(), key = [mood.hour, mood.look, mood.lamp, renderState.buildStamp, JSON.stringify(scene.studio ?? null)].join('|');
       if (!force && key === lit) return;
       lit = key;
-      const time = timeAt(mood.hour);
-      if (mood.look === 'workshop') {
-        resources.lighting.set(time.light); resources.lighting.setLamp(null); resources.lighting.setBoards(0, 1);
-        return;
-      }
-      const room = roomLighting({ time, lamp: mood.lamp }, scene.studio, ports.camera.sceneBox());
+      if (mood.look === 'workshop') plainLight(timeAt(mood.hour).light);
+      else lightRoom(mood);
+    }
+    /** A light as it is, with no room round the furniture. */
+    function plainLight(light: LightSetting) {
+      resources.lighting.set(light); resources.lighting.setLamp(null); resources.lighting.setBoards(0, 1);
+    }
+    function lightRoom({ hour, lamp }: Pick<Mood, 'hour' | 'lamp'>) {
+      const time = timeAt(hour), room = roomLighting({ time, lamp }, ports.scene().studio, ports.camera.sceneBox());
       // A broad front fill keeps the studio's unfiltered sun from drawing a hard
       // rectangle across the back. Rooms retain the actual window direction.
       const light = room.light;
@@ -168,7 +171,7 @@ export function createExperience({ studioCtx }: { readonly studioCtx: StudioCont
     }
     const control = moodsOn ? createMoodControl({ menuAnchor: dom.$('#fitchip'), container: dom.$('#app'), document: doc, lifetime, docked, mood: () => mood,
       change, ...(drawingsOn && ports.drawings ? { drawings: () => ports.drawings!() } : {}), closeMenu: () => ports.closeMenu() }) : null;
-    const dial = moodsOn ? createDayDial({ bar: dom.$('#topright'), container: dom.$('#app'), document: doc, lifetime, view, toolbar: () => dom.$('#toolbar'),
+    const dial = moodsOn ? createDayDial({ bar: dom.$('#topright'), menuAnchor: dom.$('#fitchip'), menuButton: dom.$('#menu-btn'), closeMenu: () => ports.closeMenu(), container: dom.$('#app'), document: doc, lifetime, view, toolbar: () => dom.$('#toolbar'),
       mood: () => mood, change, now: () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; } }) : null;
     lifetime.cleanup(() => { control?.dispose(); dial?.dispose(); });
     const reveal = welcomeOn ? createReveal({ edit: ports.editWardrobe, container: dom.$('#app'), document: doc, lifetime, docked,
@@ -365,13 +368,15 @@ export function createExperience({ studioCtx }: { readonly studioCtx: StudioCont
     /** Draws the scene as it is (no look, wardrobes together) while `fn` runs: captures for images and previews. */
     function neutral<T>(fn: () => T): T {
       assembly.finish(); assembly.explode(renderState.wardrobeGroups, 0); looks.suspend(); lens.hide(true); lamps.hide(true);
-      resources.lighting.set(timeOfDay('midday').light); resources.lighting.setLamp(null); resources.lighting.setBoards(0, 1);
+      plainLight(timeOfDay('midday').light);
       try { return fn(); } finally {
         looks.resume(); lens.hide(false); lamps.hide(false);
         relight(true);
         if (mood.apart) assembly.explode(renderState.wardrobeGroups, mood.apart);
       }
     }
+    /** The same in the light a room has by day in the editor, whatever hour it shows now: captures for people to look at. */
+    function daylight<T>(fn: () => T): T { return neutral(() => { lightRoom({ hour: REFERENCE_HOUR, lamp: 'auto' }); return fn(); }); }
     if (moodsOn) mountProductPreview(ports, neutral);
     let kept: { snapshot: string; scene: EditorScene } | null = null;
     return {
@@ -383,7 +388,7 @@ export function createExperience({ studioCtx }: { readonly studioCtx: StudioCont
         if (kept?.snapshot !== before) kept = { snapshot: before, scene: JSON.parse(before) as EditorScene };
         return kept.scene;
       },
-      neutral,
+      neutral, daylight,
     };
   }
   return { mountExperience };

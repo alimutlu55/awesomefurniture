@@ -3,6 +3,7 @@ import { mountEditor } from '../editor/presentation/mount-editor';
 import { BACKGROUND_WORK } from './background-work';
 import { bindPageViewport } from '../kit/presentation/page-viewport';
 import { mountDesignLibrary } from '../saving/presentation/designs/design-library';
+import type { LibraryPage } from '../saving/presentation/designs/library-tabs';
 import { createDesignPreview } from '../saving/presentation/designs/design-preview';
 import { createDesignCollection } from '../saving/application/design-collection';
 import { DesignUnavailableError, type OpenDesign } from '../saving/application/design-collection';
@@ -10,6 +11,8 @@ import { createEditorMapper } from '../saving/application/editor-mapper';
 import { connectSessions } from './session-platform';
 import type { SessionPlatform } from './session-bootstrap';
 import { createCreditPlatform, type CheckoutReturn } from './credit-platform';
+import { createImagePlatform } from './image-platform';
+import { libraryPage, libraryView } from './library-address';
 import { createAccountPlatform } from './account-platform';
 import { createLoadingState, paintLoading } from '../kit/presentation/components/loading-state';
 import { noopAnalytics, type AnalyticsPort } from '../usage/application/analytics-port';
@@ -76,6 +79,7 @@ export function createDesignWorkspace({
   }, checkout) : undefined;
   // Signing out erases this browser's copy of the designs, so everything open is saved to the account first.
   const account = features.panel('account') ? createAccountPlatform(platform, { save: () => ordered(async () => sessions ? sessions.save() : true) }) : undefined;
+  const imaging = features.on('ai-images') ? createImagePlatform(platform, root.ownerDocument, analytics.track) : null;
   const transition = createLoadingState(root);
   const libraryAction = (action: AnalyticsEventMap['design_library_action']['action']) =>
     analytics.track('design_library_action', { action, local_only: !platform.repository });
@@ -87,11 +91,11 @@ export function createDesignWorkspace({
     pending = operation;
     return operation;
   }
-  function route(kind: 'designs' | 'editor', replace = false) {
+  function route(kind: LibraryPage | 'editor', replace = false) {
     const url = new URL(location.href);
     if (kind === 'editor' && !currentId && starterDesignFromUrl(url, offer, starterLink, plannedRefused(offer, features.on('auto-design')))) return;
     url.search = ''; url.hash = '';
-    if (kind === 'designs') url.searchParams.set('view', 'designs');
+    if (kind !== 'editor') url.searchParams.set('view', libraryView(kind));
     else if (currentId) url.searchParams.set('session', currentId);
     if (url.href !== location.href) history[replace ? 'replaceState' : 'pushState'](null, '', url);
   }
@@ -154,16 +158,7 @@ export function createDesignWorkspace({
         firstWork = true;
         analytics.track('design_first_work_committed', { time_to_first_work_ms: Date.now() - opened, piece_count: pieceCount });
       },
-      onBack: () => {
-        if (transition.active) return;
-        transition.start();
-        void ordered(async () => {
-          await paintLoading(root);
-          try { await showDesigns(); }
-          catch (error) { mounted?.notify(error instanceof Error ? error.message : 'Your design could not be saved. Try again.'); }
-          finally { transition.stop(); }
-        });
-      },
+      onBack: () => { leaveFor('designs'); }, images: imaging ? { images: imaging.images, show: () => { leaveFor('beside'); } } : undefined,
       shareLink: features.panel('share') ? share : undefined,
     });
     shareOpen = features.panel('share') ? share : null;
@@ -187,11 +182,23 @@ export function createDesignWorkspace({
       throw error;
     }
   }
-  async function showDesigns(push = true) {
+  /** Leaves the open design, which is saved first, for a page of the library. */
+  function leaveFor(page: LibraryPage) {
+    if (transition.active) return;
+    transition.start();
+    void ordered(async () => {
+      await paintLoading(root);
+      // The way back from the images leads to a design that is kept, one that was not touched yet too.
+      try { if (page === 'beside') await sessions?.save(true); await showLibrary(page); }
+      catch (error) { mounted?.notify(error instanceof Error ? error.message : 'Your design could not be saved. Try again.'); }
+      finally { transition.stop(); }
+    });
+  }
+  async function showLibrary(page: LibraryPage, push = true) {
     await release();
     root.hidden = true;
-    library.show(); libraryAction('opened_library');
-    if (push) route('designs');
+    library.show(page); libraryAction('opened_library');
+    if (push) route(page);
     await refresh();
   }
   /** A design from the library or the address, in the editor, with what there is to say of it. */
@@ -242,11 +249,14 @@ export function createDesignWorkspace({
       previewCache.delete(id); await refresh();
     }),
     refresh: () => ordered(refresh), preview,
-  });
+    // The two pages are one place: Back leads out of it.
+    turned: page => { route(page, true); },
+  }, imaging?.view);
   async function followLocation(token: number, url: URL) {
     if (token !== navigation) return;
     try {
-      if (url.searchParams.get('view') === 'designs') { await showDesigns(false); route('designs', true); }
+      const page = libraryPage(url);
+      if (page) { await showLibrary(page, false); route(page, true); }
       else {
         const id = url.searchParams.get('session') ?? url.searchParams.get('project');
         if (id && (id !== currentId || !mounted)) {
@@ -256,7 +266,7 @@ export function createDesignWorkspace({
         } else if (!mounted && url.href === initialStarterUrl) {
           await attach({ draft: platform.draft, saved: false, deferCreation: true }); library.hide();
         } else if (!mounted && currentId) await open(currentId, false);
-        else if (!mounted) await showDesigns(false);
+        else if (!mounted) await showLibrary('designs', false);
       }
     } catch (error) {
       if (mounted) { route('editor', true); mounted.notify('This design could not be opened. Your current design is still available.'); }
@@ -276,7 +286,9 @@ export function createDesignWorkspace({
     void ordered(async () => {
       const id = sessions?.id ?? currentId;
       if (id && platform.drafts.deleted(id)) {
-        await release(true); currentId = null; library.show(); route('designs', true); await refresh();
+        await release(true); currentId = null;
+        if (!library.visible) { library.show(); route('designs', true); }
+        await refresh();
       } else if (library.visible) await refresh();
     });
   };
@@ -289,8 +301,9 @@ export function createDesignWorkspace({
     /** The Share menu's link to the open design; throws when none is open or it could not be shared. */
     share: () => shareOpen ? shareOpen() : Promise.reject(new Error('No design is open to share.')),
     async start() {
-      if (new URL(location.href).searchParams.get('view') === 'designs') {
-        root.hidden = true; library.show(); await refresh();
+      const page = libraryPage(new URL(location.href));
+      if (page) {
+        root.hidden = true; library.show(page); await refresh();
       } else {
         await attach(current, true);
         route('editor', true);
@@ -302,7 +315,7 @@ export function createDesignWorkspace({
       window.removeEventListener('popstate', popstate); window.removeEventListener('storage', storage);
       // Keep the mounted scene alive until pending captures settle.
       void pending.catch(() => undefined).then(async () => {
-        await sessions?.dispose(); mounted?.dispose(); unbindViewport(); changed(null); library.dispose();
+        await sessions?.dispose(); mounted?.dispose(); unbindViewport(); changed(null); library.dispose(); imaging?.dispose();
       });
     },
   };
