@@ -19,7 +19,7 @@ import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js
 import { createEditorState } from '../projects/editor-state';
 import type { EditorScene } from '../projects/editor-scene';
 import type { SpecOffer } from './build-from-spec';
-import { wallId } from './spec-room-piece-checks';
+import { wallId } from './spec-walls';
 
 /**
  * A spec's `sets`, each laid out (domain/sets/set-layout.ts) and turned into the spec's own pieces, each with the place

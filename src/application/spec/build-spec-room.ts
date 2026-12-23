@@ -7,7 +7,8 @@ import { setSkirting } from '../../domain/studio/skirting';
 import { moveFixture } from '../../domain/studio/fixtures/fixture-list';
 import { moveFurnishing, setFurnishingSize } from '../../domain/studio/furnishings/furnishing-edit';
 import type { StudioContext } from '../../domain/catalog/studio-context';
-import { type AskedRoomPiece, type Family, KINDS, noSuchWall, nounOf, roomPieceProblem, wallId, whichRoomPiece } from './spec-room-piece-checks';
+import { type AskedRoomPiece, type Family, KINDS, nounOf, roomPieceProblem, whichRoomPiece } from './spec-room-piece-checks';
+import { noSuchWall, wallId } from './spec-walls';
 
 /**
  * The parts of a spec's room that a person adds and changes in Studio, built by the editor's own room commands: wall

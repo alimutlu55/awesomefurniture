@@ -14,7 +14,7 @@ import type { SpecOffer } from './build-from-spec';
 import type { RoomBuild } from './build-spec-room';
 import { createPiecePlacing, placePose, standAt } from './place-piece';
 import { createPlaceRefusal } from './place-refusal';
-import { wallId } from './spec-room-piece-checks';
+import { wallId } from './spec-walls';
 
 /**
  * What a spec's wardrobe or storage piece is made from, and whether it can be: what the business offers, the sizes it may

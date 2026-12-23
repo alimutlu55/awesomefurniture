@@ -6,7 +6,7 @@ import { createWorktopSettling, worktopSettled } from '../projects/worktop-settl
 import type { RoomBuild } from './build-spec-room';
 import { createPiecePlacing } from './place-piece';
 import { runSpecSteps, type StepOffer } from './spec-steps';
-import { wallId } from './spec-room-piece-checks';
+import { wallId } from './spec-walls';
 
 /**
  * Changes to pieces a design already has (`edit`), each by its number in the report: a new size, a new place, how high it

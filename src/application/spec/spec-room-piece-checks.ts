@@ -2,14 +2,12 @@ import type { SpecProblem, SpecRoomPiece } from '../../domain/spec/design-spec';
 import { FINISHES, FIXTURES, type FixtureKind, fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS, FURNISHING_FINISHES, type FurnishingKind, furnishingKind } from '../../domain/studio/furnishings/furnishing-kinds';
 import type { Studio, StudioFixture, StudioFurnishing } from '../../domain/studio/studio';
+import { noSuchWall, wallId } from './spec-walls';
 
 /**
  * Which fixture or furnishing a spec's entry is about, and whether it may go where it says: the rules read from the entry
  * and the room alone, before anything in the room changes.
  */
-
-/** The id of the wall a spec numbers `n`. */
-export const wallId = (n: number | string) => 'w' + n;
 
 export type Family = 'fixture' | 'furnishing';
 export const KINDS = {
@@ -80,11 +78,4 @@ function wallProblem(asked: AskedRoomPiece): SpecProblem | null {
 function typeProblem(asked: AskedRoomPiece): SpecProblem | null {
   const { p, path, kind } = asked, types = kind.types.map(t => t.id);
   return p.type === undefined || types.includes(p.type) ? null : { path: path + '.type', message: `A ${nounOf(asked)} comes as ${types.map(t => `"${t}"`).join(', ')}.` };
-}
-
-/** Why a spec's wall number names none, at `path` with the walls there are; null where it does, or none is given. */
-export function noSuchWall(studio: Studio | undefined, n: number | undefined, path: string): SpecProblem | null {
-  if (n === undefined || studio?.walls.some(w => w.id === wallId(n))) return null;
-  const numbers = (studio?.walls ?? []).map(w => w.id.replace(/^w/, '')).join(', ');
-  return { path, message: studio ? `The room has no wall ${n}; its walls are ${numbers}.` : 'This needs a room: add one under "room".' };
 }

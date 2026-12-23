@@ -14,7 +14,7 @@ import { designInput } from '../engine/engine-service';
 import type { SpecStorage } from '../../domain/spec/design-spec';
 import type { EditorCabinet, EditorState } from '../projects/editor-scene';
 import type { RoomBuild } from './build-spec-room';
-import { wallId } from './spec-room-piece-checks';
+import { wallId } from './spec-walls';
 
 /**
  * Why a piece does not stand, grow or hang where it was asked to, in the words of the design's text (practice/read-room.ts):

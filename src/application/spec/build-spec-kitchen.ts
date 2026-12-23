@@ -12,7 +12,7 @@ import { createSpecMethods } from './spec-methods';
 import { endPanelWidthOf, sidePanelThickness } from '../../domain/kitchen/panel-values';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
-import { wallId } from './spec-room-piece-checks';
+import { wallId } from './spec-walls';
 
 /**
  * A spec's kitchen units, built by the editor's own commands: each from its preset (Add cabinet), at the size asked

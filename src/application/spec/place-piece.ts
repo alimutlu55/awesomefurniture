@@ -13,7 +13,7 @@ import { isWorktopFixture } from '../../domain/kitchen/kitchen-units';
 import type { RoomBuild } from './build-spec-room';
 import { createSpecWorktop } from './build-spec-worktop';
 import { createPlaceRefusal } from './place-refusal';
-import { wallId } from './spec-room-piece-checks';
+import { wallId } from './spec-walls';
 
 /**
  * How a spec's piece is sized, stood in the room (against a wall or anywhere on the floor) and hung, by the editor's own

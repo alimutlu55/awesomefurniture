@@ -22,7 +22,7 @@ import { furnitureModule } from '../../domain/furniture/furniture';
 import { createSpecSteps, hangOverPlan, hangWhereTooTall, runSpecSteps } from './spec-steps';
 import { buildRoom, withOpenings } from './build-spec-plan';
 import { type RoomBuild, buildPaint, buildRoomPieces, buildSkirting } from './build-spec-room';
-import { wallId } from './spec-room-piece-checks';
+import { wallId } from './spec-walls';
 import { buildRoomSteps } from './room-steps';
 import { createSpecKitchen } from './build-spec-kitchen';
 import { setEntries } from './build-spec-sets';

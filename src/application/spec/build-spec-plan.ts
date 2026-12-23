@@ -7,7 +7,7 @@ import { createStudio, rectangleStudio, studioTemplate } from '../../domain/stud
 import { studioProblems } from '../../domain/studio/studio-validation';
 import { newWallClash } from '../../domain/studio/wall-solids';
 import type { SpecOffer } from './build-from-spec';
-import { wallId } from './spec-room-piece-checks';
+import { wallId } from './spec-walls';
 
 /** The room from its spec: a built-in one or a rectangle, its wall height and thickness, then its openings. */
 export function buildRoom(offer: Pick<SpecOffer, 'studioCtx'>, spec: DesignSpec, problems: SpecProblem[]): Studio | null {
