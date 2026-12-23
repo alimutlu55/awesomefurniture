@@ -1,8 +1,8 @@
 import { createItemTypeChoices } from './item-type-choices';
 import * as THREE from "three";
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { capWord } from './editor-format.js';
 import { createBoardFocus } from './board-focus';
+import { barPlace, barWords } from './item-bar';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'studioCtx' | 'dom' | 'selectionState' | 'model' | 'commands' | 'interactions' | 'interactionState' | 'renderState' | 'geometry' | 'resources' | 'offer'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'inside' | 'divWord'> }} ports */
 export function createItemActions({ studioCtx, dom, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, offer, callbacks }) {
@@ -61,72 +61,106 @@ export function createItemActions({ studioCtx, dom, selectionState, model, comma
         placeFloating(selectionState.itemTypeMenu, b.right - vr.left - selectionState.itemTypeMenu.offsetWidth, below + h > vr.height - 6 ? b.top - vr.top - h - 6 : below);
     }
     function updateItemBar() {
-        if (!selectionState.itemBar) {
+        const { itemBar, itemTypeMenu } = selectionState;
+        if (!itemBar) {
             return;
         }
         try {
-            const it = model.activeCabinet().state.item >= 0 ? model.activeCabinet().state.secs[model.activeCabinet().state.sel]?.[model.activeCabinet().state.item] : null, dvt = model.activeCabinet().state.divider >= 0 ? model.activeCabinet().state.dividers?.[model.activeCabinet().state.divider] : null, show = ((!!it && model.activeCabinet().state.divider < 0) || !!dvt) && selectionState.focusOn && callbacks.inside() && !interactionState.moveMode && !interactionState.drag && !interactionState.dividerGesture && !interactionState.wardrobeGesture && !interactionState.rotationGesture && !interactionState.itemEdgeGesture && !renderState.overlayHeld && !document.querySelector('#labels .measurement-badge.is-editing');
-            if (!show) {
-                selectionState.itemBar.hidden = true;
-                selectionState.itemTypeMenu.hidden = true;
+            const { state } = model.activeCabinet(), chosen = barPart(state);
+            if (!chosen || !selectionState.focusOn || !callbacks.inside() || underWay({ interactionState, renderState, document })) {
+                itemBar.hidden = true;
+                itemTypeMenu.hidden = true;
                 return;
             }
-            if (!selectionState.itemBarCache || selectionState.itemBarCache.stamp !== renderState.buildStamp || selectionState.itemBarCache.S !== model.activeCabinet().state || selectionState.itemBarCache.sel !== model.activeCabinet().state.sel || selectionState.itemBarCache.item !== model.activeCabinet().state.item || selectionState.itemBarCache.dv !== model.activeCabinet().state.divider) {
-                if (dvt) {
-                    const state = model.activeCabinet().state, stock = wardrobePanelThickness(studioCtx, state);
-                    const m = geometry.dividerMeasurements(state.divider), ws = geometry.widths(), bayL = stock + ws.slice(0, dvt.i).reduce((a, b) => a + b + stock, 0);
-                    selectionState.itemBarCache = { stamp: renderState.buildStamp, S: model.activeCabinet().state, sel: model.activeCabinet().state.sel, item: model.activeCabinet().state.item, dv: model.activeCabinet().state.divider, g: m && { x0: bayL + m.x0, x1: bayL + m.x1, y0: geometry.interiorFloor() + m.y0, y1: geometry.interiorFloor() + m.y1 }, canDup: geometry.boardCopy(model.activeCabinet().state.divider) != null };
-                }
-                else {
-                    const g = geometry.itemMeasurements(model.activeCabinet().state.sel, model.activeCabinet().state.item);
-                    selectionState.itemBarCache = { stamp: renderState.buildStamp, S: model.activeCabinet().state, sel: model.activeCabinet().state.sel, item: model.activeCabinet().state.item, dv: model.activeCabinet().state.divider, g, canDup: geometry.fittingCopy(model.activeCabinet().state.sel, model.activeCabinet().state.item) != null };
-                }
-            }
-            const g = selectionState.itemBarCache.g;
+            const { divider } = chosen, { g, canDup } = keptMeasures(selectionState, state, renderState.buildStamp,
+                () => divider ? dividerMeasures(geometry, state, divider, wardrobePanelThickness(studioCtx, state)) : fittingMeasures(geometry, state));
             if (!g || !renderState.Gr) {
-                selectionState.itemBar.hidden = true;
+                itemBar.hidden = true;
                 return;
             }
-            const r = resources.cv.getBoundingClientRect(), vr = $('#view').getBoundingClientRect(), ox = r.left - vr.left, oy = r.top - vr.top, pr = (x, y) => {
-                const q = renderState.Gr.localToWorld(new THREE.Vector3(-model.activeCabinet().state.w / 2 + x, y, model.activeCabinet().state.d / 2 + 4));
-                q.project(resources.cam);
-                return { x: (q.x * .5 + .5) * r.width, y: (-q.y * .5 + .5) * r.height, z: q.z };
-            }, tl = pr(g.x0, g.y1), tr = pr(g.x1, g.y1), bl = pr(g.x0, g.y0);
-            if (tl.z > 1) {
-                selectionState.itemBar.hidden = true;
+            const picture = resources.cv.getBoundingClientRect(), view = $('#view').getBoundingClientRect(), corners = cornersOnPicture(g, state, renderState.Gr, resources.cam, picture);
+            if (corners.tl.z > 1) {
+                itemBar.hidden = true;
                 return;
             }
-            {
-                const dup = selectionState.itemBar.querySelector('[data-ib=dup]'), typ = selectionState.itemBar.querySelector('[data-ib=typ]'), shelf = !dvt && !!chosenShelf(), w = dvt ? callbacks.divWord(model.activeCabinet().state.divider) : shelf ? 'shelf' : 'item';
-                dup.disabled = !selectionState.itemBarCache.canDup;
-                dup.hidden = shelf;
-                typ.hidden = !!dvt || shelf;
-                if (dvt || shelf) {
-                    closeItemMenus();
-                }
-                dup.title = selectionState.itemBarCache.canDup || !dvt ? 'Duplicate' + (dvt ? ' this ' + w : '') + ' (Ctrl/Cmd+D)' : 'No room for another ' + w + ' in this piece';
-                selectionState.itemBar.querySelector('[data-ib=del]').title = 'Remove' + (dvt || shelf ? ' this ' + w : ' (Delete)');
-                selectionState.itemBar.setAttribute('aria-label', capWord(w) + ' actions');
-            }
-            selectionState.itemBar.hidden = false;
-            const bw = selectionState.itemBar.offsetWidth, bh = selectionState.itemBar.offsetHeight, leftLimit = 6, l = Math.min(tl.x, tr.x), rt = Math.max(tl.x, tr.x);
-            let cx = rt - l > bw + 60 ? rt - bw / 2 - 14 : (l + rt) / 2;
-            cx = Math.max(leftLimit + bw / 2, Math.min(r.width - 6 - bw / 2, cx));
-            let cy = tl.y - 26 - bh / 2;
-            if (cy - bh / 2 < 6) {
-                cy = bl.y + 26 + bh / 2;
-                if (cy + bh / 2 > r.height - 56) {
-                    cy = 6 + bh / 2;
-                }
-            }
-            selectionState.itemBar.style.transform = 'translate(' + Math.round(ox + cx - bw / 2) + 'px,' + Math.round(oy + cy - bh / 2) + 'px)';
-            if (!selectionState.itemTypeMenu.hidden) {
+            const shelf = !divider && !!chosenShelf(), word = divider ? callbacks.divWord(state.divider) : shelf ? 'shelf' : 'item';
+            nameBar(itemBar, { word, divider: !!divider, shelf, canDup }, closeItemMenus);
+            itemBar.hidden = false;
+            const width = itemBar.offsetWidth, height = itemBar.offsetHeight, at = barPlace(corners, { width, height }, picture);
+            itemBar.style.transform = 'translate(' + Math.round(picture.left - view.left + at.x - width / 2) + 'px,' + Math.round(picture.top - view.top + at.y - height / 2) + 'px)';
+            if (!itemTypeMenu.hidden) {
                 placeItemTypeMenu();
             }
         }
         catch (err) {
-            selectionState.itemBar.hidden = true;
+            itemBar.hidden = true;
         }
     }
     return { closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, chosenShelf };
+}
+
+/** @typedef {ReturnType<import('./inspector-presenter.ports').CreateInspectorPresenterPorts['model']['activeCabinet']>['state']} State */
+/** @typedef {import('./inspector-presenter.ports').CreateInspectorPresenterPorts['geometry']} Geometry */
+
+/** What of the piece the bar is for: the chosen divider or loose shelf, or else the chosen fitting (`divider` is then null).
+ * Null: nothing in it is chosen, or what was is no more.
+ * @param {State} state */
+function barPart(state) {
+    if (state.divider >= 0) {
+        const divider = state.dividers?.[state.divider];
+        return divider ? { divider } : null;
+    }
+    return state.divider < 0 && state.item >= 0 && state.secs[state.sel]?.[state.item] ? { divider: null } : null;
+}
+
+const GESTURES = ['moveMode', 'drag', 'dividerGesture', 'wardrobeGesture', 'rotationGesture', 'itemEdgeGesture'];
+/** Whether something is being moved, turned or resized, or a size typed on the picture: the bar would be in its way. */
+function underWay({ interactionState, renderState, document }) {
+    return GESTURES.some(gesture => interactionState[gesture]) || renderState.overlayHeld || !!document.querySelector('#labels .measurement-badge.is-editing');
+}
+
+/** Where the chosen part is in the piece, and whether another one goes in: worked out once (`measure`), until the piece is
+ * built anew (`stamp`) or something else is chosen, as this is asked every frame.
+ * @param {{ itemBarCache: any }} selectionState @param {State} state @param {unknown} stamp
+ * @param {() => ReturnType<typeof dividerMeasures> | ReturnType<typeof fittingMeasures>} measure */
+function keptMeasures(selectionState, state, stamp, measure) {
+    const kept = selectionState.itemBarCache;
+    if (kept && kept.stamp === stamp && kept.S === state && kept.sel === state.sel && kept.item === state.item && kept.dv === state.divider) return kept;
+    return selectionState.itemBarCache = { stamp, S: state, sel: state.sel, item: state.item, dv: state.divider, ...measure() };
+}
+/** The chosen divider's edges from the piece's left side and its floor (`stock`: how thick the boards beside its section are).
+ * @param {Geometry} geometry @param {State} state @param {{ i: number }} divider @param {number} stock */
+function dividerMeasures(geometry, state, divider, stock) {
+    const m = geometry.dividerMeasurements(state.divider), bayL = stock + geometry.widths().slice(0, divider.i).reduce((a, b) => a + b + stock, 0);
+    return { g: m && { x0: bayL + m.x0, x1: bayL + m.x1, y0: geometry.interiorFloor() + m.y0, y1: geometry.interiorFloor() + m.y1 }, canDup: geometry.boardCopy(state.divider) != null };
+}
+/** @param {Geometry} geometry @param {State} state */
+function fittingMeasures(geometry, state) {
+    return { g: geometry.itemMeasurements(state.sel, state.item), canDup: geometry.fittingCopy(state.sel, state.item) != null };
+}
+
+/** The corners of a part of the piece's front on the picture, in pixels; a `z` over 1 is behind the eye.
+ * @param {{ x0: number, x1: number, y0: number, y1: number }} g @param {{ w: number, d: number }} piece @param {THREE.Object3D} group
+ * @param {THREE.Camera} cam @param {{ width: number, height: number }} picture */
+function cornersOnPicture(g, piece, group, cam, picture) {
+    const at = (x, y) => {
+        const q = group.localToWorld(new THREE.Vector3(-piece.w / 2 + x, y, piece.d / 2 + 4));
+        q.project(cam);
+        return { x: (q.x * .5 + .5) * picture.width, y: (-q.y * .5 + .5) * picture.height, z: q.z };
+    };
+    return { tl: at(g.x0, g.y1), tr: at(g.x1, g.y1), bl: at(g.x0, g.y0) };
+}
+
+/** Writes on the bar what it is for. A shelf board an opening brought has no copy of its own, and only a fitting has other
+ * types to choose from: for a board or a divider the open menus close.
+ * @param {HTMLElement} bar @param {import('./item-bar').BarSubject} subject @param {() => void} closeMenus */
+function nameBar(bar, subject, closeMenus) {
+    const dup = /** @type {HTMLButtonElement} */ (bar.querySelector('[data-ib=dup]')), typ = /** @type {HTMLElement} */ (bar.querySelector('[data-ib=typ]')), words = barWords(subject);
+    dup.disabled = !subject.canDup;
+    dup.hidden = subject.shelf;
+    typ.hidden = subject.divider || subject.shelf;
+    if (subject.divider || subject.shelf) closeMenus();
+    dup.title = words.again;
+    /** @type {HTMLElement} */ (bar.querySelector('[data-ib=del]')).title = words.out;
+    bar.setAttribute('aria-label', words.name);
 }

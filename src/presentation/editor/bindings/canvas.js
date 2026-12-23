@@ -1,7 +1,9 @@
 /** Pointer and wheel gestures on the 3D canvas: select, orbit, drag, rotate, zoom.
  * Event bindings only: each binder reads controls and calls commands or presenters it is given. */
 import { cancelCanvasSession, releaseCanvasPointer } from './canvas-pointer-lifecycle.js';
-import { fittingAtOpening } from '../scene-picking.js';
+import { gestureMoves, dragOne, keepPointer, pointAt } from './canvas-move';
+import { handToView, holdPart, pressedOn, startPan, takenBefore } from './canvas-press';
+import { gestureEnds, putDown, tap } from './canvas-release';
 import { createBoardFocus } from '../board-focus';
 import { pointerTapSlop } from '../interaction-state.js';
 import { wheelZoom } from '../../viewport/wheel-zoom';
@@ -15,17 +17,13 @@ export function observeViewportSize({ dom, camera, lifetime }) {
 /** @param {import('./canvas.ports').BindCanvasPointerdownPorts} ports */
 export function bindCanvasPointerdown(ports) {
     // The right button pans; it opens no menu on the model.
-    const { studioCtx, dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room, kitchenArray,
-    make, picker, doors, measure } = ports;
-    const { chosenBoard, boardUnder } = createBoardFocus({ studioCtx });
+    const { studioCtx, camera, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, kitchenArray } = ports;
+    const boards = createBoardFocus({ studioCtx });
     lifetime.listen(resources.cv, 'contextmenu', e => e.preventDefault());
     lifetime.listen(resources.cv, 'pointerdown', e => {
         camera.camRelease();
-        // Right or middle button: pan the view.
         if (e.button === 1 || e.button === 2) {
-            e.preventDefault();
-            interactionState.panGesture = { id: e.pointerId, x: e.clientX, y: e.clientY };
-            resources.cv.setPointerCapture(e.pointerId);
+            startPan(interactionState, resources.cv, e);
             return;
         }
         if (e.button !== 0) {
@@ -38,21 +36,7 @@ export function bindCanvasPointerdown(ports) {
         resources.cv.setPointerCapture(e.pointerId);
         interactionState.ptrs.set(e.pointerId, e);
         if (interactionState.ptrs.size > 1) {
-            touch.release();
-            measure?.cancel();
-            kitchenArray?.holdCancel();
-            if (kitchenArray?.active()) kitchenArray.end(true);
-            if (room?.dragging()) room.end(true);
-            if (interactionState.dividerGesture) interactions.finishDividerDrag(true);
-            if (interactionState.wardrobeGesture) interactions.finishWardrobeDrag(true);
-            interactions.cancelMovement();
-            camera.camRelease();
-            // Finishing a surface/board drag releases its capture. The camera
-            // now owns both live fingers, including the one just handed over.
-            for (const id of interactionState.ptrs.keys()) resources.cv.setPointerCapture(id);
-            interactionState.moved = 99;
-            const [a, b] = [...interactionState.ptrs.values()];
-            interactionState.pd = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+            handToView(ports);
             return;
         }
         interactionState.moved = 0;
@@ -64,158 +48,36 @@ export function bindCanvasPointerdown(ports) {
             interactions.finishRotation();
             return;
         }
-        // In Make nothing is dragged: a drag turns the view and a tap picks a part, as on empty space. So while picking pieces,
-        // and in Fronts, where a tap hangs or chooses a door (door-mode.ts).
-        // Measuring: a press on a surface starts a measure there (measure-tool.ts); off every surface the drag turns the view.
-        if (measure?.grab(e)) return;
-        if (make?.active || picker?.active() || doors?.active()) return;
-        // The selected room surface moves unless furniture is in front of it.
-        if (room?.grab(e, picking.cast(e, renderState.allHits))) return;
-        // Two selection layers: only the furniture layer may move the whole
-        // piece. Inside it, only the chosen fitting or board is draggable.
-        const chosen = selectionState.focusOn, state = model.activeCabinet().state, opening = picking.cast(e, renderState.allHits);
-        const fitting = chosen && !selectionState.shapeEditing ? picking.cast(e, renderState.ihits) : null;
-        const part = fittingAtOpening(opening, fitting) ? fitting.object : null, u = part?.userData;
-        const onPart = !!part && u.wardrobe === model.scene.activeWardrobe
-            && (u.divider !== undefined ? state.divider === u.divider : state.divider < 0 && state.sel === u.i && state.item === u.j);
-        // The piece moves once the pointer moves, so a tap on it still chooses what is under it. Its frame counts as the piece.
-        const pieceUnder = () => opening?.object.userData.wardrobe ?? picking.pieceAt(e);
-        const body = !onPart && !selectionState.shapeEditing ? pieceUnder() : undefined;
-        const cabinet = model.activeCabinet(), point = onPart ? picking.frontPoint(e) : null;
-        const covered = point && picking.frontBlocks(cabinet, point.x, point.y);
-        if (onPart && part.userData.divider !== undefined && !covered) {
-            // The chosen divider is dragged where it is.
-            interactions.beginDividerDrag(e, part.userData.divider);
-            return;
-        }
+        if (takenBefore(ports, e)) return;
+        const { part, piece } = pressedOn(ports, e);
+        if (part) holdPart({ picking, geometry, renderState, selectionState, model, resources, interactions, interactionState, boards }, e, part);
         // Drag the selected wardrobe with one finger, as with the mouse.
         // Register the touch so another finger can safely take over for pinch.
-        if (!onPart && !selectionState.shapeEditing && selectionState.focusOn && !inspector.inside()) {
-            if (body === model.scene.activeWardrobe) {
-                interactions.beginWardrobeDrag(e, 'floor');
-                // A kitchen unit held still for a moment pulls out copies instead of moving.
-                kitchenArray?.holdStart(e.clientX, e.clientY, () => interactions.finishWardrobeDrag(true));
-                return;
-            }
-        }
-        if (onPart && part.userData.divider === undefined && !covered) {
-            const p = point, g = geometry.itemGeom(u.i, u.j);
-            if (!g) return;
-            // A chosen shelf board is dragged as the edge it lies on (board-focus.ts); the room under it is not moved.
-            const board = chosenBoard(selectionState, model.scene.activeWardrobe, state, renderState.buildStamp);
-            const grip = board && p && boardUnder(state, u.i, p)?.edge === board.edge ? renderState.itemEdgeHandles.find(h => h.dataset.edge === board.edge) : null;
-            if (grip) {
-                // The handle owns the press from here, as when it is pressed itself: the canvas lets the pointer go.
-                releaseCanvasPointer(interactionState, resources.cv, e.pointerId);
-                interactions.beginItemEdgeResize(e, board.edge, grip);
-                return;
-            }
-            // Cut fittings use an extruded outline with its mesh at the origin.
-            // Grabbing is measured from the model, independent of mesh shape.
-            const cx = (g.x0 + g.x1) / 2 - state.w / 2, cy = (g.y0 + g.y1) / 2;
-            interactionState.drag = { from: { i: u.i, j: u.j }, offsetX: p ? p.x - cx : 0, offsetY: p ? p.y - cy : 0,
-                cx, cy, hw: g.w / 2, hh: g.h / 2, settling: false, started: false, id: e.pointerId };
+        else if (selectionState.focusOn && !inspector.inside() && piece === model.scene.activeWardrobe) {
+            interactions.beginWardrobeDrag(e, 'floor');
+            // A kitchen unit held still for a moment pulls out copies instead of moving.
+            kitchenArray?.holdStart(e.clientX, e.clientY, () => interactions.finishWardrobeDrag(true));
         }
     });
 }
 /** @param {import('./canvas.ports').BindCanvasPointermovePorts} ports */
-export function bindCanvasPointermove({ dom, camera, touch, rendering, interactions, inspector, cameraState, interactionState, resources, lifetime, room, kitchenArray, make, doors, measure }) {
-    const { $ } = dom;
+export function bindCanvasPointermove(ports) {
+    const { interactionState, resources, lifetime } = ports;
     lifetime.listen(resources.cv, 'pointermove', e => {
-        if (measure?.dragging()) {
-            measure.move(e);
+        if (gestureMoves(ports, e)) return;
+        const { ptrs } = interactionState;
+        if (!ptrs.has(e.pointerId)) {
+            pointAt(ports, e);
             return;
         }
-        if (room?.dragging()) {
-            room.move(e);
-            return;
-        }
-        if (interactionState.dividerGesture) {
-            interactions.moveDividerDrag(e);
-            return;
-        }
-        if (kitchenArray?.active()) {
-            kitchenArray.move(e.clientX, e.clientY);
-            return;
-        }
-        kitchenArray?.holdMoved(e.clientX, e.clientY);
-        const pan = interactionState.panGesture;
-        if (pan?.id === e.pointerId) {
-            camera.panBy(e.clientX - pan.x, e.clientY - pan.y);
-            pan.x = e.clientX;
-            pan.y = e.clientY;
-            return;
-        }
-        if (interactionState.rotationGesture) {
-            interactions.rotateFromPointer(e);
-            return;
-        }
-        if (interactionState.wardrobeGesture) {
-            if (interactionState.ptrs.has(e.pointerId)) interactionState.ptrs.set(e.pointerId, e);
-            interactions.moveWardrobeFromPointer(e);
-            if (e.pointerType === 'touch' && interactionState.wardrobeGesture?.follows) touch.followEdge(e, interactions.moveWardrobeFromPointer, () => !!interactionState.wardrobeGesture);
-            return;
-        }
-        if (!interactionState.ptrs.has(e.pointerId)) {
-            if (interactionState.moveMode) {
-                interactions.previewAt(e);
-            }
-            else if (doors?.active()) doors.hover(e);
-            else if (!make?.active) {
-                interactions.hover(e);
-            }
-            return;
-        }
-        const o = interactionState.ptrs.get(e.pointerId);
         interactionState.moved = Math.max(interactionState.moved, Math.hypot(e.clientX - interactionState.sx, e.clientY - interactionState.sy));
-        if (interactionState.ptrs.size === 1) {
-            if (interactionState.drag) {
-                if (interactionState.moved >= 6) {
-                    if (!interactionState.drag.started) {
-                        interactionState.drag.started = true;
-                        interactionState.drag.settling = false;
-                        interactionState.panelWasOpen = $('#pop3').classList.contains('show');
-                        camera.camRelease();
-                        inspector.hidePop();
-                        cameraState.vsT = cameraState.vs;
-                        cameraState.vzT = cameraState.vz;
-                        rendering.clearSettling();
-                    }
-                    interactions.previewAt(e);
-                }
-            }
-            else if (interactionState.moveMode) {
-                interactions.previewAt(e);
-            }
-            else if (interactionState.moved >= pointerTapSlop(e) && e.shiftKey) {
-                // Shift-drag on empty space pans, for trackpads without a right button.
-                camera.panBy(e.clientX - o.clientX, e.clientY - o.clientY);
-                // Make's panel (a part, the assembly film) stays open while the view turns or pans.
-                if (!make?.active) inspector.hidePop();
-            }
-            else if (interactionState.moved >= pointerTapSlop(e)) {
-                // A finger turns the view around what is in the middle of it, keeping to its direction (touch-camera.ts).
-                if (e.pointerType === 'touch') touch.turn(e.clientX - o.clientX, e.clientY - o.clientY);
-                else {
-                    cameraState.az -= (e.clientX - o.clientX) * .007;
-                    cameraState.el = Math.max(0, Math.min(1.35, cameraState.el + (e.clientY - o.clientY) * .007));
-                }
-                if (!make?.active) inspector.hidePop();
-            }
-        }
-        const before = interactionState.ptrs.size === 2 ? [...interactionState.ptrs.values()] : null;
-        interactionState.ptrs.set(e.pointerId, e);
-        if (interactionState.ptrs.size === 2) {
-            const [a, b] = [...interactionState.ptrs.values()];
-            // Two fingers moving together pan the view while they pinch, which zooms about the point between them.
-            if (before) touch.pinch([before[0], before[1]], [a, b]);
-            interactionState.pd = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-            interactionState.moved = 99;
-        }
+        if (ptrs.size === 1) dragOne(ports, e, ptrs.get(e.pointerId));
+        keepPointer(ports, e);
     });
 }
 /** @param {import('./canvas.ports').BindCanvasPointerupPorts} ports */
-export function bindCanvasPointerup({ dom, touch, interactions, shell, interactionState, resources, lifetime, room, kitchenArray, make, picker, doors, measure }) {
+export function bindCanvasPointerup(ports) {
+    const { touch, interactions, interactionState, resources, lifetime, kitchenArray, make, doors } = ports;
     lifetime.listen(resources.cv, 'pointerup', e => {
         // Retire the press before any tool can return early or rebuild the scene.
         // An up from a cancelled session (or a control outside the canvas) is
@@ -225,72 +87,11 @@ export function bindCanvasPointerup({ dom, touch, interactions, shell, interacti
         releaseCanvasPointer(interactionState, resources.cv, e.pointerId);
         touch.release(); touch.stopFollowing();
         kitchenArray?.holdCancel();
-        if (kitchenArray?.active()) {
-            kitchenArray.end();
-            return;
-        }
-        if (measure?.dragging()) {
-            measure.end();
-            return;
-        }
-        // A tap on the selected part (no drag) selects what is under the pointer, as any tap does.
-        if (room?.dragging()) {
-            if (!room.end()) interactions.pick(e);
-            return;
-        }
-        if (pan) {
-            interactionState.panGesture = null;
-            return;
-        }
-        if (interactionState.dividerGesture) {
-            interactions.finishDividerDrag();
-            return;
-        }
-        if (interactionState.rotationClick) {
-            interactionState.rotationClick = false;
-            return;
-        }
-        if (interactionState.wardrobeGesture) {
-            const changed = interactionState.wardrobeGesture.moved;
-            interactions.finishWardrobeDrag();
-            if (!changed) {
-                interactions.pick(e);
-            }
-            return;
-        }
-        const wasDragging = interactionState.drag?.started;
-        if (wasDragging) {
-            interactions.previewAt(e);
-            const plan = interactionState.previewPlan;
-            interactions.cancelMovement();
-            if (plan?.valid) {
-                interactions.commitItemMove(plan);
-            }
-            else {
-                shell.toast(plan?.reason || 'Move cancelled.');
-            }
-        }
+        if (gestureEnds(ports, e, pan)) return;
+        if (interactionState.drag?.started) putDown(ports, e);
         else if (interactionState.moved < pointerTapSlop(e) && interactionState.ptrs.size === 0) {
             interactionState.drag = null;
-            if (interactionState.moveMode) {
-                interactions.previewAt(e);
-                if (interactionState.previewPlan?.valid) {
-                    const plan = interactionState.previewPlan;
-                    interactions.cancelMovement();
-                    interactions.commitItemMove(plan);
-                }
-                else {
-                    shell.toast(interactionState.previewPlan?.reason || 'Choose a destination.');
-                }
-            }
-            else if (make?.active) make.pick(e);
-            // While picking pieces for a finish, a tap picks the piece under it or lets it go.
-            else if (picker?.tap(e)) { /* picked */ }
-            // With Fronts open, a tap chooses a column of the piece's front; the panel stays (shell-bindings.js).
-            else if (doors?.tap(e)) e.preventDefault();
-            else {
-                interactions.pick(e);
-            }
+            tap(ports, e);
         }
         interactionState.drag = null;
         if (!interactionState.ptrs.size && !make?.active && !doors?.active()) {
