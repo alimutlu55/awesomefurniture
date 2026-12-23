@@ -5,6 +5,7 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
+import { whyItDoesNotFit } from '../../src/presentation/editor/suggestion-scores';
 
 /**
  * What Add item offers for a space of a wardrobe or storage piece, as a person reads it: every card in the order the menu
@@ -156,6 +157,12 @@ test('a card that does not fit says the first thing it needs: its width, then it
     'basket: Needs 35 cm depth', 'lift: Pull-down is off']);
 });
 
+test('a rail too tall for the chosen space still fits where a narrow fitting leaves a gap at the side of the bay', () => {
+  const rail = (drawer: object) => offered({ size: { w: 200, secs: [[{ k: 'drawer', h: 20, purpose: 'folded', ...drawer }], [], [], [], [], []] }, cuts: [60] }).cards.find(card => card.startsWith('short'));
+  assert.equal(rail({}), 'short does not fit: Needs 90 cm height');
+  assert.equal(rail({ w: 60, ax: 'l' }), 'short 55: Daily hanging');
+});
+
 test('a storage piece says its name and offers its own fittings, and what it holds that stands on a shelf', () => {
   assert.deepEqual(offered({ preset: 'bookcase' }), { intent: '<b>Bookcase</b>', cards: ['shelf 50: Flexible shelf', 'drawer 45: Drawers keep folded clothes easy to reach',
     'divider 38: Splits this space side by side', 'books 36: Books stand in a row on a shelf'] });
@@ -166,4 +173,10 @@ test('a storage piece says its name and offers its own fittings, and what it hol
 test('a business that offers no shelves offers nothing that stands on one, and keeps the Divider', () => {
   const kinds = offered({ offers: kind => kind !== 'shelf' && kind !== 'long' }).cards.map(card => card.split(' ')[0]);
   assert.deepEqual(kinds, ['short', 'drawer', 'shoe', 'shoepull', 'seasonal', 'folded', 'pants', 'sdrawer', 'basket', 'lift', 'divider']);
+});
+
+test('what is made in set widths says the widest it goes, and what is only too high for the space its least height', () => {
+  assert.equal(whyItDoesNotFit({ what: 'wide', need: 57 }, 58), 'Up to 57 cm wide');
+  assert.equal(whyItDoesNotFit({ what: 'limits', need: 130 }, 130), 'Needs 130 cm height, above this piece\'s highest');
+  assert.equal(whyItDoesNotFit(null, 25.5), 'Needs 25.5 cm height', 'wide and deep enough, so it is the height');
 });
