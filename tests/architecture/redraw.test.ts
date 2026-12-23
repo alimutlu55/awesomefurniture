@@ -1,10 +1,12 @@
 // What the 3D view keeps between two drawings is what it would draw new. The parts here stand outside a piece's own group:
 // the lights in a wardrobe's sections, the worktop and plinth a kitchen run shares, and the outline on the floor of a piece
 // that stepped out of the view.
+import { isDeepStrictEqual } from 'node:util';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { SETTINGS, changed, kitchen, wardrobe } from '../helpers/design-setting-samples';
+import { DESIGN_SETTINGS } from '../../src/domain/design/design-settings';
+import { SETTINGS, changed, kitchen, wardrobe, type Setting } from '../helpers/design-setting-samples';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import type { EditorCabinet, EditorState } from '../../src/application/projects/editor-scene';
 import { createWardrobeLamps } from '../../src/presentation/viewport/daylight';
@@ -25,34 +27,63 @@ function parts(scene: THREE.Scene): unknown[] {
   });
   return out;
 }
-/** The scene after a layer has drawn these designs one after the other. */
+/** What a layer shows after it has drawn these designs one after the other. */
 type Draw = (...designs: readonly EditorState[]) => unknown[];
 const lamps: Draw = (...designs) => {
   const scene = new THREE.Scene(), layer = createWardrobeLamps(PLATFORM_STUDIO, scene);
   for (const design of designs) layer.sync([at(1, 0, design)], true);
   return parts(scene);
 };
+const besideKitchen = { ...kitchen(), w: 60 };
+/** The piece on its own, with a cabinet beside it and with one across a corner. */
+const inKitchens = (design: EditorState): EditorCabinet[] => [at(1, 0, design), at(2, 1000, design), at(3, 1000 + (design.w + 60) / 2, besideKitchen),
+  at(4, 2000, design), { ...at(5, 2000 + design.w / 2 + 28, besideKitchen), z: 60, angle: -90 }];
+const kitchenRun = () => {
+  const scene = new THREE.Scene();
+  return { scene, layer: createKitchenRunRenderer(PLATFORM_STUDIO, scene, { M: board, wood: board, shade: color => color }) };
+};
 const run: Draw = (...designs) => {
-  const scene = new THREE.Scene(), layer = createKitchenRunRenderer(PLATFORM_STUDIO, scene, { M: board, wood: board, shade: color => color });
-  for (const design of designs) layer.sync([at(1, 0, design), at(2, (design.w + 60) / 2, { ...kitchen(), w: 60 })]);
+  const { scene, layer } = kitchenRun();
+  for (const design of designs) layer.sync(inKitchens(design));
   return parts(scene);
 };
+/** The outline, and from which heights the piece is out of the way: it stands before the narrow piece being worked on. */
 const outline: Draw = (...designs) => {
-  // The piece stands between a low camera and the narrow piece being worked on.
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), subject = { family: 'cabinet', id: '2' } as const, room = { studio: undefined, cabinets: [] as EditorCabinet[] };
   const layer = createViewCutaway(PLATFORM_STUDIO, { scene, groups: () => [], room: () => room, aim: () => ({ subject, focus: undefined }), studio: null, runs: null });
-  camera.position.set(0, 30, 500);
-  for (const design of designs) { room.cabinets = [at(1, 0, design), { ...at(2, 0, { ...wardrobe(), w: 60 }), z: -200 }]; layer.frame(camera, .016); }
-  assert.deepEqual(layer.hiddenIds(), [1]);
-  return parts(scene);
+  const look = (y: number) => { camera.position.set(0, y, 500); layer.frame(camera, 60); return layer.hiddenIds().length; };
+  for (const design of designs) { room.cabinets = [at(1, 0, design), { ...at(2, 0, { ...wardrobe(), w: 60 }), z: -200 }]; look(30); }
+  assert.equal(look(30), 1);
+  return [parts(scene), Array.from({ length: 100 }, (_, i) => look(30 + i * 10))];
 };
 
-for (const [what, draw] of [["the lights in a wardrobe's sections", lamps], ['the worktop and plinth of a kitchen run', run], ['the outline of a piece out of the view', outline]] as const) {
-  test(`${what} follow every setting of a design`, () => {
-    for (const key of SETTINGS) {
-      const [before, after] = changed(key);
-      assert.deepEqual(draw(before, after), draw(after), key);
-    }
+/** A cabinet with a sink and a hob in its worktop. */
+const cooking = (): EditorState => ({ ...kitchen(), w: 120, n: 2, secs: [[{ k: 'sink', h: 20, y: 52 }], [{ k: 'hob', h: 20, y: 52 }], [], [], [], []] });
+/** The piece a picture is looked at with where the setting's own sample does not show in it, and the settings the picture shows. */
+const PICTURES: Record<string, { draw: Draw; piece: (key: Setting) => (() => EditorState) | undefined; shows: readonly Setting[] }> = {
+  "the lights in a wardrobe's sections": {
+    draw: lamps, piece: key => key === 'wt' ? () => ({ ...wardrobe(), n: 2 }) : undefined,
+    shows: ['w', 'h', 'd', 'n', 'wt', 'shape', 'corners', 'product'],
+  },
+  'what a kitchen run shares': {
+    draw: run, piece: key => key === 'fin' ? () => ({ ...cooking(), materials: undefined }) : key === 'product' ? undefined : cooking,
+    shows: SETTINGS.filter(key => DESIGN_SETTINGS[key].drawn === 'shared'),
+  },
+  'a piece that stepped out of the view': {
+    draw: outline, piece: () => undefined,
+    shows: ['w', 'h', 'd', 'construction'],
+  },
+};
+
+for (const [what, { draw, piece, shows }] of Object.entries(PICTURES)) {
+  test(`${what}: kept is what would be drawn new, and it shows the settings said here and no others`, () => {
+    const shown = SETTINGS.filter(key => {
+      const [before, after] = changed(key, piece(key)), fresh = draw(after);
+      // The parts themselves are too long to print.
+      assert.ok(isDeepStrictEqual(draw(before, after), fresh), `an old picture after a change of ${key}`);
+      return !isDeepStrictEqual(draw(before), fresh);
+    });
+    assert.deepEqual(shown, shows);
   });
 }
 
@@ -62,4 +93,15 @@ test('a light stands in every section, also after a section is added and after a
   assert.equal(strips(lamps(wardrobe(), two)).length, 2);
   assert.deepEqual(lamps(two, moved), lamps(moved));
   assert.notDeepEqual(lamps(moved), lamps(two));
+});
+
+test('what a kitchen run shares stays as it is while only a piece itself changes', () => {
+  const { layer } = kitchenRun(), drawn = (design: EditorState) => { layer.sync(inKitchens(design)); return [...layer.group.children]; };
+  const first = drawn(cooking());
+  assert.ok(first.length);
+  for (const key of SETTINGS.filter(key => DESIGN_SETTINGS[key].drawn !== 'shared')) {
+    const [before, after] = changed(key, cooking), was = drawn(before);
+    assert.ok(drawn(after).every((part, i) => part === was[i]), `drawn again for ${key}`);
+  }
+  assert.ok(drawn({ ...cooking(), w: 130 })[0] !== first[0]);
 });

@@ -1,6 +1,6 @@
 import { createBoardFinishes } from './board-finish-command';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
-import { createSectionChangePlan, sectionChangeKey } from './section-change-plan';
+import { createSectionChangePlan } from './section-change-plan';
 import type { SectionChangePlan } from './section-change-plan';
 import type { PlannerProposal } from '../../domain/planner/wardrobe-planner';
 import { selectStorageLayouts,scoreLayout } from '../../domain/planner/selection-planner';
@@ -98,15 +98,8 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         effects.closeInspector();
         effects.changed();
     }
-    function prepareSectionChange(delta:number) {
-        return planSectionChange(getDesign(),delta, rules.plannerConfig());
-    }
-    function applySectionChange(plan:SectionChangePlan) {
-        if(plan.sourceKey!==sectionChangeKey(getDesign())||!plan.proposal){effects.report('Layout changed. Try the section change again.');return false;}
-        const checked=planSectionChange(getDesign(),plan.count-getDesign().n, rules.plannerConfig());
-        if(!checked)return false;
-        // Revalidate detached geometry before committing a single history entry.
-        const p=plan.proposal;
+    /** Puts a planned change in as one step of the history; false, with nothing changed, where the piece cannot be so. */
+    function applySectionChange(plan:SectionChangePlan, p:PlannerProposal) {
         const width=p.sections.reduce((n,s)=>n+s.width,0)+(p.sections.length+1)*wardrobePanelThickness(studioCtx, getDesign());
         const valid=scoreLayout(p.sections,rules.plannerConfig(),p.dividers??[]).metrics.valid;
         if(!valid||p.sections.length!==plan.count||Math.abs(width-getDesign().w)>.03)return false;
@@ -130,10 +123,10 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
     function changeSections(delta:number) {
         if(delta!==1&&delta!==-1)return;
         if(getDesign().secs.some(items=>items.length)||getDesign().dividers.length){
-            const plan=prepareSectionChange(delta);
+            const plan=planSectionChange(getDesign(),delta,rules.plannerConfig());
             if(!plan){effects.report('No room for this section count');return;}
             if(!plan.proposal){effects.report('This section change cannot preserve your fittings. Move or resize them first.');return;}
-            if(!applySectionChange(plan)) effects.report('This section change cannot preserve your fittings under the wardrobe top. Move or resize them first.');
+            if(!applySectionChange(plan,plan.proposal)) effects.report('This section change cannot preserve your fittings under the wardrobe top. Move or resize them first.');
             return;
         }
         const n=getDesign().n+delta;

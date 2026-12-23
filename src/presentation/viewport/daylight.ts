@@ -31,7 +31,6 @@ export const TIMES_OF_DAY = [
     light: { direction: [1.2, 2.4, 1.4], sun: [0x9fb6ff, .14], sky: [0x334674, 0x0f0c0a, .2], fill: [0x6a78a8, .1], ambient: [0x1c2442, .08] },
   },
 ] as const satisfies readonly TimeOfDay[];
-export type TimeOfDayId = typeof TIMES_OF_DAY[number]['id'];
 export const timeOfDay = (id: string): TimeOfDay => (TIMES_OF_DAY as readonly TimeOfDay[]).find(t => t.id === id) ?? TIMES_OF_DAY[0];
 
 /** A moment of the day dial: the time of day at `hour`, blended from TIMES_OF_DAY. */

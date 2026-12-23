@@ -63,7 +63,7 @@ test('the 3D view builds a piece again when a setting it draws changes, and only
   const keys = (state: EditorState) => [sceneGeometryFingerprint(sceneOf(state), {}, {}), wardrobeDesignFingerprint({ id: 1, state }, 1, {}, {})];
   for (const key of KEYS) {
     const [before, after] = changed(key), was = keys(before), is = keys(after);
-    assert.deepEqual(was.map((text, i) => text !== is[i]), [entry(key).drawn, entry(key).drawn], key);
+    assert.deepEqual(was.map((text, i) => text !== is[i]), [!!entry(key).drawn, !!entry(key).drawn], key);
   }
   // Named here as well: a setting that is drawn and not marked so would leave an old picture on the screen.
   assert.deepEqual(KEYS.filter(key => !entry(key).drawn).sort(), ['piecePreset', 'proposal', 'reachLine', 'unitType']);

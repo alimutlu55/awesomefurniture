@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { roomOf, type CabinetData } from '../../domain/pieces/pieces';
+import type { EditorCabinet } from '../../application/projects/editor-scene';
+import { drawnSettings } from '../../domain/design/design-settings';
+import { roomOf } from '../../domain/pieces/pieces';
 import type { Studio } from '../../domain/studio/studio';
 import { samePiece, viewCutaway, type PieceRef, type ViewBody } from '../../domain/studio/view-cutaway';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
@@ -12,7 +14,7 @@ const name = (key: PieceRef) => key.family + ':' + key.id;
 export interface ViewCutawayPorts {
   readonly scene: THREE.Scene;
   /** The room and the cabinets standing in it, as they are now. */
-  room(): { readonly studio: Studio | undefined; readonly cabinets: readonly CabinetData[] };
+  room(): { readonly studio: Studio | undefined; readonly cabinets: readonly EditorCabinet[] };
   /** Each cabinet's 3D group, in the cabinets' order. */
   groups(): readonly THREE.Object3D[];
   /** The piece being worked on, and the point on the floor the camera is aimed at. */
@@ -47,11 +49,10 @@ export function createViewCutaway(studioCtx: StudioContext, ports: ViewCutawayPo
   const hidden = new Map<string, number>();
   let drawn = '', marked = '', bodies: readonly ViewBody[] = [], of: Studio | undefined, stamp = '';
 
-  /** The pieces of the room as boxes, made again only when the room or a cabinet's place or size changes. */
+  /** The pieces of the room as boxes, made again only when the room, a cabinet or its place changes. */
   function read() {
     const { studio, cabinets } = ports.room();
-    let next = '';
-    for (const c of cabinets) next += [c.id, c.x, c.y || 0, c.z, c.angle, c.state.w, c.state.d, c.state.h, c.state.stands, c.state.unit].join() + ';';
+    const next = JSON.stringify(cabinets.map(c => [c.id, c.x, c.y || 0, c.z, c.angle, drawnSettings(c.state)]));
     if (studio !== of || next !== stamp) { of = studio; stamp = next; bodies = roomOf(studioCtx, studio, cabinets).bodies; }
     return { studio, cabinets };
   }

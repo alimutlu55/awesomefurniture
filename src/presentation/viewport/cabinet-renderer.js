@@ -25,7 +25,7 @@ import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { createGarmentRenderer } from './garment-renderer';
 import { createHandbagRenderer } from './handbag-renderer';
 import { createTrouserRenderer } from './trouser-renderer';
-import { createCabinetBuildCache, sceneGeometryFingerprint, wardrobeDesignFingerprint, createCvRectCache, createLabelDimMeasurer } from './cabinet-build-cache.js';
+import { createCabinetBuildCache, sceneGeometryFingerprint, wardrobeDesignFingerprint } from './cabinet-build-cache.js';
 import { createLabelLayout } from './label-layout.js';
 import { chosenLeaf } from '../editor/selection-state.js';
 import { cornerCabinetWidths } from '../../domain/kitchen/corner-widths';
@@ -157,8 +157,6 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     const sharedGeometries = () => new Set([...boards.sharedGeometries, ...clothes.sharedGeometries, ...bags.sharedGeometries, ...trousers.sharedGeometries]);
     const buildCache = createCabinetBuildCache({ resources, boards, clothes, bags, trousers });
     lifetime?.cleanup(() => { buildCache.disposeAll(sharedMaterials(), sharedGeometries()); boards.dispose(); });
-    const getCvRect = createCvRectCache(resources?.cv);
-    const labelDim = createLabelDimMeasurer();
     let lastSceneFingerprint = '', cachedActiveRenderMap = new Map();
     /** Keeps the sun's shadows sharp: its shadow camera covers the room and the wardrobes, no more. */
     function fitLight() {
@@ -237,7 +235,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         fitLight();
         studio?.select(studioEditor?.valid() ?? null);
         const selected = model.activeCabinet(), widths = new Map(model.scene.wardrobes.map(w => [w.id, cornerCabinetWidths(studioCtx, w, model.scene.wardrobes)])),
-            reach = model.scene.maxReach, widthKey = JSON.stringify([[...widths], !!selectionState.editingSize, reach]),
+            reach = model.scene.maxReach, widthKey = JSON.stringify([[...widths], reach]),
             designs = sceneGeometryFingerprint(model.scene, selectionState, interactionState) + widthKey, activeId = model.scene.activeWardrobe;
         const poseKey = JSON.stringify([model.scene.studio, model.scene.wardrobes.map(w => [w.id, w.x, w.y, w.z, w.angle])]);
         if (poseKey !== frontSceneKey || designs !== designsKey) {
@@ -309,7 +307,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         for (const wardrobe of model.scene.wardrobes) {
             // Fixed return panels and their handles depend on neighbours even when this cabinet is not selected.
             const wKey = wardrobeDesignFingerprint(wardrobe, model.scene.activeWardrobe, selectionState, interactionState)
-                + JSON.stringify([widths.get(wardrobe.id), !!(wardrobe.id === activeId && (selectionState.editingSize || selectionState.focusOn)) && [!!selectionState.editingSize, reach], doorsBeside.get(wardrobe.id)]);
+                + JSON.stringify([widths.get(wardrobe.id), wardrobe.id === activeId && !!(selectionState.editingSize || selectionState.focusOn) && reach, doorsBeside.get(wardrobe.id)]);
             let cached = buildCache.get(wardrobe.id);
             if (!cached || cached.key !== wKey) {
                 if (cached) buildCache.disposeWardrobe(wardrobe.id, sharedMaterials(), sharedGeometries());
@@ -381,7 +379,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     const positionLabels = createLabelLayout({
         dom, renderState, resources, shapeInspector, selectionState,
         drawScreenRuler, finishScreenRuler, overlay, inspector, updateItemResizeHandles,
-        updateMoveIcons, getCvRect, labelDim
+        updateMoveIcons
     });
     return {
         assist, redrawStudio, studioPickables: () => studio?.pickables() ?? [], wallGuide: segment => studio?.guide(segment),

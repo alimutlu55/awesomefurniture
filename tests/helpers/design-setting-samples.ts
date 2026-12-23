@@ -13,11 +13,11 @@ export type Setting = keyof EditorDesign;
 export const SETTINGS = Object.keys(DESIGN_SETTINGS) as Setting[];
 
 export const wardrobe = (): EditorState => createEditorState(PLATFORM_STUDIO);
-export const kitchen = (unit: 'base' | 'tall' = 'base'): EditorState => ({ ...wardrobe(), ...createKitchenDesign(PLATFORM_STUDIO, unit) });
+export const kitchen = (unit: Parameters<typeof createKitchenDesign>[1] = 'base'): EditorState => ({ ...wardrobe(), ...createKitchenDesign(PLATFORM_STUDIO, unit) });
 
 /** A piece and the same piece with one setting changed to another value a person could give it. */
 export const SAMPLES: { readonly [K in Setting]-?: readonly [piece: () => EditorState, value: (design: EditorState) => EditorDesign[K]] } = {
-  construction: [wardrobe, () => ({ joints: 'dowel', back: 'grooved', wallStripOverMm: 20 })],
+  construction: [wardrobe, () => ({ joints: 'dowel', back: 'grooved', wallStripOverMm: 20, topSideReachMm: 20, worktopOverhangMm: 40 })],
   plinthHeight: [kitchen, () => 12],
   plinthSetback: [kitchen, () => 5],
   stands: [wardrobe, () => 'floor'],
@@ -33,7 +33,7 @@ export const SAMPLES: { readonly [K in Setting]-?: readonly [piece: () => Editor
   fridgeSplit: [() => kitchen('tall'), () => 90],
   ventilationWidth: [kitchen, () => 20],
   ventilationHeight: [kitchen, () => 5],
-  materials: [wardrobe, d => ({ ...d.materials!, frontDecorId: d.materials!.frontDecorId === 'egger-w1000' ? 'egger-h1180' : 'egger-w1000' })],
+  materials: [wardrobe, d => ({ ...d.materials!, carcassDecorId: 'egger-w1000-st9', frontDecorId: 'egger-h1180-st37' })],
   w: [wardrobe, d => d.w + 10],
   h: [wardrobe, d => d.h - 10],
   d: [wardrobe, d => d.d + 5],
@@ -43,7 +43,8 @@ export const SAMPLES: { readonly [K in Setting]-?: readonly [piece: () => Editor
   dividers: [wardrobe, () => [{ i: 0, orientation: 'horizontal', x0: 0, x1: 30, y: 100 }]],
   openFloors: [wardrobe, () => [0]],
   wallStrips: [wardrobe, () => ({ left: 5 })],
-  fin: [wardrobe, d => d.fin === 'Oak' ? 'White' : 'Oak'],
+  // The colour names of the first designs count where no boards are chosen.
+  fin: [() => ({ ...wardrobe(), materials: undefined }), d => d.fin === 'Oak' ? 'White' : 'Oak'],
   doors: [wardrobe, d => d.doors === 'glass' ? 'hinged' : 'glass'],
   fronts: [wardrobe, d => ({ ...d.fronts, style: 'shaker' })],
   doorHang: [wardrobe, () => 'left'],
@@ -58,8 +59,8 @@ export const SAMPLES: { readonly [K in Setting]-?: readonly [piece: () => Editor
   unitType: [kitchen, () => 'b:studio:base-60'],
   piecePreset: [wardrobe, () => 'bookcase'],
 };
-/** The piece of a setting's sample before and after it changes. */
-export const changed = (key: Setting): readonly [EditorState, EditorState] => {
-  const [piece, value] = SAMPLES[key], before = piece();
-  return [before, { ...piece(), [key]: value(piece()) }];
+/** A piece before and after a setting changes: the setting's own sample, or the piece given here. */
+export const changed = (key: Setting, piece: () => EditorState = SAMPLES[key][0]): readonly [EditorState, EditorState] => {
+  const value = SAMPLES[key][1];
+  return [piece(), { ...piece(), [key]: value(piece()) }];
 };

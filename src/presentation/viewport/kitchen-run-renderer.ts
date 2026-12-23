@@ -1,7 +1,7 @@
 import { automaticInstallationParts } from '../../domain/kitchen/automatic-installation';
 import { drawKitchenFixture } from './kitchen-fixture-renderer';
 import * as THREE from 'three';
-import { drawnSettings } from '../../domain/design/design-settings';
+import { sharedSettings } from '../../domain/design/design-settings';
 import { kitchenSpans, type KitchenSpan } from '../../domain/kitchen/kitchen-runs';
 import type { WorktopUnit } from '../../domain/kitchen/worktop-places';
 import { bowlUnder, builtInto, cornersIn, cutoutCorners, hasBowl, type OwnRect, worktopCutouts, type WorktopCutout } from '../../domain/kitchen/worktop-cutouts';
@@ -33,8 +33,8 @@ interface Hung { readonly holes: FlatPoint[][]; key: string }
 
 /**
  * The parts a kitchen run shares: one worktop over its base units, one plinth under its floor units, and what
- * sits in the worktop (sinks with their taps, hobs). Rebuilt only when a kitchen unit moves, resizes or changes
- * what it holds, so dragging a unit along the wall extends and splits the worktop as it goes. A sink dragged along it only
+ * sits in the worktop (sinks with their taps, hobs). Built again only when a piece moves or a setting drawn in these parts
+ * changes (`sharedSettings`), so dragging a unit along the wall extends and splits the worktop as it goes. A sink dragged along it only
  * moves its hole: the worktop with a hole, the bowl and the top of the cabinet under it are cut again, nothing else.
  * `groups`: the pieces as drawn, each with its id in `userData.wardrobe`.
  */
@@ -181,12 +181,11 @@ export function createKitchenRunRenderer(studioCtx: StudioContext, scene: THREE.
       part.visible = !units.every(hidden);
     }
   }
-  /** Brings the shared parts up to date with the units; cheap when nothing a run depends on changed. */
+  /** Brings the shared parts up to date with the units: nothing is built while no setting drawn in them changed. */
   function sync(cabinets: readonly Unit[]) {
-    const units = cabinets.map(asDrawn), pose = (u: Unit) => [u.id, u.x, u.y || 0, u.z, u.angle];
+    const units = cabinets.map(asDrawn), keyOf = (some: readonly Unit[]) => JSON.stringify(some.map(u => [u.id, u.x, u.y || 0, u.z, u.angle, sharedSettings(u.state)]));
     // A sink or hob of its own shares no part of the run: only its hole follows it.
-    const next = JSON.stringify(units.filter(u => !isWorktopFixture(u.state)).map(u => [...pose(u), drawnSettings(u.state)]));
-    const cuts = JSON.stringify(units.filter(u => isWorktopFixture(u.state)).map(u => [...pose(u), u.state.w, u.state.d]));
+    const next = keyOf(units.filter(u => !isWorktopFixture(u.state))), cuts = keyOf(units.filter(u => isWorktopFixture(u.state)));
     if (next !== key) { key = next; cutKey = null; build(units); }
     if (cuts !== cutKey) { cutKey = cuts; cut(units); }
     fit();

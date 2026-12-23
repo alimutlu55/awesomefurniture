@@ -10,7 +10,7 @@ import { cornerDegree, wallLine, type Studio } from '../../src/domain/studio/stu
 import { studioProblems } from '../../src/domain/studio/studio-validation';
 import { createStudio2DGestures } from '../../src/presentation/editor/studio-2d-gestures';
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
-import { renderFurniture, createTransform } from '../../src/presentation/editor/studio-2d-canvas';
+import { createFurniturePlan, createTransform } from '../../src/presentation/editor/studio-2d-canvas';
 import type { RoomSelection } from '../../src/presentation/viewport/studio-renderer';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -191,7 +191,7 @@ test('rotated 2D furniture footprints and fronts match the collision geometry', 
   const collision = createCabinetGeometry(PLATFORM_STUDIO, () => [cabinet]);
   for (const angle of [30, 90, 135, 270]) {
     cabinet.angle = angle;
-    const markup = renderFurniture([cabinet], cabinet.id);
+    const markup = createFurniturePlan(PLATFORM_STUDIO)([cabinet], cabinet.id);
     const points = markup.match(/<polygon points="([^"]+)"/)![1]!.split(' ').map(p => p.split(',').map(Number));
     const axes = collision.cabinetAxes(cabinet);
     const u = axes[0]!, v = axes[1]!;

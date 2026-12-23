@@ -4,10 +4,16 @@ import { scrubberBottom } from './dimension-scrubber-label';
 import { shapeHandleVisible } from './shape-handle-visibility';
 import { deconflictLabels } from './label-deconflict';
 
+/** Where the 3D view is on the page. Read anew each time: a sheet over the page changes it without a resize. */
+export const canvasBox = cv => cv?.getBoundingClientRect?.() ?? { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+
+/** A label's size on the page. Read anew each time: its style follows the window, the focus and typing in it. */
+export const labelSize = ({ el, canvasScale = 1 }) => ({ w: (el.offsetWidth || 30) * canvasScale, h: (el.offsetHeight || 18) * canvasScale });
+
 export function createLabelLayout({
     dom, renderState, resources, shapeInspector, selectionState,
     drawScreenRuler, finishScreenRuler, overlay, inspector, updateItemResizeHandles,
-    updateMoveIcons, getCvRect, labelDim
+    updateMoveIcons
 }) {
     const { $, document } = dom;
 
@@ -21,7 +27,7 @@ export function createLabelLayout({
         resources.cam.updateMatrixWorld(true);
         inspector.updateItemBar();
         overlay?.orient();
-        const r = getCvRect();
+        const r = canvasBox(resources.cv);
         const owners = new Set(renderState.labs.map(l => l.owner).filter(Boolean));
         owners.forEach(owner => owner.updateWorldMatrix(true, false));
         renderState.labs.forEach(l => { sizeCanvasAdd(l, resources.cam, r); sizeCanvasHandle(l, resources.cam, r); });
@@ -38,7 +44,7 @@ export function createLabelLayout({
             const q = l.p.clone();
             if (l.owner) l.owner.localToWorld(q);
             q.project(resources.cam);
-            const d = labelDim(l);
+            const d = labelSize(l);
             return { x: (q.x * .5 + .5) * r.width, y: (-q.y * .5 + .5) * r.height, w: d.w, h: d.h };
         }).concat(resizeOccupied);
 
@@ -64,7 +70,7 @@ export function createLabelLayout({
                 return;
             }
             let x = (renderState.pv.x * .5 + .5) * r.width, y = (-renderState.pv.y * .5 + .5) * r.height;
-            const d = labelDim(l), ew = d.w, eh = d.h;
+            const d = labelSize(l), ew = d.w, eh = d.h;
             if (l.reachFrom) {
                 renderState.pv2.copy(l.reachFrom);
                 if (l.owner) l.owner.localToWorld(renderState.pv2);

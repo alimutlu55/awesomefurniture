@@ -6,7 +6,7 @@ import { stepStudioWall } from '../../src/domain/studio/studio-plan';
 import { door2DPlan, wall2DPlan, type Point2D } from '../../src/domain/studio/studio-plan';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
-import { createTransform, renderFurniture, renderRooms, renderWalls } from '../../src/presentation/editor/studio-2d-canvas';
+import { createTransform, createFurniturePlan, renderRooms, renderWalls } from '../../src/presentation/editor/studio-2d-canvas';
 import { layoutPlanLabels, polygonOverlapsRect, rectanglesOverlap, renderPlanLabels, type LabelRect } from '../../src/presentation/editor/studio-2d-labels';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -32,7 +32,7 @@ for (const zoom of [.25, .55, 1.2, 2.5]) {
     const labels = layoutPlanLabels({ studioCtx: PLATFORM_STUDIO, studio, wardrobes, transform, selection: { kind: 'wall', id: 'w1' }, exclusions, guides });
     assert.ok(labels.length > 1, 'keeps useful labels on screen');
     assert.ok(labels.some(l => l.wallId === 'w1'), 'selected wall takes priority');
-    const objects: Point2D[][] = [...studio.walls.map(w => wall2DPlan(studio, w)!.solid), ...rectangles(renderFurniture(wardrobes, 1))].map(p => p.map(toScreen));
+    const objects: Point2D[][] = [...studio.walls.map(w => wall2DPlan(studio, w)!.solid), ...rectangles(createFurniturePlan(PLATFORM_STUDIO)(wardrobes, 1))].map(p => p.map(toScreen));
     for (const [i, label] of labels.entries()) {
       assert.ok(label.box.x >= 0 && label.box.y >= 0 && label.box.x + label.box.width <= transform.width && label.box.y + label.box.height <= transform.height);
       for (const object of objects) assert.equal(polygonOverlapsRect(object, label.box), false, `${label.id} clears geometry`);

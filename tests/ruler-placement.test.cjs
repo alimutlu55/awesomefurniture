@@ -2,7 +2,7 @@ const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const THREE = require('three');
 const { rulerScreenPlacement: place } = require('../src/presentation/viewport/ruler-layout.js');
-const { createLabelDimMeasurer, createCvRectCache } = require('../src/presentation/viewport/cabinet-build-cache.js');
+const { canvasBox, labelSize } = require('../src/presentation/viewport/label-layout.js');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
 const bounds = { left: 0, right: 800, bottom: 600 };
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
@@ -28,13 +28,13 @@ test('height value has no placement jump when its projected edge crosses 80 pixe
  close(large.y - small.y, .01); close(large.x, small.x);
 });
 test('label measurements follow CSS and inline editing changes without text changes', () => {
- const measure = createLabelDimMeasurer(), l = { el: { offsetWidth: 60, offsetHeight: 18, textContent: 'W 200' } };
- assert.deepEqual(measure(l), { w: 60, h: 18 });
+ const l = { el: { offsetWidth: 60, offsetHeight: 18, textContent: 'W 200' } };
+ assert.deepEqual(labelSize(l), { w: 60, h: 18 });
  l.el.offsetWidth = 90; l.el.offsetHeight = 28;
- assert.deepEqual(measure(l), { w: 90, h: 28 });
+ assert.deepEqual(labelSize(l), { w: 90, h: 28 });
 });
 test('label bounds follow sheet layout changes immediately', () => {
- let r = { width: 375, height: 812 }; const get = createCvRectCache({ getBoundingClientRect: () => r });
+ let r = { width: 375, height: 812 }; const get = () => canvasBox({ getBoundingClientRect: () => r });
  assert.equal(get().height, 812); r = { width: 375, height: 420 }; assert.equal(get().height, 420);
 });
 test('whole furniture rulers start at the actual corners and cached strokes reattach after a rebuild', t => {
