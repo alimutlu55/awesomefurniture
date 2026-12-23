@@ -1,4 +1,4 @@
-import { type DoorJoin, type LeafSettings, MAX_LEAVES } from '../../../design/domain/wardrobe/front-settings';
+import { type DesignFronts, type DoorJoin, type LeafSettings, MAX_LEAVES } from '../../../design/domain/wardrobe/front-settings';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { wardrobePanelThickness } from './carcass';
 import { coverProblem } from './door-contents';
@@ -114,6 +114,14 @@ function hangTrue(studioCtx: StudioContext, design: EditorDesign): void {
 /** What the command did to the bays: split bay `split`, made `joined` and the next one, or laid them out anew. */
 export type BayChange = { readonly split: number } | { readonly joined: number } | 'anew';
 
+/** The fixed fronts at the top of the bays, each under its bay's new number: on both halves of a bay split, on two joined
+ * where either had one. Bays laid out anew keep theirs by number. */
+function fixedTopOnBays(was: NonNullable<DesignFronts['fixedTop']>, change: BayChange): NonNullable<DesignFronts['fixedTop']> {
+  if (change === 'anew') return was;
+  const split = (bay: number, at: number) => bay < at ? [bay] : bay === at ? [bay, bay + 1] : [bay + 1], joined = (bay: number, at: number) => [bay > at ? bay - 1 : bay];
+  return Object.fromEntries(Object.entries(was).flatMap(([bay, down]) => ('split' in change ? split(Number(bay), change.split) : joined(Number(bay), change.joined)).map(now => [now, down])));
+}
+
 /**
  * Hangs the fronts of `before` on `after`, whose bays are others: its doors go with their bays, as the bays open to the floor
  * do. Without this a door is left on a bay that is gone, which no saved design may hold, or stands on the bay that took its
@@ -121,6 +129,7 @@ export type BayChange = { readonly split: number } | { readonly joined: number }
  * No door is left wider than it hangs true (hangTrue); as many bays laid out anew keep their doors by number.
  */
 export function hangOnBays(studioCtx: StudioContext, before: EditorDesign, after: EditorDesign, change: BayChange): void {
+  if (before.fronts?.fixedTop) after.fronts = { ...after.fronts, fixedTop: fixedTopOnBays(before.fronts.fixedTop, change) };
   if (!before.fronts?.leaves) return;
   if (change !== 'anew') {
     after.fronts = { ...after.fronts, leaves: 'split' in change ? leavesOfSplitBay(studioCtx, before, after, change.split) : leavesOfJoinedBays(studioCtx, before, after, change.joined) };

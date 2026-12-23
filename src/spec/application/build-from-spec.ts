@@ -3,6 +3,7 @@ import { MAX_OUTER_HEIGHT } from '../../furniture/domain/wardrobe/shape/wardrobe
 import type { EditorCabinet, EditorScene } from '../../editing/application/projects/editor-scene';
 import { createMisfit } from '../../build/application/projects/misfit';
 import { createSceneCommands } from '../../layout/application/commands/scene-commands';
+import { createBowlFronts } from '../../layout/application/projects/bowl-fronts';
 import { createEditorMapper } from '../../saving/application/editor-mapper';
 import { createSceneDescriber, type SceneReport } from './describe-scene';
 import { createProject, type ProjectDocument } from '../../design/domain/project/project';
@@ -150,6 +151,7 @@ export function buildFromSpec(spec: DesignSpec, id: string, options: SpecOptions
   if (!problems.length) createSpecFit({ studioCtx: offer.studioCtx }).buildFits(build, spec.fit, [...numbers.keys()]);
   if (problems.length) return { ok: false, problems };
   const gone = strips.followSpecWalls(scene);
+  createBowlFronts({ studioCtx: offer.studioCtx }).followBowls(scene);
   const corners = createSpecCornerDoors({ studioCtx: offer.studioCtx }), before = options.onto ?? null;
   corners.hangAwayFromCorners(before, scene);
   // Nothing an agent builds may be a piece that cannot stand shut, open or shut again: the editor keeps no such edit either.

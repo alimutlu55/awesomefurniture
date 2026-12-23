@@ -5,6 +5,10 @@ import { fullHeightFridgeHousing } from './kitchen-fronts';
 import { doorFit } from '../wardrobe/door-fit';
 import { frontRect, type FrontEdge } from '../wardrobe/front-rect';
 import { hangsOnWall } from '../../../design/domain/furniture/piece-stand';
+import { fittingsShowFronts } from '../../../design/domain/furniture/furniture-traits';
+import { ownsFront } from '../../../design/domain/wardrobe/fittings';
+import { HINGE_LEAST_EDGE } from '../wardrobe/hinge-rules';
+import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import type { FaceWidth } from './corner-widths';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
@@ -44,6 +48,30 @@ export function kitchenItemFrontRects(studioCtx: StudioContext, design: EditorDe
   (geometry.widths() as number[]).forEach((sw, bay) => {
     for (const [index, pos] of (geometry.computeLayout(bay) as Laid[]).entries()) out.push({ ...kitchenItemFrontRect(studioCtx, design, bayL, pos, design.secs[bay]![index]!.h), bay, index });
     bayL += sw + stock;
+  });
+  return out;
+}
+
+/** The front rectangles of the fittings that show one of their own over the carcass (fittings.ts ownsFront). */
+export const ownedFrontRects = (studioCtx: StudioContext, design: EditorDesign) =>
+  kitchenItemFrontRects(studioCtx, design).filter(r => ownsFront(design.secs[r.bay]?.[r.index]?.k));
+
+/**
+ * The fixed fronts at the top of a kitchen unit's bays (`DesignFronts.fixedTop`: a sink's, over its bowl), each set out as a
+ * fitting's front there is, over the whole bay. One stops at its own seam, or goes on down to the fittings' fronts below it
+ * where a door between them would have no room for its two hinges (HINGE_LEAST_EDGE); none where they fill the bay.
+ */
+export function fixedTopFronts(studioCtx: StudioContext, design: EditorDesign): (Rect & { readonly bay: number })[] {
+  const downs = design.fronts?.fixedTop;
+  if (!downs || !fittingsShowFronts(design)) return [];
+  const stock = wardrobePanelThickness(studioCtx, design), top = design.h - stock, least = HINGE_LEAST_EDGE + doorFit(studioCtx, design).reveal;
+  const owned = ownedFrontRects(studioCtx, design), out: (Rect & { bay: number })[] = [];
+  let bayL = stock;
+  sectionWidths(studioCtx, design).forEach((w, bay) => {
+    const down = downs[bay], seam = Math.max(interiorFloorOf(studioCtx, design), design.h - (down ?? 0)), under = Math.max(0, ...owned.filter(r => r.bay === bay).map(r => r.y1));
+    const y0 = under > 0 && seam - under < least ? under : seam;
+    if (down !== undefined && y0 < top - .01) out.push({ ...kitchenItemFrontRect(studioCtx, design, bayL, { off: 0, w, y0 }, top - y0), bay });
+    bayL += w + stock;
   });
   return out;
 }
