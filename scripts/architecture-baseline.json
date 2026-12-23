@@ -261,7 +261,8 @@
   "kindNames": {
     "src/application/commands/appearance-commands.ts": 1,
     "src/application/commands/item-commands.ts": 1,
-    "src/application/commands/kitchen-construction.ts": 3,
+    "src/application/commands/kitchen-construction-change.ts": 1,
+    "src/application/commands/kitchen-construction-fit.ts": 2,
     "src/application/projects/configuration-summary.ts": 1,
     "src/domain/engine/physics/structure.ts": 3,
     "src/domain/furniture/furniture-offer.ts": 1,
