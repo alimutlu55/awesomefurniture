@@ -1,3 +1,5 @@
+import type { DesignHistory } from '../../../editing/application/history/design-edits';
+import type { OpenEdit } from '../../../editing/application/history/open-edit';
 import type { EditorModel } from '../../../editing/application/projects/editor-model';
 import { createSceneCommands } from './scene-commands';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
@@ -11,18 +13,19 @@ import { cabinetResizeTravel } from './millimetre-alignment';
 export type ScrubDimension = 'w' | 'd' | 'h' | 'h-left' | 'h-right';
 interface Ports {
     model: Pick<EditorModel, 'activeCabinet' | 'snapshot' | 'restore' | 'scene'>;
-    checkpoint(before: string): void;
+    history: Pick<DesignHistory, 'begin'>;
     /** The business's catalog, which the resizes keep to (B78). */
     studioCtx: StudioContext;
 }
 /** A reversible preview transaction. Every preview starts from the same design,
  * so returning a finger to its origin also restores any fitted contents. */
-export function createTactileEdits({ model, checkpoint, studioCtx }: Ports) {
+export function createTactileEdits({ model, history, studioCtx }: Ports) {
     const { sizeTargets } = createAlignTargets({ studioCtx });
     const { changeAccordionShelf } = createAccordionShelves({ studioCtx });
     const commands = createSceneCommands(() => model.scene, { studioCtx });
-    type Gesture = { before: string; id: number; dimension: ScrubDimension; start: number }
-        | { before: string; id: number; section: number; x: number; y: number; applied: number };
+    /** The edit of a size begins with the first try: a badge that is only tapped changes nothing, and is still there for the click that opens it. */
+    type Gesture = { edit: OpenEdit | null; id: number; dimension: ScrubDimension; start: number }
+        | { edit: OpenEdit; id: number; section: number; x: number; y: number; applied: number };
     let gesture: Gesture | null = null;
     const value = (key: ScrubDimension) => {
         const state = model.activeCabinet().state;
@@ -33,19 +36,18 @@ export function createTactileEdits({ model, checkpoint, studioCtx }: Ports) {
     };
     function finish(cancel = false) {
         const g = gesture; gesture = null;
-        if (!g) return false;
-        if (cancel || ('section' in g && g.applied === 0)) { model.restore(g.before); return false; }
-        const changed = model.snapshot() !== g.before;
-        if (changed) checkpoint(g.before);
-        return changed;
+        if (!g?.edit) return false;
+        if (cancel || ('section' in g && g.applied === 0)) { g.edit.cancel(); return false; }
+        return g.edit.keep();
     }
     /** `tolerance`: how near (cm) a size must come to one that lines up with a neighbour or wall to catch it, from
      * the slider's own scale; without it, typed values catch only within a millimetre or two. */
     function previewDimension(delta: number, tolerance?: number) {
         const g = gesture;
         if (!g || !('dimension' in g) || !Number.isFinite(delta)) return null;
+        const edit = g.edit ??= history.begin();
         const apply = (amount: number) => {
-            model.restore(g.before);
+            edit.restart();
             if (Math.abs(amount) < .01) return true;
             if (g.dimension === 'h-left' || g.dimension === 'h-right') {
                 const shape = resolveShape(studioCtx, model.activeCabinet().state), index = g.dimension === 'h-left' ? 0 : shape.top.length - 1;
@@ -81,22 +83,24 @@ export function createTactileEdits({ model, checkpoint, studioCtx }: Ports) {
     }
     return {
         value, finish, previewDimension, active: () => gesture !== null,
-        beginDimension(dimension: ScrubDimension) {
+        /** Tells everyone how the edit stands now. */
+        show: () => { gesture?.edit?.show(); },
+        /** `edit`: the open edit this is part of, where another holds it (a slider). */
+        beginDimension(dimension: ScrubDimension, edit?: OpenEdit) {
             finish(true);
-            const cabinet = model.activeCabinet();
-            gesture = { before: model.snapshot(), id: cabinet.id, dimension, start: value(dimension) };
+            gesture = { edit: edit ?? null, id: model.activeCabinet().id, dimension, start: value(dimension) };
         },
         beginShelves(section: number, x: number, y: number, cabinetId = model.activeCabinet().id) {
             finish(true);
-            const before = model.snapshot();
             if (!model.scene.wardrobes.some(c => c.id === cabinetId)) return;
+            const edit = history.begin();
             model.scene.activeWardrobe = cabinetId;
-            gesture = { before, id: cabinetId, section, x, y, applied: 0 };
+            gesture = { edit, id: cabinetId, section, x, y, applied: 0 };
         },
         previewShelves(count: number) {
             const g = gesture;
             if (!g || !('section' in g) || !Number.isFinite(count)) return 0;
-            model.restore(g.before);
+            g.edit.restart();
             model.scene.activeWardrobe = g.id;
             let applied = 0;
             for (let n = 0; n < Math.min(8, Math.abs(Math.trunc(count))); n++) {

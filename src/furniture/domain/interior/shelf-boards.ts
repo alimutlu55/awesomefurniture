@@ -42,6 +42,8 @@ const owns = (ref: ShelfBoardRef) => (b: InteriorBoard) => 'item' in b.owner && 
 
 /** The boards of `ref` in a bay as built: one, or several stretches where a loose board takes part of the line. */
 export const shelfBoardsOf = (bay: InteriorBay | undefined, ref: ShelfBoardRef): InteriorBoard[] => bay?.boards.filter(owns(ref)) ?? [];
+/** Whether the opening still brings that board with it. */
+export const shelfBoardBuilt = (studioCtx: StudioContext, design: EditorDesign, ref: ShelfBoardRef): boolean => shelfBoardsOf(interiorOf(studioCtx, design)[ref.bay], ref).length > 0;
 
 /** The shelf board of an opening under a point of bay `bay` (x from the bay's left inside face, y from the piece's
  * bottom): the nearest within reach. A product's own boards and loose boards are not answered here. `built` is the bay

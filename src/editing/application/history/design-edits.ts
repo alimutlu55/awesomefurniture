@@ -1,6 +1,7 @@
 import type { EditorModel } from '../projects/editor-model';
 import type { EditorScene } from '../projects/editor-scene';
 import { createChanges, type Changes } from '../changes';
+import { openEdit, type OpenEdit } from './open-edit';
 import { createSceneHistory } from './scene-history';
 
 type Model = Pick<EditorModel, 'snapshot' | 'restore' | 'scene'>;
@@ -21,6 +22,8 @@ export interface EditRules<Refusal> {
 export type DesignHistory = ReturnType<typeof createSceneHistory> & {
   /** The design is `scene` from now on: one undo step, and whoever listens is told at once. */
   replaceWith(scene: EditorScene): void;
+  /** Begins an edit that takes a while: a drag, a slider, a size being typed. */
+  begin(): OpenEdit;
 };
 
 /** Who hears how an edit went. */
@@ -34,8 +37,8 @@ export interface EditOutcome<Refusal> {
 }
 
 /**
- * The one way in for every edit. A command takes a checkpoint before it changes the design, a gesture when it lets go; from
- * there on nobody has to think of anything else:
+ * The one way in for every edit. A command takes a checkpoint before it changes the design, a gesture begins an `OpenEdit` and
+ * keeps it when it lets go; from there on nobody has to think of anything else:
  *   - once what is running is done, the rules are applied: an edit that cannot be kept is put back and `refused` says why,
  *     and what the edit left no place for follows it in the same undo step (`followed`);
  *   - whoever listens to `changes` is told: at once by a command that runs through `telling`, and for any other edit once
@@ -65,6 +68,8 @@ export function createDesignEdits<Refusal>(model: Model, { sameDesign, follow }:
     model.restore(JSON.stringify(scene));
     changes.tell();
   };
+  history.begin = () => openEdit({ model, checkpoint: history.checkpoint, tell: () => { changes.tell(); },
+    changedFrom: before => before !== model.snapshot() && !sameDesign(JSON.parse(before) as EditorScene, model.scene) });
   const changes: Changes = createChanges(tellAll => {
     const taken = checkpoints;
     tellAll();

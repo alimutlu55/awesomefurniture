@@ -15,7 +15,8 @@ export interface KitchenEditingPorts {
   readonly dom: Panel['dom'];
   readonly model: Gesture['model'] & RunFitOfferPorts['model'];
   readonly sceneCommands: Gesture['sceneCommands'] & Pick<SceneCommands, 'addKitchenUnit'>;
-  readonly history: Pick<DesignHistory, 'checkpoint' | 'replaceWith'>;
+  readonly history: Pick<DesignHistory, 'begin' | 'replaceWith'>;
+  readonly redraws: Gesture['redraws'];
   readonly lifetime: Gesture['lifetime'] & RunFitOfferPorts['lifetime'] & { cleanup(dispose: () => void): void };
   readonly picking: Gesture['picking'];
   readonly renderState: Gesture['renderState'];
@@ -26,7 +27,6 @@ export interface KitchenEditingPorts {
   readonly changes: Changes;
   readonly offer: Panel['offer'];
   readonly studioCtx: RunFitOfferPorts['studioCtx'];
-  readonly rendering: { build(): void };
   readonly inspector: { hidePop(): void };
   readonly shell: RunFitOfferPorts['shell'];
   readonly track: ((event: 'kitchen_array_committed', properties: { copies_added: number }) => void) & RunFitOfferPorts['track'];
@@ -35,8 +35,8 @@ export interface KitchenEditingPorts {
 /** The editor's kitchen parts: the Cabinets panel, whose new unit is selected, ready for Add item, the pull-out
  * gesture that copies a unit along its run, and Fit to wall, drawn with the panel (run-fit-offer.ts). */
 export function mountKitchenEditing(ports: KitchenEditingPorts) {
-  const { dom, model, sceneCommands, history, lifetime, picking, renderState, resources, cameraState, selectionState, changes, offer, studioCtx,
-  rendering, inspector, shell, track } = ports;
+  const { dom, model, sceneCommands, history, lifetime, picking, renderState, resources, cameraState, selectionState, changes, redraws, offer, studioCtx,
+  inspector, shell, track } = ports;
   const kitchenPanel = createKitchenPanel({ studioCtx, dom, add: (preset, empty) => {
     // From a selected cabinet's Add it joins that cabinet; from Add furniture it goes on the wall in view.
     const beside = dom.$('#pop2').dataset.addContext === 'kitchen';
@@ -50,9 +50,8 @@ export function mountKitchenEditing(ports: KitchenEditingPorts) {
   }, offer });
   // Pull-to-array: copies of a kitchen unit pulled out from its side or after a long press.
   const arrayFeedback = createTactileFeedback(dom);
-  const kitchenArray = createKitchenArrayGesture({ studioCtx, dom, model, sceneCommands, history, lifetime, picking, renderState,
-    callbacks: { rebuild: () => rendering.build(), finished: changes.tell,
-      added: count => { track('kitchen_array_committed', { copies_added: count }); }, toast: message => shell.toast(message), tick: count => arrayFeedback.tick(count) } });
+  const kitchenArray = createKitchenArrayGesture({ studioCtx, dom, model, sceneCommands, history, redraws, lifetime, picking, renderState,
+    callbacks: { added: count => { track('kitchen_array_committed', { copies_added: count }); }, toast: message => shell.toast(message), tick: count => arrayFeedback.tick(count) } });
   lifetime.cleanup(() => kitchenArray.dispose());
   return { kitchenPanel: withRunFitOffer(kitchenPanel, { dom, model, history, studioCtx, lifetime, selectionState, shell, track }), kitchenArray };
 }

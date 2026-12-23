@@ -12,15 +12,11 @@ export interface SurfaceShapeEditorPorts {
         /** Why a room would be refused, or null; the drawing's badge says it when a drag stops. */
         studioProblem?(room: Studio): string | null;
     };
-    readonly history: { checkpoint(snapshot: string): void };
+    readonly history: Pick<import('../../editing/application/history/design-edits').DesignHistory, 'begin'>;
+    readonly redraws: Pick<import('../../editing/application/redraws').Redraws, 'tell'>;
+    readonly changes: Pick<import('../../editing/application/changes').Changes, 'together'>;
     readonly listen: (target: EventTarget, type: string, handler: (e: Event) => void, options?: boolean | AddEventListenerOptions) => void;
     readonly callbacks: {
-        /** The room changed during a drag: redraw it. */
-        redraw(): void;
-        /** Wardrobes under a ceiling changed shape during a drag: rebuild them too. */
-        rebuild(): void;
-        /** An edit was committed: rebuild everything and the undo buttons. */
-        refresh(): void;
         report(message: string): void;
         /** Undo or redo, for phones, where the sheet stands in for the toolbar. */
         history(step: 'undo' | 'redo'): void;

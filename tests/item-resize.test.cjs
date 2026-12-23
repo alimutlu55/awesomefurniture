@@ -1,4 +1,5 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
+const { openEdit } = require('../src/editing/application/history/open-edit.ts');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
@@ -49,13 +50,13 @@ function model(secs){
 function edgeGestureFixture(items,index=1,design={}){
  const c=model(items);Object.assign(c.S,{d:60,doors:'none',dividers:[],profile:{longDrop:160},proposal:null},design);c.chosen={...c.chosen,item:index};
  const {createItemResize}=require('../src/editor/presentation/item-resize.js');
- const history=[],interactionState={},labels={dataset:{}};
+ const history=[],interactionState={},labels={dataset:{}},kept={snapshot:()=>JSON.stringify(c.S),restore:s=>{c.S=JSON.parse(s)}};
  const handle={classList:{add(){},remove(){}},setPointerCapture(){},hasPointerCapture(){return false}};
  const api=createItemResize({studioCtx: PLATFORM_STUDIO, dom:{$:()=>labels},geometry:c,commands:c,
-  model:{activeCabinet:()=>({state:c.S,chosen:c.chosen}),scene:{activeWardrobe:1},snapshot:()=>JSON.stringify(c.S),restore:s=>{c.S=JSON.parse(s)}},
+  model:{activeCabinet:()=>({state:c.S,chosen:c.chosen}),scene:{activeWardrobe:1},...kept},
   picking:{frontBlocks:()=>false,frontPoint:e=>({x:e.clientX/10,y:-e.clientY/10}),screenPoint:p=>({x:p.x*10,y:-p.y*10})},
   camera:{camRelease(){}},cameraState:{tgt:{y:0}},interactionState,
-  history:{checkpoint:s=>history.push(s)},changes:{tell(){}},shellState:{G:{}},inspector:{itemUI(){}},
+  history:{begin:()=>openEdit({model:kept,changedFrom:was=>was!==kept.snapshot(),checkpoint:was=>history.push(was),tell(){}})},changes:{together:deed=>deed()},shellState:{G:{}},inspector:{itemUI(){}},
   renderState:{Gr:{localToWorld:p=>p}},callbacks:{cancelMovement(){}}});
  const begin=(edge='bottom')=>api.beginItemEdgeResize({button:0,pointerId:1,pointerType:'touch',clientX:100,clientY:100,preventDefault(){},stopPropagation(){}},edge,handle);
  const move=delta=>api.moveItemEdgeResize({pointerId:1,clientX:100,clientY:100-delta*10});
@@ -178,9 +179,9 @@ test('invalid direct resize is rejected without changing any stored items',()=>{
 function cameraFixture(){
  const calls={reopen:0};
  const c=vm.createContext({snapItemEdge(){return null},calls,focusReady:false,scale:1,cameraX:0,vs:0,vz:1,hist:[],redoH:[],G:{},frontPoint(e){return{x:e.clientX/c.scale+c.cameraX,y:-e.clientY/c.scale}},$(selector){return{classList:{contains(){return true}}}},itemResizeFocusReady(){return c.focusReady},hidePop(){},reopenItemPanel(){calls.reopen++},update(){},applyItemEdgeSize(a,q){c.target=q},sceneSnapshot(){return c.target?'changed':'original'},restoreScene(){calls.restored=true}});
- c.itemEdgeGesture={pointer:1,edge:'right',g:{x0:0,x1:50,bayL:0,bw:200,w:50,h:30,y0:0,y1:30},pressX:100,pressY:100,lastX:100,lastY:100,delta:0,moved:false,layout:[],index:0,minW:25,minH:15,maxH:50,section:0,original:[],snapshot:'original',handle:{classList:{add(){},remove(){}},hasPointerCapture(){return false}}};
+ c.itemEdgeGesture={pointer:1,edge:'right',g:{x0:0,x1:50,bayL:0,bw:200,w:50,h:30,y0:0,y1:30},pressX:100,pressY:100,lastX:100,lastY:100,delta:0,moved:false,layout:[],index:0,minW:25,minH:15,maxH:50,section:0,original:[],handle:{classList:{add(){},remove(){}},hasPointerCapture(){return false}}};
  Object.assign(c,{itemEdgeSize:context.itemEdgeSize});
- gestureFixture(c);
+ gestureFixture(c);c.itemEdgeGesture.edit=c.history.begin();
  return {c,calls,run:code=>vm.runInContext(code,c)};
 }
 test('resizing responds immediately without hiding the panel',()=>{
@@ -209,7 +210,7 @@ test('cancelled resizing restores the item',()=>{
   const item={k:'drawer',h:22};
   const chosen={...nothingChosen(),item:0},state={doors:'none',secs:[[item]]};
   const handle={classList:{add(){},remove(){}},setPointerCapture(){},hasPointerCapture(){return false}};
-  const api=createItemResize({studioCtx: PLATFORM_STUDIO, dom:{width},geometry:{itemGeom:()=>({...g,freeTop:50}),resizeObstacles:()=>[],itemMinW:()=>25,effectiveMin:()=>15,effectiveMax:()=>30,widths:()=>[200],ih:()=>190,interiorFloor:()=>9.8},model:{activeCabinet:()=>({state,chosen}),scene:{activeWardrobe:1},snapshot:()=> 'original'},picking:{frontBlocks:()=>false,frontPoint:()=>({x:0,y:0})},camera:new Proxy({},{get:(_,name)=>()=>{calls.push(name)}}),cameraState:{tgt:{y:100},vs:0,vz:1},interactionState:{},commands:{},history:{},shellState:{},changes:{tell(){}},inspector:{},renderState:{},callbacks:{cancelMovement(){}}});
+  const api=createItemResize({studioCtx: PLATFORM_STUDIO, dom:{width},geometry:{itemGeom:()=>({...g,freeTop:50}),resizeObstacles:()=>[],itemMinW:()=>25,effectiveMin:()=>15,effectiveMax:()=>30,widths:()=>[200],ih:()=>190,interiorFloor:()=>9.8},model:{activeCabinet:()=>({state,chosen}),scene:{activeWardrobe:1},snapshot:()=> 'original'},picking:{frontBlocks:()=>false,frontPoint:()=>({x:0,y:0})},camera:new Proxy({},{get:(_,name)=>()=>{calls.push(name)}}),cameraState:{tgt:{y:100},vs:0,vz:1},interactionState:{},commands:{},history:{begin:()=>({keep:()=>false,cancel(){}})},changes:{together:deed=>deed()},shellState:{},inspector:{},renderState:{},callbacks:{cancelMovement(){}}});
   api.beginItemEdgeResize({button:0,pointerId:1,clientX:100,clientY:100,preventDefault(){},stopPropagation(){}},'right',handle);
   assert.deepEqual(calls,['camRelease']);
   api.finishItemEdgeResize();

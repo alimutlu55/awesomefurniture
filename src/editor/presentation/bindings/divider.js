@@ -6,7 +6,7 @@ export function bindDividerClose({ dom, inspector }) {
     $('#divider-close').onclick = () => inspector.hidePop();
 }
 /** @param {import('./divider.ports').BindDividerGapPorts} ports */
-export function bindDividerGap({ dom, rendering, inspector, shell, geometry, model, commands, history }) {
+export function bindDividerGap({ dom, inspector, shell, geometry, model, commands, history }) {
     const { $ } = dom;
     [0, 1].forEach(k => {
         const input = $('#dgap' + k), side = k ? 'after' : 'before';
@@ -20,17 +20,14 @@ export function bindDividerGap({ dom, rendering, inspector, shell, geometry, mod
                 inspector.dividerUI();
                 return;
             }
-            const before = model.snapshot(), changed = commands.setDividerClearance(index, side, value);
+            const edit = history.begin(), changed = commands.setDividerClearance(index, side, value);
+            edit.keep();
             if (changed) {
-                history.checkpoint(before);
-                rendering.refreshDividerVisual(index);
                 const cur = geometry.dividerMeasurements(index);
                 if (cur && Math.abs(cur[side] - value) > .15) {
                     shell.toast('Distance limited by the items or wardrobe boundary');
                 }
             }
-            inspector.dividerUI();
-            rendering.positionLabels();
         };
         input.onkeydown = e => {
             e.stopPropagation();

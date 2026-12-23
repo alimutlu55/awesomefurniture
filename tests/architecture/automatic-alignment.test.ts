@@ -18,6 +18,7 @@ import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 import { worked } from '../helpers/worked';
+import { editsOf } from '../helpers/edits';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -58,7 +59,7 @@ test('centred cabinet resizing closes a 1 mm side gap, but leaves a 1.5 mm gap a
     const state = { ...createEditorState(platform), w: 100, h: 200, n: 1 }, model = createEditorModel(platform, { wardrobes: [
         { id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() },
         { id: 2, name: 'B', x: 101, y: 0, z: 0, angle: 0, state: structuredClone(state), chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 3 });
-    const edits = createTactileEdits({ studioCtx: platformPort, model, checkpoint() {} }), before = model.snapshot();
+    const edits = createTactileEdits({ studioCtx: platformPort, model, history: editsOf(model).history }), before = model.snapshot();
     edits.beginDimension('w'); near(edits.previewDimension(1.7)!, 101.7); near(edits.previewDimension(1.8)!, 102);
     near(edits.previewDimension(1.9)!, 102); near(edits.previewDimension(1.7)!, 101.7);
     edits.finish(true); assert.equal(model.snapshot(), before);

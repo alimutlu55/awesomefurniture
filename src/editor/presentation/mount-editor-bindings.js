@@ -48,13 +48,13 @@ export function mountEditorBindings(ports) {
     const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, changes, itemMenus, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track } = ports;
     const { offersItemType } = createItemTypeChoices({ studioCtx });
     const { leafToolState, partCapabilitiesFor, leafControls } = createFrontActions({ studioCtx });
-    const { partContext } = createPieceContext({ studioCtx, selectionState, model, renderState });
+    const { partContext } = createPieceContext({ selectionState });
     const { $, document } = dom;
     bindTactileCanvas({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState,
         renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, changes, itemMenus, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, offer, studioCtx });
     bindSceneReset({ dom, selectionState, changes, interactionState, plannerState, shellState, inspector,
         interactions, planner, shell, camera, sceneCommands, lifetime });
-    mountSizeControls({ dom, lifetime, model, history, refresh: changes.tell,
+    mountSizeControls({ dom, lifetime, history, changes,
         fields: [{ input: $('#iw'), axis: 'width' }, { input: $('#ih'), axis: 'height' },
             { input: $('#dgap0'), axis: 'before' }, { input: $('#dgap1'), axis: 'after' }],
         preview: (input, value) => {
@@ -65,7 +65,7 @@ export function mountEditorBindings(ports) {
     });
     bindColorSchemeChange({ dom, rendering, lifetime });
     bindDividerClose({ dom, inspector });
-    bindDividerGap({ dom, rendering, inspector, shell, geometry, model, commands, history });
+    bindDividerGap({ dom, inspector, shell, geometry, model, commands, history });
     bindDividerHeight({ dom, inspector, model, commands, shell });
     bindDividerRemove({ dom, commands });
     observeViewportSize({ dom, camera, lifetime });
@@ -272,7 +272,7 @@ export function mountEditorBindings(ports) {
         }
         inspector.hidePop();
         // Size measures and reshapes the whole piece, outside any selected interior space. A chosen door stays chosen.
-        const whole = key === 'resize' && !leafContext(selectionState, model) && (selectionState.deep || model.activeCabinet().chosen.space);
+        const whole = key === 'resize' && !leafContext(selectionState) && (selectionState.deep || model.activeCabinet().chosen.space);
         const traits = furnitureTraits(model.activeCabinet().state);
         if (whole || selectionState.shapeEditing) selectionState.change({ shapeEditing: false, ...(whole ? { deep: false, inside: { space: null } } : {}) });
         takeMobilePanel(dom, $('#left'));
@@ -316,14 +316,7 @@ export function mountEditorBindings(ports) {
     const viewModes = createViewModes({
         dom, selectionState, changes, inspector, shell, planner, lifetime, allowStudio,
         endTools: () => { measure.stop(); finishPicker.stop(); doors.stop(); },
-        onStudioFormatChange: format => {
-            if (format === '2d') {
-                planner2D?.show();
-            } else {
-                planner2D?.hide();
-                rendering.redrawStudio();
-            }
-        },
+        onStudioFormatChange: format => { if (format === '2d') planner2D?.show(); else planner2D?.hide(); },
     });
     const frontMotion = renderState.frontMotion;
     const title = createSelectionTitle({ studioCtx, model, selectionState, inspector, geometry, tools, doors });
@@ -338,7 +331,7 @@ export function mountEditorBindings(ports) {
             }
             if (allowStudio && selectionState.viewMode === 'studio') return roomPartContext(model.scene.studio, selectionState.room);
             if (!selectionState.focusOn || !model.scene.wardrobes.length) return title.unselected();
-            return leafContext(selectionState, model) ?? (doors.placing() ? 'placing' : partContext(model.activeCabinet()));
+            return leafContext(selectionState) ?? (doors.placing() ? 'placing' : partContext(model.activeCabinet()));
         },
         getRoomPiece: () => allowStudio && selectionState.viewMode === 'studio' && !make?.active ? selectedPiece(studioCtx, model.scene.studio, selectionState.room) : undefined,
         getCapabilities: selection => partCapabilitiesFor(selection, { selectionState, model }),

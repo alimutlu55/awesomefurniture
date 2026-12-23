@@ -2,7 +2,6 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { alone } from './rule-fixtures';
-import { editorOn } from './fitting-heights-probe';
 import { FITTINGS, fitting, hasTrait, type FittingDef } from '../../src/design/domain/wardrobe/fittings';
 import { NATURES, type Nature } from '../../src/design/domain/wardrobe/part-natures';
 import { natureOf, nextStanding, settledItem, standsAlone } from '../../src/design/domain/interior/chosen-part';
@@ -11,7 +10,8 @@ import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { makePiece } from '../../src/build/domain/make-parts';
 import type { EditorDesign, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
-import { chooseInside } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet, type EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { selectionOf } from '../helpers/selection';
 
 /**
  * Part natures (part-natures.ts): every fitting kind says what it is, physically, and keeps what that promises, in a piece
@@ -80,7 +80,7 @@ test('part natures · every kind says what it is, and a room is an opening with 
   for (const nature of natures) assert.ok(NATURES[nature].name && NATURES[nature].text.length > 40, `${nature}: named and explained`);
 });
 
-test('part natures · only a thing is chosen: the normaliser, the keyboard and a chosen board', () => {
+test('part natures · only a thing is chosen: the selection, the keyboard and a chosen board', () => {
   const things = defs.filter(d => NATURES[d.nature].chosen), spaces = defs.filter(d => !NATURES[d.nature].chosen);
   assert.ok(things.length && spaces.length);
   for (const def of defs) {
@@ -96,15 +96,14 @@ test('part natures · only a thing is chosen: the normaliser, the keyboard and a
     assert.equal(nextStanding([{ k: 'drawer' }, { k: def.key }], 0, 1), NATURES[def.nature].chosen ? 1 : 0, `${def.key}: arrow up with nothing else above`);
     assert.equal(nextStanding([{ k: def.key }], -1, 1), NATURES[def.nature].chosen ? 0 : -1, `${def.key}: arrow into a bay`);
   }
-  // The editor's one normaliser (every change passes it: inspector-presenter.js show), in a real piece.
+  // The selection's owner (selection.ts) holds every choice to it, in a real piece.
   for (const def of defs) {
     const design = pieceFor(def);
     design.secs[0] = [one(def)];
-    const { commands, piece } = editorOn(design, undefined, { item: 0 });
-    commands.normalizeSelection();
-    assert.equal(piece.chosen.item, NATURES[def.nature].chosen ? 0 : -1, `${def.key}: left chosen by the normaliser`);
-    chooseInside(piece, { item: 0 });
-    commands.normalizeSelection(true);
+    const piece = { id: 1, state: design, chosen: nothingChosen() } as EditorCabinet, scene = { wardrobes: [piece], activeWardrobe: 1 } as EditorScene;
+    const selection = selectionOf({ scene, activeCabinet: () => piece }, { focusOn: true, deep: true, inside: { item: 0 } });
+    assert.equal(piece.chosen.item, NATURES[def.nature].chosen ? 0 : -1, `${def.key}: what is left chosen`);
+    selection.change({ inside: { item: 0 }, board: { wardrobe: 1, bay: 0, item: 0, edge: 'top' } });
     assert.equal(piece.chosen.item, 0, `${def.key}: kept under a chosen board`);
   }
 });

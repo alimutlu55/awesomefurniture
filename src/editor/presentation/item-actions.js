@@ -1,16 +1,13 @@
 import { createItemTypeChoices } from '../../furniture/presentation/item-type-choices';
 import * as THREE from "three";
 import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
-import { createBoardFocus } from '../../furniture/presentation/board-focus';
 import { barPlace, barWords } from './item-bar';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'studioCtx' | 'dom' | 'changes' | 'itemMenus' | 'selectionState' | 'model' | 'commands' | 'interactions' | 'interactionState' | 'renderState' | 'geometry' | 'resources' | 'offer'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'inside' | 'divWord'> }} ports */
 export function createItemActions({ studioCtx, dom, changes, itemMenus, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, offer, callbacks }) {
     requireStudioCtx(studioCtx, 'createItemActions');
     const { offersItemType } = createItemTypeChoices({ studioCtx });
-    const { chosenBoard } = createBoardFocus({ studioCtx });
     const { $, document } = dom, measuresOf = keepMeasures();
-    const chosenShelf = () => chosenBoard(selectionState, model.scene.activeWardrobe, model.activeCabinet(), renderState.buildStamp);
     function closeItemMenus() {
         itemMenus.types.hidden = itemMenus.context.hidden = true;
     }
@@ -20,7 +17,7 @@ export function createItemActions({ studioCtx, dom, changes, itemMenus, selectio
             return;
         }
         // A chosen shelf board (board-focus.ts) is taken out as a board: its two rooms join. It has no copy of its own.
-        const board = chosenShelf();
+        const { board } = selectionState;
         if (a === 'dup') {
             if (!board) commands.duplicateItem();
         }
@@ -73,7 +70,7 @@ export function createItemActions({ studioCtx, dom, changes, itemMenus, selectio
                 bar.hidden = true;
                 return;
             }
-            const shelf = !divider && !!chosenShelf(), word = divider ? callbacks.divWord(piece.chosen.divider) : shelf ? 'shelf' : 'item';
+            const shelf = !divider && !!selectionState.board, word = divider ? callbacks.divWord(piece.chosen.divider) : shelf ? 'shelf' : 'item';
             nameBar(bar, { word, divider: !!divider, shelf, canDup }, closeItemMenus);
             bar.hidden = false;
             const width = bar.offsetWidth, height = bar.offsetHeight, at = barPlace(corners, { width, height }, picture);
@@ -86,7 +83,7 @@ export function createItemActions({ studioCtx, dom, changes, itemMenus, selectio
             bar.hidden = true;
         }
     }
-    return { closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, chosenShelf };
+    return { closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar };
 }
 
 /** @typedef {import('../../editing/application/projects/editor-scene').WorkedPiece} WorkedPiece */
