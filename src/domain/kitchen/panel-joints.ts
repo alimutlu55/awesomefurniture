@@ -1,8 +1,8 @@
+import type { InstallationPose } from './end-panels';
 import { automaticInstallationParts } from './automatic-installation';
 import { samePanelBack } from './shared-panels';
 import { isFixture, installationKind } from './kitchen-units';
 import { unitAxes } from './kitchen-runs';
-import type { InstallationPose } from './installation-layout';
 
 import type { StudioContext } from '../catalog/studio-context';
 const EPS = 1e-6;

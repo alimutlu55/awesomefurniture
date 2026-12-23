@@ -1,9 +1,9 @@
+import type { InstallationPose } from './end-panels';
 import { cornerStripBeside } from './corner-widths';
 import { kitchenFrontThickness, localSolid } from './installation-parts';
 import { unitAxes } from './kitchen-runs';
 import { installationKind, isFixture } from './kitchen-units';
 import { plinthOf } from '../wardrobe/carcass';
-import type { InstallationPose } from './installation-layout';
 
 import type { StudioContext } from '../catalog/studio-context';
 type Envelope = Pick<InstallationPose, 'id' | 'x' | 'y' | 'z' | 'angle'> & { state: { w: number; h: number; d: number } };

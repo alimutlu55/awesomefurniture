@@ -1,8 +1,8 @@
+import type { InstallationPose } from './end-panels';
 import { cabinetBoards } from '../drawings/cabinet-boards';
 import { cornerCabinetWidths } from './corner-widths';
 import { installationSolid, localSolid } from './installation-parts';
 import { installationKind } from './kitchen-units';
-import type { InstallationPose } from './installation-layout';
 
 import type { StudioContext } from '../catalog/studio-context';
 /** Reserved footprints plus actual stock outside them. Finished fronts constrain installation parts
