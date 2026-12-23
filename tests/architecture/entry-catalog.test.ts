@@ -44,6 +44,7 @@ test('the Worker answers an API request on an entry whose profile does not resol
   const env: WorkerEnvironment = {
     BUSINESS_BASE_DOMAIN: 'studio.test',
     API_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    MCP_RATE_LIMITER: { limit: async () => ({ success: true }) },
     AI_RATE_LIMITER: { limit: async () => ({ success: true }) },
     ASSETS: { async fetch(request: Request) {
       const file = files[new URL(request.url).pathname];
