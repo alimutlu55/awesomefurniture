@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorModel } from '../../src/application/projects/editor-model';
+import { outerEdgeHeight } from '../../src/domain/studio/ceiling-edge';
 import type { Studio } from '../../src/domain/studio/studio';
 import { addCeiling } from '../../src/domain/studio/studio-ceiling';
 import { addOpening, moveOpening2D, moveWall } from '../../src/domain/studio/studio-edit';
@@ -131,6 +132,17 @@ test('an opening moves along its wall and up it, each catching its own line', ()
   assert.deepEqual(to(150, 0)[2], 'Openings on one wall cannot overlap. Move one along the wall.');
 });
 
+test('a line that was caught is kept while it is within reach, along the wall and up it, though another has come nearer', () => {
+  const sockets = [[100, 30], [100.1, 150], [200, 200], [260, 200.1], [300, 60]].map(([offset, sill], k) => ({ id: 'o' + (k + 1), wall: 'w1', kind: 'socket' as const, offset: offset!, sill: sill!, width: 8, height: 8 }));
+  const r = room({ ...createStudio('bedroom'), openings: sockets }, { kind: 'opening', id: 'o5' });
+  r.hold({ studioOpening: 'o5' });
+  const to = (offset: number, sill: number) => { r.to(offset - 300, 60 - sill); return r.opening('o5'); };
+  assert.deepEqual(to(100.07, 200.07), { offset: 100.1, sill: 200.1 }, 'the nearer line of each two');
+  to(150, 100);
+  assert.deepEqual(to(100, 200), { offset: 100, sill: 200 });
+  assert.deepEqual(to(100.07, 200.07), { offset: 100, sill: 200 }, 'kept');
+});
+
 test('a ceiling shape reaches into the room and catches the wall opposite', () => {
   const r = room(boxed(), { kind: 'ceiling', id: 'k1' });
   r.hold('depth:');
@@ -147,6 +159,8 @@ test('the outer edge of a ceiling shape is lifted alone and catches the top of t
   assert.deepEqual([r.ceiling().edgeRise, r.ceiling().profile.map(p => p.y), r.lines()], [-15, [220, 220], ['Aligned with shape']]);
   r.to(0, 15.05, true);
   assert.deepEqual([r.ceiling().edgeRise!.toFixed(2), r.lines()], ['-15.05', []]);
+  r.to(...deep(40));
+  assert.equal(outerEdgeHeight(r.ceiling()), 220, 'a pointer that goes along the wall lifts nothing');
   r.to(0, 500);
   assert.equal(r.why(), 'Keep the outer edge at least 40 cm above the floor.');
 });
