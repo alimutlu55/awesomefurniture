@@ -47,7 +47,7 @@ function unit(unitKey: KitchenUnitKey) {
   // The plain unit: it starts empty.
   const state = { ...createKitchenDesign(PLATFORM_STUDIO, unitKey, unitKey) }, said: string[] = [];
   const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state), { report: message => said.push(message) }, { fittings: undefined, items: platformPort, limits: platformPort.limits });
-  const cards = () => createAddSuggestions(PLATFORM_STUDIO, () => state as never, createWardrobeGeometry(PLATFORM_STUDIO, () => state as never, () => 0) as never, PLATFORM_OFFER.offersFitting).addSuggestions().list;
+  const cards = () => createAddSuggestions(PLATFORM_STUDIO, worked(() => state), createWardrobeGeometry(PLATFORM_STUDIO, () => state), PLATFORM_OFFER.offersFitting).addSuggestions().list;
   return { state, commands, cards, said, inside: kitchenInside(state.h, unitKey) };
 }
 const contents = (design: Pick<EditorDesign, 'secs'>) => design.secs[0]!.map(it => [it.k, it.h] as const);
