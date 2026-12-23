@@ -1,15 +1,11 @@
 // No module imports itself in a circle at run time: a module in a loop can be read before it has loaded, and which one
-// depends on the file that was loaded first. STILL_LOOPED lists the files of the loops not yet taken out; it only shrinks.
+// depends on the file that was loaded first.
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runtimeLoops } from '../helpers/runtime-imports';
-
-const STILL_LOOPED = new Set<string>([
-
-]);
 
 function folder(t: TestContext, files: Record<string, string>): string {
   const root = mkdtempSync(join(tmpdir(), 'loops-'));
@@ -19,10 +15,8 @@ function folder(t: TestContext, files: Record<string, string>): string {
 }
 
 test('no module under src reaches itself through run-time imports', () => {
-  const all = runtimeLoops('src'), groups = all.filter(group => group.some(file => !STILL_LOOPED.has(file)));
+  const groups = runtimeLoops('src');
   assert.equal(groups.length, 0, `loops of ${groups.map(group => group.length).join(', ')} files:\n\n${groups.map(group => group.join('\n')).join('\n\n')}`);
-  const looped = new Set(all.flat());
-  assert.deepEqual([...STILL_LOOPED].filter(file => !looped.has(file)), [], 'files in STILL_LOOPED that are in no loop any more');
 });
 
 test('a circle of types alone is no loop', t => {
