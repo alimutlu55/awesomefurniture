@@ -1,4 +1,5 @@
-import type { Obstacle } from '../../domain/plan-clearances';
+import type { Obstacle } from '../../../build/domain/drawings/obstacles';
+import type { Vec3 } from '../../../basics/domain/geometry/vec3';
 import { meshBoundsIn } from '../../../view-3d/presentation/frame-geometry';
 import { makeFrontTravel } from '../../../build/domain/make-front-travel';
 import { swingPose } from '../../../furniture/domain/wardrobe/hinge-kinematics';
@@ -7,7 +8,7 @@ import { createSlidingAssembly3d } from './sliding-assembly-3d';
 import { createPaxAssembly3d } from './pax-assembly-3d';
 import type { Board } from '../../../furniture/domain/boards/cabinet-boards';
 import { findDecor, getDecor } from '../../../catalogue/domain/materials/decor-catalog';
-import { apartOffset, type Vec3 } from '../../../build/domain/make-measures';
+import { apartOffset } from '../../../build/domain/make-measures';
 import type { MakePart, MakePiece } from '../../../build/domain/make-parts';
 import { tiltRotation, type Motion } from '../../../build/domain/front-motions';
 import { boardGeometry } from '../../../view-3d/presentation/board-solid-3d';

@@ -15,7 +15,8 @@ import { placePieces } from '../../src/layout/domain/room-pieces';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { frontsProblems, leafKey } from '../../src/furniture/domain/wardrobe/front-styles';
 import type { EditorState } from '../../src/editing/application/projects/editor-scene';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
 

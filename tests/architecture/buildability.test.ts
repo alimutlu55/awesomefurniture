@@ -1,3 +1,9 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
+import { thinAxis } from '../../src/furniture/domain/boards/board-measures';
+import type { Hole } from '../../src/catalogue/domain/hardware/placed-hardware';
+import { MIN_WALL } from '../../src/catalogue/domain/make/board-values';
+import { BACK_FIXINGS } from '../../src/catalogue/domain/construction/back-methods';
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,16 +14,13 @@ import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-
 import { createStudio } from '../../src/design/domain/studio/studio-templates';
 import { roomHeight } from '../../src/design/domain/studio/studio';
 import { HARDWARE } from '../../src/catalogue/domain/hardware/hardware-registry';
-import { type DrawingInput } from '../../src/layout/domain/room-pieces';
 import { type MakePiece } from '../../src/build/domain/make-parts';
-import { BACK_FIXINGS, JOINT_SYSTEMS } from '../../src/design/domain/make/make-construction';
-import { boresClash, MIN_WALL } from '../../src/furniture/domain/boards/bore-clearance';
+import { boresClash } from '../../src/furniture/domain/boards/bore-clearance';
 import { fixingMisfit, fixingSize, screwLength, throughScrew } from '../../src/build/domain/make-fixings';
-import { connectorStations, type Hole } from '../../src/build/domain/make-joints';
+import { connectorStations } from '../../src/build/domain/make-joints';
 import { stageOrder } from '../../src/build/domain/make-sequence';
 import { verifyPiece } from '../../src/build/domain/make-verify';
 import { standUpHeight, tallestToStandUp } from '../../src/furniture/domain/make/stand-up';
-import { thinAxis } from '../../src/build/domain/make-measures';
 import { assemblyGate } from '../../src/checks/domain/assembly-gate';
 import { inspect } from '../../src/checks/domain/inspect';
 import type { Board } from '../../src/furniture/domain/boards/cabinet-boards';

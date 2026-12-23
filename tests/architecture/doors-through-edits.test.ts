@@ -1,7 +1,8 @@
+import type { LeafSettings } from '../../src/design/domain/wardrobe/front-settings';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { edgeEdit } from '../../src/furniture/application/commands/item-edge-resize';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
@@ -10,7 +11,7 @@ import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/ward
 import { cabinetDoors, doorSpaces, type CabinetDoor } from '../../src/furniture/domain/wardrobe/door-layout';
 import { doorTop } from '../../src/furniture/domain/wardrobe/door-leaf';
 import { doorOffers, putDoors } from '../../src/doors/domain/door-offers';
-import { leafKey, type LeafSettings } from '../../src/furniture/domain/wardrobe/front-styles';
+import { leafKey } from '../../src/furniture/domain/wardrobe/front-styles';
 import { HINGE_LEAST_EDGE } from '../../src/furniture/domain/wardrobe/hinge-rules';
 
 /**

@@ -1,6 +1,6 @@
+import type { ResolvedCollections } from '../../catalogue/domain/resolved-catalog';
 import type { FieldProblem } from '../../catalogue/domain/construction/field-descriptors';
 import type { CollectionEntry } from '../../catalogue/domain/collection-registry';
-import type { ResolvedCollections } from './collections-section';
 import type { CatalogForKnownItems } from '../../catalogue/domain/known-items';
 
 export interface RetirementProblem extends FieldProblem {

@@ -1,5 +1,7 @@
+import { thinAxis } from '../../../furniture/domain/boards/board-measures';
+import type { Vec3 } from '../../../basics/domain/geometry/vec3';
 import type { Board } from '../../../furniture/domain/boards/cabinet-boards';
-import { type Measure, partMeasures, pieceMeasures, thinAxis, type Vec3 } from '../../../build/domain/make-measures';
+import { type Measure, partMeasures, pieceMeasures } from '../../../build/domain/make-measures';
 import type { MakePart, MakePiece } from '../../../build/domain/make-parts';
 import { translate } from '../../../kit/presentation/i18n/language';
 import { fittingIcon, createMakePanelTabs } from './make-panel-tabs';

@@ -1,3 +1,4 @@
+import type { HandleSize } from '../../src/design/domain/wardrobe/material-choices';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -5,7 +6,7 @@ import * as THREE from 'three';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { makePiece } from '../../src/build/domain/make-parts';
-import { HANDLE_KINDS, handleKind, handlePlacement, resolveHandle, type HandleSize } from '../../src/catalogue/domain/wardrobe/handles';
+import { HANDLE_KINDS, handleKind, handlePlacement, resolveHandle } from '../../src/catalogue/domain/wardrobe/handles';
 import { handleHeightOf } from '../../src/furniture/domain/wardrobe/front-values';
 import { HANDLE_HEIGHT_MM } from '../../src/catalogue/domain/hardware/handles-hardware';
 import { parameter } from '../../src/furniture/domain/construction/parameters';

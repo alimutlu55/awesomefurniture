@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import type { BusinessProfile } from '../../src/setup/domain/business-profile';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { frontsProblems } from '../../src/furniture/domain/wardrobe/front-styles';
 import { businessProfileSchema } from '../../src/setup/infrastructure/serialization/business-profile-codec';

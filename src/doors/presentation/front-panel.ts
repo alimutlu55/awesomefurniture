@@ -1,10 +1,12 @@
+import { frontCapabilities, type FrontCapabilities } from '../domain/front-capabilities';
+import { madeIn } from '../../catalogue/domain/wardrobe/front-style-items';
 import { fittingFront } from '../../furniture/domain/drawings/drawer-fronts';
 import { frontGrips, madeFrontLeaf } from '../../furniture/domain/wardrobe/made-fronts';
-import { frontStyle, madeIn, madeStyle, resolveFronts } from '../../furniture/domain/wardrobe/front-styles';
+import { frontStyle, madeStyle, resolveFronts } from '../../furniture/domain/wardrobe/front-styles';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { findDecor } from '../../catalogue/domain/materials/decor-catalog';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
-import { fittingCapabilities, frontCapabilities, type FittingCapabilities, type FrontCapabilities } from '../../furniture/domain/part-capabilities';
+import { fittingCapabilities, type FittingCapabilities } from '../../furniture/domain/part-capabilities';
 import type { ItemEdit } from '../../furniture/application/commands/command-types';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 import { createFrontHandlePanel } from '../../furniture/presentation/front-handle-panel';

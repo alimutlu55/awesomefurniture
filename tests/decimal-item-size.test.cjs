@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {createEditorState}=require('../src/furniture/application/projects/editor-state.ts');
 const {createWardrobeGeometry}=require('../src/furniture/domain/geometry/wardrobe-geometry.js');
-const {createDesignCommands}=require('../src/furniture/application/commands/design-commands.ts');
+const {createDesignCommands}=require('../src/planner/application/commands/design-commands.ts');
 const {createItemResize}=require('../src/editor/presentation/item-resize.js');
 const {createSceneHistory}=require('../src/editing/application/history/scene-history.ts');
 

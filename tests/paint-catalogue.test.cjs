@@ -8,12 +8,13 @@ const { PAINT_FAMILIES, paintFamily } = require('../src/room/domain/paints/paint
 const { paintWalls, wallAppearance } = require('../src/room/domain/studio-paint.ts');
 const { studioProblems } = require('../src/room/domain/studio-validation.ts');
 const { createStudio } = require('../src/design/domain/studio/studio-templates.ts');
-const { createEditorModel } = require('../src/editing/application/projects/editor-model.ts');
+const { createEditorModel } = require('../src/ideas/application/projects/session-start.ts');
 const { createProject } = require('../src/design/domain/project/project.ts');
 const { createEditorMapper } = require('../src/saving/application/editor-mapper.ts');
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const { createProjectCodec } = require('../src/saving/infrastructure/serialization/project-codec.ts');
-const { platformStudio, studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformStudio } = require('../src/setup/domain/platform-catalog.ts');
 
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());

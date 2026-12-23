@@ -1,4 +1,5 @@
-import { constructionOf, type Construction } from '../../../design/domain/make/make-construction';
+import { constructionOf } from '../make/saved-construction';
+import { type Construction } from '../../../design/domain/make/make-construction';
 import { hardware } from './hardware-registry';
 import type { HardwareEntry, HardwareVariantSpec } from './hardware-types';
 import type { StudioContext } from '../studio-context';

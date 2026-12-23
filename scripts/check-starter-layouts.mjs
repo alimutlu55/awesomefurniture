@@ -8,7 +8,7 @@ import { evaluate, RULE_PACKS } from '../src/checks/domain/rules/rule-packs.ts';
 import { createMakeReport } from '../src/spec/application/make-report.ts';
 import { createProjectCodec } from '../src/saving/infrastructure/serialization/project-codec.ts';
 import { createDesignSpecCodec } from '../src/spec/infrastructure/serialization/design-spec-codec.ts';
-import { platformStudio } from '../src/catalogue/domain/studio-context.ts';
+import { platformStudio } from '../src/setup/domain/platform-catalog.ts';
 import { doubledBoards } from '../tests/helpers/doubled-boards.ts';
 import { roomFaults } from '../tests/helpers/room-manners.ts';
 import { buildFromSpec } from '../src/spec/application/build-from-spec.ts';

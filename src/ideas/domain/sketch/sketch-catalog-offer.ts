@@ -1,4 +1,4 @@
-import type { FurnitureOffer } from '../../../furniture/domain/furniture-offer';
+import type { ReadyMadeOffer } from '../ready-made-offer';
 import { furnitureKind } from '../../../design/domain/furniture/furniture-traits';
 import type { SketchTemplate } from './sketch-catalog';
 import { sketchToDesign } from '../../../furniture/domain/sketch/sketch-design';
@@ -7,7 +7,7 @@ import { presetDesign } from '../../../furniture/domain/wardrobe/default-design'
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /** What Sketch's "Start from" asks of a business's offer. */
-export type SketchOffer = Pick<FurnitureOffer, 'offersKind' | 'offersPreset' | 'offersFitting' | 'offersSketchTemplate' | 'storagePresets'>;
+export type SketchOffer = Pick<ReadyMadeOffer, 'offersKind' | 'offersPreset' | 'offersFitting' | 'offersSketchTemplate' | 'storagePresets'>;
 
 /** The offered preset a template is a piece of, the business's own included. */
 const presetOf = (studioCtx: StudioContext, template: SketchTemplate, offer: SketchOffer): PiecePreset | undefined => template.preset === undefined

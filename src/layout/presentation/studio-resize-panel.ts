@@ -1,7 +1,7 @@
 import { takeMobilePanel } from '../../kit/presentation/mobile-panel-owner.js';
 import type { createEditorDom } from '../../kit/presentation/editor-dom.js';
 import type { createStudioFields } from './studio-fields';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 
 /** All room sizes use the wardrobe's existing panel and shared sizing controls. */
 export function createStudioResizePanel({ dom, fields, selection, prepare, paint, shape, fixture }: {

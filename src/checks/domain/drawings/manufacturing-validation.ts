@@ -1,3 +1,6 @@
+import { cornerJointFindings } from './corner-joint-findings';
+import type { DrawingInput, PlacedPiece } from '../../../furniture/domain/placed-piece';
+import { pieceBoards } from '../../../furniture/domain/boards/piece-boards';
 import { derivingOnce } from '../../../kit/domain/drawings/derive-once';
 import type { SlidingRemedy } from '../../../furniture/domain/geometry/wardrobe-rules/sliding-access';
 import { makePlacedPiece } from '../../../build/domain/make-parts';
@@ -23,10 +26,8 @@ import { wallStripsOf } from '../../../furniture/domain/wardrobe/wall-strips';
 import { topReach } from '../../../furniture/domain/wardrobe/top-reach';
 import { mm, type Table } from '../../../basics/domain/drawings/drawing';
 import { pieceTop } from './checks';
-import { type DrawingInput, type PlacedPiece, placedOnce, wallGeometry } from '../../../layout/domain/room-pieces';
-import { pieceBoards } from '../../../documents/domain/unit-detail';
+import { placedOnce, wallGeometry } from '../../../layout/domain/room-pieces';
 import { cuttingList } from '../../../build/domain/drawings/cutting-list';
-import { cornerJointFindings } from '../../../build/domain/drawings/corner-joints';
 import { RULES, type Rule } from './manufacturing-rules/index';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';

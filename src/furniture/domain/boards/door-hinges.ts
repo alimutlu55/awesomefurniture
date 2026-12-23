@@ -1,7 +1,7 @@
+import { thinAxis, tiltOf, uprightTopAt } from './board-measures';
 import type { Board } from './cabinet-boards';
 import type { Front } from '../drawings/fronts';
 import { clampedFront, frontKg } from './front-weight';
-import { thinAxis, tiltOf, uprightTopAt } from '../../../build/domain/make-measures';
 import { hingeEdge } from '../wardrobe/door-leaf';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { common, rectangle } from '../../../basics/domain/geometry/outline-overlap';

@@ -1,3 +1,4 @@
+import { setOffer, type SetOffer } from '../domain/sets/set-offer';
 import { type StudioContext, studioContext, type CatalogForStudio } from '../../catalogue/domain/studio-context';
 import { furnitureOffer, type FurnitureOffer } from '../../furniture/domain/furniture-offer';
 import type { CatalogForKnownItems } from '../../catalogue/domain/known-items';
@@ -10,7 +11,7 @@ import type { ParameterLimits } from '../../catalogue/domain/parameter-limits-po
 
 /** What a business offers that a spec is held to (B23), and the items it knows (B67): its own hinges, styles and decors
  * pass the fronts checks, and their texts name what it offers. Made by `specOffer`, from one catalog. */
-export type SpecOffer = Pick<FurnitureOffer, 'offersKind' | 'offersShape' | 'offersFitting' | 'fittingLimit' | 'offersPreset' | 'storagePresets' | 'kitchenPresets' | 'offersKitchenPreset' | 'furnitureSets' | 'roomTemplates'> & {
+export type SpecOffer = Pick<FurnitureOffer, 'offersKind' | 'offersShape' | 'offersFitting' | 'fittingLimit' | 'offersPreset' | 'storagePresets' | 'kitchenPresets' | 'offersKitchenPreset'> & SetOffer & {
   /** The studio context: the build's scene commands and new pieces are made under it (B78). */
   readonly studioCtx: StudioContext;
   /** What the business allows each setting to be (B69): a spec's reveal keeps to it, as the editor's commands do. */
@@ -32,7 +33,7 @@ export function specOffer(catalog: CatalogForStudio & CatalogForKnownItems): Spe
 export function createSpecOffer(studioCtx: StudioContext): SpecOffer {
   const existing = specOffers.get(studioCtx);
   if (existing) return existing;
-  const offer: SpecOffer = Object.freeze({ ...furnitureOffer(studioCtx), studioCtx, limits: studioCtx.limits });
+  const furniture = furnitureOffer(studioCtx), offer: SpecOffer = Object.freeze({ ...furniture, ...setOffer(studioCtx, furniture), studioCtx, limits: studioCtx.limits });
   specOffers.set(studioCtx, offer);
   return offer;
 }

@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBoardFinishes } from '../../src/furniture/application/commands/board-finish-command';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
 import { checkParameterChoice } from '../../src/setup/domain/business-profile';

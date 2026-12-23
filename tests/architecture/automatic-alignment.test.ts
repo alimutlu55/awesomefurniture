@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { AUTO_ALIGN_CM, resolveAlignment } from '../../src/basics/domain/geometry/alignment';
 import { axisGuide, autoGuideTranslation } from '../../src/kit/presentation/smart-guides';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createTactileEdits } from '../../src/layout/application/commands/tactile-edits';
 import { createStudio } from '../../src/design/domain/studio/studio-templates';
@@ -84,7 +84,7 @@ test('room height fields snap at 1 mm, ignore targets outside 1 mm, and skip blo
     const room = { ...base, openings: [
         { id: 'a', kind: 'window' as const, wall, offset: 100, width: 40, sill: 50, height: 60 },
         { id: 'b', kind: 'window' as const, wall, offset: 220, width: 40, sill: 50, height: 80 }] };
-    const edit = (r: Studio, v: number) => setOpeningSize(PLATFORM_STUDIO, r, 'a', { height: v });
+    const edit = (r: Studio, v: number) => setOpeningSize(r, 'a', { height: v });
     const run = (v: number, allowed = true) => alignRoomField(room, { kind: 'opening', id: 'a' }, 'height', v,
         edit, () => allowed)!.openings.find(o => o.id === 'a')!.height;
     near(run(79.9), 80); near(run(79.8), 79.8); near(run(79.9, false), 79.9);

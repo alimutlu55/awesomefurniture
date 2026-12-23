@@ -1,3 +1,4 @@
+import { FRONT_STYLES } from '../../src/catalogue/domain/wardrobe/front-style-items';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
@@ -7,7 +8,6 @@ import { goldenWardrobes, welcomeSpaces } from './rule-fixtures';
 import { renderDoorHandles, renderFittings } from './front-style-probe';
 import { KITCHEN_PRESETS, kitchenPreset } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { defaultMaterials, resolveMaterials } from '../../src/catalogue/domain/materials/configured-materials';
-import { FRONT_STYLES } from '../../src/furniture/domain/wardrobe/front-styles';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
 import { placePieces } from '../../src/layout/domain/room-pieces';

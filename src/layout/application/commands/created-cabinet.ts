@@ -3,6 +3,7 @@
  * its bays and inside once it has its place. Where it goes is place-created-cabinet.ts; the order of the steps, what is said and
  * what is recorded is the command's (`addCabinet` in cabinet-piece-commands.ts).
  */
+import type { ShapeTemplateId } from '../../../design/domain/wardrobe/shape/outline';
 import type { EditorCabinet, EditorState } from '../../../editing/application/projects/editor-scene';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 import { piecePreset } from '../../../furniture/domain/piece-presets';
@@ -12,7 +13,7 @@ import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardr
 import { sectionsUnder } from '../../domain/studio/studio-fit';
 import { plinthOf, wardrobePanelThickness } from '../../../furniture/domain/wardrobe/carcass';
 import { createFromTemplate } from '../../../furniture/domain/wardrobe/shape/shape-templates';
-import { isRegularShape, maxHeight, type ShapeTemplateId } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
+import { isRegularShape, maxHeight } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { createDrawerRefits } from '../../../furniture/application/commands/drawer-refits';
 import type { CreationSize } from './place-created-cabinet';
 

@@ -1,3 +1,5 @@
+import { unitAxes } from '../../basics/domain/geometry/turned';
+import type { FurnitureDesign } from '../../design/domain/furniture/furniture-traits';
 import type { DesignSpec, SpecKitchenUnit, SpecSet, SpecStorage, SpecWardrobe } from '../domain/design-spec';
 import { cornerStripWidth } from '../../furniture/domain/kitchen/corner-widths';
 import { isPieceSlot, setPieceItem, type FurnitureSet, type SetPiece } from '../domain/sets/furniture-set';
@@ -8,12 +10,10 @@ import { wallFace } from '../../design/domain/studio/studio';
 import { stripGap } from '../../layout/domain/strip-gap';
 import { startingStrip } from '../../furniture/domain/catalog/starting-values';
 import { stripProblem } from '../../furniture/domain/wardrobe/wall-strips';
-import { unitAxes } from '../../furniture/domain/kitchen/kitchen-runs';
 import { createKitchenDesign } from '../../furniture/domain/kitchen/kitchen-design';
 import { endPanelWidthOf } from '../../furniture/domain/kitchen/panel-values';
 import { kitchenUnitStart, stampNewPiece } from '../../furniture/domain/catalog/stamp';
 import { furnitureModule } from '../../furniture/domain/furniture';
-import type { FurnitureDesign } from '../../furniture/domain/furniture-module';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { createCabinetGeometry } from '../../layout/domain/geometry/cabinet-geometry.js';
 import { createEditorState } from '../../furniture/application/projects/editor-state';

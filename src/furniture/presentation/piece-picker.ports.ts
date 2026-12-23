@@ -1,4 +1,5 @@
-import type { PaintChange } from '../../layout/application/commands/paint-commands';
+import type { PaintChange } from '../application/finish-change';
+
 
 /** What picking pieces for a finish needs: where it shows, which piece is under a tap and where each is, and how to paint. */
 export interface PiecePickerPorts {

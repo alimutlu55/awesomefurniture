@@ -1,6 +1,7 @@
+import { sketchInterior } from './sketch/sketch-layout';
 import type { FieldProblem } from '../../catalogue/domain/construction/field-descriptors';
 import type { BoardDecorSKU } from '../../catalogue/domain/materials/decor-types';
-import { isSplit, SKETCH_BOARD, sketchInterior, type SketchNode } from '../../design/domain/sketch/sketch';
+import { isSplit, SKETCH_BOARD, type SketchNode } from '../../design/domain/sketch/sketch';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { OffersFitting } from './wardrobe/fitting-offer';
 import { kitchenInside, registryHeights, shareHeight } from './kitchen/kitchen-fill';

@@ -1,6 +1,7 @@
+import type { WardrobeShape } from '../../design/domain/wardrobe/shape/outline';
 import type { PlannerConfig } from '../../furniture/domain/planner/planner-types';
 import { carcassOf } from '../../furniture/domain/planner/planner-carcass';
-import { ceilingMin, ceilingPieces, type WardrobeShape } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
+import { ceilingMin, ceilingPieces } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 
 /** Clear height of each bay of a shaped wardrobe, in millimetres above the base board (the configuration's
  * interior floor, planner-carcass.ts): the lowest point of the top over the bay, so everything planned in the bay fits

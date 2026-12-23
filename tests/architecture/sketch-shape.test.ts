@@ -67,8 +67,8 @@ test('sketch node shape: problems name the place they are in', () => {
   assert.deepEqual(sketchNodeShapeProblems({ ...cell, colour: 'red' }, 'layout').map(p => p.path), ['layout.colour']);
 });
 
-test('a sketch field is checked by the same rule, at its own path', () => {
-  const field = { kind: 'sketch', key: 'layout', label: 'Layout', optional: true } as const;
+test('a layout field is checked by the same rule, at its own path', () => {
+  const field = { kind: 'shaped', problems: sketchNodeShapeProblems, key: 'layout', label: 'Layout', optional: true } as const;
   assert.deepEqual(checkField(field, cell, () => false), []);
   assert.deepEqual(checkField(field, undefined, () => false), []);
   assert.deepEqual(checkField({ ...field, optional: undefined }, undefined, () => false), [{ path: 'layout', message: 'is required' }]);

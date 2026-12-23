@@ -7,7 +7,7 @@ import type { Database } from '../../src/saving/infrastructure/supabase/database
 import { createProjectRecords, SHARED_ELSEWHERE_MESSAGE, SHARED_UNAVAILABLE_MESSAGE, unopenedShareMessage } from '../../src/saving/infrastructure/supabase/project-repository';
 import { PUBLIC_BUSINESS } from '../../src/setup/domain/platform-catalog';
 import { createProject } from '../../src/design/domain/project/project';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 
 interface Call { readonly method: string; readonly path: string; readonly body: unknown }
 

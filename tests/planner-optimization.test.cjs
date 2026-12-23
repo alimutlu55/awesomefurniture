@@ -52,7 +52,7 @@ test('shoe-heavy inventory fits completely without filler and still applies vali
  assert.ok(p.metrics.valid);
  assert.ok(p.sections.every(s=>s.items.every(it=>it.k!=='void'&&it.purpose!=='accessories')));
  const {createEditorState}=require('../src/furniture/application/projects/editor-state.ts');
- const {createDesignCommands}=require('../src/furniture/application/commands/design-commands.ts');
+ const {createDesignCommands}=require('../src/planner/application/commands/design-commands.ts');
  const {createWardrobeGeometry}=require('../src/furniture/domain/geometry/wardrobe-geometry.js');
  const state=createEditorState(platform);Object.assign(state,{w:cfg.w,h:cfg.h,d:cfg.d});state.profile={...state.profile,...cfg};
  createDesignCommands(PLATFORM_STUDIO, ()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p);

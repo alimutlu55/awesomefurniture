@@ -1,10 +1,10 @@
 // What a business pays for its own hardware: an optional price on any own product (a runner, a hinge, a handle, a rail),
 // counted in the estimate in place of the usual price of that kind of hardware.
+import { startingScene } from '../../src/editing/application/projects/editor-scene';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { startingScene } from '../../src/saving/application/editor-mapper';
 import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import { studioContext, type StudioContext } from '../../src/catalogue/domain/studio-context';
 import { buildModel } from '../../src/checks/domain/build-model';

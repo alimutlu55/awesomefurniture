@@ -1,8 +1,9 @@
+import type { StripSide } from '../../../design/domain/wardrobe/wall-strips';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 import { furnitureModule } from '../../../furniture/domain/furniture';
 import { standsInRuns } from '../../../design/domain/furniture/furniture-traits';
 import { equalDoors } from '../../../furniture/domain/wardrobe/equal-doors';
-import { setWallStrips, withStrip, type StripSide } from '../../../furniture/domain/wardrobe/wall-strips';
+import { setWallStrips, withStrip } from '../../../furniture/domain/wardrobe/wall-strips';
 import type { EditorCabinet, EditorScene } from '../../../editing/application/projects/editor-scene';
 import { createStripsFollow } from '../projects/strips-follow';
 import { FILL_REACH, createAlignTargets } from './align-commands';

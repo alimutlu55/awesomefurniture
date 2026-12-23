@@ -1,6 +1,7 @@
-import type { createEditorModel } from '../../editing/application/projects/editor-model';
+import type { WardrobeShape } from '../../design/domain/wardrobe/shape/outline';
+import type { EditorModel } from '../../editing/application/projects/editor-model';
 import type { createSceneCommands } from '../application/commands/scene-commands';
-import { resolveShape, type WardrobeShape } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
+import { resolveShape } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { constrainWardrobeDrawing } from '../../furniture/domain/wardrobe/shape/size-drawing-constraints';
 import { withRear } from '../../furniture/domain/wardrobe/shape/depth-shape';
 import { hangsOnWall } from '../../design/domain/furniture/piece-stand';
@@ -14,7 +15,7 @@ import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/stu
 export interface WardrobeSizeBackendPorts {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
-  model: Pick<ReturnType<typeof createEditorModel>, 'activeCabinet' | 'scene' | 'snapshot' | 'restore'>;
+  model: Pick<EditorModel, 'activeCabinet' | 'scene' | 'snapshot' | 'restore'>;
   sceneCommands: Pick<ReturnType<typeof createSceneCommands>, 'setShape' | 'shapeEditProblem' | 'growFrontShape' | 'setCabinetSize' | 'previewTranslation'>;
   history: { checkpoint(snapshot: string): void };
   blocked?(width: number, bay?: number): void;

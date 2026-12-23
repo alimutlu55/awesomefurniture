@@ -1,6 +1,6 @@
 import { wallLine, type Studio } from '../../design/domain/studio/studio';
 import { isWallUtility, openingNoun } from '../../design/domain/studio/wall-utilities';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import { esc } from '../../kit/presentation/editor-format.js';
 
 /** Utility symbols keep a readable screen size and sit outside the wall, clear of furniture footprints. */

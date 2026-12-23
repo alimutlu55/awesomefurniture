@@ -24,7 +24,7 @@ export function createGuestWork({ studioCtx }: { readonly studioCtx: StudioConte
     if (start && isUntouchedStart(document, start)) return false;
     if (document.wardrobes.length || document.maxReach !== undefined) return true;
     // The business's starting room untouched (B81) is no work, as the bedroom is when it names none.
-    return !!document.studio && !same(document.studio, createStudio(startingRoom)) && !same(document.studio, singleWallStudio(studioCtx));
+    return !!document.studio && !same(document.studio, createStudio(startingRoom)) && !same(document.studio, singleWallStudio());
   }
   return { hasDesignWork };
 }

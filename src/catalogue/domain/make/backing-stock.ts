@@ -1,4 +1,4 @@
-import type { ConfiguredMaterialsState } from '../materials/configured-materials';
+import type { ConfiguredMaterialsState } from '../../../design/domain/wardrobe/material-choices';
 import type { BoardDecorSKU } from '../materials/decor-types';
 import { stocksOf } from '../materials/material-stocks';
 import { BOTTOM_THICKNESS } from './drawer-bottom';

@@ -10,7 +10,8 @@ import { JOINT_MAKING, jointMaking } from '../../src/catalogue/domain/constructi
 import { BACK_MAKING } from '../../src/catalogue/domain/construction/back-methods';
 import { hasLevelTop } from '../../src/catalogue/domain/construction/carcass-methods';
 import { parameter, parameterRange } from '../../src/furniture/domain/construction/parameters';
-import { studioContext, platformStudio } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import type { BusinessProfile } from '../../src/setup/domain/business-profile';
 import { CONNECTORS } from '../../src/build/domain/make-connectors';

@@ -1,5 +1,6 @@
+import type { TargetZone } from '../../design/domain/wardrobe/material-choices';
 import { type StudioContext, requireStudioCtx } from '../../catalogue/domain/studio-context';
-import { decorBadge, getDecor, type TargetZone } from '../../catalogue/domain/materials/decor-catalog';
+import { decorBadge, getDecor } from '../../catalogue/domain/materials/decor-catalog';
 import { boardFinishZones, materialZoneFields, resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { chosenBoard } from '../../catalogue/domain/materials/material-stocks';
 import { drawerBoards } from '../../furniture/domain/make/drawer-stock';
@@ -12,12 +13,13 @@ import { appendDoorStyle, createDoorStylePicker } from './door-style-picker';
 import { appendEqualDoors } from '../../furniture/presentation/equal-doors-offer';
 import { appendDrawers, createDrawersTab } from './drawers-tab';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
-import type { createDesignCommands } from '../../furniture/application/commands/design-commands';
+import type { PieceDesignCommands } from '../../furniture/application/commands/piece-design-commands';
+import type { DoorCommands } from '../application/commands/door-commands';
 import type { PickLoad } from '../../furniture/presentation/piece-picker.ports';
 import { handleFinishDef } from '../../catalogue/domain/wardrobe/handles';
 import { createSlidingDoorsPanel, syncSlidingDoors, type SlidingPanelCommands } from './sliding-doors-panel';
 
-type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setDecor' | 'finishCabinet' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
+type Commands = Pick<PieceDesignCommands & DoorCommands, 'setDecor' | 'finishCabinet' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
   | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal' | 'setDrawerSizing' | 'setDrawerFronts' | 'makeDoorsEqual'> & SlidingPanelCommands;
 /** Select in the panels: the pieces a person picks take the shown finish (piece-picker.ts). */
 export interface AllPorts { pick(load: PickLoad): void; pieces(): number }

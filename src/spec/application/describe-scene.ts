@@ -1,3 +1,4 @@
+import { unitAxes } from '../../basics/domain/geometry/turned';
 import { wardrobeDividerThickness, wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
 import type { PieceNote } from './build-spec-room';
 import { unitUnder, worktopsOf } from '../../layout/domain/kitchen/on-worktop';
@@ -6,8 +7,8 @@ import type { EditorCabinet, EditorScene } from '../../editing/application/proje
 import { createAlignTargets } from '../../layout/application/commands/align-commands';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import { WardrobePlanner } from '../../furniture/domain/planner/wardrobe-planner.js';
-import { roomHeight, wallFace, wallLine } from '../../design/domain/studio/studio';
-import { skirtingOf, type Skirting } from '../../room/domain/skirting';
+import { roomHeight, type Skirting, wallFace, wallLine } from '../../design/domain/studio/studio';
+import { skirtingOf } from '../../room/domain/skirting';
 import type { Studio } from '../../design/domain/studio/studio';
 import { ceilingFrame } from '../../room/domain/studio-ceiling';
 import { areaOf, insideOutline, planRooms } from '../../room/domain/room-polygons';
@@ -19,7 +20,7 @@ import { cabinetDoors } from '../../furniture/domain/wardrobe/door-layout';
 import { doorTop } from '../../furniture/domain/wardrobe/door-leaf';
 import { leafKey } from '../../furniture/domain/wardrobe/front-styles';
 import { furnitureTraits } from '../../design/domain/furniture/furniture-traits';
-import { type KitchenSpan, unitAxes, worktopSteps } from '../../furniture/domain/kitchen/kitchen-runs';
+import { type KitchenSpan, worktopSteps } from '../../furniture/domain/kitchen/kitchen-runs';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { wallAppearance } from '../../room/domain/studio-paint';
 import { pieceKind } from '../../furniture/domain/piece-kind';

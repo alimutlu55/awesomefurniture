@@ -1,5 +1,5 @@
+import type { DrawingInput } from '../../furniture/domain/placed-piece';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
-import type { DrawingInput } from '../domain/room-pieces';
 
 /** What the drawings, Make and the engine are made from: the room and every piece in it as it stands, and the project's max
  * reach where it has one. */

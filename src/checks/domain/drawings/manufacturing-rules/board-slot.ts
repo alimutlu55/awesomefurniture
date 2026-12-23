@@ -1,7 +1,7 @@
+import { pieceBoards } from '../../../../furniture/domain/boards/piece-boards';
 import { fitting } from '../../../../design/domain/wardrobe/fittings';
 import { mm } from '../../../../basics/domain/drawings/drawing';
 import type { ManufacturingFinding } from '../manufacturing-validation';
-import { pieceBoards } from '../../../../documents/domain/unit-detail';
 import type { Rule } from './index';
 
 import type { StudioContext } from '../../../../catalogue/domain/studio-context';

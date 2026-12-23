@@ -1,6 +1,9 @@
 // A door's Type (C4): each front hung on the carcass, built on each kind of piece. Whether a type fits an opening is the
 // hardware that would hang it (front-type-fit.ts); the drawings, Make (its hardware and holes), the 3D motions and the
 // buildability proof follow the type set on the opening.
+import { frontCapabilities } from '../../src/doors/domain/front-capabilities';
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
+import type { FrontTypeKey } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
@@ -10,15 +13,13 @@ import { createFrontCommands } from '../../src/doors/application/commands/front-
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
 import { cabinetDoorLeaves } from '../../src/furniture/domain/wardrobe/door-layout';
-import { frontCapabilities } from '../../src/furniture/domain/part-capabilities';
 import { HUNG_FRONT_TYPES } from '../../src/furniture/domain/wardrobe/front-type-fit';
-import { FRONT_TYPES, frontHangsOn, type FrontTypeKey } from '../../src/furniture/domain/wardrobe/front-types';
+import { FRONT_TYPES, frontHangsOn } from '../../src/furniture/domain/wardrobe/front-types';
 import { leafFrontTypeSection, createLeafFrontTypes } from '../../src/doors/presentation/leaf-front-types';
 import { frontMotionKind, piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { leafKey } from '../../src/furniture/domain/wardrobe/front-styles';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { resolveHinge } from '../../src/furniture/domain/wardrobe/hinges';
-import { JOINT_SYSTEMS } from '../../src/design/domain/make/make-construction';
 import { verifyPiece } from '../../src/build/domain/make-verify';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import type { EditorState } from '../../src/editing/application/projects/editor-scene';

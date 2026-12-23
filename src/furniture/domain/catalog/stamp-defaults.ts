@@ -1,19 +1,18 @@
+import { stampMethods } from '../construction/piece-methods';
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import type { ParameterAssignRejectReason } from '../../../catalogue/domain/construction/parameter-types';
 import { allows } from '../../../catalogue/domain/construction/parameter-limit';
-import type { ParameterKey } from '../construction/parameters';
 import { furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
 import { CARCASS_THICKNESS } from '../boards/board-parameters';
 import { DEFAULT_BOARD_MM } from '../../../design/domain/make/board-stock';
 import { resolveInheritedDrawerStock } from '../make/drawer-stock';
 import { hasCarcass, hasDrawers } from '../../../catalogue/domain/make/board-values';
-import { constructionOf, withStockBackedRole } from '../../../design/domain/make/make-construction';
+import { withStockBackedRole } from '../../../design/domain/make/make-construction';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import type { BoardDecorSKU } from '../../../catalogue/domain/materials/decor-types';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
-import { COLLECTIONS } from '../../../setup/domain/collections';
-import type { Catalog } from '../../../setup/domain/resolve-catalog';
+import type { CatalogSections } from '../../../catalogue/domain/resolved-catalog';
 import type { OwnStartingValues } from './starting-values';
-import { stampMethods } from '../../../setup/domain/construction/methods-section';
 
 import type { KnownItems } from '../../../catalogue/domain/known-items';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
@@ -26,7 +25,7 @@ import { resolvingContext } from '../../../catalogue/domain/resolving-context';
  */
 
 export interface SkippedDefault {
-  readonly key: ParameterKey;
+  readonly key: string;
   readonly value: number;
   readonly reason: ParameterAssignRejectReason;
 }
@@ -45,7 +44,7 @@ export interface StampedPiece {
 }
 
 /** What the stamp reads of a catalog: its parameters and collections, and its methods when it has them (B26). */
-export type StampCatalog = Pick<Catalog, 'parameters' | 'collections'> & Partial<Pick<Catalog, 'methods'>>;
+export type StampCatalog = Pick<CatalogSections, 'parameters' | 'collections'> & Partial<Pick<CatalogSections, 'methods'>>;
 
 export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own: OwnStartingValues, known: KnownItems, rejectedCarcass?: SkippedDefault): StampedPiece {
   let design = initial;
@@ -111,9 +110,9 @@ export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own:
     };
   };
 
-  for (const { key, slots } of COLLECTIONS) {
-    const collection = catalog.collections.get(key);
-    for (const slot of slots) {
+  for (const collection of catalog.collections.list) {
+    const { key } = collection;
+    for (const slot of collection.slots) {
       if (!slot.assign) continue;
       const id = collection.defaultFor(slot.key, kind);
       if (id === undefined) continue;
@@ -144,11 +143,12 @@ export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own:
 
   let carcassParamApplied = false;
   let drawerParamApplied = false;
+  const chosen: Readonly<Record<string, number | undefined>> = own;
   // The catalog's own registry, in registry order: the platform's PARAMETERS, or a test's registry with its own entries.
   for (const setting of catalog.parameters.list) {
     const { key, parameter: entry } = setting, { assign } = entry;
     if (rejectedCarcass && key === 'carcassThickness') continue;
-    const ownValue = Object.hasOwn(own, key), value = ownValue ? own[key] : setting.defaultFor(kind);
+    const ownValue = Object.hasOwn(chosen, key), value = ownValue ? chosen[key] : setting.defaultFor(kind);
     if (value === undefined || !assign || !entry.appliesTo(design, resolvingContext(known))) continue;
     // D3: a stated default is written only where the piece would not already read it. A number on an entry whose unsaved
     // piece follows a rule of its own (`unsaved`: a material's stock, a grille's switch) is always written, with its role.

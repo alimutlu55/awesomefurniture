@@ -9,5 +9,5 @@ readonly renderState: Pick<ReturnType<typeof import('./render-state.js').createR
 readonly resources: Pick<ReturnType<typeof import('./viewport-resources.js').createViewportResources>, 'cam' | 'cv' | 'scene'>
   /** Draws the view afresh (the magnifier copies it, measure-loupe.ts). */
   & { readonly draw?: () => void };
-readonly model: Pick<ReturnType<typeof import('../../editing/application/projects/editor-model.js').createEditorModel>, 'activeCabinet' | 'scene'>;
+readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet' | 'scene'>;
 }

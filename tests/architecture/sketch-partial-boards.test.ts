@@ -1,3 +1,5 @@
+import { BACK_FIXINGS } from '../../src/catalogue/domain/construction/back-methods';
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +15,6 @@ import { newSketch } from '../../src/design/domain/sketch/sketch';
 import { sketchCanvasMarkup } from '../../src/ideas/presentation/sketch/sketch-canvas';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
-import { BACK_FIXINGS, JOINT_SYSTEMS } from '../../src/design/domain/make/make-construction';
 import { alone } from './rule-fixtures';
 import { PLATFORM_OFFER } from './platform-offer';
 import { studioContext } from '../../src/catalogue/domain/studio-context';

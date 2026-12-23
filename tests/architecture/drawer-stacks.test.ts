@@ -4,12 +4,12 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createPieceDescriber } from '../../src/spec/application/describe-piece';
-import { createEditorMapper, startingScene } from '../../src/saving/application/editor-mapper';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { drawerFronts } from '../../src/furniture/domain/drawings/drawer-fronts';
 import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { furnitureModule } from '../../src/furniture/domain/furniture';

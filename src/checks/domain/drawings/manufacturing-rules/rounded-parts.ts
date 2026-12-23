@@ -1,10 +1,10 @@
-import { pieceBoards } from '../../../../documents/domain/unit-detail';
+import { decorOf } from '../../../../furniture/domain/boards/board-decor';
+import { pieceBoards } from '../../../../furniture/domain/boards/piece-boards';
 import type { ManufacturingFinding } from '../manufacturing-validation';
 import { cornerProblem } from '../../../../furniture/domain/geometry/wardrobe-rules/corner-fit';
 import { contourProblems, tapeMmOf } from '../../../../build/domain/contour-parts';
 import { formedProduction } from '../../../../build/domain/formed-parts';
 import { param } from '../../../../furniture/domain/construction/parameters';
-import { decorOf } from '../../../../build/domain/make-parts';
 import type { Rule } from './index';
 
 import type { StudioContext } from '../../../../catalogue/domain/studio-context';

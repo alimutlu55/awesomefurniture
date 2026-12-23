@@ -77,7 +77,7 @@ export function createSurfaceShapeBackend({ studioCtx, model, sceneCommands, cal
       return fields;
     },
     field(key, value, s, pick) {
-      if (key === 'thickness') return sceneCommands.editStudio(r => setWallSize(studioCtx, r, s.ref.id, { thickness: value }));
+      if (key === 'thickness') return sceneCommands.editStudio(r => setWallSize(r, s.ref.id, { thickness: value }));
       // A built-in's lowest point: its height taken from the top it hangs from.
       if (key === 'low') {
         const next = applyShapeField(s, s.points, null, 'height', Math.max(...s.points.map(p => p.y)) - value);

@@ -86,24 +86,24 @@ export const ROOM_STEPS: readonly RoomStepDef[] = [
       const l = w && wallLine(room, w), along = l ? (faceOf(room, w.id)?.start ?? 0) + clearMiddle(room, w.id) : 0, mid = l && { x: l.a.x + l.ux * along, z: l.a.z + l.uz * along };
       return l && mid ? { from: [r1(mid.x), r1(mid.z)], to: [r1(mid.x + l.nx * 200), r1(mid.z + l.nz * 200)] } : { from: [0, 0], to: [300, 0] };
     }, refusal: 'A wall cannot be drawn there.',
-    run: ({ build, room, value }) => {
+    run: ({ room, value }) => {
       const like = room.walls[0], given = size(value);
-      const drawn = drawWall(build.studioCtx, room, planPoint(room, point(value.from as Point)), planPoint(room, point(value.to as Point)), 1,
+      const drawn = drawWall(room, planPoint(room, point(value.from as Point)), planPoint(room, point(value.to as Point)), 1,
         { thickness: given.thickness ?? like?.thickness ?? 12, height: given.height ?? like?.height ?? 260 });
       return drawn ? faceRooms({ ...drawn, template: 'custom' }) : 'A wall needs two ends apart: both points are the same corner.';
     } },
   { key: 'move-corner', does: 'Moves a corner to a point: every wall that meets there stretches with it, doors and windows keep their place. A free wall end moved onto a corner or a wall joins it.',
     fields: { corner: { is: 'corner' }, to: { is: 'point', what: 'Where it goes, [x, z]' } }, tools: [], hand: 'A corner dragged in the plan.',
     sample: (room, at) => { const c = room.corners.find(x => x.id === at.corner); return { to: [r1((c?.x ?? 0) + 20), r1(c?.z ?? 0)] }; }, refusal: 'The corner cannot go there.',
-    run: ({ build, room, at, value }) => {
+    run: ({ room, at, value }) => {
       const to = planPoint(room, point(value.to as Point));
-      return joinFreeEnd(build.studioCtx, room, at.corner, to, 1)?.room ?? moveCorner(build.studioCtx, room, at.corner, to.x, to.z);
+      return joinFreeEnd(room, at.corner, to, 1)?.room ?? moveCorner(room, at.corner, to.x, to.z);
     } },
   { key: 'join-corners', does: 'Joins a corner into another: the walls that ended at it end at the other, which closes a room there.',
     fields: { corner: { is: 'corner' }, into: { is: 'corner' } }, tools: [], hand: 'A corner dragged onto another in the plan.', refusal: 'Those corners cannot be joined.',
-    run: ({ build, room, at, value }) => {
-      const into = room.corners.find(c => c.id === PREFIX.corner + value.into), moved = into && moveCorner(build.studioCtx, room, at.corner, into.x, into.z);
-      return into && moved ? mergeCorners(build.studioCtx, moved, at.corner, into.id) : `The room has no corner ${String(value.into)}.`;
+    run: ({ room, at, value }) => {
+      const into = room.corners.find(c => c.id === PREFIX.corner + value.into), moved = into && moveCorner(room, at.corner, into.x, into.z);
+      return into && moved ? mergeCorners(moved, at.corner, into.id) : `The room has no corner ${String(value.into)}.`;
     } },
   { key: 'remove-corner', does: 'Takes out a corner where two walls meet: they become one straight wall between their far ends.',
     fields: { corner: { is: 'corner' } }, tools: [], hand: 'A corner taken out in the plan.', refusal: 'Only a corner where exactly two walls meet is taken out, and the doors and windows of those walls first.',
@@ -114,7 +114,7 @@ export const ROOM_STEPS: readonly RoomStepDef[] = [
     fields: { wall: { is: 'wall' }, by: { is: 'number', what: 'How far, cm (negative: away from its front)', min: -L.maxWallLength, max: L.maxWallLength } }, tools: [], hand: 'A wall dragged in the plan.',
     sample: () => ({ by: 20 }), refusal: 'The wall cannot move there.',
     run: ({ build, room, at, value }) => {
-      const { commands, scene } = build, carried = commands.standingAgainst(at.wall), next = moveWall(build.studioCtx, room, at.wall, num(value.by) ?? 0);
+      const { commands, scene } = build, carried = commands.standingAgainst(at.wall), next = moveWall(room, at.wall, num(value.by) ?? 0);
       const problem = next ? commands.studioProblem(next, carried) : null;
       if (!next || problem) return problem;
       scene.studio = next;
@@ -129,7 +129,7 @@ export const ROOM_STEPS: readonly RoomStepDef[] = [
       return (face && Math.abs(face.length - num(value.length)!) < .05) || build.commands.resizeWallLength(at.wall, num(value.length)!) ? true : null;
     } },
   { key: 'wall-size', does: 'Sets one wall\'s thickness or height.', fields: { wall: { is: 'wall' }, thickness: THICK, height: HIGH }, tools: ['wall:wall-size'],
-    sample: () => ({ thickness: 10 }), refusal: 'The wall cannot be that size.', run: ({ build, room, at, value }) => setWallSize(build.studioCtx, room, at.wall, size(value)) },
+    sample: () => ({ thickness: 10 }), refusal: 'The wall cannot be that size.', run: ({ room, at, value }) => setWallSize(room, at.wall, size(value)) },
   { key: 'step-wall', does: 'Steps a wall forward from a point along it (`at` cm from its left end inside; its middle when left out) by `depth` cm: a recess or a chimney breast.',
     fields: { wall: { is: 'wall' }, at: { is: 'number', what: 'Where along the wall, cm from its left end inside', min: 0, max: L.maxWallLength, optional: true },
       depth: { is: 'number', what: 'How far it steps towards its front, cm (negative: back)', min: -300, max: 300, optional: true } }, tools: [], hand: 'A wall stepped in the plan.',
@@ -143,21 +143,21 @@ export const ROOM_STEPS: readonly RoomStepDef[] = [
   { key: 'split-wall', does: 'Splits a wall in two at a point along it (`at` cm from its left end inside; its middle when left out), so each part is its own wall, numbered after the others.',
     fields: { wall: { is: 'wall' }, at: { is: 'number', what: 'Where along the wall, cm from its left end inside', min: 0, max: L.maxWallLength, optional: true } }, tools: ['wall:split'],
     sample: (room, at) => ({ at: clearMiddle(room, at.wall) }), refusal: 'The wall cannot be split there: each part must keep its least length.',
-    run: ({ build, room, at, value }) => {
+    run: ({ room, at, value }) => {
       // Along a wall is measured inside the room, as everywhere in a spec; the wall itself is split along its own line.
       const face = wallFace(room, room.walls.find(w => w.id === at.wall)!);
-      return splitWall(build.studioCtx, room, at.wall, num(value.at) !== undefined && face ? face.start + num(value.at)! : undefined);
+      return splitWall(room, at.wall, num(value.at) !== undefined && face ? face.start + num(value.at)! : undefined);
     } },
   { key: 'remove-wall', does: 'Takes a wall out, with its doors and windows.', fields: { wall: { is: 'wall' } }, tools: ['wall:remove'],
-    refusal: 'That wall cannot be taken out.', run: ({ build, room, at }) => removeWall(build.studioCtx, room, at.wall) },
+    refusal: 'That wall cannot be taken out.', run: ({ room, at }) => removeWall(room, at.wall) },
   { key: 'move-opening', does: 'Moves a door or window along its wall (`from`: its left edge from the wall\'s left end inside) or, a window, up and down (`sill`).',
     fields: { opening: { is: 'opening' }, from: { is: 'number', what: 'Its left edge from the wall\'s left end inside, cm', min: 0, max: L.maxWallLength, optional: true },
       sill: { is: 'number', what: 'A window\'s sill above the floor, cm', min: 0, max: L.maxHeight, optional: true } }, tools: [], hand: 'A door or window dragged along its wall.',
     sample: (room, at) => { const o = room.openings.find(x => x.id === at.opening), face = o && faceOf(room, o.wall); return { from: o && face ? r1(o.offset - o.width / 2 - face.start) : 0 }; }, refusal: 'It cannot go there on its wall.',
-    run: ({ build, room, at, value }) => {
+    run: ({ room, at, value }) => {
       const o = room.openings.find(x => x.id === at.opening)!, w = room.walls.find(x => x.id === o.wall)!, face = wallFace(room, w);
       const offset = num(value.from) !== undefined && face ? face.start + num(value.from)! + o.width / 2 : o.offset;
-      const moved = moveOpening2D(build.studioCtx, room, o.id, offset, num(value.sill)), now = moved?.openings.find(x => x.id === o.id);
+      const moved = moveOpening2D(room, o.id, offset, num(value.sill)), now = moved?.openings.find(x => x.id === o.id);
       // The edit keeps it on its wall; said, not done, where that is not the place asked.
       if (now && face && Math.abs(now.offset - offset) > .1) return `It stays on its wall: its left edge can be ${Math.round((now.offset - o.width / 2 - face.start) * 10) / 10} cm from the wall's left end there.`;
       if (now && num(value.sill) !== undefined && Math.abs(now.sill - num(value.sill)!) > .1) return o.kind === 'window' ? `Its sill can be ${now.sill} cm there.` : 'Only a window moves up and down.';
@@ -167,14 +167,14 @@ export const ROOM_STEPS: readonly RoomStepDef[] = [
     fields: { opening: { is: 'opening' }, width: { is: 'number', what: 'Its width, cm', min: 10, max: L.maxWallLength, optional: true },
       height: { is: 'number', what: 'Its height, cm', min: 10, max: L.maxHeight, optional: true }, sill: { is: 'number', what: 'Its sill above the floor, cm', min: 0, max: L.maxHeight, optional: true } },
     tools: ['opening:opening-size'], sample: (room, at) => ({ width: room.openings.find(x => x.id === at.opening)?.width ?? 90 }), refusal: 'It cannot be that size on its wall.',
-    run: ({ build, room, at, value }) => setOpeningSize(build.studioCtx, room, at.opening, Object.fromEntries((['width', 'height', 'sill'] as const).flatMap(k => num(value[k]) === undefined ? [] : [[k, num(value[k])]]))) },
+    run: ({ room, at, value }) => setOpeningSize(room, at.opening, Object.fromEntries((['width', 'height', 'sill'] as const).flatMap(k => num(value[k]) === undefined ? [] : [[k, num(value[k])]]))) },
   { key: 'door-opens', does: 'Sets a room door\'s hinge side (seen from inside the room) and the way it opens.',
     fields: { opening: { is: 'opening' }, hinge: { ...oneOf('Its hinge side', { left: 'Hinges on its left, seen from inside the room.', right: 'Hinges on its right, seen from inside the room.' }), optional: true },
       swing: { ...oneOf('The way it opens', { in: 'Into the room.', out: 'Out of the room.' }), optional: true } },
     tools: ['opening:door-opens'], takes: (room, id) => room.openings.find(o => o.id === id)?.kind === 'door' ? true : 'Only a door has hinges.', sample: () => ({ hinge: 'right', swing: 'in' }), refusal: 'Only a door has hinges.',
-    run: ({ build, room, at, value }) => setDoorOperation(build.studioCtx, room, at.opening, { hinge: value.hinge as 'left' | 'right' | undefined, swing: value.swing as 'in' | 'out' | undefined }) },
+    run: ({ room, at, value }) => setDoorOperation(room, at.opening, { hinge: value.hinge as 'left' | 'right' | undefined, swing: value.swing as 'in' | 'out' | undefined }) },
   { key: 'remove-opening', does: 'Takes a door or window out of its wall.', fields: { opening: { is: 'opening' } }, tools: ['opening:remove'],
-    refusal: 'That opening cannot be taken out.', run: ({ build, room, at }) => removeOpening(build.studioCtx, room, at.opening) },
+    refusal: 'That opening cannot be taken out.', run: ({ room, at }) => removeOpening(room, at.opening) },
   { key: 'ceiling-depth', does: 'Sets how far a ceiling shape (stairs, a slope, a boxing) reaches into the room from its wall.',
     fields: { ceiling: { is: 'ceiling' }, depth: { is: 'number', what: 'How far into the room, cm', min: L.minCeilingDepth, max: L.maxWallLength } }, tools: ['ceiling:ceiling-size'],
     sample: (room, at) => ({ depth: room.ceilings?.find(c => c.id === at.ceiling)?.depth ?? 120 }), refusal: 'It cannot reach that far there.', run: ({ room, at, value }) => setCeilingDepth(room, at.ceiling, num(value.depth)!) },

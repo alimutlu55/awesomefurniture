@@ -1,9 +1,9 @@
+import type { DrawingInput } from '../../furniture/domain/placed-piece';
 import { designInput } from '../../checks/application/engine-service';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 import { derivingOnce } from '../../kit/domain/drawings/derive-once';
-import type { DrawingInput } from '../../layout/domain/room-pieces';
 import { outlineRoom, readPieces, renumberWall, renumberWork, type RoomOutline } from '../../checks/domain/practice/read-room';
 import type { PieceDress } from './describe-piece';
 import { createFittingLoads } from './fitting-loads';

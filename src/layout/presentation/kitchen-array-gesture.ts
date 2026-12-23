@@ -14,7 +14,7 @@ interface KitchenArrayPorts {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
   readonly dom: ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>;
-  readonly model: Pick<ReturnType<typeof import('../../editing/application/projects/editor-model.js').createEditorModel>, 'scene' | 'activeCabinet' | 'snapshot' | 'restore'>;
+  readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'scene' | 'activeCabinet' | 'snapshot' | 'restore'>;
   readonly sceneCommands: Readonly<Pick<SceneCommands, 'arrayKitchenUnit'> & Partial<Pick<SceneCommands, 'extendKitchenRun'>>>;
   readonly history: { checkpoint(snapshot: string): void };
   /** The editor lifetime's timers (editor-lifetime.js), so a pending hold stops with the editor. */

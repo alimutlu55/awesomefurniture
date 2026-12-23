@@ -10,7 +10,7 @@ const { studioProblems } = require('../src/room/domain/studio-validation.ts');
 const { signedArea, slideEdge, addPoint } = require('../src/basics/domain/geometry/profile-polygon.ts');
 const { createProject } = require('../src/design/domain/project/project.ts');
 const { createProjectCodec } = require('../src/saving/infrastructure/serialization/project-codec.ts');
-const { platformStudio } = require('../src/catalogue/domain/studio-context.ts');
+const { platformStudio } = require('../src/setup/domain/platform-catalog.ts');
 
 const close = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≈ ${b}`);
 const room = shape => addCeiling(rectangleStudio(400, 250), 'w1', shape);

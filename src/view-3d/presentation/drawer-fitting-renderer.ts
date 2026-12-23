@@ -2,13 +2,14 @@
  * A drawer and a shoe pull-out in 3D, inside a wardrobe or a storage piece: the box and its runners, the front of its own and
  * its handle.
  */
+import type { LeafHandleOverride } from '../../design/domain/wardrobe/front-settings';
 import type * as THREE from 'three';
 import type { RunnerGeometry } from '../../catalogue/domain/hardware/runner-geometry';
 import { drawerBoxWallThickness } from '../../catalogue/domain/make/board-values';
 import { WardrobePlanner } from '../../furniture/domain/planner/wardrobe-planner.js';
 import { backFaceOf, innerFront, wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
 import { drawerMechanism } from '../../furniture/domain/wardrobe/drawer-mechanism';
-import { type LeafHandleOverride, styleGrips } from '../../furniture/domain/wardrobe/front-styles';
+import { styleGrips } from '../../furniture/domain/wardrobe/front-styles';
 import { handleHeightOf } from '../../furniture/domain/wardrobe/front-values';
 import { handlePlacement, type resolveLeafHandle } from '../../catalogue/domain/wardrobe/handles';
 import { frontMadeStyle } from '../../furniture/domain/wardrobe/made-fronts';

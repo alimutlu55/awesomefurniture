@@ -1,13 +1,13 @@
 // A drawer's front follows its opening (C5): behind a door an inner front with a finger grip; with no door over it, on a
 // piece set to overlay, an overlay front in the piece's overlay and reveal, with its handle. Older designs keep inner fronts.
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startingScene } from '../../src/saving/application/editor-mapper';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createFrontCommands } from '../../src/doors/application/commands/front-commands';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { PIECE_PRESETS, presetChoice } from '../../src/furniture/domain/piece-presets';
@@ -20,7 +20,6 @@ import { doorsEverywhere } from '../../src/doors/domain/door-plans';
 import { leafKey } from '../../src/furniture/domain/wardrobe/front-styles';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
-import { JOINT_SYSTEMS } from '../../src/design/domain/make/make-construction';
 import { alone } from './rule-fixtures';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 

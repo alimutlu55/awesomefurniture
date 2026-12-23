@@ -1,3 +1,4 @@
+import { leafSwing } from '../../src/build/domain/drawings/leaf-swing';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +13,6 @@ import type { EditorScene, EditorState } from '../../src/editing/application/pro
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
 import { swing } from '../../src/checks/domain/drawings/manufacturing-rules/swing';
-import { leafSwing } from '../../src/documents/domain/plan-operations';
 import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { makePlacedPiece } from '../../src/build/domain/make-parts';

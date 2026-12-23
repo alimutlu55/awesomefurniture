@@ -1,10 +1,10 @@
+import { obstacles } from '../../src/build/domain/drawings/obstacles';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { createFrontMotionState } from '../../src/view-3d/presentation/front-motion-state';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { makeFrontTravel } from '../../src/build/domain/make-front-travel';
-import { obstacles } from '../../src/documents/domain/plan-clearances';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { Group } from 'three';
 import { createFrontAnimation, registerFront } from '../../src/view-3d/presentation/front-animation';

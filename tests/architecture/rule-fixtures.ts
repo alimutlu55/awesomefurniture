@@ -1,7 +1,8 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { builtOnce } from '../helpers/built-once';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { PLATFORM_OFFER } from './platform-offer';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
@@ -10,7 +11,6 @@ import { maxHeight } from '../../src/furniture/domain/wardrobe/shape/wardrobe-sh
 import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-composer';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
-import type { DrawingInput } from '../../src/layout/domain/room-pieces';
 import { personaBelongings, SPACES, spaceSpec } from '../../src/website/presentation/experience/spaces';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';

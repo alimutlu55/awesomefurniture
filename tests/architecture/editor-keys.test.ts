@@ -3,9 +3,9 @@
 // a gesture, a fitting carried to another bay) is told in words.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { MODS } from '../../src/furniture/domain/wardrobe/catalog.js';
 import { bindEscapeKey } from '../../src/editor/presentation/bindings/keyboard.js';
 import { createInteractionState } from '../../src/editing/presentation/interaction-state.js';

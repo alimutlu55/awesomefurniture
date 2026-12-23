@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { millimetreTranslation } from '../../src/basics/domain/geometry/millimetres';
 import { createTactileEdits } from '../../src/layout/application/commands/tactile-edits';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createSceneHistory } from '../../src/editing/application/history/scene-history';
 import { createCabinetDrag } from '../../src/editor/presentation/cabinet-drag.js';

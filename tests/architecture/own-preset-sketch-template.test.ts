@@ -1,3 +1,4 @@
+import { sketchInterior } from '../../src/furniture/domain/sketch/sketch-layout';
 import { pageCatalogOf } from '../helpers/platform-catalog';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
@@ -8,9 +9,9 @@ import { createSceneCommands } from '../../src/layout/application/commands/scene
 import { createSketchCommands } from '../../src/ideas/application/commands/sketch-commands';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { storagePieceSize } from '../../src/furniture/domain/catalog/stamp';
-import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
+import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
 import { piecePreset, presetChoice } from '../../src/furniture/domain/piece-presets';
-import { SKETCH_BOARD, sketchInterior, type SketchSplit } from '../../src/design/domain/sketch/sketch';
+import { SKETCH_BOARD, type SketchSplit } from '../../src/design/domain/sketch/sketch';
 import { storageLayout, sketchCatalog, sketchTemplate, templateDrawing } from '../../src/ideas/domain/sketch/sketch-catalog';
 import { offeredSketchTemplates } from '../../src/ideas/domain/sketch/sketch-catalog-offer';
 import { recognize } from '../../src/ideas/domain/sketch/sketch-recognize';
@@ -29,7 +30,7 @@ const testStudio = studioContext(testCatalog);
 
 const OWN = 'b:joinery:oak-sideboard';
 const shown = () => {
-  const offer = furnitureOffer(appCatalog(testPage));
+  const offer = readyMadeOffer(appCatalog(testPage));
   return offeredSketchTemplates(testStudio, offer, sketchCatalog(preset => storagePieceSize(testStudio, preset), offer.storagePresets));
 };
 

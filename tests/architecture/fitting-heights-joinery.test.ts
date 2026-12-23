@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createHeightFit } from '../../src/layout/application/commands/height-fit';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { param } from '../../src/furniture/domain/construction/parameters';
 import { smallestFront } from '../../src/furniture/domain/kitchen/kitchen-fit';

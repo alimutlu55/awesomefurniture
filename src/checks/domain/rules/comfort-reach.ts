@@ -71,7 +71,7 @@ const railHigh: ComfortRule = {
 /** The height over the floor a piece on the wall hangs at within `most`: the usual one of its kind, else the free place
  * nearest to it; nothing where there is none. */
 function lowerHang({ studioCtx, input }: ComfortContext, { piece: { id, design, y } }: BuiltPiece, most: number): number | null {
-  const { stamp: { parameters } } = studioCtx, usual = hangingHeight(design, parameters, studioCtx) ?? (design.unit ? startingElevation(design.unit as never, parameters, studioCtx) : undefined) ?? 0;
+  const { stamp: { parameters } } = studioCtx, usual = hangingHeight(studioCtx, design, parameters) ?? (design.unit ? startingElevation(studioCtx, design.unit as never, parameters) : undefined) ?? 0;
   const all = input.pieces.map(piece => ({ ...piece, state: piece.design })), piece = all.find(p => p.id === id);
   if (!piece) return null;
   const { cabinetCollides } = createCabinetGeometry(studioCtx, () => all, () => studioObstacles(input.studio));

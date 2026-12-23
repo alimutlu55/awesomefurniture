@@ -4,11 +4,11 @@
  * room's ceiling elsewhere, as a fitted built-in does. The result is an ordinary wardrobe top profile, so
  * fittings, rendering, saving and Auto design treat it like any shaped wardrobe. Centimetres.
  */
+import type { ShapePoint, WardrobeShape } from '../../../design/domain/wardrobe/shape/outline';
 import { DEFAULT_BOARD_MM } from '../../../design/domain/make/board-stock';
 import { MAX_OUTER_HEIGHT, MAX_SLOPE_DEG, MIN_OUTER_HEIGHT, MIN_SEGMENT, shapeProblems } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { weightsFor } from '../../../furniture/domain/wardrobe/shape/shape-templates';
 import { DEFAULT_PLINTH_CM } from '../../../furniture/domain/wardrobe/plinth-values';
-import type { ShapePoint, WardrobeShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { roomHeight } from '../../../design/domain/studio/studio';
 import type { Studio } from '../../../design/domain/studio/studio';
 import { ceilingAt } from '../../../room/domain/studio-ceiling';

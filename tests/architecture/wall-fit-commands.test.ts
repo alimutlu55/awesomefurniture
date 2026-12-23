@@ -83,7 +83,7 @@ test('fit between walls · a piece on the wall takes no strip: it keeps a hand�
 
 test('fit between walls · a wall that is not square: the strip closes the gap at the front, the carcass clears the wall behind', async () => {
   // The left wall leans in towards the back by about 4 cm over the piece's depth.
-  const plan = drawPlan(S, [{ x: -115, z: -5 }, { x: 115, z: -5 }, { x: 115, z: 395 }, { x: -141, z: 395 }], [], { thickness: 10, height: 240 }, () => null);
+  const plan = drawPlan([{ x: -115, z: -5 }, { x: 115, z: -5 }, { x: 115, z: 395 }, { x: -141, z: 395 }], [], { thickness: 10, height: 240 }, () => null);
   const e = editor(wardrobe({ w: 180 }), plan.studio);
   assert.ok(e.commands.fillSpace(), e.said.join());
   await settled();

@@ -1,3 +1,4 @@
+import type { Fitting } from '../../furniture/domain/boards/joinery';
 import * as THREE from 'three';
 import {
   HINGE_ENTRY,
@@ -10,7 +11,6 @@ import { railRadius } from '../../furniture/domain/wardrobe/interior-values';
 import { pullModel as handleMesh } from './handle-models';
 export { handleMesh };
 import { HANDLES, DEFAULT_HANDLE, handleOfFitting } from '../../catalogue/domain/wardrobe/handles';
-import type { Fitting } from '../../build/domain/make-joints';
 import type { MakePiece } from '../../build/domain/make-parts';
 import {
   buildEntryPrimitivesGroup,

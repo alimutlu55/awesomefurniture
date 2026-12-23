@@ -1,6 +1,6 @@
+import type { Hole, PlacedHardware } from './placed-hardware';
 import type { BoxStepWords } from '../construction/drawer-box-methods';
 import type { BottomSeatKey } from '../make/drawer-bottom';
-import type { Fitting, Hole } from '../../../build/domain/make-joints';
 import type { MotionMemberSpec } from './hardware-types';
 import { UNDER_BOTTOM, type HookAndCatch } from './runner-under-bottom';
 import { UNDER_SIDES, type HookAndPin } from './runner-under-sides';
@@ -77,7 +77,7 @@ type HeldPart = { readonly on: 'back' | 'bottom' | 'front' };
 /** What holds the box to one runner: the holes bored in it, and the parts fitted to it. */
 export interface RunnerHold {
   readonly holes: readonly (HeldPart & Omit<Hole, 'board' | 'of'>)[];
-  readonly fittings: readonly (HeldPart & Omit<Fitting, 'boards'>)[];
+  readonly fittings: readonly (HeldPart & PlacedHardware)[];
 }
 
 /** One of a runner's rails, in millimetres: from the face the runner is screwed to towards the middle of the drawer, and up

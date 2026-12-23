@@ -1,9 +1,10 @@
+import type { LeafSettings } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER as offer } from './platform-offer';
 import { previewRefit } from '../../src/ideas/application/commands/preview-refit';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
@@ -13,7 +14,6 @@ import { createProject } from '../../src/design/domain/project/project';
 import type { EditorItem } from '../../src/design/domain/wardrobe/editor-design';
 import { cabinetDoorLeaves, cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
 import { DOOR_LIMITS } from '../../src/furniture/domain/wardrobe/door-leaf';
-import type { LeafSettings } from '../../src/furniture/domain/wardrobe/front-styles';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 
 /** Doors go with their bays when bays are added, taken out or laid out anew (bay-fronts.ts), and the design can be saved. */

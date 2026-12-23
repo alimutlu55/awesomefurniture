@@ -1,3 +1,4 @@
+import type { StripSide } from '../../../design/domain/wardrobe/wall-strips';
 import { startingStrip } from '../../../furniture/domain/catalog/starting-values';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 import { piecefronts } from '../../../furniture/domain/drawings/fronts';
@@ -11,7 +12,7 @@ import { wardrobePanelThickness } from '../../../furniture/domain/wardrobe/carca
 import { fillerBesideDoor } from '../../../furniture/domain/wardrobe/door-room';
 import { isRegularShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { fitAcross, fitUnder, type FitSide, type FitStrip, type Refused } from '../../../furniture/domain/wardrobe/wall-fit';
-import { stripProblem, type StripSide } from '../../../furniture/domain/wardrobe/wall-strips';
+import { stripProblem } from '../../../furniture/domain/wardrobe/wall-strips';
 import type { EditorCabinet, EditorScene, EditorState } from '../../../editing/application/projects/editor-scene';
 import { createAlignTargets } from './align-commands';
 import { createOpeningRoom } from './opening-room';

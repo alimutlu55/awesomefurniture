@@ -3,11 +3,11 @@ import { createInstallationReconciliation } from '../../layout/application/proje
 import { installationKind } from '../../design/domain/kitchen/kitchen-units';
 import { withFrontTypesPlaced, withPlacedFrontTypesUnset } from '../../furniture/domain/kitchen/fitting-fronts';
 import type { ProjectDocument } from '../../design/domain/project/project';
-import type { EditorScene, EditorState } from '../../editing/application/projects/editor-scene';
+import { type EditorScene, type EditorState, startingScene } from '../../editing/application/projects/editor-scene';
 import type { EditorItem, EditorDivider } from '../../design/domain/wardrobe/editor-design';
 import type { StoragePurpose } from '../../design/domain/wardrobe/wardrobe';
 import { defaultNeeds } from '../../design/domain/wardrobe/possessions';
-import { createStudio, DEFAULT_STARTING_ROOM, type BuiltInStudioId } from '../../design/domain/studio/studio-templates';
+import { type BuiltInStudioId } from '../../design/domain/studio/studio-templates';
 import { WardrobePlanner } from '../../furniture/domain/planner/wardrobe-planner.js';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { MODS } from '../../furniture/domain/wardrobe/catalog.js';
@@ -126,8 +126,3 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
   return { sceneToProject, projectToScene, sceneDesignKey };
 }
 
-/** A new design, and what Reset returns to: a furnished-free room, no wardrobe, so the user picks the furniture to add.
- * `room`: the business's starting room (B81), the bedroom when it names none. */
-export function startingScene(room: BuiltInStudioId = DEFAULT_STARTING_ROOM): EditorScene {
- return {wardrobes:[],activeWardrobe:0,nextWardrobeId:1,studio:createStudio(room)};
-}

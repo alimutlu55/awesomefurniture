@@ -1,9 +1,9 @@
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
-import { constructionOf } from '../../src/design/domain/make/make-construction';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
 import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-composer';

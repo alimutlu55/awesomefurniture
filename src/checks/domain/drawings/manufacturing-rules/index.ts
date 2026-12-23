@@ -1,5 +1,5 @@
+import type { DrawingInput, PlacedPiece } from '../../../../furniture/domain/placed-piece';
 import type { ManufacturingFinding } from '../manufacturing-validation';
-import type { DrawingInput, PlacedPiece } from '../../../../layout/domain/room-pieces';
 import { hardwareThickness } from './hardware-thickness';
 import { methodLimits } from './method-limits';
 import { leafSize } from './leaf-size';

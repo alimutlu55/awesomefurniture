@@ -1,3 +1,4 @@
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
 import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -9,7 +10,6 @@ import { parameterRegistry, type ParameterAssignRejectReason } from '../../src/f
 import { PARAMETERS, param, parameter, parameterRange, type ParameterKey } from '../../src/furniture/domain/construction/parameters';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { FITTING_HEIGHT_PARAMETERS, fittingHeightKeys, fittingHeightParameters } from '../../src/furniture/domain/construction/fitting-size-parameters';
-import { constructionOf } from '../../src/design/domain/make/make-construction';
 import { createProject } from '../../src/design/domain/project/project';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
@@ -19,7 +19,7 @@ import {
 } from '../../src/design/domain/wardrobe/fittings';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { editorState, parameterDesigns } from '../fixtures/parameter-designs';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { completeProfile } from '../helpers/complete-profile';
 const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 

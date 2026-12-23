@@ -1,8 +1,8 @@
+import type { Fitting } from '../../../furniture/domain/boards/joinery';
 import * as THREE from 'three';
 import { hardware, PLINTH_CLIP_ENTRY } from '../../../catalogue/domain/hardware/hardware-registry';
 import { legFinish } from '../../../design/domain/hardware/leg-finishes';
 import { standsUpOnLegs } from '../../../build/domain/assembly-plan';
-import type { Fitting } from '../../../build/domain/make-joints';
 import type { MakePiece } from '../../../build/domain/make-parts';
 import type { PlacedLeg } from '../../../furniture/domain/make/leg-places';
 import { furnitureLegModel } from '../../../view-3d/presentation/furniture-leg-3d';

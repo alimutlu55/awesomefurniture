@@ -13,7 +13,7 @@ const { ceilingClearance } = require('../src/layout/domain/studio/studio-clearan
 const { regularShape } = require('../src/furniture/domain/wardrobe/shape/wardrobe-shape.ts');
 const { createProject } = require('../src/design/domain/project/project.ts');
 const { createProjectCodec } = require('../src/saving/infrastructure/serialization/project-codec.ts');
-const { platformStudio } = require('../src/catalogue/domain/studio-context.ts');
+const { platformStudio } = require('../src/setup/domain/platform-catalog.ts');
 
 const close = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≈ ${b}`);
 const roundTrip = s => createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject({ ...createProject('p', 'Sides'), studio: s })).studio;
@@ -88,7 +88,7 @@ test('a wall shaped from the side: thinner at the top, kept in proportion when i
   const next = withSurfaceProfile(s, wall, ledge, 'side');
   assert.deepEqual(studioProblems(PLATFORM_STUDIO, next), []); assert.equal(next.walls[0].section.length, 6);
   assert.deepEqual(roundTrip(next), next);
-  const thick = setWallSize(PLATFORM_STUDIO, next, 'w1', { thickness: 24 });
+  const thick = setWallSize(next, 'w1', { thickness: 24 });
   assert.deepEqual(thick.walls[0].section.map(p => p.t), [-24, 0, 0, -12, -12, -24]);
   assert.equal(withSurfaceProfile(next, wall, side.points, 'side').walls[0].section, undefined, 'back to plain');
   assert.equal(withSurfaceProfile(next, wall, ledge.map(p => ({ ...p, x: p.x + 5 })), 'side'), null, 'not beyond its own faces');

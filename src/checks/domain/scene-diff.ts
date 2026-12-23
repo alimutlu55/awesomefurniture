@@ -1,4 +1,4 @@
-import type { DrawingInput, DrawingPiece } from '../../layout/domain/room-pieces';
+import type { DrawingInput, DrawingPiece } from '../../furniture/domain/placed-piece';
 import { fitting } from '../../design/domain/wardrobe/fittings';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { hobKindOf } from '../../design/domain/kitchen/hob-kinds';

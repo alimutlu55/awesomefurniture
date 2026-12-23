@@ -1,3 +1,5 @@
+import { heightsAt } from '../../src/furniture/domain/boards/board-measures';
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { constructionCases as cases } from './construction-cases';
 import test from 'node:test';
@@ -7,7 +9,6 @@ import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrob
 import { makePiece, makeParts } from '../../src/build/domain/make-parts';
 import { cutLayout } from '../../src/build/domain/make-cut-layout';
 import { doorTop } from '../../src/furniture/domain/wardrobe/door-leaf';
-import { heightsAt } from '../../src/build/domain/make-measures';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import type { Board } from '../../src/furniture/domain/boards/cabinet-boards';
 
@@ -86,7 +87,6 @@ test('a shaped door sheet retains every modeled bore at its actual flat coordina
 
 import { baseDepthOf, fittingDepth, backFaceOf, fittingSetbackOf, plinthOf } from '../../src/furniture/domain/wardrobe/carcass';
 import { railDropOf } from '../../src/furniture/domain/wardrobe/interior-values';
-import { JOINT_SYSTEMS } from '../../src/design/domain/make/make-construction';
 import { PLATFORM_SHEET } from '../../src/furniture/domain/make/stock-sheet';
 for (const [name, design] of cases) test(`carcass and hardware inventory: ${name}`, () => {
   const mp = make(design);

@@ -1,5 +1,5 @@
+import { decorOf } from '../boards/board-decor';
 import type { Board } from '../boards/cabinet-boards';
-import { decorOf } from '../../../build/domain/make-parts';
 import { bendingStrength, substrateOf } from '../../../catalogue/domain/materials/substrate';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { type BeamLoad, boardSag, G } from './shelf-sag';

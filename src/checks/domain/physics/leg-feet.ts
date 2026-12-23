@@ -1,7 +1,7 @@
+import type { Fitting } from '../../../furniture/domain/boards/joinery';
 import { hardware } from '../../../catalogue/domain/hardware/hardware-registry';
 import type { HardwareEntry } from '../../../catalogue/domain/hardware/hardware-types';
 import { footHalf, legFeet } from '../../../furniture/domain/make/leg-places';
-import type { Fitting } from '../../../build/domain/make-joints';
 
 /** One leg as the load checks read it: its hardware, how many feet it stands on, and how far forward the foremost reaches (cm
  * from the piece's back). A frame stands on four and those between. */

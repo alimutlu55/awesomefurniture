@@ -1,3 +1,4 @@
+import type { Fitting } from '../boards/joinery';
 import type { BoardMaker, MountedBoard } from '../boards/cabinet-boards';
 import type { Board } from '../boards/cabinet-boards';
 import { builtMethods } from '../construction/piece-methods';
@@ -9,7 +10,6 @@ import { plinthBoardThickness } from '../../../catalogue/domain/make/board-value
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { plinthOf } from '../wardrobe/plinth-values';
 import { slides } from '../wardrobe/sliding-doors';
-import type { Fitting } from '../../../build/domain/make-joints';
 import { legPlaces, legsIn } from './leg-places';
 import { flatBottom } from '../wardrobe/shape/bottom-profile';
 import { topRailDepthCm } from '../../../catalogue/domain/make/carcass-values';

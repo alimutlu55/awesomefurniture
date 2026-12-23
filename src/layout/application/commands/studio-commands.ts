@@ -1,27 +1,25 @@
-import { addRoomBeside } from '../../domain/studio-rooms';
+import type { Carried } from '../../../room/application/room-edits.ports';
+import { addRoomBeside } from '../../../room/domain/studio-rooms';
 import type { EditorCabinet, EditorScene } from '../../../editing/application/projects/editor-scene';
-import { createCabinetGeometry } from '../../../layout/domain/geometry/cabinet-geometry.js';
+import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { createStudio, studioTemplate } from '../../../design/domain/studio/studio-templates';
 import type { StudioTemplateId } from '../../../design/domain/studio/studio-templates';
-import { addOpening, setInsideLength, suggestWall, translateStudio } from '../../domain/studio-edit';
-import { addCeiling } from '../../domain/studio-ceiling';
-import { studioProblems } from '../../domain/studio-validation';
-import { newWallClash } from '../../domain/wall-solids';
-import { sameStudioStructure } from '../../domain/studio-paint';
-import { studioObstacles } from '../../domain/studio-obstacles';
-import { flushAgainst, placeAgainstWall, pushOutOfWalls, snapToWall, wallSpot } from '../../domain/studio/studio-placement';
-import type { Pose } from '../../domain/studio/studio-placement';
+import { addOpening, setInsideLength, suggestWall, translateStudio } from '../../../room/domain/studio-edit';
+import { addCeiling } from '../../../room/domain/studio-ceiling';
+import { studioProblems } from '../../domain/studio/studio-validation';
+import { newWallClash } from '../../../room/domain/wall-solids';
+import { sameStudioStructure } from '../../../room/domain/studio-paint';
+import { studioObstacles } from '../../../room/domain/studio-obstacles';
+import { flushAgainst, placeAgainstWall, pushOutOfWalls, snapToWall, wallSpot } from '../../../room/domain/studio/studio-placement';
+import type { Pose } from '../../../room/domain/studio/studio-placement';
 import { cornerDegree, STUDIO_LIMITS, wallFace, wallLine } from '../../../design/domain/studio/studio';
 import type { OpeningKind, Studio } from '../../../design/domain/studio/studio';
 import { isWallUtility, openingNoun } from '../../../design/domain/studio/wall-utilities';
 import { MIN_WARDROBE_WIDTH } from '../../../design/domain/wardrobe/cabinet-limits';
-import { cabinetBox } from '../../../layout/domain/pieces/pieces';
+import { cabinetBox } from '../../domain/pieces/pieces';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { isWorktopFixture } from '../../../design/domain/kitchen/kitchen-units';
-import { unitUnder, worktopsOf } from '../../../layout/domain/kitchen/on-worktop';
-
-/** Wardrobes that go with a moving wall: where they stood, and the room before the move. */
-export interface Carried { readonly from: Studio; readonly wall: string; readonly list: readonly { id: number; x: number; z: number }[] }
+import { unitUnder, worktopsOf } from '../../domain/kitchen/on-worktop';
 
 interface StudioCommandOptions {
   checkpoint: () => void;
@@ -150,7 +148,7 @@ export function createStudioCommands(studioCtx: StudioContext, getScene: () => E
     const ends = cornerDegree(room, wall.a) < cornerDegree(room, wall.b) ? [true, false] : [false, true];
     let reason: string | null = null;
     for (const fromEnd of ends) {
-      const next = setInsideLength(studioCtx, room, id, length, fromEnd);
+      const next = setInsideLength(room, id, length, fromEnd);
       if (!next) continue;
       const problem = studioProblem(next);
       if (!problem) return editStudio(() => next, recordHistory, quiet);
@@ -167,7 +165,7 @@ export function createStudioCommands(studioCtx: StudioContext, getScene: () => E
     if (!room?.walls.length) return placeStudio('wall') ? getScene().studio!.walls[0]!.id : null;
     // Prefer a spot that leaves the wardrobes room to open: no new wall within 70 cm of one.
     const clear = (next: Studio) => { const w = next.walls.at(-1)!; return !crowds(next, w.id) && !studioProblem(next); };
-    const found = suggestWall(studioCtx, room, clear, prefer) ?? suggestWall(studioCtx, room, next => !studioProblem(next), prefer);
+    const found = suggestWall(room, clear, prefer) ?? suggestWall(room, next => !studioProblem(next), prefer);
     if (!found) { report('There is no free space for another wall. Move a wall or a wardrobe first.'); return null; }
     checkpoint();
     getScene().studio = found.studio;
@@ -202,7 +200,7 @@ export function createStudioCommands(studioCtx: StudioContext, getScene: () => E
     const walls = wallId ? room.walls.filter(w => w.id === wallId) : room.walls.slice().sort((p, q) => (wallLine(room, q)?.length ?? 0) - (wallLine(room, p)?.length ?? 0));
     let fallback: Studio | null = null;
     for (const w of walls) {
-      const next = addOpening(studioCtx, room, w.id, kind);
+      const next = addOpening(room, w.id, kind);
       if (!next || studioProblem(next)) continue;
       if (utility || !inFrontOfOpening(next, next.openings.at(-1)!.id)) return commitOpening(next);
       fallback ??= next;

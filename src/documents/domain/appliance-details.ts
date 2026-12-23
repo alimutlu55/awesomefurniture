@@ -1,7 +1,8 @@
-import { unitAxes } from '../../furniture/domain/kitchen/kitchen-runs';
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
+import { unitAxes } from '../../basics/domain/geometry/turned';
 import type { Studio } from '../../design/domain/studio/studio';
 import { type Item, type P, type Sheet, mm, rect, line, note, stops } from '../../basics/domain/drawings/drawing';
-import { type PlacedPiece, pieceName } from '../../layout/domain/room-pieces';
+import { pieceName } from '../../layout/domain/room-pieces';
 import { cutoutCorners } from '../../layout/domain/kitchen/worktop-cutouts';
 import { type RunCutout, cutoutWords, TEMPLATE_DECIDES, worktopHoles } from '../../build/domain/drawings/worktop-holes';
 import { applianceAllocations, fixturePosition, fixtureRun, runOffsets, worktopFixture } from './appliance-setout';

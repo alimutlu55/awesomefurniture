@@ -40,8 +40,8 @@ function fieldObject(fields: readonly FieldDescriptor[], missingIsChecked = fals
     if (field.kind === 'number') return [field.key, optional ? z.number().optional() : z.number()];
     // A required field stated as none (B91: an accent of null): checkField says which values it takes.
     if (field.nullable) return [field.key, optional ? z.string().nullable().optional() : z.string().nullable()];
-    // A layout's shape is checkField's (sketchNodeShapeProblems), reported through superRefine: no rule restated here.
-    if (field.kind === 'sketch' || field.kind === 'set-legs') return [field.key, optional ? z.unknown().optional() : z.unknown()];
+    // A shaped value is checkField's to check, reported through superRefine: no rule restated here.
+    if (field.kind === 'shaped') return [field.key, optional ? z.unknown().optional() : z.unknown()];
     if (field.kind === 'choice' && field.multiple) {
       return [field.key, optional ? z.array(z.string()).optional() : z.array(z.string())];
     }

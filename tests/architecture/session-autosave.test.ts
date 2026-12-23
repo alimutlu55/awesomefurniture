@@ -8,7 +8,7 @@ import { BrowserCopyError } from '../../src/saving/application/browser-copy';
 import type { SessionDraft } from '../../src/saving/application/session-autosave';
 import type { ProjectDocument } from '../../src/design/domain/project/project';
 import type { ProjectRepository } from '../../src/saving/application/ports/project-repository';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 
 function deferred() {
   let resolve!: () => void;

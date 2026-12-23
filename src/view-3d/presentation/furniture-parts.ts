@@ -1,3 +1,4 @@
+import type { FrontStyleDef } from '../../catalogue/domain/wardrobe/front-style-items';
 import * as THREE from 'three';
 import { DEFAULT_BOARD_MM } from '../../design/domain/make/board-stock';
 import { drawerMechanism } from '../../furniture/domain/wardrobe/drawer-mechanism';
@@ -10,7 +11,7 @@ import { slabGeometry } from './worktop-cut-3d';
 import type { RunningFigure } from './running-figure';
 import { decorateFront } from './front-surface';
 import { styledPanel, type FrontMaterials } from './front-style-geometry';
-import { styleGrips, type FrontStyleDef } from '../../furniture/domain/wardrobe/front-styles';
+import { styleGrips } from '../../furniture/domain/wardrobe/front-styles';
 import type { MadeFront } from '../../furniture/domain/wardrobe/made-fronts';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 

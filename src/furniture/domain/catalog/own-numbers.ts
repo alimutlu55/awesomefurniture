@@ -2,7 +2,6 @@ import { familyDefault } from '../../../catalogue/domain/construction/method-reg
 import { METHODS } from '../construction/methods';
 import { limitEnds } from '../../../catalogue/domain/construction/parameter-limit';
 import { FURNITURE } from '../furniture';
-import { UNSAVED } from '../../../setup/domain/business-profile';
 import { firstNewDesignFor, withNewDesigns } from './new-designs';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 
@@ -31,7 +30,7 @@ function ownSettings(studioCtx: StudioContext): boolean {
     if (limit.kind === 'list' || min > platform.min || max < platform.max) return true;
     return FURNITURE.some(module => {
       const start = stated(module.key);
-      if (start === undefined || start === UNSAVED) return false;
+      if (typeof start !== 'number') return false;
       const piece = firstNewDesignFor(parameter, module, METHODS, studioCtx);
       return !!piece && start !== (parameter.saved(piece, studioCtx) ?? parameter.fallback(piece, studioCtx));
     });

@@ -4,6 +4,7 @@
  * what one door closes, as the "1 per bay" layout plans it (door-plans.ts): a bay, or the part of one a partition or its
  * drawers leave, over all the shelves in it. Reading changes nothing; `putDoors` hangs only the openings it is given.
  */
+import { MAX_LEAVES } from '../../design/domain/wardrobe/front-settings';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import { interiorOf } from '../../furniture/domain/interior/interior';
@@ -14,7 +15,7 @@ import { doorBuildProblem } from './door-build';
 import { coverProblem } from '../../furniture/domain/wardrobe/door-contents';
 import { areaOf, chunks, columns, hang, keptDoor } from './door-plans';
 import { doorAt, type DoorShapeResult } from '../../furniture/domain/wardrobe/door-shaping';
-import { MAX_LEAVES, leafKey, resolveFronts } from '../../furniture/domain/wardrobe/front-styles';
+import { leafKey, resolveFronts } from '../../furniture/domain/wardrobe/front-styles';
 import { slides, slidingProblem } from '../../furniture/domain/wardrobe/sliding-doors';
 import { standsInRuns } from '../../design/domain/furniture/furniture-traits';
 

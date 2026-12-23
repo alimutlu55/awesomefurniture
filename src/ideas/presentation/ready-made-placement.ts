@@ -1,14 +1,15 @@
 import { starterLayouts } from '../application/projects/starter-layouts';
 import type { SpecOffer } from '../../spec/application/spec-offer';
 import type { ProjectDocument } from '../../design/domain/project/project';
-import type { FeaturesPort } from '../../setup/domain/features/feature-on';
 import { buildInBackground } from '../../spec/presentation/spec-worker-client';
 import type { TrackEvent } from '../../usage/application/analytics-port';
 import { BUILT_IN_LAYOUTS } from '../application/projects/built-in-layouts';
 
 interface Ports {
   offer: SpecOffer;
-  features: FeaturesPort;
+  /** Whether the studio has ready-made rooms, and Auto design, which plans some of them. */
+  roomsOn: boolean;
+  autoDesignOn: boolean;
   snapshot(): string;
   replace(project: ProjectDocument): void;
   active(): boolean;
@@ -16,9 +17,8 @@ interface Ports {
   track: TrackEvent;
 }
 
-export function createReadyMade({ offer, features, snapshot, replace, active, toast, track }: Ports) {
-  const auto = features.on('auto-design');
-  const rooms = features.on('room-templates') ? starterLayouts(offer, auto).filter(r => Object.hasOwn(BUILT_IN_LAYOUTS, r.id)) : [];
+export function createReadyMade({ offer, roomsOn, autoDesignOn, snapshot, replace, active, toast, track }: Ports) {
+  const rooms = roomsOn ? starterLayouts(offer, autoDesignOn).filter(r => Object.hasOwn(BUILT_IN_LAYOUTS, r.id)) : [];
   let busy = false;
   const seen = new Set<string>();
   function note(id: string, action: 'impression' | 'selected' | 'placed' | 'blocked') {

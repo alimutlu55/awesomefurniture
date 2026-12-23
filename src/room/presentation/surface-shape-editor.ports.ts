@@ -1,3 +1,4 @@
+import type { FollowCeilings, RoomEdits } from '../application/room-edits.ports';
 import type { Studio } from '../../design/domain/studio/studio';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 
@@ -7,10 +8,8 @@ export interface SurfaceShapeEditorPorts {
   readonly studioCtx: StudioContext;
     readonly document: Document;
     readonly backend?: import('./shape-editor-backend').ShapeEditorBackend;
-    readonly model: Pick<ReturnType<typeof import('../../editing/application/projects/editor-model.js').createEditorModel>, 'scene' | 'snapshot' | 'restore'>;
-    readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../layout/application/commands/scene-commands').createSceneCommands>, 'followCeilings'>> & {
-        /** Applies a room edit after the room's rules; `recordHistory` false previews a drag, `quiet` keeps refusals silent. */
-        editStudio(edit: (room: Studio) => Studio | null, recordHistory?: boolean, quiet?: boolean): boolean;
+    readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'scene' | 'snapshot' | 'restore'>;
+    readonly sceneCommands: FollowCeilings & Pick<RoomEdits, 'editStudio'> & {
         /** Sets a wall's length inside the room, moving its free end (a wall's Size; absent where there are no walls). */
         resizeWallLength?(id: string, length: number, recordHistory?: boolean, quiet?: boolean): boolean;
         /** Why a room would be refused, or null; the drawing's badge says it when a drag stops. */

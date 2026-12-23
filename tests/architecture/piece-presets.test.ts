@@ -1,13 +1,14 @@
+import { startingScene } from '../../src/editing/application/projects/editor-scene';
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { alone } from './rule-fixtures';
-import { startingScene } from '../../src/saving/application/editor-mapper';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { buildStarterDesign } from '../../src/ideas/application/projects/build-starter-design';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { PIECE_PRESETS, allowsPresetFitting, presetChoice, type PiecePresetId } from '../../src/furniture/domain/piece-presets';
 import { furnitureModule } from '../../src/furniture/domain/furniture';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
@@ -21,8 +22,8 @@ import { createProjectCodec } from '../../src/saving/infrastructure/serializatio
 import { POSSESSION_KEYS, SHELF_POSSESSIONS } from '../../src/design/domain/wardrobe/possessions';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
-import { JOINT_SYSTEMS } from '../../src/design/domain/make/make-construction';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { isSplit, type SketchNode } from '../../src/design/domain/sketch/sketch';
 import { drawerFronts } from '../../src/furniture/domain/drawings/drawer-fronts';

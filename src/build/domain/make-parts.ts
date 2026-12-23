@@ -1,17 +1,20 @@
+import { decorOf } from '../../furniture/domain/boards/board-decor';
+import type { DrawingInput, PlacedPiece } from '../../furniture/domain/placed-piece';
+import { pieceBoards } from '../../furniture/domain/boards/piece-boards';
+import type { Fitting, Groove } from '../../furniture/domain/boards/joinery';
+import type { Hole } from '../../catalogue/domain/hardware/placed-hardware';
+import { constructionOf } from '../../catalogue/domain/make/saved-construction';
 import { derivedFor } from '../../kit/domain/drawings/derive-once';
 import type { PaxLayout } from './pax-assembly';
 import type { Board, BoardStock } from '../../furniture/domain/boards/cabinet-boards';
 import { overallSize } from './drawings/overall-size';
-import { type DrawingInput, type PlacedPiece, placedOnce } from '../../layout/domain/room-pieces';
+import { placedOnce } from '../../layout/domain/room-pieces';
 import { stripOnSite } from '../../furniture/domain/boards/strip-boards';
-import { pieceBoards } from '../../documents/domain/unit-detail';
-import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
-import { boardStock } from '../../catalogue/domain/materials/material-stocks';
 import { hardware as hardwareEntry } from '../../catalogue/domain/hardware/hardware-registry';
 import { boreableCm } from '../../catalogue/domain/materials/substrate';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { assemblySteps, buyList, drillingChecks, drillingSignature, type BuyLine, type Finding, type Step } from './make-assembly';
-import { type Construction, constructionOf } from '../../design/domain/make/make-construction';
+import { type Construction } from '../../design/domain/make/make-construction';
 import { frontHardware } from './make-hardware';
 import { frontMotions, type Motion } from './front-motions';
 import { workingMotions } from './front-mechanism';
@@ -22,7 +25,7 @@ import { drawerBoxMethod } from '../../furniture/domain/boards/drawer-box-corner
 import type { HardwareVariantSpec } from '../../catalogue/domain/hardware/hardware-types';
 import { runnerGeometry, runnerProduct } from '../../catalogue/domain/hardware/piece-runner';
 import { fixingScrews } from './make-fixings';
-import { backFixing, findJoints, type Fitting, type Groove, type Hole, jointFittings } from './make-joints';
+import { backFixing, findJoints, jointFittings } from './make-joints';
 import { type BuildSequence, buildSequence, chooseConnectors, type JointChoice, stageOrder } from './make-sequence';
 import { cutSizeFromBanding, pieceBanding, resolveBanding, type EdgeBandMap } from '../../furniture/domain/boards/part-edges';
 import { edgePreMillOf } from '../../furniture/domain/make/stock-sheet';
@@ -87,16 +90,6 @@ export interface MakePiece {
   readonly sequence: BuildSequence;
   /** The connector chosen for each carcass joint in that order, and how it goes in. */
   readonly joints: readonly JointChoice[];
-}
-
-/** The decor a board is cut from. A board of the carcass's material is cut from its stock in the board's own thickness: a
- * 25 mm shelf of an 18 mm piece is the same decor's 25 mm board (`boardStock`). */
-export function decorOf(studioCtx: StudioContext, b: Board, design: EditorDesign): string {
-  if (b.decorId) return b.decorId;
-  const m = resolveMaterials(design);
-  if (b.stock === 'door' || b.stock === 'front') return m.frontDecorId;
-  if (b.stock === 'back' && m.backingDecorId) return m.backingDecorId;
-  return boardStock(studioCtx, m.carcassDecorId, Math.round(b.cut.thickness * 10));
 }
 
 /** What makes two boards the same part: name, style, stock, exact cutting size, banding, decor, the shape of a

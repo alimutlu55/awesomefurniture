@@ -1,6 +1,7 @@
+import type { DrawingInput } from '../../furniture/domain/placed-piece';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
-import { type DrawingInput, placedOnce } from '../../layout/domain/room-pieces';
+import { placedOnce } from '../../layout/domain/room-pieces';
 import { buildPiece } from '../../checks/domain/build-model';
 import { r1 } from '../../room/domain/wall-place';
 

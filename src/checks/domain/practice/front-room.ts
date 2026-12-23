@@ -1,13 +1,13 @@
+import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
+import { unitAxes } from '../../../basics/domain/geometry/turned';
+import { pullOutReach } from '../../../build/domain/drawings/leaf-swing';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import type { cornerFaceWidths } from '../../../furniture/domain/boards/corner-widths';
 import { type Front, piecefronts } from '../../../furniture/domain/drawings/fronts';
 import { swungHere } from '../drawings/manufacturing-rules/swing';
-import { pullOutReach } from '../../../documents/domain/plan-operations';
-import type { PlacedPiece } from '../../../layout/domain/room-pieces';
 import { nearestAhead } from '../drawings/walking-space';
 import { bayExtents } from '../../../furniture/domain/strength/contents';
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry.js';
-import { unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { gapsAround, type PlacedBox } from '../../../room/domain/scene-gaps';
 import type { Studio } from '../../../design/domain/studio/studio';
 import { doorFit, doorThickness } from '../../../furniture/domain/wardrobe/door-fit';

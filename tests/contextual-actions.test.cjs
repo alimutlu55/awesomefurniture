@@ -57,7 +57,7 @@ test('every editable selection has exactly one Size entry and no separate Shape 
  }
 });
 test('a chosen door has a drawer\'s bar on every screen; how many doors, its side and Details are in More',()=>{
- const {MAX_LEAVES}=require('../src/furniture/domain/wardrobe/front-styles');
+ const {MAX_LEAVES}=require('../src/design/domain/wardrobe/front-settings');
  const counts=Array.from({length:MAX_LEAVES},(_,n)=>'leaves-'+(n+1));
  for(const compact of [true,false]){
   assert.deepEqual(contextualActions('leaf',undefined,compact).map(([,label])=>label),['Size','Front','Finish','Open','More','Undo','Redo']);

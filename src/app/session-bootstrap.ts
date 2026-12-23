@@ -4,7 +4,7 @@ import { createProjectRecords, SupabaseProjectRepository, unopenedShareMessage }
 import { resolveSupabaseProject } from '../kit/infrastructure/supabase/project-config';
 import { createGuestHandover, refreshGuest, type Handover } from '../account/infrastructure/guest-handover';
 import { appCatalog, appStudio } from './audience';
-import { createSessionStart } from '../editing/application/projects/editor-model';
+import { createSessionStart } from '../ideas/application/projects/session-start';
 import type { PageCatalog } from './page-catalog';
 import { createProject, type ProjectDocument } from '../design/domain/project/project';
 import type { SessionDraft } from '../saving/application/session-autosave';

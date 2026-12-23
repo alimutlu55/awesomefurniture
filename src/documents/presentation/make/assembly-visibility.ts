@@ -1,5 +1,5 @@
+import type { Vec3 } from '../../../basics/domain/geometry/vec3';
 import * as THREE from 'three';
-import type { Vec3 } from '../../../build/domain/make-measures';
 
 /** A point on the hardware being demonstrated, before its host board's assembly transform. A drawer box's front is
  * one of the box's parts while the box is built, so it is seen through then (`throughFronts`). */

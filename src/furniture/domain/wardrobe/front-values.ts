@@ -1,3 +1,4 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import { isKitchen } from '../../../design/domain/furniture/furniture-traits';
 import { kitchenUnit } from '../../../design/domain/kitchen/kitchen-units';
 import { HANDLE_HEIGHT_MM } from '../../../catalogue/domain/hardware/handles-hardware';
@@ -6,7 +7,6 @@ import { DEFAULT_BOARD_MM } from '../../../design/domain/make/board-stock';
 import {
   hasLegacyWholePieceStock, hasStockBackedRole, wardrobeItemThickness, wardrobePanelThickness, type PanelStockDesign,
 } from '../../../catalogue/domain/make/board-values';
-import { constructionOf } from '../../../design/domain/make/make-construction';
 import { defaultMaterials, resolveMaterials, type LegacyFinish } from '../../../catalogue/domain/materials/configured-materials';
 import { getDecor } from '../../../catalogue/domain/materials/decor-catalog';
 

@@ -1,6 +1,6 @@
 import { duplicateCeiling, duplicateOpening, moveSlope } from '../domain/room-part-tools';
 import type { Studio } from '../../design/domain/studio/studio';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 
 /** The tools of a door, window, utility or built-in beyond its size (room-part-tools.ts): a copy beside it, and a sloped
  * ceiling taken to the wall tapped next. True when `key` was one of them. */

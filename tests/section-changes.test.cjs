@@ -1,7 +1,7 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const {createEditorState}=require('../src/furniture/application/projects/editor-state.ts');
-const {createDesignCommands}=require('../src/furniture/application/commands/design-commands.ts');
+const {createDesignCommands}=require('../src/planner/application/commands/design-commands.ts');
 const {scoreLayout}=require('../src/planner/domain/layout-score.ts');
 const {createWardrobeGeometry}=require('../src/furniture/domain/geometry/wardrobe-geometry.js');
 const { createSectionChangePlan }=require('../src/planner/application/commands/section-change-plan.ts');

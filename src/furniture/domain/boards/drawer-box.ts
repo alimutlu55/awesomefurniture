@@ -1,5 +1,10 @@
+import { uprightsAround } from './door-hinges';
+import type { PlacedPiece } from '../placed-piece';
+import { centre, frontOf, heightsAt, thinAxis } from './board-measures';
+import type { Fitting, Groove } from './joinery';
+import type { Hole } from '../../../catalogue/domain/hardware/placed-hardware';
+import type { Vec3 } from '../../../basics/domain/geometry/vec3';
 import type { Board, MountedBoard } from './cabinet-boards';
-import type { PlacedPiece } from '../../../layout/domain/room-pieces';
 import { MIN_BEHIND } from './bore-clearance';
 import { type Front, piecefronts } from '../drawings/fronts';
 import { pieceRunner } from '../../../catalogue/domain/hardware/piece-runner';
@@ -12,9 +17,6 @@ import { drawerBoxWallStock } from '../../../catalogue/domain/make/board-values'
 import { BOTTOM_SEATS, BOTTOM_THICKNESS, GROOVE, grooveDepth, reachInto, type BottomSeat } from '../../../catalogue/domain/make/drawer-bottom';
 import { BOX_CORNERS } from './drawer-box-corners';
 import { BOX_HEIGHT, runnerForSpace, runnerSideGap } from '../wardrobe/drawer-runners';
-import { centre, frontOf, uprightsAround } from '../../../build/domain/make-hardware';
-import type { Fitting, Groove, Hole } from '../../../build/domain/make-joints';
-import { heightsAt, thinAxis, type Vec3 } from '../../../build/domain/make-measures';
 import { isTrayFront } from '../wardrobe/shoe-tray';
 import { bandingFromCode } from './part-edges';
 

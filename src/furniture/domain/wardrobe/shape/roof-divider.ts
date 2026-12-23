@@ -1,5 +1,6 @@
+import type { WardrobeShape } from '../../../../design/domain/wardrobe/shape/outline';
 import { rearShape, type SurfacePoint } from './depth-shape';
-import { shapeBoards, type WardrobeShape } from './wardrobe-shape';
+import { shapeBoards } from './wardrobe-shape';
 import type { boardDepth } from '../carcass';
 
 /** Roof underside patches clipped to a divider's actual footprint. Keeping the

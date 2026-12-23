@@ -1,5 +1,6 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import { RAIL_ENTRY } from '../../../catalogue/domain/hardware/rails-supports-hardware';
-import { constructionOf, type Construction } from '../../../design/domain/make/make-construction';
+import { type Construction } from '../../../design/domain/make/make-construction';
 import { fittingDepthOf } from './door-fit';
 import { hasTrait } from '../../../design/domain/wardrobe/fittings';
 

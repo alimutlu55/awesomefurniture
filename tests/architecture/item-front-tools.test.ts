@@ -2,6 +2,7 @@
 // the registry in every piece it goes in, against what is built: its own decor only where the cutting list cuts its front
 // (and then the cutting list cuts it from that decor), a side to choose only where it hangs or is pulled from one side, and
 // the doors the editor swings open the ones Make swings.
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { fittingFit } from '../../src/furniture/domain/fitting-fit';
@@ -16,7 +17,6 @@ import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { itemDoorLeaves, itemFrontTools, kitchenFrontSwings, piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
 import { placePieces } from '../../src/layout/domain/room-pieces';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
 import { frontMotions } from '../../src/build/domain/front-motions';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { alone } from './rule-fixtures';

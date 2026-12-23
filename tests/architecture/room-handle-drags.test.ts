@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { outerEdgeHeight } from '../../src/room/domain/ceiling-edge';
 import type { Studio } from '../../src/design/domain/studio/studio';
 import { addCeiling } from '../../src/room/domain/studio-ceiling';
@@ -103,7 +103,7 @@ test('"+" over no floor draws no wall', () => {
 
 test('a wall moves across the floor and catches the face of a wall it runs along', () => {
   // The wall beside an alcove, 30 in front of the one on its other side.
-  const r = room(moveWall(PLATFORM_STUDIO, createStudio('alcove'), 'w1', 30)!, wall('w1')), to = (d: number, shift = false) => { r.to(...deep(d), shift); return [r.corner('c1').z, r.corner('c2').z, r.lines()]; };
+  const r = room(moveWall(createStudio('alcove'), 'w1', 30)!, wall('w1')), to = (d: number, shift = false) => { r.to(...deep(d), shift); return [r.corner('c1').z, r.corner('c2').z, r.lines()]; };
   r.hold({ studioWall: 'w1' });
   assert.deepEqual(to(-10), [91, 91, []]);
   assert.deepEqual(to(-30.06), [71, 71, ['Flush with wall']]);
@@ -122,7 +122,7 @@ test('a wardrobe against a wall goes with it, as far as the wall can go', () => 
 });
 
 test('an opening moves along its wall and up it, each catching its own line', () => {
-  const r = room(moveOpening2D(PLATFORM_STUDIO, addOpening(PLATFORM_STUDIO, createStudio('bedroom'), 'w2', 'socket')!, 'o3', 100, 110)!, { kind: 'opening', id: 'o3' });
+  const r = room(moveOpening2D(addOpening(createStudio('bedroom'), 'w2', 'socket')!, 'o3', 100, 110)!, { kind: 'opening', id: 'o3' });
   r.hold({ studioOpening: 'o3' });
   const to = (along: number, up: number, shift = false) => { const [x, y] = deep(along); r.to(x, y - up, shift); return [r.opening('o3'), r.lines(), r.why()]; };
   assert.deepEqual(to(20, 0), [{ offset: 120, sill: 110 }, [], undefined]);

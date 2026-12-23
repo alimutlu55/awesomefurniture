@@ -1,13 +1,14 @@
 // Offline catalogue photography. The same meshes as the editor in the fitting cards' lit room.
+import { FRONT_STYLES } from '../../src/catalogue/domain/wardrobe/front-style-items';
 import * as T from 'three';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { productStudio } from '../../src/website/presentation/viewport/product-studio';
 import { oakMaps, preloadOakTextures } from '../../src/view-3d/presentation/wood-textures';
 import { styledFront, styleLines } from '../../src/view-3d/presentation/front-style-geometry';
 import { pullModel } from '../../src/view-3d/presentation/handle-models';
-import { FRONT_STYLES, DEFAULT_FRONT, styleGrips } from '../../src/furniture/domain/wardrobe/front-styles';
+import { DEFAULT_FRONT, styleGrips } from '../../src/furniture/domain/wardrobe/front-styles';
 import { HANDLES, HANDLE_FINISH_DEFS, PUSH_TO_OPEN, DEFAULT_HANDLE, resolveHandle } from '../../src/catalogue/domain/wardrobe/handles';
 
 const studioCtx = platformStudio();

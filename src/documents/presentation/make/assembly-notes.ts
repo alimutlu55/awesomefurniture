@@ -1,8 +1,8 @@
+import type { FittingKind } from '../../../catalogue/domain/hardware/placed-hardware';
 import { TOOLS } from '../../../catalogue/domain/hardware/tools';
 import { drawerHand, type StepNotes } from '../../../build/domain/make-instructions';
 import type { MakePart, MakePiece } from '../../../build/domain/make-parts';
 import { createMakePanelTabs } from './make-panel-tabs';
-import type { FittingKind } from '../../../build/domain/make-joints';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));

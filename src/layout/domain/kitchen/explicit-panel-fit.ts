@@ -1,6 +1,6 @@
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import type { PanelPose } from './end-panels';
 import { installationKind, isFixture } from '../../../design/domain/kitchen/kitchen-units';
-import { unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { flatPanel, samePanelBack } from './shared-panels';
 
 function overlapsExpanded(panel: PanelPose, cx: number, cz: number, bottom: number, top: number, depth: number, item: PanelPose) {

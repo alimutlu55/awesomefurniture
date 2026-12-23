@@ -1,3 +1,6 @@
+import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
+import type { FittingKind } from '../../../catalogue/domain/hardware/placed-hardware';
+import { FITTING_HARDWARE } from '../../../catalogue/domain/hardware/fitting-hardware';
 import { FRONT_TYPES } from '../../../furniture/domain/wardrobe/front-types';
 import { makePlacedPiece } from '../make-parts';
 import { BISCUIT_ENTRY, DOMINO_ENTRY } from '../../../catalogue/domain/hardware/joiner-hardware';
@@ -35,18 +38,16 @@ import { HINGES, hinge, hingeDisplayName } from '../../../furniture/domain/wardr
 import { legLineName } from '../../../catalogue/domain/hardware/leg-line';
 import { hardwareVariantName, ownHardwareItem, sheetNotes } from '../../../catalogue/domain/hardware/piece-variants';
 import type { BuyLine } from '../make-assembly';
-import type { FittingKind } from '../make-joints';
 import { ventilationGrille } from '../../../furniture/domain/kitchen/ventilation';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import { handlePurchaseLabel, resolveLeafHandle } from '../../../catalogue/domain/wardrobe/handles';
-import { fitting, FITTING_HARDWARE, type FittingHardware } from '../../../design/domain/wardrobe/fittings';
+import { fitting, type FittingHardware } from '../../../design/domain/wardrobe/fittings';
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry.js';
 import { installationKind } from '../../../design/domain/kitchen/kitchen-units';
 import { isKitchen } from '../../../design/domain/furniture/furniture-traits';
 import { mm, ROWS_PER_SHEET, type Table } from '../../../basics/domain/drawings/drawing';
 import { piecefronts } from '../../../furniture/domain/drawings/fronts';
 import { frontThicknessOf } from '../../../furniture/domain/wardrobe/front-values';
-import type { PlacedPiece } from '../../../layout/domain/room-pieces';
 import { cornerFaceWidths } from '../../../furniture/domain/boards/corner-widths';
 import { frontGrips, frontManufacturingSpec, pieceFront } from '../../../furniture/domain/wardrobe/made-fronts';
 import { drawerFronts } from '../../../furniture/domain/drawings/drawer-fronts';

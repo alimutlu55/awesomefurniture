@@ -133,7 +133,7 @@ export interface Studio {
   /** Absent in rooms without furnishings, so older projects stay as they were saved. */
   readonly furnishings?: readonly StudioFurnishing[] | undefined;
   /** The board along the foot of its walls (skirting.ts), or none. Absent in rooms that never set it: the usual one. */
-  readonly skirting?: 'none' | import('../../../room/domain/skirting').Skirting | undefined;
+  readonly skirting?: 'none' | Skirting | undefined;
 }
 
 /** Limits a person can build within. Centimetres. */
@@ -282,4 +282,14 @@ export function studioBounds(studio: Studio) {
   }
   if (!xs.length) return null;
   return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), height: Math.max(...studio.walls.map(w => w.height)) };
+}
+
+/**
+ * The room's skirting board (baseboard): the board along the foot of every wall, on the wall's room side. Centimetres.
+ * What it means for a piece standing against the wall is pieces/piece-skirting.ts.
+ */
+export interface Skirting {
+  readonly height: number;
+  /** How far it stands out from the wall's face. */
+  readonly thickness: number;
 }

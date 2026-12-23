@@ -1,6 +1,6 @@
+import type { TargetZone } from '../../../design/domain/wardrobe/material-choices';
+import type { CollectionKey } from '../../../catalogue/domain/collection-items';
 import { z } from 'zod';
-import type { CollectionKey } from '../../../setup/domain/collections-section';
-import type { TargetZone } from '../../../catalogue/domain/materials/decor-types';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { requireStudioCtx } from '../../../catalogue/domain/studio-context';
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
 import { addRoomBeside } from '../../src/room/domain/studio-rooms';

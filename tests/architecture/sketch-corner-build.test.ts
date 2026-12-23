@@ -1,3 +1,4 @@
+import { fillRoom, interiorRect } from '../../src/furniture/domain/sketch/sketch-layout';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -7,7 +8,7 @@ import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { cornerProblem } from '../../src/furniture/domain/geometry/wardrobe-rules/corner-fit';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
-import { fillRoom, interiorRect, newSketch, type Sketch, type SketchCell, type SketchNode } from '../../src/design/domain/sketch/sketch';
+import { newSketch, type Sketch, type SketchCell, type SketchNode } from '../../src/design/domain/sketch/sketch';
 import { drawingFromSketch, recognize } from '../../src/ideas/domain/sketch/sketch-recognize';
 import { sketchToDesign } from '../../src/furniture/domain/sketch/sketch-design';
 import { alone } from './rule-fixtures';

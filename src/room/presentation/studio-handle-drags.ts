@@ -5,7 +5,7 @@
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import { AUTO_ALIGN_CM, alignTo, resolveAlignment, type Align, type AlignTarget } from '../../basics/domain/geometry/alignment';
 import { translateProfile } from '../../basics/domain/geometry/profile-polygon';
-import type { Carried } from '../application/commands/studio-commands';
+import type { Carried } from '../application/room-edits.ports';
 import { liftWholeCeiling, outerEdgeHeight, setOuterEdgeHeight } from '../domain/ceiling-edge';
 import { roomHeight, wallLine } from '../../design/domain/studio/studio';
 import type { Studio, StudioWall } from '../../design/domain/studio/studio';
@@ -52,7 +52,7 @@ export function wantedRoom(view: DragView, g: RoomDrag, e: PointerEvent): Wanted
 
 /** Dragging "+" draws a new wall from that free end; its far corner follows the pointer. */
 export function startExtend(view: DragView, g: RoomDrag, e: PointerEvent) {
-  const p = view.picking.groundPoint(e), extended = p && extendFromCorner(view.studioCtx, g.original, g.handle.id, p.x, p.z);
+  const p = view.picking.groundPoint(e), extended = p && extendFromCorner(g.original, g.handle.id, p.x, p.z);
   if (!p || !extended) return;
   g.original = extended;
   g.created = extended.corners.at(-1)!.id;
@@ -70,8 +70,8 @@ function dragCorner(view: DragView, g: RoomDrag, e: PointerEvent): WantedRoom | 
   g.at = snapped.at;
   const from = g.last.corners.find(x => x.id === id) ?? c, to = snapped.at, join = snapped.locks.join;
   return t => {
-    const moved = moveCorner(view.studioCtx, g.original, id, from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t);
-    return moved && join && t === 1 ? mergeCorners(view.studioCtx, moved, id, join) : moved;
+    const moved = moveCorner(g.original, id, from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t);
+    return moved && join && t === 1 ? mergeCorners(moved, id, join) : moved;
   };
 }
 
@@ -82,7 +82,7 @@ function dragWall(view: DragView, g: RoomDrag, e: PointerEvent): WantedRoom {
   g.lock = hit && { v: hit.v, label: hit.label, kind: hit.kind ?? hit.label };
   const d = hit ? hit.v : raw, before = lastDistance(g, w);
   g.guides = hit ? alignedGuide(g.original, w, d, hit) : [];
-  return t => moveWall(view.studioCtx, g.original, h.id, before + (d - before) * t);
+  return t => moveWall(g.original, h.id, before + (d - before) * t);
 }
 
 /** An opening goes along its wall and up it, and catches the wall's middle and the other openings, each way by itself. */
@@ -95,7 +95,7 @@ function dragOpening(view: DragView, g: RoomDrag, e: PointerEvent): WantedRoom {
   g.lock = lock; g.lockUp = lockUp;
   const target = lock ? lock.v : raw, sill = lockUp ? lockUp.v : rawSill, cur = g.last.openings.find(x => x.id === h.id)!;
   g.guides = [...lock ? (lock.label === 'Centred on the wall' ? centreGuide(g.original, w) : openingGuide(g.original, w, lock.v, null)) : [], ...lockUp ? openingGuide(g.original, w, null, lockUp.v) : []];
-  return t => moveOpening2D(view.studioCtx, g.original, h.id, cur.offset + (target - cur.offset) * t, cur.sill + (sill - cur.sill) * t);
+  return t => moveOpening2D(g.original, h.id, cur.offset + (target - cur.offset) * t, cur.sill + (sill - cur.sill) * t);
 }
 
 /** How far a ceiling shape reaches into the room: to a wall, another shape or the face of a wardrobe. */

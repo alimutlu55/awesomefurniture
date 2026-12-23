@@ -14,7 +14,7 @@ import type { Duplicable, MoveOptions, PieceKey, Placement, Pose, Size } from '.
 import { Fixture } from '../../domain/pieces/fixture-piece';
 import { FloorPiece } from '../../domain/pieces/floor-piece';
 import type { Studio, StudioFixture } from '../../../design/domain/studio/studio';
-import { studioProblems } from '../../../room/domain/studio-validation';
+import { studioProblems } from '../../domain/studio/studio-validation';
 import { studioObstacles } from '../../../room/domain/studio-obstacles';
 import { fixtureKind } from '../../../design/domain/studio/fixtures/fixture-kinds';
 import { addFixture, duplicateFixture, removeFixture, setFixtureFinish, setFixtureSize, setFixtureType } from '../../domain/studio/fixtures/fixture-edit';

@@ -12,7 +12,7 @@ const { liftCeilingOuterEdge, liftWholeCeiling } = require('../src/room/domain/c
 const { tiltedCeilingGeometry } = require('../src/view-3d/presentation/tilted-ceiling-geometry.ts');
 const { createProject } = require('../src/design/domain/project/project.ts');
 const { createProjectCodec } = require('../src/saving/infrastructure/serialization/project-codec.ts');
-const { platformStudio } = require('../src/catalogue/domain/studio-context.ts');
+const { platformStudio } = require('../src/setup/domain/platform-catalog.ts');
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-5, `${a} ≈ ${b}`);
 function room(shape = 'landing', rise = 0) {
@@ -41,7 +41,7 @@ test('top cuts remain visible, serialize, flip and keep their heights when depth
   assert.deepEqual(decoded.studio, cut);
   const deeper = setCeilingDepth(cut, id, 120); assert.equal(boundaryControlHeight(deeper, 'ceiling', id, index), 240);
   const flipped = flipCeiling(cut, id); assert.deepEqual(studioProblems(PLATFORM_STUDIO, flipped), []);
-  const left = splitWall(PLATFORM_STUDIO, cut, 'w1', 200); assert.deepEqual(studioProblems(PLATFORM_STUDIO, left), []);
+  const left = splitWall(cut, 'w1', 200); assert.deepEqual(studioProblems(PLATFORM_STUDIO, left), []);
   assert.equal(left.ceilings.length, 2); assert.ok(left.ceilings.every(c => c.outline));
 });
 
@@ -51,7 +51,7 @@ test('custom wall faces resize as a whole and retain their outline after dividin
   const p = added.walls[0].outline[added.walls[0].boundaryControls[i].index];
   const cut = moveSurfaceControl(added, 'wall', 'w1', i, { t: p.t + (p.t > 200 ? -15 : 15), y: p.y });
   assert.deepEqual(studioProblems(PLATFORM_STUDIO, cut), []);
-  for (const next of [setWallLength(PLATFORM_STUDIO, cut, 'w1', 450), setWallSize(PLATFORM_STUDIO, cut, 'w1', { height: 300 }), splitWall(PLATFORM_STUDIO, cut, 'w1', 200)]) {
+  for (const next of [setWallLength(cut, 'w1', 450), setWallSize(cut, 'w1', { height: 300 }), splitWall(cut, 'w1', 200)]) {
     assert.deepEqual(studioProblems(PLATFORM_STUDIO, next), []); assert.ok(next.walls[0].outline);
   }
 });

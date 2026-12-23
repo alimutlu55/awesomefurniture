@@ -1,11 +1,12 @@
+import { thinAxis } from '../../furniture/domain/boards/board-measures';
+import type { FittingKind } from '../../catalogue/domain/hardware/placed-hardware';
+import type { Vec3 } from '../../basics/domain/geometry/vec3';
 import { isSlidingStage, slidingDuration } from './sliding-film';
 import { PAX_CHAPTERS } from './pax-assembly';
 import { onPulloutFrame } from '../../furniture/domain/kitchen/cargo-pullout';
 import { fittingPhase, HARDWARE, HINGE_ENTRY } from '../../catalogue/domain/hardware/hardware-registry';
-import type { FittingKind } from './make-joints';
 import type { MakePiece } from './make-parts';
 import { FITTED_BEFORE, fixGroups, type FixGroup } from './make-fixing';
-import { thinAxis, type Vec3 } from './make-measures';
 
 /**
  * The assembly as a film: each step drills its holes, brings its boards in, then fixes them, and holds a moment. What is

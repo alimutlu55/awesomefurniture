@@ -14,7 +14,7 @@ import { createLoadingState, paintLoading } from '../kit/presentation/components
 import { noopAnalytics, type AnalyticsPort } from '../usage/application/analytics-port';
 import type { AnalyticsEventMap } from '../usage/domain/analytics-events';
 import { starterDesignFromUrl } from '../ideas/domain/project/starter-design';
-import { furnitureOffer } from '../furniture/domain/furniture-offer';
+import { readyMadeOffer } from '../ideas/domain/ready-made-offer';
 import type { KeepWorkOffer, ReturnVisit } from '../account/presentation/retention/return-card.ports';
 import type { UsageConsentPort } from '../account/presentation/retention/usage-consent.ports';
 import type { StudioSettings } from '../setup/domain/business-profile';
@@ -61,7 +61,7 @@ export function createDesignWorkspace({
   let disposed = false, navigation = 0;
   const opened = Date.now();
   // A starter the business does not offer opens the session as if there were none (B24).
-  const offer = furnitureOffer(specOffer.studioCtx);
+  const offer = readyMadeOffer(specOffer.studioCtx);
   const starterLink = (key: 'set' | 'room') => features.link(key);
   const initialStarterUrl = starterDesignFromUrl(new URL(location.href), offer, starterLink, plannedRefused(offer, features.on('auto-design'))) ? location.href : null;
   let firstWork = false;

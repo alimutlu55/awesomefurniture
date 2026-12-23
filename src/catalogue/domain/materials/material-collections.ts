@@ -1,7 +1,9 @@
+import type { TargetZone } from '../../../design/domain/wardrobe/material-choices';
+import type { ItemOf } from '../collection-items';
 import { defineCollection, everyKind, type CollectionSlot, type OwnItemExpansion } from '../collection-registry';
 import type { FieldDescriptor, ListFieldDescriptor, NumberFieldDescriptor } from '../construction/field-descriptors';
 import { FINISH_SHEENS, HANDLE_FINISH_CATALOG, type HandleFinishDef, type MetalFinishDef } from '../hardware/handles-hardware';
-import { decorCatalog, type TargetZone } from './decor-catalog';
+import { decorCatalog } from './decor-catalog';
 import { CATEGORY_PHYSICS } from './decor-factory';
 import {
   CONSTRUCTIONS, MATERIAL_FAMILIES, PLATFORM_MATERIAL_FAMILIES, isPlatformFamily, type BoardConstruction, type BoardDecorSKU, type DecorCategory, type MaterialFamily,
@@ -205,3 +207,12 @@ export const ACCESSORY_FINISHES_COLLECTION = defineCollection({
   slots: [{ key: 'accessories', label: 'Rails and brackets', kinds: everyKind, platformDefault: (design) => resolveMaterials(design).internalAccessoryFinish,
     assign: (design, id, studioCtx: StudioContext) => resolveMaterials(design).internalAccessoryFinish === id ? design : withAccessoryFinish(studioCtx, design, id) ?? design }],
 });
+
+declare module '../collection-items' {
+  interface CollectionItems {
+    'materials': ItemOf<typeof MATERIALS>;
+    'material-families': ItemOf<typeof MATERIAL_FAMILIES_COLLECTION>;
+    'handle-finishes': ItemOf<typeof HANDLE_FINISHES_COLLECTION>;
+    'accessory-finishes': ItemOf<typeof ACCESSORY_FINISHES_COLLECTION>;
+  }
+}

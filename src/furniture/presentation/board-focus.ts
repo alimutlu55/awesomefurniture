@@ -1,4 +1,5 @@
 import { interiorOf, type Rect } from '../domain/interior/interior';
+import type { ChosenBoard } from '../../editing/application/board-selection';
 import { shelfBoardAt, shelfBoardsOf, type ShelfBoardRef } from '../domain/interior/shelf-boards';
 import { createWardrobeGeometry } from '../domain/geometry/wardrobe-geometry.js';
 import { wardrobePanelThickness } from '../domain/wardrobe/carcass';
@@ -11,7 +12,6 @@ import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/stu
  * which of its edges the board lies on, kept in the editor's selection state while that fitting stays chosen. The board
  * is dragged as that edge (edge-resize.ts) and taken out by `removeShelfBoard` (furniture/domain/interior/shelf-boards.ts).
  */
-export type ChosenBoard = ShelfBoardRef & { readonly wardrobe: number };
 type Selection = { board: ChosenBoard | null; focusOn: boolean; deep: boolean };
 type State = EditorDesign & { sel: number; item: number; divider: number; space: { i: number; x: number; y: number } | null };
 /** The board as built, in the piece's frame: x from its middle, y from its bottom. */

@@ -1,8 +1,9 @@
+import { decorOf } from '../../../furniture/domain/boards/board-decor';
 import type { Board } from '../../../furniture/domain/boards/cabinet-boards';
 import type { BuildModel, BuiltPiece } from '../../../checks/domain/build-model';
 import { installationKind } from '../../../design/domain/kitchen/kitchen-units';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
-import { decorOf, type MakePart } from '../../../build/domain/make-parts';
+import { type MakePart } from '../../../build/domain/make-parts';
 import { frontManufacturingSpec, type FrontStyleHardware } from '../../../furniture/domain/wardrobe/made-fronts';
 import { cutSizeFromBanding, edgeMapTag, pieceBanding, resolveBanding, type EdgeBandMap, type EdgeBandPolicy } from '../../../furniture/domain/boards/part-edges';
 import { edgePreMillOf, type SheetDimensions } from '../../../furniture/domain/make/stock-sheet';

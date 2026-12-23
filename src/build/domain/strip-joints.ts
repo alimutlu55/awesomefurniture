@@ -1,8 +1,10 @@
+import type { Fitting, Groove } from '../../furniture/domain/boards/joinery';
+import type { Axis, Hole } from '../../catalogue/domain/hardware/placed-hardware';
+import type { Vec3 } from '../../basics/domain/geometry/vec3';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
 import { DOWEL_ENTRY, SCREW_ENTRY, hardware } from '../../catalogue/domain/hardware/hardware-registry';
 import { boreIsClear, boreMeetsGroove } from '../../furniture/domain/boards/bore-clearance';
-import { type Axis, type Fitting, type Groove, type Hole, connectorStations, hi, lo } from './make-joints';
-import type { Vec3 } from './make-measures';
+import { connectorStations, hi, lo } from './make-joints';
 import { inDriversWay } from './make-sequence';
 
 /**

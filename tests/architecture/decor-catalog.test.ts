@@ -6,8 +6,8 @@ import * as THREE from 'three';
 import { decorCatalog, getDecor } from '../../src/catalogue/domain/materials/decor-catalog';
 import { defaultMaterials } from '../../src/catalogue/domain/materials/configured-materials';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { createImageSpecifications } from '../../src/pictures/application/projects/image-design-specification';
@@ -28,7 +28,8 @@ import { paginateDrawingSheets } from '../../src/documents/presentation/table-ma
 import { createDecorSwatchReferences } from '../../src/pictures/presentation/decor-swatch-references';
 import { boardUVs } from '../../src/view-3d/presentation/board-geometry';
 import { kitchenShelfSpan } from '../../src/furniture/domain/kitchen/kitchen-shelves';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 
 const { imageDesignSpecification } = createImageSpecifications({ studioCtx: PLATFORM_STUDIO });

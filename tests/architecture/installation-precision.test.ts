@@ -1,3 +1,4 @@
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import test from 'node:test';
@@ -7,7 +8,6 @@ import type { EditorScene } from '../../src/editing/application/projects/editor-
 import { drawingInputOf } from '../../src/layout/application/scene-input';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { cornerCabinetWidths } from '../../src/furniture/domain/kitchen/corner-widths';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
 import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
@@ -23,7 +23,8 @@ import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { ventilationGrille } from '../../src/furniture/domain/kitchen/ventilation';
 import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry.js';
 import type { Dimensions, Item } from '../../src/basics/domain/drawings/drawing';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());

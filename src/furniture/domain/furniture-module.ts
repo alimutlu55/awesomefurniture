@@ -1,16 +1,11 @@
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
-import type { FurnitureTraits } from '../../design/domain/furniture/furniture-traits';
-import type { SizeLimitDesign } from './size-limit-values';
+import type { FurnitureDesign, FurnitureTraits } from '../../design/domain/furniture/furniture-traits';
 import type { PieceStand } from '../../design/domain/furniture/piece-stand';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';
-export type FurnitureKind = 'wardrobe' | 'kitchen';
 export type SizeRange = readonly [number, number];
 /** A size on some of a piece's axes, in centimetres. */
 export type StartingSize = Partial<Record<'w' | 'h' | 'd', number>>;
-/** The parts of a design a module reads to decide its rules (its construction holds its saved size limits, B15). */
-export type FurnitureDesign = Pick<EditorDesign, 'w' | 'h' | 'n' | 'wt' | 'shape' | 'product' | 'unit' | 'piecePreset'>
-  & Pick<SizeLimitDesign, 'construction'>;
 
 /** The axes of `size` a piece must change to start at it (null when one lies outside the piece's `sizes`, or the piece is
  * shaped: a new piece has no shape). Each module's `startAt` changes only these. */

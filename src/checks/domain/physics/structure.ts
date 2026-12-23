@@ -1,5 +1,6 @@
+import { decorOf } from '../../../furniture/domain/boards/board-decor';
+import { thinAxis } from '../../../furniture/domain/boards/board-measures';
 import { faceOutline, polygonArea } from '../../../furniture/domain/drawings/board-shape';
-import { thinAxis } from '../../../build/domain/make-measures';
 import { standsInRuns } from '../../../design/domain/furniture/furniture-traits';
 import type { Board } from '../../../furniture/domain/boards/cabinet-boards';
 
@@ -9,7 +10,7 @@ import { CABINET_HANGER_ENTRY, WALL_BRACKET_ENTRY } from '../../../catalogue/dom
 import { standingLegs } from './leg-feet';
 import { pieceVariant } from '../../../catalogue/domain/hardware/piece-variants';
 import { SHELF_PIN_ENTRY } from '../../../catalogue/domain/hardware/rails-supports-hardware';
-import { type MakePiece, decorOf } from '../../../build/domain/make-parts';
+import { type MakePiece } from '../../../build/domain/make-parts';
 import { boardMass, substrateOf } from '../../../catalogue/domain/materials/substrate';
 import { HINGES, DEFAULT_HINGE, findHinge } from '../../../furniture/domain/wardrobe/hinge-rules';
 import type { Content } from '../../../furniture/domain/strength/contents';
@@ -68,9 +69,6 @@ export interface LoadCheck {
   /** A tip-over check: the piece is fixed to the wall (Make's wall brackets), so it stands as long as they are fitted. */
   readonly wallFixed?: boolean | undefined;
 }
-
-/** From this share of its limit, a part is reported as near it. */
-export const NEAR = .85;
 
 /** What a drawer's own box and front add to what is in it where Make built no box, kilograms. */
 export const DRAWER_SELF_KG = 3;

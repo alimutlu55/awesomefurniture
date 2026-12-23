@@ -1,10 +1,11 @@
+import { cornerJointFindings } from '../../checks/domain/drawings/corner-joint-findings';
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
+import { unitAxes } from '../../basics/domain/geometry/turned';
+import { pieceBoards } from '../../furniture/domain/boards/piece-boards';
 import { cornerStripBeside } from '../../furniture/domain/kitchen/corner-widths';
-import { unitAxes } from '../../furniture/domain/kitchen/kitchen-runs';
 import { kitchenFrontThickness } from '../../furniture/domain/kitchen/installation-parts';
-import { installedCorners, cornerJointFindings, type InstalledCorner } from '../../build/domain/drawings/corner-joints';
-import { pieceBoards } from './unit-detail';
+import { installedCorners, type InstalledCorner } from '../../build/domain/drawings/corner-joints';
 import { type Item, type Sheet, type View, line, mm, note, stops } from '../../basics/domain/drawings/drawing';
-import type { PlacedPiece } from '../../layout/domain/room-pieces';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 /** A local plan centred on the two carcass front planes. It follows the real pose, including mirrored,

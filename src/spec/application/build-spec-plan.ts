@@ -4,7 +4,7 @@ import type { Studio, StudioWall } from '../../design/domain/studio/studio';
 import { drawPlan, wallAt } from '../../room/domain/studio-draw';
 import { addOpening, setDoorOperation, setOpeningSize, setWallSize } from '../../room/domain/studio-edit';
 import { createStudio, rectangleStudio, studioTemplate } from '../../design/domain/studio/studio-templates';
-import { studioProblems } from '../../room/domain/studio-validation';
+import { studioProblems } from '../../layout/domain/studio/studio-validation';
 import { newWallClash } from '../../room/domain/wall-solids';
 import type { SpecOffer } from './spec-offer';
 import { missingWall, wallId } from './spec-walls';
@@ -22,7 +22,7 @@ export function buildRoom(offer: Pick<SpecOffer, 'studioCtx'>, spec: DesignSpec,
   } else if (r.outline?.length || r.walls?.length) {
     // A plan drawn by its measurements: every wall from point to point, with its own size where given.
     const point = (p: readonly [number, number]) => ({ x: p[0], z: p[1] });
-    const drawn = drawPlan(studioCtx, r.outline?.map(point), (r.walls ?? []).map(w => ({ ...w, from: point(w.from), to: point(w.to) })),
+    const drawn = drawPlan(r.outline?.map(point), (r.walls ?? []).map(w => ({ ...w, from: point(w.from), to: point(w.to) })),
       { thickness: r.thickness ?? STUDIO_DEFAULTS.thickness, height: r.height ?? STUDIO_DEFAULTS.height }, next => studioProblems(studioCtx, next)[0] ?? newWallClash(undefined, next));
     if (drawn.refused) { problems.push({ path: `room.${drawn.refused.list}[${drawn.refused.index}]`, message: drawn.refused.reason }); return null; }
     return withOpenings(offer, drawn.studio, r.openings, problems);
@@ -31,7 +31,7 @@ export function buildRoom(offer: Pick<SpecOffer, 'studioCtx'>, spec: DesignSpec,
     return null;
   }
   const size: Partial<Pick<StudioWall, 'height' | 'thickness'>> = { ...(r.height !== undefined ? { height: r.height } : {}), ...(r.thickness !== undefined ? { thickness: r.thickness } : {}) };
-  if (Object.keys(size).length) for (const w of room.walls) room = setWallSize(studioCtx, room, w.id, size) ?? room;
+  if (Object.keys(size).length) for (const w of room.walls) room = setWallSize(room, w.id, size) ?? room;
   const clash = newWallClash(undefined, room), wrong = [...studioProblems(studioCtx, room), ...(clash ? [clash] : [])];
   if (wrong.length) { problems.push({ path: 'room', message: wrong[0]! }); return null; }
   return withOpenings(offer, room, r.openings, problems);
@@ -46,11 +46,11 @@ export function withOpenings(offer: Pick<SpecOffer, 'studioCtx'>, room: Studio, 
     if (o.at && o.wall !== undefined) return problems.push({ path: path + '.at', message: 'An opening goes on a wall by number ("wall", "from") or at a point of the plan ("at"): give one.' });
     if (o.at && !wall) return problems.push({ path: path + '.at', message: `No wall runs through [${o.at.join(', ')}]: give a point on a wall, as view_design gives each wall's corners.` });
     if (!wall) return problems.push(missingWall(room, o.wall, path + '.wall'));
-    let next = addOpening(studioCtx, room, wall.id, o.kind);
+    let next = addOpening(room, wall.id, o.kind);
     if (!next) return problems.push({ path, message: `Wall ${wall.id.slice(1)} has no room for a ${o.kind} there.` });
     const added = next.openings.at(-1)!, d = STUDIO_DEFAULTS[o.kind], width = o.width ?? d.width;
-    next = setOpeningSize(studioCtx, next, added.id, { width, height: o.height ?? d.height, sill: o.sill ?? d.sill }) ?? next;
-    if (o.kind === 'door' && (o.hinge || o.swing)) next = setDoorOperation(studioCtx, next, added.id, { hinge: o.hinge, swing: o.swing }) ?? next;
+    next = setOpeningSize(next, added.id, { width, height: o.height ?? d.height, sill: o.sill ?? d.sill }) ?? next;
+    if (o.kind === 'door' && (o.hinge || o.swing)) next = setDoorOperation(next, added.id, { hinge: o.hinge, swing: o.swing }) ?? next;
     if (o.from !== undefined || under) {
       const face = wallFace(next, wall)!, offset = under ? under.along : face.start + o.from! + width / 2;
       next = { ...next, openings: next.openings.map(x => x.id === added.id ? { ...x, offset: Math.round(offset * 10) / 10 } : x) };

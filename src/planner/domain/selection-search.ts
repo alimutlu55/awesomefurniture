@@ -1,4 +1,5 @@
-import type { PlannerConfig,PlannerProposal,PlannerSection } from '../../furniture/domain/planner/planner-types';
+import type { PlannerConfig, PlannerSection } from '../../furniture/domain/planner/planner-types';
+import type { PlannerProposal } from './planner-proposal';
 import type { EditorDivider } from '../../design/domain/wardrobe/editor-design';
 import { WardrobePlanner as physical } from '../../furniture/domain/planner/wardrobe-planner.js';
 import { CATEGORIES,selectionContext,SELECTION_RULES as R,clamp } from './selection-config';

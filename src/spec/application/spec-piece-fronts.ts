@@ -1,11 +1,14 @@
+import { madeIn } from '../../catalogue/domain/wardrobe/front-style-items';
+import type { HandleFinish } from '../../design/domain/wardrobe/material-choices';
+import type { DesignFronts, SlidingFronts } from '../../design/domain/wardrobe/front-settings';
+import type { CollectionKey } from '../../catalogue/domain/collection-items';
 import type { SpecProblem } from '../domain/design-spec';
-import type { CollectionKey } from '../../setup/domain/collections-section';
 import { offeredItem } from '../../catalogue/domain/offered-item';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
-import { DEFAULT_FRONT, frontsProblems, madeIn, offeredIds, savedFronts, type DesignFronts, type SlidingFronts } from '../../furniture/domain/wardrobe/front-styles';
-import { resolveHandle, type HandleFinish } from '../../catalogue/domain/wardrobe/handles';
+import { DEFAULT_FRONT, frontsProblems, offeredIds, savedFronts } from '../../furniture/domain/wardrobe/front-styles';
+import { resolveHandle } from '../../catalogue/domain/wardrobe/handles';
 import { SLIDING_START_CARRIAGE, slidingStart, slidingSystem } from '../../furniture/domain/wardrobe/sliding-doors';
-import { createDesignCommands } from '../../furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../planner/application/commands/design-commands';
 import type { EditorCabinet } from '../../editing/application/projects/editor-scene';
 import type { SpecOffer } from './spec-offer';
 import type { AskedPiece } from './spec-piece-checks';

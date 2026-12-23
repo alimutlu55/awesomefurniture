@@ -1,6 +1,6 @@
+import type { FurnitureDesign } from '../../design/domain/furniture/furniture-traits';
 import { MIN_CABINET_DEPTH } from '../../design/domain/wardrobe/cabinet-limits';
 import { furnitureModule, type FurnitureModule } from '../../furniture/domain/furniture';
-import type { FurnitureDesign } from '../../furniture/domain/furniture-module';
 import { resolveShape } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { currentLengthUnit } from '../../kit/presentation/length-unit-state';
 import { toCm } from '../../basics/domain/geometry/length-units';

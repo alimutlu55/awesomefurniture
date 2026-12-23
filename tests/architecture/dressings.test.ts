@@ -1,3 +1,4 @@
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,12 +12,12 @@ import { studioContext, type StudioContext } from '../../src/catalogue/domain/st
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { resolveCatalog, type Catalog } from '../../src/setup/domain/resolve-catalog';
 import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
-import { createEditorModel, createSessionStart } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel, createSessionStart } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createEditorMapper, startingScene } from '../../src/saving/application/editor-mapper';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { buildStarterDesign } from '../../src/ideas/application/projects/build-starter-design';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createStudioCommands } from '../../src/room/application/commands/studio-commands';
+import { createStudioCommands } from '../../src/layout/application/commands/studio-commands';
 import { specOffer } from '../../src/spec/application/spec-offer';
 import { createGuestWork } from '../../src/account/application/guest-work';
 import { createProject } from '../../src/design/domain/project/project';
@@ -27,9 +28,8 @@ import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-
 import { designToSketch } from '../../src/furniture/domain/sketch/sketch-read';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
-import { JOINT_SYSTEMS } from '../../src/design/domain/make/make-construction';
 import { featureOn } from '../../src/setup/domain/features/feature-on';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { type EditorScene, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { alone } from './rule-fixtures';
 import { completeProfile } from '../helpers/complete-profile';
 const { piecePresetButtons } = createPiecePresetArt({ studioCtx: PLATFORM_STUDIO });
@@ -163,7 +163,7 @@ test('the fresh checks: an untouched walk-in start is no design work, a resized 
   assert.equal(hasDesignWork(untouched, 'walk-in'), false);
   assert.equal(hasDesignWork(untouched), true, 'where the bedroom is the starting room, a walk-in is work');
   assert.equal(hasDesignWork(sceneToProject(emptyProject(), startingScene()), 'walk-in'), true, 'and the bedroom is work under the walk-in');
-  const studio = createStudio('walk-in'), resized = setInsideLength(PLATFORM_STUDIO, studio, studio.walls[0]!.id, 260);
+  const studio = createStudio('walk-in'), resized = setInsideLength(studio, studio.walls[0]!.id, 260);
   assert.ok(resized);
   assert.equal(hasDesignWork({ ...untouched, studio: resized }, 'walk-in'), true);
 });

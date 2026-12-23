@@ -1,6 +1,6 @@
+import type { Fitting } from '../../../furniture/domain/boards/joinery';
 import * as THREE from 'three';
 import type { Box3D } from '../../../furniture/domain/kitchen/cargo-pullout';
-import type { Fitting } from '../../../build/domain/make-joints';
 import type { MakePiece } from '../../../build/domain/make-parts';
 
 /** A pull-out frame's runners as Make sets them out (`f.cargo`, the geometry the fit proof checks): the member screwed to

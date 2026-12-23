@@ -1,8 +1,9 @@
+import { FITTING_HARDWARE_KEYS } from '../../src/catalogue/domain/hardware/fitting-hardware';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
-import { FITTINGS, FITTING_HARDWARE_KEYS, FITTING_KINDS, MENU_KINDS, plannerLimits, suits, type FittingDef, type FittingHardware } from '../../src/design/domain/wardrobe/fittings';
+import { FITTINGS, FITTING_KINDS, MENU_KINDS, plannerLimits, suits, type FittingDef, type FittingHardware } from '../../src/design/domain/wardrobe/fittings';
 import { hardware as hardwareEntry } from '../../src/catalogue/domain/hardware/hardware-registry';
 import { fittingFit } from '../../src/furniture/domain/fitting-fit';
 import { GENERAL_PURPOSES, PURPOSES, ALL_PURPOSES } from '../../src/design/domain/wardrobe/purposes';
@@ -14,7 +15,8 @@ import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/ward
 import { createAddSuggestions } from '../../src/editor/presentation/add-suggestions.js';
 import { HEIGHT_SET_KINDS, fitting } from '../../src/design/domain/wardrobe/fittings';
 import { addedHeight, editorOn, editorPaths, narrowed, pieceFor } from './fitting-heights-probe';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 
@@ -208,7 +210,7 @@ test('fitting heights · a long hang goes down to its 100 cm lowest; only a new 
   const { drawingFromSketch, recognize } = await import('../../src/ideas/domain/sketch/sketch-recognize');
   const { newSketch } = await import('../../src/design/domain/sketch/sketch');
   const { createInitialDesign } = await import('../../src/furniture/domain/wardrobe/default-design');
-  const { constructionOf } = await import('../../src/design/domain/make/make-construction');
+  const { constructionOf } = await import('../../src/catalogue/domain/make/saved-construction');
   // The public app: a long hang may be made 100 cm tall, and is added at 168 cm (its usual 160 raised to the
   // long-garment minimum).
   const plain = editorOn(pieceFor('long')).rules;

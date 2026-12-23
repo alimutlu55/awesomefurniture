@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { startingScene } from '../../src/saving/application/editor-mapper';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { DRAWER_BOX, drawerBoxMakingOf } from '../../src/catalogue/domain/construction/drawer-box-methods';
 import { choiceRefusal } from '../../src/furniture/domain/construction/method-choice';
 import { METHODS } from '../../src/furniture/domain/construction/methods';

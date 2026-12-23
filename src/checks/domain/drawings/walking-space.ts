@@ -1,6 +1,8 @@
+import type { DrawingInput, PlacedPiece } from '../../../furniture/domain/placed-piece';
+import { unitAxes } from '../../../basics/domain/geometry/turned';
+import { footprint, group, type Obstacle, obstacles } from '../../../build/domain/drawings/obstacles';
+import { local } from '../../../basics/domain/drawings/plan-point';
 import type { Studio } from '../../../design/domain/studio/studio';
-import { wallExtent } from '../../../design/domain/studio/studio';
-import { wallUtilitySpec } from '../../../design/domain/studio/wall-utilities';
 import { fixtureKind } from '../../../design/domain/studio/fixtures/fixture-kinds';
 import { fixturePlace } from '../../../room/domain/fixtures/fixture-place';
 import { furnishingKind } from '../../../design/domain/studio/furnishings/furnishing-kinds';
@@ -9,12 +11,9 @@ import { wallAgainst } from '../../../room/domain/scene-gaps';
 import type { Obstacle as SolidBox } from '../../../room/domain/studio-obstacles';
 import { standsInRuns } from '../../../design/domain/furniture/furniture-traits';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
-import { kitchenSpans, unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { type P, mm } from '../../../basics/domain/drawings/drawing';
-import { local, plan } from '../../../documents/domain/plan-symbols';
 import { installationKind } from '../../../design/domain/kitchen/kitchen-units';
-import { placePieces, wallGeometry, type DrawingInput, type PlacedPiece } from '../../../layout/domain/room-pieces';
-import { extentCorners, planExtent } from '../../../documents/domain/top-drawing';
+import { placePieces } from '../../../layout/domain/room-pieces';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /**
@@ -41,52 +40,7 @@ export const workedBetween = (a: Turned, b: Turned | undefined): boolean =>
 export const floorNeeded = (a: Turned, b: Turned | undefined) => workedBetween(a, b)
   ? { width: clearanceRule('nkba-single').workAisle, two: clearanceRule('nkba-multiple').workAisle } : { width: clearanceRule('project').walkway, two: null };
 
-export interface Obstacle { key: string; group: string; points: readonly P[]; owners: readonly number[]; bottom: number; top: number; facing?: { x: number; z: number }; circulation?: boolean;
-  /** What a person calls it, where it is not a piece with a mark: "wall", "bed". */
-  name?: string;
-  /** Its back is at a wall and nobody walks beside it: the floor along its side ends there and leads nowhere. */
-  endsAtWall?: boolean }
 export interface Clearance { piece: PlacedPiece; target: Obstacle; from: P; to: P; distance: number }
-export const footprint = (p: Pick<PlacedPiece, 'x' | 'z' | 'angle'>, w: number, d: number) =>
-  [local(p, -w / 2, -d / 2), local(p, w / 2, -d / 2), local(p, w / 2, d / 2), local(p, -w / 2, d / 2)];
-export const group = (p: PlacedPiece) => {
-  const { v } = unitAxes(p.angle);
-  return p.wall ?? `run:${mm(p.angle)}:${mm(p.x * v.x + p.z * v.z + p.design.d / 2)}`;
-};
-
-/** Solid floor obstructions: furniture, actual worktop overhangs, wall solids and radiator projections.
- * Floor-level doors/archways are gaps. Window walls still obstruct walking underneath their sills. */
-export function obstacles(studioCtx: StudioContext, studio: Studio | undefined, pieces: readonly PlacedPiece[]): Obstacle[] {
-  const out: Obstacle[] = pieces.filter(p => !p.fixture).map(p => ({ key: 'piece:' + p.id, group: group(p), owners: [p.id],
-    points: extentCorners(p, planExtent(studioCtx, p.design)), bottom: p.y, top: p.y + p.design.h, facing: unitAxes(p.angle).v, circulation: p.y < .5, endsAtWall: p.wall !== null }));
-  for (const span of kitchenSpans(studioCtx, pieces.map(p => ({ ...p, state: p.design })))) {
-    if (span.kind !== 'worktop') continue;
-    const owners = span.units.map(Number), owner = pieces.find(p => p.id === owners[0])!;
-    out.push({ key: 'worktop:' + owners.join(','), group: group(owner), owners,
-      points: footprint(span, span.length, span.depth), bottom: span.y, top: span.y + span.height, facing: unitAxes(span.angle).v, circulation: true, endsAtWall: owner.wall !== null });
-  }
-  for (const wall of studio?.walls ?? []) {
-    const g = wallGeometry(studio!, wall);
-    if (!g) continue;
-    const { line: l } = g, half = wall.thickness / 2;
-    const at = (t: number, n: number) => plan(l.a.x + l.ux * t + l.nx * n, l.a.z + l.uz * t + l.nz * n);
-    const extent = wallExtent(studio!, wall, l.length);
-    const holes = g.openings.filter(o => (o.kind === 'door' || o.kind === 'archway') && o.sill <= .05);
-    let start = extent.start;
-    for (const [a, b] of [...holes.map(o => [o.offset - o.width / 2, o.offset + o.width / 2]), [extent.end, extent.end]]) {
-      const end = Math.min(a!, extent.end);
-      if (end > start) out.push({ key: wall.id, group: wall.id, owners: [], bottom: 0, top: wall.height, facing: { x: l.nx, z: l.nz }, circulation: true, name: 'wall', endsAtWall: true,
-        points: [at(start, -half), at(end, -half), at(end, half), at(start, half)] });
-      start = Math.max(start, b!);
-    }
-    for (const o of g.openings.filter(o => o.kind === 'radiator')) {
-      const depth = wallUtilitySpec(o.kind)?.depth ?? 10, a = o.offset - o.width / 2, b = o.offset + o.width / 2;
-      out.push({ key: o.id, group: o.id, owners: [], bottom: o.sill, top: o.sill + o.height, facing: { x: l.nx, z: l.nz }, circulation: true, name: o.kind, endsAtWall: true,
-        points: [at(a, half), at(b, half), at(b, half + depth), at(a, half + depth)] });
-    }
-  }
-  return out;
-}
 
 /** What stands in the room beside the pieces: furnishings that stand up (not a rug) and fixtures. One a person moves aside
  * (a stool) is in the way of a front, never of walking. */

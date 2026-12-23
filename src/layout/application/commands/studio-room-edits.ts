@@ -1,5 +1,5 @@
 import type { EditorScene } from '../../../editing/application/projects/editor-scene';
-import type { createStudioCommands } from '../../../room/application/commands/studio-commands';
+import type { createStudioCommands } from './studio-commands';
 import type { createCeilingCommands } from './ceiling-commands';
 import { sameStudioStructure } from '../../../room/domain/studio-paint';
 

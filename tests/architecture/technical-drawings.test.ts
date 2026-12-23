@@ -1,3 +1,4 @@
+import type { DrawingInput, DrawingPiece } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { paginateDrawingSheets } from '../../src/documents/presentation/table-marks';
@@ -6,7 +7,6 @@ import assert from 'node:assert/strict';
 import { hingePostDepth } from '../../src/furniture/domain/drawings/hinge-posts';
 import { technicalDrawings as createDrawings } from '../../src/documents/domain/technical-drawings';
 import type { Dimensions, Item, Sheet } from '../../src/basics/domain/drawings/drawing';
-import type { DrawingInput, DrawingPiece } from '../../src/layout/domain/room-pieces';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 import { FURNITURE } from '../../src/furniture/domain/furniture';

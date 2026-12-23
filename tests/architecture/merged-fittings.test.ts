@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { withMergedFittings } from '../../src/saving/infrastructure/serialization/merged-fittings';
 import { FITTINGS } from '../../src/design/domain/wardrobe/fittings';
 import { mergedKindsHash } from '../helpers/merged-kinds-built';

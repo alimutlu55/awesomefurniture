@@ -6,8 +6,9 @@
  * A door takes the settings (leaves, hinge, hinge kind, decor) of its first opening: the lowest of its leftmost bay.
  * Joins that do not make a rectangle are not hung: each of those openings keeps its own door.
  */
+import { DOOR_JOINS, type DoorJoin, type LeafSettings } from '../../../design/domain/wardrobe/front-settings';
 import { DEFAULT_BOARD_MM } from '../../../design/domain/make/board-stock';
-import { DOOR_JOINS, leafKey, type DoorJoin, type LeafSettings } from './front-styles';
+import { leafKey } from './front-styles';
 import type { DoorArea } from './door-leaf';
 
 type Opening = DoorArea & { readonly bay: number; readonly row: number };

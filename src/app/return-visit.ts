@@ -1,7 +1,7 @@
 import { returnPrompt, KEEP_SAFE_SNOOZE_MS } from '../design/domain/project/next-step';
 import { createGuestWork } from '../account/application/guest-work';
 import { appCatalog, appStudio } from './audience';
-import { createSessionStart } from '../editing/application/projects/editor-model';
+import { createSessionStart } from '../ideas/application/projects/session-start';
 import { daysAway } from '../usage/application/retention/visits';
 import type { VisitHistory } from '../usage/infrastructure/visit-history';
 import type { KeepWorkOffer, ReturnVisit } from '../account/presentation/retention/return-card.ports';

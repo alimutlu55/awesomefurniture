@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { offerThreads } from '../../src/app/background-threads';
 import { createSpecOffer } from '../../src/spec/application/spec-offer';
 import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
@@ -9,6 +10,8 @@ import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/spec/domain/desi
 import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { buildInBackground } from '../../src/spec/presentation/spec-worker-client';
 import { PLATFORM_OFFER } from './platform-offer';
+
+offerThreads();
 
 test('the spec worker refuses jobs before it has a source and builds with the catalog it resolves from the page’s', async t => {
   const replies: { id: number; result: SpecBuild | null }[] = [];
@@ -20,7 +23,7 @@ test('the spec worker refuses jobs before it has a source and builds with the ca
   const oldMessage = globals.onmessage, oldPost = globals.postMessage;
   t.after(() => { globals.onmessage = oldMessage; globals.postMessage = oldPost; });
   Object.assign(globals, scope);
-  await import('../../src/spec/presentation/spec-worker');
+  await import('../../src/app/spec-worker');
   const spec = { specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 120 }] } satisfies DesignSpec;
   const send = (data: unknown) => globals.onmessage({ data });
   send({ id: 1, spec });

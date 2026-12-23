@@ -1,4 +1,5 @@
-import { setPoint, type WardrobeShape } from './wardrobe-shape';
+import type { WardrobeShape } from '../../../../design/domain/wardrobe/shape/outline';
+import { setPoint } from './wardrobe-shape';
 import { rearShape } from './depth-shape';
 
 export type ShapeSide = 'front' | 'rear';

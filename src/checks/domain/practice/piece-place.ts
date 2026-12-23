@@ -1,5 +1,5 @@
+import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
-import type { PlacedPiece } from '../../../layout/domain/room-pieces';
 import { unitUnder, worktopsOf } from '../../../layout/domain/kitchen/on-worktop';
 import type { Studio } from '../../../design/domain/studio/studio';
 import { type Footing, placeOnWall } from '../../../room/domain/wall-place';

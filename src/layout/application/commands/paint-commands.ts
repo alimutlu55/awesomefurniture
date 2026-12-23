@@ -1,18 +1,17 @@
+import type { PaintChange } from '../../../furniture/application/finish-change';
+import type { AccessoryFinish, HandleFinish, HandleSize, TargetZone } from '../../../design/domain/wardrobe/material-choices';
+import type { CollectionKey } from '../../../catalogue/domain/collection-items';
 import type { EditorScene } from '../../../editing/application/projects/editor-scene';
-import type { TargetZone } from '../../../catalogue/domain/materials/decor-catalog';
-import type { AccessoryFinish, HandleFinish } from '../../../catalogue/domain/materials/configured-materials';
-import { DEFAULT_HANDLE, type HandleSize } from '../../../catalogue/domain/wardrobe/handles';
-import { createDesignCommands } from '../../../furniture/application/commands/design-commands';
+import { DEFAULT_HANDLE } from '../../../catalogue/domain/wardrobe/handles';
+import { createPieceDesignCommands, createPieceWorkbench, type PieceDesignCommands } from '../../../furniture/application/commands/piece-design-commands';
 import { offeredItem, offeredItems, type ItemOffer } from '../../../catalogue/domain/offered-item';
 import type { ParameterLimits } from '../../../catalogue/domain/parameter-limits-port';
 import { materialItemIds, paletteMaterials } from '../../../catalogue/domain/material-items';
 import { designerPalettes } from '../../../catalogue/domain/materials/designer-palettes';
-import type { CollectionKey } from '../../../setup/domain/collections-section';
 import { unlistedThickness } from '../../../furniture/domain/boards/unlisted-thickness';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 
-type PieceCommands = ReturnType<typeof createDesignCommands>;
-type PaintPiece = (piece: PieceCommands, design: EditorScene['wardrobes'][number]['state']) => unknown;
+type PaintPiece = (piece: PieceDesignCommands, design: EditorScene['wardrobes'][number]['state']) => unknown;
 interface PaintOptions {
   checkpoint(): void; discardCheckpoint(): void; report(message: string): void;
   /** What a person has to know of a finish that was taken (`CommandEffects.announce`). */
@@ -25,20 +24,8 @@ interface PaintOptions {
   limits: ParameterLimits;
 }
 
-/** One finish a person chose, to put on any piece: a board decor on one part, a designer palette, handles or fittings. */
-export type PaintChange =
-  | { readonly kind: 'decor'; readonly zone: TargetZone; readonly id: string }
-  | { readonly kind: 'palette'; readonly id: string }
-  | { readonly kind: 'handleFinish'; readonly finish: HandleFinish }
-  | { readonly kind: 'handle'; readonly handle: string; readonly size?: HandleSize | undefined }
-  | { readonly kind: 'accessory'; readonly finish: AccessoryFinish }
-  /** A handle's finish and style together, as the Handles part shows them. */
-  | { readonly kind: 'handles'; readonly finish: HandleFinish; readonly handle: string; readonly size?: HandleSize | undefined }
-  /** The whole look of another piece (Copy finish): its boards, handles and fittings' finish. */
-  | { readonly kind: 'match'; readonly from: number };
-
 /** Puts the change on one piece through its own appearance command, so the piece keeps its own rules. */
-function put(piece: PieceCommands, change: PaintChange) {
+function put(piece: PieceDesignCommands, change: PaintChange) {
   switch (change.kind) {
     // One part only: a piece whose fronts follow its carcass keeps its carcass when its fronts are painted.
     case 'decor': return piece.setOwnDecor(change.zone, change.id);
@@ -94,7 +81,7 @@ export function createPaintCommands(studioCtx: StudioContext, getScene: () => Ed
     const before = pieces.map(look);
     checkpoint();
     for (const cabinet of pieces) {
-      try { paint(createDesignCommands(studioCtx, () => cabinet.state, {}, { fittings, items, limits }), cabinet.state); } catch { /* This piece cannot take this decor: it stays as it was. */ }
+      try { paint(createPieceDesignCommands(createPieceWorkbench(studioCtx, () => cabinet.state, {}, { fittings, items, limits })), cabinet.state); } catch { /* This piece cannot take this decor: it stays as it was. */ }
     }
     const changed = pieces.flatMap((p, i) => look(p) === before[i] ? [] : [{ was: JSON.parse(before[i]!) as typeof p.state, now: p.state }]);
     if (!changed.length) discardCheckpoint();
@@ -108,7 +95,7 @@ export function createPaintCommands(studioCtx: StudioContext, getScene: () => Ed
     const source = getScene().wardrobes.find(w => w.id === id)?.state.materials;
     if (!source) return undefined;
     const m = structuredClone(source);
-    return (p: PieceCommands) => {
+    return (p: PieceDesignCommands) => {
       p.setLinkedDecors(false);
       for (const [zone, decor] of [['carcass', m.carcassDecorId], ['fronts', m.frontDecorId], ['drawers', m.drawerDecorId], ['backing', m.backingDecorId],
         ['worktop', m.worktopDecorId], ['backsplash', m.backsplashDecorId]] as const) {

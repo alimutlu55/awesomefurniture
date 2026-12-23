@@ -1,11 +1,12 @@
-import { frontStyle, leafKey as makeLeafKey, madeIn, madeStyle, resolveFronts, type FrontStyle, type LeafHandleOverride } from '../../furniture/domain/wardrobe/front-styles';
+import { madeIn } from '../../catalogue/domain/wardrobe/front-style-items';
+import type { FrontStyle, FrontTypeKey, LeafHandleOverride } from '../../design/domain/wardrobe/front-settings';
+import { frontStyle, leafKey as makeLeafKey, madeStyle, resolveFronts } from '../../furniture/domain/wardrobe/front-styles';
 import { panelPhoto, styleRow } from '../../furniture/presentation/front-style-cards';
 import { hungFrontAt } from '../../furniture/domain/drawings/fronts';
 import { frontGrips, madeFrontLeaf, pieceFront } from '../../furniture/domain/wardrobe/made-fronts';
 import { handleOnEdge } from '../../catalogue/domain/wardrobe/handles';
 import { cabinetDoorLeaves } from '../../furniture/domain/wardrobe/door-layout';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
-import type { FrontTypeKey } from '../../furniture/domain/wardrobe/front-types';
 import { leafFrontTypeSection, createLeafFrontTypes } from './leaf-front-types';
 import { defaultMaterials, resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { getDecor } from '../../catalogue/domain/materials/decor-catalog';

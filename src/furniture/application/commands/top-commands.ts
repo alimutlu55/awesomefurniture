@@ -1,3 +1,4 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import type { EditorCabinet } from '../../../editing/application/projects/editor-scene';
 import { METHODS } from '../../domain/construction/methods';
 import { builtMethodKeys, withMethod } from '../../domain/construction/piece-methods';
@@ -8,7 +9,7 @@ import { cabinetBoards } from '../../domain/boards/cabinet-boards';
 import { familyDefault } from '../../../catalogue/domain/construction/method-registry';
 import { furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
 import { carcassThicknessMm } from '../../../catalogue/domain/make/board-values';
-import { constructionOf, isDefaultConstruction } from '../../../design/domain/make/make-construction';
+import { isDefaultConstruction } from '../../../design/domain/make/make-construction';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { withTop } from '../../domain/wardrobe/top-change';
 import { topReachRefusal } from '../../domain/wardrobe/top-reach';

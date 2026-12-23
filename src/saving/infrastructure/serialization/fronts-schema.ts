@@ -1,10 +1,11 @@
-import { FRONT_TYPE_KEYS, type FrontTypeKey } from '../../../furniture/domain/wardrobe/front-types';
+import { type DesignFronts, DOOR_JOINS, type FrontTypeKey, type HingeRole, type LeafHandleOverride, MAX_SLIDING_LEAVES, SLIDING_TRACKS } from '../../../design/domain/wardrobe/front-settings';
+import { FRONT_TYPE_KEYS } from '../../../furniture/domain/wardrobe/front-types';
 import { z } from 'zod';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
-import { DOOR_JOINS, MAX_SLIDING_LEAVES, SLIDING_TRACKS, hingeRoleProblem, type DesignFronts, type LeafHandleOverride } from '../../../furniture/domain/wardrobe/front-styles';
+import { hingeRoleProblem } from '../../../furniture/domain/wardrobe/front-styles';
 import { frontRevealSteps } from '../../../furniture/domain/wardrobe/front-values';
 import { parameter } from '../../../furniture/domain/construction/parameters';
-import { HINGE_RULES, type HingeRole } from '../../../furniture/domain/wardrobe/hinge-rules';
+import { HINGE_RULES } from '../../../furniture/domain/wardrobe/hinge-rules';
 import { createCollectionIds } from './collection-id';
 
 /**

@@ -1,5 +1,6 @@
+import type { AccessoryFinish } from '../../design/domain/wardrobe/material-choices';
 import * as THREE from 'three';
-import { accessoryFinishDef, type AccessoryFinish } from '../../catalogue/domain/materials/configured-materials';
+import { accessoryFinishDef } from '../../catalogue/domain/materials/configured-materials';
 import { trouserRackBody } from '../../furniture/domain/fit/fitting-bodies';
 import { createRenderAssetCache } from './render-asset-cache';
 import { createGarmentMaterials } from './garment-materials';

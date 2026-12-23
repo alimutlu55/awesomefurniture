@@ -5,8 +5,9 @@
  * what asks. A kind's module (furniture-module.ts) spreads its traits and adds what it does. `FURNITURE_TRAITS` is a
  * `Record<FurnitureKind, …>`, so the compiler asks for one record per kind.
  */
+import type { Construction } from '../make/make-construction';
+import type { EditorDesign } from '../wardrobe/editor-design';
 import type { FurnitureCategoryId } from './furniture-taxonomy';
-import type { FurnitureDesign, FurnitureKind } from '../../../furniture/domain/furniture-module';
 
 export interface FurnitureTraits {
   readonly key: FurnitureKind;
@@ -75,3 +76,8 @@ export const fittingsShowFronts = (design: Pick<FurnitureDesign, 'product'>): bo
 export const standsInRuns = (design: Pick<FurnitureDesign, 'product'>): boolean => furnitureTraits(design).sharedPlinth;
 /** Whether a piece of this kind may have sliding doors (FurnitureTraits.slidingDoors). */
 export const takesSlidingDoors = (design: Pick<FurnitureDesign, 'product'>): boolean => furnitureTraits(design).slidingDoors;
+
+export type FurnitureKind = 'wardrobe' | 'kitchen';
+
+/** The parts of a design a module reads to decide its rules (its construction holds its saved size limits, B15). */
+export type FurnitureDesign = Pick<EditorDesign, 'w' | 'h' | 'n' | 'wt' | 'shape' | 'product' | 'unit' | 'piecePreset'> & { readonly construction?: Partial<Construction> | undefined };

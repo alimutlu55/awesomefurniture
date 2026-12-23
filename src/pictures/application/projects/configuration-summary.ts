@@ -1,12 +1,12 @@
+import type { ConfiguredMaterialsState } from '../../../design/domain/wardrobe/material-choices';
+import type { DesignFronts } from '../../../design/domain/wardrobe/front-settings';
 import { decorCode, getDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import { defaultMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import { fitting, type FittingKind } from '../../../design/domain/wardrobe/fittings';
 import type { Wardrobe } from '../../../design/domain/wardrobe/wardrobe';
 import type { RenderPromptConfig } from './design-image';
-import type { ConfiguredMaterialsState } from '../../../catalogue/domain/materials/configured-materials';
 import { createDecorPromptManifest } from './decor-prompt-manifest';
 import { paintIdTitle } from '../../../room/domain/paints/paint-catalogue';
-import type { DesignFronts } from '../../../furniture/domain/wardrobe/front-styles';
 import { fixtureDescriptions, furnishingDescriptions, type FixtureForImage, type FurnishingForImage } from './room-items-summary';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { requireStudioCtx } from '../../../catalogue/domain/studio-context';

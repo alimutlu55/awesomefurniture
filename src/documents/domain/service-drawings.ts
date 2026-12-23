@@ -1,10 +1,11 @@
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
 import type { Studio } from '../../design/domain/studio/studio';
 import { isWallUtility, openingNoun } from '../../design/domain/studio/wall-utilities';
 import { serviceStatus } from '../../design/domain/studio/service-status';
 import { cabinetLighting } from '../../furniture/domain/kitchen/cabinet-lighting';
 import { type Item, type Sheet, line, mm, note, rect, ROWS_PER_SHEET, stops } from '../../basics/domain/drawings/drawing';
 import { elevationOpeningItems } from './opening-notes';
-import { type PlacedPiece, wallGeometry } from '../../layout/domain/room-pieces';
+import { wallGeometry } from '../../layout/domain/room-pieces';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 /** Service symbols and dimensions retain their finished-wall/floor datum independently of furniture. */

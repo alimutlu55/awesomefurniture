@@ -1,6 +1,6 @@
+import type { Fitting } from '../../../furniture/domain/boards/joinery';
 import * as THREE from 'three';
 import type { MakePiece } from '../../../build/domain/make-parts';
-import type { Fitting } from '../../../build/domain/make-joints';
 import { DRAWER_CATCH_ENTRY } from '../../../catalogue/domain/hardware/hardware-registry';
 import { mountingOf, type RunnerGeometry, type RunnerMountingKey } from '../../../catalogue/domain/hardware/runner-geometry';
 import { BOTTOM_THICKNESS } from '../../../catalogue/domain/make/drawer-bottom';

@@ -87,8 +87,7 @@
       "FIT_MINUTES"
     ],
     "src/furniture/domain/boards/bore-clearance.ts": [
-      "MIN_BETWEEN_ENDS",
-      "MIN_WALL"
+      "MIN_BETWEEN_ENDS"
     ],
     "src/catalogue/domain/make/drawer-bottom.ts": [
       "BOTTOM_THICKNESS"
@@ -106,6 +105,9 @@
     ],
     "src/furniture/domain/planner/storage-boxes.ts": [
       "DEFAULT_BOX"
+    ],
+    "src/catalogue/domain/make/board-values.ts": [
+      "MIN_WALL"
     ]
   },
   "collectionLists": {
@@ -123,10 +125,6 @@
     ],
     "src/furniture/domain/geometry/wardrobe-rules/costing.js": [
       "<anonymous>"
-    ],
-    "src/design/domain/make/make-construction.ts": [
-      "BACK_FIXINGS",
-      "JOINT_SYSTEMS"
     ],
     "src/planner/domain/daily-storage-composer.ts": [
       "<anonymous>"
@@ -181,11 +179,7 @@
       "overlays@4"
     ],
     "src/catalogue/domain/wardrobe/handles.ts": [
-      "HANDLE_KINDS",
-      "HandleKind"
-    ],
-    "src/furniture/domain/wardrobe/hinge-rules.ts": [
-      "HingeKind"
+      "HANDLE_KINDS"
     ],
     "src/furniture/domain/wardrobe/shape/angle-cut.ts": [
       "ANGLE_CUT_KINDS"
@@ -211,6 +205,18 @@
     ],
     "src/saving/infrastructure/serialization/sketch-schema.ts": [
       "fill"
+    ],
+    "src/design/domain/wardrobe/material-choices.ts": [
+      "HandleKind"
+    ],
+    "src/design/domain/wardrobe/front-settings.ts": [
+      "HingeKind"
+    ],
+    "src/catalogue/domain/construction/joint-methods.ts": [
+      "JOINT_SYSTEMS"
+    ],
+    "src/catalogue/domain/construction/back-methods.ts": [
+      "BACK_FIXINGS"
     ]
   },
   "productBranches": {
@@ -233,7 +239,7 @@
     "src/documents/domain/plan-operations.ts": 1,
     "src/documents/domain/plan-symbols.ts": 1,
     "src/layout/domain/room-pieces.ts": 2,
-    "src/documents/domain/unit-detail.ts": 3,
+    "src/documents/domain/drawings/unit-detail.ts": 3,
     "src/design/domain/furniture/furniture-traits.ts": 1,
     "src/furniture/domain/size-kinds.ts": 1,
     "src/furniture/domain/geometry/wardrobe-rules/sizes.js": 2,

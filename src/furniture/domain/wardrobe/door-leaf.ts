@@ -3,12 +3,12 @@
  * how many leaves an opening takes and how many hinges a leaf takes. Apart from where the doors stand (door-layout.ts),
  * so the drawings of a single leaf read it without the openings. Centimetres.
  */
+import { MAX_LEAVES } from '../../../design/domain/wardrobe/front-settings';
 import { hingesCarrying, type HingeDef } from './hinge-rules';
 import { leafKg, doorFit } from './door-fit';
 import { HINGE_ENTRY } from '../../../catalogue/domain/hardware/hinges-hardware';
 import { interiorFloorOf, wardrobePanelThickness } from './carcass';
 import { ceilingPieces, ceilingPolyline, outerPolyline, resolveShape } from './shape/wardrobe-shape';
-import { MAX_LEAVES } from './front-styles';
 import { topThickness } from './top-values';
 import { builtCorners } from './shape/corner-boards';
 import { floorPolyline, outerBottomPolyline } from './shape/bottom-profile';

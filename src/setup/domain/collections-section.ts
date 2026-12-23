@@ -1,25 +1,15 @@
 import { fieldCollections, type CollectionLookup, type FieldProblem } from '../../catalogue/domain/construction/field-descriptors';
+import type { ResolvedCollection, ResolvedCollections } from '../../catalogue/domain/resolved-catalog';
 import { checkCollectionShape } from './business-profile';
-import { platformEntries, type AnyCollection, type Collection, type CollectionEntry } from '../../catalogue/domain/collection-registry';
-import type { COLLECTIONS } from './collections';
+import { platformEntries, type AnyCollection, type CollectionEntry } from '../../catalogue/domain/collection-registry';
 import { renameKeys, type ProfileRenames } from './profile-renames';
 import { mergeCollectionIds } from './profile-merges';
 import type { ProfileSectionContext, SectionResult } from './profile-sections';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from './profile-shape';
 import { patternProblem, repeatedIds } from './offer-lists';
-import { OWN_ID_FIELD, ownItemId, requestedOwnIds, resolveCollection, type CollectionChoice, type ResolvedCollection } from './resolve-collection';
+import { OWN_ID_FIELD, ownItemId, requestedOwnIds, resolveCollection, type CollectionChoice } from './resolve-collection';
 
 export type CollectionChoices = Readonly<Record<string, CollectionChoice>>;
-
-type PlatformCollection = typeof COLLECTIONS[number];
-export type CollectionKey = PlatformCollection['key'];
-export type CollectionItem<Key extends string> = Key extends PlatformCollection['key']
-  ? Extract<PlatformCollection, { key: Key }> extends Collection<infer Item, Key> ? Item : never : unknown;
-
-export interface ResolvedCollections<Keys extends string = string> {
-  readonly keys: readonly string[];
-  get<const Key extends Keys>(key: Key): ResolvedCollection<CollectionItem<Key>>;
-}
 
 function checkCollectionTypes(collection: AnyCollection, choice: CollectionChoice): FieldProblem[] {
   const problems = unexpectedKeys(choice, ['allow', 'declined', 'own', 'defaults', 'retired', ...(collection.renamable ? ['labels'] : [])]);
@@ -170,16 +160,11 @@ export function resolveCollections(
   }
 
   if (problems.length) return { ok: false, problems };
-  const keys = Object.freeze([...resolved.keys()]);
-  return {
-    ok: true,
-    value: Object.freeze({
-      keys,
-      get<Key extends string>(key: Key): ResolvedCollection<CollectionItem<Key>> {
-        const collection = resolved.get(key);
-        if (!collection) throw new Error(`Unknown collection ${key}`);
-        return collection as ResolvedCollection<CollectionItem<Key>>;
-      },
-    }),
+  const get = (key: string) => {
+    const collection = resolved.get(key);
+    if (!collection) throw new Error(`Unknown collection ${key}`);
+    return collection;
   };
+  // Each collection was resolved from its own definition, which is what `CollectionItems` says of its key.
+  return { ok: true, value: Object.freeze({ keys: Object.freeze([...resolved.keys()]), list: Object.freeze(registries.collections.map(({ key }) => get(key))), get }) as ResolvedCollections };
 }

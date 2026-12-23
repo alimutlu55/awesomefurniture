@@ -10,7 +10,7 @@
 import type { Studio, StudioCeiling, StudioFixture } from '../../../design/domain/studio/studio';
 import { nextId, wall, wallLine } from '../../../design/domain/studio/studio';
 import { fixtureType } from '../../../design/domain/studio/fixtures/fixture-kinds';
-import { studioProblems } from '../../../room/domain/studio-validation';
+import { studioProblems } from '../../../layout/domain/studio/studio-validation';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { requireStudioCtx } from '../../../catalogue/domain/studio-context';
 

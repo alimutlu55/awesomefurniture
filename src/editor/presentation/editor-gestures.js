@@ -23,8 +23,7 @@ export function createEditorGestures({ studioCtx, dom, camera, rendering, inspec
             } } });
     const { beginRotation, rotateFromPointer, finishRotation, beginWardrobeDrag, moveWardrobeFromPointer, finishWardrobeDrag } = createCabinetDrag({ studioCtx, dom, camera, inspector, model, picking, interactionState, cameraState, resources, sceneCommands, renderState, history, cabinetGeometry, callbacks: { get cancelMovement() {
                 return cancelMovement;
-            }, wallGuide: segment => rendering.wallGuide(segment), assist: sides => rendering.assist(sides),
-            placeDrawn: (group, at) => rendering.placeDrawn(group, at) } });
+            }, wallGuide: segment => rendering.wallGuide(segment), assist: sides => rendering.assist(sides) } });
     const { beginDividerDrag, moveDividerDrag, finishDividerDrag } = createDividerDrag({ dom, resources, model, picking, camera, cameraState, interactionState, commands, rendering, history, inspector });
     function cancelMovement() {
         rendering.holdOverlay(false);

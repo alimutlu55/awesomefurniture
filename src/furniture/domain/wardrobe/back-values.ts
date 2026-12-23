@@ -1,6 +1,6 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import { isKitchen } from '../../../design/domain/furniture/furniture-traits';
 import { hasLegacyWholePieceStock, type PanelStockDesign } from '../../../catalogue/domain/make/board-values';
-import { constructionOf } from '../../../design/domain/make/make-construction';
 import { backMaking } from '../../../catalogue/domain/construction/back-methods';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';

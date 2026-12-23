@@ -12,8 +12,9 @@ import { adoptDrafts, createBrowserDrafts, forgetDrafts } from '../../src/saving
 import { connectSessions } from '../../src/app/session-platform';
 import { MemoryProjectRepository } from '../../src/saving/infrastructure/persistence/memory/memory-project-repository';
 import { createProject } from '../../src/design/domain/project/project';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { hasDesignWork } = createGuestWork({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());

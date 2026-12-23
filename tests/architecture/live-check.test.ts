@@ -1,3 +1,4 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
@@ -5,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
 import { methodLimits } from '../../src/checks/domain/drawings/manufacturing-rules/method-limits';
-import { placePieces, type DrawingInput } from '../../src/layout/domain/room-pieces';
+import { placePieces } from '../../src/layout/domain/room-pieces';
 import { constructionCases } from './construction-cases';
 import { alone, goldenWardrobes, welcomeSpaces } from './rule-fixtures';
 import { liveCheck, PASSES, passes, sceneWith } from './live-check-fixtures';

@@ -1,9 +1,10 @@
+import { FITTING_HARDWARE_KEYS } from '../../../catalogue/domain/hardware/fitting-hardware';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { hardware } from '../../../catalogue/domain/hardware/hardware-registry';
 import type { HardwareVariantSpec, SetSizeGeometry } from '../../../catalogue/domain/hardware/hardware-types';
 import { backFaceOf, type PanelStockDesign } from './carcass';
 import type { EditorItem } from '../../../design/domain/wardrobe/editor-design';
-import { FITTING_HARDWARE_KEYS, fitting } from '../../../design/domain/wardrobe/fittings';
+import { fitting } from '../../../design/domain/wardrobe/fittings';
 
 /**
  * Fittings bought whole in fixed sizes (waste bins): which set goes in an opening. The sizes are the variants of the

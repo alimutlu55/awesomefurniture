@@ -1,9 +1,9 @@
+import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import { type KitchenSpan, kitchenSpans } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { plinthBoardThickness } from '../../../catalogue/domain/make/board-values';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { mm } from '../../../basics/domain/drawings/drawing';
-import type { PlacedPiece } from '../../../layout/domain/room-pieces';
 import { type RunCutout, markedCutouts } from './worktop-holes';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';

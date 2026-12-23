@@ -12,7 +12,7 @@ await mkdir(output, { recursive: true });
 await writeFile(fixture, `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0"><main id="fixture" style="height:100dvh;width:100%"></main><script type="module">
 import { mountEditor } from '/src/editor/presentation/mount-editor.ts'; import { platformMount } from '/scripts/lib/platform-mount.mjs';
-import { createEditorModel } from '/src/editing/application/projects/editor-model.ts';
+import { createEditorModel } from '/src/ideas/application/projects/session-start.ts';
 import { studioContext } from '/src/catalogue/domain/studio-context.ts';
 import { platformCatalog } from '/src/setup/domain/platform-catalog.ts';
 const platform = studioContext(platformCatalog());

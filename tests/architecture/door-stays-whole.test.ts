@@ -6,7 +6,7 @@ import { practiceAgent } from '../helpers/practice-designs';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { createAccordionShelves } from '../../src/furniture/application/commands/accordion-shelves';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { cabinetDoorLeaves, cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';

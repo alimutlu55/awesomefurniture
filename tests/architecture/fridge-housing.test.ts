@@ -1,3 +1,4 @@
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +7,6 @@ import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-
 import { fullHeightFridgeHousing } from '../../src/furniture/domain/kitchen/kitchen-fronts';
 import { frontRevealOf } from '../../src/furniture/domain/wardrobe/front-values';
 import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';

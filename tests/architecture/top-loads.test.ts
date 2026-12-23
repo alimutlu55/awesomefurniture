@@ -13,8 +13,7 @@ import { createEditorState } from '../../src/furniture/application/projects/edit
 import { fixAsActions } from '../../src/spec/application/fix-actions';
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
 import { buildModel } from '../../src/checks/domain/build-model';
-import { boardSag } from '../../src/furniture/domain/strength/shelf-sag';
-import { NEAR } from '../../src/checks/domain/physics/structure';
+import { boardSag, NEAR } from '../../src/furniture/domain/strength/shelf-sag';
 import { topBends, topUse } from '../../src/furniture/domain/strength/top-bending';
 import { TOP_LOADS, takesTopLoad, type TopLoadKey, topLoadKg, topLoadOf } from '../../src/furniture/domain/strength/top-loads';
 import { thickerTop } from '../../src/furniture/domain/strength/thicker-top';

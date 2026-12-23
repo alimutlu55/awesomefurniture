@@ -1,7 +1,7 @@
 const { PLATFORM_STUDIO } = require('./platform-catalog.cjs');
 const THREE = require('three');
 const { createEditorState } = require('../../src/furniture/application/projects/editor-state.ts');
-const { createEditorModel } = require('../../src/editing/application/projects/editor-model.ts');
+const { createEditorModel } = require('../../src/ideas/application/projects/session-start.ts');
 const { createSceneCommands } = require('../../src/layout/application/commands/scene-commands.ts');
 const { createStudioEditor } = require('../../src/layout/presentation/studio-editor.ts');
 const { createShapeInspector } = require('../../src/furniture/presentation/shape-inspector.ts');

@@ -5,7 +5,7 @@ import { moveCorner, moveOpening2D, moveWall, removeOpening, removeWall, splitWa
 import { OPENING_KINDS } from '../../design/domain/studio/wall-utilities';
 import { addCeiling, flipCeiling, removeCeiling, setCeilingDepth } from '../../room/domain/studio-ceiling';
 import { ceilingHandles, depthRuler, outerEdgeMeasures, restHeights } from '../../room/presentation/studio-ceiling-drag';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import type { StudioEditorPorts, RoomHandle, RoomMeasure } from '../../room/presentation/studio-editor.ports';
 import { cornerAngle, furthestValid, openingMeasures, wallGap } from '../../room/presentation/studio-drag';
 import { ceilingOf, startExtend, wallOf, wantedRoom, type DragView, type RoomDrag, type WantedRoom } from '../../room/presentation/studio-handle-drags';
@@ -206,9 +206,9 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
   function nudge(h: RoomHandle, key: string, shift: boolean) {
     const n = shift ? 10 : 1, dir = key === 'ArrowRight' || key === 'ArrowUp' ? 1 : -1;
     const across = key.endsWith('Left') || key.endsWith('Right') ? dir * n : 0, deep = key.endsWith('Up') || key.endsWith('Down') ? dir * n : 0;
-    const ok = h.kind === 'corner' ? edit(s => { const c = s.corners.find(x => x.id === h.id)!; return moveCorner(studioCtx, s, h.id, c.x + across, c.z - deep); })
-      : h.kind === 'wall' ? edit(s => moveWall(studioCtx, s, h.id, dir * n))
-        : h.kind === 'opening' ? edit(s => { const o = s.openings.find(x => x.id === h.id)!; return moveOpening2D(studioCtx, s, h.id, o.offset + across, o.sill + deep); })
+    const ok = h.kind === 'corner' ? edit(s => { const c = s.corners.find(x => x.id === h.id)!; return moveCorner(s, h.id, c.x + across, c.z - deep); })
+      : h.kind === 'wall' ? edit(s => moveWall(s, h.id, dir * n))
+        : h.kind === 'opening' ? edit(s => { const o = s.openings.find(x => x.id === h.id)!; return moveOpening2D(s, h.id, o.offset + across, o.sill + deep); })
             : h.kind === 'tilt' ? edit(s => setOuterEdgeHeight(s, h.id, outerEdgeHeight(ceilingOf(s, h.id)!) + dir * n))
               : h.kind === 'depth' ? edit(s => setCeilingDepth(s, h.id, ceilingOf(s, h.id)!.depth + dir * n)) : false;
     return ok;
@@ -231,7 +231,7 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
       if (id) selectionState.room = { kind: 'opening', id };
       callbacks.refresh();
     } else if (key === 'split' && w) {
-      if (!sceneCommands.editStudio(r => splitWall(studioCtx, r, w.id)) ) callbacks.report('This wall is too short to split. Each part needs ' + STUDIO_LIMITS.minWallLength + unitSuffix() + '.');
+      if (!sceneCommands.editStudio(r => splitWall(r, w.id)) ) callbacks.report('This wall is too short to split. Each part needs ' + STUDIO_LIMITS.minWallLength + unitSuffix() + '.');
       callbacks.refresh();
     } else if (key.startsWith('ceiling:') && w) {
       if (sceneCommands.editStudio(r => addCeiling(r, w.id, key.slice(8)))) select({ kind: 'ceiling', id: room()!.ceilings!.at(-1)!.id });
@@ -240,8 +240,8 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
       if (!sceneCommands.editStudio(r => flipCeiling(r, s.id))) callbacks.report('A sloped ceiling always slopes down to its wall. Pick the wall it slopes down to.');
       callbacks.refresh();
     } else if (key === 'remove' && s) {
-      const removed = s.kind === 'opening' ? sceneCommands.editStudio(r => removeOpening(studioCtx, r, s.id))
-        : s.kind === 'ceiling' ? sceneCommands.editStudio(r => removeCeiling(r, s.id)) : sceneCommands.editStudio(r => removeWall(studioCtx, r, s.id));
+      const removed = s.kind === 'opening' ? sceneCommands.editStudio(r => removeOpening(r, s.id))
+        : s.kind === 'ceiling' ? sceneCommands.editStudio(r => removeCeiling(r, s.id)) : sceneCommands.editStudio(r => removeWall(r, s.id));
       if (removed) selectionState.room = null;
       callbacks.refresh();
     }

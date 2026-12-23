@@ -1,9 +1,11 @@
+import { decorOf } from '../../furniture/domain/boards/board-decor';
+import type { DrawingInput, PlacedPiece } from '../../furniture/domain/placed-piece';
 import { modelRevision } from './drawings/manufacturing-validation';
 import { derivingOnce } from '../../kit/domain/drawings/derive-once';
-import { type DrawingInput, type PlacedPiece, placedOnce } from '../../layout/domain/room-pieces';
+import { placedOnce } from '../../layout/domain/room-pieces';
 import { type RunPart, runParts } from '../../build/domain/drawings/run-parts';
 import type { Construction } from '../../design/domain/make/make-construction';
-import { type MakePiece, decorOf, makePlacedPiece } from '../../build/domain/make-parts';
+import { type MakePiece, makePlacedPiece } from '../../build/domain/make-parts';
 import { supportsNailedBack } from '../../furniture/domain/wardrobe/carcass';
 import { type Content, piecesContents } from '../../furniture/domain/strength/contents';
 import { type LoadCheck, loadChecks, weightOf } from './physics/structure';

@@ -1,3 +1,4 @@
+import type { DesignFronts } from '../../src/design/domain/wardrobe/front-settings';
 import { hangsItsFront } from '../../src/furniture/domain/kitchen/fitting-fronts';
 import type { ProjectDocument } from '../../src/design/domain/project/project';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
@@ -5,7 +6,7 @@ import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-composer';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
@@ -16,9 +17,10 @@ import { createDesignSpecJsonSchema, createDesignSpecCodec } from '../../src/spe
 import { SHAPE_TEMPLATES, createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
 import { maxHeight } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
-import { resolveFronts, type DesignFronts } from '../../src/furniture/domain/wardrobe/front-styles';
+import { resolveFronts } from '../../src/furniture/domain/wardrobe/front-styles';
 import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());

@@ -14,7 +14,7 @@ import { createDesignSpecJsonSchema, createDesignSpecCodec } from '../../src/spe
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { STUDIO_TEMPLATES } from '../../src/design/domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../../src/room/domain/studio-ceiling';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { completeProfile } from '../helpers/complete-profile';
 const { describeScene } = createSceneDescriber({ studioCtx: PLATFORM_STUDIO });
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });

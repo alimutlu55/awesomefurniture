@@ -38,15 +38,6 @@ const SETS: readonly HardwareVariantSpec[] = [
   row({ cabinetMm: 600, insideMm: { min: 562, max: 568 }, depthMm: 434, insideDepthMm: 450, heightMm: 370, binsL: [[28], [13, 13]] }, 193.40),
 ];
 
-/** The least of a size over the sets, centimetres. */
-const least = (of: (set: SetSizeGeometry) => number) => Math.min(...SETS.map(v => of(v.set!))) / 10;
-/** The narrowest and widest opening any of them goes in, the shallowest piece and the lowest opening: the fitting's own
- * limits (fittings.ts `bins`). Which goes in between them is fitting-sets.ts's to say. Centimetres. */
-export const WASTE_BIN_ROOM = {
-  fits: { minWidth: least(s => s.insideMm.min), maxWidth: -least(s => -s.insideMm.max), minDepth: least(s => s.insideDepthMm) },
-  height: least(s => s.heightMm),
-} as const;
-
 /** Waste bins on a pull-out frame: a steel frame on runners of its own, screwed to the cabinet's sides, its front fixed to it. */
 export const WASTE_BINS_ENTRY: HardwareEntry = {
   key: 'wasteBins',

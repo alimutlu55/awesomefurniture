@@ -5,12 +5,12 @@
  * installation. So a cabinet answers the shared rules' hooks (`obstruction`, `sweep`, `swing`, `fitSize`, `meetsFabric`)
  * from those solid parts (cabinet-geometry.js); moving, turning, resizing and the wording stay the base classes'. One
  * mixin gives them to the floor cabinets and the wall units alike. */
+import type { ConfiguredMaterialsState } from '../../../design/domain/wardrobe/material-choices';
 import type { Studio } from '../../../design/domain/studio/studio';
 import { furnitureModule } from '../../../furniture/domain/furniture';
-import { standsInRuns, furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
+import { type FurnitureDesign, furnitureTraits, standsInRuns } from '../../../design/domain/furniture/furniture-traits';
 import { knownDecors } from '../../../catalogue/domain/materials/decor-catalog';
-import { boardFinishGroups, withBoardFinish, type ConfiguredMaterialsState, type LegacyFinish } from '../../../catalogue/domain/materials/configured-materials';
-import type { FurnitureDesign } from '../../../furniture/domain/furniture-module';
+import { boardFinishGroups, withBoardFinish, type LegacyFinish } from '../../../catalogue/domain/materials/configured-materials';
 import { createCabinetGeometry } from '../geometry/cabinet-geometry';
 import { studioObstacles } from '../../../room/domain/studio-obstacles';
 import { cabinetPieceKind } from './piece-kinds';

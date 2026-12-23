@@ -50,14 +50,10 @@ const CATALOG_CALLS = new Set(['catalogFromSource', 'resolveCatalog', 'knownItem
 /**
  * Module scopes that hold a catalog on purpose, each the start of its own runtime or a constant:
  * the editor page's entry keeps the catalog it resolved from the page, for its start-up error page and analytics;
- * a design worker's module is the worker's runtime (it resolves its catalog from the page's source, its first message);
- * a worker client keeps the source its one worker was started with, and starts another worker on another source;
  * the registries' own catalog is the same for every studio (tests and build scripts read it, no studio does).
  */
 export const CATALOG_STATE_FILES = new Set([
   'src/app/editor.ts',
-  'src/planner/presentation/planner-worker.ts', 'src/spec/presentation/spec-worker.ts',
-  'src/planner/presentation/planner-worker-client.ts', 'src/spec/presentation/spec-worker-client.ts',
   'src/setup/domain/platform-catalog.ts', 'src/catalogue/domain/known-items.ts',
 ]);
 

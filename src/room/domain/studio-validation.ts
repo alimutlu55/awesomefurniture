@@ -9,11 +9,10 @@ import { PAINT_ID } from './paints/paint-catalogue';
 import { isWallUtility, openingLimits, openingNoun, openingsOverlap } from '../../design/domain/studio/wall-utilities';
 import { fixtureClashes, fixtureProblems } from './fixtures/fixture-validation';
 import { groundedShapes, wallObstacles } from './studio-obstacles';
-import { furnishingClashes, furnishingProblems } from '../../layout/domain/studio/furnishings/furnishing-validation';
 
-import type { StudioContext } from '../../catalogue/domain/studio-context';
-/** Why a studio is not buildable, worded as what to do about it. Empty when it is fine. */
-export function studioProblems(studioCtx: StudioContext, studio: Studio): string[] {
+/** Why the room itself is not buildable (its walls, openings, ceilings and fixtures), worded as what to do about it. Empty when
+ * it is fine. What stands in the room is judged by the layout (`studioProblems`). */
+export function roomProblems(studio: Studio): string[] {
   const problems: string[] = [];
   const ids = new Set<string>(), skirting = skirtingProblem(studio.skirting);
   if (skirting) problems.push(skirting);
@@ -41,8 +40,6 @@ export function studioProblems(studioCtx: StudioContext, studio: Studio): string
   for (const c of studio.ceilings ?? []) problems.push(...ceilingProblems(studio, c));
   for (const f of studio.fixtures ?? []) problems.push(...fixtureProblems(studio, f));
   if (studio.fixtures?.length) problems.push(...fixtureClashes(studio, wallObstacles(studio), groundedShapes(studio)));
-  for (const f of studio.furnishings ?? []) problems.push(...furnishingProblems(f));
-  if (studio.furnishings?.length) problems.push(...furnishingClashes(studioCtx, studio));
   return [...new Set(problems)];
 }
 

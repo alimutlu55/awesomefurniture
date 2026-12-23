@@ -1,3 +1,4 @@
+import type { FrontNumbers } from '../../../catalogue/domain/wardrobe/front-style-items';
 import type { ContourCorner } from '../drawings/board-shape';
 import { shareMillimetres } from '../../../basics/domain/geometry/millimetres';
 /**
@@ -5,9 +6,6 @@ import { shareMillimetres } from '../../../basics/domain/geometry/millimetres';
  * choices its numbers share. Kept apart so each family of geometries can be its own file.
  */
 import type { ChoiceFieldDescriptor, NumberFieldDescriptor } from '../../../catalogue/domain/construction/field-descriptors';
-
-/** A style's numbers: its geometry's number fields and choices, by field key. */
-export type FrontNumbers = Readonly<Record<string, number | string>>;
 
 /** The leaf a front is made for: its size in cm, and whether it is a plain rectangle (no sloped top). */
 export interface FrontLeaf {

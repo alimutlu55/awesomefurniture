@@ -1,7 +1,7 @@
+import type { FrontNumbers } from '../../catalogue/domain/wardrobe/front-style-items';
 import * as THREE from 'three';
 import { roundedRectangle } from '../../furniture/domain/drawings/board-shape';
 import { frontGeometry } from '../../furniture/domain/wardrobe/front-geometries';
-import type { FrontNumbers } from '../../furniture/domain/wardrobe/front-geometries';
 import type { Point2 } from './frame-geometry';
 import { shape, slab, type FrontBuilder } from './front-parts-3d';
 

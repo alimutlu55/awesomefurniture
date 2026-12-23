@@ -1,10 +1,11 @@
+import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import type { Studio } from '../../../design/domain/studio/studio';
 import { isWallUtility, openingNoun } from '../../../design/domain/studio/wall-utilities';
 import { isKitchen } from '../../../design/domain/furniture/furniture-traits';
-import { unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { resolveShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { mm } from '../../../basics/domain/drawings/drawing';
-import { type PlacedPiece, wallGeometry } from '../../../layout/domain/room-pieces';
+import { wallGeometry } from '../../../layout/domain/room-pieces';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /** Less than this is a touch, not a clash. Centimetres. */

@@ -1,6 +1,6 @@
 import { AUTO_ALIGN_CM } from '../../basics/domain/geometry/alignment';
 import type { Studio } from '../../design/domain/studio/studio';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import { roomSmartGuides } from './room-smart-guides';
 import type { Standing } from './studio-align';
 

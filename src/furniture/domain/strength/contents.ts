@@ -1,10 +1,11 @@
+import type { Fitting } from '../boards/joinery';
+import { FITTING_HARDWARE_KEYS } from '../../../catalogue/domain/hardware/fitting-hardware';
 import type { Board } from '../boards/cabinet-boards';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import type { DrawerBox } from '../boards/drawer-box';
-import type { Fitting } from '../../../build/domain/make-joints';
 import { seatHeight } from '../kitchen/kitchen-seats';
 import { interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';
-import { FITTING_HARDWARE_KEYS, type FittingHardware, applianceKg, fitting, hasTrait } from '../../../design/domain/wardrobe/fittings';
+import { type FittingHardware, applianceKg, fitting, hasTrait } from '../../../design/domain/wardrobe/fittings';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { setIn } from '../wardrobe/fitting-sets';
 import { purposeDef } from '../../../design/domain/wardrobe/purposes';

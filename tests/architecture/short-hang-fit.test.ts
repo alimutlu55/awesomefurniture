@@ -1,7 +1,7 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands.js';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands.js';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { WardrobePlanner } from '../../src/furniture/domain/planner/wardrobe-planner.js';
 import { plannerMin } from '../../src/design/domain/wardrobe/fittings';

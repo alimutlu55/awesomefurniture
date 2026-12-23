@@ -1,8 +1,9 @@
+import { sketchGeometry } from '../../../furniture/domain/sketch/sketch-layout';
 import { resolveAlignment, type AlignTarget } from '../../../basics/domain/geometry/alignment';
 import { openRooms } from '../../../furniture/domain/geometry/open-rooms';
 import { fitting, type FittingKind } from '../../../design/domain/wardrobe/fittings';
 import type { EditorItem } from '../../../design/domain/wardrobe/editor-design';
-import { mm, sketchGeometry, type SketchItem, type SketchRect } from '../../../design/domain/sketch/sketch';
+import { mm, type SketchItem, type SketchRect } from '../../../design/domain/sketch/sketch';
 import { boardOf, panelId, type SketchDrawing, type SketchGuide, type SketchPanel } from './sketch-panels';
 import { recognize, type RecognizedCell } from './sketch-recognize';
 import { placeBoard } from './ink/ink-boards';

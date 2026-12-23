@@ -1,3 +1,4 @@
+import { sketchGeometry } from './sketch-layout';
 import { fitting, type FittingKind } from '../../../design/domain/wardrobe/fittings';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { wardrobeShelfThickness } from '../wardrobe/carcass';
@@ -5,7 +6,7 @@ import { railFacing } from '../wardrobe/interior-values';
 import { frontStacks, sizeFronts } from '../wardrobe/drawer-stacks';
 import { suitedKinds } from '../fitting-fit';
 import type { EditorDesign, EditorDivider, EditorItem } from '../../../design/domain/wardrobe/editor-design';
-import { mm, sketchGeometry, type SketchBoard, type SketchCell, type SketchItem, type SketchRect } from '../../../design/domain/sketch/sketch';
+import { mm, type SketchBoard, type SketchCell, type SketchItem, type SketchRect } from '../../../design/domain/sketch/sketch';
 import { FILL_KIND, railKind } from './sketch-rules';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';

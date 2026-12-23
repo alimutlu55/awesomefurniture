@@ -1,3 +1,4 @@
+import { layoutSketch, sketchBays } from '../../../furniture/domain/sketch/sketch-layout';
 import { createCornerChanges } from '../../../furniture/application/commands/corner-commands';
 import { createSketchCommands } from '../../application/commands/sketch-commands';
 import type { TrackEvent } from '../../../usage/application/analytics-port';
@@ -5,7 +6,7 @@ import type { EditorCabinet } from '../../../editing/application/projects/editor
 import { type StudioContext, requireStudioCtx } from '../../../catalogue/domain/studio-context';
 import { plinthOf, wardrobePanelThickness } from '../../../furniture/domain/wardrobe/carcass';
 import { presetChoice } from '../../../furniture/domain/piece-presets';
-import { layoutSketch, sketchBays, type Sketch } from '../../../design/domain/sketch/sketch';
+import { type Sketch } from '../../../design/domain/sketch/sketch';
 import { emptyDrawing, type SketchDrawing } from '../../domain/sketch/sketch-panels';
 import { drawingFromSketch } from '../../domain/sketch/sketch-recognize';
 import { sketchToDesign } from '../../../furniture/domain/sketch/sketch-design';

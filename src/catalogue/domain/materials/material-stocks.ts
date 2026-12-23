@@ -1,5 +1,6 @@
+import type { TargetZone } from '../../../design/domain/wardrobe/material-choices';
 import { findDecor, knownDecors } from './decor-catalog';
-import type { BoardDecorSKU, TargetZone } from './decor-types';
+import type { BoardDecorSKU } from './decor-types';
 
 import type { StudioContext } from '../studio-context';
 export const sameBoardStock = (a: BoardDecorSKU, b: BoardDecorSKU) =>

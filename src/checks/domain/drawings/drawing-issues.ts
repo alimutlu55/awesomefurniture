@@ -1,7 +1,7 @@
+import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
+import { plan } from '../../../basics/domain/drawings/plan-point';
 import type { Studio } from '../../../design/domain/studio/studio';
 import { mm, type DrawingIssue } from '../../../basics/domain/drawings/drawing';
-import type { PlacedPiece } from '../../../layout/domain/room-pieces';
-import { plan } from '../../../documents/domain/plan-symbols';
 
 /** Turn legacy construction messages into locatable issues while retaining printable checks. */
 export function constructionIssues(messages: readonly string[], pieces: readonly PlacedPiece[]): DrawingIssue[] {

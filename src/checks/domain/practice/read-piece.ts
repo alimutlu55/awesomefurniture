@@ -1,10 +1,11 @@
+import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
+import { leafHinge } from '../../../build/domain/drawings/leaf-swing';
+import { pieceBoards } from '../../../furniture/domain/boards/piece-boards';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import type { MountedBoard } from '../../../furniture/domain/boards/cabinet-boards';
 import { cornerFaceWidths } from '../../../furniture/domain/boards/corner-widths';
 import { type Front, piecefronts } from '../../../furniture/domain/drawings/fronts';
-import { leafHinge } from '../../../documents/domain/plan-operations';
-import { type PlacedPiece, pieceName } from '../../../layout/domain/room-pieces';
-import { pieceBoards } from '../../../documents/domain/unit-detail';
+import { pieceName } from '../../../layout/domain/room-pieces';
 import { standsInRuns } from '../../../design/domain/furniture/furniture-traits';
 import { pieceKind } from '../../../furniture/domain/piece-kind';
 import { openRooms } from '../../../furniture/domain/geometry/open-rooms';

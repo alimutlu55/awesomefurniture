@@ -3,12 +3,12 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createSketchCommands } from '../../src/ideas/application/commands/sketch-commands';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import type { EditorCabinet, EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
 import { createCabinetStates, createEditorState } from '../../src/furniture/application/projects/editor-state';
 import type { Misfit } from '../../src/build/application/projects/misfit';

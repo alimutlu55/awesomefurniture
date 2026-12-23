@@ -1,11 +1,14 @@
+import { thinAxis } from '../../furniture/domain/boards/board-measures';
+import type { Joint } from '../../furniture/domain/boards/joinery';
+import type { Axis } from '../../catalogue/domain/hardware/placed-hardware';
+import type { Vec3 } from '../../basics/domain/geometry/vec3';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
 import { assemblyStageSpec, resolveAssemblyStages } from '../../catalogue/domain/hardware/hardware-registry';
 import type { AssemblyStage } from '../../catalogue/domain/hardware/hardware-types';
 import type { DrawerBox } from '../../furniture/domain/boards/drawer-box';
 import type { Construction, JointSystem } from '../../design/domain/make/make-construction';
-import { type Axis, connectorStations, type Joint, hi, isTilted, lo } from './make-joints';
+import { connectorStations, hi, isTilted, lo } from './make-joints';
 import { confirmatHolds } from './make-connectors';
-import { thinAxis, type Vec3 } from './make-measures';
 import { backMaking } from '../../catalogue/domain/construction/back-methods';
 import { jointMaking } from '../../catalogue/domain/construction/joint-methods';
 

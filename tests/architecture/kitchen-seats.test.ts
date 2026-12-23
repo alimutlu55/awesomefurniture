@@ -1,3 +1,4 @@
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +10,6 @@ import type { EditorState } from '../../src/editing/application/projects/editor-
 import { applianceAllocations } from '../../src/documents/domain/appliance-setout';
 import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
 import { placePieces } from '../../src/layout/domain/room-pieces';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { makePiece } from '../../src/build/domain/make-parts';

@@ -9,7 +9,7 @@ import { AUTO_ALIGN_CM, resolveAlignment } from '../../../basics/domain/geometry
 import { furthestValid } from '../../../kit/domain/pieces/piece-motion';
 import { Piece, roundPiece } from './piece';
 import { FROM_ABOVE, sameKey } from './piece-model';
-import type { Alignable, Body, DragPlane, FollowsRoom, Mobility, Movable, MoveOptions, MoveOutcome, PieceGuide, PieceTarget, PlaceHint, Placement, Pose, Room, WallChange, WallPlacement } from './piece-model';
+import type { Alignable, Body, DragPlane, Mobility, Movable, MoveOptions, MoveOutcome, PieceGuide, PieceTarget, PlaceHint, Placement, Pose, Room, WallPlacement } from './piece-model';
 
 type WallLine = NonNullable<ReturnType<typeof wallLine>>;
 function* wallOffsets(from: number, start: number, end: number) {
@@ -21,7 +21,7 @@ function* wallOffsets(from: number, start: number, end: number) {
   }
 }
 
-export abstract class WallPiece<D> extends Piece<D> implements Alignable, Movable, FollowsRoom {
+export abstract class WallPiece<D> extends Piece<D> implements Alignable, Movable {
   readonly mobility: Mobility = 'along-wall';
   dragsOn(_studio?: Studio, _tilt?: number): DragPlane { return 'wall'; }
   /** The wall it stands against, and its middle along the wall from corner a. */
@@ -81,22 +81,6 @@ export abstract class WallPiece<D> extends Piece<D> implements Alignable, Movabl
       const pose = Math.abs(offset - current) >= size.width && this.poseOnWall(studio, w.id, offset);
       return pose ? [{ ...pose, wallId: w.id, size }] : [];
     });
-  }
-
-  /** Keeps the old point along a changed wall or transfers the piece across a wall split. */
-  followRoom(before: Studio, after: Studio, split?: WallChange): WallPlacement | null {
-    const id = this.wallId(before), w = id && wall(before, id), old = w && wallLine(before, w);
-    const t = this.offset(before);
-    if (!id || !old) return null;
-    if (split) return split.wall === id && t >= split.at
-      ? this.poseOnWall(after, split.second, roundPiece(t - split.at)) : this.poseOnWall(after, id, t);
-    const next = wall(after, id), now = next && wallLine(after, next), range = this.range(after, id);
-    if (!now || !range) return null;
-    if (old.a.x === now.a.x && old.a.z === now.a.z && old.b.x === now.b.x && old.b.z === now.b.z) return this.poseOnWall(after, id, t);
-    const x = old.a.x + old.ux * t, z = old.a.z + old.uz * t;
-    const along = (x - now.a.x) * now.ux + (z - now.a.z) * now.uz;
-    const [min, max] = range;
-    return this.poseOnWall(after, id, roundPiece(max < min ? along : Math.max(min, Math.min(max, along))));
   }
 
   moveAlong(room: Room, offset: number, from: number, lock: PieceTarget | null, free: boolean, problem: (offset: number) => string | null, format?: (cm: number) => string) {

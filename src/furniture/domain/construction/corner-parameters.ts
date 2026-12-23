@@ -1,3 +1,4 @@
+import { CONTOUR_LEAST_RADIUS_MM } from '../boards/formed-corner';
 import { defineParameter } from './parameter-registry';
 import type { ParameterDesign } from '../../../catalogue/domain/construction/parameter-types';
 import { CORNER_MAKING } from '../../../catalogue/domain/construction/corner-methods';
@@ -8,7 +9,6 @@ import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { cornerCurve } from '../../../basics/domain/geometry/corners';
 import { DEFAULT_CORNER_CM, cornerCurveOf, cornerRadiusOf } from '../../../design/domain/wardrobe/shape/piece-corners';
 import { saveField, savedField } from './construction-fields';
-import { CONTOUR_LEAST_RADIUS_MM } from '../../../build/domain/contour-parts';
 import { CORNER_CONSTRUCTION_MM } from '../../../design/domain/make/make-construction';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';

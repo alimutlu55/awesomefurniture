@@ -1,5 +1,5 @@
+import type { DrawingInput } from '../../../furniture/domain/placed-piece';
 import { derivingOnce } from '../../../kit/domain/drawings/derive-once';
-import type { DrawingInput } from '../../../layout/domain/room-pieces';
 import { buildModel, type BuildModel, type BuildOptions } from '../../../checks/domain/build-model';
 import { evaluate } from '../../../checks/domain/rules/rule-packs';
 import type { EngineFinding, Evaluation } from '../../../checks/domain/rules/engine-rules';

@@ -1,8 +1,9 @@
+import type { DrawingPiece } from '../../../furniture/domain/placed-piece';
+import { unitAxes } from '../../../basics/domain/geometry/turned';
+import type { Obstacle } from '../drawings/obstacles';
+import { overlapDepth } from '../../../basics/domain/drawings/overlap';
 import type { Board } from '../../../furniture/domain/boards/cabinet-boards';
 import type { P } from '../../../basics/domain/drawings/drawing';
-import { type Obstacle, overlapDepth } from '../../../documents/domain/plan-clearances';
-import type { DrawingPiece } from '../../../layout/domain/room-pieces';
-import { unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { tiltPoint, type Motion } from '../front-motions';
 import { swingPose } from '../../../furniture/domain/wardrobe/hinge-kinematics';
 

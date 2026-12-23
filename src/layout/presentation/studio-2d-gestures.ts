@@ -3,11 +3,12 @@ import type { Studio } from '../../design/domain/studio/studio';
 import { wallLine } from '../../design/domain/studio/studio';
 import { furthestValid, snapCorner, type Guide } from '../../room/presentation/studio-drag';
 import { moveWall } from '../../room/domain/studio-edit';
+import type { Carried } from '../../room/application/room-edits.ports';
 import { extendToFit } from '../../room/domain/studio-extend';
 import { createStudio2dSnap } from '../../room/presentation/studio-2d-snap';
 import { drawWall } from '../../room/domain/studio-draw';
 import type { EditorCabinet } from '../../editing/application/projects/editor-scene';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import { createTransform, type Point2D, type ViewportTransform } from '../../room/presentation/studio-2d-canvas';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 export type ToolMode = 'select' | 'wall';
@@ -24,7 +25,7 @@ interface DragState {
   origin?: { x: number; y: number; z: number; angle: number };
   moved: boolean;
   guides: readonly Guide[];
-  carry?: import('../../room/application/commands/studio-commands').Carried;
+  carry?: Carried;
   initialDist?: number; initialZoom?: number;
 }
 export interface Studio2DGesturesPorts {
@@ -40,11 +41,11 @@ export interface Studio2DGesturesPorts {
   readonly refresh: () => void;
   readonly previewTranslation: (id: number, pose: { x: number; y: number; z: number }) => boolean;
   readonly settleCabinet: (id: number) => string | null | undefined;
-  readonly studioProblem: (studio: Studio, carry?: import('../../room/application/commands/studio-commands').Carried) => string | null;
-  readonly previewStudio: (studio: Studio, carry?: import('../../room/application/commands/studio-commands').Carried) => void;
+  readonly studioProblem: (studio: Studio, carry?: Carried) => string | null;
+  readonly previewStudio: (studio: Studio, carry?: Carried) => void;
   readonly getTransform: () => ViewportTransform;
   readonly setTransform: (updater: (prev: ViewportTransform) => ViewportTransform) => void;
-  readonly standingAgainst: (wallId: string) => import('../../room/application/commands/studio-commands').Carried;
+  readonly standingAgainst: (wallId: string) => Carried;
 }
 
 export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2DGesturesPorts) {
@@ -73,7 +74,7 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
     let addedWall = '';
     cancelDrawing();
     const added = ports.editStudio(studio => {
-      const next = extendToFit(studioCtx, studio, cornerId, room => !ports.studioProblem(room));
+      const next = extendToFit(studio, cornerId, room => !ports.studioProblem(room));
       if (next) addedWall = next.walls.at(-1)!.id;
       return next;
     }, true);
@@ -138,7 +139,7 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
       }
       const p1 = wallDrawStart, p2 = snappedPt;
       if (Math.hypot(p2.x - p1.x, p2.z - p1.z) > 15 && studio) {
-        const added = ports.editStudio(s => drawWall(studioCtx, s, p1, p2, 14 / t.zoom), true);
+        const added = ports.editStudio(s => drawWall(s, p1, p2, 14 / t.zoom), true);
         if (added) { wallDrawStart = p2; wallDrawCurrent = p2; ports.committed(); }
       }
       scheduleRefresh();
@@ -305,7 +306,7 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
       const now = studio.walls.find(w => w.id === wid);
       const currentLine = now && wallLine(studio, now);
       const before = currentLine ? (currentLine.a.x - line.a.x) * line.nx + (currentLine.a.z - line.a.z) * line.nz : 0;
-      const result = furthestValid(f => moveWall(studioCtx, initialStudio, wid, before + (proj - before) * f),
+      const result = furthestValid(f => moveWall(initialStudio, wid, before + (proj - before) * f),
         s => !ports.studioProblem(s, drag!.carry));
       if (result.room) ports.previewStudio(result.room, drag.carry);
       scheduleRefresh();

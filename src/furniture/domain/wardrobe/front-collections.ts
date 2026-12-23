@@ -1,10 +1,13 @@
+import { FRONT_STYLES, type FrontStyleDef } from '../../../catalogue/domain/wardrobe/front-style-items';
+import { FRONT_OVERLAYS } from '../../../design/domain/wardrobe/front-settings';
+import type { ItemOf } from '../../../catalogue/domain/collection-items';
 import { defineCollection, everyKind } from '../../../catalogue/domain/collection-registry';
 import { HANDLE_ENTRY } from '../../../catalogue/domain/hardware/handles-hardware';
 import { HINGE_ENTRY } from '../../../catalogue/domain/hardware/hinges-hardware';
 import { ownProductItem } from '../../../catalogue/domain/hardware/hardware-collections';
 import { resolveMaterials, withHandle } from '../../../catalogue/domain/materials/configured-materials';
 import { FITTINGS, type FittingDef } from '../../../design/domain/wardrobe/fittings';
-import { FRONT_OVERLAYS, FRONT_STYLES, resolveFronts, withFrontHinge, withFrontOverlay, withFrontStyle, type FrontStyleDef } from './front-styles';
+import { resolveFronts, withFrontHinge, withFrontOverlay, withFrontStyle } from './front-styles';
 import { buildFrontStyle, frontStyleProblems, ownFrontStyleFields } from './front-style-items';
 import { HANDLES, handleFromVariant, resolveHandle, variantFromHandle, type HandleDef } from '../../../catalogue/domain/wardrobe/handles';
 import { HINGES, HINGE_RULES, hingeFromVariant, variantFromHinge, type HingeDef } from './hinge-rules';
@@ -100,3 +103,16 @@ export const PANEL_LAYOUTS_COLLECTION = defineCollection<PanelLayoutDef, 'panel-
     check: panelLayoutProblems,
   },
 });
+
+declare module '../../../catalogue/domain/collection-items' {
+  interface CollectionItems {
+    'front-styles': FrontStyleDef;
+    'front-overlays': ItemOf<typeof FRONT_OVERLAYS_COLLECTION>;
+    handles: HandleDef;
+    hinges: HingeDef;
+    'sliding-systems': ItemOf<typeof SLIDING_SYSTEMS_COLLECTION>;
+    'fittings': ItemOf<typeof FITTINGS_COLLECTION>;
+    'sliding-leaf-builds': ItemOf<typeof SLIDING_LEAF_BUILDS_COLLECTION>;
+    'panel-layouts': PanelLayoutDef;
+  }
+}

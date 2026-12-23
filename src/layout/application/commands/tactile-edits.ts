@@ -1,4 +1,4 @@
-import type { createEditorModel } from '../../../editing/application/projects/editor-model';
+import type { EditorModel } from '../../../editing/application/projects/editor-model';
 import { createSceneCommands } from './scene-commands';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { createAccordionShelves } from '../../../furniture/application/commands/accordion-shelves';
@@ -10,7 +10,7 @@ import { cabinetResizeTravel } from './millimetre-alignment';
 
 export type ScrubDimension = 'w' | 'd' | 'h' | 'h-left' | 'h-right';
 interface Ports {
-    model: Pick<ReturnType<typeof createEditorModel>, 'activeCabinet' | 'snapshot' | 'restore' | 'scene'>;
+    model: Pick<EditorModel, 'activeCabinet' | 'snapshot' | 'restore' | 'scene'>;
     checkpoint(before: string): void;
     /** The business's catalog, which the resizes keep to (B78). */
     studioCtx: StudioContext;

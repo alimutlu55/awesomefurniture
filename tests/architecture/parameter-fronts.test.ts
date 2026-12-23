@@ -3,7 +3,7 @@ import { closedKitchen } from '../helpers/closed-kitchen';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
@@ -29,7 +29,8 @@ import { hingeFor, resolveHinge } from '../../src/furniture/domain/wardrobe/hing
 import { hinge } from '../../src/furniture/domain/wardrobe/hinge-rules';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());

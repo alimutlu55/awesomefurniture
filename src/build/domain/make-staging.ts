@@ -1,8 +1,9 @@
+import { thinAxis, tiltOf } from '../../furniture/domain/boards/board-measures';
+import type { Vec3 } from '../../basics/domain/geometry/vec3';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
 import type { MakePiece } from './make-parts';
 import { benchRoom, matArea } from './drawer-film';
 import { entryOf, FITTED_BEFORE } from './make-fixing';
-import { thinAxis, tiltOf, type Vec3 } from './make-measures';
 
 /**
  * Where each board waits before it goes in: lying flat on the floor in front of the piece, in the order they are

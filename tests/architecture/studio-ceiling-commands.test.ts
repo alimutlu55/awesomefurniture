@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { risesAbove } from '../../src/layout/application/commands/ceiling-commands';
 import { createShapeInspector } from '../../src/furniture/presentation/shape-inspector';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry.js';
 import { studioObstacles } from '../../src/room/domain/studio-obstacles';
@@ -12,7 +12,8 @@ import { addCeiling, moveCeilingPoint } from '../../src/room/domain/studio-ceili
 import { moveWall } from '../../src/room/domain/studio-edit';
 import { maxHeight, shapeProblems } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import type { EditorCabinet } from '../../src/editing/application/projects/editor-scene';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
@@ -222,7 +223,7 @@ test('wardrobes against a wall go with it when it moves, and stop it when they w
   s.commands.placeStudio('bedroom');
   const carried = s.commands.standingAgainst('w1');
   assert.deepEqual(carried.list.map(c => c.id), [1], 'the wardrobe against the back wall');
-  const out = moveWall(PLATFORM_STUDIO, s.model.scene.studio!, 'w1', -40)!;
+  const out = moveWall(s.model.scene.studio!, 'w1', -40)!;
   assert.equal(s.commands.studioProblem(out, carried), null);
   s.model.scene.studio = out;
   s.commands.carryWardrobes(carried, out);
@@ -232,7 +233,7 @@ test('wardrobes against a wall go with it when it moves, and stop it when they w
   const small = scene();
   small.commands.placeStudio('walk-in');
   const held = small.commands.standingAgainst('w1');
-  assert.match(small.commands.studioProblem(moveWall(PLATFORM_STUDIO, held.from, 'w1', 200)!, held)!, /in the way/, 'pushed into the opposite wall: refused');
+  assert.match(small.commands.studioProblem(moveWall(held.from, 'w1', 200)!, held)!, /in the way/, 'pushed into the opposite wall: refused');
 });
 
 test('ceilings and fitted wardrobes save with the project; a broken ceiling is refused', async () => {

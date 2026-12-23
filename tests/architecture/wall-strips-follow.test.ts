@@ -78,7 +78,7 @@ test('strips · a wall moved, the piece resized, moved away or a neighbour put i
   const edit = async (change: () => unknown) => { change(); await settled(); };
   // The right wall 3 cm out.
   await edit(() => { e.history.checkpoint(e.model.snapshot()); const studio = e.model.scene.studio!, wall = wallAt(studio, 115);
-    const out = [3, -3].map(by => moveWall(S, studio, wall.id, by)!).find(next => next.corners.some(c => Math.abs(c.x - 118) < .01))!; e.model.scene.studio = out; });
+    const out = [3, -3].map(by => moveWall(studio, wall.id, by)!).find(next => next.corners.some(c => Math.abs(c.x - 118) < .01))!; e.model.scene.studio = out; });
   assert.deepEqual([e.strips(), e.gone], [{ left: 5, right: 8 }, []]);
   await edit(() => e.commands.setCabinetSize('w', 212));
   assert.deepEqual([e.strips(), e.edges()], [{ left: 4, right: 7 }, [-106, 106]]);

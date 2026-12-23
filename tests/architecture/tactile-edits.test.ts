@@ -1,7 +1,7 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createTactileEdits } from '../../src/layout/application/commands/tactile-edits';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createSceneHistory } from '../../src/editing/application/history/scene-history';

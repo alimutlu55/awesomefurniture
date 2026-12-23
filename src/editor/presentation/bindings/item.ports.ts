@@ -31,8 +31,8 @@ readonly interactions: Readonly<Pick<ReturnType<typeof import('../editor-gesture
 readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'update'>>;
 readonly selectionState: Pick<ReturnType<typeof import('../../../editing/presentation/selection-state.js').createSelectionState>, 'pillOn'>;
 readonly geometry: Readonly<Pick<ReturnType<typeof import('../../../furniture/domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'planItemMove' | 'verticalNeighbor'>>;
-readonly model: Pick<ReturnType<typeof import('../../../editing/application/projects/editor-model.js').createEditorModel>, 'activeCabinet'>;
-readonly commands: Readonly<Pick<ReturnType<typeof import('../../../furniture/application/commands/design-commands.js').createDesignCommands>, 'deleteItem' | 'duplicateItem' | 'editItem' | 'setDrawerSizing'>>;
+readonly model: Pick<import('../../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet'>;
+readonly commands: Readonly<Pick<ReturnType<typeof import('../../../planner/application/commands/design-commands.js').createDesignCommands>, 'deleteItem' | 'duplicateItem' | 'editItem' | 'setDrawerSizing'>>;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>>;
 }
 
@@ -43,6 +43,6 @@ readonly dom: ReturnType<typeof import('../../../kit/presentation/editor-dom.js'
 
 export interface BindItemPurposePorts {
 readonly dom: ReturnType<typeof import('../../../kit/presentation/editor-dom.js').createEditorDom>;
-readonly model: Pick<ReturnType<typeof import('../../../editing/application/projects/editor-model.js').createEditorModel>, 'activeCabinet'>;
-readonly commands: Readonly<Pick<ReturnType<typeof import('../../../furniture/application/commands/design-commands.js').createDesignCommands>, 'editItem'>>;
+readonly model: Pick<import('../../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet'>;
+readonly commands: Readonly<Pick<ReturnType<typeof import('../../../planner/application/commands/design-commands.js').createDesignCommands>, 'editItem'>>;
 }

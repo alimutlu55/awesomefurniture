@@ -1,10 +1,12 @@
+import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
+import { unitAxes } from '../../../basics/domain/geometry/turned';
+import { footprint, group, type Obstacle } from '../../../build/domain/drawings/obstacles';
+import { overlapDepth } from '../../../basics/domain/drawings/overlap';
+import { local } from '../../../basics/domain/drawings/plan-point';
 import { mm } from '../../../basics/domain/drawings/drawing';
-import { local } from '../../../documents/domain/plan-symbols';
-import { overlapDepth } from '../../../documents/domain/plan-clearances';
-import type { PlacedPiece } from '../../../layout/domain/room-pieces';
-import { type Clearance, type Obstacle, clearance, floorNeeded, footprint, group, narrowWays, pieceAcross, turnBetween, walkedPast, workedBetween } from '../drawings/walking-space';
+import { type Clearance, clearance, floorNeeded, narrowWays, pieceAcross, turnBetween, walkedPast, workedBetween } from '../drawings/walking-space';
 import { standsInRuns, takesSlidingDoors } from '../../../design/domain/furniture/furniture-traits';
-import { kitchenRuns, unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
+import { kitchenRuns } from '../../../furniture/domain/kitchen/kitchen-runs';
 import { studioPlacementObstacles } from '../../../room/domain/studio-obstacles';
 import { wallAgainst } from '../../../room/domain/scene-gaps';
 import type { BuildModel } from '../build-model';

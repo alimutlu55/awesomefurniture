@@ -1,3 +1,5 @@
+import type { DrawingPiece } from '../../src/furniture/domain/placed-piece';
+import { unitAxes } from '../../src/basics/domain/geometry/turned';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -5,11 +7,10 @@ import { rectangleStudio, createStudio } from '../../src/design/domain/studio/st
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
-import { placePieces, type DrawingPiece } from '../../src/layout/domain/room-pieces';
+import { placePieces } from '../../src/layout/domain/room-pieces';
 import { planClearances } from '../../src/documents/domain/plan-clearances';
 import { pieceOperations } from '../../src/documents/domain/plan-operations';
 import { type Dimensions, type Item } from '../../src/basics/domain/drawings/drawing';
-import { unitAxes } from '../../src/furniture/domain/kitchen/kitchen-runs';
 
 const unit = (id: number, x: number, z: number, angle = 0, preset = 'drawers'): DrawingPiece => ({
   id, name: 'Unit', x, y: 0, z, angle, design: createKitchenDesign(PLATFORM_STUDIO, 'base', preset),

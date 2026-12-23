@@ -1,10 +1,15 @@
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
+import { centre, frontOf, heightsAt, thinAxis } from '../../furniture/domain/boards/board-measures';
+import type { Fitting, Groove } from '../../furniture/domain/boards/joinery';
+import type { Hole } from '../../catalogue/domain/hardware/placed-hardware';
+import type { Vec3 } from '../../basics/domain/geometry/vec3';
+import { FITTING_HARDWARE_KEYS } from '../../catalogue/domain/hardware/fitting-hardware';
 import { hangsOnWall } from '../../design/domain/furniture/piece-stand';
 import { FRONT_TYPES, frontHangsOn } from '../../furniture/domain/wardrobe/front-types';
 import { FIXED_PANEL_SCREW_SIZE } from '../../catalogue/domain/hardware/fixed-panel-screw';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
-import { isFrontBoard, piecefronts, type Front } from '../../furniture/domain/drawings/fronts';
+import { piecefronts } from '../../furniture/domain/drawings/fronts';
 import { cornerFaceWidths } from '../../furniture/domain/boards/corner-widths';
-import type { PlacedPiece } from '../../layout/domain/room-pieces';
 import { isKitchen } from '../../design/domain/furniture/furniture-traits';
 import { installationKind, kitchenUnit } from '../../design/domain/kitchen/kitchen-units';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
@@ -16,17 +21,16 @@ import {
 } from '../../catalogue/domain/hardware/hardware-registry';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import { hasPlinth, wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
-import { fitting, FITTING_HARDWARE_KEYS, hasTrait, type FittingHardware } from '../../design/domain/wardrobe/fittings';
+import { fitting, hasTrait, type FittingHardware } from '../../design/domain/wardrobe/fittings';
 import { setIn } from '../../furniture/domain/wardrobe/fitting-sets';
-import { pulloutSpans, uprightsAround } from '../../furniture/domain/boards/door-hinges';
+import { uprightsAround } from '../../furniture/domain/boards/door-hinges';
 import { handleFittingSize, handlePlacement, resolveHandle, resolveLeafHandle } from '../../catalogue/domain/wardrobe/handles';
 import { doorHandleHeight } from '../../furniture/domain/wardrobe/front-values';
 import { boreIsClear } from '../../furniture/domain/boards/bore-clearance';
 import { liftScrews, liftsUp, pieceHinges } from '../../furniture/domain/boards/piece-hinges';
 import { frontDecorOf } from '../../furniture/domain/boards/front-weight';
 import { completeDrawerHardware } from './drawer-installation';
-import { connectorStations, type Fitting, type Groove, type Hole } from './make-joints';
-import { heightsAt, thinAxis, type Vec3 } from './make-measures';
+import { connectorStations } from './make-joints';
 import { cargoPulloutGeometry, onPulloutFrame } from '../../furniture/domain/kitchen/cargo-pullout';
 import { slidingHardware } from './make-sliding';
 import { frontGrips } from '../../furniture/domain/wardrobe/made-fronts';
@@ -64,10 +68,6 @@ function fixedPanelStations(b: Board): Vec3[] {
   return rows.flatMap(row => connectorStations(hi[u]! - lo[u]!).map(s => { const p = [0, 0, 0]; p[t] = lo[t]!; p[u] = lo[u]! + s; p[v] = row; return p as unknown as Vec3; }));
 }
 
-export { pulloutSpans, uprightsAround };
-export const centre = (b: Board): Vec3 => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2];
-/** The cut front that is this board. */
-export const frontOf = (fronts: readonly Front[], b: Board) => fronts.find(f => isFrontBoard(f, b));
 
 /** Hinges, runners, shelf pins and handles, with the holes each needs, and the rails, legs, hangers and wall brackets.
  * `drilled`: the holes the joints already have, which runner screws keep clear of. */

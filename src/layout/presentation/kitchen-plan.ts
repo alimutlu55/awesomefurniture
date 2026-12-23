@@ -7,7 +7,7 @@ interface KitchenPlanPorts {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
   readonly $: ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>['$'];
-  readonly model: Pick<ReturnType<typeof import('../../editing/application/projects/editor-model.js').createEditorModel>, 'scene' | 'activeCabinet'>;
+  readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'scene' | 'activeCabinet'>;
 }
 
 /** The Storage panel for a kitchen cabinet: what the kitchen along its wall holds (drawers, cupboards, shelves,

@@ -1,9 +1,9 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createEditorModel } = require('../src/editing/application/projects/editor-model.ts');
+const { createEditorModel } = require('../src/ideas/application/projects/session-start.ts');
 const { createEditorState } = require('../src/furniture/application/projects/editor-state.ts');
-const { createDesignCommands } = require('../src/furniture/application/commands/design-commands.ts');
+const { createDesignCommands } = require('../src/planner/application/commands/design-commands.ts');
 const { createWardrobeGeometry } = require('../src/furniture/domain/geometry/wardrobe-geometry.js');
 const { createItemResize } = require('../src/editor/presentation/item-resize.js');
 const { bindSizeSlider, syncSizeRange } = require('../src/kit/presentation/size-control.ts');

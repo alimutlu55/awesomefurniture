@@ -1,3 +1,4 @@
+import type { ItemOf } from '../../../catalogue/domain/collection-items';
 import { defineCollection } from '../../../catalogue/domain/collection-registry';
 import { SKETCH_CATALOG } from './sketch-catalog';
 
@@ -7,3 +8,9 @@ export const SKETCH_TEMPLATES_COLLECTION = defineCollection({
   items: () => SKETCH_CATALOG,
   idOf: template => template.id, labelOf: template => template.name,
 });
+
+declare module '../../../catalogue/domain/collection-items' {
+  interface CollectionItems {
+    'sketch-templates': ItemOf<typeof SKETCH_TEMPLATES_COLLECTION>;
+  }
+}

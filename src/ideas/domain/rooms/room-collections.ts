@@ -60,3 +60,9 @@ export const ROOM_TEMPLATES_COLLECTION = defineCollection<RoomTemplate, 'room-te
   renamable: true,
   ownItem: { fields: OWN_ROOM_FIELDS, build: buildOwnRoom },
 });
+
+declare module '../../../catalogue/domain/collection-items' {
+  interface CollectionItems {
+    'room-templates': RoomTemplate;
+  }
+}

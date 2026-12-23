@@ -1,3 +1,4 @@
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +9,6 @@ import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { assemblyStageSpec, hardware } from '../../src/catalogue/domain/hardware/hardware-registry';
 import { assemblyPlan } from '../../src/build/domain/assembly-plan';
-import { JOINT_SYSTEMS } from '../../src/design/domain/make/make-construction';
 import { type MakePiece, makePiece } from '../../src/build/domain/make-parts';
 import { standUpHeight } from '../../src/furniture/domain/make/stand-up';
 import { fitMinutes } from '../../src/checks/domain/passport';

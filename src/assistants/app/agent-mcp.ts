@@ -1,3 +1,4 @@
+import { API_AUDIENCE } from '../../setup/domain/features/session-audience';
 import type { RequestBusiness } from '../../setup/application/business/business-directory';
 import type { AnalyticsProperties } from '../../usage/domain/analytics-events';
 import { agentVisitor } from '../../usage/domain/agent-visitors';
@@ -16,7 +17,6 @@ import { STUDIO_TEMPLATES } from '../../design/domain/studio/studio-templates';
 import { agentCatalog, type CatalogQuery } from './agent-catalog';
 import { CATALOG_TOPICS, studioSizes } from './agent-catalog-topics';
 import { applyActions, checkKept, designActions, makeKept, shareKept, startDesign, viewDesign, type DesignContext } from './agent-designs';
-import { API_AUDIENCE } from '../../app/api-features';
 
 /**
  * The agents' MCP server (`/mcp` on every entry's host), for an assistant with no browser. It keeps the designs it works

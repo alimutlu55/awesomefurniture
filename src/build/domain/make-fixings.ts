@@ -1,8 +1,9 @@
+import { thinAxis } from '../../furniture/domain/boards/board-measures';
+import type { Fitting } from '../../furniture/domain/boards/joinery';
+import type { Hole } from '../../catalogue/domain/hardware/placed-hardware';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
 import { hardware } from '../../catalogue/domain/hardware/hardware-registry';
 import type { FixingSpec } from '../../catalogue/domain/hardware/hardware-types';
-import type { Fitting, Hole } from './make-joints';
-import { thinAxis } from './make-measures';
 
 /**
  * The screws that hold hardware on. A hinge, a mounting plate, a handle, a rail support, a leg or a wall bracket is

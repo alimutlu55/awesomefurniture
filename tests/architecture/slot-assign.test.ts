@@ -1,9 +1,9 @@
+import type { ResolvedCollection } from '../../src/catalogue/domain/resolved-catalog';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import type { AnyCollection } from '../../src/catalogue/domain/collection-registry';
-import type { ResolvedCollection } from '../../src/setup/domain/resolve-collection';
 import { COLLECTIONS } from '../../src/setup/domain/collections';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';

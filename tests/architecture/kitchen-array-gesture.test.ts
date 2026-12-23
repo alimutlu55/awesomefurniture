@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createKitchenArrayGesture } from '../../src/layout/presentation/kitchen-array-gesture';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { kitchenSpans } from '../../src/furniture/domain/kitchen/kitchen-runs';

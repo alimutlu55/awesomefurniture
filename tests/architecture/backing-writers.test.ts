@@ -13,7 +13,7 @@ const ROOT = new URL('../../', import.meta.url).pathname;
 const ALLOWED: Record<string, RegExp> = {
   'src/catalogue/domain/make/backing-stock.ts': /./,
   // The saved shape: the type and the schema.
-  'src/catalogue/domain/materials/configured-materials.ts': /^\s*backingDecorId\?: string \| undefined;$/,
+  'src/design/domain/wardrobe/material-choices.ts': /^\s*backingDecorId\?: string \| undefined;$/,
   'src/saving/infrastructure/serialization/materials-schema.ts': /backingDecorId: decorId\('backing'\)\.optional\(\)/,
   // The designer palettes' data (each names a backing; applyDesignerPalette writes it through withBacking).
   'src/catalogue/domain/materials/designer-palettes.ts': /^\s*\{ drawerDecorId: '[^']+', backingDecorId: '[^']+'/,

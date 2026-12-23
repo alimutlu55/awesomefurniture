@@ -11,6 +11,7 @@ import { checkSpec, createAgentApi, registerWebMcpTools, specFromLink } from '..
 import { specLinkMade } from '../assistants/app/agent-design';
 import { designFromLink, hasDesign } from '../assistants/app/design-link';
 import { prepareSession } from './session-bootstrap';
+import { offerThreads } from './background-threads';
 import { createDesignWorkspace } from './design-workspace';
 import { takeCheckoutReturn } from './credit-platform';
 import { createLoadingPlaceholder } from '../kit/presentation/components/loading-state';
@@ -21,7 +22,7 @@ import { openVisitHistory } from '../usage/infrastructure/visit-history';
 import { keepWorkFor, returnVisitFor } from './return-visit';
 import type { SessionPlatform } from './session-bootstrap';
 import { starterDesignFromUrl } from '../ideas/domain/project/starter-design';
-import { furnitureOffer } from '../furniture/domain/furniture-offer';
+import { readyMadeOffer } from '../ideas/domain/ready-made-offer';
 import { buildStarterDesign } from '../ideas/application/projects/build-starter-design';
 import { startupFailureProperties } from './startup-failure';
 import { appAgrees, appCatalog, appFeatures, appSpecOffer, appStudio } from './audience';
@@ -35,6 +36,7 @@ startup.replaceChildren(createLoadingPlaceholder(document, 'Opening your workspa
 const startupCopy = document.createElement('p'); startupCopy.textContent = 'Opening your workspace…'; startup.append(startupCopy);
 document.body.append(startup);
 const stopStartupTranslation = bindLocalizedUi(startup);
+offerThreads();
 let editor:ReturnType<typeof mountEditor>|null=null;
 // What saves the open design for an agent (agent-api.ts save): the workspace's own saving, once it has started.
 let saveOpenDesign:()=>Promise<boolean>=()=>Promise.resolve(false);
@@ -69,7 +71,7 @@ async function main(): Promise<void> {
  const url=new URL(location.href);
  preloadOakTextures(document);
  // A starter the business does not offer is refused: the session opens as if there were none (B24).
- const offer = furnitureOffer(appCatalog(here));
+ const offer = readyMadeOffer(appCatalog(here));
  const requestedStarter = starterDesignFromUrl(url, offer, key => appFeatures(here, null).link(key), plannedRefused(offer, appFeatures(here, null).on('auto-design')));
  // The starter is built under the same catalog's offer and items (B67).
  const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID(), appSpecOffer(here), studio.startingRoom, appFeatures(here, null).on('auto-design'));
@@ -138,7 +140,7 @@ void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch
   const features = appFeatures(here, platform);
   if (platform?.deferCreation && !location.hash && !params.has('project') && !params.has('session') &&
       (!params.has('starter') || params.get('starter') === 'room') && features.on('welcome') && features.link('room') &&
-      graphicsFallback(errorRoot, furnitureOffer(appCatalog(here)), appSpecOffer(here), features.on('auto-design'), appStudio(here).name, params.get('room') ?? undefined)) return;
+      graphicsFallback(errorRoot, readyMadeOffer(appCatalog(here)), appSpecOffer(here), features.on('auto-design'), appStudio(here).name, params.get('room') ?? undefined)) return;
   say('h1','This browser cannot show the 3D editor').role='alert';
   say('p','The browser could not start 3D graphics. Enable graphics acceleration in your browser settings, restart the browser, then try again.');
   say('p','If it still fails, update your browser and graphics driver, or open this design in another browser or device.');

@@ -1,7 +1,8 @@
+import type { FrontTypeKey, LeafSettings } from '../../../design/domain/wardrobe/front-settings';
 import type { EditorDesign, EditorItem } from '../../../design/domain/wardrobe/editor-design';
 import { hasTrait, ownsFront } from '../../../design/domain/wardrobe/fittings';
-import { FRONT_TYPES, fittingFrontType, type FrontTypeKey } from '../wardrobe/front-types';
-import { leafKey, resolveFronts, type LeafSettings } from '../wardrobe/front-styles';
+import { FRONT_TYPES, fittingFrontType } from '../wardrobe/front-types';
+import { leafKey, resolveFronts } from '../wardrobe/front-styles';
 import { doorSpaces, type DoorOpening } from '../wardrobe/door-layout';
 import type { DoorColumns } from '../wardrobe/door-columns';
 import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';

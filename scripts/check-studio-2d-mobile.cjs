@@ -13,7 +13,7 @@ const offer = specOffer(platformCatalog());
 const { createEditorMapper } = require('../src/saving/application/editor-mapper.ts');
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const { createProjectCodec } = require('../src/saving/infrastructure/serialization/project-codec.ts');
-const { platformStudio } = require('../src/catalogue/domain/studio-context.ts');
+const { platformStudio } = require('../src/setup/domain/platform-catalog.ts');
 const { addOpening, moveOpening } = require('../src/room/domain/studio-edit.ts');
 const { addFixture } = require('../src/layout/domain/studio/fixtures/fixture-edit.ts');
 const { WALL_UTILITIES } = require('../src/design/domain/studio/wall-utilities.ts');
@@ -25,8 +25,8 @@ const built = buildFromSpec({ specVersion: 1, room: { width: 600, depth: 500, op
 ] }, wardrobes: [{ against: 1, width: 140, height: 180, autoDesign: false }] }, 'mobile-studio', { offer });
 assert.ok(built.ok);
 const scene = projectToScene(built.project);
-scene.studio = addOpening(PLATFORM_STUDIO, scene.studio, 'w1', WALL_UTILITIES[0].kind);
-scene.studio = moveOpening(PLATFORM_STUDIO, scene.studio, scene.studio.openings.at(-1).id, 500);
+scene.studio = addOpening(scene.studio, 'w1', WALL_UTILITIES[0].kind);
+scene.studio = moveOpening(scene.studio, scene.studio.openings.at(-1).id, 500);
 scene.studio = addFixture(scene.studio, 'w3', FIXTURES[0].key, 200);
 const packed = deflateRawSync(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(built.project, scene))).toString('base64url');
 (async () => {

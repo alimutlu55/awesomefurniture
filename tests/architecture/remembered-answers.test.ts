@@ -1,6 +1,7 @@
 // What the app remembers instead of working it out again never outlives a change: an answer for a design the editor has
 // just changed in place is the answer for a copy of that design nobody has asked about yet. And one answer that goes to
 // several readers cannot be changed by one of them.
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,7 +23,7 @@ import { pieceDoorFacts } from '../../src/checks/domain/drawings/door-facts';
 import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { furnitureModule } from '../../src/furniture/domain/furniture';
-import { type Construction, constructionOf, DEFAULT_CONSTRUCTION } from '../../src/design/domain/make/make-construction';
+import { type Construction, DEFAULT_CONSTRUCTION } from '../../src/design/domain/make/make-construction';
 import { bankAnalysis } from '../../src/planner/domain/bank-analysis';
 import { WardrobePlanner } from '../../src/furniture/domain/planner/wardrobe-planner.js';
 import { doorBuildProblem } from '../../src/doors/domain/door-build';

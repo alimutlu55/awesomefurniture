@@ -1,8 +1,9 @@
+import { CONTOUR_LEAST_RADIUS_MM } from '../../furniture/domain/boards/formed-corner';
+import { thinAxis } from '../../furniture/domain/boards/board-measures';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
 import { type BoardContour, type ContourCorner, type FaceCorner, contourTightest, faceOutline, roundedRectangle } from '../../furniture/domain/drawings/board-shape';
 import type { P } from '../../basics/domain/drawings/drawing';
 import { cornerCurve, cornerLength } from '../../basics/domain/geometry/corners';
-import { thinAxis } from './make-measures';
 import { findDecor } from '../../catalogue/domain/materials/decor-catalog';
 import { bandedFaceSides } from '../../furniture/domain/boards/part-edges';
 
@@ -62,10 +63,6 @@ export function blankOutline(b: Board, tapeCm: number): P[] {
   return roundedRectangle(b[`${a}0`] + t('a0'), b[`${a}1`] - t('a1'), b[`${c}0`] + t('b0'), b[`${c}1`] - t('b1'), corners);
 }
 
-/** The platform's least radius a contour edgebander tapes, millimetres, for tape up to 1 mm thick; for thicker tape it
- * grows with the tape (2 mm tape: 20 mm; 3 mm: 30 mm). From used Biesse Rover A Edge listings (2026-12-13); a client
- * states its own in its profile (`contourLeastRadius`). */
-export const CONTOUR_LEAST_RADIUS_MM = 10;
 /** The least radius a contour taped with `tapeMm` tape can take, millimetres, for a client whose 1 mm tape goes round
  * `perMm`. Untaped (painted MDF, a compact edge): only the cutter limits an outside corner, so nothing here does. */
 export const leastTapedRadiusMm = (tapeMm: number, perMm = CONTOUR_LEAST_RADIUS_MM): number => tapeMm > 0 ? perMm * Math.max(1, tapeMm) : 0;

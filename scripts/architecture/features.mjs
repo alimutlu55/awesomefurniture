@@ -3,7 +3,7 @@ import ts from 'typescript';
 import { layerOf, callsNamed, lineAt, parseSource, walk } from './source.mjs';
 
 const REGISTRY_FILE = 'src/setup/domain/features/feature-registry.ts';
-const FRONT_STYLES_FILE = 'src/furniture/domain/wardrobe/front-styles.ts';
+const FRONT_SETTINGS_FILE = 'src/design/domain/wardrobe/front-settings.ts';
 const ACTIONS_FILE = 'src/layout/domain/pieces/contextual-actions.js';
 const EDITOR_HTML_FILE = 'src/editor/presentation/editor.html';
 
@@ -66,7 +66,7 @@ function readStringArrayProp(obj, propName) {
 export function readDeclaredSurfaces() {
   const registryText = readFileSync(REGISTRY_FILE, 'utf8');
   const registrySource = parseSource(REGISTRY_FILE, registryText);
-  const frontText = readFileSync(FRONT_STYLES_FILE, 'utf8');
+  const frontText = readFileSync(FRONT_SETTINGS_FILE, 'utf8');
   const maxLeavesMatch = frontText.match(/\bMAX_LEAVES\s*=\s*(\d+)/);
   const maxLeaves = maxLeavesMatch ? Number(maxLeavesMatch[1]) : 4;
 

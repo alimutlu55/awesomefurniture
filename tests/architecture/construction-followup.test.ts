@@ -1,3 +1,4 @@
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -84,7 +85,6 @@ test('380 mm grooved wardrobe: 300 mm runners leave real rear clearance behind t
 });
 
 import { constructionCases } from './construction-cases';
-import { JOINT_SYSTEMS } from '../../src/design/domain/make/make-construction';
 import { boreMaterial } from '../../src/build/domain/bore-material';
 for(const [name,d] of constructionCases) for(const back of ['nailed','grooved'] as const) for(const joints of JOINT_SYSTEMS) test(`material matrix: ${name}/${back}/${joints}`,()=>{
  const m=makePiece(PLATFORM_STUDIO,{pieces:[{id:1,name,x:0,y:0,z:0,angle:0,design:{...d,construction:{back,joints}}}]}, 1);

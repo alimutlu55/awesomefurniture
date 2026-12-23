@@ -1,5 +1,5 @@
+import type { Hole } from '../../catalogue/domain/hardware/placed-hardware';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
-import type { Hole } from './make-joints';
 import { boardPolygon } from '../../furniture/domain/boards/back-construction';
 
 /** Signed distance to a closed 2D polygon (positive inside), cm. */

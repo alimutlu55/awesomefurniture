@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { STUDIO_TEMPLATES, createStudio } from '../../src/design/domain/studio/studio-templates';
 import { roomHeight, wallFace, type Studio } from '../../src/design/domain/studio/studio';
-import { studioProblems } from '../../src/room/domain/studio-validation';
+import { studioProblems } from '../../src/layout/domain/studio/studio-validation';
 import { moveWall, removeWall, splitWall } from '../../src/room/domain/studio-edit';
 import {
   CEILING_SHAPES, addCeiling, ceilingAt, flipCeiling, moveCeilingPoint, profileAt, reachAt, removeCeiling, setCeilingDepth,
@@ -72,14 +72,14 @@ test('points move in order, a meeting point makes a step, and every edit keeps t
 test('ceilings stay where they are in the room while walls move, split or go', () => {
   const room = addCeiling(createStudio('bedroom'), 'w1', 'box')!, box = ceiling(room);
   // Moving the side wall in shortens the box's wall; the box keeps its place in the room.
-  const moved = moveWall(PLATFORM_STUDIO, room, 'w2', 30)!;
+  const moved = moveWall(room, 'w2', 30)!;
   assert.deepEqual(ceiling(moved).profile, box.profile, 'still over the same stretch');
   assert.deepEqual(studioProblems(PLATFORM_STUDIO, moved), []);
-  const split = splitWall(PLATFORM_STUDIO, room, 'w1', 100)!;
+  const split = splitWall(room, 'w1', 100)!;
   assert.notEqual(ceiling(split).wall, 'w1', 'goes with the part it is over: the second, past 100 cm');
   assert.deepEqual(studioProblems(PLATFORM_STUDIO, split), []);
-  assert.equal(removeWall(PLATFORM_STUDIO, room, 'w1')!.ceilings!.length, 0, 'goes with its wall');
-  assert.equal('ceilings' in moveWall(PLATFORM_STUDIO, createStudio('bedroom'), 'w2', 30)!, false, 'a room without ceilings gets no list');
+  assert.equal(removeWall(room, 'w1')!.ceilings!.length, 0, 'goes with its wall');
+  assert.equal('ceilings' in moveWall(createStudio('bedroom'), 'w2', 30)!, false, 'a room without ceilings gets no list');
 });
 
 test('how far the room reaches in front of a wall, for depths that span the room', () => {

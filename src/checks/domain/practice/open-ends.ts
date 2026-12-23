@@ -1,8 +1,8 @@
+import { decorOf } from '../../../furniture/domain/boards/board-decor';
+import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import type { MountedBoard } from '../../../furniture/domain/boards/cabinet-boards';
-import type { PlacedPiece } from '../../../layout/domain/room-pieces';
 import { uncoveredHeights } from '../../../layout/domain/kitchen/end-panels';
-import { decorOf } from '../../../build/domain/make-parts';
 import { gapsAround } from '../../../room/domain/scene-gaps';
 import type { Studio } from '../../../design/domain/studio/studio';
 import { wallStripsOf } from '../../../furniture/domain/wardrobe/wall-strips';

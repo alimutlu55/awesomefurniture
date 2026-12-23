@@ -1,11 +1,11 @@
+import type { DrawingInput } from '../../furniture/domain/placed-piece';
+import { unitAxes } from '../../basics/domain/geometry/turned';
+import { obstacles } from '../../build/domain/drawings/obstacles';
+import { pieceBoards } from '../../furniture/domain/boards/piece-boards';
 import type { Object3D } from 'three';
 import { meshBoundsIn } from './frame-geometry';
 import { doorFrontKey, slidingLeafKey, type FrontMotionState } from './front-motion-state';
-import type { DrawingInput } from '../../layout/domain/room-pieces';
 import { placePieces } from '../../layout/domain/room-pieces';
-import { obstacles } from '../../documents/domain/plan-clearances';
-import { pieceBoards } from '../../documents/domain/unit-detail';
-import { unitAxes } from '../../furniture/domain/kitchen/kitchen-runs';
 import { frontMotions, tiltRotation, type Motion } from '../../build/domain/front-motions';
 import { frontSolids, type MovingFront, solveFrontTravel } from '../../build/domain/wardrobe/front-travel';
 import { swingPose } from '../../furniture/domain/wardrobe/hinge-kinematics';

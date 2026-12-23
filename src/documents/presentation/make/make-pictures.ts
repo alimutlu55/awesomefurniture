@@ -1,7 +1,7 @@
+import type { Vec3 } from '../../../basics/domain/geometry/vec3';
 import * as THREE from 'three';
 import { installWindow } from '../../../build/domain/drawer-film';
 import type { MakePiece } from '../../../build/domain/make-parts';
-import type { Vec3 } from '../../../build/domain/make-measures';
 import { planShots, type DirectorCamera } from './make-director';
 import { printCamera } from '../print-camera';
 import type { MakePlayer } from './make-player';

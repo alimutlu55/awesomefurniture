@@ -1,23 +1,24 @@
+import { frontCapabilities, frontLeafCount } from '../../domain/front-capabilities';
+import { madeIn } from '../../../catalogue/domain/wardrobe/front-style-items';
+import { type FrontOverlay, type FrontStyle, type FrontTypeKey, type LeafHandleOverride, type LeafSettings, MAX_LEAVES } from '../../../design/domain/wardrobe/front-settings';
+import type { CollectionKey } from '../../../catalogue/domain/collection-items';
 import { findDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import { cabinetDoorLeaves } from '../../../furniture/domain/wardrobe/door-layout';
 import { withHandleOverride } from '../../../catalogue/domain/wardrobe/handles';
 import { keepSizing } from '../../../furniture/domain/wardrobe/drawer-stacks';
 import { keepDoorsEqual } from '../../../furniture/domain/wardrobe/equal-doors';
 import { frontMotionKind, hungFrontAt } from '../../../furniture/domain/drawings/fronts';
-import { frontCapabilities, frontLeafCount } from '../../../furniture/domain/part-capabilities';
 import { setFittingHinge } from '../../../furniture/domain/kitchen/fitting-fronts';
 import { addDoor, joinDoors, removeDoor, separateDoor, type DoorShapeResult } from '../../../furniture/domain/wardrobe/door-shaping';
 import type { DoorSide } from '../../../furniture/domain/wardrobe/door-groups';
 import { columnDoors, type ColumnDoors } from '../../domain/door-choices';
 import { leafCountProblem, putDoors } from '../../domain/door-offers';
-import { doorOver, layDoors, type DoorLayoutId } from '../../domain/door-plans';
+import { doorOver, doorsOfKind, layDoors, type DoorLayoutId } from '../../domain/door-plans';
 import { frontRevealChoices } from '../../../catalogue/domain/construction/front-reveal-choices';
-import { DEFAULT_FRONT, frontStyle, leafKey, madeIn, resolveFronts, parseLeafKey, MAX_LEAVES, withFrontOverlay, withFrontSettings, withFrontStyle,
-    type FrontOverlay, type FrontStyle, type LeafHandleOverride, type LeafSettings } from '../../../furniture/domain/wardrobe/front-styles';
+import { DEFAULT_FRONT, frontStyle, leafKey, resolveFronts, parseLeafKey, withFrontOverlay, withFrontSettings, withFrontStyle } from '../../../furniture/domain/wardrobe/front-styles';
+import { sectionWidths } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import type { EditorState } from '../../../editing/application/projects/editor-scene';
-import type { FrontTypeKey } from '../../../furniture/domain/wardrobe/front-types';
 import { offeredItem, type ItemOffer } from '../../../catalogue/domain/offered-item';
-import type { CollectionKey } from '../../../setup/domain/collections-section';
 import type { ParameterLimits } from '../../../catalogue/domain/parameter-limits-port';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 
@@ -235,6 +236,17 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
         });
         return true;
     }
+    /** The Doors buttons: none, or hinged or glass doors (sliding doors are sliding-commands.ts's). A piece that had none, or
+     * sliding ones, gets one door over each opening, its shelves behind it (door-plans.ts doorsOfKind), or why none goes on. */
+    function setDoors(doors: EditorState['doors']) {
+        const before = getDesign();
+        // None keeps the doors' settings, sliding ones too, for when they come back.
+        if (doors === 'none') { run(() => { Object.assign(getDesign(), { doors, open: false }); }); return; }
+        const made = doorsOfKind(studioCtx, before, sectionWidths(studioCtx, before), doors);
+        if ('reason' in made) { report?.(made.reason); return; }
+        const fronts = Object.keys(made.fronts).length ? { fronts: made.fronts } : {};
+        run(() => { Object.assign(getDesign(), { ...fronts, doors, open: false }); });
+    }
     return { flipLeafHinge, setOpeningLeaves, setFrontType, setLeafStyle, setLeafHandle, setLeafDecor, joinDoor, separateDoors, takeDoorOff, putDoorOn,
-        setColumnDoors, putAllDoors, layOutDoors, doorAcross, setFrontStyle, setFrontOverlay, setFrontReveal };
+        setColumnDoors, putAllDoors, layOutDoors, doorAcross, setFrontStyle, setFrontOverlay, setFrontReveal, setDoors };
 }

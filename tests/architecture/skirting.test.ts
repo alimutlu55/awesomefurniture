@@ -71,7 +71,7 @@ test('an agent sets it with the room or by a step, and reads it back', () => {
 
 /** A room `wide` between its side walls' faces, middle at 0, its back wall's face at z 0. Walls: 1 back, 2 right, 3 front, 4 left. */
 const square = (wide: number): Studio => {
-  const x = wide / 2 + 5, plan = drawPlan(S, [{ x: -x, z: -5 }, { x, z: -5 }, { x, z: 395 }, { x: -x, z: 395 }], [], { thickness: 10, height: 250 }, () => null);
+  const x = wide / 2 + 5, plan = drawPlan([{ x: -x, z: -5 }, { x, z: -5 }, { x, z: 395 }, { x: -x, z: 395 }], [], { thickness: 10, height: 250 }, () => null);
   return plan.studio;
 };
 /** The stretches a box stands in, measured inside the room from the wall's left end. */

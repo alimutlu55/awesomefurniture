@@ -1,4 +1,5 @@
-import type { BoardDecorSKU, DecorCategory, TargetZone } from './decor-types';
+import type { TargetZone } from '../../../design/domain/wardrobe/material-choices';
+import type { BoardDecorSKU, DecorCategory } from './decor-types';
 import { decorAssets } from './decor-assets';
 
 export const CATEGORY_PHYSICS: Readonly<Record<DecorCategory, BoardDecorSKU['pbr']>> = {

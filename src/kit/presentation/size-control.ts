@@ -82,3 +82,28 @@ export function syncResizeFields(container: ParentNode) {
         range.setAttribute('aria-valuetext', input.value + ' cm');
     }
 }
+
+type SliderPorts = Parameters<typeof bindSizeSlider>[0];
+/** Wraps number fields that are bound already in the shared value-and-slider layout; one with a slider keeps it. */
+export function mountSizeControls({ dom, fields, preview, ...slider }: Omit<SliderPorts, 'range' | 'preview'> & {
+  dom: { document: Pick<Document, 'createElement'> }; fields: readonly { input: HTMLInputElement; axis: string }[];
+  preview(input: HTMLInputElement, value: number): void;
+}) {
+  for (const { input, axis } of fields) {
+    bindGuideField(input, slider.lifetime);
+    let range = input.closest('.resize-field-control')?.querySelector?.<HTMLInputElement>('input[type="range"]');
+    if (!range) {
+      const label = input.closest('label')!, control = dom.document.createElement('div');
+      control.className = 'resize-field-control';
+      control.dataset.axis = axis;
+      label.classList.add('size-row');
+      label.replaceWith(control);
+      control.append(label);
+      range = dom.document.createElement('input');
+      range.type = 'range';
+      range.className = 'size-range mobile-resize-range';
+      control.append(range);
+    }
+    bindSizeSlider({ range, ...slider, preview: value => preview(input, value) });
+  }
+}

@@ -3,7 +3,7 @@ import type { CabinetData } from '../domain/pieces/pieces';
 import { roomPieceKey, studioPiece } from '../domain/pieces/pieces';
 import type { PieceKey, PieceTarget, Pose } from '../domain/pieces/piece-model';
 import { pieceAxes, piecePoint } from '../../kit/domain/pieces/piece-motion';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import { createTransform, type Point2D, type ViewportTransform } from '../../room/presentation/studio-2d-canvas';
 import type { Guide } from '../../room/presentation/studio-drag';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';

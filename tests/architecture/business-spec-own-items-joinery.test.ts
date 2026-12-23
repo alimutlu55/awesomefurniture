@@ -1,9 +1,9 @@
+import type { DesignFronts } from '../../src/design/domain/wardrobe/front-settings';
 import { pageCatalogOf } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { checkSpec } from '../../src/assistants/app/agent-api';
-import type { DesignFronts } from '../../src/furniture/domain/wardrobe/front-styles';
 import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { appStudio } from '../../src/app/audience';
 import { featuresPort } from '../../src/setup/domain/features/feature-on';

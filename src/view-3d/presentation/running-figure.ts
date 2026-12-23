@@ -1,5 +1,5 @@
+import { decorOf } from '../../furniture/domain/boards/board-decor';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
-import { decorOf } from '../../build/domain/make-parts';
 import { pieceGrain } from '../../build/domain/running-grain';
 import { findDecor } from '../../catalogue/domain/materials/decor-catalog';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';

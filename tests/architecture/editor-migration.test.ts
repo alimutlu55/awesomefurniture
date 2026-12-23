@@ -7,7 +7,8 @@ import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { MemoryProjectRepository } from '../../src/saving/infrastructure/persistence/memory/memory-project-repository';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
-import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { sceneToProject, projectToScene, sceneDesignKey } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());
@@ -46,7 +47,7 @@ test('fresh editors start with a room and no wardrobe, so the user picks furnitu
  assert.equal(fresh?.wardrobes.length,0);
  assert.equal(fresh?.studio?.walls.length,4);
  assert.equal(fresh?.studio?.openings.length,2);
- const {createEditorModel}=await import('../../src/editing/application/projects/editor-model');
+ const {createEditorModel}=await import('../../src/ideas/application/projects/session-start');
  const model=createEditorModel(platform);
  assert.equal(model.scene.wardrobes.length,1);
  const design=model.activeCabinet().state;

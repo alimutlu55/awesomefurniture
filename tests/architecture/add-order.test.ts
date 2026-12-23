@@ -7,7 +7,7 @@ import { createDesignSpecCodec } from '../../src/spec/infrastructure/serializati
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { categoriesForSpace, createAddSuggestions, orderForSpace } from '../../src/editor/presentation/add-suggestions.js';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /** The phone Add item sheet follows the selected space: products and category pills in the order that suits it. */

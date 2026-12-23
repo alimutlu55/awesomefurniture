@@ -1,13 +1,14 @@
 // Doors of equal width: a workshop sets out the leaves first, equal across the whole front, and stands the partitions where
 // they meet (wardrobe/equal-doors.ts). Read from the fronts as they are cut (piecefronts), never from the rule itself.
+import type { FrontOverlay, LeafSettings } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createMakeCommands } from '../../src/build/application/commands/make-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { createEditorMapper, startingScene } from '../../src/saving/application/editor-mapper';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createPieceDescriber } from '../../src/spec/application/describe-piece';
 import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
@@ -16,7 +17,6 @@ import { verifyPiece } from '../../src/build/domain/make-verify';
 import { layDoors } from '../../src/doors/domain/door-plans';
 import type { EditorDesign, EditorDivider, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
 import { doorsEqual, equalDoors } from '../../src/furniture/domain/wardrobe/equal-doors';
-import type { FrontOverlay, LeafSettings } from '../../src/furniture/domain/wardrobe/front-styles';
 import { frontsKept } from '../../src/furniture/domain/wardrobe/fronts-kept';
 import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { createEqualDoorsOffer } from '../../src/furniture/presentation/equal-doors-offer';

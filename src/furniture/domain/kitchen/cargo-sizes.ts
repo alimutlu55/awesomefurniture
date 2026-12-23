@@ -38,8 +38,6 @@ export function cargoTierCount(hh: number, requested?: number, tall = isTallCarg
 
 /** The clear width (cm) a basket this wide (mm) needs beside its side-mounted slide, up to the whole millimetre. */
 const besideSlide = (basketMm: number) => Math.ceil(basketMm + cargoFrame().slideMm) / 10;
-/** The narrowest opening (cm) any pull-out frame goes in: its smallest basket and the slide beside it. */
-export const cargoLeastWidth = (): number => besideSlide(cargoFrame().basketsMm[0]!);
 
 /** Basket width over its wires, cm: the widest narrow basket that fits beside its slide, or in a wide opening one cut to it. */
 export function cargoBasketWidth(sw: number): number {

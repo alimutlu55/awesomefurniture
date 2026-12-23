@@ -1,14 +1,14 @@
+import { JOINT_SYSTEMS } from '../../src/catalogue/domain/construction/joint-methods';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { alone } from './rule-fixtures';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-composer';
 import { createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
 import { maxHeight } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { type MakePiece, makePiece } from '../../src/build/domain/make-parts';
-import { JOINT_SYSTEMS } from '../../src/design/domain/make/make-construction';
 import { verifyPiece } from '../../src/build/domain/make-verify';
 import { buildModel } from '../../src/checks/domain/build-model';
 import { evaluate } from '../../src/checks/domain/rules/rule-packs';

@@ -1,3 +1,4 @@
+import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
 import { decorCode, getDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
@@ -5,7 +6,6 @@ import { plinthSetbackOf } from '../../../furniture/domain/wardrobe/plinth-setba
 import { mm, ROWS_PER_SHEET, type Table } from '../../../basics/domain/drawings/drawing';
 import type { Board, BoardStock } from '../../../furniture/domain/boards/cabinet-boards';
 import { makePlacedPiece } from '../make-parts';
-import type { PlacedPiece } from '../../../layout/domain/room-pieces';
 import { plainWorktop, runPartEdges, runParts } from './run-parts';
 import { bowlsThrough, cutoutWords, TEMPLATE_DECIDES } from './worktop-holes';
 

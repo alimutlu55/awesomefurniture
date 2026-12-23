@@ -1,3 +1,4 @@
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,9 +11,8 @@ import { createInstallationReconciliation } from '../../src/layout/application/p
 import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry.js';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { placePieces } from '../../src/layout/domain/room-pieces';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
 import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
-import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';

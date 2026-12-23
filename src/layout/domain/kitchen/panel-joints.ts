@@ -1,8 +1,8 @@
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import type { InstallationPose } from './end-panels';
 import { automaticInstallationParts } from './automatic-installation';
 import { samePanelBack } from './shared-panels';
 import { isFixture, installationKind } from '../../../design/domain/kitchen/kitchen-units';
-import { unitAxes } from '../../../furniture/domain/kitchen/kitchen-runs';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 const EPS = 1e-6;

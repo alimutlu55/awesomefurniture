@@ -1,3 +1,4 @@
+import { SHAPE_TEMPLATE_IDS } from '../../../design/domain/wardrobe/shape/outline';
 import { z } from 'zod';
 import { POSSESSIONS, possession } from '../../../design/domain/wardrobe/possessions';
 import { PIECE_ENVELOPE } from '../../../furniture/domain/piece-envelope';
@@ -13,7 +14,6 @@ import { fittingHeightKeys } from '../../../furniture/domain/construction/fittin
 import type { FittingHeightsMm, SizeLimitsMm } from '../../../design/domain/make/make-construction';
 import { OPENING_KINDS } from '../../../design/domain/studio/wall-utilities';
 import { KITCHEN_UNIT_KEYS } from '../../../design/domain/kitchen/kitchen-units';
-import { SHAPE_TEMPLATE_IDS } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 
 
 /** The project schema's parts that do not depend on the studio: numbers, names, the piece's preferences and shape, a room's outline. */

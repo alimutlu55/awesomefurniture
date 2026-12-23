@@ -1,4 +1,4 @@
-import { unitAxes } from '../../furniture/domain/kitchen/kitchen-runs';
+import { unitAxes } from '../../basics/domain/geometry/turned';
 import { wallLine } from '../../design/domain/studio/studio';
 import type { Studio, StudioOpening } from '../../design/domain/studio/studio';
 import { isWallUtility } from '../../design/domain/studio/wall-utilities';

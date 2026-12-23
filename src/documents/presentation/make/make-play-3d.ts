@@ -1,5 +1,5 @@
+import type { Fitting } from '../../../furniture/domain/boards/joinery';
 import * as THREE from 'three';
-import type { Fitting } from '../../../build/domain/make-joints';
 import { fittingTools, hardware } from '../../../catalogue/domain/hardware/hardware-registry';
 import { METHODS } from '../../../furniture/domain/construction/methods';
 import { jointMaking } from '../../../catalogue/domain/construction/joint-methods';
@@ -37,7 +37,7 @@ export interface MakeFilm {
   /** How far a fastener has come into view where it waits (0 to 1). */
   seen(item: number): number;
   /** How far a door hangs out of true now, before it is adjusted (side, height, depth; cm). */
-  nudge?(board: number): import('../../../build/domain/make-measures').Vec3;
+  nudge?(board: number): import('../../../basics/domain/geometry/vec3').Vec3;
   /** Where a drawer board is now: on the mat, going onto its runners, or moved in the cabinet. */
   pose?(board: number): import('../../../build/domain/drawer-film').DrawerPose;
   /** How far the runners under a drawer board are pulled out now (cm). */

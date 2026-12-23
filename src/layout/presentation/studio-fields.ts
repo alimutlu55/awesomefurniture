@@ -11,11 +11,10 @@ import { wallTopOver } from '../../room/domain/opening-fit';
 import { edgeHeight, outerEdgeHeight, setOuterEdgeHeight } from '../../room/domain/ceiling-edge';
 import { ceilingFrame, moveCeilingPoint, setCeilingDepth } from '../../room/domain/studio-ceiling';
 import { measureNumber, unitSuffix } from '../../kit/presentation/editor-format.js';
-import type { RoomSelection } from '../../view-3d/presentation/studio-renderer';
-import { mountResizeFields } from './resize-fields.js';
+import type { RoomSelection } from '../../editing/application/room-selection';
 import type { StudioEditorPorts } from '../../room/presentation/studio-editor.ports';
 import { choiceRow, syncChoiceRow } from '../../kit/presentation/choice-row';
-import { sizeControlMarkup, bindSizeNumber, syncResizeFields } from '../../kit/presentation/size-control';
+import { sizeControlMarkup, bindSizeNumber, syncResizeFields, mountSizeControls } from '../../kit/presentation/size-control';
 import { fixtureKind } from '../../design/domain/studio/fixtures/fixture-kinds';
 import { fixturePlace } from '../../room/domain/fixtures/fixture-place';
 import { fixtureFromEnd } from '../domain/studio/fixtures/fixture-edit';
@@ -159,8 +158,8 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         const button = (event.target as Element).closest<HTMLElement>('[data-room-door]'), selection = getSelection();
         const key = button?.dataset.roomDoor, value = button?.dataset.value;
         if (!button || selection?.kind !== 'opening') return;
-        if (key === 'hinge' && (value === 'left' || value === 'right')) editStudio(r => setDoorOperation(studioCtx, r, selection.id, { hinge: value }));
-        if (key === 'swing' && (value === 'in' || value === 'out')) editStudio(r => setDoorOperation(studioCtx, r, selection.id, { swing: value }));
+        if (key === 'hinge' && (value === 'left' || value === 'right')) editStudio(r => setDoorOperation(r, selection.id, { hinge: value }));
+        if (key === 'swing' && (value === 'in' || value === 'out')) editStudio(r => setDoorOperation(r, selection.id, { swing: value }));
         refresh(); render();
     });
     function render() {
@@ -186,7 +185,7 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
                 if (sizes) sizes.insertAdjacentHTML('beforebegin', row); else root.insertAdjacentHTML('beforeend', row);
             }
             if (resize && list.length) {
-                mountResizeFields({ dom: { document }, lifetime: { listen }, model: resize.model, history: resize.history, commit: resize.commit,
+                mountSizeControls({ dom: { document }, lifetime: { listen }, model: resize.model, history: resize.history, commit: resize.commit,
                     fields: list.map(x => ({ input: root.querySelector<HTMLInputElement>('[data-room-field="' + x.key + '"]')!, axis: x.key })),
                     preview: (input: HTMLInputElement, value: number) => apply(input.dataset.roomField!, value, true), refresh: () => { refresh(); render(); } });
                 for (const x of list) bindSizeNumber({ input: root.querySelector<HTMLInputElement>('[data-room-field="' + x.key + '"]')!,
@@ -218,7 +217,7 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
             write(r => {
                 if (skirting) return setSkirting(r, skirting);
                 const plan = rectangleRoom(r);
-                return key === 'room-height' ? setRoomHeight(studioCtx, r, value) : plan ? setInsideLength(studioCtx, r, key === 'room-length' ? plan.along : plan.across, value) : null;
+                return key === 'room-height' ? setRoomHeight(r, value) : plan ? setInsideLength(r, key === 'room-length' ? plan.along : plan.across, value) : null;
             });
             if (!preview) { refresh(); render(); }
             return;
@@ -245,20 +244,20 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
             if (key === 'length') {
                 const room = getStudio(), targets = room?.walls.filter(w => w.id !== s.id).map(w => ({ v: wallFace(room, w)?.length ?? NaN, label: '' })) ?? [];
                 resizeWallLength(s.id, resolveAlignment(value, targets, { tolerance: AUTO_ALIGN_CM })?.v ?? value, preview);
-            } else update((r, v) => setWallSize(studioCtx, r, s.id, { [key]: v }));
+            } else update((r, v) => setWallSize(r, s.id, { [key]: v }));
         } else if (key === 'left' || key === 'right') {
             update((r, v) => {
                 const o = r.openings.find(x => x.id === s.id)!, w = r.walls.find(x => x.id === o.wall)!, face = wallFace(r, w);
                 if (!face || !wallLine(r, w)) return null;
-                return moveOpening(studioCtx, r, s.id, key === 'left' ? face.start + v + o.width / 2 : face.end - v - o.width / 2);
+                return moveOpening(r, s.id, key === 'left' ? face.start + v + o.width / 2 : face.end - v - o.width / 2);
             });
         } else if (key === 'sill' || key === 'top') {
             update((r, v) => {
                 const o = r.openings.find(x => x.id === s.id)!, w = r.walls.find(x => x.id === o.wall)!;
                 // From the wall's top over the opening: its height on a plain wall, its outline above it on a shaped one.
-                return o && w ? moveOpening2D(studioCtx, r, s.id, o.offset, key === 'sill' ? v : wallTopOver(w, { ...o, sill: 0 }) - o.height - v) : null;
+                return o && w ? moveOpening2D(r, s.id, o.offset, key === 'sill' ? v : wallTopOver(w, { ...o, sill: 0 }) - o.height - v) : null;
             });
-        } else update((r, v) => setOpeningSize(studioCtx, r, s.id, { [key]: v }));
+        } else update((r, v) => setOpeningSize(r, s.id, { [key]: v }));
         if (!preview) { refresh(); render(); }
     }
 

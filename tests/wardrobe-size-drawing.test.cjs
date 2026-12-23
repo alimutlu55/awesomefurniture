@@ -1,7 +1,7 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {createEditorModel}=require('../src/editing/application/projects/editor-model.ts');
+const {createEditorModel}=require('../src/ideas/application/projects/session-start.ts');
 const {createEditorState}=require('../src/furniture/application/projects/editor-state.ts');
 const {createSceneCommands}=require('../src/layout/application/commands/scene-commands.ts');
 const {createWardrobeSizeBackend}=require('../src/layout/presentation/wardrobe-size-backend.ts');

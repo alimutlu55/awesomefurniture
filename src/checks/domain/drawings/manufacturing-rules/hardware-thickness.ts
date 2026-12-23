@@ -1,3 +1,5 @@
+import type { PlacedPiece } from '../../../../furniture/domain/placed-piece';
+import { pieceBoards } from '../../../../furniture/domain/boards/piece-boards';
 import { fixedPanelThroughMm, hardwareThicknessLimits, thicknessLimitText } from '../../../../furniture/domain/construction/parameter-limits';
 import { CONFIRMAT_ENTRY, hardware, HINGE_ENTRY, NAIL_ENTRY, SLIDING_PROFILE_ENTRY, DRAWER_LOCK_ENTRY, RUNNER_ENTRY } from '../../../../catalogue/domain/hardware/hardware-registry';
 import { pieceHardwareLimits } from '../../../../furniture/domain/hardware/piece-hardware';
@@ -12,8 +14,6 @@ import type { MountedBoard } from '../../../../furniture/domain/boards/cabinet-b
 import { cornerFaceWidths } from '../../../../furniture/domain/boards/corner-widths';
 import { isFrontBoard, piecefronts } from '../../../../furniture/domain/drawings/fronts';
 import type { ManufacturingFinding } from '../manufacturing-validation';
-import { pieceBoards } from '../../../../documents/domain/unit-detail';
-import type { PlacedPiece } from '../../../../layout/domain/room-pieces';
 import type { Rule } from './index';
 
 import type { StudioContext } from '../../../../catalogue/domain/studio-context';

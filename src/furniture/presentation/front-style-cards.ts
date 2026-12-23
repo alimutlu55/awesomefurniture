@@ -1,5 +1,6 @@
+import { FRONT_STYLES, type FrontStyleDef, madeIn } from '../../catalogue/domain/wardrobe/front-style-items';
 import type { BoardDecorSKU } from '../../catalogue/domain/materials/decor-types';
-import { DEFAULT_FRONT, FRONT_STYLES, madeIn, type FrontStyleDef } from '../domain/wardrobe/front-styles';
+import { DEFAULT_FRONT } from '../domain/wardrobe/front-styles';
 import { styleFits, type FrontLeaf } from '../domain/wardrobe/front-geometries';
 import { frontStyleArt } from './front-style-art';
 import { esc } from './leaf-popover-cards';

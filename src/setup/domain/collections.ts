@@ -1,4 +1,5 @@
-import { collectionRegistry } from '../../catalogue/domain/collection-registry';
+import { collectionRegistry, type Collection } from '../../catalogue/domain/collection-registry';
+import type { CollectionItems } from '../../catalogue/domain/collection-items';
 import { ACCESSORY_FINISHES_COLLECTION, HANDLE_FINISHES_COLLECTION, MATERIAL_FAMILIES_COLLECTION, MATERIALS } from '../../catalogue/domain/materials/material-collections';
 import {
   FITTINGS_COLLECTION, FRONT_OVERLAYS_COLLECTION, FRONT_STYLES_COLLECTION, HANDLES_COLLECTION, HINGES_COLLECTION, SLIDING_SYSTEMS_COLLECTION,
@@ -29,3 +30,7 @@ export const { COLLECTIONS, collection } = collectionRegistry([
   ...HARDWARE_COLLECTIONS,
   FURNITURE_SETS_COLLECTION, ROOM_TEMPLATES_COLLECTION, HOB_KINDS_COLLECTION,
 ] as const);
+
+/** Every collection of the list has its line in `CollectionItems`, with its own item type: a new one without does not compile. */
+type Named = { [Key in keyof CollectionItems]: Collection<CollectionItems[Key], Key & string> }[keyof CollectionItems];
+COLLECTIONS satisfies readonly Named[];

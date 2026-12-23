@@ -1,5 +1,5 @@
 import { applyFix } from '../application/engine-fixes';
-import type { createDesignCommands } from '../../furniture/application/commands/design-commands';
+import type { PieceDesignCommands } from '../../furniture/application/commands/piece-design-commands';
 import type { createMakeCommands } from '../../build/application/commands/make-commands';
 import type { createSceneCommands } from '../../layout/application/commands/scene-commands';
 import { createHeightFit, heightRefusal } from '../../layout/application/commands/height-fit';
@@ -11,7 +11,7 @@ import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
 export interface InsightFixPorts {
   readonly model: { readonly scene: EditorScene; snapshot(): string; restore(raw: string): void };
   readonly studioCtx: StudioContext;
-  readonly commands: ReturnType<typeof createDesignCommands>;
+  readonly commands: PieceDesignCommands;
   readonly sceneCommands: ReturnType<typeof createSceneCommands>;
   readonly makeCommands: ReturnType<typeof createMakeCommands>;
   readonly rendering: { build(): void };

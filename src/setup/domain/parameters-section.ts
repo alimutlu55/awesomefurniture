@@ -1,7 +1,9 @@
+import type { LimitedParameterRange } from '../../catalogue/domain/construction/parameter-types';
+import type { ResolvedParameters, ResolvedParameter } from '../../catalogue/domain/resolved-catalog';
 import { parameterHardwareLimits, rangeForParameter, thicknessLimitText } from '../../furniture/domain/construction/parameter-limits';
 import type { ParameterLimit } from '../../catalogue/domain/construction/parameter-limit';
 import type { Parameter, ParameterDesign } from '../../furniture/domain/construction/parameter-registry';
-import { businessParameters, checkParameterChoice, type ParameterChoice, type ParameterDefault } from './business-profile';
+import { businessParameters, checkParameterChoice, type ParameterChoice } from './business-profile';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from './profile-shape';
 import type { ProfileSectionContext } from './profile-sections';
 import { newDesignOf } from '../../furniture/domain/catalog/new-designs';
@@ -9,28 +11,6 @@ import { newDesignOf } from '../../furniture/domain/catalog/new-designs';
 import type { KnownItems } from '../../catalogue/domain/known-items';
 import { resolvingContext } from '../../catalogue/domain/resolving-context';
 export type ParameterChoices = Readonly<Record<string, ParameterChoice>>;
-
-export interface ResolvedParameter<Key extends string = string> {
-  readonly key: Key;
-  readonly parameter: Parameter<Key>;
-  /** The business's choice within the platform, before a piece is chosen: a range or a list (B69). */
-  readonly limit: ParameterLimit;
-  /** On this piece: the business's choice within `rangeForParameter` (the entry's rule, the methods, the hardware). */
-  limitFor(design: ParameterDesign, known: KnownItems): ParameterLimit;
-  /** What this piece can be built with (`rangeForParameter`, with the catalog's method registry). */
-  pieceRange(design: ParameterDesign, known: KnownItems): ReturnType<typeof rangeForParameter>;
-  /** The number a new piece of `kind` is stamped with; undefined for `"unsaved"` (the piece follows its own rule) and where
-   * the parameter does not apply. */
-  defaultFor(kind: string): number | undefined;
-  /** The default as the profile states it: a number, `"unsaved"`, or undefined where it states none. */
-  stated(kind: string): ParameterDefault | undefined;
-}
-
-export interface ResolvedParameters<Keys extends string = string> {
-  get<const Key extends Keys>(key: Key): ResolvedParameter<Key>;
-  /** Every parameter of the registry the catalog was resolved with, in registry order (the order the stamp applies them). */
-  readonly list: readonly ResolvedParameter<Keys>[];
-}
 
 /** A parameter that may not exceed another (`atMost`, a lowest height under its highest): its defaults for the same kind
  * of furniture and its limit's minimum may not lie above the partner's maximum. A list's first value is its minimum and
@@ -110,7 +90,7 @@ function checkEach(choices: ParameterChoices, parameters: readonly Parameter[], 
 /** A business's limit on one piece: inside the piece's own range (its entry's rule and hardware). A range is cut to it,
  * naming the hardware at an end the piece set; a list keeps the values inside it, naming the hardware at an end that
  * removed one. */
-function narrowLimit(limit: ParameterLimit, piece: ReturnType<typeof rangeForParameter>): ParameterLimit {
+function narrowLimit(limit: ParameterLimit, piece: LimitedParameterRange): ParameterLimit {
   const named = (min: string | undefined, max: string | undefined) =>
     min || max ? { limitedBy: { ...(min ? { min } : {}), ...(max ? { max } : {}) } } : {};
   if (limit.kind === 'range') {

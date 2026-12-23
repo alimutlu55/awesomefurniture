@@ -1,3 +1,4 @@
+import { pieceBoards } from '../../../../furniture/domain/boards/piece-boards';
 import { createWardrobeGeometry } from '../../../../furniture/domain/geometry/wardrobe-geometry.js';
 import { isKitchen } from '../../../../design/domain/furniture/furniture-traits';
 import { seatHeight } from '../../../../furniture/domain/kitchen/kitchen-seats';
@@ -5,7 +6,6 @@ import { interiorFloorOf, wardrobePanelThickness } from '../../../../furniture/d
 import { fitting, hasTrait } from '../../../../design/domain/wardrobe/fittings';
 import { mm } from '../../../../basics/domain/drawings/drawing';
 import type { ManufacturingFinding } from '../manufacturing-validation';
-import { pieceBoards } from '../../../../documents/domain/unit-detail';
 import type { Rule } from './index';
 
 import type { StudioContext } from '../../../../catalogue/domain/studio-context';

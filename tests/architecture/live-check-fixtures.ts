@@ -1,10 +1,10 @@
+import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { drawingInputOf } from '../../src/layout/application/scene-input';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import type { Catalog } from '../../src/setup/domain/resolve-catalog';
 import { PLATFORM_CATALOG } from '../helpers/platform-catalog';
-import type { DrawingInput } from '../../src/layout/domain/room-pieces';
 import { assemblyGate } from '../../src/checks/domain/assembly-gate';
 import { inspect } from '../../src/checks/domain/inspect';
 import { createDrawingRelease } from '../../src/documents/presentation/drawing-release';

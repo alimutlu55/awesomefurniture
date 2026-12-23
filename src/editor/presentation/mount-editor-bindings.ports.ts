@@ -16,8 +16,8 @@ readonly plannerState: ReturnType<typeof import('../../editing/presentation/plan
 readonly shellState: Pick<ReturnType<typeof import('../../editing/presentation/shell-state.js').createShellState>, 'G'>;
 readonly geometry: Readonly<ReturnType<typeof import('../../furniture/domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>>;
 readonly resources: ReturnType<typeof import('../../view-3d/presentation/viewport-resources.js').createViewportResources>;
-readonly model: ReturnType<typeof import('../../editing/application/projects/editor-model.js').createEditorModel>;
-readonly commands: Readonly<ReturnType<typeof import('../../furniture/application/commands/design-commands.js').createDesignCommands>>;
+readonly model: import('../../editing/application/projects/editor-model.js').EditorModel;
+readonly commands: Readonly<ReturnType<typeof import('../../planner/application/commands/design-commands.js').createDesignCommands>>;
 readonly sceneCommands: Readonly<ReturnType<typeof import('../../layout/application/commands/scene-commands.js').createSceneCommands>>;
 readonly history: Readonly<ReturnType<typeof import('../../editing/application/history/scene-history.js').createSceneHistory>>;
 readonly lifetime: Readonly<ReturnType<typeof import('../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>>;

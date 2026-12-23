@@ -1,11 +1,12 @@
+import type { Fitting } from '../../furniture/domain/boards/joinery';
+import type { Hole } from '../../catalogue/domain/hardware/placed-hardware';
+import type { Vec3 } from '../../basics/domain/geometry/vec3';
 import { onPulloutFrame } from '../../furniture/domain/kitchen/cargo-pullout';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
 import { DRAWER_FRONT_FIXING, drawerFrontScrew } from '../../catalogue/domain/hardware/drawer-hardware';
 import { runnerScrew, type RunnerGeometry } from '../../catalogue/domain/hardware/runner-geometry';
 import { boreIsClear } from '../../furniture/domain/boards/bore-clearance';
-import type { Fitting, Hole } from './make-joints';
 import type { MakePiece } from './make-parts';
-import type { Vec3 } from './make-measures';
 import type { Playhead, Timeline } from './make-timeline';
 import { benchPose, runnerPull, shifted, type DrawerPose } from './drawer-film';
 

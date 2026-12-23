@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { offerThreads } from '../../src/app/background-threads';
 
 /**
  * B87: a browser worker whose catalog does not resolve from the source the page sent has none: every job answers null,
  * and the page, told by the worker's `onerror`, plans and builds in place.
  */
+offerThreads();
 const BAD = { business: 'broken-shop', profile: { schemaVersion: 2 } };
 type Scope = { onmessage: (event: { data: unknown }) => void; postMessage: (message: unknown) => void };
 
@@ -26,8 +28,8 @@ async function workerAfterFailedInstall(load: () => Promise<unknown>, job: Recor
 }
 
 test('a planner or spec worker whose catalog does not resolve answers null to every job', async () => {
-  assert.deepEqual(await workerAfterFailedInstall(() => import('../../src/planner/presentation/planner-worker'), { cfg: {} }), [{ id: 7, result: null }]);
-  assert.deepEqual(await workerAfterFailedInstall(() => import('../../src/spec/presentation/spec-worker'), { spec: { specVersion: 1 } }), [{ id: 7, result: null }]);
+  assert.deepEqual(await workerAfterFailedInstall(() => import('../../src/app/planner-worker'), { cfg: {} }), [{ id: 7, result: null }]);
+  assert.deepEqual(await workerAfterFailedInstall(() => import('../../src/app/spec-worker'), { spec: { specVersion: 1 } }), [{ id: 7, result: null }]);
 });
 
 test('the page plans and builds in place once its worker fails', async t => {

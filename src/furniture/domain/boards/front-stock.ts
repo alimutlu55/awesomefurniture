@@ -1,11 +1,13 @@
+import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
+import type { ConfiguredMaterialsState } from '../../../design/domain/wardrobe/material-choices';
 import { rangeForParameter } from '../construction/parameter-limits';
-import { resolveMaterials, type ConfiguredMaterialsState } from '../../../catalogue/domain/materials/configured-materials';
+import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import type { BoardDecorSKU } from '../../../catalogue/domain/materials/decor-types';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { FRONT_THICKNESS_CM, frontThicknessOf } from '../wardrobe/front-values';
 import type { BoardStockResult } from '../make/stock-match';
 import { hasStockBackedRole } from '../../../catalogue/domain/make/board-values';
-import { constructionOf, type Construction, withStockBackedRole } from '../../../design/domain/make/make-construction';
+import { type Construction, withStockBackedRole } from '../../../design/domain/make/make-construction';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /**

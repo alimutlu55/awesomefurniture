@@ -1,15 +1,16 @@
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/catalogue/domain/construction/method-registry';
 import { methodHardware, methodLimits, pieceMethods, withMethod } from '../../src/furniture/domain/construction/piece-methods';
-import { constructionOf, isDefaultConstruction } from '../../src/design/domain/make/make-construction';
+import { isDefaultConstruction } from '../../src/design/domain/make/make-construction';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { createProject } from '../../src/design/domain/project/project';
-import { platformStudio } from '../../src/catalogue/domain/studio-context';
-import { createEditorMapper, startingScene } from '../../src/saving/application/editor-mapper';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 const { sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 

@@ -1,13 +1,14 @@
+import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
+import { constructionOf } from '../../src/catalogue/domain/make/saved-construction';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import type { EditorState } from '../../src/editing/application/projects/editor-scene';
-import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { placePieces } from '../../src/layout/domain/room-pieces';
-import { pieceBoards } from '../../src/documents/domain/unit-detail';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
-import { constructionOf, type Construction } from '../../src/design/domain/make/make-construction';
+import { type Construction } from '../../src/design/domain/make/make-construction';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { alone } from './rule-fixtures';
 import { studioContext } from '../../src/catalogue/domain/studio-context';

@@ -3,9 +3,10 @@
  * registry (wardrobe/shape/corners.ts), routed on a CNC and edged along its outline. Its corners are its `contour`, which
  * Make, the cut list and the production files read from the board (front-contours.ts), never from this key.
  */
+import type { FrontNumbers } from '../../../catalogue/domain/wardrobe/front-style-items';
 import type { ContourCorner, FaceCorner } from '../drawings/board-shape';
 import { CORNER_CURVES, cornerCurve } from '../../../basics/domain/geometry/corners';
-import { choice, frontChoice, frontNumber, mm, type FrontGeometryDef, type FrontNumbers } from './front-geometry-fields';
+import { choice, frontChoice, frontNumber, mm, type FrontGeometryDef } from './front-geometry-fields';
 
 /** Which of the leaf's corners are rounded, in its face (x across, y up): `00` its bottom left. */
 const WHICH: Readonly<Record<string, readonly FaceCorner[]>> = { all: ['00', '10', '11', '01'], top: ['01', '11'], bottom: ['00', '10'] };

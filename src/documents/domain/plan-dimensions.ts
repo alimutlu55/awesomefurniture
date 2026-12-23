@@ -1,12 +1,13 @@
+import type { PlacedPiece } from '../../furniture/domain/placed-piece';
+import { unitAxes } from '../../basics/domain/geometry/turned';
+import { plan } from '../../basics/domain/drawings/plan-point';
 import { planLevelRows } from './plan-levels';
 import { isWallUtility } from '../../design/domain/studio/wall-utilities';
 import type { Studio } from '../../design/domain/studio/studio';
 import { cornerDegree } from '../../design/domain/studio/studio';
 import { type Dimensions, type Item, mm, stops } from '../../basics/domain/drawings/drawing';
-import { type PlacedPiece, wallGeometry } from '../../layout/domain/room-pieces';
-import { plan } from './plan-symbols';
+import { wallGeometry } from '../../layout/domain/room-pieces';
 import { cornerFaceWidths, installationWidthStops } from '../../furniture/domain/boards/corner-widths';
-import { unitAxes } from '../../furniture/domain/kitchen/kitchen-runs';
 import { kitchenUnit, installationKind } from '../../design/domain/kitchen/kitchen-units';
 import { worktopOverhangOf } from '../../furniture/domain/kitchen/worktop-values';
 import { cornerChainLabels } from './corner-setout';

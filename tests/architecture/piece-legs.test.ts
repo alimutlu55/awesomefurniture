@@ -2,9 +2,8 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startingScene } from '../../src/saving/application/editor-mapper';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import type { EditorCabinet, EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { type EditorCabinet, type EditorScene, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { presetChoice, PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
 import { standChoiceOf, offeredLegs, onFurnitureLegs } from '../../src/furniture/domain/stand-choice';
 import { standChoices } from '../../src/furniture/domain/stand-choices';
