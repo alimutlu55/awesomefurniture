@@ -69,9 +69,11 @@ const stepPart = (def: SpecStepDef): 'piece' | 'bay' | 'fitting' | 'board' | 'do
   return fields.includes('fitting') ? 'fitting' : fields.includes('board') ? 'board' : fields.includes('door') ? 'door' : fields.includes('bay') ? 'bay' : 'piece';
 };
 const WALL_SIDE_MEANS = { front: 'The face the wall\'s length is read along.', back: 'The face behind it, in the room at its back.' };
-const REFS = new Set(['bay', 'fitting', 'board', 'door']);
+/** The parts inside a piece that a step's field can name, by the names a reference gives them. */
+const REFS = ['bay', 'fitting', 'board', 'door'] as const;
+const isRef = (kind: string): kind is (typeof REFS)[number] => (REFS as readonly string[]).includes(kind);
 /** Steps that take no value and are quick to try: tried on a copy, so one the editor would refuse is listed with its reason. */
-const tryable = (def: SpecStepDef) => !def.room && def.key !== 'fill-bay' && Object.values(def.fields).every(f => REFS.has(f.is));
+const tryable = (def: SpecStepDef) => !def.room && def.key !== 'fill-bay' && Object.values(def.fields).every(f => isRef(f.is));
 
 /** What each of a choice's values is, in the words of the step. */
 function meaning(field: StepField, values: readonly string[], design: EditorState, offer: StepOffer, door?: string): { readonly means?: Readonly<Record<string, string>> } {
@@ -79,7 +81,7 @@ function meaning(field: StepField, values: readonly string[], design: EditorStat
   return told.length ? { means: Object.fromEntries(told) } : {};
 }
 function fieldOffer(field: StepField, design: EditorState, offer: StepOffer, bay: number, door?: string): Param | null {
-  if (REFS.has(field.is)) return null;
+  if (isRef(field.is)) return null;
   if (field.is === 'number') {
     const range = allowedRange(field, design, offer), whole = field.whole && range.kind !== 'list' ? { values: Array.from({ length: range.max - range.min + 1 }, (_, n) => range.min + n) } : null;
     return { type: 'number', what: field.what, ...(range.kind === 'list' ? { values: range.values } : whole ?? { min: range.min, max: range.max }),
@@ -108,36 +110,45 @@ function followed(def: SpecStepDef, fields: Record<string, Param>, design: Edito
   }
 }
 
-function stepOffer(def: SpecStepDef, stands: { readonly scene: EditorScene; readonly cabinet: EditorCabinet }, offer: StepOffer, ref: PartRef): ActionOffer | { why: string } {
-  const design = stands.cabinet.state;
-  const applies = def.applies?.(design, offer) ?? true;
-  if (applies !== true) return { why: applies };
-  const bay = (ref.bay ?? 1) - 1, fields: Record<string, Param> = {}, example: Record<string, unknown> = { do: def.key, piece: ref.piece };
+/** The fields a step takes on this part, and an example that names the part and gives each field that must be given its
+ * first value here. */
+function stepFields(def: SpecStepDef, design: EditorState, offer: StepOffer, bay: number, ref: PartRef) {
+  const fields: Record<string, Param> = {}, example: Record<string, unknown> = { do: def.key, piece: ref.piece };
   const item = design.secs[bay]?.[(ref.fitting ?? 1) - 1];
   for (const [name, field] of Object.entries(def.fields)) {
     if ('has' in field && field.has && item && !field.has(item)) continue;
-    if (field.is === 'bay') example.bay = ref.bay;
-    else if (field.is === 'fitting') example.fitting = ref.fitting;
-    else if (field.is === 'board') example.board = ref.board;
-    else if (field.is === 'door') example.door = ref.door;
+    if (isRef(field.is)) example[field.is] = ref[field.is];
     const described = fieldOffer(field, design, offer, bay, ref.door);
     if (!described) continue;
     fields[name] = described;
-    if (!('optional' in described)) example[name] = Array.isArray(described.values) ? described.values[0] : 'min' in described ? described.min : (described.first as unknown[] | undefined)?.[0];
+    if (!('optional' in described)) example[name] = firstOf(described);
   }
-  followed(def, fields, design, offer, bay);
-  // A choice that follows another (a method of its family) takes the first value of the one the example names.
+  return { fields, example };
+}
+/** The first value a field takes here: of its list, of a list too long to give, or its least number. */
+const firstOf = (field: Param): unknown => Array.isArray(field.values) ? field.values[0] : 'min' in field ? field.min : (field.first as unknown[] | undefined)?.[0];
+
+/** A choice that follows another (a method of its family) takes the first value of the one the example names. */
+function exampleFollows(fields: Readonly<Record<string, Param>>, example: Record<string, unknown>) {
   for (const [name, field] of Object.entries(fields)) {
     const [other, by] = Object.entries(field.by ?? {})[0] ?? [];
     if (other && by && !field.optional && example[name] === undefined) example[name] = by[String(example[other])]?.[0];
   }
+}
+
+function stepOffer(def: SpecStepDef, stands: { readonly scene: EditorScene; readonly cabinet: EditorCabinet }, offer: StepOffer, ref: PartRef): ActionOffer | { why: string } {
+  const design = stands.cabinet.state;
+  const applies = def.applies?.(design, offer) ?? true;
+  if (applies !== true) return { why: applies };
+  const bay = (ref.bay ?? 1) - 1, { fields, example } = stepFields(def, design, offer, bay, ref);
+  followed(def, fields, design, offer, bay);
+  exampleFollows(fields, example);
   const at = { bay, fitting: (ref.fitting ?? 1) - 1, board: (ref.board ?? 1) - 1, door: ref.door ?? '', leaf: ref.door ?? '', leafGiven: false };
   const fits = def.fits?.(design, at, offer, stands) ?? true;
   if (fits !== true) return { why: fits };
   Object.assign(example, def.sample?.(design, at, offer, stands));
-  const empty = Object.entries(fields).find(([, f]) => f.type === 'choice' && !f.optional && Array.isArray(f.values) && !f.values.length);
-  if (empty) return { why: `${String(empty[1].what)}: nothing is offered or fits here now.` };
-  return { do: def.key, does: def.does, fields, example };
+  const empty = Object.values(fields).find(f => f.type === 'choice' && !f.optional && Array.isArray(f.values) && !f.values.length);
+  return empty ? { why: `${String(empty.what)}: nothing is offered or fits here now.` } : { do: def.key, does: def.does, fields, example };
 }
 
 /** What a piece has inside it, for naming its parts: its bays, how many fittings each bay has (left to right), its loose
