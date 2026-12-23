@@ -101,7 +101,11 @@ async function runEntry(t: TestContext, shown: ReturnType<typeof openPage>, expe
   return { ...shown, expected,
     get editor() { return editor(); },
     /** The design as the editor saved it by itself, in the editor's own terms. */
-    design: () => expected.opens(shown.drafts.read()!.document),
+    design() {
+      const kept = shown.drafts.read();
+      assert.ok(kept, 'Nothing was saved');
+      return expected.opens(kept.document);
+    },
     /** The design as the editor saved it by itself is the expected one. */
     saved(step: string) { shown.check(step, shown.drafts.read()?.document, expected.document()); },
   };
