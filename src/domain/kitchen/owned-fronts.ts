@@ -2,7 +2,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { fullHeightFridgeHousing } from './kitchen-fronts';
-import { doorFit } from '../wardrobe/door-layout';
+import { doorFit } from '../wardrobe/door-fit';
 import { frontRect, type FrontEdge } from '../wardrobe/front-rect';
 import { hangsOnWall } from '../furniture/piece-stand';
 import type { FaceWidth } from './corner-widths';

@@ -27,7 +27,8 @@ test('full overlay: leaves cover both outer sides and meet on the partitions\' c
   close(a!.y0, PLINTH + .2, 'one reveal above the plinth');
 });
 
-import { doorFit, doorTop, fittingDepthOf } from '../../src/domain/wardrobe/door-layout';
+import { doorTop } from '../../src/domain/wardrobe/door-layout';
+import { doorFit, fittingDepthOf } from '../../src/domain/wardrobe/door-fit';
 import { doorStandoff } from '../../src/domain/wardrobe/front-values';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { cuttingList } from '../../src/domain/drawings/cutting-list';

@@ -160,7 +160,7 @@ export interface HingeRule {
 }
 
 /** A wooden leaf's thickness in whole millimetres: its own decor's, else the piece's fronts'. Read directly rather than
- * through door-layout's leafThickness, which reaches this module through front-styles. */
+ * through door-fit's leafThickness, which reaches this module through front-styles. */
 const leafThicknessMm = (studioCtx: StudioContext, leaf: HingeLeaf, design: HingeDesign) =>
   Math.round(leaf.decorId ? getDecor(studioCtx, leaf.decorId).thicknessMm : frontThicknessOf(studioCtx, design) * 10);
 /** The thinnest door the piece's thick-door hinge takes, in mm: where the thick-door rule starts. None: it never applies. */
@@ -185,7 +185,7 @@ export const HINGE_RULES: readonly HingeRule[] = [
     applies: (leaf) => !!leaf.corner,
   },
   {
-    // `glass` is a leaf clamped at its edge (door-layout.ts leafClamped): a pane. A mirror on a carrier board is not.
+    // `glass` is a leaf clamped at its edge (door-fit.ts leafClamped): a pane. A mirror on a carrier board is not.
     role: GLASS_ROLE,
     slot: 'glass',
     label: 'Glass and mirror doors',

@@ -7,7 +7,7 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import {
   backFaceOf, baseDepthOf, depthForFitting, interiorDepth, partitionDepthOf, partitionSetbackFor, wardrobeBackThickness,
 } from '../../src/domain/wardrobe/carcass';
-import { fittingDepthOf } from '../../src/domain/wardrobe/door-layout';
+import { fittingDepthOf } from '../../src/domain/wardrobe/door-fit';
 import { drawerExtension, drawerTravel } from '../../src/domain/wardrobe/drawer-runners';
 import { drawerPull } from '../../src/domain/make/front-motions';
 

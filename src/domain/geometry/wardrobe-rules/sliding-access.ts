@@ -17,7 +17,7 @@ import { createWardrobeGeometry } from '../wardrobe-geometry.js';
 import { interiorFloorOf, wardrobePanelThickness } from '../../wardrobe/carcass';
 import { innerFrontFit } from '../../wardrobe/front-values';
 import { fitting, hasTrait } from '../../wardrobe/fittings';
-import { fittingDepthOf } from '../../wardrobe/door-layout';
+import { fittingDepthOf } from '../../wardrobe/door-fit';
 import type { EditorDesign } from '../../wardrobe/editor-design';
 import { slides, slidingDepth, slidingLeafCounts, slidingLeaves, slidingSetup, slidingSpan, type SlidingLeaf } from '../../wardrobe/sliding-doors';
 

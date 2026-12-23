@@ -10,7 +10,7 @@ import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { unitAxes } from '../kitchen/kitchen-runs';
 import { gapsAround, type PlacedBox } from '../studio/scene-gaps';
 import type { Studio } from '../studio/studio';
-import { doorFit, doorThickness } from '../wardrobe/door-layout';
+import { doorFit, doorThickness } from '../wardrobe/door-fit';
 import { hasTrait } from '../wardrobe/fittings';
 import { r1 } from './wall-place';
 

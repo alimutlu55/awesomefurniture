@@ -1,6 +1,7 @@
 import type { EditorDesign } from './editor-design';
 import { plinthOf } from './carcass';
-import type { DoorArea, DoorFit } from './door-layout';
+import type { DoorArea } from './door-layout';
+import type { DoorFit } from './door-fit';
 
 /**
  * One geometry for every front (C2): where a front stands from the boards and fronts round its opening, by the piece's

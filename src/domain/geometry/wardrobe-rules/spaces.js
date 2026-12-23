@@ -1,5 +1,5 @@
 import { MODS } from '../../wardrobe/catalog.js';
-import { fittingDepthOf } from '../../wardrobe/door-layout';
+import { fittingDepthOf } from '../../wardrobe/door-fit';
 import { frontRailNeeds, railFacesFront } from '../../wardrobe/interior-values';
 import { interiorFloorOf } from '../../wardrobe/carcass';
 import { openFloorsOf } from '../../wardrobe/open-floor';

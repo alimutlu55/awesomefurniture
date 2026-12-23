@@ -10,7 +10,7 @@ import { backFaceOf, type PanelStockDesign } from '../wardrobe/carcass';
 import { drawerExtension, drawerTravel, pullOutSlides, runnerUnder } from '../wardrobe/drawer-runners';
 import { resolveHinge } from '../wardrobe/hinges';
 import { buildHingeConfig, type HingeKinematicsConfig } from '../wardrobe/hinge-kinematics';
-import { doorFit } from '../wardrobe/door-layout';
+import { doorFit } from '../wardrobe/door-fit';
 import { cargoPulloutGeometry, onPulloutFrame } from '../kitchen/cargo-pullout';
 import type { DrawerBox } from './drawer-box';
 import { cargoTravel } from './cargo-travel';

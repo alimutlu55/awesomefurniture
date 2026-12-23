@@ -1,6 +1,6 @@
 import { depthForFitting } from '../../wardrobe/carcass';
 import { minHangingDepthOf } from '../../wardrobe/interior-values';
-import { fittingDepthOf, frontInside } from '../../wardrobe/door-layout';
+import { fittingDepthOf, frontInside } from '../../wardrobe/door-fit';
 import { hasTrait } from '../../wardrobe/fittings';
 import { isKitchen } from '../../furniture/furniture-traits';
 import { mm } from '../drawing';

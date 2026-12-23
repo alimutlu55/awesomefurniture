@@ -7,7 +7,8 @@ import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { interiorFloorOf, dividerBoardRect, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { cabinetDoors, doorFit, doorSpaces } from '../../src/domain/wardrobe/door-layout';
+import { cabinetDoors, doorSpaces } from '../../src/domain/wardrobe/door-layout';
+import { doorFit } from '../../src/domain/wardrobe/door-fit';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 test('starter cupboards above fittings have a fixed floor, usable openings and one continuous door group', () => {

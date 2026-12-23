@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { dividerRoofPatches } from '../../domain/wardrobe/shape/roof-divider';
 import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { fittingDepthOf } from '../../domain/wardrobe/door-layout';
+import { fittingDepthOf } from '../../domain/wardrobe/door-fit';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { boardSeed, boardUVs } from './board-geometry';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';

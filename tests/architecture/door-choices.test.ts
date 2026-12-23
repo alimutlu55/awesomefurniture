@@ -7,7 +7,8 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { columnChoices, columnDoors, doorColumns, topAt, type ColumnDoors } from '../../src/domain/wardrobe/door-choices';
-import { cabinetDoorLeaves, cabinetDoors, doorFit } from '../../src/domain/wardrobe/door-layout';
+import { cabinetDoorLeaves, cabinetDoors } from '../../src/domain/wardrobe/door-layout';
+import { doorFit } from '../../src/domain/wardrobe/door-fit';
 import { tooWideForDoors } from '../../src/domain/wardrobe/door-offers';
 import { constructionCases } from './construction-cases';
 

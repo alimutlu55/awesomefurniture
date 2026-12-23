@@ -1,6 +1,6 @@
 import { RAIL_ENTRY } from '../hardware/rails-supports-hardware';
 import { constructionOf, type Construction } from '../make/make-construction';
-import { fittingDepthOf } from './door-layout';
+import { fittingDepthOf } from './door-fit';
 import { hasTrait } from './fittings';
 
 import type { StudioContext } from '../catalog/studio-context';

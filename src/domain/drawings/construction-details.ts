@@ -6,7 +6,7 @@ import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { DEFAULT_PLINTH_SETBACK_CM, plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import { plinthSetbackOf } from '../wardrobe/plinth-setback';
 import { worktopThickness } from '../materials/configured-materials';
-import { type DoorFit, doorFit, doorThickness } from '../wardrobe/door-layout';
+import { type DoorFit, doorFit, doorThickness } from '../wardrobe/door-fit';
 import { frontOverlay, resolveFronts } from '../wardrobe/front-styles';
 import {
   backLipOf, DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM, DEFAULT_PARTITION_SETBACK_MM, fittingSetbackOf, isGroovedBack, partitionSetbackFor,

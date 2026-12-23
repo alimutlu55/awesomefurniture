@@ -8,7 +8,7 @@ import { hangsItsFront } from '../kitchen/fitting-fronts';
 import { parseLeafKey } from '../wardrobe/front-styles';
 import { doorAt, joinableSides } from '../wardrobe/door-shaping';
 import { doorFault, leafCountProblem, tooWideForDoors } from '../wardrobe/door-offers';
-import { doorFit } from '../wardrobe/door-layout';
+import { doorFit } from '../wardrobe/door-fit';
 import { frontsBehindDoors, stayShutProblem } from '../wardrobe/door-contents';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { HUNG_FRONT_TYPES, frontTypeRefusal } from '../wardrobe/front-type-fit';

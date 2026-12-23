@@ -19,7 +19,7 @@ import type { PullOutSlides } from '../../domain/hardware/runner-geometry';
 import { drawerMechanism } from '../../domain/wardrobe/drawer-mechanism';
 import { drawerExtension, drawerTravel } from '../../domain/wardrobe/drawer-runners';
 import { drawerSlide, travelling } from './drawer-slide';
-import { fittingDepthOf, frontInside } from '../../domain/wardrobe/door-layout';
+import { fittingDepthOf, frontInside } from '../../domain/wardrobe/door-fit';
 import { railDropOf, railRadius } from '../../domain/wardrobe/interior-values';
 import { slides } from '../../domain/wardrobe/sliding-doors';
 import { COL } from '../editor/editor-format.js';

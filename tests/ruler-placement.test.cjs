@@ -139,7 +139,7 @@ test('drag preview sizes and positive gaps share anchored rulers and disappear w
  const f = roomRenderFixture(t), s = f.model.activeCabinet().state;
  s.secs = [[{ k: 'shelf', h: 35, w: 90, x: 0, y: 20 }]]; f.renderer.build();
  const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
- const { fittingDepthOf } = require('../src/domain/wardrobe/door-layout.ts');
+ const { fittingDepthOf } = require('../src/domain/wardrobe/door-fit.ts');
  const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => s), layouts = s.secs.map((_, i) => geometry.computeLayout(i));
  const keep = new Set(); f.renderer.drawClearances({ to: 0, index: 0, layouts }, s.secs[0][0], keep);
  const preview = Object.values(f.renderState.prevLab);

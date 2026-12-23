@@ -22,7 +22,7 @@ import { resolveMaterials } from '../../src/domain/materials/configured-material
 import { createProject } from '../../src/domain/project/project';
 import { wardrobeBackThickness, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { doorFit, doorThickness, fittingDepthOf } from '../../src/domain/wardrobe/door-layout';
+import { doorFit, doorThickness, fittingDepthOf } from '../../src/domain/wardrobe/door-fit';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { doorStandoff, frontThicknessOf } from '../../src/domain/wardrobe/front-values';
 import { hingeFor, resolveHinge } from '../../src/domain/wardrobe/hinges';

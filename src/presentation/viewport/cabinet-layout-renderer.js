@@ -18,7 +18,7 @@ import { createFittingRenderer } from './fitting-renderer.js';
 import { FOOT_ROOM_CM, openFloorsOf } from '../../domain/wardrobe/open-floor';
 import { backFaceOf, besideInnerFrontDepth, fittingDepth, fittingSetbackOf, interiorFloorOf, partitionDepthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { innerFrontFit, innerFrontThickness } from '../../domain/wardrobe/front-values';
-import { doorFit, fittingDepthOf, frontInside, partitionInside } from '../../domain/wardrobe/door-layout';
+import { doorFit, fittingDepthOf, frontInside, partitionInside } from '../../domain/wardrobe/door-fit';
 import { measureNumber, unitSuffix } from '../editor/editor-format.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../../domain/geometry/shared-board-spans';

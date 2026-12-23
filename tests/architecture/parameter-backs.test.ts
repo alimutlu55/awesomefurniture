@@ -9,7 +9,7 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import {
   backFaceOf, baseDepthOf, interiorDepth, partitionDepthOf, wardrobeBackThickness,
 } from '../../src/domain/wardrobe/carcass';
-import { fittingDepthOf } from '../../src/domain/wardrobe/door-layout';
+import { fittingDepthOf } from '../../src/domain/wardrobe/door-fit';
 import { drawerExtension } from '../../src/domain/wardrobe/drawer-runners';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
 import { constructionDetails } from '../../src/domain/drawings/construction-details';

@@ -4,7 +4,8 @@
  * left open unless a door is planned over it (`openByDefault`), or why the change cannot be made.
  */
 import type { EditorDesign } from './editor-design';
-import { autoLeafCount, doorSpaces, cabinetDoors, doorFit, doorJoinAcross, type CabinetDoor, type DoorArea, type DoorOpening } from './door-layout';
+import { autoLeafCount, doorSpaces, cabinetDoors, doorJoinAcross, type CabinetDoor, type DoorArea, type DoorOpening } from './door-layout';
+import { doorFit } from './door-fit';
 import { groupOf, groupOpenings, joinsWithin, neighbourOpening } from './door-groups';
 import { coverProblem } from './door-contents';
 import { doorsHung, look, noDoorProblem, sagProblem, shortProblem, sizeProblem, type DoorShapeResult } from './door-shaping';

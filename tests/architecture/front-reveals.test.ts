@@ -10,7 +10,7 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import { createProject } from '../../src/domain/project/project';
 import { frontRevealOf } from '../../src/domain/wardrobe/front-values';
 import { frontsProblems, resolveFronts, withFrontStyle } from '../../src/domain/wardrobe/front-styles';
-import { doorFit } from '../../src/domain/wardrobe/door-layout';
+import { doorFit } from '../../src/domain/wardrobe/door-fit';
 import { constructionDetails } from '../../src/domain/drawings/construction-details';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';

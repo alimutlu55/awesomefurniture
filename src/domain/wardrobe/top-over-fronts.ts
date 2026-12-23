@@ -1,7 +1,7 @@
 import { cabinetBoards } from '../drawings/cabinet-boards';
 import { isFrontBoard, piecefronts } from '../drawings/fronts';
 import { resolveMaterials } from '../materials/configured-materials';
-import { doorFit } from './door-layout';
+import { doorFit } from './door-fit';
 import type { EditorDesign } from './editor-design';
 import { frontGeometry } from './front-geometries';
 import { FRONT_TYPES } from './front-types';

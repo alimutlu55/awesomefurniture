@@ -24,7 +24,7 @@ import { constructionDetails } from '../../src/domain/drawings/construction-deta
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { frontRevealOf } from '../../src/domain/wardrobe/front-values';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import { fittingDepthOf } from '../../src/domain/wardrobe/door-layout';
+import { fittingDepthOf } from '../../src/domain/wardrobe/door-fit';
 import { addItem } from './interior-probe';
 
 const business = 'joinery';

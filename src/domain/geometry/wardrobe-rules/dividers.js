@@ -1,5 +1,5 @@
 import { dividerBoardRect, horizontalDividerOrdinate, wardrobeDividerThickness, wardrobeShelfThickness } from '../../wardrobe/carcass';
-import { fittingDepthOf } from '../../wardrobe/door-layout';
+import { fittingDepthOf } from '../../wardrobe/door-fit';
 import { MIN_CUT_BOARD } from '../../wardrobe/shape/angle-cut';
 import { shelfContact, uprightContact } from './board-contact.js';
 /** @typedef {ReturnType<typeof import('./ceiling.js').createCeilingRules>} CeilingRules */

@@ -1,7 +1,7 @@
 import { furnitureTraits } from '../furniture/furniture-traits';
 import type { EditorDesign } from './editor-design';
 import { fitting } from './fittings';
-import { doorFit } from './door-layout';
+import { doorFit } from './door-fit';
 import { leafRect, type FrontEdge, type FrontEdges } from './front-rect';
 import { doorStandoff } from './front-values';
 import { wardrobePanelThickness } from '../make/board-values';

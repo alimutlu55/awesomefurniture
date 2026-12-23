@@ -1,6 +1,6 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
-import { doorThickness } from '../../src/domain/wardrobe/door-layout';
+import { doorThickness } from '../../src/domain/wardrobe/door-fit';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';

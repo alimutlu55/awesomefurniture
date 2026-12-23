@@ -6,7 +6,7 @@ import { pieceRunner } from '../hardware/piece-runner';
 import { SET_SLIDES } from '../hardware/pullout-hardware';
 import type { PullOutSlides } from '../hardware/runner-geometry';
 import { drawerExtension, drawerTravel, runnerSideGap } from '../wardrobe/drawer-runners';
-import { fittingDepthOf, frontInside } from '../wardrobe/door-layout';
+import { fittingDepthOf, frontInside } from '../wardrobe/door-fit';
 import { innerFrontFit } from '../wardrobe/front-values';
 import { innerFront, wardrobePanelThickness } from '../wardrobe/carcass';
 import { drawerBoxWallThickness } from '../make/board-values';
