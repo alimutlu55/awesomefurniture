@@ -1,9 +1,9 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { pieceCutLayout } from '../../src/domain/make/make-cut-layout';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { pieceCutLayout } from '../../src/build/domain/make-cut-layout';
 import { alone, wardrobe } from './rule-fixtures';
 
 /**

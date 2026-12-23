@@ -1,9 +1,9 @@
 import { resolve } from 'node:path';
-import type { CatalogSource } from '../../src/domain/catalog/catalog-source';
-import { resolveCatalog, type Catalog } from '../../src/domain/catalog/resolve-catalog';
-import type { DirectoryRecord } from '../../src/infrastructure/business/file-business-directory';
-import { BUSINESS_ASSETS_PREFIX } from '../../src/infrastructure/business/file-business-directory';
-import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import type { CatalogSource } from '../../src/setup/domain/catalog-source';
+import { resolveCatalog, type Catalog } from '../../src/setup/domain/resolve-catalog';
+import type { DirectoryRecord } from '../../src/setup/infrastructure/business/file-business-directory';
+import { BUSINESS_ASSETS_PREFIX } from '../../src/setup/infrastructure/business/file-business-directory';
+import { parseBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { marketingSiteEntry } from '../business-directory';
 
 /** The entry that holds the marketing site (furnidraw's own record, B86), as Node scripts and tests read it. */

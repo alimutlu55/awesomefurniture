@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PARAMETERS, parameter } from '../../src/domain/construction/parameters';
-import { numberField } from '../../src/domain/construction/field-descriptors';
-import { BOARD_STOCK_ROLES } from '../../src/domain/make/make-construction';
+import { PARAMETERS, parameter } from '../../src/furniture/domain/construction/parameters';
+import { numberField } from '../../src/catalogue/domain/construction/field-descriptors';
+import { BOARD_STOCK_ROLES } from '../../src/design/domain/make/make-construction';
 
 /** How a value is shown (B56): a board stock thickness in whole millimetres in every unit (D4), everything else a length
  * in the studio's unit. Decided from the board-stock role an entry names (`stock`), not from a list of keys. */

@@ -35,7 +35,7 @@ function installPageWith(page: string): Outcome {
   return JSON.parse(run.stdout);
 }
 
-const furnidrawPage = `(await import('./src/infrastructure/business/business-page.ts')).withPageEntry(readFileSync('editor.html', 'utf8'),
+const furnidrawPage = `(await import('./src/setup/infrastructure/business/business-page.ts')).withPageEntry(readFileSync('editor.html', 'utf8'),
   await (await import('./scripts/business-directory.ts')).marketingSitePageEntry(['businesses']))`;
 
 test('a page without an entry has no agent API: reading the entry throws first', () => {

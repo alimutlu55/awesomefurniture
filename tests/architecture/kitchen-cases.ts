@@ -2,10 +2,10 @@
 // every kitchen preset in base, upper and tall, every kitchen design in the fixtures, a two-bay unit, fridges hinged
 // either side (a split one too), a flap, a left and a right corner, and a corner with its installation strip.
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { KITCHEN_PRESETS, createKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
-import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
-import { isKitchen } from '../../src/domain/furniture/furniture-traits';
-import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
+import { KITCHEN_PRESETS, createKitchenDesign, kitchenInside } from '../../src/furniture/domain/kitchen/kitchen-design';
+import type { KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
+import { isKitchen } from '../../src/design/domain/furniture/furniture-traits';
+import type { EditorDesign, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
 import { parameterDesigns } from '../fixtures/parameter-designs';
 
 export type Placed = { design: EditorDesign; x?: number; z?: number; angle?: number };

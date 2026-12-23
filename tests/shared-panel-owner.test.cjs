@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { takeMobilePanel } = require('../src/presentation/editor/mobile-panel-owner.js');
+const { takeMobilePanel } = require('../src/kit/presentation/mobile-panel-owner.js');
 for (const width of [390, 900, 901, 1440, 1920]) {
  test(`${width}px: a newly opened panel replaces the previous editing surface`, () => {
   const nodes = new Map();

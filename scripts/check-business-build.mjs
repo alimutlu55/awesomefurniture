@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { businessEditorPage, businessManifest, pageEntryScript } from '../src/infrastructure/business/business-page.ts';
-import { BUSINESS_ASSETS_PREFIX } from '../src/infrastructure/business/file-business-directory.ts';
-import { registryProfile } from '../src/domain/catalog/registry-profile.ts';
+import { businessEditorPage, businessManifest, pageEntryScript } from '../src/setup/infrastructure/business/business-page.ts';
+import { BUSINESS_ASSETS_PREFIX } from '../src/setup/infrastructure/business/file-business-directory.ts';
+import { registryProfile } from '../src/setup/domain/registry-profile.ts';
 
 const HTML_ENTITIES = { '&amp;': '&', '&quot;': '"', '&#39;': "'", '&lt;': '<', '&gt;': '>' };
 const decodeHtml = text => text.replace(/&(?:amp|quot|#39|lt|gt);/g, entity => HTML_ENTITIES[entity]);

@@ -65,13 +65,19 @@ tapping the handle changes its height. Mouse, keyboard, and touch remain support
 
 ## Structure
 
+The code is divided by job first, then by layer: `src/<module>/<layer>`.
+[modules.json](scripts/architecture/modules.json) names the 25 modules, each with its one
+job, from the lowest to the highest. A module uses only the modules named before it, which
+`npm run check:boundaries` enforces; `known-leaks.json` beside it holds the connections
+still to be mended, and only gets shorter.
+
 | Directory | Responsibility |
 | --- | --- |
-| `src/domain` | Serializable designs, planner, fitting and cabinet geometry rules |
-| `src/application` | Design/cabinet commands, scene model/history, planner cache, project saving |
-| `src/infrastructure` | IndexedDB/memory adapters and validated serialization |
-| `src/presentation` | Workspace, inspectors, wizard, gestures, camera and managed Three.js viewport |
-| `src/app` | Browser startup and dependency wiring |
+| `src/<module>/domain` | The rules of the job: plain data and calculations |
+| `src/<module>/application` | What a person can do with it: commands, stores, ports |
+| `src/<module>/infrastructure` | Browser storage, the network and validated serialization |
+| `src/<module>/presentation` | Panels, gestures and the managed Three.js view |
+| `src/app` | Startup of the pages and the worker, and dependency wiring |
 | `tests/architecture` | Persistence, scene round-trips, concurrency, serialization, history |
 | `tests/*.test.cjs` | Editor regression, planner/command behavior, immutable UI baseline |
 
@@ -84,7 +90,7 @@ and [migration verification](docs/migration-verification.md).
 ## Embed editors
 
 `mountEditor({ root, initialScene?, projects? })` in
-`src/presentation/editor/mount-editor.ts` mounts an isolated editor and returns
+`src/editor/presentation/mount-editor.ts` mounts an isolated editor and returns
 `snapshot`, `viewport` and `dispose`. Give each container an explicit height.
 Multiple editors can share a document, with independent controls, shortcuts, state
 and rendering resources.

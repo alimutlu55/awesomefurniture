@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
-import { isFixture } from '../../src/domain/kitchen/kitchen-units';
-import { studioObstacles } from '../../src/domain/studio/studio-obstacles';
+import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry.js';
+import { isFixture } from '../../src/design/domain/kitchen/kitchen-units';
+import { studioObstacles } from '../../src/room/domain/studio-obstacles';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { PRACTICE_DESIGNS, practiceDesign } from '../helpers/practice-designs';
 

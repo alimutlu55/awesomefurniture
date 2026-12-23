@@ -1,20 +1,20 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pieceRunner } from '../../src/domain/hardware/piece-runner';
+import { pieceRunner } from '../../src/catalogue/domain/hardware/piece-runner';
 import * as THREE from 'three';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { piecePreset } from '../../src/domain/furniture/piece-presets';
-import { presetPiece } from '../../src/domain/furniture/new-storage-piece';
-import { boresClash } from '../../src/domain/make/bore-clearance';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { drawerBoardOffset, drawerPose, drawerRunnerForBoard, runnerTravel } from '../../src/domain/make/drawer-installation';
-import { installWindow, MAT, posePoint } from '../../src/domain/make/drawer-film';
-import { assemblyTimeline, playhead } from '../../src/domain/make/make-timeline';
-import { createMakePlayer } from '../../src/presentation/make/make-player';
-import { drawerRunnerMeshes } from '../../src/presentation/make/drawer-runner-3d';
-import { entryOf } from '../../src/domain/make/make-fixing';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { piecePreset } from '../../src/furniture/domain/piece-presets';
+import { presetPiece } from '../../src/furniture/domain/new-storage-piece';
+import { boresClash } from '../../src/furniture/domain/boards/bore-clearance';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { drawerBoardOffset, drawerPose, drawerRunnerForBoard, runnerTravel } from '../../src/build/domain/drawer-installation';
+import { installWindow, MAT, posePoint } from '../../src/build/domain/drawer-film';
+import { assemblyTimeline, playhead } from '../../src/build/domain/make-timeline';
+import { createMakePlayer } from '../../src/documents/presentation/make/make-player';
+import { drawerRunnerMeshes } from '../../src/documents/presentation/make/drawer-runner-3d';
+import { entryOf } from '../../src/build/domain/make-fixing';
 
 const make = (design = createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers')) => makePiece(PLATFORM_STUDIO, { pieces: [
   { id: 1, name: 'Drawers', x: 0, y: 0, z: 0, angle: 0, design },

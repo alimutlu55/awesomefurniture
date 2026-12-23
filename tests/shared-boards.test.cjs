@@ -1,9 +1,9 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {fittingBoardSpans,fittingPanels,sectionDividerBoards}=require('../src/domain/geometry/shared-board-spans.ts');
-const { studioContext } = require('../src/domain/catalog/studio-context.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const {fittingBoardSpans,fittingPanels,sectionDividerBoards}=require('../src/furniture/domain/geometry/shared-board-spans.ts');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 test('ceilings and explicit shelves own shared fitting boundaries',()=>{
  const top={x0:0,x1:60,y1:100};
@@ -14,7 +14,7 @@ test('ceilings and explicit shelves own shared fitting boundaries',()=>{
  assert.deepEqual(fittingBoardSpans(top,200,[{x0:20,x1:40,y0:100,y1:101.8}]),[{x0:0,x1:20},{x0:40,x1:60}]);
 });
 test('rendered adjoining compartments have one board at their shared edge and none beneath the ceiling',()=>{
- const {createFittingRenderer}=require('../src/presentation/viewport/fitting-renderer.ts');
+ const {createFittingRenderer}=require('../src/view-3d/presentation/fitting-renderer.ts');
  const panels=[];
  const mp={},renderer=createFittingRenderer({studioCtx:PLATFORM_STUDIO,resources:{wood:()=>mp,shade:()=>'',M:()=>({})},mp,md:{},mh:{},h:230,d:60,
   box:(...args)=>panels.push(args),geometry:{isBoxed:()=>false},group:{},getRenderDesign:()=>({}),garment(){}});
@@ -52,7 +52,7 @@ test('frame and explicit shelves supply support without duplicate fitting boards
  assert.deepEqual(explicit.bottom,[]);assert.ok(Math.abs(explicit.support[0].rise-1.8)<.001);
 });
 test('box contents sit on the support board, including isolated and shared compartments',()=>{
- const {createFittingRenderer}=require('../src/presentation/viewport/fitting-renderer.ts');
+ const {createFittingRenderer}=require('../src/view-3d/presentation/fitting-renderer.ts');
  for(const k of ['seasonal','shelf','basket'])for(const shared of [false,true]){
   const meshes=[],mp={};
   const renderer=createFittingRenderer({studioCtx:PLATFORM_STUDIO,resources:{wood:()=>mp,shade:()=>'',M:color=>({color})},mp,md:{},mh:{},h:230,d:60,
@@ -65,7 +65,7 @@ test('box contents sit on the support board, including isolated and shared compa
  }
 });
 test('isolated hanging rails omit the bottom board while other fittings retain both boundaries',()=>{
- const {createFittingRenderer}=require('../src/presentation/viewport/fitting-renderer.ts');
+ const {createFittingRenderer}=require('../src/view-3d/presentation/fitting-renderer.ts');
  for(const [k,h] of [['drawer',22],['sdrawer',14],['short',106],['long',160],['lift',106],['pants',80],['folded',28],['shoe',30],['shelf',30],['seasonal',40],['basket',40],['void',20]]){
   const meshes=[],mp={};
   const renderer=createFittingRenderer({studioCtx:PLATFORM_STUDIO,resources:{wood:()=>mp,shade:()=>'',M:()=>({})},mp,md:{},mh:{},h:300,d:60,
@@ -90,7 +90,7 @@ test('hanging rails have no generated bottom board; adjacent shelves and explici
  }
 });
 test('board schedules omit the generated bottom board for every hanging rail',()=>{
- const {boardSchedule}=require('../src/domain/planner/board-schedule.ts');
+ const {boardSchedule}=require('../src/planner/domain/board-schedule.ts');
  for(const k of ['short','long','lift']){
   const boards=boardSchedule([{width:60,items:[{k,h:106,y:50,x:0,w:60}]}],{w:63.6,h:230,d:60},[]).filter(b=>b.source==='fitting');
   assert.equal(boards.length,1,k+' retains only its top board');
@@ -98,8 +98,8 @@ test('board schedules omit the generated bottom board for every hanging rail',()
  }
 });
 test('cutting drawings omit rail bottom boards and retain an explicitly added shelf',()=>{
- const {cabinetBoards}=require('../src/domain/drawings/cabinet-boards.ts');
- const {createEditorState}=require('../src/application/projects/editor-state.ts');
+ const {cabinetBoards}=require('../src/furniture/domain/boards/cabinet-boards.ts');
+ const {createEditorState}=require('../src/furniture/application/projects/editor-state.ts');
  for(const k of ['short','long','lift']){
   const state={...createEditorState(platform),w:63.6,n:1,secs:[[{k,h:106,y:50,x:0,w:60}]],dividers:[]};
   const shelves=()=>cabinetBoards(PLATFORM_STUDIO, state).filter(b=>b.name==='Shelf');
@@ -110,7 +110,7 @@ test('cutting drawings omit rail bottom boards and retain an explicitly added sh
  }
 });
 test('board schedule records two isolated boards and one shared stacked boundary',()=>{
- const {boardSchedule}=require('../src/domain/planner/board-schedule.ts');
+ const {boardSchedule}=require('../src/planner/domain/board-schedule.ts');
  const cfg={w:63.6,h:230,d:60};
  const item={k:'seasonal',purpose:'seasonal',h:40,y:50,x:0,w:60};
  assert.equal(boardSchedule([{width:60,items:[item]}],cfg,[]).filter(b=>b.source==='fitting').length,2);
@@ -119,7 +119,7 @@ test('board schedule records two isolated boards and one shared stacked boundary
  assert.equal(shared.filter(b=>Math.abs(b.position.y-(9.8+90-.9))<.001).length,1);
 });
 test('board schedule shares the same rule as the viewport',()=>{
- const {boardSchedule}=require('../src/domain/planner/board-schedule.ts');
+ const {boardSchedule}=require('../src/planner/domain/board-schedule.ts');
  const boards=boardSchedule([{width:60,items:[{k:'short',purpose:'short',h:100,y:0,x:0,w:60},{k:'shelf',purpose:'reserve',h:116.6,y:101.8,x:0,w:60}]}],
   {w:63.6,h:230,d:60},[{i:0,orientation:'horizontal',x0:0,x1:60,y:100.9}]);
  assert.equal(boards.filter(b=>b.source==='fitting').length,0);

@@ -3,16 +3,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { layerOf, sourceFiles } from '../../scripts/architecture/source.mjs';
 import ts from 'typescript';
 import { studioFactories } from '../../scripts/architecture/studio-context-rule.mjs';
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
-import { platformStudio, requireStudioCtx, studioContext } from '../../src/domain/catalog/studio-context';
-import { resolvingContext } from '../../src/domain/catalog/resolving-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { knownItems } from '../../src/catalogue/domain/known-items';
+import { platformStudio, requireStudioCtx, studioContext } from '../../src/catalogue/domain/studio-context';
+import { resolvingContext } from '../../src/catalogue/domain/resolving-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { PLATFORM_CATALOG, PLATFORM_SOURCE, PLATFORM_STUDIO } from '../helpers/platform-catalog';
 
 const joineryCatalog = () => catalogFromSource({ business: 'joinery', assets: '/businesses/joinery/',
@@ -66,8 +66,8 @@ test('the platform\'s context is one object, the context of the platform catalog
 });
 
 test('a piece moved keeps its studio context and its data apart', async () => {
-  const { pieceOf } = await import('../../src/domain/pieces/pieces');
-  const { createEditorState } = await import('../../src/application/projects/editor-state');
+  const { pieceOf } = await import('../../src/layout/domain/pieces/pieces');
+  const { createEditorState } = await import('../../src/furniture/application/projects/editor-state');
   const cabinet = pieceOf(PLATFORM_STUDIO, { id: 1, x: 0, y: 0, z: 0, angle: 0, state: createEditorState(PLATFORM_STUDIO) });
   const moved = cabinet.at({ x: 40, y: 0, z: 0, angle: 0 });
   assert.equal(moved.studioCtx, PLATFORM_STUDIO);
@@ -79,7 +79,7 @@ test('a piece moved keeps its studio context and its data apart', async () => {
 async function presentationFactories(): Promise<[string, (ports: object) => unknown][]> {
   // Loaded, never run: a module that reads a DOM class when it loads (length-inputs.ts) finds one.
   (globalThis as { HTMLInputElement?: unknown }).HTMLInputElement ??= class {};
-  const files = execFileSync('git', ['ls-files', 'src/presentation'], { encoding: 'utf8' }).split('\n').filter(f => /\.(ts|js)$/.test(f) && !f.endsWith('.d.ts'));
+  const files = sourceFiles('src').filter(f => layerOf(f) === 'presentation' && !f.endsWith('.d.ts'));
   const found: [string, (ports: object) => unknown][] = [];
   for (const file of files) {
     const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);

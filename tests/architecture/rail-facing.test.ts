@@ -1,11 +1,11 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { constructionOf, type Construction } from '../../src/domain/make/make-construction';
-import { fittingDepthOf } from '../../src/domain/wardrobe/door-fit';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { constructionOf, type Construction } from '../../src/design/domain/make/make-construction';
+import { fittingDepthOf } from '../../src/furniture/domain/wardrobe/door-fit';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { alone, wardrobe } from './rule-fixtures';
 import { addItem } from './interior-probe';
 

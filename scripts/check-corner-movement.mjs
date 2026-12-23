@@ -15,13 +15,13 @@ try {
       '<meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
     await page.goto(base + '/corner-movement');
     const result = await page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
-      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
-      const { createSceneCommands } = await import('/src/application/commands/scene-commands.ts');
-      const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = studioContext(platformCatalog());
-      const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
-      const { createCabinetGeometry } = await import('/src/domain/geometry/cabinet-geometry.js');
-      const { cornerReturnJoints } = await import('/src/domain/kitchen/corner-widths.ts');
-      const { validateForManufacture } = await import('/src/domain/drawings/manufacturing-validation.ts');
+      const { mountEditor } = await import('/src/editor/presentation/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+      const { createSceneCommands } = await import('/src/layout/application/commands/scene-commands.ts');
+      const { createEditorState } = await import('/src/furniture/application/projects/editor-state.ts'); const { studioContext } = await import('/src/catalogue/domain/studio-context.ts'); const { platformCatalog } = await import('/src/setup/domain/platform-catalog.ts'); const platform = studioContext(platformCatalog());
+      const { createKitchenDesign } = await import('/src/furniture/domain/kitchen/kitchen-design.ts');
+      const { createCabinetGeometry } = await import('/src/layout/domain/geometry/cabinet-geometry.js');
+      const { cornerReturnJoints } = await import('/src/furniture/domain/kitchen/corner-widths.ts');
+      const { validateForManufacture } = await import('/src/checks/domain/drawings/manufacturing-validation.ts');
       const scene = { wardrobes: [
         { id: 1, name: 'Blind', x: 0, y: 0, z: 0, angle: 0,
           state: { ...createEditorState(platform), ...createKitchenDesign(platform, 'base', 'corner'), w: 102 } },

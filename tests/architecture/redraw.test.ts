@@ -5,13 +5,13 @@ import { isDeepStrictEqual } from 'node:util';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { DESIGN_SETTINGS } from '../../src/domain/design/design-settings';
+import { DESIGN_SETTINGS } from '../../src/design/domain/design-settings';
 import { SETTINGS, changed, kitchen, wardrobe, type Setting } from '../helpers/design-setting-samples';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import type { EditorCabinet, EditorState } from '../../src/application/projects/editor-scene';
-import { createWardrobeLamps } from '../../src/presentation/viewport/daylight';
-import { createKitchenRunRenderer } from '../../src/presentation/viewport/kitchen-run-renderer';
-import { createViewCutaway } from '../../src/presentation/viewport/view-cutaway';
+import type { EditorCabinet, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createWardrobeLamps } from '../../src/view-3d/presentation/daylight';
+import { createKitchenRunRenderer } from '../../src/view-3d/presentation/kitchen-run-renderer';
+import { createViewCutaway } from '../../src/view-3d/presentation/view-cutaway';
 
 const board = (color: string) => new THREE.MeshStandardMaterial({ color });
 const at = (id: number, x: number, state: EditorState): EditorCabinet => ({ id, name: `Piece ${id}`, x, y: 0, z: 0, angle: 0, state });

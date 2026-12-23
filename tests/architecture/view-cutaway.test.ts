@@ -1,11 +1,11 @@
-// What gives way to the view (domain/studio/view-cutaway.ts): the walls the camera stands behind, what hangs on them or
+// What gives way to the view (room/domain/view-cutaway.ts): the walls the camera stands behind, what hangs on them or
 // stands tall against them, whatever is between the camera and the piece being worked on, and, in a plan of several
 // rooms, the walls and pieces between the camera and the room in view.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { wallLine, type Studio } from '../../src/domain/studio/studio';
-import { SEE_OVER, viewCutaway, type CutawayView, type ViewBody } from '../../src/domain/studio/view-cutaway';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { wallLine, type Studio } from '../../src/design/domain/studio/studio';
+import { SEE_OVER, viewCutaway, type CutawayView, type ViewBody } from '../../src/room/domain/view-cutaway';
 
 // 4 × 3.2 m: w1 at the back (z = 0), w2 on the right, w3 at the front (z = 320), w4 on the left.
 const room = rectangleStudio(400, 320);

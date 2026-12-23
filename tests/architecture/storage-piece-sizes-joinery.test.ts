@@ -1,15 +1,15 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { furnitureModule } from '../../src/domain/furniture/furniture';
-import { presetChoice, type PiecePresetId } from '../../src/domain/furniture/piece-presets';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { furnitureModule } from '../../src/furniture/domain/furniture';
+import { presetChoice, type PiecePresetId } from '../../src/furniture/domain/piece-presets';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { doubledBoards } from '../helpers/doubled-boards';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 
 /** B53 with joinery installed: chests start 100 cm wide and are held to 120, TV units start 55 cm high; the other storage
  * pieces and wardrobes are as before (own file: it installs a catalog for the whole process). */

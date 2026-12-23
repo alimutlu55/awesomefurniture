@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { FIXTURES, TAPS } from '../../src/domain/studio/fixtures/fixture-kinds';
-import type { FixtureKind } from '../../src/domain/studio/fixtures/fixture-kinds';
-import type { StudioFixture } from '../../src/domain/studio/studio';
-import { modelOf } from '../../src/presentation/viewport/fixture-views';
-import { fixtureCardArt, setupArt, basinArt } from '../../src/presentation/editor/fixture-art';
+import { FIXTURES, TAPS } from '../../src/design/domain/studio/fixtures/fixture-kinds';
+import type { FixtureKind } from '../../src/design/domain/studio/fixtures/fixture-kinds';
+import type { StudioFixture } from '../../src/design/domain/studio/studio';
+import { modelOf } from '../../src/view-3d/presentation/fixture-views';
+import { fixtureCardArt, setupArt, basinArt } from '../../src/layout/presentation/fixture-art';
 
 const m = { ceramic: new THREE.MeshStandardMaterial(), metal: new THREE.MeshStandardMaterial(), front: new THREE.MeshStandardMaterial() };
 

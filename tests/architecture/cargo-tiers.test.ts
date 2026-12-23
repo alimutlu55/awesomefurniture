@@ -1,20 +1,20 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pieceRunner } from '../../src/domain/hardware/piece-runner';
+import { pieceRunner } from '../../src/catalogue/domain/hardware/piece-runner';
 import * as THREE from 'three';
-import { piecefronts } from '../../src/domain/drawings/fronts';
-import { CARGO_MECHANISM_ENTRY } from '../../src/domain/hardware/hardware-registry';
-import { cargoPulloutGeometry } from '../../src/domain/kitchen/cargo-pullout';
-import { cargoBracketCount, cargoTierCount, cargoTierOptions, cargoTierRange, isTallCargo } from '../../src/domain/kitchen/cargo-sizes';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { pulloutRoomOf } from '../../src/domain/kitchen/kitchen-seats';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
-import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
-import { updateCargoUI } from '../../src/presentation/editor/cargo-presenter';
-import { createKitchenFittingRenderer } from '../../src/presentation/viewport/kitchen-fitting-renderer';
-import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
+import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
+import { CARGO_MECHANISM_ENTRY } from '../../src/catalogue/domain/hardware/hardware-registry';
+import { cargoPulloutGeometry } from '../../src/furniture/domain/kitchen/cargo-pullout';
+import { cargoBracketCount, cargoTierCount, cargoTierOptions, cargoTierRange, isTallCargo } from '../../src/furniture/domain/kitchen/cargo-sizes';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { pulloutRoomOf } from '../../src/furniture/domain/kitchen/kitchen-seats';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { interiorFloorOf } from '../../src/furniture/domain/wardrobe/carcass';
+import type { EditorDesign, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
+import { updateCargoUI } from '../../src/furniture/presentation/cargo-presenter';
+import { createKitchenFittingRenderer } from '../../src/view-3d/presentation/kitchen-fitting-renderer';
+import { kitchenShelfSpan } from '../../src/furniture/domain/kitchen/kitchen-shelves';
 
 /** B14: the cargo frame's numbers are the mechanism's (CARGO_MECHANISM_ENTRY.rules.cargo), and the picker marks the
  * basket count that is built (bug 3: it marked 4 where 3 or 5 were built). */

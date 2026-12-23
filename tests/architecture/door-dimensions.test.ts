@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Vector3 } from 'three';
-import { createDoorDimensions } from '../../src/presentation/viewport/door-dimensions';
-import { doorFace } from '../../src/domain/drawings/fronts';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createDoorDimensions } from '../../src/view-3d/presentation/door-dimensions';
+import { doorFace } from '../../src/furniture/domain/drawings/fronts';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 
 type Drawn = { text: string; length: number };
 const chosenDoor = (doors: 'hinged' | 'sliding', key: string, shut = true) => {

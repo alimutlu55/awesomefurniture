@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { HINGES } from '../../src/domain/wardrobe/hinge-rules';
-import { buildHingeConfig, hingeLinkagePose, hingePoseMm, isZeroProtrusionKind } from '../../src/domain/wardrobe/hinge-kinematics';
-import { createHingeAssembly3D } from '../../src/presentation/viewport/hinge-3d';
+import { HINGES } from '../../src/furniture/domain/wardrobe/hinge-rules';
+import { buildHingeConfig, hingeLinkagePose, hingePoseMm, isZeroProtrusionKind } from '../../src/furniture/domain/wardrobe/hinge-kinematics';
+import { createHingeAssembly3D } from '../../src/view-3d/presentation/hinge-3d';
 
 const DEG = Math.PI / 180;
 /** How a door is hung on its upright, cm: the upright's inner face at x 0, the carcass front at z 0. */

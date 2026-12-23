@@ -2,8 +2,8 @@
 // module asking the traits is told the same as one asking the module.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FURNITURE, furnitureModule } from '../../src/domain/furniture/furniture';
-import { FURNITURE_TRAITS, fittingsShowFronts, furnitureKind, furnitureTraits, isKitchen, standsInRuns, takesSlidingDoors } from '../../src/domain/furniture/furniture-traits';
+import { FURNITURE, furnitureModule } from '../../src/furniture/domain/furniture';
+import { FURNITURE_TRAITS, fittingsShowFronts, furnitureKind, furnitureTraits, isKitchen, standsInRuns, takesSlidingDoors } from '../../src/design/domain/furniture/furniture-traits';
 
 /** Designs of every kind, of an older project with no product, and of products no module has (one is a name every object answers to). */
 const DESIGNS = [{}, { product: undefined }, { product: 'wardrobe' }, { product: 'kitchen' }, { product: 'sofa' }, { product: 'constructor' }, { product: '__proto__' }] as unknown as Parameters<typeof furnitureTraits>[0][];

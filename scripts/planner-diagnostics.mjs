@@ -1,7 +1,7 @@
-import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
-import { studioContext } from '../src/domain/catalog/studio-context.ts';
-import { designAll } from '../src/domain/planner/selection-planner.ts';
-import { dnaDistance } from '../src/domain/planner/layout-dna.ts';
+import { catalogFromSource } from '../src/setup/domain/catalog-source.ts';
+import { studioContext } from '../src/catalogue/domain/studio-context.ts';
+import { designAll } from '../src/planner/domain/selection-planner.ts';
+import { dnaDistance } from '../src/planner/domain/layout-dna.ts';
 import { siteEntry } from './lib/site-entry.ts';
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);

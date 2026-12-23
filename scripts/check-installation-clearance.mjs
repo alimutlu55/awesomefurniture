@@ -15,10 +15,10 @@ try {
     await page.goto(base + '/clearance-fixture');
     const mounted = await page.evaluate(async project => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
     const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: pageStudioCtx });
-      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
-      const { createEditorMapper } = await import('/src/application/projects/editor-mapper.ts');
-      const { validateForManufacture } = await import('/src/domain/drawings/manufacturing-validation.ts');
-      const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts');
+      const { mountEditor } = await import('/src/editor/presentation/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+      const { createEditorMapper } = await import('/src/saving/application/editor-mapper.ts');
+      const { validateForManufacture } = await import('/src/checks/domain/drawings/manufacturing-validation.ts');
+      const { setLengthUnit } = await import('/src/kit/presentation/length-unit-state.ts');
       setLengthUnit('mm');
       const scene = projectToScene(project); scene.activeWardrobe = 14;
       window.clearanceEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
@@ -52,9 +52,9 @@ try {
     await page.getByRole('button', { name: 'Close technical drawings', exact: true }).click();
     const panes = await page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
     const { sceneToProject } = createEditorMapper({ studioCtx: pageStudioCtx });
-      const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts'); const studioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
-      const { createEditorMapper } = await import('/src/application/projects/editor-mapper.ts');
-      const { automaticInstallationParts } = await import('/src/domain/kitchen/automatic-installation.ts');
+      const { createKitchenDesign } = await import('/src/furniture/domain/kitchen/kitchen-design.ts'); const studioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
+      const { createEditorMapper } = await import('/src/saving/application/editor-mapper.ts');
+      const { automaticInstallationParts } = await import('/src/layout/domain/kitchen/automatic-installation.ts');
       const unit = (id, x, kind) => ({ id, name: kind, x, y: 0, z: 0, angle: 0,
         state: { ...createKitchenDesign(studioCtx, kind), sel: 0, item: -1, divider: -1, space: null, open: false } });
       const scene = { wardrobes: [unit(1, 0, 'base'), unit(2, 30.9, 'end-panel'), unit(3, 30.9, 'end-panel'), unit(4, 61.8, 'base')], activeWardrobe: 1, nextWardrobeId: 5 };

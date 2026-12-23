@@ -1,6 +1,6 @@
 # Wall paint colours: where they come from
 
-`src/domain/studio/paints/data/<brand>.json` holds each maker's colours as the maker publishes them: its code, its name
+`src/room/domain/paints/data/<brand>.json` holds each maker's colours as the maker publishes them: its code, its name
 and the hex its own site gives for the colour. Nothing is estimated or converted: a colour without a published value is
 left out. Read on 2026-12-01.
 

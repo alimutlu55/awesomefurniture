@@ -4,9 +4,9 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openRooms, type OpenRect } from '../../src/domain/geometry/open-rooms';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { interiorOf, openingAt } from '../../src/domain/interior/interior';
+import { openRooms, type OpenRect } from '../../src/furniture/domain/geometry/open-rooms';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { interiorOf, openingAt } from '../../src/furniture/domain/interior/interior';
 import { editorOn } from './fitting-heights-probe';
 
 const area = (q: OpenRect) => (q.x1 - q.x0) * (q.y1 - q.y0);

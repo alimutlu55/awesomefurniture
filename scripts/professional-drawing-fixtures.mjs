@@ -1,6 +1,6 @@
 import { PLATFORM_STUDIO } from '../tests/helpers/platform-catalog.ts';
-import { rectangleStudio } from '../src/domain/studio/studio-templates.ts';
-import { createKitchenDesign } from '../src/domain/kitchen/kitchen-design.ts';
+import { rectangleStudio } from '../src/design/domain/studio/studio-templates.ts';
+import { createKitchenDesign } from '../src/furniture/domain/kitchen/kitchen-design.ts';
 export function drawingFixture(kind = 'l') {
   const room = rectangleStudio(420, 340, 300), studio = { ...room, walls: ['l', 'appliances'].includes(kind) ? room.walls.filter(w => w.id === 'w1' || w.id === 'w4') : room.walls,
     openings: [{ id: 'water', wall: 'w1', kind: 'water', offset: 110, width: 24, height: 20, sill: 48 }] };

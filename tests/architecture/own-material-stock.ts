@@ -1,4 +1,4 @@
-import { MATERIALS } from '../../src/domain/materials/material-collections';
+import { MATERIALS } from '../../src/catalogue/domain/materials/material-collections';
 
 /**
  * One stock of a profile's own materials as an entry of its own, with one `thicknessMm`: the values the materials

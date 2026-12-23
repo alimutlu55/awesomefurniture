@@ -1,28 +1,28 @@
 import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { resolveCatalog, type Catalog } from '../../src/domain/catalog/resolve-catalog';
-import { stampNewPiece } from '../../src/domain/catalog/stamp';
-import { presetStartingSize, presetStartingValues, startingElevation } from '../../src/domain/catalog/starting-values';
-import { defineParameter, type ParameterDefinition } from '../../src/domain/construction/parameter-registry';
-import { PARAMETERS, parameter } from '../../src/domain/construction/parameters';
-import { FURNITURE, furnitureModule } from '../../src/domain/furniture/furniture';
-import { piecePreset } from '../../src/domain/furniture/piece-presets';
-import { SIZE_KINDS, sizeKindOf } from '../../src/domain/furniture/size-kinds';
-import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-parameters';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { resolveCatalog, type Catalog } from '../../src/setup/domain/resolve-catalog';
+import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
+import { presetStartingSize, presetStartingValues, startingElevation } from '../../src/furniture/domain/catalog/starting-values';
+import { defineParameter, type ParameterDefinition } from '../../src/furniture/domain/construction/parameter-registry';
+import { PARAMETERS, parameter } from '../../src/furniture/domain/construction/parameters';
+import { FURNITURE, furnitureModule } from '../../src/furniture/domain/furniture';
+import { piecePreset } from '../../src/furniture/domain/piece-presets';
+import { SIZE_KINDS, sizeKindOf } from '../../src/furniture/domain/size-kinds';
+import { SIZE_LIMIT_PARAMETERS } from '../../src/furniture/domain/size-limit-parameters';
 import {
   ELEVATION_PARAMETERS, HANG_HEIGHT_PARAMETERS, PRESET_SIZE_PARAMETERS, STARTING_PARAMETERS, STARTING_SIZE_PARAMETERS,
-} from '../../src/domain/furniture/starting-size-parameters';
-import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
-import { createKitchenDesign, kitchenPreset, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
-import { kitchenUnit } from '../../src/domain/kitchen/kitchen-units';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+} from '../../src/furniture/domain/starting-size-parameters';
+import { FITTING_HEIGHT_PARAMETERS } from '../../src/furniture/domain/construction/fitting-size-parameters';
+import { createKitchenDesign, kitchenPreset, KITCHEN_PRESETS } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { kitchenUnit } from '../../src/design/domain/kitchen/kitchen-units';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { completeProfile } from '../helpers/complete-profile';
 const platformPort = studioContext(platformCatalog());
 

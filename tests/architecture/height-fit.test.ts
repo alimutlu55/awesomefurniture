@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { createHeightFit, heightRefusal } from '../../src/application/commands/height-fit';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
-import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { createSpecOffer } from '../../src/application/spec/spec-offer';
-import { kitchenInside } from '../../src/domain/kitchen/kitchen-fill';
-import { kitchenUnit } from '../../src/domain/kitchen/kitchen-units';
-import { worktopThickness } from '../../src/domain/materials/configured-materials';
+import { createHeightFit, heightRefusal } from '../../src/layout/application/commands/height-fit';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorMapper, startingScene } from '../../src/saving/application/editor-mapper';
+import type { EditorCabinet, EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { createSpecOffer } from '../../src/spec/application/spec-offer';
+import { kitchenInside } from '../../src/furniture/domain/kitchen/kitchen-fill';
+import { kitchenUnit } from '../../src/design/domain/kitchen/kitchen-units';
+import { worktopThickness } from '../../src/catalogue/domain/materials/configured-materials';
 import { make } from './buildability-cases';
-import { verifyPiece } from '../../src/domain/make/make-verify';
+import { verifyPiece } from '../../src/build/domain/make-verify';
 
-/** What stands in the project already, taken to another height (application/commands/height-fit.ts). */
+/** What stands in the project already, taken to another height (layout/application/commands/height-fit.ts). */
 const { heightStep, fitHeight } = createHeightFit({ studioCtx: PLATFORM_STUDIO });
 const offer = createSpecOffer(PLATFORM_STUDIO), { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const editor = (scene: EditorScene = startingScene()) => ({ scene, commands: createSceneCommands(() => scene, { studioCtx: PLATFORM_STUDIO }) });

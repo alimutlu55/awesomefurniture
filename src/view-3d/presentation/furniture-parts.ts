@@ -1,0 +1,130 @@
+import * as THREE from 'three';
+import { DEFAULT_BOARD_MM } from '../../design/domain/make/board-stock';
+import { drawerMechanism } from '../../furniture/domain/wardrobe/drawer-mechanism';
+import type { RunnerGeometry } from '../../catalogue/domain/hardware/runner-geometry';
+import { drawerSlide } from './drawer-slide';
+import { handleMesh } from './hardware';
+import { resolveHandle } from '../../catalogue/domain/wardrobe/handles';
+import type { BoxBuilder } from './frame-geometry';
+import { slabGeometry } from './worktop-cut-3d';
+import type { RunningFigure } from './running-figure';
+import { decorateFront } from './front-surface';
+import { styledPanel, type FrontMaterials } from './front-style-geometry';
+import { styleGrips, type FrontStyleDef } from '../../furniture/domain/wardrobe/front-styles';
+import type { MadeFront } from '../../furniture/domain/wardrobe/made-fronts';
+import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
+
+/**
+ * Parts any furniture is assembled from: front panels, drawer boxes, shelves inside a cupboard,
+ * pulls, continuous spans along a run (worktops, plinths), and a hob that sits in a worktop (a sink with its
+ * tap: sink-model.ts). Each takes its place and materials and adds itself to a group; nothing here knows which kind of
+ * furniture it is building. Centimetres; x along the width, y up, z towards the front.
+ */
+
+/** A mesh placed at a point, casting and receiving shadows. */
+export function partMesh(geometry: THREE.BufferGeometry, material: THREE.Material, parent: THREE.Object3D, x: number, y: number, z: number) {
+  const m = new THREE.Mesh(geometry, material);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
+
+/** Overlay fronts on a carcass whose front face is at `face`: panels, drawer boxes, shelves, pulls. Doors are the door
+ * system's (door-renderer.ts). */
+export function createFrontParts({ studioCtx, box, group, face, depth, rearFace, front, inside, metal, door = front, drawer = inside, drawerBottom = drawer, handleless = false, shelfThickness = 1.6,
+  frontThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS,
+  handle: givenHandle, pullMetal = metal, reveal, shelfSpan, frontStyle, styleMaterials, pieceLeft = 0, figure, runner }: {
+  handleless?: boolean; shelfThickness?: number; frontThickness?: number; drawerThickness?: number;
+  /** The cabinet's handle (handles.ts) and its fronts' reveal, the piece's own (front-values.ts frontRevealOf). Cm. */
+  handle?: ReturnType<typeof resolveHandle>; reveal: number;
+  /** The pulls' metal where a front has a handle of its own; absent: `metal`, as its runners. */
+  pullMetal?: THREE.Material;
+  /** What its drawers run on (piece-runner.ts). */
+  runner: RunnerGeometry;
+  /** The style a front panel of this rectangle is made in (made-fronts.ts frontMadeStyle); absent: plain slabs. */
+  frontStyle?(front: MadeFront): FrontStyleDef;
+  /** The metal of a style's aluminium frame and the material of its infill (by decor id); absent: drawn in the front's. */
+  styleMaterials?: Omit<FrontMaterials, 'face'>;
+  /** Where the piece's left face is in these coordinates, so a style's row rhythm is measured from it. Cm. */
+  pieceLeft?: number;
+  /** Where the figure runs on from front to front (running-figure.ts); absent: each front has its own. */
+  figure?: RunningFigure;
+  /** A shelf's extent across x0..x1 and its depth from the carcass's rear (z = 0), as the drawings cut it
+   * (kitchen-shelves.ts kitchenShelfSpan). Cm. */
+  shelfSpan(x0: number, x1: number): { x0: number; x1: number; z0: number; z1: number };
+  box: BoxBuilder; group: THREE.Object3D; face: number; depth: number; front: THREE.Material; inside: THREE.Material; metal: THREE.Material;
+  /** The back's face, from the rear of the carcass (backFaceOf): where a drawer box's runners end. */
+  rearFace: number;
+  door?: THREE.Material; drawer?: THREE.Material;
+  /** The drawers' bottoms, where they are another board than their walls. */
+  drawerBottom?: THREE.Material;
+} & { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createFrontParts');
+  const handle = givenHandle ?? resolveHandle(studioCtx, undefined);
+  const gap = reveal;
+  /** The cabinet's handle on a front `run` long along it, across (drawers, flaps) or upright (doors); none on a front (the
+   * panel it is on, `onPanel`, as `panel` returned it) made in a style that is its own grip (a handle rail). */
+  const pull = (run: number, x: number, y: number, vertical = false, on: THREE.Object3D = group, onPanel?: THREE.Object3D) => {
+    if (onPanel?.userData.grips) return;
+    const mesh = handleless ? null : handleMesh(handle, run, pullMetal, vertical, false, onPanel?.userData.frontStyle);
+    if (!mesh) return;
+    mesh.position.set(x, y, face + (front.userData.panelThickness ?? frontThickness) / 2);
+    on.add(mesh);
+  };
+  /** One front panel from y0 to y1 across x0..x1, a hairline gap all round, in the style it is made in when it is made of
+   * the fronts' board (an appliance's own steel or enamel front is not). */
+  const panel = (x0: number, x1: number, y0: number, y1: number, material = front, on: THREE.Object3D = group) => {
+    const thickness = material.userData.panelThickness ?? frontThickness;
+    const rect = { x0: x0 + gap / 2, x1: x1 - gap / 2, y0: y0 + gap / 2, y1: y1 - gap / 2 };
+    const outline = [{ x: rect.x0, y: rect.y0 }, { x: rect.x1, y: rect.y0 }, { x: rect.x1, y: rect.y1 }, { x: rect.x0, y: rect.y1 }];
+    const own = material === front || material === door, style = frontStyle && own ? frontStyle(rect) : undefined;
+    const place = own ? figure?.({ ...rect, x0: rect.x0 - pieceLeft, x1: rect.x1 - pieceLeft }) : undefined;
+    const mesh = (style && styledPanel(outline, thickness, face, style, { ...styleMaterials, face: material }, on, { offsetCm: rect.x0 - pieceLeft, place }))
+      ?? box(Math.max(1, x1 - x0 - gap), Math.max(1, y1 - y0 - gap), thickness, (x0 + x1) / 2, (y0 + y1) / 2, face, material, on, place);
+    // Its made style decides its own pull (`pull`'s `onPanel`): none when the front is its own grip.
+    mesh.userData.grips = !!style && styleGrips(style);
+    mesh.userData.frontStyle = style;
+    decorateFront(outline, thickness, face, material, on);
+    return mesh;
+  };
+  /** Adjustable shelves inside a cupboard at `heights` (cupboard-shelves.ts itemShelfHeights), each across the span the
+   * drawings cut it to. */
+  const shelves = (x0: number, x1: number, heights: readonly number[]) => {
+    const s = shelfSpan(x0, x1);
+    for (const y of heights) box(s.x1 - s.x0, shelfThickness, s.z1 - s.z0, (s.x0 + s.x1) / 2, y, (s.z0 + s.z1) / 2 - depth / 2, inside);
+  };
+  /** A drawer behind its applied front as it is built and hung (drawer-mechanism.ts): its own box front, open box and
+   * runners. Returns the part that travels, for the front and its pull to go on. */
+  const drawerBox = (cx: number, y: number, w: number, h: number) => drawerSlide(group, box, drawerMechanism(runner, {
+    x0: cx - w / 2, x1: cx + w / 2, floor: y, ceiling: y + h, frontY1: y + h, frontBack: depth / 2 - runner.setbackMm / 10, rear: rearFace - depth / 2, applied: true, thickness: drawerThickness,
+  }), { box: drawer, bottom: drawerBottom, metal });
+  return { panel, shelves, drawerBox, pull };
+}
+
+/** A slab along a run: `length` along its direction, `depth` from its footprint's back. A plinth is a board set
+ * back under the fronts, so it stands at the front of its footprint. */
+export function spanSlab(span: { kind: string; x: number; z: number; y: number; angle: number; length: number; depth: number; height: number }, material: THREE.Material, parent: THREE.Object3D, plinthThickness = DEFAULT_THICKNESS) {
+  const board = span.kind === 'plinth', depth = board ? plinthThickness : span.depth;
+  const m = partMesh(slabGeometry(span.length, span.height, depth, material), material, parent, span.x, span.y + span.height / 2, span.z);
+  m.rotation.y = span.angle * Math.PI / 180;
+  if (board) {
+    const a = span.angle * Math.PI / 180, shift = span.depth / 2 - plinthThickness / 2;
+    m.position.x += Math.sin(a) * shift;
+    m.position.z += Math.cos(a) * shift;
+  }
+  m.userData.kitchenSpan = span.kind;
+  return m;
+}
+
+/** A glass hob set in a worktop whose top is at `top`, centred on x over a space `w` wide, with four rings. */
+export function hob(parent: THREE.Object3D, x: number, top: number, w: number, depth: number, z: number, m: { glass: THREE.Material; ring: THREE.Material }) {
+  const hw = Math.max(20, w - 4), hd = Math.max(30, Math.min(depth - 8, 52));
+  partMesh(new THREE.BoxGeometry(hw, .6, hd), m.glass, parent, x, top + .3, z);
+  for (const [dx, dz, r] of [[-.25, -.22, 9], [.25, -.22, 7], [-.25, .22, 7], [.25, .22, 9]] as const) {
+    const burner = partMesh(new THREE.RingGeometry(r - .6, r, 40), m.ring, parent, x + dx * hw, top + .62, z + dz * hd);
+    burner.rotation.x = -Math.PI / 2;
+  }
+}

@@ -1,15 +1,15 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { rectangleStudio } = require('../src/domain/studio/studio-templates.ts');
-const { addCeiling } = require('../src/domain/studio/studio-ceiling.ts');
-const { setWallSize, splitWall, setInsideLength } = require('../src/domain/studio/studio-edit.ts');
-const { cleanStudio } = require('../src/domain/studio/studio-clean.ts');
-const { studioProblems } = require('../src/domain/studio/studio-validation.ts');
-const { lowerBoundary, COINCIDENT } = require('../src/domain/geometry/boundary.ts');
-const { createProject } = require('../src/domain/project/project.ts');
-const { createProjectCodec } = require('../src/infrastructure/serialization/project-codec.ts');
-const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
+const { rectangleStudio } = require('../src/design/domain/studio/studio-templates.ts');
+const { addCeiling } = require('../src/room/domain/studio-ceiling.ts');
+const { setWallSize, splitWall, setInsideLength } = require('../src/room/domain/studio-edit.ts');
+const { cleanStudio } = require('../src/room/domain/studio-clean.ts');
+const { studioProblems } = require('../src/room/domain/studio-validation.ts');
+const { lowerBoundary, COINCIDENT } = require('../src/basics/domain/geometry/boundary.ts');
+const { createProject } = require('../src/design/domain/project/project.ts');
+const { createProjectCodec } = require('../src/saving/infrastructure/serialization/project-codec.ts');
+const { platformStudio } = require('../src/catalogue/domain/studio-context.ts');
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≈ ${b}`);
 const meets = list => list.some((p, i) => Math.hypot(p.t - list[(i + 1) % list.length].t, p.y - list[(i + 1) % list.length].y) <= COINCIDENT);

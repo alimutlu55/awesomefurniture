@@ -1,5 +1,5 @@
-import type { AnalyticsEventMap } from '../domain/analytics/analytics-events';
-import { WebGLContextError } from '../presentation/viewport/webgl-context';
+import type { AnalyticsEventMap } from '../usage/domain/analytics-events';
+import { WebGLContextError } from '../view-3d/presentation/webgl-context';
 
 /** Bounded diagnostics distinguish a missing context from other WebGL startup exceptions. */
 export function startupFailureProperties(error: unknown, nav: Pick<Navigator, 'userAgent' | 'webdriver'>): AnalyticsEventMap['editor_startup_failed'] {

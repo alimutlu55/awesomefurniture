@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { defineProfileSection, PROFILE_SECTIONS, profileSection, profileSectionRegistry } from '../../src/domain/catalog/profile-sections';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { defineProfileSection, PROFILE_SECTIONS, profileSection, profileSectionRegistry } from '../../src/setup/domain/profile-sections';
 import { z } from 'zod';
-import { migrateBusinessProfile } from '../../src/infrastructure/serialization/business-profile-migrations';
-import { businessProfileSchema, PROFILE_SECTION_SCHEMAS } from '../../src/infrastructure/serialization/business-profile-codec';
+import { migrateBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-migrations';
+import { businessProfileSchema, PROFILE_SECTION_SCHEMAS } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { completeProfile } from '../helpers/complete-profile';
 
 test('the codec and profile sections use the same keys in registry order', () => {

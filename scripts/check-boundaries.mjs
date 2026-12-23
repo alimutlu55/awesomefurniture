@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { catalogStateIssues, moduleReferences } from './architecture/catalog-boundary.mjs';
+import { connections, leaks, moduleIssues } from './architecture/module-guard.mjs';
 import { studioContextIssues } from './architecture/studio-context-rule.mjs';
-import { parseSource, sourceFiles } from './architecture/source.mjs';
+import { layerOf, parseSource, sourceFiles } from './architecture/source.mjs';
 
 const root = resolve('src');
 const allowed = {
@@ -13,7 +14,7 @@ const allowed = {
   app: new Set(['app', 'presentation', 'infrastructure', 'application', 'domain']),
 };
 const errors = [];
-const layer = file => relative(root, file).split(sep)[0];
+const layer = file => layerOf(`src/${relative(root, file).split(sep).join('/')}`);
 
 function checkImport(file, specifier) {
   const from = layer(file);
@@ -36,5 +37,20 @@ for (const file of sourceFiles('src')) {
   errors.push(...catalogStateIssues(source));
   errors.push(...studioContextIssues(source));
 }
+
+// The module order. `--shorten` takes the closed leaks off the list; it never adds one.
+const KNOWN_LEAKS = 'scripts/architecture/known-leaks.json';
+const modules = JSON.parse(readFileSync('scripts/architecture/modules.json', 'utf8'));
+let known = JSON.parse(readFileSync(KNOWN_LEAKS, 'utf8'));
+const files = readdirSync('src', { recursive: true, withFileTypes: true }).filter(entry => entry.isFile())
+  .map(entry => relative('src', resolve(entry.parentPath, entry.name)).split(sep).join('/')).sort();
+const between = connections(files, file => readFileSync(`src/${file}`, 'utf8'));
+if (process.argv.includes('--shorten')) {
+  const left = new Set(leaks(between, modules));
+  known = known.filter(leak => left.has(leak));
+  writeFileSync(KNOWN_LEAKS, JSON.stringify(known, null, 1) + '\n');
+}
+errors.push(...moduleIssues({ modules, files, connections: between, known }));
+
 if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
-else console.log('Architecture dependency boundaries passed.');
+else console.log(`Architecture dependency boundaries passed. ${known.length} known leaks between modules are left to close.`);

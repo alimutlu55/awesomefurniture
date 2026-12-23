@@ -2,10 +2,10 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { createMakePlayer } from '../../src/presentation/make/make-player';
-import { createMake3d } from '../../src/presentation/make/make-3d';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { createMakePlayer } from '../../src/documents/presentation/make/make-player';
+import { createMake3d } from '../../src/documents/presentation/make/make-3d';
 
 function fixture() {
   const piece = makePiece(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'Screenshot cabinet', x: 0, y: 0, z: 0, angle: 0,

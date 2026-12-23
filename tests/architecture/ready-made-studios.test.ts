@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { specOffer } from '../../src/application/spec/spec-offer';
-import { setPieces } from '../../src/domain/sets/furniture-set';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { specOffer } from '../../src/spec/application/spec-offer';
+import { setPieces } from '../../src/spec/domain/sets/furniture-set';
 
 
 const ROOM = { width: 520, depth: 420 };

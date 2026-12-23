@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createSceneDescriber } from '../../src/application/spec/describe-scene';
+import { createSceneDescriber } from '../../src/spec/application/describe-scene';
 import { practiceAgent, practiceDesign, type PracticeDesign, practiceDocument } from '../helpers/practice-designs';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
 

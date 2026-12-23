@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createPlanRotation } from '../../src/presentation/editor/studio-2d-rotate';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createPlanRotation } from '../../src/layout/presentation/studio-2d-rotate';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
 
 function setup() {

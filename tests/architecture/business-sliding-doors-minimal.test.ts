@@ -1,22 +1,22 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
-import { studioContext, type StudioContext } from '../../src/domain/catalog/studio-context';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { createProject } from '../../src/domain/project/project';
-import type { SlidingFronts } from '../../src/domain/wardrobe/front-styles';
-import { slidingLeaves, slidingSetup } from '../../src/domain/wardrobe/sliding-doors';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { createSlidingDoorsChoices } from '../../src/presentation/editor/sliding-doors-choices';
+import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import type { BusinessProfile } from '../../src/setup/domain/business-profile';
+import { studioContext, type StudioContext } from '../../src/catalogue/domain/studio-context';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { createProject } from '../../src/design/domain/project/project';
+import type { SlidingFronts } from '../../src/furniture/domain/wardrobe/front-styles';
+import { slidingLeaves, slidingSetup } from '../../src/furniture/domain/wardrobe/sliding-doors';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { createSlidingDoorsChoices } from '../../src/doors/presentation/sliding-doors-choices';
 import { completeCollection } from '../helpers/complete-profile';
-import { collection } from '../../src/domain/catalog/collections';
-import { type CollectionChoice } from '../../src/domain/catalog/resolve-collection';
+import { collection } from '../../src/setup/domain/collections';
+import { type CollectionChoice } from '../../src/setup/domain/resolve-collection';
 
 /** B83 with minimal installed: it offers board leaves only (`sliding-leaf-builds`) and no glass. Its panel shows Plain
  * alone and no glass, an aluminium frame is refused, and a piece saved with one still opens, draws and can be changed.

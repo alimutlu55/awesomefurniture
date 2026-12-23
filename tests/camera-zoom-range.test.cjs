@@ -1,12 +1,12 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createCameraController } = require('../src/presentation/viewport/camera-controller.js');
-const { createCameraState } = require('../src/presentation/viewport/camera-state.ts');
-const { createCabinetGeometry } = require('../src/domain/geometry/cabinet-geometry.js');
-const { createStudio } = require('../src/domain/studio/studio-templates.ts');
-const { createTouchCamera } = require('../src/presentation/editor/touch-camera.ts');
-const { bindCanvasWheel } = require('../src/presentation/editor/bindings/canvas.js');
+const { createCameraController } = require('../src/view-3d/presentation/camera-controller.js');
+const { createCameraState } = require('../src/view-3d/presentation/camera-state.ts');
+const { createCabinetGeometry } = require('../src/layout/domain/geometry/cabinet-geometry.js');
+const { createStudio } = require('../src/design/domain/studio/studio-templates.ts');
+const { createTouchCamera } = require('../src/view-3d/presentation/touch-camera.ts');
+const { bindCanvasWheel } = require('../src/editor/presentation/bindings/canvas.js');
 
 function fixture(width, height, reducedMotion, assembly = false) {
   const rect = { width, height, left: 0, top: 0, right: width, bottom: height };

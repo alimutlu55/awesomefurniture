@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { publicPaths, renderMarketing } from '../../scripts/marketing-site';
-import { assistants, claudeLink, cursorLink, vsCodeLink } from '../../src/presentation/marketing/assistants-page';
-import { AGENT_MCP_PATH } from '../../src/infrastructure/business/entry-serving';
-import { assistantsCopy, assistantsVersions } from '../../src/presentation/marketing/assistants-copy';
-import { homePath, languages } from '../../src/presentation/marketing/translations';
-import { escapeHtml } from '../../src/presentation/marketing/seo';
+import { assistants, claudeLink, cursorLink, vsCodeLink } from '../../src/website/presentation/assistants-page';
+import { AGENT_MCP_PATH } from '../../src/setup/infrastructure/business/entry-serving';
+import { assistantsCopy, assistantsVersions } from '../../src/website/presentation/assistants-copy';
+import { homePath, languages } from '../../src/website/presentation/translations';
+import { escapeHtml } from '../../src/website/presentation/seo';
 import { readFileSync } from 'node:fs';
 
 const ADDRESS = 'https://furnidraw.com' + AGENT_MCP_PATH;
@@ -19,7 +19,7 @@ test('the AI assistants page is a public page that gives the address the server 
 });
 
 test('every assistant has three steps, ends in the same hello, and shows its steps when it is picked', () => {
-  const css = readFileSync('src/presentation/marketing/assistants.css', 'utf8');
+  const css = readFileSync('src/website/presentation/assistants.css', 'utf8');
   for (const a of assistants(ADDRESS)) {
     assert.equal(a.steps.length, 3, a.id);
     assert.equal(a.steps[2]!.say, 'What can you design with FurniDraw?', a.id);

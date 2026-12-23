@@ -5,11 +5,11 @@ import { chromium } from 'playwright';
 const base = process.env.ACCOUNT_TEST_URL ?? 'http://127.0.0.1:5177', shots = process.argv[2];
 
 const harness = (email) => `<body style="margin:0;min-height:100vh;background:#e9e5dd"><div id="host"></div><script type="module">
- import {bindAccount} from '/src/presentation/account/account-sheet.ts';
- import {createEditorLifetime} from '/src/presentation/viewport/editor-lifetime.js';
- import credits from '/src/presentation/credits/credits.css?raw';
-import account from '/src/presentation/account/account.css?raw';
- import loading from '/src/presentation/components/loading-state.css?raw';
+ import {bindAccount} from '/src/account/presentation/account-sheet.ts';
+ import {createEditorLifetime} from '/src/kit/presentation/viewport/editor-lifetime.js';
+ import credits from '/src/account/presentation/credits/credits.css?raw';
+import account from '/src/account/presentation/account.css?raw';
+ import loading from '/src/kit/presentation/components/loading-state.css?raw';
  const host=document.querySelector('#host'),shadow=host.attachShadow({mode:'open'});
  shadow.innerHTML='<style>:host{font:14px system-ui;--panel:#faf8f3;--ink:#302d26;--line:#dfd9ce;--mute:#76736c;container-type:inline-size;display:block;min-height:100vh}'
   +'#menu{width:280px;margin:12px;background:#fff;border-radius:12px;padding:6px}.mi{display:flex;gap:8px;align-items:center;width:100%;padding:8px;border:0;background:none;font:inherit}'

@@ -3,22 +3,22 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const { PAINT_BRANDS, PAINT_ID, POPULAR_PAINTS, paintsFrom, paintLabel, paintIdTitle, popularPaints, searchPaints } = require('../src/domain/studio/paints/paint-catalogue.ts');
-const { PAINT_FAMILIES, paintFamily } = require('../src/domain/studio/paints/paint-family.ts');
-const { paintWalls, wallAppearance } = require('../src/domain/studio/studio-paint.ts');
-const { studioProblems } = require('../src/domain/studio/studio-validation.ts');
-const { createStudio } = require('../src/domain/studio/studio-templates.ts');
-const { createEditorModel } = require('../src/application/projects/editor-model.ts');
-const { createProject } = require('../src/domain/project/project.ts');
-const { createEditorMapper } = require('../src/application/projects/editor-mapper.ts');
+const { PAINT_BRANDS, PAINT_ID, POPULAR_PAINTS, paintsFrom, paintLabel, paintIdTitle, popularPaints, searchPaints } = require('../src/room/domain/paints/paint-catalogue.ts');
+const { PAINT_FAMILIES, paintFamily } = require('../src/room/domain/paints/paint-family.ts');
+const { paintWalls, wallAppearance } = require('../src/room/domain/studio-paint.ts');
+const { studioProblems } = require('../src/room/domain/studio-validation.ts');
+const { createStudio } = require('../src/design/domain/studio/studio-templates.ts');
+const { createEditorModel } = require('../src/editing/application/projects/editor-model.ts');
+const { createProject } = require('../src/design/domain/project/project.ts');
+const { createEditorMapper } = require('../src/saving/application/editor-mapper.ts');
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
-const { createProjectCodec } = require('../src/infrastructure/serialization/project-codec.ts');
-const { platformStudio, studioContext } = require('../src/domain/catalog/studio-context.ts');
+const { createProjectCodec } = require('../src/saving/infrastructure/serialization/project-codec.ts');
+const { platformStudio, studioContext } = require('../src/catalogue/domain/studio-context.ts');
 
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 // The same files the editor loads (paint-catalogue.ts imports them when the panel opens).
-const data = PAINT_BRANDS.map(b => JSON.parse(readFileSync(join(__dirname, `../src/domain/studio/paints/data/${b.id}.json`), 'utf8')));
+const data = PAINT_BRANDS.map(b => JSON.parse(readFileSync(join(__dirname, `../src/room/domain/paints/data/${b.id}.json`), 'utf8')));
 const paints = data.flatMap(paintsFrom), byId = new Map(paints.map(p => [p.id, p]));
 
 test('every maker has its file, and every colour a valid id, a colour and a family', () => {

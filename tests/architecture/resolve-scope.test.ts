@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { findHinge } from '../../src/domain/wardrobe/hinge-rules';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { findHinge } from '../../src/furniture/domain/wardrobe/hinge-rules';
 import { fixtureBusiness, resolvedSummary } from './resolve-scope';
 
 /**

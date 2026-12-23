@@ -1,14 +1,14 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { assemblyTimeline, playhead } from '../../src/domain/make/make-timeline';
-import { stagingLayout } from '../../src/domain/make/make-staging';
-import { drawerBoardOffset, drawerPose } from '../../src/domain/make/drawer-installation';
-import { installWindow, posePoint } from '../../src/domain/make/drawer-film';
-import { entryOf } from '../../src/domain/make/make-fixing';
-import { planShots, type DirectorCamera, type Pose } from '../../src/presentation/make/make-director';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { assemblyTimeline, playhead } from '../../src/build/domain/make-timeline';
+import { stagingLayout } from '../../src/build/domain/make-staging';
+import { drawerBoardOffset, drawerPose } from '../../src/build/domain/drawer-installation';
+import { installWindow, posePoint } from '../../src/build/domain/drawer-film';
+import { entryOf } from '../../src/build/domain/make-fixing';
+import { planShots, type DirectorCamera, type Pose } from '../../src/documents/presentation/make/make-director';
 
 const camera: DirectorCamera = {
   fittedCamera: (az, el, _padding, b) => ({ az, el, dist: Math.max(b.w, b.h, b.d), x: b.x, y: b.y, z: b.z }),

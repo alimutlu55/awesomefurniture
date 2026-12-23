@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { z } from 'zod';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { checkRetirement } from '../../src/domain/catalog/retirement';
-import { PIECE_PRESETS, type PiecePreset } from '../../src/domain/furniture/piece-presets';
-import { FITTINGS } from '../../src/domain/wardrobe/fittings';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { checkRetirement } from '../../src/setup/domain/retirement';
+import { PIECE_PRESETS, type PiecePreset } from '../../src/furniture/domain/piece-presets';
+import { FITTINGS } from '../../src/design/domain/wardrobe/fittings';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { completeCollection } from '../helpers/complete-profile';
-import { collection } from '../../src/domain/catalog/collections';
+import { collection } from '../../src/setup/domain/collections';
 
 /** B74: an own storage preset may carry a layout (the design spec's `layout`), a front style and a handle. The profile
  * holds each to its rule and says where it is wrong: the layout's shape (sketchNodeShapeProblems), whether it fits the

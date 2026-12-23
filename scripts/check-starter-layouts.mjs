@@ -1,22 +1,22 @@
 import { PLATFORM_OFFER } from '../tests/architecture/platform-offer.ts';
-import { buildStarterDesign } from '../src/application/projects/build-starter-design.ts';
-import { starterLayouts } from '../src/application/projects/starter-layouts.ts';
-import { createEditorMapper } from '../src/application/projects/editor-mapper.ts';
-import { designInput } from '../src/application/engine/engine-service.ts';
-import { buildModel } from '../src/domain/engine/build-model.ts';
-import { evaluate, RULE_PACKS } from '../src/domain/engine/rules/rule-packs.ts';
-import { createMakeReport } from '../src/application/spec/make-report.ts';
-import { createProjectCodec } from '../src/infrastructure/serialization/project-codec.ts';
-import { createDesignSpecCodec } from '../src/infrastructure/serialization/design-spec-codec.ts';
-import { platformStudio } from '../src/domain/catalog/studio-context.ts';
+import { buildStarterDesign } from '../src/ideas/application/projects/build-starter-design.ts';
+import { starterLayouts } from '../src/ideas/application/projects/starter-layouts.ts';
+import { createEditorMapper } from '../src/saving/application/editor-mapper.ts';
+import { designInput } from '../src/checks/application/engine-service.ts';
+import { buildModel } from '../src/checks/domain/build-model.ts';
+import { evaluate, RULE_PACKS } from '../src/checks/domain/rules/rule-packs.ts';
+import { createMakeReport } from '../src/spec/application/make-report.ts';
+import { createProjectCodec } from '../src/saving/infrastructure/serialization/project-codec.ts';
+import { createDesignSpecCodec } from '../src/spec/infrastructure/serialization/design-spec-codec.ts';
+import { platformStudio } from '../src/catalogue/domain/studio-context.ts';
 import { doubledBoards } from '../tests/helpers/doubled-boards.ts';
 import { roomFaults } from '../tests/helpers/room-manners.ts';
-import { buildFromSpec } from '../src/application/spec/build-from-spec.ts';
-import { FURNITURE_SETS } from '../src/domain/sets/furniture-sets.ts';
+import { buildFromSpec } from '../src/spec/application/build-from-spec.ts';
+import { FURNITURE_SETS } from '../src/spec/domain/sets/furniture-sets.ts';
 import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
-/** Rooms the planning rules (domain/practice) still say something of: loose furniture stands close to a cabinet's front.
+/** Rooms the planning rules (checks/domain/practice) still say something of: loose furniture stands close to a cabinet's front.
  * They can be built. This list may only shrink: move the furniture in the room, then take the room out of here. */
 const PLANNING_DEBT = {};
 /** The pieces whose doors stay unequal, by room and the piece's number, with why. May only shrink too. */

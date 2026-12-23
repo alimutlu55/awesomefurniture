@@ -1,10 +1,10 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { continuousStudio } from '../../src/domain/studio/continuous-studio';
-import { wallLine, type Studio } from '../../src/domain/studio/studio';
-import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { continuousStudio } from '../../src/room/domain/continuous-studio';
+import { wallLine, type Studio } from '../../src/design/domain/studio/studio';
+import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 
 test('continuousStudio merges collinear wall extensions and preserves openings with shifted offsets', () => {
   const studio: Studio = {

@@ -20,8 +20,8 @@
 // fingers cannot be asked there at all.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { withOpenFloors } from '../../src/domain/wardrobe/open-floor';
-import { createEditorSession } from '../../src/presentation/editor/editor-session';
+import { withOpenFloors } from '../../src/furniture/domain/wardrobe/open-floor';
+import { createEditorSession } from '../../src/editing/application/editor-session';
 import { openAgain, openEditor, page } from '../helpers/mounted-editor';
 
 /** Far more than a case takes on a busy machine: one that hangs fails (ms). */

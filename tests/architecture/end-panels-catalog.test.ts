@@ -1,12 +1,12 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { stampNewPiece } from '../../src/domain/catalog/stamp';
-import { automaticEndPanels } from '../../src/domain/kitchen/end-panels';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { panelAtSide, sidePanelThickness } from '../../src/domain/kitchen/panel-values';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
+import { automaticEndPanels } from '../../src/layout/domain/kitchen/end-panels';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { panelAtSide, sidePanelThickness } from '../../src/furniture/domain/kitchen/panel-values';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { completeProfile } from '../helpers/complete-profile';
 
 /** B54 with only a 25 mm end panel default installed: a legacy design that lists a side in `endPanelSides` with no

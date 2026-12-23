@@ -4,8 +4,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
 import { promisify } from 'node:util';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { parseBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { GATE_SOURCES } from '../helpers/resolved-catalog-record';
 
 /**

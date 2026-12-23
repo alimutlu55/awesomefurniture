@@ -1,15 +1,15 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStudio } from '../../src/domain/studio/studio-templates';
-import { moveCorner, translateStudio } from '../../src/domain/studio/studio-edit';
-import { alignments, gapsAround, nearerWallEnds, wallEndsAround, type PlacedBox } from '../../src/domain/studio/scene-gaps';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { cornerAngle, snapCorner, wardrobeGap } from '../../src/presentation/editor/studio-drag';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createStudio } from '../../src/design/domain/studio/studio-templates';
+import { moveCorner, translateStudio } from '../../src/room/domain/studio-edit';
+import { alignments, gapsAround, nearerWallEnds, wallEndsAround, type PlacedBox } from '../../src/room/domain/scene-gaps';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { cornerAngle, snapCorner, wardrobeGap } from '../../src/room/presentation/studio-drag';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -128,7 +128,7 @@ test('a wall pushed towards a wardrobe shows the gap to it', () => {
 });
 
 test('a quarter turn from its neighbour (an L-shaped run), a piece lines its side up with the front, and says so', async () => {
-  const { cornerMoves } = await import('../../src/domain/studio/scene-gaps');
+  const { cornerMoves } = await import('../../src/room/domain/scene-gaps');
   // A along the back wall facing +z, its front at z = 30; B a quarter turn, its side 3 cm short of A's front plane.
   const a = box({ id: 1, x: 0, z: 0, w: 200, d: 60 }), b = box({ id: 2, x: -150, z: 33 + 30, angle: 90, w: 60, d: 60 });
   const moves = cornerMoves(b, a).across.map(m => Math.round(m.move * 10) / 10);

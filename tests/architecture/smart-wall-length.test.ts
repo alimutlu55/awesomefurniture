@@ -1,17 +1,17 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createSceneHistory } from '../../src/application/history/scene-history';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { wallFace, wallLine, type Studio } from '../../src/domain/studio/studio';
-import { setInsideLength } from '../../src/domain/studio/studio-edit';
-import { bindSizeSlider } from '../../src/presentation/editor/size-control';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createSceneHistory } from '../../src/editing/application/history/scene-history';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { wallFace, wallLine, type Studio } from '../../src/design/domain/studio/studio';
+import { setInsideLength } from '../../src/room/domain/studio-edit';
+import { bindSizeSlider } from '../../src/kit/presentation/size-control';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 

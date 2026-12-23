@@ -3,11 +3,11 @@
 // it is (centimetres, y up) and what lies over what.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newSketch, type SketchCell, type SketchNode, type SketchRect } from '../../src/domain/sketch/sketch';
-import type { SketchDrawing } from '../../src/domain/sketch/sketch-panels';
-import { drawingFromSketch, recognize } from '../../src/domain/sketch/sketch-recognize';
-import { setLengthUnit } from '../../src/presentation/editor/length-unit-state';
-import { sketchCanvasMarkup, type SketchScene } from '../../src/presentation/sketch/sketch-canvas';
+import { newSketch, type SketchCell, type SketchNode, type SketchRect } from '../../src/design/domain/sketch/sketch';
+import type { SketchDrawing } from '../../src/ideas/domain/sketch/sketch-panels';
+import { drawingFromSketch, recognize } from '../../src/ideas/domain/sketch/sketch-recognize';
+import { setLengthUnit } from '../../src/kit/presentation/length-unit-state';
+import { sketchCanvasMarkup, type SketchScene } from '../../src/ideas/presentation/sketch/sketch-canvas';
 
 const OPEN: SketchCell = { fill: 'empty', front: 'open' }, VIEW: SketchRect = { x0: -20, x1: 120, y0: -20, y1: 220 };
 const holds = (fill: SketchCell['fill'], more: Partial<SketchCell> = {}): SketchCell => ({ fill, front: 'open', ...more });

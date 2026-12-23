@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { decorCatalog } from '../src/domain/materials/decor-catalog.ts';
-import { createDecorMaterial } from '../src/presentation/viewport/cabinet-materials.ts';
-import { createDecorTextureLoader } from '../src/presentation/viewport/decor-textures.ts';
-import { createSceneLighting } from '../src/presentation/viewport/scene-lighting.ts';
-import { boardUVs } from '../src/presentation/viewport/board-geometry.ts';
+import { decorCatalog } from '../src/catalogue/domain/materials/decor-catalog.ts';
+import { createDecorMaterial } from '../src/view-3d/presentation/cabinet-materials.ts';
+import { createDecorTextureLoader } from '../src/view-3d/presentation/decor-textures.ts';
+import { createSceneLighting } from '../src/view-3d/presentation/scene-lighting.ts';
+import { boardUVs } from '../src/view-3d/presentation/board-geometry.ts';
 
 /** Real GPU check: compare each lit board with the same manufacturer's sRGB swatch at several camera exposures. */
 export async function verifyDecorColors() {

@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 
 test('camera state belongs to each editor instance and exposes independent targets',()=>{
- const {createCameraState}=require('../src/presentation/viewport/camera-state.js');
+ const {createCameraState}=require('../src/view-3d/presentation/camera-state.js');
  const a=createCameraState(),b=createCameraState();
  a.tgt.set(1,2,3);a.dist=700;
  assert.equal(b.dist,420);assert.equal(b.tgt.y,115);
@@ -11,7 +11,7 @@ test('camera state belongs to each editor instance and exposes independent targe
 });
 
 test('interaction sessions cannot leak pointers or drag state between editors',()=>{
- const {createInteractionState}=require('../src/presentation/editor/interaction-state.js');
+ const {createInteractionState}=require('../src/editing/presentation/interaction-state.js');
  const a=createInteractionState(),b=createInteractionState();
  a.ptrs.set(1,{clientX:10});a.drag={started:true};
  assert.equal(b.ptrs.size,0);assert.equal(b.drag,null);
@@ -23,14 +23,14 @@ test('presentation modules cannot regain an unrestricted editor context or globa
   const path=directory+'/'+entry.name;
   return entry.isDirectory()?inspect(path):/\.[jt]s$/.test(path)?[path]:[];
  });
- for(const file of inspect('src/presentation')){
+ for(const file of inspect('src').filter(file=>file.split('/')[2]==='presentation')){
   const source=readFileSync(file,'utf8');
   assert.doesNotMatch(source,/\beditorPorts\b|window\.__lt/,file);
  }
 });
 
 test('responsive binding works with an immutable inspector API',()=>{
- const {bindResponsiveInspectors}=require('../src/presentation/editor/shell-bindings.js');
+ const {bindResponsiveInspectors}=require('../src/editor/presentation/shell-bindings.js');
  const originalDocument=global.document,originalMatchMedia=global.matchMedia;
  const sheet=()=>({dataset:{},appendChild(){},prepend(){},classList:{add(){}}});
  const app={appendChild(){}},left=sheet();
@@ -48,7 +48,7 @@ test('responsive binding works with an immutable inspector API',()=>{
 });
 
 test('module ports reject use before wiring and cannot be rewired after mounting',()=>{
- const {createModulePort}=require('../src/presentation/editor/module-port.ts');
+ const {createModulePort}=require('../src/kit/presentation/module-port.ts');
  const port=createModulePort();
  assert.throws(()=>port.api.run(),/connected/);
  port.connect({run:()=>42});assert.equal(port.api.run(),42);
@@ -58,9 +58,9 @@ test('module ports reject use before wiring and cannot be rewired after mounting
 
 test('independent render loops use their own frame clocks',()=>{
  const THREE=require('three');
- const {createFrameRenderer}=require('../src/presentation/viewport/frame-renderer.js');
- const {createRenderState}=require('../src/presentation/viewport/render-state.js');
- const {createCameraState}=require('../src/presentation/viewport/camera-state.js');
+ const {createFrameRenderer}=require('../src/view-3d/presentation/frame-renderer.js');
+ const {createRenderState}=require('../src/view-3d/presentation/render-state.js');
+ const {createCameraState}=require('../src/view-3d/presentation/camera-state.js');
  const savedDocument=global.document;
  global.document={querySelector:()=>({textContent:''})};
  try{
@@ -80,7 +80,7 @@ test('independent render loops use their own frame clocks',()=>{
 });
 
 test('camera motion preferences are injected and stay live without global lookups',()=>{
- const {createCameraState}=require('../src/presentation/viewport/camera-state.js');
+ const {createCameraState}=require('../src/view-3d/presentation/camera-state.js');
  const preference={matches:true},state=createCameraState({reducedMotion:preference});
  assert.equal(state.reducedCameraMotion.matches,true);preference.matches=false;assert.equal(state.reducedCameraMotion.matches,false);
 });

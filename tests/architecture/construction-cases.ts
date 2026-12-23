@@ -1,14 +1,14 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { readFileSync, readdirSync } from 'node:fs';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { createKitchenDesign, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
-import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
-import { createFromTemplate, SHAPE_TEMPLATES } from '../../src/domain/wardrobe/shape/shape-templates';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { createKitchenDesign, KITCHEN_PRESETS } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { KITCHEN_UNITS } from '../../src/design/domain/kitchen/kitchen-units';
+import { createFromTemplate, SHAPE_TEMPLATES } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 
 /** The kitchen presets that between them hold every kind of kitchen fitting once: the code that builds a preset is proved on
  * each kind of fitting, not on every preset of the library one by one. */

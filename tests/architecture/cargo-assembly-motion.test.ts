@@ -2,11 +2,11 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { createMakeFittings } from '../../src/presentation/make/make-fittings-3d';
-import { assemblyTimeline, playhead, fittedAt } from '../../src/domain/make/make-timeline';
-import { drawerBoardOffset } from '../../src/domain/make/drawer-installation';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { createMakeFittings } from '../../src/documents/presentation/make/make-fittings-3d';
+import { assemblyTimeline, playhead, fittedAt } from '../../src/build/domain/make-timeline';
+import { drawerBoardOffset } from '../../src/build/domain/drawer-installation';
 
 for(const unit of ['base','tall'] as const) test(`${unit} cargo: waiting mechanisms leave the cabinet stage empty`,()=>{
  const piece=makePiece(PLATFORM_STUDIO,{pieces:[{id:1,name:'Cargo',x:0,y:0,z:0,angle:0,design:createKitchenDesign(PLATFORM_STUDIO,unit, unit==='tall'?'cargo-tall':'cargo')}]}, 1)!;
@@ -23,7 +23,7 @@ for(const unit of ['base','tall'] as const) test(`${unit} cargo: waiting mechani
  layer.dispose();
 });
 
-import { cargoFittedAt } from '../../src/domain/make/cargo-installation';
+import { cargoFittedAt } from '../../src/build/domain/cargo-installation';
 for(const [unit,preset] of [['base','cargo'],['tall','cargo-tall']] as const) test(`${unit}: frame insertion is continuous and baskets are fitted before cabinet insertion`,()=>{
  const piece=makePiece(PLATFORM_STUDIO,{pieces:[{id:1,name:'Cargo',x:0,y:0,z:0,angle:0,design:createKitchenDesign(PLATFORM_STUDIO,unit, preset)}]}, 1)!;
  const tl=assemblyTimeline(piece),frame=piece.fittings.findIndex(f=>f.size?.startsWith('cargo frame:'));

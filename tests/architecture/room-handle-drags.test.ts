@@ -2,15 +2,15 @@
 // the room allows no more, and what Shift, the end and Escape do. The room, its rules and its wardrobes are the real ones.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { outerEdgeHeight } from '../../src/domain/studio/ceiling-edge';
-import type { Studio } from '../../src/domain/studio/studio';
-import { addCeiling } from '../../src/domain/studio/studio-ceiling';
-import { addOpening, moveOpening2D, moveWall } from '../../src/domain/studio/studio-edit';
-import { createStudio, rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { createStudioEditor } from '../../src/presentation/editor/studio-editor';
-import type { StudioEditorPorts } from '../../src/presentation/editor/studio-editor.ports';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { outerEdgeHeight } from '../../src/room/domain/ceiling-edge';
+import type { Studio } from '../../src/design/domain/studio/studio';
+import { addCeiling } from '../../src/room/domain/studio-ceiling';
+import { addOpening, moveOpening2D, moveWall } from '../../src/room/domain/studio-edit';
+import { createStudio, rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { createStudioEditor } from '../../src/layout/presentation/studio-editor';
+import type { StudioEditorPorts } from '../../src/room/presentation/studio-editor.ports';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 
 type Selection = NonNullable<StudioEditorPorts['selectionState']['room']>;

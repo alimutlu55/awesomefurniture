@@ -1,20 +1,20 @@
 import { PLATFORM_STUDIO, PLATFORM_SOURCE, pageCatalogOf } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AccountError, mergeGuest, type AccountStore, type Identity } from '../../src/application/account/account-merge';
-import { handleAccount, type AccountRuntime } from '../../src/infrastructure/account/account-http';
+import { AccountError, mergeGuest, type AccountStore, type Identity } from '../../src/account/application/account-merge';
+import { handleAccount, type AccountRuntime } from '../../src/account/infrastructure/account-http';
 import { handleApi } from '../../src/app/api-router';
 import { FURNIDRAW_BUSINESS } from './furnidraw-business';
-import { adoptGuest, declineGuest, createGuestHandover, rememberGuest } from '../../src/infrastructure/account/guest-handover';
-import { createGuestWork } from '../../src/application/account/guest-work';
-import { offerCopy } from '../../src/presentation/account/account-sheet';
-import { adoptDrafts, createBrowserDrafts, forgetDrafts } from '../../src/infrastructure/persistence/browser-drafts';
+import { adoptGuest, declineGuest, createGuestHandover, rememberGuest } from '../../src/account/infrastructure/guest-handover';
+import { createGuestWork } from '../../src/account/application/guest-work';
+import { offerCopy } from '../../src/account/presentation/account-sheet';
+import { adoptDrafts, createBrowserDrafts, forgetDrafts } from '../../src/saving/infrastructure/persistence/browser-drafts';
 import { connectSessions } from '../../src/app/session-platform';
-import { MemoryProjectRepository } from '../../src/infrastructure/persistence/memory/memory-project-repository';
-import { createProject } from '../../src/domain/project/project';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { MemoryProjectRepository } from '../../src/saving/infrastructure/persistence/memory/memory-project-repository';
+import { createProject } from '../../src/design/domain/project/project';
+import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { hasDesignWork } = createGuestWork({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
@@ -202,7 +202,7 @@ test('the offer says what was found and asks before moving it', () => {
 });
 
 test('the wallet reads every kind of ledger row the database can hold, a moved balance (transfer) included', async () => {
-  const { createSupabaseCreditStore } = await import('../../src/infrastructure/credits/supabase-credit-store');
+  const { createSupabaseCreditStore } = await import('../../src/account/infrastructure/credits/supabase-credit-store');
   const row = (id: number, kind: string, delta: number) => ({ id, delta, balance_after: 100, kind, feature: null, description: 'x', created_at: '2026-10-25T20:00:00Z' });
   const kinds = ['purchase', 'spend', 'refund', 'reversal', 'restore', 'grant', 'transfer'];
   const client = { rpc: async () => ({ data: { balance: 100, free_used: {}, passes: [], history: kinds.map((k, i) => row(i + 1, k, k === 'spend' ? -4 : 4)) }, error: null }) };

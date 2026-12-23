@@ -1,16 +1,16 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {createInspectorPresenter}=require('../src/presentation/editor/inspector-presenter.js');
-const {furnitureOffer}=require('../src/domain/furniture/furniture-offer.ts');
-const {createCameraController}=require('../src/presentation/viewport/camera-controller.js');
-const {createCameraState}=require('../src/presentation/viewport/camera-state.ts');
-const {createEditorState}=require('../src/application/projects/editor-state.ts');
-const {createDesignCommands}=require('../src/application/commands/design-commands.ts');
-const {createWardrobeGeometry}=require('../src/domain/geometry/wardrobe-geometry.js');
-const {createCabinetGeometry}=require('../src/domain/geometry/cabinet-geometry.js');
-const { studioContext } = require('../src/domain/catalog/studio-context.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const {createInspectorPresenter}=require('../src/editor/presentation/inspector-presenter.js');
+const {furnitureOffer}=require('../src/furniture/domain/furniture-offer.ts');
+const {createCameraController}=require('../src/view-3d/presentation/camera-controller.js');
+const {createCameraState}=require('../src/view-3d/presentation/camera-state.ts');
+const {createEditorState}=require('../src/furniture/application/projects/editor-state.ts');
+const {createDesignCommands}=require('../src/furniture/application/commands/design-commands.ts');
+const {createWardrobeGeometry}=require('../src/furniture/domain/geometry/wardrobe-geometry.js');
+const {createCabinetGeometry}=require('../src/layout/domain/geometry/cabinet-geometry.js');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 const platformPort = studioContext(platformCatalog());
 

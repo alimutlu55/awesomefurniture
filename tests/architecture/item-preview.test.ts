@@ -4,11 +4,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type * as THREE from 'three';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import type { ItemKind } from '../../src/domain/wardrobe/wardrobe';
-import { createEditorGestures } from '../../src/presentation/editor/editor-gestures.js';
-import { createInteractionState } from '../../src/presentation/editor/interaction-state.js';
+import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import type { ItemKind } from '../../src/design/domain/wardrobe/wardrobe';
+import { createEditorGestures } from '../../src/editor/presentation/editor-gestures.js';
+import { createInteractionState } from '../../src/editing/presentation/interaction-state.js';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 
 type At = { shiftKey?: boolean; altKey?: boolean; pointerType?: string };

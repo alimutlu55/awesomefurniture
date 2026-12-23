@@ -1,17 +1,17 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { createFrontMotionState } from '../../src/presentation/viewport/front-motion-state';
+import { createFrontMotionState } from '../../src/view-3d/presentation/front-motion-state';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { makeFrontTravel } from '../../src/domain/make/make-front-travel';
-import { obstacles } from '../../src/domain/drawings/plan-clearances';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { makeFrontTravel } from '../../src/build/domain/make-front-travel';
+import { obstacles } from '../../src/documents/domain/plan-clearances';
+import { placePieces } from '../../src/layout/domain/room-pieces';
 import { Group } from 'three';
-import { createFrontAnimation, registerFront } from '../../src/presentation/viewport/front-animation';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { frontSolids, type MovingFront, solveFrontTravel } from '../../src/domain/wardrobe/front-travel';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createFrontAnimation, registerFront } from '../../src/view-3d/presentation/front-animation';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { frontSolids, type MovingFront, solveFrontTravel } from '../../src/build/domain/wardrobe/front-travel';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
 
 const design = { ...createEditorState(platform), w: 60, h: 180, d: 60, n: 1, doors: 'none' as const,

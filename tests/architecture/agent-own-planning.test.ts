@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { agentGuide, checkSpecFor } from '../../src/app/agent-design';
-import { checkSpec } from '../../src/app/agent-api';
-import { everyAction } from '../../src/app/agent-actions';
-import { createDesignSpecJsonSchema } from '../../src/infrastructure/serialization/design-spec-codec';
+import { agentGuide, checkSpecFor } from '../../src/assistants/app/agent-design';
+import { checkSpec } from '../../src/assistants/app/agent-api';
+import { everyAction } from '../../src/assistants/app/agent-actions';
+import { createDesignSpecJsonSchema } from '../../src/spec/infrastructure/serialization/design-spec-codec';
 import { PLATFORM_STUDIO as studioCtx } from '../helpers/platform-catalog';
 import { practiceAgent } from '../helpers/practice-designs';
 

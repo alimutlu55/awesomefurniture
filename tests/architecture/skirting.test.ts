@@ -1,18 +1,18 @@
-// The room's skirting board (domain/studio/skirting.ts): its size, none, how it is saved, set by an agent and read back.
+// The room's skirting board (room/domain/skirting.ts): its size, none, how it is saved, set by an agent and read back.
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSpecFor } from '../../src/app/agent-design';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { PlacedBox } from '../../src/domain/studio/scene-gaps';
-import { DEFAULT_SKIRTING, setSkirting, skirtingOf, skirtingUnder } from '../../src/domain/studio/skirting';
-import { wallFace, type Studio } from '../../src/domain/studio/studio';
-import { drawPlan } from '../../src/domain/studio/studio-draw';
-import { createStudio } from '../../src/domain/studio/studio-templates';
-import { createProject } from '../../src/domain/project/project';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { checkSpecFor } from '../../src/assistants/app/agent-design';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import type { PlacedBox } from '../../src/room/domain/scene-gaps';
+import { DEFAULT_SKIRTING, setSkirting, skirtingOf, skirtingUnder } from '../../src/room/domain/skirting';
+import { wallFace, type Studio } from '../../src/design/domain/studio/studio';
+import { drawPlan } from '../../src/room/domain/studio-draw';
+import { createStudio } from '../../src/design/domain/studio/studio-templates';
+import { createProject } from '../../src/design/domain/project/project';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 
 const S = PLATFORM_STUDIO;
 const codec = createProjectCodec({ studioCtx: S }), mapper = createEditorMapper({ studioCtx: S });

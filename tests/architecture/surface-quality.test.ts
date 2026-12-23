@@ -2,12 +2,12 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { getDecor } from '../../src/domain/materials/decor-catalog';
-import { applyMaterialRelief } from '../../src/presentation/viewport/material-relief';
-import { syncMapTransform } from '../../src/presentation/viewport/studio-surfaces';
-import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
-import { AMBIENT_SHADE, createAmbientShade } from '../../src/presentation/viewport/ambient-shade';
-import { applyBoardColorRendering } from '../../src/presentation/viewport/board-color-rendering';
+import { getDecor } from '../../src/catalogue/domain/materials/decor-catalog';
+import { applyMaterialRelief } from '../../src/view-3d/presentation/material-relief';
+import { syncMapTransform } from '../../src/view-3d/presentation/studio-surfaces';
+import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';
+import { AMBIENT_SHADE, createAmbientShade } from '../../src/view-3d/presentation/ambient-shade';
+import { applyBoardColorRendering } from '../../src/view-3d/presentation/board-color-rendering';
 
 test('material relief maps are mipmapped, anisotropic, and smoothly scaled to avoid sub-pixel sparkle', () => {
   const cases = [

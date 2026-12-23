@@ -1,15 +1,15 @@
-import type { StudioContext } from '../../src/domain/catalog/studio-context';
+import type { StudioContext } from '../../src/catalogue/domain/studio-context';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import * as THREE from 'three';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { pieceBoards } from '../../src/domain/drawings/unit-detail';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
-import { fitting } from '../../src/domain/wardrobe/fittings';
-import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
-import { createFittingRenderer } from '../../src/presentation/viewport/fitting-renderer';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { pieceBoards } from '../../src/documents/domain/unit-detail';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { wardrobePanelThickness } from '../../src/furniture/domain/wardrobe/carcass';
+import { fitting } from '../../src/design/domain/wardrobe/fittings';
+import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';
+import { createFittingRenderer } from '../../src/view-3d/presentation/fitting-renderer';
 import { alone } from './rule-fixtures';
 
 /** B49: a drawer's own front behind the doors as the drawings cut it, Make sets it out and the 3D view draws it. Each

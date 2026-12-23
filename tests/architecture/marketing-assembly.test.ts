@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3, Euler, Vector3 } from 'three';
-import { assemblyParts, assemblyPose, assemblyTimeline } from '../../src/presentation/marketing/assembly-model';
-import { assemblyCopy } from '../../src/presentation/marketing/assembly-copy';
-import { languages } from '../../src/presentation/marketing/translations';
+import { assemblyParts, assemblyPose, assemblyTimeline } from '../../src/website/presentation/assembly-model';
+import { assemblyCopy } from '../../src/website/presentation/assembly-copy';
+import { languages } from '../../src/website/presentation/translations';
 
 test('every preview shape assembles exactly to its design, and scrubbing backwards preserves the same poses', () => {
   for (const width of [140, 240, 260, 320]) for (const shape of ['regular', 'alcove', 'under-stairs'] as const) {

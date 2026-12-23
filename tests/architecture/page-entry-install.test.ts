@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { readPageEntryAgreement } from '../../src/app/marketing-entry';
-import { withPageEntry } from '../../src/infrastructure/business/business-page';
+import { withPageEntry } from '../../src/setup/infrastructure/business/business-page';
 import { marketingSitePageEntry } from '../../scripts/business-directory';
 
 /**
@@ -35,7 +35,7 @@ test('a page without an entry fails closed: "This page has no studio entry." and
 });
 
 test('the page the build writes resolves furnidraw\'s entry from the page alone', () => {
-  const page = `(await import('./src/infrastructure/business/business-page.ts')).withPageEntry(readFileSync('editor.html', 'utf8'),
+  const page = `(await import('./src/setup/infrastructure/business/business-page.ts')).withPageEntry(readFileSync('editor.html', 'utf8'),
     await (await import('./scripts/business-directory.ts')).marketingSitePageEntry(['businesses']))`;
   assert.deepEqual(readStep(page), { error: null, resolved: true, agrees: true, studio: 'FurniDraw' });
 });

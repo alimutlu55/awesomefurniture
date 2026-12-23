@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
-const { setLengthUnit } = require('../src/presentation/editor/length-unit-state.ts');
+const { setLengthUnit } = require('../src/kit/presentation/length-unit-state.ts');
 
 test('each hanging garment is animated once and disappears with its own rail', t => {
     const { model, renderer, renderState } = roomRenderFixture(t, { wardrobes: 2 });

@@ -1,9 +1,9 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { EditorCabinet, EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { createEditorState } from '../../src/application/projects/editor-state';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import type { EditorCabinet, EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 
 /** What a new size and a new piece do on their way: a size that turns out not to fit is taken back whole, its checkpoint with
  * it, before anything is said; a piece added is said to have changed before it is put in as one undo step. */

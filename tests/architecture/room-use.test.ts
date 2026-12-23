@@ -2,12 +2,12 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { wardrobe } from './rule-fixtures';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { interiorOf } from '../../src/domain/interior/interior';
-import { horizontalDividerOrdinate } from '../../src/domain/wardrobe/carcass';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { interiorOf } from '../../src/furniture/domain/interior/interior';
+import { horizontalDividerOrdinate } from '../../src/furniture/domain/wardrobe/carcass';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
 
 /** A room between boards put to a use (Add item › Folded shelf, Boxes, Shoes in a chosen room): the use takes the room as

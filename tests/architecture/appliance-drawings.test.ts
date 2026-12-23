@@ -1,15 +1,15 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { Studio } from '../../src/domain/studio/studio';
-import type { DrawingPiece } from '../../src/domain/drawings/room-pieces';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
-import { fixtureDatum, fixturePosition, fixtureRun, runOffsets, applianceAllocations, applianceReview, applianceSchedule } from '../../src/domain/drawings/appliance-setout';
-import { sheetPresentation, sheetSvg } from '../../src/presentation/drawings/sheet-marks';
-import { paginateDrawingSheets } from '../../src/presentation/drawings/table-marks';
-import { wordBox, intersectsBox } from '../../src/presentation/drawings/annotation-layout';
+import type { Studio } from '../../src/design/domain/studio/studio';
+import type { DrawingPiece } from '../../src/layout/domain/room-pieces';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
+import { fixtureDatum, fixturePosition, fixtureRun, runOffsets, applianceAllocations, applianceReview, applianceSchedule } from '../../src/documents/domain/appliance-setout';
+import { sheetPresentation, sheetSvg } from '../../src/documents/presentation/sheet-marks';
+import { paginateDrawingSheets } from '../../src/documents/presentation/table-marks';
+import { wordBox, intersectsBox } from '../../src/documents/presentation/annotation-layout';
 
 const wall = (): Studio => ({ template: 'custom', corners: [{ id: 'a', x: 0, z: 0 }, { id: 'b', x: 400, z: 0 }],
   walls: [{ id: 'w', a: 'a', b: 'b', height: 270, thickness: 10 }], openings: [] });

@@ -1,11 +1,11 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { moveWall, splitWall } from '../../src/domain/studio/studio-edit';
-import { ceilingAt, ceilingFrame, ceilingProblems, moveCeilingPoint, reshapeCeilingPoint, splitCeilingPanel } from '../../src/domain/studio/studio-ceiling';
-import { studioProblems } from '../../src/domain/studio/studio-validation';
-import { wallLine, type Studio } from '../../src/domain/studio/studio';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { moveWall, splitWall } from '../../src/room/domain/studio-edit';
+import { ceilingAt, ceilingFrame, ceilingProblems, moveCeilingPoint, reshapeCeilingPoint, splitCeilingPanel } from '../../src/room/domain/studio-ceiling';
+import { studioProblems } from '../../src/room/domain/studio-validation';
+import { wallLine, type Studio } from '../../src/design/domain/studio/studio';
 
 const room = (): Studio => ({ ...rectangleStudio(400, 250), ceilings: [{ id: 'k1', wall: 'w1', run: 'along', depth: 80,
   profile: [{ t: 30, y: 220 }, { t: 100, y: 220 }, { t: 100, y: 160 }, { t: 103, y: 160 }, { t: 370, y: 240 }] }] });

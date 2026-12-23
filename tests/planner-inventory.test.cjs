@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const inventory={short:24,long:6,pants:12,folded:30,shoes:8,small:30};
 async function fixture(){
- const {createPlannerPresenter}=await import('../src/presentation/editor/planner-presenter.js');
+ const {createPlannerPresenter}=await import('../src/editor/presentation/planner-presenter.js');
  const profile={needs:{...inventory},reach:122,reachStd:185,accessible:true,density:'spacious',growth:20,longDrop:180,upper:'more',drawers:'more',allowLift:true,composition:'storage',boxWidth:40,boxHeight:28,boxDepth:35,engaged:false,jackets:6,coats:2};
  const elements=Object.fromEntries(Object.keys(inventory).map(k=>['#need-'+k,{value:String(inventory[k])}]));
  Object.assign(elements,{'#jackets':{value:'6'},'#coats':{value:'2'},'#need-small-label':{},'#reach':{value:'185'},'#reach-value':{},'#wizard':{hidden:false},'#ideas-count':{},'#ideas':require('./helpers/loading-surface.cjs').loadingSurface()});
@@ -13,7 +13,7 @@ async function fixture(){
  return {presenter,profile,elements,getDelay:()=>delay};
 }
 test('Auto design contains inventory controls but without other advanced settings or explanatory sections',()=>{
- const html=readFileSync(new URL('../src/presentation/editor/editor.html',`file://${__filename}`),'utf8');
+ const html=readFileSync(new URL('../src/editor/presentation/editor.html',`file://${__filename}`),'utf8');
  assert.doesNotMatch(html,/Advanced settings|id="(?:long-drop|density|density-note|growth|accessible|composition-pref|box-width|box-height|box-depth|upper-pref|drawer-pref|allow-lift)"/);
  assert.doesNotMatch(html,/id="generate-ideas"|Find storage ideas/);
  assert.doesNotMatch(html,/id="reach"|wardrobe-reach/,'Max reach is a project setting in the menu');
@@ -43,7 +43,7 @@ test('Auto design plans for the project reach and keeps the seated reach',async(
 });
 
 test('wizard input and change events refresh ideas automatically without a generate button',async()=>{
- const {bindWizardInputs}=await import('../src/presentation/editor/bindings/wizard.js');
+ const {bindWizardInputs}=await import('../src/editor/presentation/bindings/wizard.js');
  const inputs=[{},{}],listeners=[];let updates=0;
  bindWizardInputs({dom:{$:selector=>{assert.equal(selector,'#wizard');return{querySelectorAll:()=>inputs}}},planner:{markIdeasDirty(){updates++}},lifetime:{listen(target,event,handler){listeners.push({target,event,handler})}}});
  assert.equal(listeners.length,4);
@@ -52,7 +52,7 @@ test('wizard input and change events refresh ideas automatically without a gener
 });
 
 test('result cards show owned-item fit without internal scores or variant tags',async()=>{
- const {createPlannerPresenter}=await import('../src/presentation/editor/planner-presenter.js');
+ const {createPlannerPresenter}=await import('../src/editor/presentation/planner-presenter.js');
  const elements=Object.fromEntries(['#ideas-note','#wizard-size','#ideas-count','#ideas'].map(k=>[k,{}]));
  const needs={short:0,long:0,pants:0,folded:10,shoes:0,small:0};
  const plan={title:'Best match',sections:[],score:85,inventory:{coverage:1,complete:true,missing:[]},complete:false,
@@ -68,7 +68,7 @@ test('result cards show owned-item fit without internal scores or variant tags',
 });
 
 test('debounced refresh preserves an unfinished focused quantity and commits the replacement',async()=>{
- const {createPlannerPresenter}=await import('../src/presentation/editor/planner-presenter.js');
+ const {createPlannerPresenter}=await import('../src/editor/presentation/planner-presenter.js');
  const elements=Object.fromEntries(Object.entries(inventory).map(([k,v])=>['#need-'+k,{value:String(v)}]));
  Object.assign(elements,{'#jackets':{value:'6'},'#coats':{value:'2'},'#reach':{value:'185'},'#reach-value':{},'#wizard':{hidden:false},'#ideas-note':{},'#wizard-size':{},'#ideas-count':{},'#ideas':require('./helpers/loading-surface.cjs').loadingSurface()});
  const document={activeElement:elements['#need-shoes']};

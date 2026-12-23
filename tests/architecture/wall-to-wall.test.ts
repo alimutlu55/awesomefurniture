@@ -3,11 +3,11 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { designInput } from '../../src/application/engine/engine-service';
-import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { inspect } from '../../src/domain/engine/inspect';
-import { doorsEqual } from '../../src/domain/wardrobe/equal-doors';
+import { designInput } from '../../src/checks/application/engine-service';
+import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { inspect } from '../../src/checks/domain/inspect';
+import { doorsEqual } from '../../src/furniture/domain/wardrobe/equal-doors';
 import { asAgent, tap } from '../helpers/comfort';
 import { editor, r, room, wardrobe } from '../helpers/piece-in-room';
 

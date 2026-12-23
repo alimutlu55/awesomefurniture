@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { boardUVs } from '../../src/presentation/viewport/board-geometry';
-import { productCamera, productSubject } from '../../src/presentation/viewport/product-studio';
+import { boardUVs } from '../../src/view-3d/presentation/board-geometry';
+import { productCamera, productSubject } from '../../src/website/presentation/viewport/product-studio';
 
-import { backdrop } from '../../src/presentation/viewport/stage-floor';
-import { productContact } from '../../src/presentation/viewport/product-contact';
+import { backdrop } from '../../src/view-3d/presentation/stage-floor';
+import { productContact } from '../../src/view-3d/presentation/product-contact';
 
 test('a door cut stays inside its scan without stretching or mirroring even in hinge coordinates', () => {
   for (const grainAxis of ['u', 'v'] as const) for (const seed of [0, .731, 13, 61]) {

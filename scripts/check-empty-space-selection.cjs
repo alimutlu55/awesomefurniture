@@ -33,11 +33,11 @@ const shots = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'empty
    const mount = piece => page.evaluate(async piece => {
     const f = window.emptyFixture ??= {};
     f.editor?.dispose?.(); document.querySelector('#editor').replaceChildren();
-    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.studioCtx;
-    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts');
-    const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
-    const { createKitchenDesign, kitchenInside } = await import('/src/domain/kitchen/kitchen-design.ts');
-    const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
+    const { mountEditor } = await import('/src/editor/presentation/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.studioCtx;
+    const { createEditorState } = await import('/src/furniture/application/projects/editor-state.ts'); const { studioContext } = await import('/src/catalogue/domain/studio-context.ts');
+    const { platformCatalog } = await import('/src/setup/domain/platform-catalog.ts');
+    const { createKitchenDesign, kitchenInside } = await import('/src/furniture/domain/kitchen/kitchen-design.ts');
+    const { createWardrobeGeometry } = await import('/src/furniture/domain/geometry/wardrobe-geometry.js');
     f.THREE ??= await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name);
     const THREE = f.THREE, original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
     THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); f.camera = this; };
@@ -262,7 +262,7 @@ const shots = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'empty
    await shot('wardrobe-free-space');
    // The shelf's board is its floor: the top board of the rail's opening below (interior.ts).
    const board = await page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
-    const { interiorOf } = await import('/src/domain/interior/interior.ts');
+    const { interiorOf } = await import('/src/furniture/domain/interior/interior.ts');
     return interiorOf(pageStudioCtx, window.emptyFixture.editor.scene().wardrobes[0].state)[0].boards.find(b => b.owner.edge === 'top' && b.y1 > 150);
    });
    await tap(await at(sg.x0 + (sg.x1 - sg.x0) * .5, (board.y0 + board.y1) / 2));

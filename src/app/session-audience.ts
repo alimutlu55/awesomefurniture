@@ -1,4 +1,4 @@
-import type { FeatureAudience } from '../domain/features/feature-on';
+import type { FeatureAudience } from '../setup/domain/features/feature-on';
 
 /** B39 hook: returns 'clients' until business staff sign in. Kept apart from `audience.ts`, which reads the active
  * catalog, so the Worker can ask it too (B06). */

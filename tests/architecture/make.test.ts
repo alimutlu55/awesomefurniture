@@ -1,13 +1,13 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
-import { bandedEdges, cutWithBand, makePiece } from '../../src/domain/make/make-parts';
-import { apartOffset, partMeasures, pieceMeasures, thinAxis } from '../../src/domain/make/make-measures';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
+import { bandedEdges, cutWithBand, makePiece } from '../../src/build/domain/make-parts';
+import { apartOffset, partMeasures, pieceMeasures, thinAxis } from '../../src/build/domain/make-measures';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import type { DrawingInput } from '../../src/layout/domain/room-pieces';
 import { alone, goldenWardrobes, welcomeSpaces } from './rule-fixtures';
 
 // A two-bay wardrobe with drawers and shelves in one bay, a long hang under a shelf in the other, and hinged doors.
@@ -105,8 +105,8 @@ test('a kitchen unit and a sloped wardrobe are taken apart too', () => {
 });
 
 // The marks: drawn over the editor's view in screen pixels, every label clear of every other.
-import { createMakeMarks, type Projector } from '../../src/presentation/make/make-marks';
-import { createMakeSheet } from '../../src/presentation/make/make-sheet';
+import { createMakeMarks, type Projector } from '../../src/documents/presentation/make/make-marks';
+import { createMakeSheet } from '../../src/documents/presentation/make/make-sheet';
 const { partSheetSvg } = createMakeSheet({ studioCtx: PLATFORM_STUDIO });
 const { marksSvg } = createMakeMarks({ studioCtx: PLATFORM_STUDIO });
 
@@ -135,7 +135,7 @@ test('no two labels overlap, for the whole piece, for every part picked, and tak
 });
 
 test('every figure shows the length of what it measures, and a shelf\'s height stands beside that shelf', async () => {
-  const { partMeasures, pieceMeasures: all } = await import('../../src/domain/make/make-measures');
+  const { partMeasures, pieceMeasures: all } = await import('../../src/build/domain/make-measures');
   const mp = piece({ ...wardrobe, secs: [[{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [{ k: 'long', h: 160 }]] });
   for (const m of [...all(mp), ...mp.parts.flatMap(p => partMeasures(p))]) assert.ok(Math.abs(m.length - Math.hypot(m.b[0] - m.a[0], m.b[1] - m.a[1], m.b[2] - m.a[2])) < 1e-9);
   const shelf = mp.parts.filter(p => p.name === 'Shelf').sort((a, b) => b.boards.length - a.boards.length)[0]!;
@@ -166,7 +166,7 @@ test('a part sheet gives the finished size and the cut size with the banding tak
 });
 
 test('a column of fronts is measured across once, and every front up its own side', async () => {
-  const { pieceMeasures: all } = await import('../../src/domain/make/make-measures');
+  const { pieceMeasures: all } = await import('../../src/build/domain/make-measures');
   const mp = piece({ ...wardrobe, doors: 'none', secs: [[{ k: 'drawer', h: 20 }, { k: 'drawer', h: 25 }, { k: 'shelf', h: 30 }], [{ k: 'long', h: 160 }]] });
   const fronts = mp.parts.filter(p => p.stock === 'front'), measures = all(mp).filter(m => m.part !== undefined);
   assert.ok(fronts.length >= 2, 'two drawer fronts of different heights');
@@ -190,21 +190,21 @@ test('a sloped top, falling or rising, is measured along its slope, through its 
 
 test('Make moves the editor\'s own camera only through the editor\'s camera controller, never a camera of its own', async () => {
   const { readdirSync, readFileSync } = await import('node:fs');
-  const dir = 'src/presentation/make', files = readdirSync(dir).filter(f => /\.ts$/.test(f) && !f.endsWith('.d.ts'));
+  const files = ['src/documents/presentation/make'].flatMap(dir => readdirSync(dir).filter(f => /\.ts$/.test(f) && !f.endsWith('.d.ts')).map(f => `${dir}/${f}`));
   for (const f of files) {
-    const code = readFileSync(`${dir}/${f}`, 'utf8');
+    const code = readFileSync(f, 'utf8');
     assert.doesNotMatch(code, /new THREE\.(Perspective|Orthographic)Camera|OrbitControls|TrackballControls/, `${f} makes no camera or controls of its own`);
     // The camera is read (where it looks from), never set: its pose, lens and gestures stay the editor's.
     assert.doesNotMatch(code, /\bcam(era)?\.(position|quaternion|rotation|up)\.(set|copy|add|lerp)|\bcam(era)?\.(fov|near|far|zoom)\s*=|\bcam(era)?\.lookAt\(/, `${f} never moves the camera itself`);
   }
   // Every shot, glide and framing goes through the controller the rest of the editor uses.
-  const view = readFileSync(`${dir}/make-view.ts`, 'utf8');
+  const view = readFileSync('src/documents/presentation/make/make-view.ts', 'utf8');
   for (const call of ['cameraTransition', 'cameraSample', 'fittedCamera', 'frameBox', 'frameWardrobe']) assert.match(view, new RegExp(`ports\\.camera\\.${call}\\b`), call);
 });
 
 test('a back larger than a stock sheet is split over the partition nearest the middle; each piece fits and is fixed to it', async () => {
-  const { PLATFORM_SHEET } = await import('../../src/domain/make/stock-sheet');
-  const { cutLayout } = await import('../../src/domain/make/make-cut-layout');
+  const { PLATFORM_SHEET } = await import('../../src/furniture/domain/make/stock-sheet');
+  const { cutLayout } = await import('../../src/build/domain/make-cut-layout');
   const wide: EditorDesign = { ...createInitialDesign(), w: 240, h: 230, n: 3, wt: [1, 1, 1] };
   const usable = { l: PLATFORM_SHEET.length - 2 * PLATFORM_SHEET.trim, w: PLATFORM_SHEET.width - 2 * PLATFORM_SHEET.trim };
   const backs = cabinetBoards(PLATFORM_STUDIO, wide).filter(b => b.stock === 'back');
@@ -263,9 +263,9 @@ test('a top and base longer than a sheet stop either side of a partition that ru
 });
 
 test('drawers behind hinged doors buy no handles: handles go on the doors only, and the hardware list agrees', async () => {
-  const { hardwareList } = await import('../../src/domain/drawings/hardware-list');
-  const { placePieces } = await import('../../src/domain/drawings/room-pieces');
-  const { drawerFronts } = await import('../../src/domain/drawings/drawer-fronts');
+  const { hardwareList } = await import('../../src/build/domain/drawings/hardware-list');
+  const { placePieces } = await import('../../src/layout/domain/room-pieces');
+  const { drawerFronts } = await import('../../src/furniture/domain/drawings/drawer-fronts');
   const handles = (design: EditorDesign) => piece(design).buy.filter(l => l.kind === 'handle').reduce((s, l) => s + l.qty, 0);
   const listed = (design: EditorDesign) => hardwareList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, { pieces: [{ id: 7, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }))
     .flatMap(t => t.rows).filter(r => r[0] === 'Handle').reduce((s, r) => s + Number(r[2]), 0);

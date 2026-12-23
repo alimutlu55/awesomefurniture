@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 
 test('imported planner produces feasible deterministic layouts across different density settings',async()=>{
- const {WardrobePlanner:planner}=await import('../src/domain/planner/wardrobe-planner.js');
+ const {WardrobePlanner:planner}=await import('../src/furniture/domain/planner/wardrobe-planner.js');
  const config={w:200,h:230,d:60,needs:{short:24,long:6,pants:12,folded:30,shoes:8,small:30},upper:'fill',density:'comfort',allowLift:false,reach:185,budget:900};
  const first=planner.generate(config);
  assert.ok(first.length>0);
@@ -16,7 +16,7 @@ test('imported planner produces feasible deterministic layouts across different 
 });
 
 test('placement rejects occupied cells and retains free side-by-side positions',async()=>{
- const {WardrobePlanner:planner}=await import('../src/domain/planner/wardrobe-planner.js');
+ const {WardrobePlanner:planner}=await import('../src/furniture/domain/planner/wardrobe-planner.js');
  const occupied={x0:0,x1:50,y0:0,y1:30};
  assert.equal(planner.placeItem({bw:50,H:30,w:50,h:30,want:{x:0,y:0},others:[occupied]}),null);
  const result=planner.placeItem({bw:100,H:30,w:50,h:30,want:{x:50,y:0},others:[occupied]});

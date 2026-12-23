@@ -2,13 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { renderMarketing } from '../../scripts/marketing-site';
-import { assistantsPath } from '../../src/presentation/marketing/assistants-copy';
-import { homeCopy } from '../../src/presentation/marketing/home-copy';
-import { escapeHtml } from '../../src/presentation/marketing/seo';
-import { homePath, languages } from '../../src/presentation/marketing/translations';
+import { assistantsPath } from '../../src/website/presentation/assistants-copy';
+import { homeCopy } from '../../src/website/presentation/home-copy';
+import { escapeHtml } from '../../src/website/presentation/seo';
+import { homePath, languages } from '../../src/website/presentation/translations';
 
 const template = readFileSync('index.html', 'utf8');
-const css = readFileSync('src/presentation/marketing/home-ask.css', 'utf8');
+const css = readFileSync('src/website/presentation/home-ask.css', 'utf8');
 
 test('every home page offers designing by an AI assistant on its first screen and in a section of its own', () => {
   for (const { lang } of languages) {

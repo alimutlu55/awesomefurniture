@@ -1,11 +1,11 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { PARAMETERS, parameterRange } from '../../src/domain/construction/parameters';
-import { FURNITURE } from '../../src/domain/furniture/furniture';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { PARAMETERS, parameterRange } from '../../src/furniture/domain/construction/parameters';
+import { FURNITURE } from '../../src/furniture/domain/furniture';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 
 /** B69: with no business choice, a parameter's limit on a piece is the range the platform gives it today
  * (`parameterRange`), as a range with the platform's step. Every parameter, every new design of every kind. */

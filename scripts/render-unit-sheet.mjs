@@ -1,14 +1,14 @@
 // Renders a wardrobe's shop sheet (Front, Inside, Section A–A) to PNG for reviewing dimension layout.
 // Usage: node --import tsx scripts/render-unit-sheet.mjs <out.png> [wardrobe|two-section|kitchen|divided]
-import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
-import { studioContext } from '../src/domain/catalog/studio-context.ts';
+import { catalogFromSource } from '../src/setup/domain/catalog-source.ts';
+import { studioContext } from '../src/catalogue/domain/studio-context.ts';
 import { writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { createKitchenDesign } from '../src/domain/kitchen/kitchen-design.ts';
-import { createInitialDesign } from '../src/domain/wardrobe/default-design.ts';
-import { placePieces } from '../src/domain/drawings/room-pieces.ts';
-import { unitDetailLegend, unitDetailViews } from '../src/domain/drawings/unit-detail.ts';
-import { sheetSvg } from '../src/presentation/drawings/sheet-marks.ts';
+import { createKitchenDesign } from '../src/furniture/domain/kitchen/kitchen-design.ts';
+import { createInitialDesign } from '../src/furniture/domain/wardrobe/default-design.ts';
+import { placePieces } from '../src/layout/domain/room-pieces.ts';
+import { unitDetailLegend, unitDetailViews } from '../src/documents/domain/unit-detail.ts';
+import { sheetSvg } from '../src/documents/presentation/sheet-marks.ts';
 import { siteEntry } from './lib/site-entry.ts';
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);

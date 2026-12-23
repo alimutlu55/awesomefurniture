@@ -1,21 +1,21 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { pieceMethods } from '../../src/domain/construction/piece-methods';
-import { cuttingList } from '../../src/domain/drawings/cutting-list';
-import { hardwareList } from '../../src/domain/drawings/hardware-list';
-import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-pieces';
-import { inspect } from '../../src/domain/engine/inspect';
-import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { createMakePanelTabs } from '../../src/presentation/make/make-panel-tabs';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { pieceMethods } from '../../src/furniture/domain/construction/piece-methods';
+import { cuttingList } from '../../src/build/domain/drawings/cutting-list';
+import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
+import { placePieces, type DrawingInput } from '../../src/layout/domain/room-pieces';
+import { inspect } from '../../src/checks/domain/inspect';
+import { kitchenSpans } from '../../src/furniture/domain/kitchen/kitchen-runs';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { createMakePanelTabs } from '../../src/documents/presentation/make/make-panel-tabs';
 import { alone } from './rule-fixtures';
 
 /** B28 with joinery installed (own file: it installs a catalog for the whole process): joinery puts its wardrobes on its

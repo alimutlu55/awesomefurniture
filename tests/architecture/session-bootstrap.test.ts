@@ -3,10 +3,10 @@ import { pageCatalogOf } from '../helpers/platform-catalog';
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { siteEntry } from '../../scripts/lib/site-entry';
-import { createProject, type ProjectDocument } from '../../src/domain/project/project';
-import { createBrowserDrafts } from '../../src/infrastructure/persistence/browser-drafts';
-import { PUBLIC_SUPABASE_PROJECT } from '../../src/infrastructure/supabase/project-config';
-import { SHARED_ELSEWHERE_MESSAGE, SHARED_UNAVAILABLE_MESSAGE } from '../../src/infrastructure/supabase/project-repository';
+import { createProject, type ProjectDocument } from '../../src/design/domain/project/project';
+import { createBrowserDrafts } from '../../src/saving/infrastructure/persistence/browser-drafts';
+import { PUBLIC_SUPABASE_PROJECT } from '../../src/kit/infrastructure/supabase/project-config';
+import { SHARED_ELSEWHERE_MESSAGE, SHARED_UNAVAILABLE_MESSAGE } from '../../src/saving/infrastructure/supabase/project-repository';
 
 /**
  * How the editor starts (`prepareSession`): who the person is, which design opens and what it says when something is in

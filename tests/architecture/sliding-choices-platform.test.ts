@@ -1,12 +1,12 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { glassDecors } from '../../src/domain/materials/decor-library';
-import { slidingStart } from '../../src/domain/wardrobe/sliding-doors';
-import { createSlidingDoorsChoices } from '../../src/presentation/editor/sliding-doors-choices';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { glassDecors } from '../../src/catalogue/domain/materials/decor-library';
+import { slidingStart } from '../../src/furniture/domain/wardrobe/sliding-doors';
+import { createSlidingDoorsChoices } from '../../src/doors/presentation/sliding-doors-choices';
 const { slidingChoices, canStartSliding } = createSlidingDoorsChoices({ studioCtx: PLATFORM_STUDIO });
 
 /** B83 on the public app: the sliding panel offers what it offered before the choices became collections. */

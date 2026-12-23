@@ -1,7 +1,7 @@
-import { createAnalyticsClient } from '../infrastructure/analytics/analytics-client';
-import { viewportClass, type AnalyticsEntrySource, type AnalyticsEventMap } from '../domain/analytics/analytics-events';
-import { cleanPath } from '../domain/analytics/analytics-validation';
-import { currentLanguage } from '../presentation/i18n/language';
+import { createAnalyticsClient } from '../usage/infrastructure/analytics-client';
+import { viewportClass, type AnalyticsEntrySource, type AnalyticsEventMap } from '../usage/domain/analytics-events';
+import { cleanPath } from '../usage/domain/analytics-validation';
+import { currentLanguage } from '../kit/presentation/i18n/language';
 import type { SessionPlatform } from './session-bootstrap';
 
 type Navigator = Pick<globalThis.Navigator, 'webdriver'> & { doNotTrack?: string | null; globalPrivacyControl?: boolean };
@@ -58,7 +58,7 @@ function forgetVisitorIds() {
   try { sessionStorage.removeItem('furnidraw.analytics.tab'); } catch { /* storage is blocked: nothing was kept */ }
 }
 
-/** The editor's analytics, sending to this site's own Worker (src/infrastructure/analytics/analytics-http.ts): counts of
+/** The editor's analytics, sending to this site's own Worker (src/usage/infrastructure/analytics-http.ts): counts of
  * what is used, with no id of the visitor. `sessionId` (the editor's only) joins one visit's events once the person has
  * agreed (usage-consent.ts). `enabled` is
  * read each time an event is tracked or sent (the editor passes whether the installed catalog agrees `analytics`). */

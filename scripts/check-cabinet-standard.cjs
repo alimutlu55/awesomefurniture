@@ -14,7 +14,7 @@ const PIECE = ['wardrobe', 'kitchen'];
 
 /** The catalogue as the page lists it: [name, how it is added]. */
 const catalogue = page => page.evaluate(async () => {
-  const { KITCHEN_PRESETS } = await import('/src/domain/kitchen/kitchen-design.ts'), { PIECE_PRESETS } = await import('/src/domain/furniture/piece-presets.ts');
+  const { KITCHEN_PRESETS } = await import('/src/furniture/domain/kitchen/kitchen-design.ts'), { PIECE_PRESETS } = await import('/src/furniture/domain/piece-presets.ts');
   return [...KITCHEN_PRESETS.map(p => ['kitchen ' + p.key, { kitchen: p.key }]), ...['base', 'upper', 'tall'].map(k => ['empty kitchen ' + k, { kitchen: k, empty: true }]),
     ...PIECE_PRESETS.map(p => [p.id, { preset: p.id }]), ...PIECE_PRESETS.map(p => ['empty ' + p.id, { preset: p.id, empty: true }])];
 });
@@ -26,10 +26,10 @@ async function mount(page, add) {
   await page.goto(BASE + '/cabinet-standard-fixture');
   await page.evaluate(async add => {
     const f = window.cabinetFixture = {};
-    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.studioCtx;
-    const { createSceneCommands } = await import('/src/application/commands/scene-commands.ts'); const { startingScene } = await import('/src/application/projects/editor-mapper.ts');
-    const { studioContext } = await import('/src/domain/catalog/studio-context.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
-    const { presetChoice } = await import('/src/domain/furniture/piece-presets.ts');
+    const { mountEditor } = await import('/src/editor/presentation/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.studioCtx;
+    const { createSceneCommands } = await import('/src/layout/application/commands/scene-commands.ts'); const { startingScene } = await import('/src/saving/application/editor-mapper.ts');
+    const { studioContext } = await import('/src/catalogue/domain/studio-context.ts'); const { platformCatalog } = await import('/src/setup/domain/platform-catalog.ts');
+    const { presetChoice } = await import('/src/furniture/domain/piece-presets.ts');
     const THREE = f.THREE = await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name);
     const scene = startingScene(), commands = createSceneCommands(() => scene, { studioCtx: studioContext(platformCatalog()) });
     const piece = add.kitchen ? commands.addKitchenUnit(add.kitchen, add.empty ? { empty: true } : {}) : commands.addCabinet(false, 'regular', undefined, presetChoice(studioContext(platformCatalog()), add.preset, !!add.empty));
@@ -52,7 +52,7 @@ const at = (page, x, y, z) => page.evaluate(([x, y, z]) => {
 
 /** The piece now: its doors (keys and rectangles), its shelf count, whether Make blocks it. */
 const read = page => page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
-  const { piecefronts } = await import('/src/domain/drawings/fronts.ts'), { cabinetBoards } = await import('/src/domain/drawings/cabinet-boards.ts');
+  const { piecefronts } = await import('/src/furniture/domain/drawings/fronts.ts'), { cabinetBoards } = await import('/src/furniture/domain/boards/cabinet-boards.ts');
   const c = window.cabinetFixture.editor.scene().wardrobes[0], s = c.state;
   return { doors: piecefronts(pageStudioCtx, s).fronts.filter(f => f.leaf && !f.item && f.type !== 'sliding').map(f => ({ leaf: f.leaf, type: f.type, x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.min(f.y1, s.h) })),
     shelves: cabinetBoards(pageStudioCtx, s).filter(b => b.name === 'Shelf').length, w: s.w, h: s.h, y: c.y || 0, sel: s.sel, item: s.item, unit: s.unit };
@@ -70,7 +70,7 @@ async function hungDrag(browser, width, height, touch) {
   const press = async locator => { if (touch) await locator.tap(); else await locator.click(); await page.waitForTimeout(450); };
   const tap = async p => { if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y); await page.waitForTimeout(450); };
   const pose = () => page.evaluate(async () => {
-    const { wallAgainst } = await import('/src/domain/studio/scene-gaps.ts');
+    const { wallAgainst } = await import('/src/room/domain/scene-gaps.ts');
     const sc = window.cabinetFixture.editor.scene(), c = sc.wardrobes[0], wall = wallAgainst({ x: c.x, z: c.z, angle: c.angle, d: c.state.d }, sc.studio);
     return { x: c.x, y: c.y || 0, z: c.z, angle: c.angle, wall: wall?.id ?? null, off: wall ? Math.round(wall.dist * 10) / 10 : null, h: c.state.h, w: c.state.w, stands: c.state.stands ?? null };
   });
@@ -207,7 +207,7 @@ async function hungDrag(browser, width, height, touch) {
             // A bay with no room 15 cm clear either side of another shelf (a sideboard's with its shelf, a shoe cabinet's full
             // of racks): its top fitting is chosen with a tap and removed, until Add item › Shelf can put one in.
             const top = await page.evaluate(async x => {
-              const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
+              const { createWardrobeGeometry } = await import('/src/furniture/domain/geometry/wardrobe-geometry.js');
               const s = window.cabinetFixture.editor.scene().wardrobes[0].state, g = createWardrobeGeometry((/** @type {any} */ (window)).platformKnown, () => ({ ...s, item: -1, divider: -1, space: null }));
               let left = 1.8;
               for (let i = 0; i < s.n; i++) {
@@ -276,7 +276,7 @@ async function hungDrag(browser, width, height, touch) {
           assert.equal(await panel.locator('.make-check.bad').count(), 0, `${label}: Make finds nothing to fix`);
         }
         const blocking = await page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
-          const { buildModel } = await import('/src/domain/engine/build-model.ts'), { evaluate, RULE_PACKS } = await import('/src/domain/engine/rules/rule-packs.ts');
+          const { buildModel } = await import('/src/checks/domain/build-model.ts'), { evaluate, RULE_PACKS } = await import('/src/checks/domain/rules/rule-packs.ts');
           const sc = window.cabinetFixture.editor.scene();
           return evaluate(pageStudioCtx, buildModel(pageStudioCtx, { studio: sc.studio, pieces: sc.wardrobes.map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y || 0, z: p.z, angle: p.angle, design: p.state })) }), RULE_PACKS)
             .findings.filter(f => f.severity === 'blocking').map(f => f.id);

@@ -1,17 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { AGENT_STEPS, SPEC_STEPS, MAX_SPEC_STEPS } from '../../src/application/spec/spec-steps';
-import { NOT_REACHED, agentReach, personCan, reachNames } from '../../src/application/spec/agent-reach';
-import { ROOM_STEPS } from '../../src/application/spec/room-steps';
-import { createMakeReport } from '../../src/application/spec/make-report';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { CREDIT_FEATURES } from '../../src/domain/credits/credit-catalog';
-import { createDesignSpecJsonSchema, createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { agentGuide } from '../../src/app/agent-design';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { AGENT_STEPS, SPEC_STEPS, MAX_SPEC_STEPS } from '../../src/spec/application/spec-steps';
+import { NOT_REACHED, agentReach, personCan, reachNames } from '../../src/assistants/application/agent-reach';
+import { ROOM_STEPS } from '../../src/spec/application/room-steps';
+import { createMakeReport } from '../../src/spec/application/make-report';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { CREDIT_FEATURES } from '../../src/catalogue/domain/credits/credit-catalog';
+import { createDesignSpecJsonSchema, createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
+import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { agentGuide } from '../../src/assistants/app/agent-design';
 import { readFileSync } from 'node:fs';
 
 /**
@@ -65,7 +65,7 @@ test('a way names something that exists: a step, a field of the spec, a tool of 
     return node?.properties?.[key] ?? node?.items?.properties?.[key];
   }, schema);
   // The server's tools, and the page's own (the design shown is changed and saved there).
-  const tools = readFileSync('src/app/agent-mcp.ts', 'utf8') + readFileSync('src/app/agent-api.ts', 'utf8');
+  const tools = readFileSync('src/assistants/app/agent-mcp.ts', 'utf8') + readFileSync('src/assistants/app/agent-api.ts', 'utf8');
   for (const name of personCan()) for (const way of agentReach(name)) {
     if (way.by === 'spec') assert.ok(field(way.field), `${name}: the spec has no field ${way.field}`);
     if (way.by === 'tool') assert.ok(tools.includes(`name: '${way.tool}'`), `${name}: the server has no tool ${way.tool}`);

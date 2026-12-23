@@ -1,25 +1,25 @@
 /**
- * A top that stands out past its piece's sides, in the room (domain/wardrobe/top-solids.ts): nothing is stood into its
+ * A top that stands out past its piece's sides, in the room (furniture/domain/wardrobe/top-solids.ts): nothing is stood into its
  * ends, what lines up with the piece or fills the gap beside it stops at them, and it is set only where they have room.
  * And the command that sets a top, with the rows it offers and the step an agent sets it with.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
-import { createAlignTargets } from '../../src/application/commands/align-commands';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createTopChanges } from '../../src/application/commands/top-commands';
-import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
-import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { presetChoice } from '../../src/domain/furniture/piece-presets';
-import { overallSize } from '../../src/domain/drawings/overall-size';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
-import { topEditOf } from '../../src/presentation/editor/top-fields';
+import { createAlignTargets } from '../../src/layout/application/commands/align-commands';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createTopChanges } from '../../src/furniture/application/commands/top-commands';
+import { createEditorMapper, startingScene } from '../../src/saving/application/editor-mapper';
+import type { EditorCabinet, EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { presetChoice } from '../../src/furniture/domain/piece-presets';
+import { overallSize } from '../../src/build/domain/drawings/overall-size';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
+import { topEditOf } from '../../src/furniture/presentation/top-fields';
 import { PLATFORM_OFFER } from './platform-offer';
 
 /** Two sideboards on the wall of a wide room, `apart` between their sides; the first is chosen. */

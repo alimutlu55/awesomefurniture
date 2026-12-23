@@ -4,12 +4,12 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { handleAgentMcp } from '../../src/app/agent-mcp';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { designInput } from '../../src/application/engine/engine-service';
-import { memoryDesignStores } from '../../src/application/spec/agent-design-store';
-import type { ProjectDocument } from '../../src/domain/project/project';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { handleAgentMcp } from '../../src/assistants/app/agent-mcp';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { designInput } from '../../src/checks/application/engine-service';
+import { memoryDesignStores } from '../../src/spec/application/agent-design-store';
+import type { ProjectDocument } from '../../src/design/domain/project/project';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { FURNIDRAW_BUSINESS } from '../architecture/furnidraw-business';
 import { PLATFORM_STUDIO } from './platform-catalog';
 

@@ -1,21 +1,21 @@
-// Every setting of a piece's design is described once (domain/design/design-settings.ts), and saving, opening, drawing again
+// Every setting of a piece's design is described once (design/domain/design-settings.ts), and saving, opening, drawing again
 // and the Changes tab follow that description. A setting added to `EditorDesign` needs an entry there and a sample
 // (helpers/design-setting-samples.ts), or neither compiles; these tests then hold it to what its entry says.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SAMPLES, SETTINGS as KEYS, type Setting, changed, kitchen, wardrobe } from '../helpers/design-setting-samples';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { DESIGN_SETTINGS, designKey, drawnSettings, savedAsIs, toldChanges, type DesignSetting } from '../../src/domain/design/design-settings';
-import { diffScenes } from '../../src/domain/engine/scene-diff';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { sceneKey } from '../../src/application/projects/scene-key';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createProject } from '../../src/domain/project/project';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { sceneGeometryFingerprint, wardrobeDesignFingerprint } from '../../src/presentation/viewport/cabinet-build-cache.js';
+import { DESIGN_SETTINGS, designKey, drawnSettings, savedAsIs, toldChanges, type DesignSetting } from '../../src/design/domain/design-settings';
+import { diffScenes } from '../../src/checks/domain/scene-diff';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { sceneKey } from '../../src/editing/application/projects/scene-key';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createProject } from '../../src/design/domain/project/project';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { sceneGeometryFingerprint, wardrobeDesignFingerprint } from '../../src/view-3d/presentation/cabinet-build-cache.js';
 
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: PLATFORM_STUDIO });

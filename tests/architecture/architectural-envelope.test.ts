@@ -1,15 +1,15 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rectangleStudio, createStudio } from '../../src/domain/studio/studio-templates';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
-import { placePieces, type DrawingPiece } from '../../src/domain/drawings/room-pieces';
-import { planClearances } from '../../src/domain/drawings/plan-clearances';
-import { pieceOperations } from '../../src/domain/drawings/plan-operations';
-import { type Dimensions, type Item } from '../../src/domain/drawings/drawing';
-import { unitAxes } from '../../src/domain/kitchen/kitchen-runs';
+import { rectangleStudio, createStudio } from '../../src/design/domain/studio/studio-templates';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
+import { placePieces, type DrawingPiece } from '../../src/layout/domain/room-pieces';
+import { planClearances } from '../../src/documents/domain/plan-clearances';
+import { pieceOperations } from '../../src/documents/domain/plan-operations';
+import { type Dimensions, type Item } from '../../src/basics/domain/drawings/drawing';
+import { unitAxes } from '../../src/furniture/domain/kitchen/kitchen-runs';
 
 const unit = (id: number, x: number, z: number, angle = 0, preset = 'drawers'): DrawingPiece => ({
   id, name: 'Unit', x, y: 0, z, angle, design: createKitchenDesign(PLATFORM_STUDIO, 'base', preset),
@@ -121,8 +121,8 @@ test('ENV-03: floor-level archways are passable and hanging fronts ignore furnit
 });
 
 test('ENV-01: compressed height labels remain separated within and between the three paper tiers', async () => {
-  const { dimensionMarks } = await import('../../src/presentation/drawings/dimension-marks');
-  const { layoutSheet } = await import('../../src/presentation/drawings/sheet-layout');
+  const { dimensionMarks } = await import('../../src/documents/presentation/dimension-marks');
+  const { layoutSheet } = await import('../../src/documents/presentation/sheet-layout');
   const studio = rectangleStudio(400, 300);
   const pieces = [unit(1, 0, 29), { ...unit(2, 80, 29), design: createKitchenDesign(PLATFORM_STUDIO, 'tall', 'fridge') },
     { ...unit(3, 0, 17.5), y: 142, design: createKitchenDesign(PLATFORM_STUDIO, 'upper') }];

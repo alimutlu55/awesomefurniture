@@ -1,16 +1,16 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STUDIO_TEMPLATES, createStudio } from '../../src/domain/studio/studio-templates';
-import { roomHeight, wallFace, type Studio } from '../../src/domain/studio/studio';
-import { studioProblems } from '../../src/domain/studio/studio-validation';
-import { moveWall, removeWall, splitWall } from '../../src/domain/studio/studio-edit';
+import { STUDIO_TEMPLATES, createStudio } from '../../src/design/domain/studio/studio-templates';
+import { roomHeight, wallFace, type Studio } from '../../src/design/domain/studio/studio';
+import { studioProblems } from '../../src/room/domain/studio-validation';
+import { moveWall, removeWall, splitWall } from '../../src/room/domain/studio-edit';
 import {
   CEILING_SHAPES, addCeiling, ceilingAt, flipCeiling, moveCeilingPoint, profileAt, reachAt, removeCeiling, setCeilingDepth,
-} from '../../src/domain/studio/studio-ceiling';
-import { ceilingTop, sectionsUnder } from '../../src/domain/studio/studio-fit';
-import { wallSpot } from '../../src/domain/studio/studio-placement';
-import { maxHeight, shapeProblems } from '../../src/domain/wardrobe/shape/wardrobe-shape';
+} from '../../src/room/domain/studio-ceiling';
+import { ceilingTop, sectionsUnder } from '../../src/layout/domain/studio/studio-fit';
+import { wallSpot } from '../../src/room/domain/studio/studio-placement';
+import { maxHeight, shapeProblems } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 
 /** Ceilings that come down into a room (stairs, landings, sloped roofs, boxes), and wardrobes fitted under
  * them. Ceiling shapes are a registry (CEILING_SHAPES): these tests walk every entry on every wall. */

@@ -7,9 +7,9 @@ const read=p=>readFileSync(path.join(__dirname,'..',p),'utf8');
 const baseline=require('./fixtures/editor-baseline.json');
 const hash=s=>createHash('sha256').update(s).digest('hex');
 test('planner and controls match reviewed feature baselines; styles match the shared mobile and desktop baseline',()=>{
- assert.equal(hash(read('src/domain/planner/wardrobe-planner.js').replace('export const WardrobePlanner','const WardrobePlanner')),baseline.planner);
- assert.equal(hash(read('src/presentation/editor/editor.css')),baseline.css);
- assert.equal(hash(read('src/presentation/editor/editor.html')),baseline.markup);
+ assert.equal(hash(read('src/furniture/domain/planner/wardrobe-planner.js').replace('export const WardrobePlanner','const WardrobePlanner')),baseline.planner);
+ assert.equal(hash(read('src/editor/presentation/editor.css')),baseline.css);
+ assert.equal(hash(read('src/editor/presentation/editor.html')),baseline.markup);
 });
 test('public and editor entries are separate; the editor restores designs through the workspace',()=>{
  assert.ok(read('vite.config.ts').includes("editor: 'editor.html'"));
@@ -17,13 +17,13 @@ test('public and editor entries are separate; the editor restores designs throug
  assert.match(read('index.html'), /href="\/editor\/"/);
  assert.doesNotMatch(read('index.html'), /id="editor-root"/);
  assert.match(read('editor.html'), /id="editor-root"/);
- assert.match(read('src/app/main.ts'), /from '\.\.\/presentation\/marketing\/marketing'/);
+ assert.match(read('src/app/main.ts'), /from '\.\.\/website\/presentation\/marketing'/);
  // The workspace restores the document into an isolated editor mount.
  assert.match(read('src/app/editor.ts'), /prepareSession/);
  assert.match(read('src/app/editor.ts'), /createDesignWorkspace/);
  assert.match(read('src/app/design-workspace.ts'), /initialScene:projectToScene/);
- assert.doesNotMatch(read('src/presentation/editor/mount-editor.ts'), /mountProjectControls|projectStyles/);
- assert.equal(require('node:fs').existsSync(path.join(__dirname,'../src/presentation/projects/project-workspace.ts')),false);
+ assert.doesNotMatch(read('src/editor/presentation/mount-editor.ts'), /mountProjectControls|projectStyles/);
+ assert.ok(!require('node:fs').readdirSync(path.join(__dirname,'../src'),{recursive:true}).some(file=>path.basename(file)==='project-workspace.ts'));
 });
 
 test('presentation writes design changes only through application commands',()=>{
@@ -31,7 +31,8 @@ test('presentation writes design changes only through application commands',()=>
  const {readdirSync}=require('node:fs');
  const files=[];
  const walk=dir=>{for(const entry of readdirSync(dir,{withFileTypes:true})){const file=path.join(dir,entry.name);if(entry.isDirectory())walk(file);else if(/\.[jt]s$/.test(file)&&!file.endsWith('.d.ts'))files.push(file)}};
- walk(path.join(__dirname,'../src/presentation'));
+ const src=path.join(__dirname,'../src');
+ for(const module of readdirSync(src))if(readdirSync(path.join(src,module)).includes('presentation'))walk(path.join(src,module,'presentation'));
  const fields=new Set(['w','h','d','n','wt','secs','dividers','fin','doors','profile','proposal','reachLine','shape']);
  const violations=[];
  for(const file of files){

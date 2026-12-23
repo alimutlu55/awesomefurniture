@@ -2,12 +2,12 @@ import { PLATFORM_CATALOG, PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { alone } from './rule-fixtures';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { dividerBoardRect } from '../../src/domain/wardrobe/carcass';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { dividerBoardRect } from '../../src/furniture/domain/wardrobe/carcass';
 
 const port = studioContext(PLATFORM_CATALOG);
 const wardrobe = (back: 'nailed' | 'grooved' = 'nailed') => {

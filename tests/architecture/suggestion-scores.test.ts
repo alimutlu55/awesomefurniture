@@ -1,11 +1,11 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
-import { fittingScore, type SuggestedSpace, whyItDoesNotFit } from '../../src/presentation/editor/suggestion-scores';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { createAddSuggestions } from '../../src/editor/presentation/add-suggestions.js';
+import { fittingScore, type SuggestedSpace, whyItDoesNotFit } from '../../src/furniture/presentation/suggestion-scores';
 
 /**
  * What Add item offers for a space of a wardrobe or storage piece, as a person reads it: every card in the order the menu

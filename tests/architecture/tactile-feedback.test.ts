@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTactileFeedback } from '../../src/presentation/editor/tactile-feedback';
+import { createTactileFeedback } from '../../src/kit/presentation/tactile-feedback';
 
 for (const reduced of [false, true]) test(`tactile feedback respects reduced motion (${reduced}) and never changes a cabinet`, () => {
     let vibrations = 0; const animations: unknown[] = [];

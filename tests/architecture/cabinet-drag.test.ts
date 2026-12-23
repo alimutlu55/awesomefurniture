@@ -4,17 +4,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
-import { wallLine, type Studio } from '../../src/domain/studio/studio';
-import { flushAgainst } from '../../src/domain/studio/studio-placement';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { placeDrawn } from '../../src/presentation/viewport/cabinet-accents';
-import { createCabinetDrag } from '../../src/presentation/editor/cabinet-drag.js';
-import { createInteractionState } from '../../src/presentation/editor/interaction-state.js';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry.js';
+import { wallLine, type Studio } from '../../src/design/domain/studio/studio';
+import { flushAgainst } from '../../src/room/domain/studio/studio-placement';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { placeDrawn } from '../../src/view-3d/presentation/cabinet-accents';
+import { createCabinetDrag } from '../../src/editor/presentation/cabinet-drag.js';
+import { createInteractionState } from '../../src/editing/presentation/interaction-state.js';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 
 interface Seen { from?: 'above' | 'level'; hung?: 'facing' | 'at the side'; beside?: number; y?: number; edgeOn?: boolean; room?: boolean; offFloor?: boolean }

@@ -2,14 +2,14 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
-import { withMethod } from '../../src/domain/construction/piece-methods';
-import { METHOD_MODELS, createMethodModels, type MethodModel } from '../../src/presentation/viewport/method-models';
-import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
-import { parameter } from '../../src/domain/construction/parameters';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/catalogue/domain/construction/method-registry';
+import { withMethod } from '../../src/furniture/domain/construction/piece-methods';
+import { METHOD_MODELS, createMethodModels, type MethodModel } from '../../src/view-3d/presentation/method-models';
+import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
+import { parameter } from '../../src/furniture/domain/construction/parameters';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 const { renderPieceMethods } = createMethodModels({ studioCtx: PLATFORM_STUDIO });
 
 /** The frame's builders, as the renderer passes them; the test models draw nothing with them. */

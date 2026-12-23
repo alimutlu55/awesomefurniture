@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { businessProfileSchema, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/catalogue/domain/construction/method-registry';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { businessProfileSchema, parseBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { completeProfile } from '../helpers/complete-profile';
 
 const registry = methodRegistry([

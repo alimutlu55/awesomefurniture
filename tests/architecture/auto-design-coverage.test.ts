@@ -1,8 +1,8 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import { upperShelfHeight, wholeBoxBands } from '../../src/domain/planner/upper-shelf';
+import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-composer';
+import { upperShelfHeight, wholeBoxBands } from '../../src/planner/domain/upper-shelf';
 
 /** Auto design on the wardrobe a person reported (132.4 × 259.8 × 60 cm, ten dresses and coats, five of them heavy,
  * ten pairs of shoes): every idea used to hold no dresses at all, only shelves and shoe racks. */

@@ -2,14 +2,14 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { defaultMaterials } from '../../src/domain/materials/configured-materials';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
-import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { FRONT_STYLES, type FrontStyle } from '../../src/domain/wardrobe/front-styles';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { defaultMaterials } from '../../src/catalogue/domain/materials/configured-materials';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';
+import { createDoorRenderer } from '../../src/view-3d/presentation/door-renderer';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { FRONT_STYLES, type FrontStyle } from '../../src/furniture/domain/wardrobe/front-styles';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());
 
@@ -57,10 +57,10 @@ test('a style drawn in a decor it is not made in is a slab', () => {
 });
 
 test('a handle-rail door has no handle on the hardware list, in Make or in its details: its profile is listed by length', async () => {
-  const { hardwareList } = await import('../../src/domain/drawings/hardware-list');
-  const { placePieces } = await import('../../src/domain/drawings/room-pieces');
-  const { makePiece } = await import('../../src/domain/make/make-parts');
-  const { doorFacts } = await import('../../src/domain/drawings/door-facts');
+  const { hardwareList } = await import('../../src/build/domain/drawings/hardware-list');
+  const { placePieces } = await import('../../src/layout/domain/room-pieces');
+  const { makePiece } = await import('../../src/build/domain/make-parts');
+  const { doorFacts } = await import('../../src/checks/domain/drawings/door-facts');
   const design = { ...createEditorState(platform), w: 100, doors: 'hinged' as const, fronts: { style: 'rail' as const } };
   design.materials = { ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false };
   const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }, rows = hardwareList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, input)).flatMap(t => t.rows);
@@ -76,27 +76,27 @@ test('a handle-rail door has no handle on the hardware list, in Make or in its d
 });
 
 test('a leaf\'s own handle-rail style reaches the hardware list and the piece\'s hardware, as it reaches 3D and Make', async () => {
-  const { hardwareList } = await import('../../src/domain/drawings/hardware-list');
-  const { placePieces } = await import('../../src/domain/drawings/room-pieces');
-  const { makePiece } = await import('../../src/domain/make/make-parts');
-  const { pieceHardware } = await import('../../src/domain/hardware/piece-hardware');
+  const { hardwareList } = await import('../../src/build/domain/drawings/hardware-list');
+  const { placePieces } = await import('../../src/layout/domain/room-pieces');
+  const { makePiece } = await import('../../src/build/domain/make-parts');
+  const { pieceHardware } = await import('../../src/furniture/domain/hardware/piece-hardware');
   const design = { ...createEditorState(platform), w: 100, doors: 'hinged' as const, fronts: { leaves: { '0.0.0': { style: 'rail' as const }, '0.0.1': { style: 'rail' as const } } } };
   design.materials = { ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false };
   const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }, rows = hardwareList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, input)).flatMap(t => t.rows);
   assert.equal(Number(rows.find(r => r[0] === 'Handle rail profile')?.[2]), 2, 'both leaves are handle rails');
   assert.ok(!makePiece(PLATFORM_STUDIO, input, 1)!.fittings.some(f => f.kind === 'handle'), 'none drilled');
-  const { HANDLE_ENTRY } = await import('../../src/domain/hardware/hardware-registry');
+  const { HANDLE_ENTRY } = await import('../../src/catalogue/domain/hardware/hardware-registry');
   assert.ok(!pieceHardware(PLATFORM_STUDIO, design).includes(HANDLE_ENTRY), 'no handle among the piece\'s hardware');
   assert.ok(pieceHardware(PLATFORM_STUDIO, { ...design, fronts: undefined }).includes(HANDLE_ENTRY), 'as slabs, it takes handles');
 });
 
 test('a handle-rail leaf its grip does not fit (a sloped top) is made as a slab everywhere: a handle in 3D, Make, the lists and its details', async () => {
-  const { hardwareList } = await import('../../src/domain/drawings/hardware-list');
-  const { placePieces } = await import('../../src/domain/drawings/room-pieces');
-  const { makePiece } = await import('../../src/domain/make/make-parts');
-  const { pieceHardware } = await import('../../src/domain/hardware/piece-hardware');
-  const { HANDLE_ENTRY } = await import('../../src/domain/hardware/hardware-registry');
-  const { doorFacts } = await import('../../src/domain/drawings/door-facts');
+  const { hardwareList } = await import('../../src/build/domain/drawings/hardware-list');
+  const { placePieces } = await import('../../src/layout/domain/room-pieces');
+  const { makePiece } = await import('../../src/build/domain/make-parts');
+  const { pieceHardware } = await import('../../src/furniture/domain/hardware/piece-hardware');
+  const { HANDLE_ENTRY } = await import('../../src/catalogue/domain/hardware/hardware-registry');
+  const { doorFacts } = await import('../../src/checks/domain/drawings/door-facts');
   const design = { ...createEditorState(platform), w: 100, h: 220, n: 1, wt: [1], secs: [[]], doors: 'hinged' as const, fronts: { style: 'rail' as const },
     shape: { template: 'sloped' as const, top: [{ x: 0, y: 220 }, { x: 100, y: 160 }] } };
   design.materials = { ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false };
@@ -128,14 +128,14 @@ const SAMPLES: Record<string, Record<string, number | string>> = {
 /** The infill a sample of a geometry that holds one is given: a platform glass. */
 const INFILLS: Record<string, string> = { 'framed-infill': 'agc-glass-planibel-grey-float', 'aluminium-frame': 'agc-glass-imagin-flutes-reeded' };
 const sampleStyle = async (geometry: string) => {
-  const { frontGeometry } = await import('../../src/domain/wardrobe/front-geometries');
+  const { frontGeometry } = await import('../../src/furniture/domain/wardrobe/front-geometries');
   const numbers = SAMPLES[geometry]!, fields = frontGeometry(geometry)!.numbers.map(f => f.key);
   assert.deepEqual(Object.keys(numbers).sort(), [...fields].sort(), `${geometry}: the sample has its geometry's numbers`);
   return { key: `test-${geometry}`, name: geometry, geometry, numbers, decors: ['unicolor_matte'] as const };
 };
 
 test('each new geometry draws a 60 × 90 cm leaf as one geometry per material, inside the leaf and its thickness, with its lines', async () => {
-  const { styledFront, styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
+  const { styledFront, styleLines } = await import('../../src/view-3d/presentation/front-style-geometry');
   const outline = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 90 }, { x: 0, y: 90 }];
   for (const geometry of Object.keys(SAMPLES)) {
     const style = { ...await sampleStyle(geometry), ...(INFILLS[geometry] ? { infill: INFILLS[geometry] } : {}) }, drawn = styledFront(outline, 1.8, style)!;
@@ -153,8 +153,8 @@ test('each new geometry draws a 60 × 90 cm leaf as one geometry per material, i
 });
 
 test('each new geometry: a sample here, fits a 60 × 90 cm leaf and not a 5 cm one, and hangs as decision 5 says', async () => {
-  const { FRONT_GEOMETRIES, styleFits, frontGeometry } = await import('../../src/domain/wardrobe/front-geometries');
-  const { FRONT_OVERLAYS } = await import('../../src/domain/wardrobe/front-styles');
+  const { FRONT_GEOMETRIES, styleFits, frontGeometry } = await import('../../src/furniture/domain/wardrobe/front-geometries');
+  const { FRONT_OVERLAYS } = await import('../../src/furniture/domain/wardrobe/front-styles');
   const platform = ['slab', 'shaker', 'grip'], framed = ['louvre', 'framed-infill', 'aluminium-frame', 'raised', 'arched'];
   assert.deepEqual(FRONT_GEOMETRIES.map(g => g.key).filter(k => !platform.includes(k)).sort(), Object.keys(SAMPLES).sort(), 'every new geometry is drawn above');
   for (const geometry of Object.keys(SAMPLES)) {
@@ -166,7 +166,7 @@ test('each new geometry: a sample here, fits a 60 × 90 cm leaf and not a 5 cm o
 });
 
 test('a grooved front\'s grooves keep one rhythm along a row when its rhythm says so, else are centred on each leaf', async () => {
-  const { styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
+  const { styleLines } = await import('../../src/view-3d/presentation/front-style-geometry');
   const style = await sampleStyle('grooved'), leaf = [{ x: 0, y: 0 }, { x: 45, y: 0 }, { x: 45, y: 90 }, { x: 0, y: 90 }];
   const at = (offsetCm: number, rhythm: string) => styleLines(leaf, { ...style, numbers: { ...style.numbers, rhythm } }, { offsetCm }).runs.map(r => r[0]!.x + offsetCm);
   const row = [...at(0, 'row'), ...at(45.3, 'row')];
@@ -176,7 +176,7 @@ test('a grooved front\'s grooves keep one rhythm along a row when its rhythm say
 });
 
 test('open slats stand on two battens; a slatted front counts its slats by the division rule', async () => {
-  const { styledFront, styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
+  const { styledFront, styleLines } = await import('../../src/view-3d/presentation/front-style-geometry');
   const style = await sampleStyle('slatted'), outline = [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 90 }, { x: 0, y: 90 }];
   // 400 mm: 10 slats of 30 with 9 gaps of 10 take 390, 5 mm at each end: 9 gaps drawn as lines.
   assert.equal(styleLines(outline, style).runs.length, 9);
@@ -186,7 +186,7 @@ test('open slats stand on two battens; a slatted front counts its slats by the d
 });
 
 test('a V or rounded groove is its width at the face, and meets its bottom at its middle', async () => {
-  const { styledFront, styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
+  const { styledFront, styleLines } = await import('../../src/view-3d/presentation/front-style-geometry');
   const outline = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 90 }, { x: 0, y: 90 }];
   for (const grooveShape of ['v', 'round', 'square']) for (const direction of ['vertical', 'horizontal']) {
     const base = await sampleStyle('grooved'), style = { ...base, numbers: { ...base.numbers, grooveShape, direction } };
@@ -205,9 +205,9 @@ test('a V or rounded groove is its width at the face, and meets its bottom at it
 });
 
 test('a mirror infill is drawn as a mirror leaf\'s mirror; a glass one as its pane alone', async () => {
-  const { styledPanel } = await import('../../src/presentation/viewport/front-style-geometry');
-  const { createDecorMaterial } = await import('../../src/presentation/viewport/cabinet-materials');
-  const { getDecor } = await import('../../src/domain/materials/decor-catalog');
+  const { styledPanel } = await import('../../src/view-3d/presentation/front-style-geometry');
+  const { createDecorMaterial } = await import('../../src/view-3d/presentation/cabinet-materials');
+  const { getDecor } = await import('../../src/catalogue/domain/materials/decor-catalog');
   const outline = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 90 }, { x: 0, y: 90 }];
   for (const [geometry, infill, mirror] of [['framed-infill', 'agc-glass-mirox-silver-mnge', true], ['aluminium-frame', 'agc-glass-mirox-bronze-mnge', true],
     ['framed-infill', 'agc-glass-planibel-grey-float', false]] as const) {

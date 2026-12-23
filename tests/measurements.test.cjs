@@ -2,7 +2,7 @@ const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 // Run with: node --test tests/measurements.test.cjs
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const {createWardrobeGeometry}=require('../src/domain/geometry/wardrobe-geometry.js');
+const {createWardrobeGeometry}=require('../src/furniture/domain/geometry/wardrobe-geometry.js');
 function fixture(sections, extra = {}) {
   const S={w:200,h:230,d:60,n:3,wt:[100,100,100],secs:sections,...extra};
   const rules=createWardrobeGeometry(PLATFORM_STUDIO, ()=>S);

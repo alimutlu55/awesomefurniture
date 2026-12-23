@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { FRONT_STYLES_COLLECTION } from '../../src/domain/wardrobe/front-collections';
-import { FRONT_GEOMETRIES } from '../../src/domain/wardrobe/front-geometries';
-import { fallbackStyles } from '../../src/domain/wardrobe/front-style-items';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { FRONT_STYLES_COLLECTION } from '../../src/furniture/domain/wardrobe/front-collections';
+import { FRONT_GEOMETRIES } from '../../src/furniture/domain/wardrobe/front-geometries';
+import { fallbackStyles } from '../../src/furniture/domain/wardrobe/front-style-items';
 import { completeProfile } from '../helpers/complete-profile';
 
 /** B20: a business's own front style, checked like own hardware: a geometry and its numbers within their limits. */

@@ -1,9 +1,9 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { bindSizeSlider, bindSizeNumber, sizeControlMarkup } = require('../src/presentation/editor/size-control.ts');
-const { setInsideLength, setWallSize } = require('../src/domain/studio/studio-edit.ts');
-const { wallFace } = require('../src/domain/studio/studio.ts');
+const { bindSizeSlider, bindSizeNumber, sizeControlMarkup } = require('../src/kit/presentation/size-control.ts');
+const { setInsideLength, setWallSize } = require('../src/room/domain/studio-edit.ts');
+const { wallFace } = require('../src/design/domain/studio/studio.ts');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
 
 for (const cancel of [false, true]) for (const axis of ['length', 'height', 'thickness']) {

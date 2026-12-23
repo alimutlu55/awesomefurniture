@@ -1,6 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import { sensitivePath } from '../src/infrastructure/http/request-security';
+import { sensitivePath } from '../src/kit/infrastructure/http/request-security';
 
 /** Inspect the exact public directory Vite emits, not just tracked source files. Never print secret values. */
 export async function auditPublicAssets(directory: string): Promise<void> {

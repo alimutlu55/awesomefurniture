@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { wheelZoom } from '../../src/presentation/viewport/wheel-zoom';
-import { bindCanvasWheel } from '../../src/presentation/editor/bindings/canvas.js';
+import { wheelZoom } from '../../src/view-3d/presentation/wheel-zoom';
+import { bindCanvasWheel } from '../../src/editor/presentation/bindings/canvas.js';
 
 const event = (deltaY: number, deltaMode = 0, ctrlKey = false) => ({ deltaY, deltaMode, ctrlKey });
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-10, `${a} != ${b}`);

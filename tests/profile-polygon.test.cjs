@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const P = require('../src/domain/geometry/profile-polygon.ts');
+const P = require('../src/basics/domain/geometry/profile-polygon.ts');
 
 const close = (a, b, e = 1e-3) => assert.ok(Math.abs(a - b) < e, `${a} ≈ ${b}`);
 const pts = list => list.map(([x, y]) => ({ x, y }));

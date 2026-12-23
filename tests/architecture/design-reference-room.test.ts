@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createStudio } from '../../src/domain/studio/studio-templates';
-import { CEILING_SHAPES, addCeiling } from '../../src/domain/studio/studio-ceiling';
-import { STUDIO_LIMITS, type Studio } from '../../src/domain/studio/studio';
-import { designReferenceCameras, referenceSubjectCorners } from '../../src/presentation/viewport/design-reference-camera';
-import { referenceRoomFeatures } from '../../src/presentation/viewport/design-reference-room';
-import { neutralReferenceMaterials } from '../../src/presentation/viewport/design-reference-materials';
+import { createStudio } from '../../src/design/domain/studio/studio-templates';
+import { CEILING_SHAPES, addCeiling } from '../../src/room/domain/studio-ceiling';
+import { STUDIO_LIMITS, type Studio } from '../../src/design/domain/studio/studio';
+import { designReferenceCameras, referenceSubjectCorners } from '../../src/pictures/presentation/viewport/design-reference-camera';
+import { referenceRoomFeatures } from '../../src/pictures/presentation/viewport/design-reference-room';
+import { neutralReferenceMaterials } from '../../src/pictures/presentation/viewport/design-reference-materials';
 
 function furniture() {
   const subject = new THREE.Group();

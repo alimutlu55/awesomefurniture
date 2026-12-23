@@ -1,12 +1,12 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSelectionTitle } from '../../src/presentation/editor/selection-title';
-import { contextualActions } from '../../src/domain/wardrobe/contextual-actions.js';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createSelectionTitle } from '../../src/editor/presentation/selection-title';
+import { contextualActions } from '../../src/layout/domain/pieces/contextual-actions.js';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 
 // With nothing selected the bar is the room's, however many pieces stand in it, so furniture can always be added. A room
 // with one piece once kept that piece's bar, and there was no way to add a second.

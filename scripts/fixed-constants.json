@@ -1,5 +1,5 @@
 {
-  "src/domain/construction/base-methods.ts": {
+  "src/furniture/domain/construction/base-methods.ts": {
     "LEGS_LEAST_CM": {
       "reason": "platform-proven-limit",
       "note": "The narrowest and shallowest piece furniture legs are put under: below it the plates of two legs meet, or run into the joints at the ends of the base (make/leg-places.ts). The method's own limit, not a business choice."
@@ -9,19 +9,19 @@
       "note": "The plinth frame method's lowest height (B28): measured, the frame's bores break out of or run into each other at 4.7 cm and below and it builds from 4.8 cm in every joint system, back and carcass board; rounded up to 5 cm. The method's own limit, not a business choice."
     }
   },
-  "src/domain/furniture/piece-envelope.ts": {
+  "src/furniture/domain/piece-envelope.ts": {
     "SCENE_EXTENT": {
       "reason": "not-construction",
       "note": "Bounds the editor scene and its coordinate range."
     }
   },
-  "src/domain/hardware/drawer-hardware.ts": {
+  "src/catalogue/domain/hardware/drawer-hardware.ts": {
     "SHOWN_OPEN": {
       "reason": "not-construction",
       "note": "How far a drawer is drawn open, as a share of its runner: how it is shown, never how it is built."
     }
   },
-  "src/domain/hardware/fit-time.ts": {
+  "src/catalogue/domain/hardware/fit-time.ts": {
     "BOARD_MINUTES": {
       "reason": {
         "planned": "B58"
@@ -35,7 +35,7 @@
       "note": "Generic fitting labour estimates should follow the selected method and hardware."
     }
   },
-  "src/domain/hardware/handles-hardware.ts": {
+  "src/catalogue/domain/hardware/handles-hardware.ts": {
     "HANDLE_HEIGHT_MM": {
       "reason": {
         "parameter": "handleHeight"
@@ -43,7 +43,7 @@
       "note": "The door handle's height from the floor when the piece saves none: the handleHeight parameter's fallback (front-values.ts handleHeightOf), and a kitchen unit's always."
     }
   },
-  "src/domain/hardware/joiner-hardware.ts": {
+  "src/catalogue/domain/hardware/joiner-hardware.ts": {
     "BISCUIT_DEPTH_MM": {
       "reason": "platform-proven-limit",
       "note": "The groove depth for a size 20 biscuit, the biscuit joiner's size 20 setting (Lamello's System brochure, catalogue 26/27 and Zeta P2 instructions). A maker's figure, not a business choice."
@@ -73,7 +73,7 @@
       "note": "The DF 500's 5 × 19 × 30 mm beech tenon (Festool's DOMINO DF 500 manual and catalogue)."
     }
   },
-  "src/domain/hardware/knockdown-hardware.ts": {
+  "src/catalogue/domain/hardware/knockdown-hardware.ts": {
     "CABINEO_LEAST_MM": {
       "reason": "platform-proven-limit",
       "note": "The least boards a Cabineo is made for: 13 mm at a corner (Cabineo 12), 16 mm for a centre panel (Cabineo 8), 12 mm for the pocket's board (Lamello catalogue 26/27, Cabineo operating instructions)."
@@ -107,25 +107,25 @@
       "note": "A Clamex P-14 pair, 64 mm long and 27 mm across the joint (Lamello catalogue 26/27)."
     }
   },
-  "src/domain/hardware/own-runner.ts": {
+  "src/catalogue/domain/hardware/own-runner.ts": {
     "NARROWEST_DRAWER_MM": {
       "reason": "platform-proven-limit",
       "note": "The narrowest opening any drawer goes in (the drawer fittings' own least width), which an own runner must leave a box in."
     }
   },
-  "src/domain/kitchen/cargo-pullout.ts": {
+  "src/furniture/domain/kitchen/cargo-pullout.ts": {
     "CARGO_MOVIX_SPECS": {
       "reason": "platform-proven-limit",
       "note": "Installation dimensions, travel and load rating of the platform GTV Cargo Movix hardware, taken from its manual. B21 moves product dimensions to the hardware variant registry."
     }
   },
-  "src/domain/kitchen/hood-places.ts": {
+  "src/layout/domain/kitchen/hood-places.ts": {
     "OFF_CENTRE": {
       "reason": "not-construction",
       "note": "How far off the hob's middle a hood still counts as over it: a guideline a finding is told by and a hood is hung by, never a size anything is cut at. To confirm with a workshop."
     }
   },
-  "src/domain/kitchen/kitchen-runs.ts": {
+  "src/furniture/domain/kitchen/kitchen-runs.ts": {
     "MAX_ARRAY_COPIES": {
       "reason": "not-construction",
       "note": "Caps one pull-to-array editing gesture at twelve copies."
@@ -135,7 +135,7 @@
       "note": "Spatial tolerance for comparing back-line offsets and adjacent edges when grouping units into a run."
     }
   },
-  "src/domain/kitchen/kitchen-units.ts": {
+  "src/design/domain/kitchen/kitchen-units.ts": {
     "WORKTOP": {
       "reason": {
         "parameter": "worktopOverhang"
@@ -143,13 +143,13 @@
       "note": "The worktop's overhang is the fallback of the worktopOverhang parameter (B52, read through worktopOverhangOf); its thickness is worktopThickness's fallback (configured-materials.ts) and the Add cards' picture."
     }
   },
-  "src/domain/kitchen/worktop-room.ts": {
+  "src/layout/domain/kitchen/worktop-room.ts": {
     "BESIDE_HOB": {
       "reason": "not-construction",
       "note": "How much worktop a cook has beside a hob: a planning guideline a finding is told by, never a size anything is cut or placed at. To confirm with a workshop."
     }
   },
-  "src/domain/make/board-stock.ts": {
+  "src/design/domain/make/board-stock.ts": {
     "BOARD_MM": {
       "reason": "platform-proven-limit",
       "note": "Defines the supported integer thickness range for the current carcass and shelf parameters."
@@ -164,7 +164,7 @@
       }
     }
   },
-  "src/domain/make/bore-clearance.ts": {
+  "src/furniture/domain/boards/bore-clearance.ts": {
     "MIN_BEHIND": {
       "reason": "platform-proven-limit",
       "note": "The least board left behind a blind bore: a drill's point runs ahead of its depth."
@@ -182,7 +182,7 @@
       "note": "Minimum board remaining around a bore belongs with the joint and its drilling rule."
     }
   },
-  "src/domain/make/contour-parts.ts": {
+  "src/build/domain/contour-parts.ts": {
     "CONTOUR_LEAST_RADIUS_MM": {
       "reason": {
         "parameter": "contourLeastRadius"
@@ -190,7 +190,7 @@
       "note": "The contourLeastRadius parameter's platform default: the tightest inside corner a router and edge bander take, read where no piece is in hand."
     }
   },
-  "src/domain/make/drawer-bottom.ts": {
+  "src/catalogue/domain/make/drawer-bottom.ts": {
     "BOTTOM_THICKNESS": {
       "reason": {
         "planned": "B30"
@@ -198,13 +198,13 @@
       "note": "Default drawer bottom stock belongs to the drawer system."
     }
   },
-  "src/domain/make/drawer-film.ts": {
+  "src/build/domain/drawer-film.ts": {
     "MAT": {
       "reason": "not-construction",
       "note": "Sets the thickness of the animated assembly bench mat."
     }
   },
-  "src/domain/make/make-construction.ts": {
+  "src/design/domain/make/make-construction.ts": {
     "BACK_CONSTRUCTION_MM": {
       "reason": "platform-proven-limit",
       "note": "The saved format's range for the back and setback parameters (their platform ranges)."
@@ -258,13 +258,13 @@
       "note": "The saved format's range for what a filler strip is cut wider than its gap (the wallStripOver parameter's platform range)."
     }
   },
-  "src/domain/make/make-fixing.ts": {
+  "src/build/domain/make-fixing.ts": {
     "WAIT": {
       "reason": "not-construction",
       "note": "Sets the animation staging distance from the hole to its fastener."
     }
   },
-  "src/domain/make/make-fixings.ts": {
+  "src/build/domain/make-fixings.ts": {
     "FLANGE": {
       "reason": {
         "planned": "B58"
@@ -284,7 +284,7 @@
       "note": "Minimum thread engagement belongs to the fixing rule."
     }
   },
-  "src/domain/make/make-hardware.ts": {
+  "src/build/domain/make-hardware.ts": {
     "SYSTEM_LINE": {
       "reason": {
         "planned": "B31"
@@ -292,7 +292,7 @@
       "note": "Drilling line offset becomes a carcass parameter."
     }
   },
-  "src/domain/make/make-timeline.ts": {
+  "src/build/domain/make-timeline.ts": {
     "ADJUST": {
       "reason": "not-construction",
       "note": "Sets the duration of the animated adjustment step."
@@ -330,13 +330,13 @@
       "note": "Sets the duration of the cabinet-raising animation."
     }
   },
-  "src/domain/make/pax-assembly.ts": {
+  "src/build/domain/pax-assembly.ts": {
     "PAX_KITS": {
       "reason": "platform-proven-limit",
       "note": "Dimensions and ceiling clearances of the four supported IKEA PAX kits from their assembly manual."
     }
   },
-  "src/domain/make/stand-up.ts": {
+  "src/furniture/domain/make/stand-up.ts": {
     "STAND_UP_CLEARANCE": {
       "reason": {
         "planned": "B31"
@@ -344,7 +344,7 @@
       "note": "Extra clearance for tipping a carcass upright is a construction allowance."
     }
   },
-  "src/domain/make/stock-sheet.ts": {
+  "src/furniture/domain/make/stock-sheet.ts": {
     "PLATFORM_SHEET": {
       "reason": {
         "parameter": "stockLength"
@@ -352,7 +352,7 @@
       "note": "The platform's stock sheet: the fallback of the stockLength, stockWidth, sawKerf and stockTrim parameters, read through stockSheetOf when a piece saves none."
     }
   },
-  "src/domain/make/top-edge-values.ts": {
+  "src/furniture/domain/boards/top-edge-values.ts": {
     "TOP_EDGE_RADIUS_MM": {
       "reason": {
         "parameter": "topEdgeRadius"
@@ -366,13 +366,13 @@
       "note": "What a slanted top edge leaves to see when the piece saves none: the topSlantEdge parameter's fallback."
     }
   },
-  "src/domain/planner/layout-dna.ts": {
+  "src/planner/domain/layout-dna.ts": {
     "DNA_THRESHOLD": {
       "reason": "not-construction",
       "note": "Controls when the planner considers two candidate layouts similar."
     }
   },
-  "src/domain/planner/storage-boxes.ts": {
+  "src/furniture/domain/planner/storage-boxes.ts": {
     "DEFAULT_BOX": {
       "reason": {
         "planned": "B55"
@@ -380,7 +380,7 @@
       "note": "Fallback size of the storage box the wardrobe planner fits."
     }
   },
-  "src/domain/wardrobe/back-values.ts": {
+  "src/furniture/domain/wardrobe/back-values.ts": {
     "DEFAULT_BACK_LIP_MM": {
       "reason": {
         "parameter": "backGrooveLip"
@@ -402,7 +402,7 @@
       }
     }
   },
-  "src/domain/wardrobe/front-values.ts": {
+  "src/furniture/domain/wardrobe/front-values.ts": {
     "HANDLE_REACH_CM": {
       "reason": "not-construction",
       "note": "Ergonomics, not a dimension anything is built to: the height a hand reaches a kitchen door's handle at, which picks the door's top or bottom edge for it (doorHandleHeight)."
@@ -420,7 +420,7 @@
       "note": "The frontThickness parameter's platform range, shared with the front stock check (board stock selection)."
     }
   },
-  "src/domain/wardrobe/front-styles.ts": {
+  "src/furniture/domain/wardrobe/front-styles.ts": {
     "MAX_LEAVES": {
       "reason": "platform-proven-limit",
       "note": "Hinged openings support one leaf per outer edge before requiring a partition."
@@ -434,13 +434,13 @@
       "note": "The sliding geometry supports only the two- and three-track layouts."
     }
   },
-  "src/domain/wardrobe/drawer-stacks.ts": {
+  "src/furniture/domain/wardrobe/drawer-stacks.ts": {
     "GROWING_RATIO": {
       "reason": "not-construction",
       "note": "A proportion, not a dimension anything is built to: how steeply the Growing choice sets drawer fronts out. The drawers' heights a business sets bind it. No trade figure was found: to confirm with a workshop."
     }
   },
-  "src/domain/wardrobe/plinth-values.ts": {
+  "src/furniture/domain/wardrobe/plinth-values.ts": {
     "DEFAULT_PLINTH_CM": {
       "reason": {
         "parameter": "plinthHeight"
@@ -452,7 +452,7 @@
       }
     }
   },
-  "src/domain/make/carcass-values.ts": {
+  "src/catalogue/domain/make/carcass-values.ts": {
     "TOP_RAIL_DEPTH_MM": {
       "reason": {
         "parameter": "topRailDepth"
@@ -460,19 +460,19 @@
       "note": "The topRailDepth parameter's platform default: a common 100 mm kitchen carcass rail, read by the board code where no parameter registry is loaded."
     }
   },
-  "src/domain/wardrobe/open-floor.ts": {
+  "src/furniture/domain/wardrobe/open-floor.ts": {
     "FOOT_ROOM_CM": {
       "reason": "platform-proven-limit",
       "note": "How far over the floor the back of a bay open to the floor starts: the 120 mm EN 527-1 asks clear for the feet at a desk. Fixed so the back stays as deep as it can be and keeps squaring the piece; to confirm with a workshop."
     }
   },
-  "src/domain/make/strip-joints.ts": {
+  "src/build/domain/strip-joints.ts": {
     "STRIP_HOLD_MM": {
       "reason": "platform-proven-limit",
       "note": "How much thread the screws of a filler strip's batten need to hold, and the wood left past their tips. Every strip the app offers is proven against it; to confirm with a workshop."
     }
   },
-  "src/domain/wardrobe/wall-strips.ts": {
+  "src/furniture/domain/wardrobe/wall-strips.ts": {
     "WALL_STRIP_MM": {
       "reason": {
         "parameter": "wallStripSide"
@@ -490,6 +490,16 @@
       "note": "How deep the batten behind a filler strip is, front to back: room for its screws and a glue face behind the strip in every joint system. Fixed so every strip offered is proven with it; to confirm with a workshop."
     }
   },
-  "src/domain/make/make-joints.ts": {
+  "src/furniture/domain/boards/door-hinges.ts": {
+    "PAST_HINGES_CM": {
+      "reason": "platform-proven-limit",
+      "note": "How near a pull-out may pass the hinges on an upright: the reach of the hinges the platform mounts; an inset door's reach further and say so themselves."
+    }
+  },
+  "src/furniture/domain/boards/hinge-spacers.ts": {
+    "HINGE_SPACER_CM": {
+      "reason": "platform-proven-limit",
+      "note": "The packer strip that clears a hinge, read from the hinge's own hardware entry."
+    }
   }
 }

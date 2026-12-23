@@ -1,15 +1,15 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pieceRunner } from '../../src/domain/hardware/piece-runner';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { pieceRunner } from '../../src/catalogue/domain/hardware/piece-runner';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import {
   backFaceOf, baseDepthOf, depthForFitting, interiorDepth, partitionDepthOf, partitionSetbackFor, wardrobeBackThickness,
-} from '../../src/domain/wardrobe/carcass';
-import { fittingDepthOf } from '../../src/domain/wardrobe/door-fit';
-import { drawerExtension, drawerTravel } from '../../src/domain/wardrobe/drawer-runners';
-import { drawerPull } from '../../src/domain/make/front-motions';
+} from '../../src/furniture/domain/wardrobe/carcass';
+import { fittingDepthOf } from '../../src/furniture/domain/wardrobe/door-fit';
+import { drawerExtension, drawerTravel } from '../../src/furniture/domain/wardrobe/drawer-runners';
+import { drawerPull } from '../../src/build/domain/front-motions';
 
 /** B12 (d) moved the readers that assumed a 6 mm nailed back onto the piece's own back. On a default piece (6 mm back,
  * nailed, 5 mm partition setback, 14 mm fitting setback) every one of them gives exactly what it gave before. */

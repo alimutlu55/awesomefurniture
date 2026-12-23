@@ -1,20 +1,20 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createSceneHistory } from '../../src/application/history/scene-history';
-import { createStudio } from '../../src/domain/studio/studio-templates';
-import { cornerDegree, wallLine, type Studio } from '../../src/domain/studio/studio';
-import { studioProblems } from '../../src/domain/studio/studio-validation';
-import { createStudio2DGestures } from '../../src/presentation/editor/studio-2d-gestures';
-import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
-import { createTransform } from '../../src/presentation/editor/studio-2d-canvas';
-import { createFurniturePlan } from '../../src/presentation/editor/studio-2d-furniture';
-import type { RoomSelection } from '../../src/presentation/viewport/studio-renderer';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createSceneHistory } from '../../src/editing/application/history/scene-history';
+import { createStudio } from '../../src/design/domain/studio/studio-templates';
+import { cornerDegree, wallLine, type Studio } from '../../src/design/domain/studio/studio';
+import { studioProblems } from '../../src/room/domain/studio-validation';
+import { createStudio2DGestures } from '../../src/layout/presentation/studio-2d-gestures';
+import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry.js';
+import { createTransform } from '../../src/room/presentation/studio-2d-canvas';
+import { createFurniturePlan } from '../../src/layout/presentation/studio-2d-furniture';
+import type { RoomSelection } from '../../src/view-3d/presentation/studio-renderer';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -220,7 +220,7 @@ test('the plus handle adds a connected wall at a free end with one undo step', (
 });
 
 test('add-wall handles only appear at open ends, and do not split existing walls', async () => {
-  const { renderHandles } = await import('../../src/presentation/editor/studio-2d-canvas');
+  const { renderHandles } = await import('../../src/room/presentation/studio-2d-canvas');
   const open = createStudio('wall');
   assert.equal((renderHandles(open, null, .3).match(/data-extend-id=/g) ?? []).length, 2);
   assert.ok(!renderHandles(open, null).includes('data-wall-split-id'));
@@ -244,9 +244,9 @@ test('a near-miss on a window slides it without moving its wall and records one 
 });
 
 test('fixtures slide on the plan in one undo step and pointer cancellation restores the whole scene', async () => {
-  const { addFixture } = await import('../../src/domain/studio/fixtures/fixture-edit');
-  const { FIXTURES } = await import('../../src/domain/studio/fixtures/fixture-kinds');
-  const { rectangleStudio } = await import('../../src/domain/studio/studio-templates');
+  const { addFixture } = await import('../../src/layout/domain/studio/fixtures/fixture-edit');
+  const { FIXTURES } = await import('../../src/design/domain/studio/fixtures/fixture-kinds');
+  const { rectangleStudio } = await import('../../src/design/domain/studio/studio-templates');
   const studio = addFixture(rectangleStudio(600, 500), 'w1', FIXTURES[0]!.key, 200)!;
   const id = studio.fixtures![0]!.id, f = fixture(studio, .35), before = f.model.snapshot();
   f.drag([0, 30], [40, 50], 'data-fixture-id', id);

@@ -1,18 +1,18 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { buildModel } from '../../src/domain/engine/build-model';
-import { hardware } from '../../src/domain/hardware/hardware-registry';
-import { pieceVariant } from '../../src/domain/hardware/piece-variants';
-import { CABINET_HANGER_ENTRY } from '../../src/domain/hardware/legs-brackets-hardware';
-import { PULL_DOWN_RAIL_ENTRY } from '../../src/domain/hardware/pullout-hardware';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { findHinge } from '../../src/domain/wardrobe/hinge-rules';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { buildModel } from '../../src/checks/domain/build-model';
+import { hardware } from '../../src/catalogue/domain/hardware/hardware-registry';
+import { pieceVariant } from '../../src/catalogue/domain/hardware/piece-variants';
+import { CABINET_HANGER_ENTRY } from '../../src/catalogue/domain/hardware/legs-brackets-hardware';
+import { PULL_DOWN_RAIL_ENTRY } from '../../src/catalogue/domain/hardware/pullout-hardware';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { findHinge } from '../../src/furniture/domain/wardrobe/hinge-rules';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 
 /**
  * A studio's own products carry what the studio says they carry: the engine holds a piece to the rating of the product

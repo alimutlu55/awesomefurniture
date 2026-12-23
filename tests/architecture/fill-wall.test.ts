@@ -1,13 +1,13 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startingScene } from '../../src/application/projects/editor-mapper';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { furnitureModule } from '../../src/domain/furniture/furniture';
-import type { EditorCabinet } from '../../src/application/projects/editor-scene';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { startingScene } from '../../src/saving/application/editor-mapper';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { furnitureModule } from '../../src/furniture/domain/furniture';
+import type { EditorCabinet } from '../../src/editing/application/projects/editor-scene';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 

@@ -1,16 +1,16 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { reshareKitchenContents } from '../../src/domain/kitchen/kitchen-design';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { reshareKitchenContents } from '../../src/furniture/domain/kitchen/kitchen-design';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { pieceMethods } from '../../src/domain/construction/piece-methods';
-import { LEG_ENTRY } from '../../src/domain/hardware/hardware-registry';
-import { pieceVariant } from '../../src/domain/hardware/piece-variants';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { createMakePanelTabs } from '../../src/presentation/make/make-panel-tabs';
+import { pieceMethods } from '../../src/furniture/domain/construction/piece-methods';
+import { LEG_ENTRY } from '../../src/catalogue/domain/hardware/hardware-registry';
+import { pieceVariant } from '../../src/catalogue/domain/hardware/piece-variants';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
+import { createMakePanelTabs } from '../../src/documents/presentation/make/make-panel-tabs';
 import { liveCheck, PASSES, passes, sceneWith } from './live-check-fixtures';
 
 /** B32 with joinery installed (own file: it installs a catalog for the whole process). joinery's pieces stand on its own

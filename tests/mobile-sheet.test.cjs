@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {mountMobileSheet}=require('../src/presentation/editor/mobile-sheet.js');
+const {mountMobileSheet}=require('../src/kit/presentation/mobile-sheet.js');
 function fixture(fullscreen=false,bottom=true){
  const listeners={},values=new Map(),classes=new Set();let closed=0,captured=false;
  const panel={dataset:{},classList:{add:v=>classes.add(v),remove:v=>classes.delete(v)},style:{setProperty:(k,v)=>values.set(k,v),removeProperty:k=>values.delete(k)},contains:()=>true,prepend(){},getBoundingClientRect:()=>({height:300})};

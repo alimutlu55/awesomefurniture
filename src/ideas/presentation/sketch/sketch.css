@@ -1,0 +1,162 @@
+/* The sketch sheet (ideas/presentation/sketch/), in the editor's own colours and panels: light or dark with the editor. */
+.sketch-sheet{position:fixed;inset:0;z-index:90;display:grid;grid-template-columns:76px minmax(0,1fr) 124px;grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"head head head" "rail stage kit" "foot foot foot";background:var(--bg);color:var(--ink);-webkit-user-select:none;user-select:none}
+.sketch-sheet input{-webkit-user-select:text;user-select:text}
+.sketch-sheet input,.sketch-sheet select{width:5.6em}
+/* Header: what it is, its sizes, Done. */
+.sk-head{grid-area:head;display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.sk-title{font-size:16px;margin-right:auto}
+.sk-sizes,.sk-size{display:flex;align-items:center;gap:12px}
+.sk-sizes label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.sk-short{display:none}
+.sk-done{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:650;padding:7px 16px}
+/* The rail of tools beside the drawing. */
+.sk-rail{grid-area:rail;display:flex;flex-direction:column;gap:4px;padding:10px 8px;background:var(--panel);border-right:1px solid var(--line)}
+.sk-rail-btn{display:grid;justify-items:center;gap:3px;padding:7px 2px;border-color:transparent;background:transparent;font-size:11px;color:var(--mute)}
+.sk-rail-btn[aria-pressed="true"],.sk-rail-btn[aria-expanded="true"]{background:color-mix(in srgb,var(--acc) 14%,var(--panel));color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+.sk-rail-btn:disabled{opacity:.35}
+.sk-rail-gap{flex:1}
+.sk-ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* The drawing. */
+.sk-stage{grid-area:stage;position:relative;min-height:0;overflow:hidden;background:var(--scene)}
+.sk-svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;outline:none;cursor:crosshair}
+.sk-empty{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);display:grid;gap:6px;max-width:min(360px,80%);padding:14px 18px;text-align:center;
+  background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px dashed var(--line);border-radius:14px;color:var(--mute);pointer-events:none}
+.sk-empty b{color:var(--ink);font-size:15px}
+/* Presented (the intro card open), the card says how to begin: the hint under it waits. Drawn on, the hint is gone. */
+.sk-stage:has(.intro-card:not([hidden])) .sk-empty,.sk-stage.is-drawn .sk-empty{display:none}
+.skc-grid{stroke:color-mix(in srgb,var(--ink) 7%,transparent);fill:none}.skc-grid.is-major{stroke:color-mix(in srgb,var(--ink) 13%,transparent)}
+.skc-cell{fill:transparent}.skc-cell.is-picked{fill:color-mix(in srgb,var(--gold) 22%,transparent)}.skc-cell.is-bad{fill:color-mix(in srgb,var(--bad) 18%,transparent)}
+.skc-panel{fill:#d9bf97;stroke:#8d734f}
+.skc-plinth{fill:color-mix(in srgb,#8d734f 38%,var(--scene));stroke:color-mix(in srgb,#8d734f 55%,var(--scene));pointer-events:none}
+.skc-panel.is-picked{fill:var(--gold);stroke:#8d734f}
+.skc-panel.is-drawing{fill:var(--acc);stroke:var(--acc)}
+.skc-panel.is-bad{fill:var(--bad);stroke:var(--bad)}
+.skc-panel.is-outside{opacity:.4}
+.skc-front{fill:color-mix(in srgb,var(--panel) 72%,transparent);stroke:color-mix(in srgb,var(--ink) 45%,transparent);pointer-events:none}
+.skc-front.is-glass{fill:color-mix(in srgb,#9fd3ea 45%,transparent)}.skc-front.is-mirror{fill:color-mix(in srgb,#c9d2da 70%,transparent)}
+.skc-swing{stroke:color-mix(in srgb,var(--ink) 40%,transparent);fill:none;pointer-events:none}
+.skc-pull{stroke:var(--ink);stroke-linecap:round;fill:none;pointer-events:none}
+.skc-shelf{fill:#cdb18a;pointer-events:none}.skc-shelf.is-behind{opacity:.7}
+.skc-box{fill:none;stroke:var(--mute);pointer-events:none}
+.skc-rail{stroke:var(--mute);stroke-linecap:round;fill:none;pointer-events:none}
+.skc-hanger{stroke:var(--mute);fill:none;pointer-events:none}
+.skc-rail.is-behind,.skc-hanger.is-behind{opacity:.6}
+.skc-handle{fill:var(--panel);stroke:var(--acc);pointer-events:none}
+.skc-guide{stroke:var(--acc);fill:none;pointer-events:none}
+.skc-area{fill:color-mix(in srgb,var(--gold) 20%,transparent);stroke:var(--gold);pointer-events:none}
+.skc-label{fill:var(--ink);font-family:inherit;font-weight:600;pointer-events:none;user-select:none}
+.skc-dim{stroke:var(--mute);fill:none;pointer-events:none}.skc-dim.is-light{opacity:.6}.skc-dim.is-live{stroke:var(--acc)}
+.skc-thumb{width:72px;height:64px}
+/* Footer: what to do next, Start from, Clear, Build in 3D. */
+.sk-foot{grid-area:foot;display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--panel);border-top:1px solid var(--line)}
+.sk-status{flex:1;margin:0;font-size:12.5px;line-height:1.35;color:var(--mute);min-width:0}
+.sk-status.is-bad{color:var(--bad)}
+.sk-start[aria-expanded="true"]{border-color:var(--acc);color:var(--acc)}
+.sk-build{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:650;padding:8px 18px;white-space:nowrap}
+.sk-build:disabled{opacity:.45;cursor:not-allowed}
+/* The small panel beside what is picked: a space's front and inside, or a board's gaps. */
+.sk-pop{grid-area:stage;position:absolute;z-index:2;width:252px;padding:12px;display:grid;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #0002}
+.skp-head{display:flex;align-items:center;justify-content:space-between}
+.skp-head b{font-size:14px}
+.skp-x{width:28px;height:28px;padding:0;font-size:17px;line-height:1}
+.skp-label{margin:2px 0 0;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.skp-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.skp-tile{display:grid;justify-items:center;gap:3px;padding:7px 2px 5px;font-size:11px}
+.skp-tile svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.4}
+.skp-tile .swing{stroke-dasharray:2 2;stroke-width:1}
+.sk-pop [aria-pressed="true"]{background:color-mix(in srgb,var(--acc) 14%,var(--panel));border-color:var(--acc);font-weight:600}
+.skp-chips{display:flex;gap:6px}
+.skp-chips button{flex:1;padding:5px 4px;font-size:12px}
+.skp-count{display:flex;align-items:center;justify-content:center;gap:10px}
+.skp-count button{width:34px;padding:5px 0}
+.skp-count output{min-width:22px;text-align:center;font-weight:650}
+.skp-fields{display:grid;gap:8px}
+.skp-field{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--mute)}
+.skp-remove{color:var(--bad)}
+.skp-problem{margin:0;padding:7px 9px;border-radius:8px;font-size:12.5px;line-height:1.35;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--panel))}
+/* The pieces to start from. */
+.sk-catalog{grid-area:stage;position:absolute;z-index:1;top:12px;right:12px;bottom:12px;width:320px;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #0002}
+.skm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.skm-head span{display:grid}
+.skm-head small{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.skm-head b{font-size:15px}
+.skm-x{width:30px;height:30px;padding:0;font-size:18px;line-height:1}
+.skb-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.skb-tabs button{padding:5px 10px;font-size:12.5px}
+.skb-tabs [aria-selected="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.skb-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.skb-card{display:grid;justify-items:center;gap:6px;padding:10px 6px;font-size:12px;line-height:1.3;text-align:center;background:var(--bg)}
+.skb-none{margin:0;color:var(--mute);font-size:13px}
+.fc-sketch{border-style:dashed}
+.fc-sketch .product-art{color:var(--ink)}
+.skc-label.is-fitting{font-weight:500;fill:var(--mute)}.skc-label.is-behind{opacity:.7}
+.skp-items{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.skp-items li{display:flex;align-items:center;gap:8px;padding:3px 4px 3px 9px;border-radius:8px;font-size:12.5px;background:color-mix(in srgb,var(--mute) 8%,var(--panel))}
+.skp-items span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skp-items small{color:var(--mute)}
+.skp-items button{width:26px;height:26px;padding:0;font-size:15px;line-height:1}
+.skc-panel.is-kept{pointer-events:none}
+.skp-tile span{text-align:center;line-height:1.15}
+/* Rounded corners (sketch-corners.ts): the paper outside a curve, the band drawn as a board, its panel's note. */
+.skc-corner-cut{fill:var(--scene);stroke:var(--scene);pointer-events:none}
+.skc-panel.is-corner{pointer-events:none}
+/* The pen (sketch-ink.ts): ink as drawn, fading as what it made settles in, and a note of what it became. */
+.sk-ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.sk-ink-line{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.sk-ink-line.is-settling{transition:opacity .38s ease-out;opacity:0}
+.sk-ink-line.is-dropped{transition:opacity .3s ease-out .15s;opacity:0}
+.skc-panel.is-new{animation:skc-settle .42s cubic-bezier(.2,.8,.2,1)}
+@keyframes skc-settle{from{opacity:0;fill:var(--acc);stroke:var(--acc)}}
+.sk-said{position:absolute;z-index:3;display:flex;align-items:center;gap:10px;max-width:min(320px,calc(100% - 16px));padding:7px 8px 7px 12px;
+  border-radius:12px;background:var(--panel);border:1px solid var(--line);box-shadow:0 6px 20px rgb(0 0 0/.12);font-size:12.5px;animation:sk-said-in .2s ease-out}
+.sk-said b{font-weight:600;color:var(--ink)}.sk-said.is-bad b{color:var(--bad)}
+.sk-said button{border:0;background:none;color:var(--acc);font:inherit;font-weight:600;padding:4px 6px;border-radius:8px;cursor:pointer}
+.sk-said button:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+@keyframes sk-said-in{from{opacity:0;transform:translateY(4px)}}
+.sk-ghost{width:72px;height:90px;justify-self:center}
+.sk-ghost path{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:sk-ghost 3.2s ease-in-out infinite}
+@keyframes sk-ghost{0%{stroke-dashoffset:1;opacity:.7}55%,80%{stroke-dashoffset:0;opacity:.7}100%{stroke-dashoffset:0;opacity:0}}
+@media (prefers-reduced-motion:reduce){.sk-ghost path{animation:none;stroke-dashoffset:0}.skc-panel.is-new,.sk-said{animation:none}}
+.skp-curved{display:grid;gap:6px;font-size:13px}.skp-curved span{display:flex;justify-content:space-between;font-weight:600}
+.skp-curved output{font-variant-numeric:tabular-nums;font-weight:600}.skp-curved input{width:100%;accent-color:var(--gold);height:28px}
+.skp-note{margin:0;font-size:11.5px;color:var(--mute)}
+/* Left (Y) and bottom (X) edge rulers (sketch-rulers.ts): slim paper-matched drafting edges at rest, warm live readouts in motion. */
+.sk-rulers{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;opacity:.8;transition:opacity .18s ease}
+.sk-rulers.is-active{opacity:1}
+.skr-bg{fill:color-mix(in srgb,var(--panel) 44%,var(--scene));fill-opacity:.94}
+.skr-edge{stroke:color-mix(in srgb,var(--ink) 11%,transparent);stroke-width:1}
+.skr-band{fill:color-mix(in srgb,var(--gold) 22%,transparent)}
+.skr-tick{stroke:color-mix(in srgb,var(--ink) 28%,transparent);stroke-width:.9}
+.skr-tick.is-mid{stroke:color-mix(in srgb,var(--ink) 44%,transparent);stroke-width:1}
+.skr-tick.is-major{stroke:color-mix(in srgb,var(--ink) 54%,transparent);stroke-width:1.1}
+.skr-num{fill:color-mix(in srgb,var(--ink) 62%,transparent);font-family:inherit;font-size:8.5px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.01em;user-select:none}
+.skr-num.is-zero{fill:color-mix(in srgb,var(--ink) 80%,transparent);font-weight:650}
+.skr-unit{fill:color-mix(in srgb,var(--ink) 44%,transparent);font-family:inherit;font-size:7.5px;font-weight:600;letter-spacing:.02em;user-select:none}
+.skr-track{stroke:#9b7b4c;stroke-width:1.2;stroke-linecap:round;opacity:.8}
+.skr-span{stroke:#9b7b4c;stroke-width:1.6;stroke-linecap:round}
+.skr-cap{stroke:#9b7b4c;stroke-width:1.1;stroke-linecap:round}
+.skr-pill rect{fill:color-mix(in srgb,var(--gold) 24%,var(--panel));stroke:#a4824f;stroke-width:.9}
+.skr-pill text{fill:var(--ink);font-family:inherit;font-size:8.5px;font-weight:650;font-variant-numeric:tabular-nums;user-select:none}
+.skr-pill.is-pos rect{fill:color-mix(in srgb,var(--panel) 92%,var(--scene));stroke:color-mix(in srgb,var(--ink) 20%,transparent);stroke-width:.85}
+.skr-pill.is-pos text{fill:color-mix(in srgb,var(--ink) 76%,transparent);font-weight:600}
+/* What goes inside (sketch-kit.ts): the editor's Add item pictures, dragged in one at a time. */
+.sk-kit{grid-area:kit;min-height:0;overflow:auto;padding:10px;background:var(--panel);border-left:1px solid var(--line);transition:opacity .2s}
+.sk-cards{display:grid;gap:8px;margin-top:8px}
+.sk-add,.sk-narrow,.sk-steps,.sk-more,.sk-shut{display:none}
+.sk-card{display:grid;justify-items:center;gap:4px;padding:5px 4px 7px;font-size:11.5px;line-height:1.2;background:var(--bg);cursor:grab;user-select:none;touch-action:pan-y;-webkit-touch-callout:none}
+.sk-card .product-art{width:100%;max-width:92px;height:auto;aspect-ratio:146/110;object-fit:cover;border-radius:8px;pointer-events:none}
+.sk-card[aria-pressed="true"]{background:color-mix(in srgb,var(--acc) 14%,var(--panel));border-color:var(--acc);font-weight:600}
+.sketch-sheet:not(.has-piece) .sk-kit{opacity:.4;pointer-events:none}
+.sk-held{position:fixed;z-index:5;width:92px;margin:-40px 0 0 -46px;display:grid;justify-items:center;gap:4px;padding:5px;font-size:11.5px;background:var(--panel);border:1px solid var(--acc);border-radius:12px;box-shadow:0 8px 24px #0003;pointer-events:none}
+.sk-held[hidden]{display:none}
+.sk-held .product-art{width:100%;height:auto;aspect-ratio:146/110;object-fit:cover;border-radius:8px}
+.sketch-sheet.is-holding,.sketch-sheet.is-holding *{cursor:grabbing!important}
+.sk-rail-line{width:60%;margin:4px auto;border:0;border-top:1px solid var(--line)}
+.skc-held{fill:color-mix(in srgb,var(--acc) 16%,transparent);stroke:var(--acc);pointer-events:none}
+.skc-held.is-bad{fill:color-mix(in srgb,var(--bad) 16%,transparent);stroke:var(--bad)}
+.skc-picked{fill:color-mix(in srgb,var(--gold) 20%,transparent);stroke:var(--acc);pointer-events:none}
+.skc-edge{fill:var(--panel);stroke:var(--acc);pointer-events:none}
+.skc-panel.is-faint{opacity:.38}
+.skp-link{justify-self:start;padding:2px 0;border:0;background:none;color:var(--acc);font-size:12.5px;font-weight:600}

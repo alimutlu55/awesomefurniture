@@ -1,16 +1,16 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
-import { studioObstacles } from '../../src/domain/studio/studio-obstacles';
-import { moveWall, moveCorner } from '../../src/domain/studio/studio-edit';
-import { studioBounds } from '../../src/domain/studio/studio';
-import type { EditorCabinet } from '../../src/application/projects/editor-scene';
-import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry.js';
+import { studioObstacles } from '../../src/room/domain/studio-obstacles';
+import { moveWall, moveCorner } from '../../src/room/domain/studio-edit';
+import { studioBounds } from '../../src/design/domain/studio/studio';
+import type { EditorCabinet } from '../../src/editing/application/projects/editor-scene';
+import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -128,10 +128,10 @@ test('a dragged wardrobe near a wall snaps flush and square to it', () => {
 });
 
 test('the room saves with the project; projects without one still open', async () => {
-  const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
+  const { createEditorMapper } = await import('../../src/saving/application/editor-mapper');
   const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
-  const { createProject } = await import('../../src/domain/project/project');
-  const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
+  const { createProject } = await import('../../src/design/domain/project/project');
+  const { createProjectCodec } = await import('../../src/saving/infrastructure/serialization/project-codec');
   const s = scene();
   s.commands.placeStudio('bedroom');
   s.commands.editStudio(room => moveWall(PLATFORM_STUDIO, room, 'w2', -50));

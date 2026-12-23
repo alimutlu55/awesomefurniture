@@ -1,14 +1,14 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createSizingCommands } from '../../src/application/commands/sizing-commands';
-import { parameter } from '../../src/domain/construction/parameters';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createSizingCommands } from '../../src/furniture/application/commands/sizing-commands';
+import { parameter } from '../../src/furniture/domain/construction/parameters';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { railsBehindDoors } from './interior-probe';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
 
 /** B14 review: re-facing a rail (a resize, a new hanging depth) never removes it. A fixed rail faces front where the clear

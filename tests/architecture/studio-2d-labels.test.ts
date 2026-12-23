@@ -1,16 +1,16 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStudio } from '../../src/domain/studio/studio-templates';
-import { stepStudioWall } from '../../src/domain/studio/studio-plan';
-import { door2DPlan, wall2DPlan, type Point2D } from '../../src/domain/studio/studio-plan';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorCabinet } from '../../src/application/projects/editor-scene';
-import { createFurniturePlan } from '../../src/presentation/editor/studio-2d-furniture';
-import { createTransform, renderRooms, renderWalls } from '../../src/presentation/editor/studio-2d-canvas';
-import { layoutPlanLabels, polygonOverlapsRect, rectanglesOverlap, renderPlanLabels, type LabelRect } from '../../src/presentation/editor/studio-2d-labels';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createStudio } from '../../src/design/domain/studio/studio-templates';
+import { stepStudioWall } from '../../src/room/domain/studio-plan';
+import { door2DPlan, wall2DPlan, type Point2D } from '../../src/room/domain/studio-plan';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorCabinet } from '../../src/editing/application/projects/editor-scene';
+import { createFurniturePlan } from '../../src/layout/presentation/studio-2d-furniture';
+import { createTransform, renderRooms, renderWalls } from '../../src/room/presentation/studio-2d-canvas';
+import { layoutPlanLabels, polygonOverlapsRect, rectanglesOverlap, renderPlanLabels, type LabelRect } from '../../src/layout/presentation/studio-2d-labels';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
 
 const cabinet = (id: number, x: number, z: number, angle: number, width: number, depth = 60): EditorCabinet => ({

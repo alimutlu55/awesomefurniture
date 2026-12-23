@@ -1,11 +1,11 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import { RULES } from '../../src/domain/drawings/manufacturing-rules/index';
-import { frontClash, frontClearance, INNER_FRONT_CLEARANCE } from '../../src/domain/drawings/manufacturing-rules/front-clash';
-import { defaultMaterials } from '../../src/domain/materials/configured-materials';
-import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
+import { RULES } from '../../src/checks/domain/drawings/manufacturing-rules/index';
+import { frontClash, frontClearance, INNER_FRONT_CLEARANCE } from '../../src/checks/domain/drawings/manufacturing-rules/front-clash';
+import { defaultMaterials } from '../../src/catalogue/domain/materials/configured-materials';
+import type { EditorDesign, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
 import { alone, goldenWardrobes, wardrobe, welcomeSpaces } from './rule-fixtures';
 
 /** Nothing on an inner front behind closed doors comes within 3 mm of the door's back face (D4). */

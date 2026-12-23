@@ -1,10 +1,10 @@
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { KITCHEN_UNIT_KEYS } from '../../src/domain/kitchen/kitchen-units';
-import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import type { Catalog } from '../../src/domain/catalog/resolve-catalog';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { KITCHEN_UNIT_KEYS } from '../../src/design/domain/kitchen/kitchen-units';
+import { PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import type { Catalog } from '../../src/setup/domain/resolve-catalog';
 import { PLATFORM_CATALOG } from '../helpers/platform-catalog';
 
 /**

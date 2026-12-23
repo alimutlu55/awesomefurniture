@@ -2,15 +2,15 @@ import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { editorEntry } from '../../src/presentation/marketing/entry-route';
-import { languages, homePath } from '../../src/presentation/marketing/translations';
-import { guides } from '../../src/presentation/marketing/guides';
-import { pageVersions } from '../../src/presentation/marketing/translated-pages';
+import { editorEntry } from '../../src/website/presentation/entry-route';
+import { languages, homePath } from '../../src/website/presentation/translations';
+import { guides } from '../../src/website/presentation/guides';
+import { pageVersions } from '../../src/website/presentation/translated-pages';
 import { renderMarketing, sitemap, publicPaths, isIndexableBuild } from '../../scripts/marketing-site';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { landingEditorHref, WARDROBE_START } from '../../src/presentation/marketing/wardrobe-planner-spec';
-import { emptyWardrobe } from '../../src/presentation/marketing/wardrobe-hero';
-import { hasVisited } from '../../src/infrastructure/analytics/visit-history';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { landingEditorHref, WARDROBE_START } from '../../src/website/presentation/wardrobe-planner-spec';
+import { emptyWardrobe } from '../../src/website/presentation/wardrobe-hero';
+import { hasVisited } from '../../src/usage/infrastructure/visit-history';
 
 const template = readFileSync('index.html', 'utf8');
 test('international public pages contain their complete content before JavaScript runs', () => {

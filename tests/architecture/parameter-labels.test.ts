@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PARAMETERS } from '../../src/domain/construction/parameters';
+import { PARAMETERS } from '../../src/furniture/domain/construction/parameters';
 
 /** Every parameter has its own label (B56): a business's form and the editor never show two values under one name. */
 function repeatedLabels(list: readonly { key: string; label: string }[]): string[] {

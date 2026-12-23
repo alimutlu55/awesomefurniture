@@ -1,9 +1,9 @@
-// Which kinds of doors a choice for several pieces can offer (presentation/editor/doors-scope.ts).
+// Which kinds of doors a choice for several pieces can offer (doors/presentation/doors-scope.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { wardrobe } from '../helpers/design-setting-samples';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { createDoorKinds } from '../../src/presentation/editor/doors-scope';
+import { createDoorKinds } from '../../src/doors/presentation/doors-scope';
 
 test('the kinds of doors that are offered follow the widths of the sections', () => {
   const { kindsTaken } = createDoorKinds({ studioCtx: PLATFORM_STUDIO });

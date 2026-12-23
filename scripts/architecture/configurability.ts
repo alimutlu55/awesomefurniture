@@ -1,19 +1,22 @@
 import ts from 'typescript';
-import { excessKeys, walk } from './source.mjs';
+import { excessKeys, layerOf, walk } from './source.mjs';
 
-export const serializationPath = 'src/infrastructure/serialization/';
-export const domainPath = 'src/domain/';
-const wardrobe = domainPath + 'wardrobe/';
+export const isSerializationFile = (file: string): boolean => file.includes('/infrastructure/serialization/');
+export const isDomainFile = (file: string): boolean => layerOf(file) === 'domain';
+const wardrobe = 'src/furniture/domain/wardrobe/';
 const constructionFiles = new Set([
   wardrobe + 'carcass.ts', wardrobe + 'catalog.js', wardrobe + 'front-styles.ts', wardrobe + 'plinth-values.ts',
   wardrobe + 'back-values.ts', wardrobe + 'front-values.ts', wardrobe + 'drawer-stacks.ts',
-  wardrobe + 'plinth-setback.ts', wardrobe + 'open-floor.ts', wardrobe + 'wall-strips.ts', domainPath + 'construction/base-methods.ts',
+  wardrobe + 'plinth-setback.ts', wardrobe + 'open-floor.ts', wardrobe + 'wall-strips.ts', 'src/spec/domain/keep-in.ts',
 ]);
-const constructionDirectories = ['kitchen', 'make', 'furniture', 'planner', 'hardware'];
+/** The rules of furniture itself and of building it, and the folders of the same subjects in the other modules. */
+const constructionDirectories = ['src/furniture/domain', 'src/furniture/domain/construction', 'src/build/domain', 'src/planner/domain'];
+const constructionSubjects = new Set(['kitchen', 'make', 'boards', 'furniture', 'planner', 'hardware']);
 
 export function isConstructionFile(file: string): boolean {
   return constructionFiles.has(file) ||
-    constructionDirectories.some(directory => file.startsWith(`${domainPath}${directory}/`));
+    constructionDirectories.includes(file.slice(0, file.lastIndexOf('/'))) ||
+    (isDomainFile(file) && constructionSubjects.has(file.split('/')[3] ?? ''));
 }
 
 function unwrap(expression: ts.Expression): ts.Expression {
@@ -73,10 +76,10 @@ export function numericExports(source: ts.SourceFile): string[] {
 }
 
 const namedDomainLists = new Map([
-  [domainPath + 'materials/decor-types.ts', new Set(['DecorCategory', 'TargetZone'])],
-  [domainPath + 'materials/configured-materials.ts', new Set(['LegacyFinish'])],
-  [domainPath + 'make/make-construction.ts', new Set(['JOINT_SYSTEMS', 'BACK_FIXINGS'])],
-  [wardrobe + 'handles.ts', new Set(['HANDLE_KINDS'])],
+  ['src/catalogue/domain/materials/decor-types.ts', new Set(['DecorCategory', 'TargetZone'])],
+  ['src/catalogue/domain/materials/configured-materials.ts', new Set(['LegacyFinish'])],
+  ['src/design/domain/make/make-construction.ts', new Set(['JOINT_SYSTEMS', 'BACK_FIXINGS'])],
+  ['src/catalogue/domain/wardrobe/handles.ts', new Set(['HANDLE_KINDS'])],
 ]);
 
 function isNamedListValue(node: ts.Node): boolean {
@@ -129,7 +132,7 @@ function ownerName(node: ts.Node): string {
 
 export function closedLists(source: ts.SourceFile, collectionIds: CollectionIds): ClosedList[] {
   const lists: ClosedList[] = [];
-  if (!(source.fileName.startsWith(domainPath) || source.fileName.startsWith(serializationPath))) return lists;
+  if (!(isDomainFile(source.fileName) || isSerializationFile(source.fileName))) return lists;
   const counts = new Map<string, number>();
   const schemaPayloads = new Set<ts.Node>();
   const names = namedDomainLists.get(source.fileName);
@@ -142,7 +145,7 @@ export function closedLists(source: ts.SourceFile, collectionIds: CollectionIds)
     ? [...collectionIds].filter(([, ids]) => values.every(value => ids.has(value))).map(([key]) => key)
     : [];
   walk(source, (node: ts.Node) => {
-    if (source.fileName.startsWith(serializationPath) && ts.isCallExpression(node) &&
+    if (isSerializationFile(source.fileName) && ts.isCallExpression(node) &&
         (zodCall(node, 'enum') || zodCall(node, 'literal') || (zodCall(node, 'union') && literalUnion(node.arguments[0])))) {
       if (schemaPayloads.has(node)) return;
       const argument = node.arguments[0] && unwrap(node.arguments[0]);

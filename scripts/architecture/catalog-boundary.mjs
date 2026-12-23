@@ -8,10 +8,11 @@ function hasValueBindings(namedBindings) {
     namedBindings.elements.length === 0 || namedBindings.elements.some(element => !element.isTypeOnly);
 }
 
+/** The modules a file names: its imports, those inside a function or a type, and the types its JSDoc takes from a file. */
 export function moduleReferences(source, onComputedImport) {
   const references = [];
   const add = (specifier, value) => references.push({ specifier: specifier.text, value });
-  walk(source, node => {
+  const read = node => {
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
       const clause = node.importClause;
       add(node.moduleSpecifier, !clause || (!clause.isTypeOnly && (!!clause.name || hasValueBindings(clause.namedBindings))));
@@ -31,7 +32,10 @@ export function moduleReferences(source, onComputedImport) {
       if (argument && ts.isStringLiteralLike(argument)) add(argument, true);
       else onComputedImport();
     }
-  });
+    if (ts.isJSDocImportTag(node) && ts.isStringLiteral(node.moduleSpecifier)) add(node.moduleSpecifier, false);
+    for (const doc of node.jsDoc ?? []) walk(doc, read);
+  };
+  walk(source, read);
   return references;
 }
 
@@ -52,9 +56,9 @@ const CATALOG_CALLS = new Set(['catalogFromSource', 'resolveCatalog', 'knownItem
  */
 export const CATALOG_STATE_FILES = new Set([
   'src/app/editor.ts',
-  'src/presentation/editor/planner-worker.ts', 'src/presentation/experience/spec-worker.ts',
-  'src/presentation/editor/planner-worker-client.ts', 'src/presentation/experience/spec-worker-client.ts',
-  'src/domain/catalog/platform-catalog.ts', 'src/domain/catalog/known-items.ts',
+  'src/planner/presentation/planner-worker.ts', 'src/spec/presentation/spec-worker.ts',
+  'src/planner/presentation/planner-worker-client.ts', 'src/spec/presentation/spec-worker-client.ts',
+  'src/setup/domain/platform-catalog.ts', 'src/catalogue/domain/known-items.ts',
 ]);
 
 const mentionsCatalog = (declaration, source) => {

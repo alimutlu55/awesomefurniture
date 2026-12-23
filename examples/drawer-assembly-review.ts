@@ -1,13 +1,13 @@
-import { mountEditor } from '../src/presentation/editor/mount-editor';
-import { studioSettings } from '../src/domain/catalog/business-profile';
-import { createEditorState } from '../src/application/projects/editor-state';
-import { createKitchenDesign } from '../src/domain/kitchen/kitchen-design';
-import { defaultMaterials } from '../src/domain/materials/configured-materials';
-import { studioContext } from '../src/domain/catalog/studio-context';
-import { platformCatalog } from '../src/domain/catalog/platform-catalog';
+import { mountEditor } from '../src/editor/presentation/mount-editor';
+import { studioSettings } from '../src/setup/domain/business-profile';
+import { createEditorState } from '../src/furniture/application/projects/editor-state';
+import { createKitchenDesign } from '../src/furniture/domain/kitchen/kitchen-design';
+import { defaultMaterials } from '../src/catalogue/domain/materials/configured-materials';
+import { studioContext } from '../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../src/setup/domain/platform-catalog';
 import { readBusinessCatalogSource } from '../src/app/business-entry';
-import { specOffer } from '../src/application/spec/spec-offer';
-import { featuresPort } from '../src/domain/features/feature-on';
+import { specOffer } from '../src/spec/application/spec-offer';
+import { featuresPort } from '../src/setup/domain/features/feature-on';
 
 const platform = studioContext(platformCatalog());
 

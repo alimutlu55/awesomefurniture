@@ -1,8 +1,8 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const THREE = require('three');
-const { rulerScreenPlacement: place } = require('../src/presentation/viewport/ruler-layout.js');
-const { canvasBox, labelSize } = require('../src/presentation/viewport/label-layout.js');
+const { rulerScreenPlacement: place } = require('../src/view-3d/presentation/ruler-layout.js');
+const { canvasBox, labelSize } = require('../src/view-3d/presentation/label-layout.js');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
 const bounds = { left: 0, right: 800, bottom: 600 };
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
@@ -57,7 +57,7 @@ test('rulers behind the camera are hidden rather than mirrored and pinned to the
  // Put the owner behind a camera looking along -Z, with freshly updated matrices.
  const l = f.renderState.labs.find(l => l.ruler), cam = new THREE.PerspectiveCamera(35, 1, 1, 10000);
  cam.position.set(0, 100, -1000); cam.lookAt(0, 100, -2000); cam.updateMatrixWorld();
- const { createDimensionRenderer } = require('../src/presentation/viewport/dimension-renderer.js');
+ const { createDimensionRenderer } = require('../src/view-3d/presentation/dimension-renderer.js');
  const d = createDimensionRenderer({ studioCtx: PLATFORM_STUDIO, dom: { document: {}, $: () => f.nodes.labels }, renderState: f.renderState, resources: { cam } });
  assert.equal(d.drawScreenRuler(l, { width: 800, height: 600 }, 60, 18, bounds).visible, false);
  d.finishScreenRuler(l); assert.equal(l.rulerNode.style.display, 'none');
@@ -85,13 +85,13 @@ test('overlap offsets reset every frame and the leader follows the final label w
  close(numbers[4], q.sourceB.x); close(numbers[5], q.sourceB.y);
  assert.equal((transforms[0].match(/translate\(/g) || []).length, 3, 'one overlap displacement is applied');
  el.classList.add('held');
- const { deconflictLabels } = require('../src/presentation/viewport/label-deconflict.ts');
+ const { deconflictLabels } = require('../src/view-3d/presentation/label-deconflict.ts');
  assert.equal(deconflictLabels(f.nodes.labels, f.nodes.c.getBoundingClientRect()).has(el), false,
   'measurements held hidden during a drag cannot displace its live figures');
 });
 
 test('a gap figure with words stands beside the piece it is about, and one without stays on its line', () => {
- const { deconflictLabels } = require('../src/presentation/viewport/label-deconflict.ts');
+ const { deconflictLabels } = require('../src/view-3d/presentation/label-deconflict.ts');
  const bounds = { left: 0, top: 0, right: 375, bottom: 700, width: 375, height: 700 };
  const el = { style: { transform: 'translate(-50%, -50%) translate(180px, 300px)' }, offsetParent: {}, offsetWidth: 130, offsetHeight: 24,
   classList: { contains: () => false }, hasAttribute: () => false };
@@ -106,7 +106,7 @@ test('a gap figure with words stands beside the piece it is about, and one witho
 
 test('cleared assistant figures remain hidden and pooled figures rejoin rebuilt label layers', t => {
  const f = roomRenderFixture(t);
- const { createAssistOverlay } = require('../src/presentation/viewport/assist-overlay.ts');
+ const { createAssistOverlay } = require('../src/view-3d/presentation/assist-overlay.ts');
  const overlay = createAssistOverlay({ document: { createElement: tag => new f.nodes.labels.constructor(tag) }, labels: () => f.nodes.labels,
   scene: new THREE.Scene(), renderState: f.renderState });
  t.after(() => overlay.dispose());
@@ -118,10 +118,10 @@ test('cleared assistant figures remain hidden and pooled figures rejoin rebuilt 
 });
 
 test('badge values use precise geometry in every display unit, including both slope ends', t => {
- const { createDimensionScrubberLabel } = require('../src/presentation/viewport/dimension-scrubber-label.ts');
+ const { createDimensionScrubberLabel } = require('../src/view-3d/presentation/dimension-scrubber-label.ts');
  const { decorateDimensionScrubber } = createDimensionScrubberLabel({ studioCtx: PLATFORM_STUDIO });
- const { currentLengthUnit, setLengthUnit } = require('../src/presentation/editor/length-unit-state.ts');
- const { measureNumber, unitSuffix } = require('../src/presentation/editor/editor-format.js');
+ const { currentLengthUnit, setLengthUnit } = require('../src/kit/presentation/length-unit-state.ts');
+ const { measureNumber, unitSuffix } = require('../src/kit/presentation/editor-format.js');
  const unit = currentLengthUnit(); t.after(() => setLengthUnit(unit));
  const f = roomRenderFixture(t), design = { ...f.model.activeCabinet().state, w: 160.37, h: 230.19, d: 57.63,
   shape: { template: 'custom', top: [{ x: 0, y: 230.19 }, { x: 160.37, y: 170.83 }] } };
@@ -138,8 +138,8 @@ test('badge values use precise geometry in every display unit, including both sl
 test('drag preview sizes and positive gaps share anchored rulers and disappear when the drag ends', t => {
  const f = roomRenderFixture(t), s = f.model.activeCabinet().state;
  s.secs = [[{ k: 'shelf', h: 35, w: 90, x: 0, y: 20 }]]; f.renderer.build();
- const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
- const { fittingDepthOf } = require('../src/domain/wardrobe/door-fit.ts');
+ const { createWardrobeGeometry } = require('../src/furniture/domain/geometry/wardrobe-geometry.js');
+ const { fittingDepthOf } = require('../src/furniture/domain/wardrobe/door-fit.ts');
  const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => s), layouts = s.secs.map((_, i) => geometry.computeLayout(i));
  const keep = new Set(); f.renderer.drawClearances({ to: 0, index: 0, layouts }, s.secs[0][0], keep);
  const preview = Object.values(f.renderState.prevLab);

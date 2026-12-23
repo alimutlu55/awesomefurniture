@@ -1,11 +1,11 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { agentGuide, checkSpec } from '../../src/app/agent-api';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { agentGuide, checkSpec } from '../../src/assistants/app/agent-api';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 
 /** B67 with minimal installed: the agent guide names what minimal offers (one front style, handle, finish and front
  * decor), and the spec's texts too; a known item it does not offer is still accepted (refusing it is B68's) (own file:

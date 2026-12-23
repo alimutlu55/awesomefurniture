@@ -1,20 +1,20 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { alone } from './rule-fixtures';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
-import { maxHeight } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import { type MakePiece, makePiece } from '../../src/domain/make/make-parts';
-import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { buildModel } from '../../src/domain/engine/build-model';
-import { evaluate } from '../../src/domain/engine/rules/rule-packs';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-composer';
+import { createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
+import { maxHeight } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { type MakePiece, makePiece } from '../../src/build/domain/make-parts';
+import { JOINT_SYSTEMS } from '../../src/design/domain/make/make-construction';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { buildModel } from '../../src/checks/domain/build-model';
+import { evaluate } from '../../src/checks/domain/rules/rule-packs';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
 
 /** What the buildability tests share (buildability*.test.ts): a piece made, what verifyPiece says of it, Auto design's proposals. */

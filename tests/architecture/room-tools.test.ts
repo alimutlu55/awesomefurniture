@@ -2,7 +2,7 @@
 // leaves to the furniture's tools. The panels are told in words, with the title they get.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { roomToolAction } from '../../src/presentation/editor/room-tool-actions.js';
+import { roomToolAction } from '../../src/editor/presentation/room-tool-actions.js';
 
 interface Room {
   /** What of the room is chosen, and whether Room is the view. */

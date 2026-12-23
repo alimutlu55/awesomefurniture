@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { frontStyleIssues, frontStyleKeys } from '../../scripts/architecture/front-styles.mjs';
 import { parseSource } from '../../scripts/architecture/source.mjs';
-import { FRONT_STYLES } from '../../src/domain/wardrobe/front-styles';
-import { FRONT_GEOMETRIES } from '../../src/domain/wardrobe/front-geometries';
+import { FRONT_STYLES } from '../../src/furniture/domain/wardrobe/front-styles';
+import { FRONT_GEOMETRIES } from '../../src/furniture/domain/wardrobe/front-geometries';
 
 /** B20: check:architecture rule 10. A planted style key or a style's number read by name fails outside the registry. */
 const keys = frontStyleKeys();
@@ -14,7 +14,7 @@ test('front style guard · it reads exactly the platform style and geometry keys
 });
 
 test('front style guard · a planted key or number fails outside the registry', () => {
-  const file = 'src/presentation/editor/door-mode.ts';
+  const file = 'src/doors/presentation/door-mode.ts';
   for (const snippet of [
     "const fronts = { style: 'shaker' };", "if (design.fronts?.style === 'rail') draw();", "withFrontStyle(design, 'profiled');",
     "commands.setLeafStyle('0.0.0', 'slab');", "const preset = { frontStyle: 'shaker' };", "if (style.geometry !== 'slatted') return;",
@@ -25,11 +25,11 @@ test('front style guard · a planted key or number fails outside the registry', 
 });
 
 test('front style guard · the registry, the geometries and their drawings may; other uses of the same words are not keys', () => {
-  for (const file of ['src/domain/wardrobe/front-styles.ts', 'src/domain/wardrobe/front-geometries.ts', 'src/domain/wardrobe/front-geometries-slats.ts',
-    'src/presentation/viewport/front-style-geometry.ts', 'src/presentation/viewport/front-slats-3d.ts', 'src/presentation/editor/front-style-art.ts']) {
+  for (const file of ['src/furniture/domain/wardrobe/front-styles.ts', 'src/furniture/domain/wardrobe/front-geometries.ts', 'src/furniture/domain/wardrobe/front-geometries-slats.ts',
+    'src/view-3d/presentation/front-style-geometry.ts', 'src/view-3d/presentation/front-slats-3d.ts', 'src/furniture/presentation/front-style-art.ts']) {
     assert.deepEqual(issues(file, "const s = { style: 'shaker' }; frontNumber(n, 'stileMm');"), [], file);
   }
-  const file = 'src/domain/wardrobe/fittings.ts';
+  const file = 'src/design/domain/wardrobe/fittings.ts';
   for (const snippet of ["if (k === 'rail') hang();", "materials.frontProfile = 'slab';", "const decor = { name: 'Shaker oak' };",
     "switch (k) { case 'rail': hang(); }", "if (['rail', 'shelf'].includes(k)) hang();",
     'for (const f of g.numbers) check(style.numbers[f.key]);', 'const n = style.numbers;']) {

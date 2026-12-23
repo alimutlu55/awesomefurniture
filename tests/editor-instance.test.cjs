@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 
 test('DOM scopes keep control IDs and keyboard ownership independent',()=>{
- const {createEditorDom}=require('../src/presentation/editor/editor-dom.js');
+ const {createEditorDom}=require('../src/kit/presentation/editor-dom.js');
  const documentTarget=new EventTarget(),windowTarget=new EventTarget();
  const make=()=>{
   const controls=[{id:'w',dataset:{},setAttribute(){}}];
@@ -23,7 +23,7 @@ test('DOM scopes keep control IDs and keyboard ownership independent',()=>{
 });
 
 test('controls inserted after mounting get unique IDs and keep label associations',()=>{
- const {createEditorDom}=require('../src/presentation/editor/editor-dom.js');
+ const {createEditorDom}=require('../src/kit/presentation/editor-dom.js');
  const owner=new EventTarget();owner.defaultView=new EventTarget();
  const root=new EventTarget(),controls=[],labels=[];root.ownerDocument=owner;root.contains=()=>false;
  root.querySelectorAll=selector=>selector==='[id]'?controls:labels;

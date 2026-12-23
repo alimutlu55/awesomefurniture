@@ -1,6 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import { designImageDev } from './scripts/design-image-dev.ts';
-import { PRODUCTION_SUPABASE_PROJECT } from './src/infrastructure/supabase/project-config.ts';
+import { PRODUCTION_SUPABASE_PROJECT } from './src/kit/infrastructure/supabase/project-config.ts';
 import { auditPublicAssets } from './scripts/security-build';
 import { resolve } from 'node:path';
 import { marketingSite, publicPaths } from './scripts/marketing-site';

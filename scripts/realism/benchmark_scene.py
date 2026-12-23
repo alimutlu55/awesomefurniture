@@ -1,7 +1,7 @@
 """Photographic benchmark for the wardrobe editor.
 
 Builds the empty default wardrobe (200 x 230 x 60 cm) in a plain room, with the same construction as
-the app's frame renderer (src/presentation/viewport/frame-geometry.ts), and renders it with Cycles.
+the app's frame renderer (src/view-3d/presentation/frame-geometry.ts), and renders it with Cycles.
 
 Run from the repository root:
     blender -b --factory-startup -P scripts/realism/benchmark_scene.py -- \
@@ -29,7 +29,7 @@ from mathutils import Vector
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 TEXTURES = os.path.join(ROOT, 'public', 'textures')
 
-# Product dimensions (src/domain/wardrobe/catalog.js: PANEL, PLINTH) and the default wardrobe.
+# Product dimensions (src/furniture/domain/wardrobe/catalog.js: PANEL, PLINTH) and the default wardrobe.
 PANEL, PLINTH, BACK = 1.8, 8.0, 0.6
 W, H, D = 200.0, 230.0, 60.0
 # Tall enough that, as in the target, the frame shows wall above the wardrobe and no ceiling.

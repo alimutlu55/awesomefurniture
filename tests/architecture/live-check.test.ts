@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import { methodLimits } from '../../src/domain/drawings/manufacturing-rules/method-limits';
-import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-pieces';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
+import { methodLimits } from '../../src/checks/domain/drawings/manufacturing-rules/method-limits';
+import { placePieces, type DrawingInput } from '../../src/layout/domain/room-pieces';
 import { constructionCases } from './construction-cases';
 import { alone, goldenWardrobes, welcomeSpaces } from './rule-fixtures';
 import { liveCheck, PASSES, passes, sceneWith } from './live-check-fixtures';
@@ -59,5 +59,5 @@ test('platform · every sound design keeps every setting inside its method limit
 test('one source · the breach text is built once, in methodLimitBreach', () => {
   const files = execSync('git ls-files src', { encoding: 'utf8' }).split('\n').filter(file => /\.(ts|js)$/.test(file));
   const building = files.filter(file => /`[^`]*cannot be built on \$\{/.test(readFileSync(file, 'utf8')));
-  assert.deepEqual(building, ['src/domain/construction/parameter-limits.ts']);
+  assert.deepEqual(building, ['src/furniture/domain/construction/parameter-limits.ts']);
 });

@@ -8,10 +8,10 @@
  *
  * A test of a business resolves its own with `catalogFromSource`.
  */
-import { catalogFromSource, type CatalogSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext, type StudioContext } from '../../src/domain/catalog/studio-context';
-import { PUBLIC_BUSINESS } from '../../src/domain/catalog/platform-catalog';
-import { registryProfile } from '../../src/domain/catalog/registry-profile';
+import { catalogFromSource, type CatalogSource } from '../../src/setup/domain/catalog-source';
+import { studioContext, type StudioContext } from '../../src/catalogue/domain/studio-context';
+import { PUBLIC_BUSINESS } from '../../src/setup/domain/platform-catalog';
+import { registryProfile } from '../../src/setup/domain/registry-profile';
 import type { PageCatalog } from '../../src/app/page-catalog';
 
 export const PLATFORM_SOURCE: CatalogSource = { business: PUBLIC_BUSINESS, profile: registryProfile() };

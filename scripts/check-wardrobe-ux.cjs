@@ -6,7 +6,7 @@ const offline = page => page.route('**/*',r=>r.request().url().startsWith(base) 
 
 // Localized labels are applied after insertion. Check the actual rendered toolbar, including history.
 async function translatedToolbar(browser,lang) {
- const dict = require('../src/presentation/i18n/locales/'+lang+'.json');
+ const dict = require('../src/kit/presentation/i18n/locales/'+lang+'.json');
  const page = await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
  try {
   await offline(page);

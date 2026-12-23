@@ -1,0 +1,99 @@
+import type { DoorPanelPorts } from './door-mode.ports';
+import type { EditorState } from '../../editing/application/projects/editor-scene';
+import { columnChoices, doorColumns, type ColumnDoors } from '../domain/door-choices';
+import { hangDoorsProblem, takesNoDoors } from '../domain/door-plans';
+import { doorOffers } from '../domain/door-offers';
+import { slides } from '../../furniture/domain/wardrobe/sliding-doors';
+import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
+import { createDoorChoiceArt } from './door-choice-art';
+import { icon } from '../../kit/presentation/editor-format.js';
+
+/** What decides a piece's doors: a change to any of it draws what shows them again. */
+export const doorsState = (piece: EditorState | undefined): unknown[] => [piece, piece?.fronts, piece?.doors, piece?.dividers, piece?.w, piece?.h, piece?.d, piece?.n, piece?.wt?.join(), piece?.openFloors?.join(),
+  piece?.construction, piece?.materials, piece?.doorHang, piece?.corners,
+  // What a door closes decides too (door-contents.ts): the fittings, by kind, height and place.
+  piece?.secs.map(bay => bay.map(it => [it.k, it.h, it.y ?? '', it.x ?? '', it.w ?? ''].join(':')).join()).join('|')];
+
+/**
+ * Doors in the Fronts panel: one row of pictures. For the whole piece they are its door types (the cards of
+ * bindings/cabinet.js: none, hinged, glass, sliding), and why one is refused; for the column chosen on the piece
+ * (door-mode.ts) the ways its doors can hang, each drawn on the piece itself (door-choices.ts, door-choice-art.ts).
+ */
+export function createDoorPanel(studioCtx: StudioContext, ports: DoorPanelPorts) {
+  requireStudioCtx(studioCtx, 'createDoorPanel');
+  const { lifetime } = ports, slot = ports.panel(), doc = slot?.ownerDocument, win = doc?.defaultView, doorChoiceArt = createDoorChoiceArt({ studioCtx });
+  if (!slot || !doc) return;
+  // The column's row stands where the types' does, under the same heading: its name gives way to the way back to the whole piece.
+  const cards = doc.createElement('div'), back = doc.createElement('button');
+  cards.className = 'door-grid door-styles dm-column'; cards.hidden = true; cards.setAttribute('role', 'group'); cards.setAttribute('aria-label', 'Doors');
+  back.type = 'button'; back.className = 'mp-pick dm-back'; back.hidden = true; back.dataset.doorsAll = ''; back.innerHTML = icon('back') + '<span>All doors</span>';
+  // Said under the doors' type while one of them is refused: why.
+  const why = doc.createElement('p');
+  why.className = 'hp-note hp-why'; why.hidden = true;
+  /** Whether the panel speaks for several pieces now (doors-scope.ts), which then keeps the doors' type itself. */
+  const several = () => !!slot.closest<HTMLElement>('.hp')?.dataset.scope;
+  let frame = 0, seen: unknown[] = [];
+
+  function render() {
+    const piece = ports.piece(), row = slot!.querySelector<HTMLElement>('[data-door-type]');
+    if (!piece || !row) return;
+    if (!cards.isConnected) { row.append(cards); row.after(why); row.querySelector('.hp-handle-heading')?.prepend(back); }
+    // A piece its drawers and appliances close takes no door: nothing to choose.
+    const widths = ports.widths(), closed = takesNoDoors(studioCtx, piece, widths), { offers, misfits, faults } = doorOffers(studioCtx, piece, widths);
+    ports.offerDoors(several() || slides(piece) || piece.doors !== 'none' || offers.length + misfits.length + faults.length > 0);
+    const column = several() ? undefined : doorColumns(studioCtx, piece, widths).find(c => c.key === ports.column());
+    row.dataset.of = column ? 'column' : 'piece';
+    cards.hidden = back.hidden = !column;
+    if (!several()) row.hidden = closed;
+    why.hidden = true;
+    cards.replaceChildren(...(column ? columnChoices(studioCtx, piece, widths, column.key).map(choice => {
+        const card = doc!.createElement('button');
+        card.type = 'button'; card.dataset.columnDoors = choice.id; card.setAttribute('aria-pressed', String(choice.current)); card.classList.toggle('on', choice.current);
+        card.innerHTML = `<span class="door-art">${doorChoiceArt(piece, widths, column, choice)}</span><span>${choice.name}</span>`;
+        return card;
+      }) : []));
+    if (!column && !several()) refusals(piece, widths, closed, misfits.length > 0);
+  }
+  /** Hinged and Glass faint where the piece takes none, and why under the row unless the space itself says it (`marked`). */
+  function refusals(piece: EditorState, widths: readonly number[], closed: boolean, marked: boolean) {
+    const said: [name: string, problem: string][] = [];
+    for (const button of slot!.querySelectorAll<HTMLButtonElement>('[data-d]')) {
+      const kind = button.dataset.d;
+      if (kind !== 'hinged' && kind !== 'glass') continue;
+      const problem = closed ? undefined : hangDoorsProblem(studioCtx, piece, widths, kind);
+      button.disabled = !!problem;
+      if (problem) said.push([kind === 'glass' ? 'Glass' : 'Hinged', problem]);
+    }
+    // Both refused for one reason: said once, without the name. Each name and reason is a text of its own, so each is translated.
+    const same = said.length === 2 && said[0]![1] === said[1]![1];
+    why.replaceChildren(...(same ? said.slice(0, 1) : said).flatMap(([name, problem]) => {
+      const b = doc!.createElement('b'), text = doc!.createElement('span');
+      b.textContent = name; text.textContent = problem;
+      return same ? [text] : [b, ' ', text, ' '];
+    }));
+    why.hidden = marked || !said.length;
+  }
+  /** Keeps the row on show true to the piece and the column chosen after any change (an undo too). */
+  function watch() {
+    if (slot!.closest<HTMLElement>('.hp')?.offsetParent) {
+      const now = [...doorsState(ports.piece()), several(), ports.column()];
+      if (now.some((v, i) => v !== seen[i])) { seen = now; render(); }
+    }
+    frame = win?.requestAnimationFrame(watch) ?? 0;
+  }
+  lifetime.listen(cards, 'click', e => {
+    const card = (e.target as Element).closest<HTMLElement>('[data-column-doors]'), column = ports.column();
+    // The doors the column has already are no change, and no undo step.
+    if (card && column && card.getAttribute('aria-pressed') !== 'true' && ports.commands.setColumnDoors(column, card.dataset.columnDoors as ColumnDoors) !== null) ports.redraw();
+  });
+  lifetime.listen(back, 'click', () => { ports.chooseColumn(null); });
+  // The type the piece has already, chosen again: the columns still open are closed with it, and nothing else changes.
+  lifetime.listen(slot, 'click', e => {
+    const type = (e.target as Element).closest<HTMLElement>('[data-d]'), piece = ports.piece();
+    if (!type || several() || !piece || type.getAttribute('aria-pressed') !== 'true') return;
+    e.stopPropagation();
+    if (type.dataset.d !== 'none' && doorOffers(studioCtx, piece, ports.widths()).offers.length && ports.commands.putAllDoors() !== null) ports.redraw();
+  }, true);
+  frame = win?.requestAnimationFrame(watch) ?? 0;
+  lifetime.cleanup(() => { if (frame) win?.cancelAnimationFrame(frame); frame = 0; for (const el of [cards, back, why]) el.remove(); });
+}

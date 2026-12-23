@@ -1,9 +1,9 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { planInBackground } from '../../src/presentation/editor/planner-worker-client';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { planInBackground } from '../../src/planner/presentation/planner-worker-client';
 import { completeProfile } from '../helpers/complete-profile';
 
 test('the planner worker resolves its catalog from the page\'s source before accepting a job', async t => {
@@ -16,7 +16,7 @@ test('the planner worker resolves its catalog from the page\'s source before acc
   const oldMessage = globals.onmessage, oldPost = globals.postMessage;
   t.after(() => { globals.onmessage = oldMessage; globals.postMessage = oldPost; });
   Object.assign(globals, scope);
-  await import('../../src/presentation/editor/planner-worker');
+  await import('../../src/planner/presentation/planner-worker');
   const cfg = createWardrobeGeometry(PLATFORM_STUDIO, () => createEditorState(PLATFORM_STUDIO)).plannerConfig();
   const send = (data: unknown) => globals.onmessage({ data });
   // No source yet: the worker has no catalog and plans nothing.

@@ -1,15 +1,15 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createStudio } from '../../src/domain/studio/studio-templates';
-import { cornerDegree, wallFace, wallLine } from '../../src/domain/studio/studio';
-import { extendFromCorner, mergeCorners, moveWall, setInsideLength, suggestWall, removeWall } from '../../src/domain/studio/studio-edit';
-import { studioProblems } from '../../src/domain/studio/studio-validation';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createStudio } from '../../src/design/domain/studio/studio-templates';
+import { cornerDegree, wallFace, wallLine } from '../../src/design/domain/studio/studio';
+import { extendFromCorner, mergeCorners, moveWall, setInsideLength, suggestWall, removeWall } from '../../src/room/domain/studio-edit';
+import { studioProblems } from '../../src/room/domain/studio-validation';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 

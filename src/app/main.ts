@@ -1,8 +1,8 @@
-import { startMarketing } from '../presentation/marketing/marketing';
+import { startMarketing } from '../website/presentation/marketing';
 import { createAnalyticsPlatform, referrerHost } from './analytics-platform';
-import { cleanPath } from '../domain/analytics/analytics-validation';
+import { cleanPath } from '../usage/domain/analytics-validation';
 import { readPageEntryAgreement } from './marketing-entry';
-import { hasVisited } from '../infrastructure/analytics/visit-history';
+import { hasVisited } from '../usage/infrastructure/visit-history';
 
 // The page's entry is the only source (B86): the marketing pages carry the marketing-site entry (furnidraw's), the same
 // one scripts/marketing-site.ts builds the figures under. Read only its agreement upfront so public pages do not load

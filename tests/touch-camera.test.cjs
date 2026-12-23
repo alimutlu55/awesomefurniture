@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { Vector3 } = require('three');
-const { createTouchCamera, EDGE_ZONE, TURN_RATE } = require('../src/presentation/editor/touch-camera.ts');
+const { createTouchCamera, EDGE_ZONE, TURN_RATE } = require('../src/view-3d/presentation/touch-camera.ts');
 
 function fixture(surface = null) {
     const calls = [], frames = [], cleanups = [];

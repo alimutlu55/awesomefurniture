@@ -13,10 +13,10 @@ try {
     await page.goto(base + '/millimetre-fixture');
     await page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
     const { sceneToProject } = createEditorMapper({ studioCtx: pageStudioCtx });
-      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
-      const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { studioContext } = await import('/src/domain/catalog/studio-context.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = studioContext(platformCatalog());
-      const { createEditorMapper } = await import('/src/application/projects/editor-mapper.ts');
-      const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts'); setLengthUnit('mm');
+      const { mountEditor } = await import('/src/editor/presentation/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+      const { createEditorState } = await import('/src/furniture/application/projects/editor-state.ts'); const { studioContext } = await import('/src/catalogue/domain/studio-context.ts'); const { platformCatalog } = await import('/src/setup/domain/platform-catalog.ts'); const platform = studioContext(platformCatalog());
+      const { createEditorMapper } = await import('/src/saving/application/editor-mapper.ts');
+      const { setLengthUnit } = await import('/src/kit/presentation/length-unit-state.ts'); setLengthUnit('mm');
       const state = { ...createEditorState(platform), w: 100, h: 200, d: 60, n: 1 };
       const scene = { wardrobes: [{ id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state },
         { id: 2, name: 'B', x: 101, y: 0, z: 0, angle: 0, state: structuredClone(state) }], activeWardrobe: 1, nextWardrobeId: 3 };

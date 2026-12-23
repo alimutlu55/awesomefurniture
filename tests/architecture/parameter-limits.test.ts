@@ -2,17 +2,17 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { parameterRegistry } from '../../src/domain/construction/parameter-registry';
-import { PARAMETERS, param, parameter, parameterRange } from '../../src/domain/construction/parameters';
-import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
-import { HOOD_GAP_PARAMETERS } from '../../src/domain/kitchen/kitchen-parameters';
-import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-parameters';
-import { STARTING_PARAMETERS } from '../../src/domain/furniture/starting-size-parameters';
-import { CONFIRMAT_ENTRY } from '../../src/domain/hardware/hardware-registry';
+import { parameterRegistry } from '../../src/furniture/domain/construction/parameter-registry';
+import { PARAMETERS, param, parameter, parameterRange } from '../../src/furniture/domain/construction/parameters';
+import { FITTING_HEIGHT_PARAMETERS } from '../../src/furniture/domain/construction/fitting-size-parameters';
+import { HOOD_GAP_PARAMETERS } from '../../src/furniture/domain/construction/kitchen-parameters';
+import { SIZE_LIMIT_PARAMETERS } from '../../src/furniture/domain/size-limit-parameters';
+import { STARTING_PARAMETERS } from '../../src/furniture/domain/starting-size-parameters';
+import { CONFIRMAT_ENTRY } from '../../src/catalogue/domain/hardware/hardware-registry';
 import { parameterDesigns } from '../fixtures/parameter-designs';
 import { wardrobe } from './rule-fixtures';
-import { migrateKitchenDoors } from '../../src/domain/kitchen/kitchen-migration';
-import { piecefronts } from '../../src/domain/drawings/fronts';
+import { migrateKitchenDoors } from '../../src/furniture/domain/kitchen/kitchen-migration';
+import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
 
 const pieces = [
   ['wardrobe', wardrobe({})],

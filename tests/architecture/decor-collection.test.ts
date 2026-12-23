@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { collectionDecors } from '../../src/domain/materials/decor-collection';
-import { decorCatalog } from '../../src/domain/materials/decor-catalog';
-import { browseMaterials, materialFilters } from '../../src/domain/materials/material-browser';
+import { collectionDecors } from '../../src/catalogue/domain/materials/decor-collection';
+import { decorCatalog } from '../../src/catalogue/domain/materials/decor-catalog';
+import { browseMaterials, materialFilters } from '../../src/catalogue/domain/materials/material-browser';
 
 const readme = readFileSync(new URL('../../public/textures/decors/README.md', import.meta.url), 'utf8');
 

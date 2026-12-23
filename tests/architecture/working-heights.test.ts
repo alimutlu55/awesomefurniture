@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { WORKING_HEIGHTS, clampPersonHeight, heightsFor, PERSON_HEIGHT, workingHeight, type WorkingHeightKey } from '../../src/domain/ergonomics/working-heights';
+import { WORKING_HEIGHTS, clampPersonHeight, heightsFor, PERSON_HEIGHT, workingHeight, type WorkingHeightKey } from '../../src/design/domain/ergonomics/working-heights';
 
 test('each working height follows from the height of the person, in whole centimetres', () => {
   const people = [150, 160, 170, 180, 190];

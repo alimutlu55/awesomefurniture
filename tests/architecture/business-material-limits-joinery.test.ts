@@ -1,12 +1,12 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { wardrobePanelThickness } from '../../src/furniture/domain/wardrobe/carcass';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { ownMaterialStock } from './own-material-stock';
 
 /**

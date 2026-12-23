@@ -2,16 +2,16 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { designInput } from '../../src/application/engine/engine-service';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { swing } from '../../src/domain/drawings/manufacturing-rules/swing';
-import { hardwareList } from '../../src/domain/drawings/hardware-list';
-import { makePlacedPiece } from '../../src/domain/make/make-parts';
-import { STOP_90 } from '../../src/domain/wardrobe/hinges';
-import { BUILT_IN_LAYOUTS } from '../../src/application/projects/built-in-layouts';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { designInput } from '../../src/checks/application/engine-service';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { swing } from '../../src/checks/domain/drawings/manufacturing-rules/swing';
+import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
+import { makePlacedPiece } from '../../src/build/domain/make-parts';
+import { STOP_90 } from '../../src/furniture/domain/wardrobe/hinges';
+import { BUILT_IN_LAYOUTS } from '../../src/ideas/application/projects/built-in-layouts';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 
 const kitchen = BUILT_IN_LAYOUTS['kitchen-one-wall'];
 const build = (stopped: boolean) => {

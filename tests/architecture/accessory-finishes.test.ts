@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ACCESSORY_FINISH_CATALOG } from '../../src/domain/materials/configured-materials';
-import { createHandlesPanel } from '../../src/presentation/editor/handles-panel';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { ACCESSORY_FINISH_CATALOG } from '../../src/catalogue/domain/materials/configured-materials';
+import { createHandlesPanel } from '../../src/furniture/presentation/handles-panel';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 
 /** The metal of the interior fittings (rails, brackets) keeps its values and its picture when its names and colours move into the domain catalog. */
 test('the accessory finishes keep their values and order', () => {

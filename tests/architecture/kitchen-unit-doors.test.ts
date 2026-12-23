@@ -5,10 +5,10 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { closedKitchen } from '../helpers/closed-kitchen';
-import { cabinetDoorLeaves, cabinetDoors } from '../../src/domain/wardrobe/door-layout';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { cabinetDoorLeaves, cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 const leaves = (d: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, d, sectionWidths(PLATFORM_STUDIO, d));
 const make = (design: EditorDesign) => makePiece(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design }] }, 1)!;

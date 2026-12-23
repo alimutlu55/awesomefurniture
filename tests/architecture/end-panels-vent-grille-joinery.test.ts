@@ -1,14 +1,14 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { param } from '../../src/domain/construction/parameters';
-import { ventilationGrille } from '../../src/domain/kitchen/ventilation';
-import { wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
-import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { param } from '../../src/furniture/domain/construction/parameters';
+import { ventilationGrille } from '../../src/furniture/domain/kitchen/ventilation';
+import { wardrobePanelThickness } from '../../src/furniture/domain/wardrobe/carcass';
+import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 
 /** B54 with joinery installed: 22 mm end panels and 600 × 80 mm grilles. Joinery asks for 19 mm carcasses, but its kitchen
  * carcass material has no 19 mm stock, so a kitchen unit's carcass stays 18 mm (the stamp skips it as missing-stock). A pane added beside a unit or on

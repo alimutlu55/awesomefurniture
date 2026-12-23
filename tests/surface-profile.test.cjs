@@ -1,16 +1,16 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { rectangleStudio } = require('../src/domain/studio/studio-templates.ts');
-const { roomHeight } = require('../src/domain/studio/studio.ts');
-const { addCeiling, ceilingAt, ceilingFrame, CEILING_SHAPES, replaceCeiling } = require('../src/domain/studio/studio-ceiling.ts');
-const { liftCeilingOuterEdge, outerEdgeHeight } = require('../src/domain/studio/ceiling-edge.ts');
-const { surfaceProfile, withSurfaceProfile, surfaceProblems } = require('../src/domain/studio/surface-profile.ts');
-const { studioProblems } = require('../src/domain/studio/studio-validation.ts');
-const { signedArea, slideEdge, addPoint } = require('../src/domain/geometry/profile-polygon.ts');
-const { createProject } = require('../src/domain/project/project.ts');
-const { createProjectCodec } = require('../src/infrastructure/serialization/project-codec.ts');
-const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
+const { rectangleStudio } = require('../src/design/domain/studio/studio-templates.ts');
+const { roomHeight } = require('../src/design/domain/studio/studio.ts');
+const { addCeiling, ceilingAt, ceilingFrame, CEILING_SHAPES, replaceCeiling } = require('../src/room/domain/studio-ceiling.ts');
+const { liftCeilingOuterEdge, outerEdgeHeight } = require('../src/room/domain/ceiling-edge.ts');
+const { surfaceProfile, withSurfaceProfile, surfaceProblems } = require('../src/room/domain/surface-profile.ts');
+const { studioProblems } = require('../src/room/domain/studio-validation.ts');
+const { signedArea, slideEdge, addPoint } = require('../src/basics/domain/geometry/profile-polygon.ts');
+const { createProject } = require('../src/design/domain/project/project.ts');
+const { createProjectCodec } = require('../src/saving/infrastructure/serialization/project-codec.ts');
+const { platformStudio } = require('../src/catalogue/domain/studio-context.ts');
 
 const close = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≈ ${b}`);
 const room = shape => addCeiling(rectangleStudio(400, 250), 'w1', shape);
@@ -79,7 +79,7 @@ test('starting over from another shape keeps the ceiling where it was', () => {
 });
 
 test('a pillar is an obstacle where it stands on the floor; ceilings that hang are not', () => {
-  const { studioObstacles } = require('../src/domain/studio/studio-obstacles.ts');
+  const { studioObstacles } = require('../src/room/domain/studio-obstacles.ts');
   const s = room('pillar'), shapes = studioObstacles(s).filter(o => o.id.startsWith('shape:'));
   assert.equal(shapes.length, 1);
   const xs = s.ceilings[0].outline.map(p => p.t);

@@ -1,14 +1,14 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { defaultMaterials, resolveMaterials } from '../../src/domain/materials/configured-materials';
-import { FRONT_STYLES, frontStyle, frontsProblems, madeIn, madeStyle } from '../../src/domain/wardrobe/front-styles';
-import { getDecor } from '../../src/domain/materials/decor-catalog';
-import { resolveHandle } from '../../src/domain/wardrobe/handles';
-import { styleBlockReason, styleCard } from '../../src/presentation/editor/front-style-cards';
+import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { defaultMaterials, resolveMaterials } from '../../src/catalogue/domain/materials/configured-materials';
+import { FRONT_STYLES, frontStyle, frontsProblems, madeIn, madeStyle } from '../../src/furniture/domain/wardrobe/front-styles';
+import { getDecor } from '../../src/catalogue/domain/materials/decor-catalog';
+import { resolveHandle } from '../../src/catalogue/domain/wardrobe/handles';
+import { styleBlockReason, styleCard } from '../../src/furniture/presentation/front-style-cards';
 
 function wardrobe() {
   const state = createEditorState(PLATFORM_STUDIO);

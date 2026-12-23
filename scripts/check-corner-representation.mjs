@@ -1,12 +1,12 @@
 // Read-only viewer check. Optional project JSON is copied into an isolated editor, never saved remotely.
 import { PLATFORM_STUDIO } from '../tests/helpers/platform-catalog.ts';
-import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
-import { studioContext } from '../src/domain/catalog/studio-context.ts';
+import { catalogFromSource } from '../src/setup/domain/catalog-source.ts';
+import { studioContext } from '../src/catalogue/domain/studio-context.ts';
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { installationDrawingFixture } from './installation-drawing-fixture.mjs';
-import { createEditorMapper } from '../src/application/projects/editor-mapper.ts';
+import { createEditorMapper } from '../src/saving/application/editor-mapper.ts';
 import { siteEntry } from './lib/site-entry.ts';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
@@ -30,7 +30,7 @@ try {
       '<meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
     await page.goto(base + '/corner-representation');
     await page.evaluate(async scene => {
-      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+      const { mountEditor } = await import('/src/editor/presentation/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
       window.representationEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
     }, scene);
     const poses = () => page.evaluate(() => window.representationEditor.scene().wardrobes.map(p => [p.id, p.x, p.y, p.z, p.angle]));

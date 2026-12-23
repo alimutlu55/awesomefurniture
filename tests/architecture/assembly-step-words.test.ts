@@ -3,15 +3,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { assemblyStageSpec } from '../../src/domain/hardware/hardware-registry';
-import type { AssemblyPlan } from '../../src/domain/make/assembly-plan';
-import { drawerStepWords } from '../../src/domain/make/make-instructions';
-import { type MakePiece, makePiece } from '../../src/domain/make/make-parts';
-import { type Stage, STAGES } from '../../src/domain/make/make-sequence';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { stepCaption, stepInstruction, stepMoment, stepPhase } from '../../src/presentation/make/assembly-step-words';
-import { createAssemblyStudio } from '../../src/presentation/make/assembly-studio';
-import type { MakePlayer } from '../../src/presentation/make/make-player';
+import { assemblyStageSpec } from '../../src/catalogue/domain/hardware/hardware-registry';
+import type { AssemblyPlan } from '../../src/build/domain/assembly-plan';
+import { drawerStepWords } from '../../src/build/domain/make-instructions';
+import { type MakePiece, makePiece } from '../../src/build/domain/make-parts';
+import { type Stage, STAGES } from '../../src/build/domain/make-sequence';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { stepCaption, stepInstruction, stepMoment, stepPhase } from '../../src/documents/presentation/make/assembly-step-words';
+import { createAssemblyStudio } from '../../src/documents/presentation/make/assembly-studio';
+import type { MakePlayer } from '../../src/documents/presentation/make/make-player';
 
 type Step = MakePiece['steps'][number];
 type Kinds = readonly Step['fittings'][number]['kind'][];

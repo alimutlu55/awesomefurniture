@@ -1,0 +1,27 @@
+import { mountMobileSheet } from '../../../kit/presentation/mobile-sheet.js';
+import type { MakeViewPorts } from './make-view.ports';
+
+const SVG = 'http://www.w3.org/2000/svg';
+type SheetOptions = Parameters<typeof mountMobileSheet>[0];
+
+/**
+ * What Make puts round the editor's view: the overlay its measurements are written on, over the view, and its panel in
+ * the editor's own panel style (Parts, with a way back to all parts), which a phone shows as a bottom sheet.
+ */
+export function mountMakeChrome({ doc, lifetime, app, view, desktop, close }: {
+  readonly doc: MakeViewPorts['dom']['document']; readonly lifetime: SheetOptions['lifetime']; readonly app: HTMLElement; readonly view: HTMLElement;
+  readonly desktop: NonNullable<SheetOptions['docked']>; readonly close: () => void;
+}) {
+  const overlay = doc.createElementNS(SVG, 'svg') as SVGSVGElement;
+  for (const [name, value] of [['class', 'make-overlay'], ['aria-hidden', 'true'], ['translate', 'no']] as const) overlay.setAttribute(name, value);
+  view.append(overlay);
+  const panel = doc.createElement('div');
+  panel.className = 'pop editor-panel make-panel';
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', 'Parts');
+  panel.innerHTML = '<div class="ph"><b class="make-title">Parts</b><span class="pbtns"><button type="button" class="make-back" aria-label="All parts" title="All parts">‹</button>'
+    + '<button type="button" class="make-close" aria-label="Close" title="Close">×</button></span></div><div class="make-body"></div>';
+  app.append(panel);
+  mountMobileSheet({ document: doc, lifetime, panel, name: 'Parts', close, bottom: true, scene: app, docked: desktop });
+  return { overlay, panel };
+}

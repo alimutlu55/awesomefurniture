@@ -5,14 +5,14 @@ import { PANEL } from '../fixtures/platform-carcass';
 import {
   addStep, maxHeight, removePoint, setPanelAngle, setPoint, setStepRise, shapePanels, shapeProblems, splitPanel,
   type WardrobeShape,
-} from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorModel } from '../../src/application/projects/editor-model';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+} from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 
 /** One test per step of the reshape flow, in the order a user takes them:
@@ -158,7 +158,7 @@ test('step 15 · every panel the list shows has a matching measurement', () => {
 });
 
 test('every rule has a plain-language message that says what to do', async () => {
-  const { friendlyProblem } = await import('../../src/domain/wardrobe/shape/wardrobe-shape');
+  const { friendlyProblem } = await import('../../src/furniture/domain/wardrobe/shape/wardrobe-shape');
   assert.match(friendlyProblem('Break points must run from left to right.'), /can't pass its neighbour/);
   assert.match(friendlyProblem('Slopes steeper than 70° must be built as a step.'), /Make it a step instead/);
   assert.match(friendlyProblem('Every part must be at least 40 cm tall.'), /at least 40 cm tall/);
@@ -166,8 +166,8 @@ test('every rule has a plain-language message that says what to do', async () =>
 });
 
 test('dividers follow the slope like items: tops are cut, heights are limited and set in cm', async () => {
-  const { createDesignCommands } = await import('../../src/application/commands/design-commands');
-  const { createWardrobeGeometry: geometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
+  const { createDesignCommands } = await import('../../src/furniture/application/commands/design-commands');
+  const { createWardrobeGeometry: geometry } = await import('../../src/furniture/domain/geometry/wardrobe-geometry.js');
   const state = createEditorState(platformPort);
   const sloped = createFromTemplate('sloped', { studioCtx: PLATFORM_STUDIO, w: W, h: H, maxN: 6 });
   Object.assign(state, { shape: sloped.shape, h: H, n: 1, wt: sloped.wt, sel: 0 });
@@ -203,8 +203,8 @@ test('dividers follow the slope like items: tops are cut, heights are limited an
 });
 
 test('a divider moved under a lower part of the slope takes its top with it', async () => {
-  const { createDesignCommands } = await import('../../src/application/commands/design-commands');
-  const { createWardrobeGeometry: geometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
+  const { createDesignCommands } = await import('../../src/furniture/application/commands/design-commands');
+  const { createWardrobeGeometry: geometry } = await import('../../src/furniture/domain/geometry/wardrobe-geometry.js');
   const state = createEditorState(platformPort);
   const sloped = createFromTemplate('sloped', { studioCtx: PLATFORM_STUDIO, w: W, h: H, maxN: 6 });
   Object.assign(state, { shape: sloped.shape, h: H, n: 1, wt: sloped.wt, sel: 0 });
@@ -220,8 +220,8 @@ test('a divider moved under a lower part of the slope takes its top with it', as
 });
 
 test('a divider adapts to the height: it is cut when the slope drops and grows back to its wanted height', async () => {
-  const { createDesignCommands } = await import('../../src/application/commands/design-commands');
-  const { createWardrobeGeometry: geometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
+  const { createDesignCommands } = await import('../../src/furniture/application/commands/design-commands');
+  const { createWardrobeGeometry: geometry } = await import('../../src/furniture/domain/geometry/wardrobe-geometry.js');
   const state = createEditorState(platformPort);
   const sloped = createFromTemplate('sloped', { studioCtx: PLATFORM_STUDIO, w: W, h: H, maxN: 6 });
   Object.assign(state, { shape: sloped.shape, h: H, n: 1, wt: sloped.wt, sel: 0 });
@@ -250,7 +250,7 @@ test('a divider adapts to the height: it is cut when the slope drops and grows b
 });
 
 test('a shelf uses another open space in its section when the selected one is too small', async () => {
-  const { createDesignCommands } = await import('../../src/application/commands/design-commands');
+  const { createDesignCommands } = await import('../../src/furniture/application/commands/design-commands');
   const state = createEditorState(platformPort);
   Object.assign(state, { h: H, n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0, dividers: [] });
   // A narrow tall item on the left leaves a thin strip above it, and a wide open area on the right.
@@ -266,7 +266,7 @@ test('a shelf uses another open space in its section when the selected one is to
 });
 
 test('four shelves added in a row stay in the open area they were started in', async () => {
-  const { createDesignCommands } = await import('../../src/application/commands/design-commands');
+  const { createDesignCommands } = await import('../../src/furniture/application/commands/design-commands');
   const state = createEditorState(platformPort);
   Object.assign(state, { h: H, n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0, dividers: [] });
   // A narrow tall item on the left leaves a thin strip above it and a wide open area beside it.

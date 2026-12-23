@@ -1,15 +1,15 @@
 {
-  "src/domain/analytics/analytics-events.ts": {
+  "src/usage/domain/analytics-events.ts": {
     "Product": {
       "platform": "Stable analytics event dimension for editor product modes."
     }
   },
-  "src/domain/furniture/furniture-module.ts": {
+  "src/furniture/domain/furniture-module.ts": {
     "FurnitureKind": {
       "platform": "A furniture kind is a module (code). A business narrows the kinds through furniture-kinds (B24) but cannot add one, and saved ids keep every known kind."
     }
   },
-  "src/domain/furniture/furniture-taxonomy.ts": {
+  "src/design/domain/furniture/furniture-taxonomy.ts": {
     "rooms": {
       "platform": "The platform's rooms. A business narrows and renames them through rooms (B24), and no task adds own rooms."
     },
@@ -44,7 +44,7 @@
       "platform": "The rooms a platform category is filed in (the ready-made rooms' pieces). A business narrows and renames rooms and categories through rooms and furniture-categories (B24)."
     }
   },
-  "src/domain/furniture/piece-presets.ts": {
+  "src/furniture/domain/piece-presets.ts": {
     "fittings": {
       "platform": "What each platform preset takes. A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
     },
@@ -106,7 +106,7 @@
       "platform": "What each platform preset takes (the ready-made rooms' pieces). A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
     }
   },
-  "src/domain/geometry/wardrobe-rules/boxes.js": {
+  "src/furniture/domain/geometry/wardrobe-rules/boxes.js": {
     "isBoxed": {
       "platform": "Boxed geometry for fittings that enclose their contents."
     },
@@ -114,17 +114,17 @@
       "platform": "Storage-purpose grouping for box geometry."
     }
   },
-  "src/domain/geometry/wardrobe-rules/costing.js": {
+  "src/furniture/domain/geometry/wardrobe-rules/costing.js": {
     "<anonymous>": {
       "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
-  "src/domain/kitchen/kitchen-storage.ts": {
+  "src/furniture/domain/kitchen/kitchen-storage.ts": {
     "standing": {
       "platform": "Kitchen utility check for the two worktop fixture geometries."
     }
   },
-  "src/domain/kitchen/kitchen-units.ts": {
+  "src/design/domain/kitchen/kitchen-units.ts": {
     "fixture": {
       "platform": "Platform fixture geometries assigned to units."
     },
@@ -132,12 +132,12 @@
       "platform": "Geometry discriminants for fillers and end panels."
     }
   },
-  "src/domain/kitchen/worktop-places.ts": {
+  "src/layout/domain/kitchen/worktop-places.ts": {
     "OnWorktop": {
       "platform": "The platform fixtures let into a worktop (kitchen-units.ts fixture), each with what it wants of its place. A business narrows the units through kitchen-presets."
     }
   },
-  "src/domain/make/make-construction.ts": {
+  "src/design/domain/make/make-construction.ts": {
     "BACK_FIXINGS": {
       "collection": "back-methods",
       "opens": "B58"
@@ -147,12 +147,12 @@
       "opens": "B58"
     }
   },
-  "src/domain/materials/configured-materials.ts": {
+  "src/catalogue/domain/materials/configured-materials.ts": {
     "LegacyFinish": {
       "platform": "Maps designs saved before the catalog to platform decors; a saved name, never offered."
     }
   },
-  "src/domain/materials/decor-types.ts": {
+  "src/catalogue/domain/materials/decor-types.ts": {
     "DecorCategory": {
       "platform": "The physical families a material is made as: its physics, zones and glass behaviour. A business's own family is based on one (`material-families`, B82)."
     },
@@ -160,12 +160,12 @@
       "platform": "The platform defines which named surfaces can receive materials."
     }
   },
-  "src/domain/planner/daily-storage-composer.ts": {
+  "src/planner/domain/daily-storage-composer.ts": {
     "<anonymous>": {
       "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
-  "src/domain/planner/design-archetypes.ts": {
+  "src/planner/domain/design-archetypes.ts": {
     "<anonymous>": {
       "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     },
@@ -185,37 +185,37 @@
       "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
-  "src/domain/planner/layout-score.ts": {
+  "src/planner/domain/layout-score.ts": {
     "ergonomicSafety": {
       "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
-  "src/domain/planner/selection-modules.ts": {
+  "src/planner/domain/selection-modules.ts": {
     "<anonymous>": {
       "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
-  "src/domain/planner/selection-search.ts": {
+  "src/planner/domain/selection-search.ts": {
     "bays": {
       "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
-  "src/domain/planner/selection-spaces.ts": {
+  "src/planner/domain/selection-spaces.ts": {
     "targets": {
       "platform": "The two garment lengths a rail holds (shirts and long garments). They are the planner's own hanging categories, the same for every business, which narrows the rails it offers through fittings (B23)."
     }
   },
-  "src/domain/planner/storage-fitting-limits.ts": {
+  "src/planner/domain/storage-fitting-limits.ts": {
     "<anonymous>": {
       "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
-  "src/domain/planner/wardrobe-composer.ts": {
+  "src/planner/domain/wardrobe-composer.ts": {
     "priority": {
       "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
-  "src/domain/planner/wardrobe-planner.js": {
+  "src/furniture/domain/planner/wardrobe-planner.js": {
     "WardrobePlanner": {
       "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     },
@@ -232,12 +232,12 @@
       "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
-  "src/domain/project/starter-design.ts": {
+  "src/ideas/domain/project/starter-design.ts": {
     "STARTER_WARDROBE_SHAPES": {
       "platform": "The shapes the platform's marketing pages offer as wardrobe starter links; a business's wardrobe-shapes narrow them through furnitureOffer (B24)."
     }
   },
-  "src/domain/wardrobe/fittings.ts": {
+  "src/design/domain/wardrobe/fittings.ts": {
     "suits": {
       "platform": "A furniture kind is a module (code): what suits a wardrobe or a kitchen unit only orders Add item (D4). A business narrows the kinds through furniture-kinds (B24) but cannot add one."
     },
@@ -257,7 +257,7 @@
       "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
     }
   },
-  "src/domain/wardrobe/front-styles.ts": {
+  "src/furniture/domain/wardrobe/front-styles.ts": {
     "ALL_FRONT_DECORS": {
       "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
     },
@@ -286,7 +286,7 @@
       "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
     }
   },
-  "src/domain/wardrobe/handles.ts": {
+  "src/catalogue/domain/wardrobe/handles.ts": {
     "HANDLE_KINDS": {
       "collection": "handles",
       "opens": "B21"
@@ -296,28 +296,28 @@
       "opens": "B21"
     }
   },
-  "src/domain/wardrobe/hinge-kinematics.ts": {
+  "src/furniture/domain/wardrobe/hinge-kinematics.ts": {
     "HingeCranking": {
       "platform": "Physical concealed-hinge overlay cranking geometries (full, half, inset)."
     }
   },
-  "src/domain/wardrobe/hinge-rules.ts": {
+  "src/furniture/domain/wardrobe/hinge-rules.ts": {
     "HingeKind": {
       "collection": "hinges",
       "opens": "B21"
     }
   },
-  "src/domain/wardrobe/shape/angle-cut.ts": {
+  "src/furniture/domain/wardrobe/shape/angle-cut.ts": {
     "ANGLE_CUT_KINDS": {
       "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
-  "src/domain/wardrobe/sliding-doors.ts": {
+  "src/furniture/domain/wardrobe/sliding-doors.ts": {
     "SlidingLeafBuild": {
       "platform": "A leaf build selects a built-in leaf geometry; a business narrows the builds through sliding-leaf-builds (B83)."
     }
   },
-  "src/infrastructure/serialization/business-profile-codec.ts": {
+  "src/setup/infrastructure/serialization/business-profile-codec.ts": {
     "schemaVersion": {
       "platform": "Version discriminator for a saved format."
     },
@@ -325,7 +325,7 @@
       "platform": "A parameter default is a number or the one marker \"unsaved\" (B91): the piece saves no value and follows its own rule."
     }
   },
-  "src/infrastructure/serialization/corner-schema.ts": {
+  "src/saving/infrastructure/serialization/corner-schema.ts": {
     "bottomLeft": {
       "platform": "Which frame corner is rounded (piece-corners.ts CARCASS_CORNERS): a corner is rounded or left out, so the only value saved is true."
     },
@@ -339,7 +339,7 @@
       "platform": "Which frame corner is rounded (piece-corners.ts CARCASS_CORNERS): a corner is rounded or left out, so the only value saved is true."
     }
   },
-  "src/infrastructure/serialization/design-spec-codec.ts": {
+  "src/spec/infrastructure/serialization/design-spec-codec.ts": {
     "do": {
       "platform": "A step names one of the editor's own commands (SPEC_STEPS on a piece, ROOM_STEPS on the room); what a business offers is checked by the command the step runs."
     },
@@ -392,7 +392,7 @@
       "platform": "Whether a room has a skirting board: none, or one with its height and thickness."
     }
   },
-  "src/infrastructure/serialization/fixture-schema.ts": {
+  "src/saving/infrastructure/serialization/fixture-schema.ts": {
     "ids": {
       "platform": "Converts the room fixture and furnishing geometry registries into schema enums."
     },
@@ -403,7 +403,7 @@
       "platform": "A room furnishing kind selects a built-in furnishing geometry."
     }
   },
-  "src/infrastructure/serialization/fronts-schema.ts": {
+  "src/saving/infrastructure/serialization/fronts-schema.ts": {
     "build": {
       "platform": "A leaf build selects a built-in leaf geometry; a business narrows the builds through sliding-leaf-builds (B83)."
     },
@@ -426,12 +426,12 @@
       "platform": "A front type selects a built-in way a front hangs, moves and is made (front-types.ts FRONT_TYPES, C2)."
     }
   },
-  "src/infrastructure/serialization/materials-schema.ts": {
+  "src/saving/infrastructure/serialization/materials-schema.ts": {
     "handleSize": {
       "platform": "The full sentinel distinguishes a full-height handle from a millimetre length."
     }
   },
-  "src/infrastructure/serialization/project-codec.ts": {
+  "src/saving/infrastructure/serialization/project-codec.ts": {
     "ax": {
       "platform": "The placement anchor can be left, centred or right."
     },
@@ -539,7 +539,7 @@
       "platform": "Project dimensions are encoded in centimetres."
     }
   },
-  "src/infrastructure/serialization/sketch-schema.ts": {
+  "src/saving/infrastructure/serialization/sketch-schema.ts": {
     "axis": {
       "platform": "A section board can run vertically or horizontally."
     },
@@ -565,12 +565,12 @@
       "platform": "How a shoe pull-out's tray lies, flat or angled (shoe-tray.ts): geometry the platform draws and Make builds, not a business choice."
     }
   },
-  "src/domain/sets/bedroom-sets.ts": {
+  "src/spec/domain/sets/bedroom-sets.ts": {
     "rooms": {
       "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
     }
   },
-  "src/domain/sets/dining-sets.ts": {
+  "src/spec/domain/sets/dining-sets.ts": {
     "rooms": {
       "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
     },
@@ -590,7 +590,7 @@
       "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
     }
   },
-  "src/domain/sets/living-sets.ts": {
+  "src/spec/domain/sets/living-sets.ts": {
     "rooms": {
       "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
     },
@@ -607,7 +607,7 @@
       "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
     }
   },
-  "src/domain/sets/office-kids-sets.ts": {
+  "src/spec/domain/sets/office-kids-sets.ts": {
     "rooms": {
       "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
     },
@@ -618,7 +618,7 @@
       "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
     }
   },
-  "src/domain/sets/room-storage-sets.ts": {
+  "src/spec/domain/sets/room-storage-sets.ts": {
     "rooms": {
       "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
     },
@@ -626,12 +626,12 @@
       "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
     }
   },
-  "src/domain/sets/set-pieces.ts": {
+  "src/spec/domain/sets/set-pieces.ts": {
     "top": {
       "platform": "The two kitchen presets a set stands on another unit's worktop (a sink, a hob): a shorthand's parameter type, not a list of what is offered; a business narrows them through kitchen-presets and a set shows only where every piece in it is offered."
     }
   },
-  "src/domain/sets/utility-sets.ts": {
+  "src/spec/domain/sets/utility-sets.ts": {
     "rooms": {
       "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
     },
@@ -651,7 +651,7 @@
       "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
     }
   },
-  "src/domain/sets/walk-in-sets.ts": {
+  "src/spec/domain/sets/walk-in-sets.ts": {
     "rooms": {
       "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
     },
@@ -662,7 +662,7 @@
       "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
     }
   },
-  "src/infrastructure/serialization/project-schema-parts.ts": {
+  "src/saving/infrastructure/serialization/project-schema-parts.ts": {
     "composition": {
       "platform": "Auto design strategy for balancing storage in the saved planner options."
     },
@@ -691,7 +691,7 @@
       "platform": "Auto design preference for upper storage."
     }
   },
-  "src/infrastructure/serialization/strip-schema.ts": {
+  "src/saving/infrastructure/serialization/strip-schema.ts": {
     "asked": {
       "platform": "A strip's width in a design spec is a number, or true for the gap there is: the only word it takes."
     },

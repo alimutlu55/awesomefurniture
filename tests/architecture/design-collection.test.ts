@@ -1,13 +1,13 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDesignCollection, DesignUnavailableError } from '../../src/application/projects/design-collection';
-import { createBrowserDrafts } from '../../src/infrastructure/persistence/browser-drafts';
-import { MemoryProjectRepository } from '../../src/infrastructure/persistence/memory/memory-project-repository';
-import { createProject } from '../../src/domain/project/project';
-import { ProjectConflictError } from '../../src/application/ports/project-repository';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { SupabaseProjectRepository } from '../../src/infrastructure/supabase/project-repository';
+import { createDesignCollection, DesignUnavailableError } from '../../src/saving/application/design-collection';
+import { createBrowserDrafts } from '../../src/saving/infrastructure/persistence/browser-drafts';
+import { MemoryProjectRepository } from '../../src/saving/infrastructure/persistence/memory/memory-project-repository';
+import { createProject } from '../../src/design/domain/project/project';
+import { ProjectConflictError } from '../../src/saving/application/ports/project-repository';
+import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { SupabaseProjectRepository } from '../../src/saving/infrastructure/supabase/project-repository';
 import { designSessionsTable } from './design-sessions-table';
 
 function setup() {

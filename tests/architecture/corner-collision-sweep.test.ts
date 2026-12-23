@@ -1,17 +1,17 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry.js';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { handleless } from '../helpers/handleless';
-import { cornerReturnJoints } from '../../src/domain/kitchen/corner-widths';
-import { cornerJointFindings } from '../../src/domain/drawings/corner-joints';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorCabinet } from '../../src/application/projects/editor-scene';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { cornerReturnJoints } from '../../src/furniture/domain/kitchen/corner-widths';
+import { cornerJointFindings } from '../../src/build/domain/drawings/corner-joints';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorCabinet } from '../../src/editing/application/projects/editor-scene';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 

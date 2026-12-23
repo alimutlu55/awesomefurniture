@@ -1,9 +1,9 @@
 import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { stampNewPiece, storagePieceStart } from '../../src/domain/catalog/stamp';
-import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
+import { stampNewPiece, storagePieceStart } from '../../src/furniture/domain/catalog/stamp';
+import { createPresetDesign } from '../../src/furniture/domain/wardrobe/default-design';
 import { completeProfile } from '../helpers/complete-profile';
 
 /** B53: the catalog checks of B15 and B51 cover the storage size kinds, found through `WARDROBE_MODULE.newDesigns()`. */

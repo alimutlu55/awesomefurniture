@@ -4,9 +4,9 @@ const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
-const { drawPlan } = require('../src/domain/studio/studio-draw.ts');
-const { rectangleStudio } = require('../src/domain/studio/studio-templates.ts');
-const { boundedRoomPolygons, roomFloors } = require('../src/domain/studio/room-polygons.ts');
+const { drawPlan } = require('../src/room/domain/studio-draw.ts');
+const { rectangleStudio } = require('../src/design/domain/studio/studio-templates.ts');
+const { boundedRoomPolygons, roomFloors } = require('../src/room/domain/room-polygons.ts');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
 
 /** A flat of three rooms: its outer walls, then the walls between rooms. */
@@ -36,7 +36,7 @@ function covers(mesh, at) {
 /** The room's flat surfaces as the view draws them: its floor (just under the ground) and its ceiling (at the walls' tops). */
 function surfaces(studio, t) {
   roomRenderFixture(t, { wardrobes: 0 });
-  const { createStudioRenderer } = require('../src/presentation/viewport/studio-renderer.ts');
+  const { createStudioRenderer } = require('../src/view-3d/presentation/studio-renderer.ts');
   const scene = new THREE.Scene(), renderer = createStudioRenderer(PLATFORM_STUDIO, scene);
   t.after(() => renderer.dispose());
   renderer.sync(studio);
@@ -92,7 +92,7 @@ test('walls that close no room stand on a stretch of floor, as before', t => {
   assert.deepEqual(roomFloors(drawn.studio), []);
   const scene = new THREE.Scene();
   roomRenderFixture(t, { wardrobes: 0 });
-  const renderer = require('../src/presentation/viewport/studio-renderer.ts').createStudioRenderer(PLATFORM_STUDIO, scene);
+  const renderer = require('../src/view-3d/presentation/studio-renderer.ts').createStudioRenderer(PLATFORM_STUDIO, scene);
   t.after(() => renderer.dispose());
   renderer.sync(drawn.studio);
   const flats = [];

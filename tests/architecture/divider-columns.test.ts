@@ -2,20 +2,20 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { alone } from './rule-fixtures';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { makePiece } from '../../src/domain/make/make-parts';
-import { verifyPiece } from '../../src/domain/make/make-verify';
-import { createProject } from '../../src/domain/project/project';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { cabinetDoorLeaves, cabinetDoors, cabinetOpenings, doorSpaces } from '../../src/domain/wardrobe/door-layout';
-import { doorOffers, putDoors } from '../../src/domain/wardrobe/door-offers';
-import { hangDoorsProblem } from '../../src/domain/wardrobe/door-plans';
+import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { makePiece } from '../../src/build/domain/make-parts';
+import { verifyPiece } from '../../src/build/domain/make-verify';
+import { createProject } from '../../src/design/domain/project/project';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { cabinetDoorLeaves, cabinetDoors, cabinetOpenings, doorSpaces } from '../../src/furniture/domain/wardrobe/door-layout';
+import { doorOffers, putDoors } from '../../src/doors/domain/door-offers';
+import { hangDoorsProblem } from '../../src/doors/domain/door-plans';
 
 /**
  * A divider makes columns wherever it stands (the owner, 2026-12-22: "a divider doesn't have to be from ground"): from the

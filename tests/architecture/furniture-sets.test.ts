@@ -2,22 +2,22 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { setSizes } from '../../src/application/spec/build-spec-sets';
-import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createMakeReport } from '../../src/application/spec/make-report';
-import { createSceneDescriber } from '../../src/application/spec/describe-scene';
-import { sidePanelThickness } from '../../src/domain/kitchen/panel-values';
-import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
-import { ROOM_TEMPLATES } from '../../src/domain/rooms/room-templates';
-import { plannedRefused, roomIsPlanned, setIsPlanned } from '../../src/domain/sets/set-requirements';
-import { layoutSet, legRange } from '../../src/domain/sets/set-layout';
-import { isPieceSlot, type FurnitureSet } from '../../src/domain/sets/furniture-set';
-import { buildModel } from '../../src/domain/engine/build-model';
-import { evaluate, RULE_PACKS } from '../../src/domain/engine/rules/rule-packs';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import { setSizes } from '../../src/spec/application/build-spec-sets';
+import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
+import { platformStudio } from '../../src/catalogue/domain/studio-context';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createMakeReport } from '../../src/spec/application/make-report';
+import { createSceneDescriber } from '../../src/spec/application/describe-scene';
+import { sidePanelThickness } from '../../src/furniture/domain/kitchen/panel-values';
+import { FURNITURE_SETS } from '../../src/spec/domain/sets/furniture-sets';
+import { ROOM_TEMPLATES } from '../../src/ideas/domain/rooms/room-templates';
+import { plannedRefused, roomIsPlanned, setIsPlanned } from '../../src/spec/domain/sets/set-requirements';
+import { layoutSet, legRange } from '../../src/spec/domain/sets/set-layout';
+import { isPieceSlot, type FurnitureSet } from '../../src/spec/domain/sets/furniture-set';
+import { buildModel } from '../../src/checks/domain/build-model';
+import { evaluate, RULE_PACKS } from '../../src/checks/domain/rules/rule-packs';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 const { makeReport } = createMakeReport({ studioCtx: PLATFORM_STUDIO });
 const { describeScene } = createSceneDescriber({ studioCtx: PLATFORM_STUDIO });
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
@@ -130,9 +130,9 @@ test('a room template builds: its room, and every set in it standing where it sa
 });
 
 test('a set or a room opens from a starter link only where it is offered and its feature is on', async () => {
-  const { starterDesignFromUrl } = await import('../../src/domain/project/starter-design');
-  const { buildStarterDesign } = await import('../../src/application/projects/build-starter-design');
-  const { furnitureOffer } = await import('../../src/domain/furniture/furniture-offer');
+  const { starterDesignFromUrl } = await import('../../src/ideas/domain/project/starter-design');
+  const { buildStarterDesign } = await import('../../src/ideas/application/projects/build-starter-design');
+  const { furnitureOffer } = await import('../../src/furniture/domain/furniture-offer');
   const offer = furnitureOffer(PLATFORM_OFFER.studioCtx);
   const url = (query: string) => new URL('https://furnidraw.com/editor/?' + query);
   assert.deepEqual(starterDesignFromUrl(url('starter=set&set=kitchen-l'), offer), { kind: 'set', set: 'kitchen-l' });
@@ -157,7 +157,7 @@ test('a set or a room opens from a starter link only where it is offered and its
 });
 
 test('a set built the other way round hangs each door it hangs on one side on the other, away from the same neighbour', async () => {
-  const { mirroredLayout } = await import('../../src/domain/sets/set-layout');
+  const { mirroredLayout } = await import('../../src/spec/domain/sets/set-layout');
   const set = SETS.find(s => setPiecesOf(s).some(piece => sideOf(piece) !== undefined))!;
   const layout = layoutSet(set, setSizes(PLATFORM_OFFER));
   assert.ok(layout.ok);
@@ -180,7 +180,7 @@ test('a set built the other way round hangs each door it hangs on one side on th
 function setPiecesOf(set: FurnitureSet) {
   return set.legs.flatMap(leg => [...leg.floor.filter(isPieceSlot).map(slot => slot.piece), ...(leg.wall ?? []).map(slot => slot.piece)]);
 }
-function sideOf(piece: import('../../src/domain/sets/furniture-set').SetPiece): 'left' | 'right' | undefined {
+function sideOf(piece: import('../../src/spec/domain/sets/furniture-set').SetPiece): 'left' | 'right' | undefined {
   const spec = 'kitchen' in piece ? piece.kitchen : 'storage' in piece ? piece.storage : piece.wardrobe;
   const step = spec.steps?.find(s => s.do === 'door-hang');
   return step?.['side'] === 'left' || step?.['side'] === 'right' ? step['side'] : undefined;

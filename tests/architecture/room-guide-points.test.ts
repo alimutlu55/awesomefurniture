@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { roomSmartGuides } from '../../src/presentation/editor/room-smart-guides';
-import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { addCeiling } from '../../src/domain/studio/studio-ceiling';
-import { addFixture } from '../../src/domain/studio/fixtures/fixture-edit';
-import type { Studio } from '../../src/domain/studio/studio';
-import type { RoomSelection } from '../../src/presentation/viewport/studio-renderer';
+import { roomSmartGuides } from '../../src/room/presentation/room-smart-guides';
+import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
+import { addCeiling } from '../../src/room/domain/studio-ceiling';
+import { addFixture } from '../../src/layout/domain/studio/fixtures/fixture-edit';
+import type { Studio } from '../../src/design/domain/studio/studio';
+import type { RoomSelection } from '../../src/view-3d/presentation/studio-renderer';
 
 /**
  * What a size field of the room lines up with while a person changes it: which edges of the chosen part the field moves,

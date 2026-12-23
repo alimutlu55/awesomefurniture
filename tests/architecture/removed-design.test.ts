@@ -1,10 +1,10 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDesignCollection, DesignUnavailableError, type DesignDraftStore } from '../../src/application/projects/design-collection';
-import type { ProjectRepository } from '../../src/application/ports/project-repository';
-import type { SessionDraft } from '../../src/application/projects/session-autosave';
-import { createProject } from '../../src/domain/project/project';
+import { createDesignCollection, DesignUnavailableError, type DesignDraftStore } from '../../src/saving/application/design-collection';
+import type { ProjectRepository } from '../../src/saving/application/ports/project-repository';
+import type { SessionDraft } from '../../src/saving/application/session-autosave';
+import { createProject } from '../../src/design/domain/project/project';
 
 const draft = (id: string, revision: number | null): SessionDraft => ({ document: createProject(id, 'Design ' + id), expectedRevision: revision });
 function store(drafts: SessionDraft[]): DesignDraftStore {

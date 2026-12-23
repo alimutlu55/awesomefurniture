@@ -2,14 +2,14 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { constructionCases as cases } from './construction-cases';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
-import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
-import { makePiece, makeParts } from '../../src/domain/make/make-parts';
-import { cutLayout } from '../../src/domain/make/make-cut-layout';
-import { doorTop } from '../../src/domain/wardrobe/door-leaf';
-import { heightsAt } from '../../src/domain/make/make-measures';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import type { Board } from '../../src/domain/drawings/cabinet-boards';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
+import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { makePiece, makeParts } from '../../src/build/domain/make-parts';
+import { cutLayout } from '../../src/build/domain/make-cut-layout';
+import { doorTop } from '../../src/furniture/domain/wardrobe/door-leaf';
+import { heightsAt } from '../../src/build/domain/make-measures';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import type { Board } from '../../src/furniture/domain/boards/cabinet-boards';
 
 const make = (design: EditorDesign) => makePiece(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'Audit', x: 0, y: 0, z: 0, angle: 0, design }] }, 1);
 // Only arithmetic noise, never manufacturing rounding: 1e-8 mm is far below any physical tolerance.
@@ -72,8 +72,8 @@ for (const [name, design] of cases) test(`hole material: ${name}`, () => {
   }
 });
 
-import { partDrilling } from '../../src/presentation/make/make-sheet';
-import { flatHoles } from '../../src/domain/make/make-assembly';
+import { partDrilling } from '../../src/documents/presentation/make/make-sheet';
+import { flatHoles } from '../../src/build/domain/make-assembly';
 test('a shaped door sheet retains every modeled bore at its actual flat coordinates', () => {
   const design: EditorDesign = { ...createInitialDesign(), w:100, h:220, n:1, wt:[1], secs:[[]], doors:'hinged', shape:{template:'sloped',top:[{x:0,y:220},{x:100,y:160}]} };
   const mp = make(design)!;
@@ -84,10 +84,10 @@ test('a shaped door sheet retains every modeled bore at its actual flat coordina
   }
 });
 
-import { baseDepthOf, fittingDepth, backFaceOf, fittingSetbackOf, plinthOf } from '../../src/domain/wardrobe/carcass';
-import { railDropOf } from '../../src/domain/wardrobe/interior-values';
-import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
-import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
+import { baseDepthOf, fittingDepth, backFaceOf, fittingSetbackOf, plinthOf } from '../../src/furniture/domain/wardrobe/carcass';
+import { railDropOf } from '../../src/furniture/domain/wardrobe/interior-values';
+import { JOINT_SYSTEMS } from '../../src/design/domain/make/make-construction';
+import { PLATFORM_SHEET } from '../../src/furniture/domain/make/stock-sheet';
 for (const [name, design] of cases) test(`carcass and hardware inventory: ${name}`, () => {
   const mp = make(design);
   if (!mp) return;

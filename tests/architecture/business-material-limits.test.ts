@@ -1,13 +1,13 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { param } from '../../src/domain/construction/parameters';
-import { ensureDrawerStock } from '../../src/domain/make/drawer-stock';
+import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
+import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
+import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { param } from '../../src/furniture/domain/construction/parameters';
+import { ensureDrawerStock } from '../../src/furniture/domain/make/drawer-stock';
 import { completeProfile } from '../helpers/complete-profile';
 
 /**

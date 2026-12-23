@@ -2,14 +2,14 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ZodError } from 'zod';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { createProject } from '../../src/domain/project/project';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import type { EditorState } from '../../src/editing/application/projects/editor-scene';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { createProject } from '../../src/design/domain/project/project';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
+import { createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 
 /**
  * A saved piece whose parts disagree with each other is refused with everything that is wrong with it, always in the same

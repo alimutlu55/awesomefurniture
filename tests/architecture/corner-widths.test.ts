@@ -1,14 +1,14 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cornerCabinetWidths, cornerReturnJoints, cornerStrips } from '../../src/domain/kitchen/corner-widths';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { cornerCabinetWidths, cornerReturnJoints, cornerStrips } from '../../src/furniture/domain/kitchen/corner-widths';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { handleless } from '../helpers/handleless';
-import { placePieces, type DrawingPiece } from '../../src/domain/drawings/room-pieces';
-import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
-import { unitDetailViews } from '../../src/domain/drawings/unit-detail';
-import { sheetPresentation } from '../../src/presentation/drawings/sheet-marks';
-import type { Dimensions, Item } from '../../src/domain/drawings/drawing';
+import { placePieces, type DrawingPiece } from '../../src/layout/domain/room-pieces';
+import { technicalDrawings } from '../../src/documents/domain/technical-drawings';
+import { unitDetailViews } from '../../src/documents/domain/unit-detail';
+import { sheetPresentation } from '../../src/documents/presentation/sheet-marks';
+import type { Dimensions, Item } from '../../src/basics/domain/drawings/drawing';
 
 const box = { id: 1, x: 0, y: 0, z: 0, angle: 0, state: { ...handleless(createKitchenDesign(PLATFORM_STUDIO, 'base', 'corner')), w: 117.9 } };
 // Right return: its left-facing front is at x = 0.95, its side touches the selected front at z = 29.

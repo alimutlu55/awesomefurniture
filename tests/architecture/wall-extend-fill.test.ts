@@ -1,9 +1,9 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addWall } from '../../src/domain/studio/studio-edit';
-import { extendToFit } from '../../src/domain/studio/studio-extend';
-import { wallLine } from '../../src/domain/studio/studio';
+import { addWall } from '../../src/room/domain/studio-edit';
+import { extendToFit } from '../../src/room/domain/studio-extend';
+import { wallLine } from '../../src/design/domain/studio/studio';
 
 /** The + at a free wall end fills a gap shorter than the default wall instead of refusing. */
 test('extending into a narrow gap joins the free end ahead', () => {

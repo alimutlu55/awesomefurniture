@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { IDBFactory } from 'fake-indexeddb';
-import { createProject } from '../../src/domain/project/project';
-import { renameProject } from '../../src/application/commands/rename-project';
-import { ProjectHistory } from '../../src/application/history/project-history';
-import { ProjectConflictError, type ProjectRepository } from '../../src/application/ports/project-repository';
-import { createProjectService } from '../../src/application/projects/project-service';
-import { MemoryProjectRepository } from '../../src/infrastructure/persistence/memory/memory-project-repository';
-import { IndexedDbProjectRepository } from '../../src/infrastructure/persistence/indexeddb/indexeddb-project-repository';
-import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
+import { createProject } from '../../src/design/domain/project/project';
+import { renameProject } from '../../src/saving/application/commands/rename-project';
+import { ProjectHistory } from '../../src/editing/application/history/project-history';
+import { ProjectConflictError, type ProjectRepository } from '../../src/saving/application/ports/project-repository';
+import { createProjectService } from '../../src/saving/application/project-service';
+import { MemoryProjectRepository } from '../../src/saving/infrastructure/persistence/memory/memory-project-repository';
+import { IndexedDbProjectRepository } from '../../src/saving/infrastructure/persistence/indexeddb/indexeddb-project-repository';
+import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
+import { platformStudio } from '../../src/catalogue/domain/studio-context';
 
 const now = () => '2026-10-06T12:00:00.000Z';
 const factories: [string, () => ProjectRepository][] = [

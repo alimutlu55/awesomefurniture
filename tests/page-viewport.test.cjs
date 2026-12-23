@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {bindPageViewport}=require('../src/presentation/editor/page-viewport.ts');
+const {bindPageViewport}=require('../src/kit/presentation/page-viewport.ts');
 function fixture(coarse){
  const visual=Object.assign(new EventTarget(),{scale:1,width:390,height:844,offsetLeft:0,offsetTop:0});
  const root=Object.assign(new EventTarget(),{style:{},shadowRoot:{activeElement:null},keyboard:false,toggleAttribute(_name,on){this.keyboard=on}});

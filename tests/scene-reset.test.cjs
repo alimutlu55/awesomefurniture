@@ -1,13 +1,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createEditorModel } = require('../src/application/projects/editor-model.ts');
-const { createSceneCommands } = require('../src/application/commands/scene-commands.ts');
-const { startingScene } = require('../src/application/projects/editor-mapper.ts');
-const { createSceneHistory } = require('../src/application/history/scene-history.ts');
-const { createStudio } = require('../src/domain/studio/studio-templates.ts');
-const { addCeiling } = require('../src/domain/studio/studio-ceiling.ts');
-const { studioContext } = require('../src/domain/catalog/studio-context.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { createEditorModel } = require('../src/editing/application/projects/editor-model.ts');
+const { createSceneCommands } = require('../src/layout/application/commands/scene-commands.ts');
+const { startingScene } = require('../src/saving/application/editor-mapper.ts');
+const { createSceneHistory } = require('../src/editing/application/history/scene-history.ts');
+const { createStudio } = require('../src/design/domain/studio/studio-templates.ts');
+const { addCeiling } = require('../src/room/domain/studio-ceiling.ts');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 const platformPort = studioContext(platformCatalog());
 

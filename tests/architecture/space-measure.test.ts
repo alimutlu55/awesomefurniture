@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { levelOnEdge, MEASURE_LEAST, offEdge, offSurface, pointMeasure, straightened, type Point3 } from '../../src/domain/geometry/space-measure';
+import { levelOnEdge, MEASURE_LEAST, offEdge, offSurface, pointMeasure, straightened, type Point3 } from '../../src/basics/domain/geometry/space-measure';
 
 test('a measure between two points is the straight length between them, to the millimetre', () => {
   assert.equal(pointMeasure({ x: 0, y: 0, z: 0 }, { x: 30, y: 40, z: 0 }).length, 50);

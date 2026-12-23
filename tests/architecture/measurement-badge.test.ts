@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bindMeasurementBadges, decorateMeasurementBadge } from '../../src/presentation/components/measurement-badge';
+import { bindMeasurementBadges, decorateMeasurementBadge } from '../../src/kit/presentation/components/measurement-badge';
 
 function fixture(readOnly = false) {
     const listeners = new Map<object, Map<string, (e: Event) => void>>(), cleanups: (() => void)[] = [], frames: (() => void)[] = [];

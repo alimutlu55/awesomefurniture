@@ -1,13 +1,13 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import { WardrobePlanner } from '../../src/domain/planner/wardrobe-planner.js';
-import { FITTING_KINDS, hasTrait } from '../../src/domain/wardrobe/fittings';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-composer';
+import { WardrobePlanner } from '../../src/furniture/domain/planner/wardrobe-planner.js';
+import { FITTING_KINDS, hasTrait } from '../../src/design/domain/wardrobe/fittings';
 
 const platform = studioContext(platformCatalog());
 

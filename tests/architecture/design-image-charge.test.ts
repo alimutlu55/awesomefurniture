@@ -1,12 +1,12 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { CreditError } from '../../src/application/credits/credit-service';
-import { IMAGE_VIEWS } from '../../src/application/projects/design-image';
-import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createImageSpecifications } from '../../src/application/projects/image-design-specification';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import type { ChargeHold } from '../../src/infrastructure/credits/image-charge';
+import { CreditError } from '../../src/account/application/credits/credit-service';
+import { IMAGE_VIEWS } from '../../src/pictures/application/projects/design-image';
+import { createEditorMapper } from '../../src/saving/application/editor-mapper';
+import { createImageSpecifications } from '../../src/pictures/application/projects/image-design-specification';
+import { buildFromSpec } from '../../src/spec/application/build-from-spec';
+import type { ChargeHold } from '../../src/account/infrastructure/credits/image-charge';
 import { handleFurnidrawImage } from './furnidraw-business';
 import { PLATFORM_OFFER } from './platform-offer';
 

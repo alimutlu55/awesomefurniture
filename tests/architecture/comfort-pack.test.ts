@@ -2,21 +2,21 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PLATFORM_STUDIO as studioCtx } from '../helpers/platform-catalog';
 import { asAgent, comfortOf, editing, tap } from '../helpers/comfort';
-import { designInput } from '../../src/application/engine/engine-service';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { boardSlot } from '../../src/domain/drawings/manufacturing-rules/board-slot';
-import { placedOnce } from '../../src/domain/drawings/room-pieces';
-import { COMFORT_RULES } from '../../src/domain/engine/rules/comfort-pack';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { railHeight } from '../../src/domain/geometry/wardrobe-rules/lowered-fitting';
-import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
-import { frontStacks } from '../../src/domain/wardrobe/drawer-stacks';
-import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
-import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
+import { designInput } from '../../src/checks/application/engine-service';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { boardSlot } from '../../src/checks/domain/drawings/manufacturing-rules/board-slot';
+import { placedOnce } from '../../src/layout/domain/room-pieces';
+import { COMFORT_RULES } from '../../src/checks/domain/rules/comfort-pack';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { railHeight } from '../../src/furniture/domain/geometry/wardrobe-rules/lowered-fitting';
+import { interiorFloorOf } from '../../src/furniture/domain/wardrobe/carcass';
+import { frontStacks } from '../../src/furniture/domain/wardrobe/drawer-stacks';
+import { PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
+import { KITCHEN_PRESETS } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { make } from './buildability-cases';
-import { verifyPiece } from '../../src/domain/make/make-verify';
+import { verifyPiece } from '../../src/build/domain/make-verify';
 
-/** Comfort (domain/engine/rules/comfort-pack.ts): what is out of reach or at a height that strains, each with the button
+/** Comfort (checks/domain/rules/comfort-pack.ts): what is out of reach or at a height that strains, each with the button
  * that puts it right. Heights over the room's floor, centimetres. */
 type Item = { k: string; h: number; y?: number; purpose?: string };
 /** A wardrobe `h` high with these fittings in its bays, each at its underside over the room's floor. */

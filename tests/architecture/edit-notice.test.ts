@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createEditNotice, readingTime } from '../../src/presentation/editor/edit-notice';
+import { editorSheets } from '../helpers/editor-sheets';
+import { createEditNotice, readingTime } from '../../src/kit/presentation/edit-notice';
 
 /** What the editor says over the room, held by its one rule: who hears it, how long it stays, and that a drag says it once. */
 function room() {
@@ -76,9 +77,8 @@ test('a drag that asks on every move says its first message at once and its last
 });
 
 test('no message is for one screen size, and none is hidden while a size is set', () => {
-  const folder = 'src/presentation/editor/';
-  for (const file of readdirSync(folder).filter(name => name.endsWith('.css'))) {
-    const css = readFileSync(folder + file, 'utf8');
+  for (const file of editorSheets()) {
+    const css = readFileSync(file, 'utf8');
     for (const [rule, body] of [...css.matchAll(/([^{}]*\.edit-notice[^{}]*)\{([^}]*)\}/g)].map(found => [found[1]!, found[2]!] as const))
       assert.doesNotMatch(body, /display:\s*none|visibility:\s*hidden/, `${file}: ${rule.trim()}`);
   }

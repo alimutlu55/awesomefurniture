@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
-const { twoViewGeometry } = require('../src/presentation/viewport/two-view-geometry.ts');
+const { twoViewGeometry } = require('../src/view-3d/presentation/two-view-geometry.ts');
 
 const close = (a, b, e = 1e-3) => assert.ok(Math.abs(a - b) < e, `${a} ≈ ${b}`);
 const pts = list => list.map(([x, y]) => ({ x, y }));

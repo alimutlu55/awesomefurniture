@@ -1,12 +1,12 @@
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createInspectorPanels } = require('../src/presentation/editor/inspector-panels.js');
-const { createEditorState } = require('../src/application/projects/editor-state.ts');
-const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
+const { createInspectorPanels } = require('../src/editor/presentation/inspector-panels.js');
+const { createEditorState } = require('../src/furniture/application/projects/editor-state.ts');
+const { createWardrobeGeometry } = require('../src/furniture/domain/geometry/wardrobe-geometry.js');
 
-const { studioContext } = require('../src/domain/catalog/studio-context.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
+const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 function fixture(width=375) {
  const nodes = new Map();

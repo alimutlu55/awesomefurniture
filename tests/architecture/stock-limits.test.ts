@@ -1,13 +1,13 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createStockLimits } from '../../src/application/commands/stock-limits';
-import type { LimitRefusal } from '../../src/domain/catalog/parameter-limits-port';
-import type { ParameterDesign } from '../../src/domain/construction/parameter-registry';
-import { applies, param, PARAMETERS } from '../../src/domain/construction/parameters';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { defaultMaterials } from '../../src/domain/materials/configured-materials';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import { createStockLimits } from '../../src/furniture/application/commands/stock-limits';
+import type { LimitRefusal } from '../../src/catalogue/domain/parameter-limits-port';
+import type { ParameterDesign } from '../../src/furniture/domain/construction/parameter-registry';
+import { applies, param, PARAMETERS } from '../../src/furniture/domain/construction/parameters';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { defaultMaterials } from '../../src/catalogue/domain/materials/configured-materials';
+import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 const { stockLimitRefusal } = createStockLimits({ studioCtx: PLATFORM_STUDIO });
 
 /** B77: `stockLimitRefusal` compares the piece before and after a material choice and asks the business about each

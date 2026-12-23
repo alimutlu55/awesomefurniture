@@ -2,20 +2,20 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
-import { FITTINGS, FITTING_HARDWARE_KEYS, FITTING_KINDS, MENU_KINDS, plannerLimits, suits, type FittingDef, type FittingHardware } from '../../src/domain/wardrobe/fittings';
-import { hardware as hardwareEntry } from '../../src/domain/hardware/hardware-registry';
-import { fittingFit } from '../../src/domain/furniture/fitting-fit';
-import { GENERAL_PURPOSES, PURPOSES, ALL_PURPOSES } from '../../src/domain/wardrobe/purposes';
-import { ZONE_PRIORITY } from '../../src/domain/wardrobe/zone-style';
-import { MODS, PURPOSE, ADD_ORDER, compatiblePurposes, itemName } from '../../src/domain/wardrobe/catalog.js';
-import { zoneColor, zoneText, ICONP } from '../../src/presentation/editor/editor-format.js';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
-import { HEIGHT_SET_KINDS, fitting } from '../../src/domain/wardrobe/fittings';
+import { FITTINGS, FITTING_HARDWARE_KEYS, FITTING_KINDS, MENU_KINDS, plannerLimits, suits, type FittingDef, type FittingHardware } from '../../src/design/domain/wardrobe/fittings';
+import { hardware as hardwareEntry } from '../../src/catalogue/domain/hardware/hardware-registry';
+import { fittingFit } from '../../src/furniture/domain/fitting-fit';
+import { GENERAL_PURPOSES, PURPOSES, ALL_PURPOSES } from '../../src/design/domain/wardrobe/purposes';
+import { ZONE_PRIORITY } from '../../src/design/domain/wardrobe/zone-style';
+import { MODS, PURPOSE, ADD_ORDER, compatiblePurposes, itemName } from '../../src/furniture/domain/wardrobe/catalog.js';
+import { zoneColor, zoneText, ICONP } from '../../src/kit/presentation/editor-format.js';
+import { createEditorState } from '../../src/furniture/application/projects/editor-state';
+import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
+import { createAddSuggestions } from '../../src/editor/presentation/add-suggestions.js';
+import { HEIGHT_SET_KINDS, fitting } from '../../src/design/domain/wardrobe/fittings';
 import { addedHeight, editorOn, editorPaths, narrowed, pieceFor } from './fitting-heights-probe';
-import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { platformStudio, studioContext } from '../../src/catalogue/domain/studio-context';
+import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
 
 /**
@@ -115,10 +115,10 @@ test('purposes · keys are unique words with labels, and zone priorities are nam
 });
 
 test('saved projects · every fitting kind with every purpose it offers survives saving', async () => {
-  const { createEditorMapper } = await import('../../src/application/projects/editor-mapper');
+  const { createEditorMapper } = await import('../../src/saving/application/editor-mapper');
   const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
-  const { createProject } = await import('../../src/domain/project/project');
-  const { createProjectCodec } = await import('../../src/infrastructure/serialization/project-codec');
+  const { createProject } = await import('../../src/design/domain/project/project');
+  const { createProjectCodec } = await import('../../src/saving/infrastructure/serialization/project-codec');
   const state = createEditorState(platformPort);
   Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0, dividers: [] });
   const items = defs.flatMap(f => compatiblePurposes(f.key).map(purpose => ({ k: f.key, purpose, h: f.height })));
@@ -167,7 +167,7 @@ test('fitting heights · every kind with height settings reads the piece\'s save
 });
 
 test('fitting heights · the fit check under a sloped top reads the piece\'s lowest height', async () => {
-  const { createInitialDesign } = await import('../../src/domain/wardrobe/default-design');
+  const { createInitialDesign } = await import('../../src/furniture/domain/wardrobe/default-design');
   for (const kind of HEIGHT_SET_KINDS) {
     const limits = narrowed(kind), sloped = (heights?: object) => ({ ...createInitialDesign(), w: 100, h: 260, n: 1, wt: [1, 1, 1, 1, 1, 1],
       secs: [[], [], [], [], [], []], shape: { template: 'sloped', top: [{ x: 0, y: 260 }, { x: 100, y: 230 }] },
@@ -188,8 +188,8 @@ test('fitting heights · Add item keeps a new fitting inside the piece\'s height
 });
 
 test('fitting heights · the public app offers each entry\'s heights, as before B50', async () => {
-  const { createKitchenDesign } = await import('../../src/domain/kitchen/kitchen-design');
-  const { smallestFront } = await import('../../src/domain/kitchen/kitchen-fit');
+  const { createKitchenDesign } = await import('../../src/furniture/domain/kitchen/kitchen-design');
+  const { smallestFront } = await import('../../src/furniture/domain/kitchen/kitchen-fit');
   const wardrobe = createEditorState(platformPort);
   assert.equal(wardrobe.construction?.fittingHeightsMm, undefined);
   assert.deepEqual(editorPaths(wardrobe, 'drawer'), {
@@ -204,11 +204,11 @@ test('fitting heights · the public app offers each entry\'s heights, as before 
 });
 
 test('fitting heights · a long hang goes down to its 100 cm lowest; only a new one starts at the long-garment minimum', async () => {
-  const { landFitting, newFitting } = await import('../../src/domain/sketch/sketch-place');
-  const { drawingFromSketch, recognize } = await import('../../src/domain/sketch/sketch-recognize');
-  const { newSketch } = await import('../../src/domain/sketch/sketch');
-  const { createInitialDesign } = await import('../../src/domain/wardrobe/default-design');
-  const { constructionOf } = await import('../../src/domain/make/make-construction');
+  const { landFitting, newFitting } = await import('../../src/ideas/domain/sketch/sketch-place');
+  const { drawingFromSketch, recognize } = await import('../../src/ideas/domain/sketch/sketch-recognize');
+  const { newSketch } = await import('../../src/design/domain/sketch/sketch');
+  const { createInitialDesign } = await import('../../src/furniture/domain/wardrobe/default-design');
+  const { constructionOf } = await import('../../src/design/domain/make/make-construction');
   // The public app: a long hang may be made 100 cm tall, and is added at 168 cm (its usual 160 raised to the
   // long-garment minimum).
   const plain = editorOn(pieceFor('long')).rules;

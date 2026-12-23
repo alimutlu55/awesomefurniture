@@ -1,16 +1,16 @@
-import { createBrowserSupabase } from '../infrastructure/supabase/client';
-import { createBrowserDrafts } from '../infrastructure/persistence/browser-drafts';
-import { createProjectRecords, SupabaseProjectRepository, unopenedShareMessage } from '../infrastructure/supabase/project-repository';
-import { resolveSupabaseProject } from '../infrastructure/supabase/project-config';
-import { createGuestHandover, refreshGuest, type Handover } from '../infrastructure/account/guest-handover';
+import { createBrowserSupabase } from '../saving/infrastructure/supabase/client';
+import { createBrowserDrafts } from '../saving/infrastructure/persistence/browser-drafts';
+import { createProjectRecords, SupabaseProjectRepository, unopenedShareMessage } from '../saving/infrastructure/supabase/project-repository';
+import { resolveSupabaseProject } from '../kit/infrastructure/supabase/project-config';
+import { createGuestHandover, refreshGuest, type Handover } from '../account/infrastructure/guest-handover';
 import { appCatalog, appStudio } from './audience';
-import { createSessionStart } from '../application/projects/editor-model';
+import { createSessionStart } from '../editing/application/projects/editor-model';
 import type { PageCatalog } from './page-catalog';
-import { createProject, type ProjectDocument } from '../domain/project/project';
-import type { SessionDraft } from '../application/projects/session-autosave';
-import type { ProjectRepository, StoredProject } from '../application/ports/project-repository';
-import type { StudioContext } from '../domain/catalog/studio-context';
-import { authCaptchaOptions } from '../infrastructure/account/auth-captcha';
+import { createProject, type ProjectDocument } from '../design/domain/project/project';
+import type { SessionDraft } from '../saving/application/session-autosave';
+import type { ProjectRepository, StoredProject } from '../saving/application/ports/project-repository';
+import type { StudioContext } from '../catalogue/domain/studio-context';
+import { authCaptchaOptions } from '../account/infrastructure/auth-captcha';
 
 type Client = ReturnType<typeof createBrowserSupabase>;
 type Drafts = ReturnType<typeof createBrowserDrafts>;

@@ -16,12 +16,12 @@ try {
     await page.goto(base + '/separator-fixture');
     const audit = await page.evaluate(async project => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
     const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: pageStudioCtx });
-      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
-      const { createEditorMapper } = await import('/src/application/projects/editor-mapper.ts');
-      const { automaticInstallationParts } = await import('/src/domain/kitchen/automatic-installation.ts');
-      const { validateForManufacture } = await import('/src/domain/drawings/manufacturing-validation.ts');
-      const { technicalDrawings } = await import('/src/domain/drawings/technical-drawings.ts');
-      const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts');
+      const { mountEditor } = await import('/src/editor/presentation/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+      const { createEditorMapper } = await import('/src/saving/application/editor-mapper.ts');
+      const { automaticInstallationParts } = await import('/src/layout/domain/kitchen/automatic-installation.ts');
+      const { validateForManufacture } = await import('/src/checks/domain/drawings/manufacturing-validation.ts');
+      const { technicalDrawings } = await import('/src/documents/domain/technical-drawings.ts');
+      const { setLengthUnit } = await import('/src/kit/presentation/length-unit-state.ts');
       setLengthUnit('mm');
       const scene = projectToScene(project); scene.activeWardrobe = 29;
       window.separatorEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
@@ -62,8 +62,8 @@ try {
     await page.getByRole('button', { name: 'Close technical drawings', exact: true }).click();
     await page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
     const { sceneToProject } = createEditorMapper({ studioCtx: pageStudioCtx });
-      const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts'); const studioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
-      const { createEditorMapper } = await import('/src/application/projects/editor-mapper.ts');
+      const { createKitchenDesign } = await import('/src/furniture/domain/kitchen/kitchen-design.ts'); const studioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
+      const { createEditorMapper } = await import('/src/saving/application/editor-mapper.ts');
       const scene = { wardrobes: [{ id: 1, name: 'Persistent separator test', x: 0, y: 0, z: 0, angle: 0,
         state: { ...createKitchenDesign(studioCtx, 'base'), sel: 0, item: -1, divider: -1, space: null, open: false } }], activeWardrobe: 1, nextWardrobeId: 2 };
       window.separatorEditor.replaceDesign(sceneToProject({ schemaVersion: 1, id: 'pane-qa', name: 'Pane QA', units: 'cm', wardrobes: [] }, scene));
@@ -72,7 +72,7 @@ try {
     await page.locator('.contextual-actions [data-action="more"]').click();
     await page.locator('.contextual-popover').getByRole('menuitem', { name: 'Duplicate', exact: true }).click();
     const duplicated = await page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
-      const { automaticInstallationParts } = await import('/src/domain/kitchen/automatic-installation.ts');
+      const { automaticInstallationParts } = await import('/src/layout/domain/kitchen/automatic-installation.ts');
       const scene = window.separatorEditor.scene();
       return { bodies: scene.wardrobes.length, x: scene.wardrobes[1]?.x, parts: automaticInstallationParts(pageStudioCtx, scene.wardrobes).length,
         intent: scene.wardrobes.map(p => p.state.endPanelSides) };
@@ -85,8 +85,8 @@ try {
     assert.equal(await page.evaluate(() => window.separatorEditor.scene().wardrobes.length), 1);
     await page.evaluate(async () => { const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
     const { sceneToProject } = createEditorMapper({ studioCtx: pageStudioCtx });
-      const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts'); const studioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
-      const { createEditorMapper } = await import('/src/application/projects/editor-mapper.ts');
+      const { createKitchenDesign } = await import('/src/furniture/domain/kitchen/kitchen-design.ts'); const studioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
+      const { createEditorMapper } = await import('/src/saving/application/editor-mapper.ts');
       const box = (id, x, unit) => ({ id, name: unit, x, y: 0, z: 0, angle: 0,
         state: { ...createKitchenDesign(studioCtx, unit), sel: 0, item: -1, divider: -1, space: null, open: false } });
       const scene = { wardrobes: [box(1, 0, 'base'), box(2, 30.9, 'end-panel')], activeWardrobe: 1, nextWardrobeId: 3 };

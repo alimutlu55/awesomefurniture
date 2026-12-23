@@ -1,18 +1,18 @@
-import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { studioContext } from '../../src/domain/catalog/studio-context';
+import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import { studioContext } from '../../src/catalogue/domain/studio-context';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { stampNewPiece } from '../../src/domain/catalog/stamp';
-import { param } from '../../src/domain/construction/parameters';
-import { constructionDetails } from '../../src/domain/drawings/construction-details';
-import { planDimensions } from '../../src/domain/drawings/plan-dimensions';
-import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { unitDetailViews } from '../../src/domain/drawings/unit-detail';
-import { createKitchenDesign, kitchenPreset } from '../../src/domain/kitchen/kitchen-design';
-import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
-import { worktopOverhangOf } from '../../src/domain/kitchen/worktop-values';
-import type { Studio } from '../../src/domain/studio/studio';
-import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
+import { param } from '../../src/furniture/domain/construction/parameters';
+import { constructionDetails } from '../../src/documents/domain/construction-details';
+import { planDimensions } from '../../src/documents/domain/plan-dimensions';
+import { placePieces } from '../../src/layout/domain/room-pieces';
+import { unitDetailViews } from '../../src/documents/domain/unit-detail';
+import { createKitchenDesign, kitchenPreset } from '../../src/furniture/domain/kitchen/kitchen-design';
+import { kitchenSpans } from '../../src/furniture/domain/kitchen/kitchen-runs';
+import { worktopOverhangOf } from '../../src/furniture/domain/kitchen/worktop-values';
+import type { Studio } from '../../src/design/domain/studio/studio';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { completeProfile } from '../helpers/complete-profile';
 
 /** B52 with a business overhang of 30 mm installed: new units are stamped with it, and the run's worktop, the unit section,

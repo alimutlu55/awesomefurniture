@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStudio } from '../../src/domain/studio/studio-templates';
-import { addCeiling } from '../../src/domain/studio/studio-ceiling';
-import { alignTo } from '../../src/domain/geometry/alignment';
-import { depthTargets, heightTargets, liftTargets, openingTargets } from '../../src/presentation/editor/studio-align';
+import { createStudio } from '../../src/design/domain/studio/studio-templates';
+import { addCeiling } from '../../src/room/domain/studio-ceiling';
+import { alignTo } from '../../src/basics/domain/geometry/alignment';
+import { depthTargets, heightTargets, liftTargets, openingTargets } from '../../src/room/presentation/studio-align';
 
 /** Openings and ceiling shapes line up with their neighbours while dragged, through the shared rule. */
 
@@ -30,8 +30,8 @@ test('a ceiling shape offers the depths and heights of the other shapes in the r
 });
 
 test('a wall moved lines its faces up with the faces of the other parallel walls', async () => {
-  const { wallTargets } = await import('../../src/presentation/editor/studio-drag');
-  const { wallLine } = await import('../../src/domain/studio/studio');
+  const { wallTargets } = await import('../../src/room/presentation/studio-drag');
+  const { wallLine } = await import('../../src/design/domain/studio/studio');
   const room = createStudio('bedroom');
   let checked = 0;
   for (const w of room.walls) {
@@ -49,8 +49,8 @@ test('a wall moved lines its faces up with the faces of the other parallel walls
 });
 
 test('a shape drawn on a wall offers the corners of the other shapes on that wall, and not its own', async () => {
-  const { neighbourPoints } = await import('../../src/presentation/editor/studio-align');
-  const { surfaceProfile } = await import('../../src/domain/studio/surface-profile');
+  const { neighbourPoints } = await import('../../src/room/presentation/studio-align');
+  const { surfaceProfile } = await import('../../src/room/domain/surface-profile');
   let room = createStudio('bedroom');
   const wall = room.walls[0]!.id;
   room = addCeiling(room, wall, 'box')!;
@@ -63,12 +63,12 @@ test('a shape drawn on a wall offers the corners of the other shapes on that wal
 });
 
 test('a shape reaches to the edge of a shape on a perpendicular wall, and slides to line up with it', async () => {
-  const { wallLine } = await import('../../src/domain/studio/studio');
+  const { wallLine } = await import('../../src/design/domain/studio/studio');
   const alone = addCeiling(createStudio('bedroom'), createStudio('bedroom').walls[0]!.id, 'box')!;
   const first = alone.walls[0]!, line = wallLine(alone, first)!;
   const other = alone.walls.find(w => { const l = wallLine(alone, w)!; return Math.abs(l.ux * line.uz - l.uz * line.ux) > .99; })!;
   const both = addCeiling(alone, other.id, 'box')!, a = alone.ceilings![0]!;
   assert.ok(depthTargets(both, a).length > depthTargets(alone, a).length, 'the other wall\'s shape adds depths to reach');
-  const { sideTargets } = await import('../../src/presentation/editor/studio-align');
+  const { sideTargets } = await import('../../src/room/presentation/studio-align');
   assert.ok(sideTargets(both, a, []).length > sideTargets(alone, a, []).length, 'and lines to slide to');
 });

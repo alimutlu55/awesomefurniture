@@ -1,10 +1,10 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import { RULES } from '../../src/domain/drawings/manufacturing-rules/index';
-import { leafSize } from '../../src/domain/drawings/manufacturing-rules/leaf-size';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
+import { RULES } from '../../src/checks/domain/drawings/manufacturing-rules/index';
+import { leafSize } from '../../src/checks/domain/drawings/manufacturing-rules/leaf-size';
+import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { alone, goldenWardrobes, wardrobe, welcomeSpaces } from './rule-fixtures';
 
 /** A hinged door leaf is at most 600 mm wide and 2400 mm tall (D1): wider leaves sag and overload their hinges. */

@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
-const { placeSpaceAddButton } = require('../src/presentation/viewport/space-add-button.js');
+const { placeSpaceAddButton } = require('../src/view-3d/presentation/space-add-button.js');
 
 // The Add fitting pill on the chosen space stands in front of the piece. Where a shut door covers its space, a tap there
 // means the door: the pill shows only while no shut front covers where it sits, and comes back as the doors open. (With

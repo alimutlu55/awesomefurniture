@@ -2,10 +2,10 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { defineCollection, type OwnItemExpansion } from '../../src/domain/catalog/collection-registry';
-import { COLLECTIONS } from '../../src/domain/catalog/collections';
-import { resolveCollection, type CollectionChoice } from '../../src/domain/catalog/resolve-collection';
-import type { FieldDescriptor, NumberFieldDescriptor } from '../../src/domain/construction/field-descriptors';
+import { defineCollection, type OwnItemExpansion } from '../../src/catalogue/domain/collection-registry';
+import { COLLECTIONS } from '../../src/setup/domain/collections';
+import { resolveCollection, type CollectionChoice } from '../../src/setup/domain/resolve-collection';
+import type { FieldDescriptor, NumberFieldDescriptor } from '../../src/catalogue/domain/construction/field-descriptors';
 import { completeCollection } from '../helpers/complete-profile';
 
 // B84: one own entry may give several items (`ownItem.expand`). A test-only collection uses the step, so the registry's
@@ -97,7 +97,7 @@ test('a derived or named id that clashes is refused, within an entry and across 
 });
 
 test('resolve-collection.ts names no collection: the expansion is the collection\'s own', () => {
-  const source = readFileSync(new URL('../../src/domain/catalog/resolve-collection.ts', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../../src/setup/domain/resolve-collection.ts', import.meta.url), 'utf8');
   for (const { key } of COLLECTIONS) assert.doesNotMatch(source, new RegExp(`['"\`]${key}['"\`]`), key);
   assert.doesNotMatch(source, /thickness|material/i);
 });

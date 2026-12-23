@@ -2,10 +2,10 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { defineCollection } from '../../src/domain/catalog/collection-registry';
-import { COLLECTIONS } from '../../src/domain/catalog/collections';
-import { checkCollectionShape } from '../../src/domain/catalog/business-profile';
-import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { defineCollection } from '../../src/catalogue/domain/collection-registry';
+import { COLLECTIONS } from '../../src/setup/domain/collections';
+import { checkCollectionShape } from '../../src/setup/domain/business-profile';
+import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import { completeProfile } from '../helpers/complete-profile';
 
 // B82: an own item's build may read an item of a collection one of its choice fields names (`OwnItemBuildContext.item`).
@@ -67,9 +67,9 @@ test('a build asking for a collection no field chooses from is refused with the 
 });
 
 test('collection-registry.ts and resolve-collection.ts name no collection in their code', () => {
-  for (const file of ['collection-registry.ts', 'resolve-collection.ts']) {
+  for (const file of ['catalogue/domain/collection-registry.ts', 'setup/domain/resolve-collection.ts']) {
     // Comments may give an example key ('materials'); the code names none.
-    const source = readFileSync(new URL(`../../src/domain/catalog/${file}`, import.meta.url), 'utf8')
+    const source = readFileSync(new URL(`../../src/${file}`, import.meta.url), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     for (const { key } of COLLECTIONS) assert.doesNotMatch(source, new RegExp(`['"\`]${key}['"\`]`), `${file}: ${key}`);
   }
