@@ -2,6 +2,7 @@ import { cornerReturnJoints } from '../../furniture/domain/kitchen/corner-widths
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { EditorModel } from '../../editing/application/projects/editor-model';
 import type { Changes } from '../../editing/application/changes';
+import type { DesignHistory } from '../../editing/application/history/design-edits';
 import { isFixture } from '../../design/domain/kitchen/kitchen-units';
 import { sizeControlMarkup, bindSizeNumber, bindSizeSlider, syncResizeFields } from '../../kit/presentation/size-control';
 import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
@@ -16,10 +17,10 @@ import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/stu
 /** What the kitchen fields need of the editor, and what the business allows each setting to be on the piece (B76). */
 export interface BindKitchenConstructionPorts {
   readonly dom: Pick<ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>, '$' | 'document'>;
-  readonly model: Pick<EditorModel, 'activeCabinet' | 'snapshot' | 'restore' | 'scene'>;
+  readonly model: Pick<EditorModel, 'activeCabinet' | 'scene'>;
   readonly sceneCommands: { setKitchenConstruction(key: KitchenConstructionKey, value: number, recordHistory?: boolean): boolean };
-  readonly changes: Pick<Changes, 'tell'>;
-  readonly history: { checkpoint(snapshot: string): void };
+  readonly changes: Pick<Changes, 'together'>;
+  readonly history: Pick<DesignHistory, 'begin'>;
   readonly lifetime: { listen(target: EventTarget, event: string, handler: (e: Event) => void): void };
   readonly limits: Pick<ParameterLimits, 'limitFor'>;
 }
@@ -33,6 +34,7 @@ const keyOf = (p: typeof FIELDS[number]) => p.key as KitchenConstructionKey;
 
 export function bindKitchenConstruction(ports: BindKitchenConstructionPorts & { readonly studioCtx: StudioContext }) {
   const { studioCtx, dom, model, sceneCommands, changes, history, lifetime, limits } = ports;
+  const { syncKitchenConstruction } = createKitchenConstructionFields({ studioCtx });
   const root = dom.document.createElement('div');
   mounted.set(dom, { root, model, limits });
   root.id = 'kitchen-construction'; root.hidden = true;
@@ -42,7 +44,7 @@ export function bindKitchenConstruction(ports: BindKitchenConstructionPorts & { 
     const key = keyOf(parameter), { label, min, max } = numberField(parameter);
     root.insertAdjacentHTML('beforeend', sizeControlMarkup({ label, min, max, inputAttributes: { 'data-construction': key, 'aria-label': label } }));
     const input = root.querySelector<HTMLInputElement>('[data-construction="' + key + '"]')!, row = input.closest<HTMLElement>('.size-control')!;
-    const refresh = changes.tell;
+    const sync = () => { syncKitchenConstruction(dom, model.activeCabinet().state); };
     // A business's list of values is offered as buttons in the row, in place of the number field and slider (B76).
     row.insertAdjacentHTML('beforeend', `<div class="door-hang" role="group" aria-label="${label}" hidden><span>${label}</span><div class="door-hang-seg"></div></div>`);
     lifetime.listen(row.querySelector('.door-hang-seg')!, 'click', (event: Event) => {
@@ -50,8 +52,8 @@ export function bindKitchenConstruction(ports: BindKitchenConstructionPorts & { 
       if (!button) return;
       sceneCommands.setKitchenConstruction(key, Number(button.dataset.constructionValue));
     });
-    bindSizeNumber({ input, lifetime, commit: value => { if (!sceneCommands.setKitchenConstruction(key, value)) refresh(); }, finished: refresh });
-    bindSizeSlider({ range: row.querySelector('input[type="range"]')!, lifetime, model, history,
+    bindSizeNumber({ input, lifetime, commit: value => { if (!sceneCommands.setKitchenConstruction(key, value)) sync(); }, finished: sync });
+    bindSizeSlider({ range: row.querySelector('input[type="range"]')!, lifetime, history, changes,
       preview: value => {
         if (sceneCommands.setKitchenConstruction(key, value, false)) return;
         const start = param(studioCtx, model.activeCabinet().state, key), dir = value > start ? 1 : -1;
@@ -59,7 +61,7 @@ export function bindKitchenConstruction(ports: BindKitchenConstructionPorts & { 
         for (let s = steps - 1; s >= 1; s--) {
           if (sceneCommands.setKitchenConstruction(key, Math.round((start + dir * s * .1) * 10) / 10, false)) break;
         }
-      }, refresh });
+      } });
   }
 }
 

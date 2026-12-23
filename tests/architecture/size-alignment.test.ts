@@ -10,6 +10,7 @@ import { translateStudio } from '../../src/room/domain/studio-edit';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
+import { editsOf } from '../helpers/edits';
 const { sizeTargets } = createAlignTargets({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
@@ -24,7 +25,7 @@ function fixture() {
     { id: 1, name: 'W1', x: -80, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), w: 200, h: 200, d: 60 }, chosen: nothingChosen() },
     { id: 2, name: 'W2', x: 90, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), w: 120, h: 230, d: 60, n: 1 }, chosen: nothingChosen() }];
   model.scene.activeWardrobe = 1;
-  return { model, edits: createTactileEdits({ studioCtx: platformPort, model, checkpoint() {} }) };
+  return { model, edits: createTactileEdits({ studioCtx: platformPort, model, history: editsOf(model).history }) };
 }
 
 test('the sizes that line a wardrobe up: level with its neighbour, touching, filling the gap', () => {

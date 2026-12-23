@@ -9,7 +9,7 @@ import type { MountEditorBindingsPorts } from './mount-editor-bindings.ports';
 type TactilePorts = Omit<MountEditorBindingsPorts, 'features' | 'studio'>;
 
 export function bindTactileCanvas(ports: TactilePorts) {
-    const edits = createTactileEdits({ model: ports.model, checkpoint: ports.history.checkpoint, studioCtx: ports.studioCtx });
+    const edits = createTactileEdits({ model: ports.model, history: ports.history, studioCtx: ports.studioCtx });
     createAccordionGestures({ studioCtx: ports.studioCtx }).bindAccordionGestures({ ...ports, edits });
     bindMeasurementEditing(ports, edits);
 }
@@ -19,8 +19,8 @@ export function bindTactileCanvas(ports: TactilePorts) {
  * (a fitting's size and gaps, a shelf's gaps, room parts) through the scene measurement adapter. Either way a
  * whole gesture or typed value is one undo step, and what the furniture cannot take is not taken. */
 function bindMeasurementEditing(ports: TactilePorts, edits: ReturnType<typeof createTactileEdits>) {
-    const { dom, model, history, changes, interactionState, lifetime } = ports;
-    const app = dom.$('#app'), preview = createMeasurementPreview({ model, checkpoint: history.checkpoint, studioCtx: ports.studioCtx });
+    const { dom, model, history, interactionState, lifetime } = ports;
+    const app = dom.$('#app'), preview = createMeasurementPreview({ model, history, studioCtx: ports.studioCtx });
     const limit = (el: HTMLElement, name: string) => {
         const value = el.getAttribute(name);
         return value === null || !Number.isFinite(Number(value)) ? undefined : Number(value);
@@ -31,18 +31,17 @@ function bindMeasurementEditing(ports: TactilePorts, edits: ReturnType<typeof cr
         const min = limit(el, 'aria-valuemin'), max = limit(el, 'aria-valuemax');
         const base = { id, selector: '[data-measurement-badge=' + JSON.stringify(id) + ']', entry: true,
             orientation: el.getAttribute('aria-orientation') === 'vertical' ? 'vertical' as const : 'horizontal' as const,
-            ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }),
-            refresh: changes.tell };
+            ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }) };
         if (el.dataset.sceneMeasurement) {
             let ref: SceneMeasurement;
             try { ref = JSON.parse(decodeURIComponent(el.dataset.sceneMeasurement)); } catch { return null; }
             return { ...base, read: () => preview.read(ref) ?? 0, begin: () => preview.begin(ref),
-                preview: delta => preview.preview(delta), finish: cancel => preview.finish(cancel) };
+                preview: delta => preview.preview(delta), show: preview.show, finish: cancel => preview.finish(cancel) };
         }
         const dimension = el.dataset.scrubDimension as ScrubDimension | undefined;
         if (!dimension) return null;
         return { ...base, read: () => edits.value(dimension), begin: () => edits.beginDimension(dimension),
-            preview: delta => edits.previewDimension(delta), finish: cancel => edits.finish(cancel) };
+            preview: delta => edits.previewDimension(delta), show: edits.show, finish: cancel => edits.finish(cancel) };
     }
     // Touches on the editor: a finger that lands while another is down joins that one's gesture (a pinch, a shelf
     // spread), so a measurement under it is left alone. A new first touch means none is down.

@@ -17,6 +17,7 @@ import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { selectionOf } from '../helpers/selection';
+import { editsOf } from '../helpers/edits';
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
@@ -24,12 +25,12 @@ const platform = studioContext(platformCatalog());
 function fixture(angle = 0) {
   const model = createEditorModel(platform), cabinet = model.activeCabinet();
   cabinet.angle = angle; cabinet.x = 20; cabinet.z = 10;
-  const checkpoints: string[] = [], reports: string[] = [], planes: ShapeSide[] = [];
-  const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => checkpoints.push(model.snapshot()), report: s => reports.push(s) });
+  const { history, redraws, steps: checkpoints } = editsOf(model), reports: string[] = [], planes: ShapeSide[] = [];
+  const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => { history.checkpoint(); }, report: s => reports.push(s) });
   let pointer = { x: 0, y: 230 };
   const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, model, sceneCommands: commands, dom: {} as never,
     picking: { frontPoint: (_e, side = 'front') => { planes.push(side); return pointer; } },
-    selectionState: selectionOf(model, { shapeEditing: true, focusOn: true }), callbacks: { refresh() {}, rebuild() {} }, offer: furnitureOffer(platformPort) });
+    selectionState: selectionOf(model, { shapeEditing: true, focusOn: true }), history, redraws, callbacks: {}, offer: furnitureOffer(platformPort) });
   const target = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;
   const e = { pointerId: 1, preventDefault() {}, stopPropagation() {} } as PointerEvent;
   return { model, commands, inspector, target, e, checkpoints, reports, planes,

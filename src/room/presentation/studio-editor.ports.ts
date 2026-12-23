@@ -33,9 +33,10 @@ export interface RoomMeasure {
 export interface StudioEditorPorts {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
-    readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'scene' | 'snapshot' | 'restore'>;
+    readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'scene'>;
     readonly sceneCommands: RoomEdits;
-    readonly history: { checkpoint(snapshot: string): void };
+    readonly history: Pick<import('../../editing/application/history/design-edits').DesignHistory, 'begin'>;
+    readonly redraws: Pick<import('../../editing/application/redraws').Redraws, 'tell'>;
     readonly picking: {
         groundPoint(e: PointerEvent, height?: number): { x: number; z: number } | null;
         screenPoint(p: Point): { x: number; y: number };
@@ -47,14 +48,8 @@ export interface StudioEditorPorts {
         leaveFurniture(): void;
         /** Another part of the room is selected: the panels that were open for the one before follow. */
         selectionChanged(): void;
-        /** The room changed during a drag: redraw it and its handles, nothing else. */
-        redraw(): void;
-        /** A drag reshaped wardrobes under a ceiling: rebuild them too. */
-        rebuild(): void;
         /** Opens the toolbar's fields for the selection, with one field in focus (tap to type). */
         openFields(action: string, field: string): void;
-        /** The room changed: rebuild everything. */
-        refresh(): void;
         report(message: string): void;
     };
 }

@@ -20,6 +20,7 @@ import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 import { selectionOf } from '../helpers/selection';
+import { editsOf } from '../helpers/edits';
 const { renderCabinetFrame } = createFrameGeometry({ studioCtx: PLATFORM_STUDIO });
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
@@ -30,12 +31,12 @@ function fixture(room = true) {
     profile: [{ t: 0, y: 100 }, { t: 150, y: 260 }] }] } : undefined;
   const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'Wardrobe', x: -120, y: 0, z: 30, angle: 0,
     state: { ...createEditorState(platform), w: 160, h: room ? 100 : 220, n: 2 }, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2, studio });
-  const checkpoints: string[] = [], messages: string[] = [];
-  const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => checkpoints.push(model.snapshot()), report: m => messages.push(m) });
+  const messages: string[] = [], { history, redraws, steps: checkpoints } = editsOf(model);
+  const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => { history.checkpoint(); }, report: m => messages.push(m) });
   commands.followCeilings();
   let point = { x: -80, y: model.activeCabinet().state.h };
   const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom: {} as never, model, sceneCommands: commands,
-    picking: { frontPoint: () => point }, selectionState: selectionOf(model, { focusOn: true }), callbacks: { rebuild() {}, refresh() {} }, offer: furnitureOffer(platformPort) });
+    picking: { frontPoint: () => point }, selectionState: selectionOf(model, { focusOn: true }), history, redraws, callbacks: {}, offer: furnitureOffer(platformPort) });
   const target = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;
   const event = (pointerType: string) => ({ pointerId: 1, pointerType, preventDefault() {}, stopPropagation() {} }) as PointerEvent;
   return { model, commands, inspector, target, event, checkpoints, messages, move: (y: number) => { point = { ...point, y }; }, state: () => model.activeCabinet().state };

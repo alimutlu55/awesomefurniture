@@ -5,8 +5,9 @@ import type { SurfaceShapeEditorPorts } from '../../room/presentation/surface-sh
 import type { DesignHistory } from '../../editing/application/history/design-edits';
 import { furnitureTraits } from '../../design/domain/furniture/furniture-traits';
 
-export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, listen, callbacks, offer, planInBackground, allowed, studioCtx: known }: Omit<WardrobeSizeBackendPorts, 'rebuild' | 'report' | 'history'> & {
-  history: Pick<DesignHistory, 'checkpoint' | 'replaceWith'>;
+export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, redraws, changes, listen, callbacks, offer, planInBackground, allowed, studioCtx: known }: Omit<WardrobeSizeBackendPorts, 'report' | 'history'> & {
+  history: Pick<DesignHistory, 'begin' | 'replaceWith'>;
+  changes: SurfaceShapeEditorPorts['changes'];
   dom: ReturnType<typeof import('../../kit/presentation/editor-dom').createEditorDom>;
   sceneCommands: WardrobeSizeBackendPorts['sceneCommands'] & SurfaceShapeEditorPorts['sceneCommands'];
   offer: import('../../spec/application/spec-offer').SpecOffer;
@@ -15,9 +16,9 @@ export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, l
   listen: SurfaceShapeEditorPorts['listen'];
   callbacks: SurfaceShapeEditorPorts['callbacks'];
 }) {
-  const backend = createWardrobeSizeBackend({ studioCtx: known, model, sceneCommands, history, rebuild: callbacks.rebuild, report: callbacks.report,
+  const backend = createWardrobeSizeBackend({ studioCtx: known, model, sceneCommands, history, redraws, report: callbacks.report,
     blocked: (width,bay) => recovery.blocked(width,bay) });
-  const drawing = createSurfaceShapeEditor({ document: dom.document as Document, model, sceneCommands, history, listen, callbacks, backend });
+  const drawing = createSurfaceShapeEditor({ document: dom.document as Document, model, sceneCommands, history, redraws, changes, listen, callbacks, backend });
   // Put exact dimensions first in the furniture inspector. Room surfaces keep the drawing-first layout.
   const fields = drawing.root.querySelector('.surface-shape-fields')!;
   const hint = drawing.root.querySelector('.surface-shape-hint')!;

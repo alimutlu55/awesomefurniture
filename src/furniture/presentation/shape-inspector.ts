@@ -23,17 +23,19 @@ interface ShapeInspectorPorts {
     sceneCommands: ShapeEdits;
     picking: ShapeHandlePorts['picking'];
     selectionState: Pick<Selection, 'shapeEditing' | 'focusOn' | 'change'>;
-    callbacks: { refresh(): void; rebuild(): void; report?(message: string): void };
+    history: ShapeHandlePorts['history'];
+    redraws: ShapeHandlePorts['redraws'];
+    callbacks: { report?(message: string): void };
     /** The shapes the business offers, under its names (B24). */
     offer: Pick<FurnitureOffer, 'shapes' | 'offersShape'>;
 }
 /** Wardrobe-level skeleton editing: template choice, a precise panel list and
  * draggable break points on the model. Every change goes through scene commands,
  * which validate the geometry and refit fittings. */
-export function createShapeInspector({ dom, model, sceneCommands, picking, selectionState, callbacks, offer, studioCtx }: ShapeInspectorPorts) {
+export function createShapeInspector({ dom, model, sceneCommands, picking, selectionState, history, redraws, callbacks, offer, studioCtx }: ShapeInspectorPorts) {
     requireStudioCtx(studioCtx, 'createShapeInspector');
     const { templateArt } = createShapeArt({ studioCtx });
-    const editing = createShapeHandleEditing({ studioCtx, model, sceneCommands, picking, callbacks });
+    const editing = createShapeHandleEditing({ studioCtx, model, sceneCommands, picking, history, redraws });
     const state = () => model.activeCabinet().state;
     /** The chips: the offered shapes under the business's names, and the piece's own shape where it is no longer offered
      * (a saved sloped wardrobe keeps its chip, under the registry's name), in the registry's order. */
@@ -46,7 +48,7 @@ export function createShapeInspector({ dom, model, sceneCommands, picking, selec
     const current = (): WardrobeShape => resolveShape(studioCtx, state());
     const cursor = createShapeSplitCursor({ current: () => ({ id: model.activeCabinet().id, w: state().w, d: state().d, shape: current() }),
         point: (e, side) => { const p = picking.frontPoint(e, side); return p ? { x: p.x + state().w / 2, y: p.y } : null; },
-        rebuild: callbacks.rebuild, insert: (index, x) => split(index, x) });
+        redraws, insert: (index, x) => split(index, x) });
     const editable = (shape: WardrobeShape): WardrobeShape => state().shape ? shape : { ...shape, template: 'custom' };
     const f = (v: number) => measureNumber(Math.round(v * 10) / 10);
     /** Coordinates keep their sign and one decimal, unlike the clamped measure format. */
@@ -135,7 +137,7 @@ export function createShapeInspector({ dom, model, sceneCommands, picking, selec
         const shape = current(), name = button.dataset.action;
         const next = name === 'split' ? splitPanel(shape, Number(button.dataset.s)) : name === 'step' ? addStep(shape, Number(button.dataset.s), Math.min(20, Math.max(...shape.top.map(p => p.y)) - 60), wardrobePanelThickness(studioCtx, state())) : removePoint(shape, Number(button.dataset.p));
         if (next === shape || JSON.stringify(next.top) === JSON.stringify(shape.top)) {
-            callbacks.refresh();
+            render();
             return;
         }
         commit(next);
@@ -163,7 +165,7 @@ export function createShapeInspector({ dom, model, sceneCommands, picking, selec
         const setSegment = (segment: number | null) => {
             if (focusedSegment === segment) return;
             focusedSegment = segment;
-            callbacks.rebuild();
+            redraws.tell();
         };
         listen(dom.$('#shape-panels'), 'focusin', e => {
             const input = e.target as HTMLInputElement;

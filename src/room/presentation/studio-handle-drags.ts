@@ -1,3 +1,4 @@
+import type { OpenEdit } from '../../editing/application/history/open-edit';
 /** Where the pointer takes the part of the room it holds, one function per handle of the room editor (studio-editor.ts): a
  * corner, a wall, an opening, and a ceiling shape's reach, outer edge or whole. Each reads the pointer in the plane its part
  * moves in, catches the lines the part can stand on (studio-drag.ts, studio-align.ts), notes in the drag what it caught, and
@@ -19,7 +20,7 @@ import type { RoomHandle, StudioEditorPorts } from './studio-editor.ports';
 type P = { x: number; z: number };
 /** A drag under way: what is held and by which pointer, the room it began in and the last one shown, and what it has caught. */
 export interface RoomDrag {
-  handle: RoomHandle; pointer: number; target: HTMLElement; snapshot: string; original: Studio; last: Studio;
+  handle: RoomHandle; pointer: number; target: HTMLElement; edit: OpenEdit; original: Studio; last: Studio;
   client: { x: number; y: number }; ground: P | null; moved: boolean; created: string | null;
   locks: CornerLocks; lock: Align | null; lockUp: Align | null; guides: Guide[]; reason: string | null; free: boolean;
   /** Wardrobes standing against a dragged wall: they go with it. */

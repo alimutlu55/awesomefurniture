@@ -12,6 +12,7 @@ import { stepStudioWall } from '../../room/domain/studio-plan';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
 import type { RoomSelection } from '../../editing/application/room-selection';
 import type { Changes } from '../../editing/application/changes';
+import type { DesignHistory } from '../../editing/application/history/design-edits';
 import type { Selection } from '../../editing/application/selection';
 import { buildDefsSvg, createTransform, renderHandles, renderOpenings, renderOverlays, renderRooms, renderWalls, type ViewportTransform } from '../../room/presentation/studio-2d-canvas';
 import { createStudio2DGestures, type WallDraft } from '../../layout/presentation/studio-2d-gestures';
@@ -22,13 +23,13 @@ export interface Studio2DPlannerPorts {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
   readonly dom: ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>;
-  readonly model: { scene: EditorScene; snapshot(): string; restore(s: string): void };
+  readonly model: { scene: EditorScene };
   readonly sceneCommands: Pick<ReturnType<typeof import('../../layout/application/commands/scene-commands').createSceneCommands>,
     'editStudio' | 'standingAgainst' | 'carryWardrobes' | 'previewTranslation' | 'previewRotation' | 'restorePose' | 'settleCabinet' | 'studioProblem' | 'followCeilings'
     | 'dragPiece' | 'restorePiece' | 'previewPiece'>;
-  readonly history: { checkpoint(snapshot: string): void };
+  readonly history: Pick<DesignHistory, 'begin'>;
   readonly selectionState: Pick<Selection, 'viewMode' | 'studioView' | 'room' | 'focusOn' | 'change'>;
-  readonly changes: Pick<Changes, 'tell' | 'together'>;
+  readonly changes: Pick<Changes, 'together'>;
   readonly callbacks: {
     onSwitch3D?: () => void;
     clearFurnitureFocus: () => void;
@@ -92,10 +93,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     getSelection: () => selectionState.room ?? null,
     setSelection: chooseRoomPart,
     editStudio: (fn, rec, q) => sceneCommands.editStudio(fn, rec, q),
-    snapshot: () => model.snapshot(),
-    restore: snapshot => model.restore(snapshot),
-    checkpoint: snapshot => history.checkpoint(snapshot),
-    committed: () => { sceneCommands.followCeilings(true); changes.tell(); },
+    history, followCeilings: () => { sceneCommands.followCeilings(true); },
     previewTranslation: (id, pose) => sceneCommands.previewTranslation(id, pose),
     settleCabinet: id => sceneCommands.settleCabinet(id),
     studioProblem: (studio, carry) => sceneCommands.studioProblem(studio, carry),
@@ -104,29 +102,26 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
       if (carry) sceneCommands.carryWardrobes(carry, studio);
       sceneCommands.followCeilings(false);
     },
-    refresh: () => render(),
+    render: () => render(),
     getTransform: () => transform,
     setTransform: updater => { transform = updater(transform); },
     standingAgainst: wid => sceneCommands.standingAgainst(wid),
   });
   const activePiece = () => selectionState.focusOn && !selectionState.room
     ? model.scene.wardrobes.find(c => c.id === model.scene.activeWardrobe) : undefined;
-  const rotation = createPlanRotation({ cabinet: activePiece, transform: () => transform,
-    snapshot: () => model.snapshot(), checkpoint: s => history.checkpoint(s),
+  const rotation = createPlanRotation({ cabinet: activePiece, transform: () => transform, history, render: () => render(),
     previewRotation: (id, angle, from) => sceneCommands.previewRotation(id, angle, from),
     restorePose: (id, from) => sceneCommands.restorePose(id, from), settleCabinet: id => sceneCommands.settleCabinet(id),
-    refresh: () => { changes.tell(); render(); },
   });
   // Beds and other furnishings: dragged by their footprint, turned by the same handle as a wardrobe.
   const planPieces = createPlanPieces(studioCtx, { model, sceneCommands, history, transform: () => transform, selection: () => selectionState.room ?? null,
-    select: chooseRoomPart, refresh: () => { changes.tell(); render(); } });
+    select: chooseRoomPart, render: () => render() });
   const turnable = () => { const p = selectedPiece(studioCtx, model.scene.studio, selectionState.room); return p?.capabilities.turnable ? p : undefined; };
   const turningPiece = () => { const p = turnable(), b = p?.body(model.scene.studio); return b && { id: -1, x: b.x, z: b.z, angle: b.angle, state: { d: b.depth } }; };
-  const pieceRotation = createPlanRotation({ cabinet: turningPiece, transform: () => transform, snapshot: () => model.snapshot(), checkpoint: s => history.checkpoint(s),
+  const pieceRotation = createPlanRotation({ cabinet: turningPiece, transform: () => transform, history, render: () => render(),
     // The turn every piece shares: snapped by the handle, slid out of a wall it would turn into.
     previewRotation: (_id, angle) => { const p = turnable(); return !!p && sceneCommands.previewPiece(p.key, { action: 'turn', angle, free: true }); },
-    restorePose: (_id, at) => { const p = turnable(); if (p) sceneCommands.restorePiece(p.key, at); }, settleCabinet: () => null,
-    refresh: () => { changes.tell(); render(); } });
+    restorePose: (_id, at) => { const p = turnable(); if (p) sceneCommands.restorePiece(p.key, at); }, settleCabinet: () => null });
   const turners = [rotation, pieceRotation];
   function updateSize() {
     const rect = svg.getBoundingClientRect();
@@ -306,7 +301,6 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
       if (changed) {
         gestures.clearWallActionTarget();
         if (act === 'step') selectionState.change({ room: null });
-        else changes.tell();
       }
       render();
       return;

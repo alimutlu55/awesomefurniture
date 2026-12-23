@@ -12,6 +12,7 @@ import { bindEscapeKey } from '../../src/editor/presentation/bindings/keyboard.j
 import { createInteractionState } from '../../src/editing/presentation/interaction-state.js';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { createChanges } from '../../src/editing/application/changes';
+import { editsOf } from '../helpers/edits';
 import { selectionOf } from '../helpers/selection';
 
 type Held = { target?: string; shiftKey?: boolean; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean; repeat?: boolean };
@@ -33,11 +34,12 @@ function editor(chosen: Chosen, make: { active: boolean } | null = null) {
     inside: chosen === 'a shelf' ? { bay: 1, divider: 1 } : chosen === 'a divider' ? { divider: 0 } : chosen === 'a board' || chosen === 'a fitting' ? { item: 1 } : {} }, changes);
   const effects = { checkpoint: () => { told.push('one undo step'); }, discardCheckpoint() {}, workInside() {}, closeInspector() {}, report: (message: string) => { told.push(message); } };
   const commands = createDesignCommands(PLATFORM_STUDIO, () => model.activeCabinet(), effects, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
-  const fronts = { open: false };
+  const { history } = editsOf(model), fronts = { open: false };
+  history.checkpoint = effects.checkpoint;
   let listening: (event: unknown) => void = () => {};
   bindEscapeKey({
     studioCtx: PLATFORM_STUDIO, model, commands, selectionState: selection, changes, interactionState: interaction,
-    sceneCommands: createSceneCommands(() => model.scene, { studioCtx: PLATFORM_STUDIO, ...effects }), history: effects, make,
+    sceneCommands: createSceneCommands(() => model.scene, { studioCtx: PLATFORM_STUDIO, ...effects }), history, make,
     dom: { window: {}, $: (id: string) => id === '#wizard' ? wizard : id === '#app' ? app : { click: () => { classes.delete('props-open'); told.push('panel closed'); } } },
     interactions: { cancelMovement: () => { interaction.drag = interaction.moveMode = null; }, keyboardMove: (key: string) => told.push('fitting carried ' + key.slice(5).toLowerCase()) },
     inspector: { hidePop() {}, clearFocus: () => told.push('piece let go'), itemAction: (what: string) => told.push('board: ' + what), goUp: (to: string) => told.push('up to the ' + to) },
