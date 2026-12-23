@@ -116,6 +116,17 @@ For a room piece: `whichRoomPiece` (the one named, its kind), `roomPieceProblems
 - [ ] Tests first for the captions and instructions of every stage, with and without a cargo pull-out.
 - [ ] Split. No function over 30 decisions.
 
+### Task 11: A test that opens the whole editor (done before Task 7)
+
+The engineering audit found that no test loads `mount-editor.ts`, `editor-runtime.ts`, `mount-editor-bindings.js`, `src/app/editor.ts` or `src/app/design-workspace.ts`. Task 7 and the later stages rewire them, so a test comes first.
+
+**Files:** create `tests/helpers/mounted-editor.ts` and `tests/architecture/mounted-editor.test.ts`; a loader for the `?raw` and `?worker` imports Vite answers, beside the helper. One development dependency is allowed for the page itself (`happy-dom`, or `jsdom` where that one cannot do it): it is for tests only and never reaches the build. No file under `src` changes.
+
+- [ ] The helper mounts the editor as `src/app/editor.ts` does, with a stand-in for WebGL only: the same scene, bindings and panels run.
+- [ ] The test, on one mounted wardrobe: select it, change its width through the size field, add a fitting through the add menu, undo, redo, open and close Make, Drawings and Sketch, press Escape and Delete, then close the editor. After every step the saved design is what the same commands give without a page, and nothing was reported to `console.error` or thrown.
+- [ ] A second case opens a kitchen, a third the workspace (`design-workspace.ts`): open, rename or switch, save, delete, with the in-memory repositories the project has.
+- [ ] It runs in under 20 seconds and in `npm test` like every other file.
+
 ### Task 7: The editor's keys, suggestions, guides and drags
 
 **Files:** modify `add-suggestions.js` (75), `bindings/keyboard.js` (66), `room-smart-guides.ts` (64), `studio-editor.ts` (`move`, 61), all in `src/presentation/editor/`. Create `suggestion-scores.ts`, `studio-drag.ts`, `room-guide-points.ts`, `bindings/cabinet-keys.js`. Test: `tests/architecture/suggestion-scores.test.ts`, `tests/architecture/editor-keys.test.ts`.
@@ -144,6 +155,7 @@ For a room piece: `whichRoomPiece` (the one named, its kind), `roomPieceProblems
 - [ ] Record before: a wardrobe resize step with its redraw, the largest ready-made kitchen from its spec, its Make report, Auto design at 160 cm. Nothing else running, best of five.
 - [ ] `constructionOf(design)` remembers per saved `construction` object in a `WeakMap`, and freezes what it returns. Test: the same object gives the same answer; a design given another `construction` gives another; a frozen answer cannot be changed.
 - [ ] Prove it: a temporary build that recomputes every remembered answer on every read and throws on a difference passes the whole suite and every fingerprint. The proof is not committed.
+- [ ] The design check (`engine-service.ts`, `refresh`) is the fifth slow path, from the audit: 68,559 calls of `constructionOf` in one check. Where a lasting memory cannot be proved, it lasts one check, through `derivedOf` inside `derivingOnce`.
 - [ ] Profile again and take the next cost the same way, until no single cause is above a tenth of a path or the remaining ones need another algorithm. Each is its own commit with its numbers.
 - [ ] Record after, in the pull request.
 
@@ -151,6 +163,6 @@ For a room piece: `whichRoomPiece` (the one named, its kind), `roomPieceProblems
 
 - [ ] Remove the 40 exports no file in `src`, `tests`, `scripts`, `examples`, `supabase` or an HTML page reads: the code where nothing in its own file reads it either, else the word `export`. `npm run typecheck` and the suite pass.
 - [ ] `npm run check` passes in full, split as CI splits it.
-- [ ] The fingerprints of every section equal those of `b4697c8c`.
+- [ ] The fingerprints of every section equal those of `develop` at the last merge (now `252ce44e`).
 - [ ] Every entry point of the build loads in a browser with no error in its console.
 - [ ] The spec's first three goals, each with its number, go in the pull request to `develop`. It is opened after Task 3 and kept up to date.
