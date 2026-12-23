@@ -1,6 +1,6 @@
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { planBaySplit } from '../../../furniture/domain/geometry/wardrobe-rules/bay-split';
-import type { BuiltPiece } from '../build-model';
+import type { BuiltPiece } from '../../../build/domain/build-model';
 import { bayAt } from '../../../furniture/domain/strength/contents';
 import type { Fix } from './engine-rules';
 

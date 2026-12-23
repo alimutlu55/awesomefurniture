@@ -79,7 +79,7 @@ import { refreshContextualToolbar } from './contextual-toolbar.js';
 import type { TrackEvent } from '../../usage/application/analytics-port';
 import { sceneSummary } from '../../usage/application/scene-summary';
 import { createMakeUsage } from '../../usage/application/make-usage';
-import { createPieceQuotes } from '../../checks/application/piece-quotes';
+import { createPieceQuotes } from '../../build/application/piece-quotes';
 import { withDesignAnalytics } from './piece-analytics';
 import { furnitureKind } from '../../design/domain/furniture/furniture-traits';
 import { mountVisitCards, type VisitCards } from '../../account/presentation/retention/visit-cards';

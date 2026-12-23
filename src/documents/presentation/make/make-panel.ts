@@ -1,6 +1,6 @@
 import { partRoute } from '../../../build/domain/contour-parts';
 import type { AssemblyGate } from '../../../checks/domain/assembly-gate';
-import type { Quote } from '../../../checks/domain/catalog/quote';
+import type { Quote } from '../../../build/domain/cost/quote';
 import { hours, money } from '../../../checks/presentation/insight-markup';
 import type { CutLayout } from '../../../build/domain/make-cut-layout';
 import { cutOnSite, cutWithBand, type MakePiece } from '../../../build/domain/make-parts';

@@ -267,7 +267,7 @@
     "src/layout/application/commands/kitchen-construction-change.ts": 1,
     "src/layout/application/commands/kitchen-construction-fit.ts": 2,
     "src/pictures/application/projects/configuration-summary.ts": 1,
-    "src/checks/domain/physics/structure.ts": 3,
+    "src/build/domain/physics/structure.ts": 3,
     "src/furniture/domain/furniture-offer.ts": 1,
     "src/furniture/domain/piece-presets.ts": 1,
     "src/furniture/domain/preset-layout.ts": 1,

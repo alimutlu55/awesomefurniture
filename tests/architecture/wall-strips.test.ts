@@ -21,7 +21,7 @@ import { compilePartProgram } from '../../src/build/domain/factory/part-program'
 import { compileFactoryJob, exportJobCutListCsv, exportJobDxf } from '../../src/documents/domain/factory/compile-factory-job';
 import { cuttingList } from '../../src/build/domain/drawings/cutting-list';
 import { cutOnSite } from '../../src/build/domain/make-parts';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import type { Dimensions, Item, Line } from '../../src/basics/domain/drawings/drawing';
 import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
 import { technicalDrawings } from '../../src/documents/domain/technical-drawings';

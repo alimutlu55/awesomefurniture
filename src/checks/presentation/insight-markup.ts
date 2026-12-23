@@ -1,6 +1,6 @@
 import type { ChangeEntry } from '../application/engine-service';
-import type { Quote, QuoteGroup } from '../domain/catalog/quote';
-import type { Passport } from '../domain/passport';
+import type { Quote, QuoteGroup } from '../../build/domain/cost/quote';
+import type { Passport } from '../../build/domain/passport';
 import type { EngineFinding, Evaluation, Fix, Severity } from '../domain/rules/engine-rules';
 import type { CreditCurrency } from '../../catalogue/domain/credits/credit-catalog';
 

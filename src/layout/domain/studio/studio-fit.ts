@@ -4,6 +4,7 @@
  * room's ceiling elsewhere, as a fitted built-in does. The result is an ordinary wardrobe top profile, so
  * fittings, rendering, saving and Auto design treat it like any shaped wardrobe. Centimetres.
  */
+import { bayWeights } from '../../../design/domain/wardrobe/bays';
 import type { ShapePoint, WardrobeShape } from '../../../design/domain/wardrobe/shape/outline';
 import { DEFAULT_BOARD_MM } from '../../../design/domain/make/board-stock';
 import { MAX_OUTER_HEIGHT, MAX_SLOPE_DEG, MIN_OUTER_HEIGHT, MIN_SEGMENT, shapeProblems } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
@@ -159,5 +160,5 @@ export function sectionsUnder(shape: WardrobeShape, w: number, maxN: number, thi
     if (k < edges.length - 2) out.push(edges[k + 1]!);
   }
   const chosen = out.slice(0, Math.max(0, maxN - 1)).sort((a, b) => a - b);
-  return { n: chosen.length + 1, wt: weightsFor(w, chosen, thickness).concat(Array(6).fill(100)).slice(0, 6) };
+  return { n: chosen.length + 1, wt: bayWeights(weightsFor(w, chosen, thickness)) };
 }

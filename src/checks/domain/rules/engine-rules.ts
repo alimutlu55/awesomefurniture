@@ -1,6 +1,6 @@
 import type { SlidingFronts } from '../../../design/domain/wardrobe/front-settings';
 import type { Construction } from '../../../design/domain/make/make-construction';
-import type { BuildModel } from '../build-model';
+import type { BuildModel } from '../../../build/domain/build-model';
 import type { HeightFor } from '../../../design/domain/ergonomics/working-heights';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';

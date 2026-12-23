@@ -1,3 +1,4 @@
+import { bayContents, bayWeights } from '../../../design/domain/wardrobe/bays';
 import { createBoardFinishes } from '../../../furniture/application/commands/board-finish-command';
 import type { ParameterLimits } from '../../../catalogue/domain/parameter-limits-port';
 import { createSectionChangePlan } from './section-change-plan';
@@ -84,8 +85,8 @@ export function createLayoutCommands({ getDesign, chosen, choose, effects, rules
         const opened = openFloorsOf(getDesign()).size, before = structuredClone(getDesign());
         keepFronts(() => {
             getDesign().n = p.sections.length;
-            if (!sameBays) getDesign().wt = p.sections.map(s => s.width).concat([100, 100, 100, 100, 100, 100]).slice(0, 6);
-            getDesign().secs = p.sections.map(s => structuredClone(s.items)).concat([[], [], [], [], [], []]).slice(0, 6);
+            if (!sameBays) getDesign().wt = bayWeights(p.sections.map(s => s.width));
+            getDesign().secs = bayContents(p.sections.map(s => structuredClone(s.items)));
             getDesign().dividers = structuredClone(p.dividers ?? []);
             // The plan is drawn in the piece's own boards: a bay whose things bend them gets thicker ones, as a workshop gives it.
             Object.assign(getDesign(), withStrongShelves(studioCtx, getDesign()));
@@ -104,8 +105,8 @@ export function createLayoutCommands({ getDesign, chosen, choose, effects, rules
         // Bays saved off the millimetre grid may not add up to the piece again.
         if(Math.abs(width-getDesign().w)>.03)return false;
         const floors = floorsAfter(delta, selected);
-        const candidate = { ...structuredClone(getDesign()), n, wt: sections.map(s=>s.width).concat(Array(6).fill(100)).slice(0,6),
-            secs: sections.map(s=>structuredClone(s.items)).concat([[],[],[],[],[],[]]).slice(0,6),
+        const candidate = { ...structuredClone(getDesign()), n, wt: bayWeights(sections.map(s=>s.width)),
+            secs: bayContents(sections.map(s=>structuredClone(s.items))),
             dividers: structuredClone([...dividers]), proposal: null };
         setOpenFloors(candidate, floors.openFloors);
         hangOnBays(studioCtx, getDesign(), candidate, bayChange(delta, selected));
@@ -137,7 +138,7 @@ export function createLayoutCommands({ getDesign, chosen, choose, effects, rules
         getDesign().n=n;
         setOpenFloors(getDesign(), floors.openFloors);
         if(floors.given)effects.report(FLOOR_GIVEN);
-        getDesign().wt=Array(6).fill(100);
+        getDesign().wt=bayWeights();
         hangOnBays(studioCtx, before, getDesign(), bayChange(delta, at));
         choose({ bay: Math.min(chosen().bay,n-1), item: -1, divider: -1, space: null });getDesign().proposal=null;
         effects.changed();

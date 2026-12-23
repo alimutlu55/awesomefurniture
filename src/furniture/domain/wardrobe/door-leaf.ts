@@ -18,8 +18,8 @@ import type { StudioContext } from '../../../catalogue/domain/studio-context';
 
 /** The largest hinged door leaf that hangs true on its hinges (decision D1): wider or taller leaves sag. Centimetres. */
 export const DOOR_LIMITS = {
-  width: (HINGE_ENTRY.rules.maxLeafMm?.width ?? 600) / 10,
-  height: (HINGE_ENTRY.rules.maxLeafMm?.height ?? 2400) / 10,
+  width: HINGE_ENTRY.rules.maxLeafMm.width / 10,
+  height: HINGE_ENTRY.rules.maxLeafMm.height / 10,
 } as const;
 
 /** The hinges a leaf takes along `length` cm of its hinge edge, on `hinge`: by that length and by the leaf's weight

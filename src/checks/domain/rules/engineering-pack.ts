@@ -1,8 +1,8 @@
 import { fitting } from '../../../design/domain/wardrobe/fittings';
 import { purposeDef } from '../../../design/domain/wardrobe/purposes';
-import type { BuildModel, BuiltPiece } from '../build-model';
+import type { BuildModel, BuiltPiece } from '../../../build/domain/build-model';
 import { NEAR, SAG_LIMIT } from '../../../furniture/domain/strength/shelf-sag';
-import { type LoadCheck, type LoadCheckKind } from '../physics/structure';
+import { type LoadCheck, type LoadCheckKind } from '../../../build/domain/physics/structure';
 import { thickerTop } from '../../../furniture/domain/strength/thicker-top';
 import { type TopLoad, topLoadOf } from '../../../furniture/domain/strength/top-loads';
 import { thickerShelves } from '../../../furniture/domain/strength/thicker-shelves';
@@ -12,7 +12,7 @@ import { bayUnder, splitFix } from './split-fix';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /**
- * Engineering: whether the piece carries what is planned for it (physics/structure.ts). A part over its limit is a
+ * Engineering: whether the piece carries what is planned for it (build/domain/physics/structure.ts). A part over its limit is a
  * warning; one at more than NEAR of its limit is advice. What is kept in a piece is a design estimate (storage-load.ts),
  * so a load that depends on it never blocks manufacture. A part overloaded by what is certain does (`LoadCheck.sure`: a
  * door heavier than its hinges carry, a wall unit that with its appliance is over its hangers' rating before anything is

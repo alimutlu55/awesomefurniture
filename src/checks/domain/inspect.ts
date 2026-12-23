@@ -1,10 +1,10 @@
 import type { DrawingInput } from '../../furniture/domain/placed-piece';
 import type { CreditCurrency } from '../../catalogue/domain/credits/credit-catalog';
 import { derivingOnce } from '../../kit/domain/drawings/derive-once';
-import { type BuildModel, buildModel } from './build-model';
-import { BUILDER_PROFILES, type BuilderProfile } from './catalog/builder-profiles';
-import { type Quote, quote } from './catalog/quote';
-import { type Passport, passport } from './passport';
+import { type BuildModel, buildModel } from '../../build/domain/build-model';
+import { BUILDER_PROFILES, type BuilderProfile } from '../../build/domain/cost/builder-profiles';
+import { type Quote, quote } from '../../build/domain/cost/quote';
+import { type Passport, passport } from '../../build/domain/passport';
 import type { Evaluation } from './rules/engine-rules';
 import { evaluate } from './rules/rule-packs';
 

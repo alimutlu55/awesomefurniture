@@ -109,12 +109,12 @@ export function variantFromHinge(h: HingeDef): HardwareVariantSpec {
   };
 }
 
-export const HINGES: readonly (HingeDef & { readonly key: HingeKind })[] = (HINGE_ENTRY.variants ?? []).map(
+export const HINGES: readonly (HingeDef & { readonly key: HingeKind })[] = HINGE_ENTRY.variants.map(
   v => hingeFromVariant(v) as HingeDef & { readonly key: HingeKind },
 );
 
 export const HINGE_KINDS = HINGES.map(h => h.key) as readonly HingeKind[];
-export const DEFAULT_HINGE: HingeKind = (HINGE_ENTRY.defaultVariant ?? 'standard') as HingeKind;
+export const DEFAULT_HINGE: HingeKind = HINGE_ENTRY.defaultVariant as HingeKind;
 /** A hinge by id: `known`'s when given, else the installed catalog's (own hinges too); undefined when unknown. */
 export const findHinge = (studioCtx: StudioContext, key: string | undefined): HingeDef | undefined =>
   key === undefined ? undefined : studioCtx.get('hinges', key)?.item;
@@ -127,7 +127,7 @@ export const hinge = (studioCtx: StudioContext, key: string | undefined): HingeD
 export const hingeDisplayName = (def: HingeDef): string => def.code ? `${def.name} · ${def.code}` : def.name;
 
 /** A door hinged at a cabinet's end with another piece nearer than this beside it opens wider, so it clears that piece. Cm. */
-export const TIGHT_SIDE = (HINGE_ENTRY.rules.clearanceMm.side ?? 100) / 10;
+export const TIGHT_SIDE = HINGE_ENTRY.rules.clearanceMm.side / 10;
 
 export interface HingeLeaf extends FrontOwn {
   /** Drawing fronts use the complete leaf key. A bare leaf index has no opening context. */
@@ -164,7 +164,7 @@ const leafThicknessMm = (studioCtx: StudioContext, leaf: HingeLeaf, design: Hing
 export const thickDoorFromMm = (studioCtx: StudioContext, design: Pick<EditorDesign, 'fronts'>) =>
   hinge(studioCtx, design.fronts?.hinges?.thick ?? 'thick').boardThicknessMm?.min;
 
-const GLASS_ROLE = (HINGE_ENTRY.rules.exclusions?.find(e => e.material === 'glass')?.fallbackVariant ?? 'glass') as HingeRole;
+const GLASS_ROLE = HINGE_ENTRY.rules.exclusions.find(e => e.material === 'glass')!.fallbackVariant as HingeRole;
 
 /**
  * The ordered rules that pick a door's hinge role: blind corner (a mechanism, whatever the door), glass/mirror clamp
@@ -227,8 +227,8 @@ export const HINGE_RULES: readonly HingeRule[] = [
   },
 ];
 
-const THRESHOLDS = HINGE_ENTRY.rules.quantityByHeightMm ?? [[900, 2], [1600, 3], [2000, 4], [Infinity, 5]];
-export const EDGE_INSET_CM = (HINGE_ENTRY.rules.edgeInsetMm ?? 100) / 10;
+const THRESHOLDS = HINGE_ENTRY.rules.quantityByHeightMm;
+export const EDGE_INSET_CM = HINGE_ENTRY.rules.edgeInsetMm / 10;
 
 /** Concealed hinges by a door's height (mm), as common practice advises: up to 900 mm two, to 1600 three, to 2000 four,
  * above five. */
@@ -236,7 +236,7 @@ export const hingesFor = (heightMm: number) => (THRESHOLDS.find(([max]) => heigh
 
 /** Two hinges on one edge are never nearer than this, centimetres. */
 export const MIN_HINGE_GAP = 8;
-export const MIN_INSET_CM = (HINGE_ENTRY.rules.minEdgeInsetMm ?? 70) / 10;
+export const MIN_INSET_CM = HINGE_ENTRY.rules.minEdgeInsetMm / 10;
 /** The shortest edge a door hangs on: two hinges, each at the hinge's least inset from an end and no nearer each other
  * than hinges go. A shorter front is a drawer front or a flap, not a side-hung door. Centimetres. */
 export const HINGE_LEAST_EDGE = 2 * MIN_INSET_CM + MIN_HINGE_GAP;

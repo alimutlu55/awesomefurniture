@@ -1,3 +1,4 @@
+import { bayContents, bayWeights } from '../../../design/domain/wardrobe/bays';
 import { unitAxes } from '../../../basics/domain/geometry/turned';
 import type { WardrobeShape } from '../../../design/domain/wardrobe/shape/outline';
 import type { PanelStockDesign } from '../../../furniture/domain/wardrobe/carcass';
@@ -98,7 +99,7 @@ export function endPanelDesign<S extends PanelState>(studioCtx: StudioContext, s
   const front = top?.[at]?.y ?? from.h, back = from.shape?.back?.[at] ?? front;
   const shape: WardrobeShape | undefined = top ? { template: 'custom', top: [{ x: 0, y: front }, { x: width, y: front }], back: [back, back] } : undefined;
   return { ...from, construction, product: 'kitchen' as const, unit: 'end-panel' as const, unitType: undefined, w: width, h: Math.max(front, back), n: 1,
-    wt: [100, 100, 100, 100, 100, 100], secs: [[], [], [], [], [], []], dividers: [], doors: 'none' as const,
+    wt: bayWeights(), secs: bayContents(), dividers: [], doors: 'none' as const,
     shape, leftPanelThickness: undefined, rightPanelThickness: undefined, endPanelThickness: undefined,
     endPanelSides: undefined, cornerStrip: undefined, ventilationWidth: undefined, ventilationHeight: undefined, fridgeSplit: undefined };
 }

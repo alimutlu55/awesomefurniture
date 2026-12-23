@@ -39,7 +39,7 @@ const SETS: readonly HardwareVariantSpec[] = [
 ];
 
 /** Waste bins on a pull-out frame: a steel frame on runners of its own, screwed to the cabinet's sides, its front fixed to it. */
-export const WASTE_BINS_ENTRY: HardwareEntry = {
+export const WASTE_BINS_ENTRY = {
   key: 'wasteBins',
   category: 'runner',
   name: 'Waste bins on a pull-out frame',
@@ -92,4 +92,4 @@ export const WASTE_BINS_ENTRY: HardwareEntry = {
     listLine: { label: 'Waste bins on a pull-out frame', unit: 'set', defaultSpec: 'on its own soft-close runners' },
   },
   source: 'Makers\' pages for Hailo AS Euro Cargo and AS Cargo and Vauth-Sagel VS ENVI Space Pro (addresses in waste-bin-hardware.ts); check the maker\'s template.',
-};
+} satisfies HardwareEntry;

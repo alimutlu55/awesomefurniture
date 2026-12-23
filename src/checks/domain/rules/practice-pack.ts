@@ -6,7 +6,7 @@ import { hobPlacesAlong } from '../../../layout/domain/kitchen/hob-along';
 import type { HoodUnit } from '../../../layout/domain/kitchen/hood-over-hob';
 import { isWorktopFixture } from '../../../design/domain/kitchen/kitchen-units';
 import { worktopsOf } from '../../../layout/domain/kitchen/on-worktop';
-import type { BuildModel } from '../build-model';
+import type { BuildModel } from '../../../build/domain/build-model';
 import { type EngineFinding, type Fix, type Measure, type RulePack, showPiece } from './engine-rules';
 import { roomOutline } from './room-outline';
 import { moveClear } from './walking-way';

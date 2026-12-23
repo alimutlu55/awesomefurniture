@@ -21,7 +21,7 @@ export function pinsRefusal(studioCtx: StudioContext, design: EditorDesign, inde
   if (!d || d.orientation !== 'horizontal') return 'Only a shelf rests on pins';
   const g = createWardrobeGeometry(studioCtx, () => design);
   const r = g.dividerRect(d) as Rect, width = (g.widths() as number[])[d.i] ?? 0;
-  const reach = Math.max(...(SHELF_PIN_ENTRY.drilling[0]?.stationsMm ?? [64]).map(Math.abs)) / 10 + 1;
+  const reach = Math.max(...SHELF_PIN_ENTRY.drilling[0]!.stationsMm.map(Math.abs)) / 10 + 1;
   const across = (q: Pick<Rect, 'x0' | 'x1'>) => q.x0 < r.x1 - NEAR && q.x1 > r.x0 + NEAR;
   const uprights = (design.dividers ?? []).filter((q, n) => n !== index && q.i === d.i && q.orientation === 'vertical').map(q => g.dividerRect(q) as Rect);
   if (uprights.some(q => across(q) && (Math.abs(q.y0 - r.y1) < NEAR || Math.abs(q.y1 - r.y0) < NEAR))) return 'A divider stands on it or hangs under it: it stays fixed';

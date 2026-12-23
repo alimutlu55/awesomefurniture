@@ -24,7 +24,7 @@ export const CABINEO_LEAST_MM = { corner: 13, centre: 16, pocket: 12 } as const;
  * Nothing is drilled in an edge. Cabineo 12 joins corners (its 12 mm screw), Cabineo 8 a centre panel joined from both
  * faces (two 8 mm holes in one board).
  */
-export const CABINEO_ENTRY: HardwareEntry = {
+export const CABINEO_ENTRY = {
   key: 'cabineo',
   category: 'connector',
   name: 'Cabineo connector',
@@ -79,7 +79,7 @@ export const CABINEO_ENTRY: HardwareEntry = {
     + ' (Cabineo 12, corner joints from 13 mm) or 8 mm deep (Cabineo 8, centre panels from 16 mm); the pocket\'s board from 12 mm;'
     + ' at least 20 mm from the end and at most 300 mm apart; about 2.5 Nm at speed 1 (Lamello catalogue 26/27; Cabineo operating'
     + ' instructions 02/24). The thickest board, 25 mm, is the app\'s carcass range, not Lamello\'s.',
-};
+} satisfies HardwareEntry;
 
 /** The P-System groove a Clamex P-14 half sits in: cut with the Zeta P2's Ø100.4 × 7 mm cutter, 14 mm deep. */
 export const CLAMEX_GROOVE = { cutterMm: 100.4, widthMm: 7, depthMm: 14 } as const;
@@ -97,7 +97,7 @@ export const CLAMEX_LEAST_BUTT_MM = 15;
  * board; the half with the lever goes in the board whose end meets the other, and its lever is closed with a 4 mm hex key
  * through a Ø6 mm hole drilled 7.5 mm from the joint into that board's face, as far as the groove.
  */
-export const CLAMEX_ENTRY: HardwareEntry = {
+export const CLAMEX_ENTRY = {
   key: 'clamex',
   category: 'connector',
   name: 'Clamex P-14 connector',
@@ -151,4 +151,4 @@ export const CLAMEX_ENTRY: HardwareEntry = {
     + ' 18 mm; at least 37 mm from the end and at most 300 mm apart (Lamello catalogue 26/27; Clamex P-14 operating instructions;'
     + ' P-System brochure). The access hole\'s depth, to the groove in the middle of the board, is how the jig\'s depth stop is'
     + ' set; Lamello gives no figure. The thickest board, 25 mm, is the app\'s carcass range.',
-};
+} satisfies HardwareEntry;

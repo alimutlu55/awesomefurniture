@@ -234,7 +234,7 @@ export function turnAt(tl: Timeline, ph: Playhead, board: number): number {
 /** The start of step `k`, to jump to it. */
 export const stepStart = (tl: Timeline, k: number) => tl.steps[Math.max(0, Math.min(tl.steps.length - 1, k))]!.start;
 
-const ADJUST_AXES = HINGE_ENTRY.assembly.adjustAxes ?? (['side', 'height', 'depth'] as const);
+const ADJUST_AXES = HINGE_ENTRY.assembly.adjustAxes;
 /** Which way a door is being adjusted now (one after another: side, height, depth), or null when none is. */
 export function adjustingNow(tl: Timeline, ph: Playhead): 'side' | 'height' | 'depth' | null {
   const s = tl.steps[ph.step]!;

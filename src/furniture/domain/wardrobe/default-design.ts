@@ -1,3 +1,4 @@
+import { bayContents, bayWeights } from '../../../design/domain/wardrobe/bays';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { defaultNeeds } from '../../../design/domain/wardrobe/possessions';
 import { piecePreset, presetProfile, type PiecePreset } from '../piece-presets';
@@ -5,7 +6,7 @@ import { piecePreset, presetProfile, type PiecePreset } from '../piece-presets';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /** A fresh design for each new cabinet. */
 export function createInitialDesign(): EditorDesign {
- return {w:200,h:230,d:60,n:1,wt:[100,100,100,100,100,100],secs:[[],[],[],[],[],[]],dividers:[],fin:'Oak',doors:'none',profile:{needs:defaultNeeds(),reach:185,longDrop:160,upper:'fill',drawers:'auto',allowLift:false,density:'comfort',growth:15,jackets:6,coats:2,accessible:false,reachStd:185,engaged:false},proposal:null};
+ return {w:200,h:230,d:60,n:1,wt:bayWeights(),secs:bayContents(),dividers:[],fin:'Oak',doors:'none',profile:{needs:defaultNeeds(),reach:185,longDrop:160,upper:'fill',drawers:'auto',allowLift:false,density:'comfort',growth:15,jackets:6,coats:2,accessible:false,reachStd:185,engaged:false},proposal:null};
 }
 
 /** A fresh storage piece (piece-presets.ts): a new design with its preset's size, fronts and plan, made that piece before

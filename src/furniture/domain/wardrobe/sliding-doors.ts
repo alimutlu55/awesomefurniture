@@ -37,15 +37,15 @@ const RULES = SLIDING_TRACK_ENTRY.rules;
 /** The gear's limits, centimetres. */
 export const SLIDING_LIMITS = {
   /** Neighbouring leaves on different tracks overlap this much when closed. */
-  overlap: (RULES.overlapMm ?? 30) / 10,
+  overlap: RULES.overlapMm / 10,
   /** The gap between an end leaf and the side it runs against. */
-  side: (RULES.clearanceMm.reveal ?? 3) / 10,
-  leafWidth: { min: (RULES.minLeafWidthMm ?? 450) / 10, max: (RULES.maxLeafMm?.width ?? 1200) / 10 },
-  leafHeight: (RULES.maxLeafMm?.height ?? 2600) / 10,
+  side: RULES.clearanceMm.reveal / 10,
+  leafWidth: { min: RULES.minLeafWidthMm / 10, max: RULES.maxLeafMm.width / 10 },
+  leafHeight: RULES.maxLeafMm.height / 10,
   /** The longest track. */
-  span: (typeof RULES.maxSpanMm === 'number' ? RULES.maxSpanMm : 3000) / 10,
+  span: RULES.maxSpanMm / 10,
   /** The shallowest carcass a track goes in. */
-  depth: (RULES.minCarcassDepthMm ?? 550) / 10,
+  depth: RULES.minCarcassDepthMm / 10,
 } as const;
 /** A leaf one hand moves easily: the default leaf count is the fewest no wider than this. Centimetres. */
 export const PREFERRED_LEAF_WIDTH = 100;
@@ -122,7 +122,7 @@ export interface SlidingSystem {
 }
 export interface TrackGrooveCm { readonly w: number; readonly depth: number }
 const grooveCm = (g: TrackGroove): TrackGrooveCm => ({ w: g.widthMm / 10, depth: g.depthMm / 10 });
-export const SLIDING_SYSTEMS: readonly SlidingSystem[] = (SLIDING_TRACK_ENTRY.variants ?? []).filter(v => v.track).map(v => ({
+export const SLIDING_SYSTEMS: readonly SlidingSystem[] = SLIDING_TRACK_ENTRY.variants.filter(v => v.track).map(v => ({
   key: v.key, name: v.name, use: v.use ?? '', carriage: v.track!.carriage, tracks: v.track!.tracks, loadKg: v.loadKg ?? 50,
   lengthsMm: v.sizesMm ?? SLIDING_TRACK_ENTRY.sizesMm,
   lane: v.track!.laneMm / 10, head: v.track!.headMm / 10, floor: v.track!.floorMm / 10, leafTop: v.track!.leafTopMm / 10, leafBottom: v.track!.leafBottomMm / 10,

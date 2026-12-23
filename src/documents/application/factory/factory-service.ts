@@ -1,3 +1,4 @@
+import { modelRevision } from '../../../build/domain/model-revision';
 import {
   compileFactoryJob,
   exportJobCam,
@@ -10,7 +11,6 @@ import type { CamProgramFile } from '../../domain/factory/cam/mpr-post';
 import type { JobHardwareBom } from '../../domain/factory/job-hardware';
 import type { PartLabel } from '../../domain/factory/job-nesting';
 import type { EngineFinding } from '../../../checks/domain/rules/engine-rules';
-import { modelRevision } from '../../../checks/domain/drawings/manufacturing-validation';
 import type { DxfDrawing } from '../../../build/domain/dxf-drawing';
 import { getDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import { drawingInputOf } from '../../../layout/application/scene-input';

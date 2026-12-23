@@ -11,7 +11,7 @@ import { assemblyStageSpec, hardware } from '../../src/catalogue/domain/hardware
 import { assemblyPlan } from '../../src/build/domain/assembly-plan';
 import { type MakePiece, makePiece } from '../../src/build/domain/make-parts';
 import { standUpHeight } from '../../src/furniture/domain/make/stand-up';
-import { fitMinutes } from '../../src/checks/domain/passport';
+import { fitMinutes } from '../../src/build/domain/passport';
 import { checkLine, duration, createAssemblyPlanText, fixParts, fixSetOut } from '../../src/documents/presentation/make/assembly-plan-text';
 import { createMakeExport } from '../../src/documents/presentation/make/make-export';
 import { cutLayout } from '../../src/build/domain/make-cut-layout';

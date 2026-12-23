@@ -11,7 +11,7 @@ import { createSpecOffer } from '../../src/spec/application/spec-offer';
 import { fixAsActions } from '../../src/spec/application/fix-actions';
 import { changeSpec, type AgentAction } from '../../src/assistants/app/agent-apply';
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { comfortPack } from '../../src/checks/domain/rules/comfort-pack';
 import type { EngineFinding, FixAction } from '../../src/checks/domain/rules/engine-rules';
 import { evaluate } from '../../src/checks/domain/rules/rule-packs';

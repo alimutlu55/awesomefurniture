@@ -31,7 +31,7 @@ const FACE = DOWEL_ENTRY.drilling[0]!, EDGE = DOWEL_ENTRY.drilling[1]!, THROUGH 
 
 /** The screw through a board into the batten behind it: the shortest in the list that holds, its tip inside the batten. */
 export function stripScrew(throughMm: number, battenMm: number): { readonly size: string; readonly hold: number } | null {
-  const found = (SCREW_ENTRY.variants ?? []).filter(v => v.sizeLabel?.startsWith('4 × ')).map(v => ({ size: v.sizeLabel!, hold: v.sizesMm![0]! - throughMm }))
+  const found = SCREW_ENTRY.variants.filter(v => v.sizeLabel?.startsWith('4 × ')).map(v => ({ size: v.sizeLabel!, hold: v.sizesMm![0]! - throughMm }))
     .sort((a, b) => a.hold - b.hold).find(s => s.hold >= STRIP_HOLD_MM.least);
   return found && found.hold <= battenMm - STRIP_HOLD_MM.wall ? found : null;
 }
