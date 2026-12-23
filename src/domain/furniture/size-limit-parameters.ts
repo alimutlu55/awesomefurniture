@@ -1,6 +1,7 @@
 import { defineParameter, nameInSentence, type ParameterAssignContext, type ParameterDesign, type ParameterRange } from '../construction/parameter-registry';
 import { constructionOf, type Construction, type SizeLimitsMm } from '../make/make-construction';
-import { lowestHeightOf, SIZE_AXES, SIZE_KINDS, sizeKindOf, type SizeAxis, type SizeKind, type SizeKindKey, type SizeSide } from './size-kinds';
+import { lowestHeightOf, SIZE_AXES, SIZE_KINDS, type SizeAxis, type SizeKind, type SizeKindKey, type SizeSide } from './size-kinds';
+import { appliesToKind } from './size-kind-parameters';
 import { savedSizeLimitMm } from './size-limit-values';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -46,10 +47,10 @@ function sizeLimitParameter<const Kind extends SizeKindKey, const Side extends S
   const key = keyOf(kind.key, side, axis);
   const [lo, hi] = kind.platform[axis];
   const platform = { min: lo * 10, max: hi * 10, step: 1 };
-  const appliesTo = (studioCtx: StudioContext, design: ParameterDesign) => sizeKindOf(studioCtx, design)?.key === kind.key;
+  const appliesTo = appliesToKind(kind);
   const range = pairRange(kind, axis, side);
   const assign = (studioCtx: StudioContext, design: ParameterDesign, mm: number, context?: ParameterAssignContext): ParameterDesign | null => {
-    if (!appliesTo(studioCtx, design)) return null;
+    if (!appliesTo(design, studioCtx)) return null;
     const allowed = range(studioCtx, design, platform);
     if (mm < allowed.min || mm > allowed.max) {
       context?.onReject?.('outside-range', `${key} ${mm} mm is outside ${allowed.min}–${allowed.max} mm`);
@@ -72,11 +73,11 @@ function sizeLimitParameter<const Kind extends SizeKindKey, const Side extends S
     label: `${kind.name}: ${SIDE_LABEL[axis][side]}`,
     help: `The ${SIDE_LABEL[axis][side]} this business allows for the ${nameInSentence(kind.name)}.`,
     ...(side === 'min' ? { atMost: keyOf(kind.key, 'max', axis) } : {}),
-    saved: (design, studioCtx: StudioContext) => appliesTo(studioCtx, design) ? savedSizeLimitMm(studioCtx, design, axis, side) : undefined,
+    saved: (design, studioCtx: StudioContext) => appliesTo(design, studioCtx) ? savedSizeLimitMm(studioCtx, design, axis, side) : undefined,
     fallback: (design) => fallbackMm(kind, axis, side, design),
     range: (design, allowed, studioCtx) => range(studioCtx, design, allowed),
     assign: (design, mm, studioCtx, context) => assign(studioCtx, design, mm, context),
-    appliesTo: (design, studioCtx) => appliesTo(studioCtx, design),
+    appliesTo,
   });
 }
 

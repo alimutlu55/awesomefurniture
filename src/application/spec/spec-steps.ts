@@ -7,7 +7,7 @@ import { drawerBoards } from '../../domain/make/drawer-stock';
 import type { TargetZone } from '../../domain/materials/decor-types';
 import { boardChoices, forBoxesAlone } from '../../domain/materials/material-stocks';
 import { doorsReadAnew, frontsKept } from '../../domain/wardrobe/fronts-kept';
-import { DOOR_LAYOUT_MEANS, doorLayoutRefusals, doorLayouts, takesNoDoors } from '../../domain/wardrobe/door-plans';
+import { DOOR_LAYOUT_MEANS, doorLayout, doorLayoutRefusals, doorLayouts, takesNoDoors } from '../../domain/wardrobe/door-plans';
 import type { DoorSide } from '../../domain/wardrobe/door-groups';
 import { COLUMN_DOORS_MEANS, doorColumns, type ColumnDoors } from '../../domain/wardrobe/door-choices';
 import { doorSpaces } from '../../domain/wardrobe/door-layout';
@@ -193,13 +193,14 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
       means: { ...DOOR_LAYOUT_MEANS, [ROWS]: 'Two rows of doors: a shelf board at one height in every bay, a door under it and one over it.' },
       of: (design, offer) => [...doorLayouts(offer.studioCtx, design, widths(offer, design)).map(layout => layout.id), ...(inRows(design, offer) ? [ROWS] : []),
         ...(shutByFittings(design, offer) ? Object.keys(doorLayoutRefusals(offer.studioCtx, design, widths(offer, design))) : [])],
+      takes: (id, design, offer) => !!doorLayout(offer.studioCtx, design, widths(offer, design), id),
       refused: (design, offer) => {
         if (shutByFittings(design, offer)) return {};
         const { bay, ...rest } = doorLayoutRefusals(offer.studioCtx, design, widths(offer, design));
         return { ...rest, ...(bay ? { bay: inRows(design, offer) ? `${bay} Use "${ROWS}": it puts a shelf board at one height in every bay and hangs two rows.` : bay } : {}) };
       } } }, tools: ['piece:handles'],
     already: ({ design, offer, value }) => shutByFittings(design, offer) || (value.layout === ROWS ? hasDoors(design, offer)
-      : doorLayouts(offer.studioCtx, design, widths(offer, design)).some(layout => layout.current && layout.id === value.layout)),
+      : !!doorLayout(offer.studioCtx, design, widths(offer, design), String(value.layout))?.current),
     run: step => { if (step.value.layout === ROWS) hangInRows(step); else step.commands.layOutDoors(step.value.layout as never); } },
   { key: 'door-hang', sets: true, does: 'Sets the side every door of the piece hangs on: \'left\' (its handle on the right), \'right\', or \'auto\' (each on the side nearer the piece\'s end), as Fronts offers.',
     fields: { side: oneOf('The side its doors hang on', DOOR_HANGS) }, tools: ['piece:handles'],
@@ -321,8 +322,9 @@ export function readStep(def: SpecStepDef, step: SpecStep, design: EditorState, 
       if (fits) value[name] = given;
       else problems.push({ path: at, message: `${field.what}: ${range.kind === 'list' ? 'one of ' + range.values.join(', ') : `a number from ${range.min} to ${range.max}`}${range.title ? ` (${range.title})` : ''}.` });
     } else {
-      const allowed = field.of(design, offer, bay, { ...step, ...value });
       const choice = field.acceptNumber && typeof given === 'number' && Number.isFinite(given) ? String(given) : given;
+      if (typeof choice === 'string' && field.takes?.(choice, design, offer)) { value[name] = choice; continue; }
+      const allowed = field.of(design, offer, bay, { ...step, ...value });
       if (typeof choice === 'string' && allowed.includes(choice)) value[name] = choice;
       else {
         const why = typeof given === 'string' ? field.refused?.(design, offer, bay)[given] : undefined;

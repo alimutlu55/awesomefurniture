@@ -57,6 +57,16 @@ function boxesClash(a: Bore, p: Hole, b: Bore, q: Hole, wall: number): BoreClash
   return { kind: 'clash', gap };
 }
 
+/** Whether two round holes keep more than `wall` between them in a direction neither is drilled in: they are then clear
+ * whatever else is so of them, and most of a board's holes are. Told before anything else about them is worked out; what is
+ * too near to tell (a millionth of a millimetre) is left to `boresClash`. */
+function farApart(p: Hole, q: Hole, wall: number): boolean {
+  if (p.slot || q.slot) return false;
+  const near = (p.d + q.d) / 2 + Math.max(wall, 0) + 1e-6;
+  for (let k = 0; k < 3; k++) if (k !== p.axis && k !== q.axis && Math.abs(p.at[k]! - q.at[k]!) * 10 > near) return true;
+  return false;
+}
+
 /**
  * How two bores in `board` are in each other's way, or null when they are clear: `clash` with the board left between
  * them (negative: they run into each other), `meet` for two blind holes from opposite faces with less than
@@ -64,6 +74,7 @@ function boxesClash(a: Bore, p: Hole, b: Bore, q: Hole, wall: number): BoreClash
  * drilled right through from either face) is one hole, not a clash.
  */
 export function boresClash(board: Board, p: Hole, q: Hole, wall = MIN_WALL, shared = true): BoreClash | null {
+  if (farApart(p, q, wall)) return null;
   const a = bore(board, p), b = bore(board, q);
   if (p.slot || q.slot) return boxesClash(a, p, b, q, wall);
   if (a.axis === b.axis) {

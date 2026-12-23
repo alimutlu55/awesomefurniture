@@ -168,10 +168,12 @@ export function solveDoorHinges(
   const margin = options.endMarginCm ?? 3;
   // Its plate and arm stand clear of the boards that end on the upright, as well as its screws of the upright's ends.
   const beside = line.length ? besidePlate(boards, line, hinge, plateZ, past) : [];
-  const body = (y: number) => rectangle({ x0: sign < 0 ? faceX : faceX - past, x1: sign < 0 ? faceX + past : faceX, ...hingeRise(y) });
+  const isBeside = (y: number) => {
+    const rise = hingeRise(y), body = rectangle({ x0: sign < 0 ? faceX : faceX - past, x1: sign < 0 ? faceX + past : faceX, ...rise });
+    return beside.some(q => rise.y0 < q.y1 - .01 && rise.y1 > q.y0 + .01 && common(q.outline ?? rectangle(q), body).length >= 3);
+  };
   const defaultClear = (y: number) =>
-    y >= door.y0 + margin && y <= edgeTop - margin
-    && beside.every(q => common(q.outline ?? rectangle(q), body(y)).length < 3 || hingeRise(y).y0 >= q.y1 - .01 || hingeRise(y).y1 <= q.y0 + .01)
+    y >= door.y0 + margin && y <= edgeTop - margin && !isBeside(y)
     && (!post || line.some(u => y - pitchCm / 2 >= u.b.y0 + 2 && y + pitchCm / 2 <= u.top - 2));
   const clear = (y: number) =>
     defaultClear(y) && (options.isClear ? options.isClear(y, postAt(y), pitchCm, kind, plateZ) : true);

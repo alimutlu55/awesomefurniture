@@ -18,7 +18,12 @@ import type { Front, PiecefrontsResult } from './fronts';
 import type { StudioContext } from '../catalog/studio-context';
 
 /** The lists a piece's fronts and insides are written into, in the order they are drawn. */
-export type FrontLists = Pick<PiecefrontsResult, 'fronts' | 'inside' | 'cornerPullouts' | 'cargoPullouts'>;
+export interface FrontLists {
+  readonly fronts: Front[];
+  readonly inside: PiecefrontsResult['inside'][number][];
+  readonly cornerPullouts: PiecefrontsResult['cornerPullouts'][number][];
+  readonly cargoPullouts: PiecefrontsResult['cargoPullouts'][number][];
+}
 /** A bay as its fronts are read: its index, where its inside starts from the piece's left face, its fittings as laid out. */
 export interface FrontBay {
   readonly index: number;

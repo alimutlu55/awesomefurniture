@@ -2,7 +2,7 @@ import { derivedFor } from '../drawings/derive-once';
 import type { PaxLayout } from './pax-assembly';
 import type { Board, BoardStock } from '../drawings/cabinet-boards';
 import { overallSize } from '../drawings/overall-size';
-import { type DrawingInput, type PlacedPiece, placePieces } from '../drawings/room-pieces';
+import { type DrawingInput, type PlacedPiece, placedOnce } from '../drawings/room-pieces';
 import { stripOnSite } from '../drawings/strip-boards';
 import { pieceBoards } from '../drawings/unit-detail';
 import { resolveMaterials } from '../materials/configured-materials';
@@ -135,7 +135,7 @@ export function makeParts(studioCtx: StudioContext, boards: readonly Board[], de
 
 /** The piece with id `id` in a design, taken apart; null when it has no boards (a sink or hob) or does not exist. */
 export function makePiece(studioCtx: StudioContext, input: DrawingInput, id: number): MakePiece | null {
-  const pieces = placePieces(studioCtx, input), piece = pieces.find(p => p.id === id);
+  const pieces = placedOnce(studioCtx, input), piece = pieces.find(p => p.id === id);
   if (!piece) return null;
   return makePlacedPiece(studioCtx, piece, pieces);
 }

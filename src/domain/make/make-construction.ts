@@ -301,9 +301,28 @@ function validKeyRecord(saved: unknown): Readonly<Record<string, string>> | unde
   return entries.length ? Object.freeze(Object.fromEntries(entries)) : undefined;
 }
 
-/** A piece's construction, its saved choices over the defaults. */
+/** The answers `constructionOf` has given, each by the saved record it was read from. A saved record is never changed in
+ * place: every writer puts a new one on the piece (its type is readonly), so an answer is good for as long as its record
+ * is. One answer goes to many readers, so it is frozen through and through. */
+const readings = new WeakMap<object, Construction>();
+const NOTHING_SAVED = Object.freeze({});
+
+/** A piece's construction, its saved choices over the defaults: one frozen answer per saved record. */
 export function constructionOf(design: { construction?: Partial<Construction> | undefined }): Construction {
-  const saved = design.construction ?? {};
+  const saved = typeof design.construction === 'object' && design.construction ? design.construction : NOTHING_SAVED;
+  let known = readings.get(saved);
+  if (!known) readings.set(saved, known = frozen(readConstruction(saved)));
+  return known;
+}
+
+/** `value` and the records and lists in it, frozen. */
+function frozen<T extends object>(value: T): T {
+  for (const inner of Object.values(value)) if (typeof inner === 'object' && inner !== null) frozen(inner);
+  return Object.freeze(value);
+}
+
+/** A saved construction read against what the saved format accepts, over the defaults. */
+function readConstruction(saved: Partial<Construction>): Construction {
   const shelf = saved.shelfThicknessMm;
   const panel = validBoardMillimetres(saved.panelThicknessMm) ? saved.panelThicknessMm : undefined;
   const drawer = validDrawerWallMillimetres(saved.drawerThicknessMm) ? saved.drawerThicknessMm : undefined;

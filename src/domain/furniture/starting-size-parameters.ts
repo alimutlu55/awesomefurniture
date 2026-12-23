@@ -4,7 +4,8 @@ import { kitchenUnit, type KITCHEN_UNITS } from '../kitchen/kitchen-units';
 import { createInitialDesign } from '../wardrobe/default-design';
 import { furnitureModule, type FurnitureKind } from './furniture';
 import { platformPreset } from './piece-presets';
-import { camelCase, SIZE_AXES, SIZE_KINDS, sizeKindOf, type CamelCase, type SizeAxis, type SizeKind, type SizeKindKey } from './size-kinds';
+import { camelCase, SIZE_AXES, SIZE_KINDS, type CamelCase, type SizeAxis, type SizeKind, type SizeKindKey } from './size-kinds';
+import { appliesToKind } from './size-kind-parameters';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -41,7 +42,6 @@ const presetSizeKey = (preset: SizedPreset, axis: PresetAxis) => `${camelCase(pr
 const elevationKey = (kind: SizeKind) => `${kind.key}Elevation` as ElevationKey;
 
 const platformOf = (kind: SizeKind, axis: SizeAxis) => ({ min: kind.platform[axis][0] * 10, max: kind.platform[axis][1] * 10, step: 1 });
-const ofKind = (studioCtx: StudioContext, design: ParameterDesign, kind: SizeKind) => sizeKindOf(studioCtx, design)?.key === kind.key;
 /** The size a new piece of the kind has today, in cm: a storage piece's preset's, a kitchen unit's, else a new wardrobe's. */
 const registryStart = (kind: SizeKind, axis: SizeAxis) =>
   kind.preset ? platformPreset(kind.preset)!.size[axis] : kind.unit ? kitchenUnit(kind.unit)[axis] : createInitialDesign()[axis];
@@ -53,7 +53,7 @@ const GROUP = 'startingSizes';
 function startingSizeParameter<const Kind extends SizeKindKey, const Axis extends SizeAxis>(kind: SizeKind<Kind>, axis: Axis) {
   const key = startingSizeKey(kind.key, axis), fallback = Math.round(registryStart(kind, axis) * 10);
   const assign = (studioCtx: StudioContext, design: ParameterDesign, mm: number, context?: ParameterAssignContext): ParameterDesign | null => {
-    if (!ofKind(studioCtx, design, kind)) return null;
+    if (!appliesToKind(kind)(design, studioCtx)) return null;
     const started = furnitureModule(design).startAt(studioCtx, design, { [axis]: mm / 10 });
     if (!started) context?.onReject?.('does-not-fit', `${key} ${mm} mm: a new ${kind.name} cannot start ${mm / 10} cm ${AXIS_LABEL[axis]} with what it holds`);
     return started;
@@ -64,7 +64,7 @@ function startingSizeParameter<const Kind extends SizeKindKey, const Axis extend
     help: `The ${AXIS_LABEL[axis]} a new ${nameInSentence(kind.name)} starts at.`,
     saved: () => undefined, fallback: () => fallback,
     assign: (design, mm, studioCtx, context) => assign(studioCtx, design, mm, context),
-    appliesTo: (design, studioCtx) => ofKind(studioCtx, design, kind),
+    appliesTo: appliesToKind(kind),
   });
 }
 
@@ -74,7 +74,7 @@ function presetSizeParameter(preset: SizedPreset, kind: SizeKind, axis: PresetAx
     key: presetSizeKey(preset, axis), unit: 'mm', platform: platformOf(kind, axis), levels: ['business'], group: GROUP, field: false,
     readAtCreation: true, label: `${preset.name}: ${AXIS_LABEL[axis]}`,
     help: `The ${AXIS_LABEL[axis]} the ${nameInSentence(preset.name)} preset is added at.`,
-    saved: () => undefined, fallback: () => Math.round(own * 10), appliesTo: (design, studioCtx) => ofKind(studioCtx, design, kind),
+    saved: () => undefined, fallback: () => Math.round(own * 10), appliesTo: appliesToKind(kind),
   });
 }
 
@@ -86,7 +86,7 @@ function elevationParameter(kind: SizeKind) {
     key: elevationKey(kind), unit: 'mm', platform: ELEVATION_PLATFORM, levels: ['business'], group: GROUP, field: false,
     readAtCreation: true, label: `${kind.name}: height above the floor`,
     help: `How high above the floor a new ${nameInSentence(kind.name)} hangs, to its underside.`,
-    saved: () => undefined, fallback: () => elevation, appliesTo: (design, studioCtx) => ofKind(studioCtx, design, kind),
+    saved: () => undefined, fallback: () => elevation, appliesTo: appliesToKind(kind),
   });
 }
 
@@ -107,7 +107,7 @@ function hangHeightParameter(kind: SizeKind) {
     key: hangKey(kind), unit: 'mm', platform: at === undefined ? HANG_PLATFORM : HIGH_HANG_PLATFORM, levels: ['business'], group: GROUP, field: false, addedLater: { defaults: { ['wardrobe' satisfies FurnitureKind]: mm } },
     readAtCreation: true, label: `${kind.name}: hanging height`,
     help: `How high above the floor a ${nameInSentence(kind.name)} hangs when it is hung on a wall, to its underside.`,
-    saved: () => undefined, fallback: () => mm, appliesTo: (design, studioCtx) => ofKind(studioCtx, design, kind),
+    saved: () => undefined, fallback: () => mm, appliesTo: appliesToKind(kind),
   });
 }
 
