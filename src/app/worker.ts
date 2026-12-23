@@ -23,6 +23,8 @@ import type { BusinessDirectory, BusinessEntry } from '../application/business/b
 export interface WorkerEnvironment extends ApiEnvironment {
   ASSETS: { fetch(request: Request): Promise<Response> };
   API_RATE_LIMITER: RequestLimiter;
+  /** The agents' server's own, larger allowance: an assistant calls from its company's addresses, many people from one. */
+  MCP_RATE_LIMITER: RequestLimiter;
   BUSINESS_BASE_DOMAIN?: string;
 }
 
@@ -69,7 +71,7 @@ async function serveEntry(
     return res.ok ? res : notFound();
   }
 
-  const guarded = await protectRequest(request, env.API_RATE_LIMITER);
+  const guarded = await protectRequest(request, route.kind === 'agent-mcp' ? env.MCP_RATE_LIMITER : env.API_RATE_LIMITER);
   if (guarded) return guarded;
   // The entry's catalog is resolved for the agents' server as for the API: only when it is asked.
   if (route.kind === 'agent-mcp') return handleAgentMcp(request, env, { business: requestBusiness(entry), waitUntil });

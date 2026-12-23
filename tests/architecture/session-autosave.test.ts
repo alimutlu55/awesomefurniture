@@ -4,6 +4,7 @@ import { createSessionAutosave } from '../../src/application/projects/session-au
 import { MemoryProjectRepository } from '../../src/infrastructure/persistence/memory/memory-project-repository';
 import { createProject } from '../../src/domain/project/project';
 import { ProjectConflictError } from '../../src/application/ports/project-repository';
+import { BrowserCopyError } from '../../src/application/projects/browser-copy';
 import type { SessionDraft } from '../../src/application/projects/session-autosave';
 import type { ProjectDocument } from '../../src/domain/project/project';
 import type { ProjectRepository } from '../../src/application/ports/project-repository';
@@ -32,7 +33,7 @@ test('autosaves serialize concurrent flushes and preserve edits made during a ne
   let draft: SessionDraft | undefined;
   const saver = createSessionAutosave({ document: current, expectedRevision: null }, {
     repository, capture: base => ({ ...base, name: current.name }),
-    recover: async value => { draft = value; }, status: () => undefined,
+    recover: async value => { draft = value; }, discard: () => undefined, status: () => undefined,
   });
   const first = saver.flush(); await entered.promise;
   current = { ...current, name: 'Edited during save' };
@@ -53,7 +54,7 @@ test('conflicts keep the local draft and stop writes without borrowing the remot
   let local = { ...document, name: 'Local' };
   const saver = createSessionAutosave({ document: initial.document, expectedRevision: 1 }, {
     repository: memory, capture: base => ({ ...base, name: local.name }),
-    recover: async value => { draft = value; }, status: () => undefined,
+    recover: async value => { draft = value; }, discard: () => undefined, status: () => undefined,
   }, true);
   await assert.rejects(saver.flush(), ProjectConflictError);
   local = { ...local, name: 'Still editing after conflict' }; await saver.flush();
@@ -74,28 +75,62 @@ test('a transient failure retries the current document and does not advance its 
   };
   let current = createProject('session', 'Before failure');
   const saver = createSessionAutosave({ document: current, expectedRevision: null }, {
-    repository, capture: base => ({ ...base, name: current.name }), recover: async () => undefined, status: () => undefined,
+    repository, capture: base => ({ ...base, name: current.name }), recover: async () => undefined, discard: () => undefined, status: () => undefined,
   });
   await assert.rejects(saver.flush(), /Offline/); assert.equal(saver.revision, null);
   current = { ...current, name: 'Edited offline' }; await saver.flush();
   assert.equal(saver.revision, 1); assert.equal((await memory.load('session'))?.document.name, 'Edited offline');
 });
 
-test('recovery failure prevents the cloud write and disposal prevents later saves', async () => {
+test('a design deleted in another tab is not written to the cloud again, and disposal prevents later saves', async () => {
   const repository = new MemoryProjectRepository(platformStudio());
   const document = createProject('session', 'Safe');
   const saver = createSessionAutosave({ document, expectedRevision: null }, {
-    repository, capture: base => base, recover: async () => { throw new Error('Quota exceeded'); }, status: () => undefined,
+    repository, capture: base => base, recover: async () => { throw new Error('This design was deleted in another tab.'); },
+    discard: () => undefined, status: () => undefined,
   });
-  await assert.rejects(saver.flush(), /Quota exceeded/);
+  await assert.rejects(saver.flush(), /deleted in another tab/);
   assert.equal(await repository.load('session'), null);
   await saver.dispose(); await saver.flush(); assert.equal(await repository.load('session'), null);
+});
+
+test('a full browser does not stop the cloud save, and an older browser copy never outlives it', async () => {
+  const repository = new MemoryProjectRepository(platformStudio());
+  let current = createProject('session', 'First'), full = false;
+  const copies = new Map<string, SessionDraft>();
+  const saver = createSessionAutosave({ document: current, expectedRevision: null }, {
+    repository, capture: base => ({ ...base, name: current.name }),
+    recover: async draft => { if (full) throw new BrowserCopyError('Quota exceeded'); copies.set(draft.document.id, draft); },
+    discard: id => { copies.delete(id); }, status: () => undefined,
+  });
+  await saver.flush();
+  assert.equal(copies.get('session')?.expectedRevision, 1);
+  full = true; current = { ...current, name: 'Edited with no room left' };
+  await saver.flush();
+  const stored = await repository.load('session');
+  assert.deepEqual([stored?.document.name, stored?.revision], ['Edited with no room left', 2]);
+  assert.equal(copies.has('session'), false, 'the older copy would open in place of the newer cloud design');
+  assert.equal(saver.holds(stored!.document), true);
+});
+
+test('with no room in the browser, a design the cloud does not take keeps its older copy and says it is not saved', async () => {
+  const document = createProject('session', 'Offline'), copies = new Map([['session', 'an older copy']]);
+  const ports = { capture: (base: ProjectDocument) => base, discard: (id: string) => { copies.delete(id); }, status: () => undefined,
+    recover: async () => { throw new BrowserCopyError('Quota exceeded'); } };
+  const memory = new MemoryProjectRepository(platformStudio());
+  const offline: ProjectRepository = { list: () => memory.list(), load: id => memory.load(id), delete: (id, revision) => memory.delete(id, revision),
+    async save() { throw new Error('Offline'); } };
+  const saver = createSessionAutosave({ document, expectedRevision: null }, { ...ports, repository: offline });
+  await assert.rejects(saver.flush(), /Offline/);
+  assert.equal(saver.holds(document), false); assert.equal(copies.has('session'), true);
+  const guest = createSessionAutosave({ document, expectedRevision: null }, { ...ports, repository: null });
+  await assert.rejects(guest.flush(), /Quota exceeded/);
 });
 
 test('guest saves use browser recovery without a cloud repository', async () => {
   const document = createProject('guest', 'Guest design'); let draft: SessionDraft | undefined;
   const saver = createSessionAutosave({ document, expectedRevision: null }, {
-    repository: null, capture: base => base, recover: async value => { draft = value; }, status: () => undefined,
+    repository: null, capture: base => base, recover: async value => { draft = value; }, discard: () => undefined, status: () => undefined,
   });
   await saver.flush(); assert.deepEqual(draft, { document, expectedRevision: null }); assert.equal(saver.revision, null);
 });

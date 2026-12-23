@@ -1,17 +1,21 @@
 import { ProjectConflictError } from '../ports/project-repository';
 import type { ProjectRepository, StoredProject } from '../ports/project-repository';
 import type { ProjectDocument } from '../../domain/project/project';
+import { copySaved, tryCopy } from './browser-copy';
 
 export interface SessionDraft { document: ProjectDocument; expectedRevision: number | null }
 export interface AutosavePorts {
   repository: ProjectRepository | null;
   capture(base: ProjectDocument): ProjectDocument;
   recover(draft: SessionDraft): Promise<void>;
+  /** Drops the browser's copy of a design whose newer version the cloud holds. */
+  discard(id: string): void;
   status(message: string): void;
 }
 
 /** One in-flight write. A stale snapshot is never resubmitted with a newer revision. */
 export function createSessionAutosave(initial: SessionDraft, ports: AutosavePorts, initiallySaved = false) {
+  const copies = { write: ports.recover, discard: ports.discard };
   let base = initial.document;
   let revision = initial.expectedRevision;
   let savedKey = initiallySaved ? JSON.stringify(base) : '';
@@ -26,8 +30,10 @@ export function createSessionAutosave(initial: SessionDraft, ports: AutosavePort
     const key = JSON.stringify(document);
     const recoveryKey = `${revision}:${key}`;
     if (recoveryKey !== recoveredKey) {
-      await ports.recover({ document, expectedRevision: revision });
-      recoveredKey = recoveryKey;
+      const uncopied = await tryCopy(copies, { document, expectedRevision: revision });
+      // No room in the browser: the cloud still takes the design. Only when neither can is it not saved.
+      if (uncopied && (blocked || !ports.repository)) throw uncopied;
+      if (!uncopied) recoveredKey = recoveryKey;
     }
     if (blocked) return;
     if (!ports.repository) { ports.status('Saved locally'); return; }
@@ -41,7 +47,7 @@ export function createSessionAutosave(initial: SessionDraft, ports: AutosavePort
       base = saved.document;
       revision = saved.revision;
       savedKey = key;
-      await ports.recover({ document: ports.capture(base), expectedRevision: revision });
+      await copySaved(copies, { document: ports.capture(base), expectedRevision: revision });
       recoveredKey = ''; // Capture again next tick, including edits made during the write.
       ports.status('Saved');
     } catch (error) {
@@ -55,6 +61,8 @@ export function createSessionAutosave(initial: SessionDraft, ports: AutosavePort
     get document() { return base; },
     get revision() { return revision; },
     get blocked() { return blocked; },
+    /** Whether the cloud holds exactly this document. */
+    holds: (document: ProjectDocument) => JSON.stringify(document) === savedKey,
     async flush() {
       if (disposed) return;
       const operation = (inFlight ?? Promise.resolve()).catch(() => undefined).then(perform);

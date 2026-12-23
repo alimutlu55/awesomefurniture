@@ -40,6 +40,7 @@ function createFakeEnv(businessesDir: string): WorkerEnvironment {
   return {
     BUSINESS_BASE_DOMAIN: 'studio.furnidraw.com',
     API_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    MCP_RATE_LIMITER: { limit: async () => ({ success: true }) },
     AI_RATE_LIMITER: { limit: async () => ({ success: true }) },
     ASSETS: {
       async fetch(request: Request): Promise<Response> {
