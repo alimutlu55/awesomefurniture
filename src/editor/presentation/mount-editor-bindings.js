@@ -4,7 +4,7 @@ import { optionalControl } from '../../kit/presentation/editor-dom.js';
 import { takeMobilePanel } from '../../kit/presentation/mobile-panel-owner.js';
 import { bindTactileCanvas } from './tactile-canvas';
 import { animateMobileSheetClose } from '../../kit/presentation/mobile-sheet-motion.js';
-import { createContextualToolbar } from './contextual-toolbar.js';
+import { createContextualToolbar, refreshContextualToolbar } from './contextual-toolbar.js';
 import { doorToolAction, flipShelfHold, leafContext, createFrontActions, openPiece } from './front-actions';
 import { createViewModes } from './view-modes';
 import { createDoorMode } from '../../doors/presentation/door-mode';
@@ -40,12 +40,16 @@ import { createItemTypeChoices } from '../../furniture/presentation/item-type-ch
 import { createPieceContext } from './piece-context';
 import { createSelectionTitle } from './selection-title';
 import { createEditorTools } from './editor-tools';
+import { createDoorsScope } from '../../doors/presentation/doors-scope';
+import { createEqualDoorsOffer } from '../../furniture/presentation/equal-doors-offer';
 import { createPanelCloseUp } from '../../kit/presentation/panel-close-up';
+import { editsAndPreviews } from '../../editing/application/redraws';
+import { createSettingsPanel } from '../../kit/presentation/settings-panel';
 import { createNextSteps } from './next-steps';
 import { roomToolAction } from './room-tool-actions.js';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
 export function mountEditorBindings(ports) {
-    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, commandsOf, sceneCommands, history, changes, itemMenus, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track } = ports;
+    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, commandsOf, sceneCommands, history, changes, redraws, itemMenus, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track } = ports;
     const { offersItemType } = createItemTypeChoices({ studioCtx });
     const { leafToolState, partCapabilitiesFor, leafControls } = createFrontActions({ studioCtx });
     const { partContext } = createPieceContext({ selectionState });
@@ -80,11 +84,18 @@ export function mountEditorBindings(ports) {
     const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, picking, lifetime, studioCtx });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
     const piece = () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined, widths = () => geometry.widths();
-    createDoorPanel(studioCtx, { lifetime, piece, widths, panel: () => $('#hnds')?.querySelector('.hp-doors'), offerDoors: takes => offerDoors($('#fins'), takes), commands,
+    // The Fronts panel. The inspector draws it for one piece; then each of these hears, in this order: the doors' row, what
+    // several pieces share (it corrects both before it), equal doors, and the columns on the piece itself.
+    const settings = createSettingsPanel({ app: elements.app, panel: $('#left'), lifetime }), fronts = { settings, edits: editsAndPreviews(changes, redraws), lifetime };
+    createDoorPanel(studioCtx, { ...fronts, piece, widths, several: () => !!tools.scope(), panel: () => $('#hnds')?.querySelector('.hp-doors'), offerDoors: takes => offerDoors($('#fins'), takes), commands,
         column: () => selectionState.doorColumn, chooseColumn: key => { selectionState.change({ doorColumn: key }); } });
-    const doors = createDoorMode(studioCtx, { view: $('#view'), toolbar: $('#toolbar'), lifetime, selectionState, piece, pieceId: () => model.scene.activeWardrobe, widths, refresh: () => toolbar.sync(),
+    const inFronts = { ...fronts, studioCtx, panel: () => /** @type {HTMLElement | null} */ ($('#hnds')?.querySelector('.hp') ?? null) };
+    const designOf = id => model.scene.wardrobes.find(one => one.id === id)?.state;
+    createDoorsScope({ ...inFronts, scope: tools.scope, design: designOf });
+    createEqualDoorsOffer({ ...inFronts, designs: () => (tools.scope() ?? [model.scene.activeWardrobe]).flatMap(id => designOf(id) ?? []) });
+    const doors = createDoorMode(studioCtx, { ...fronts, view: $('#view'), toolbar: $('#toolbar'), selectionState, piece, pieceId: () => model.scene.activeWardrobe, widths, boardMoved: () => refreshContextualToolbar($('#toolbar')),
         closeFronts: () => renderState.frontMotion.closeCabinet(model.scene.activeWardrobe), frontPoint: picking.frontPoint, frontScreen: picking.frontScreen, leafAt: picking.leafAt,
-        panelOpen: () => elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === 'handles' && !tools.several(), panelBox: () => $('#left')?.getBoundingClientRect(),
+        panelOpen: () => settings.shows('handles') && !tools.several(), panelBox: () => $('#left')?.getBoundingClientRect(),
         openPanel: () => openControls('handles'), closePanel: () => { if (elements.app.classList.contains('props-open')) $('#left-close').click(); },
         commands, report: message => shell.toast(message) });
     bindCanvasPointerdown({ studioCtx, dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room: room?.surface,
@@ -259,7 +270,7 @@ export function mountEditorBindings(ports) {
     leftBtns.append(leftClose);
     leftHeader.append(leftTitle, leftBtns);
     $('#left').prepend(leftHeader);
-    const closeUp = createPanelCloseUp({ app: elements.app, panel: $('#left'), canvas: $('#view').querySelector('canvas') ?? $('#view'), camera, cameraState, lifetime, piece: () => model.activeCabinet(),
+    const closeUp = createPanelCloseUp({ settings, canvas: $('#view').querySelector('canvas') ?? $('#view'), camera, cameraState, lifetime, piece: () => model.activeCabinet(),
         frontScreen: picking.frontScreen, applies: () => model.scene.wardrobes.length > 1 && !!selectionState.focusOn && !tools.several() });
     const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Finish',
         handles: 'Fronts', 'legs-top': 'Legs & top', 'leaf-front': 'Front', 'drawer-front': 'Front', 'leaf-material': 'Finish', 'drawer-material': 'Finish' };

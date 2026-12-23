@@ -252,7 +252,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             closePanels }) : undefined;
         mountEditorBindings({
             dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState,
-            plannerState, shellState, geometry, resources, model, commands, commandsOf, sceneCommands, history, changes, itemMenus, lifetime, elements,
+            plannerState, shellState, geometry, resources, model, commands, commandsOf, sceneCommands, history, changes, redraws, itemMenus, lifetime, elements,
             ...(room ? { room } : {}), kitchenArray, ...(make ? { make } : {}), ...(sketch ? { sketch } : {}),
             ...(drawingsOn ? { openDrawings: trigger => drawings?.open(trigger) } : {}), features, studioCtx: catalog, offer, studio, track });
         bindKitchenConstruction({ studioCtx: specOffered.studioCtx, dom, changes, model, sceneCommands, history, lifetime, limits: catalog.limits });

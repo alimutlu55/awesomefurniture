@@ -297,7 +297,7 @@ test('equal doors · another overlay, gap or board keeps them equal; doors a per
 });
 
 test('equal doors · Fronts offers them where the doors differ and can be made equal, with the width each comes to', () => {
-  const { offered } = createEqualDoorsOffer({ studioCtx: S, panel: () => null, designs: () => [], lifetime: { cleanup() {} }, window: null });
+  const { offered } = createEqualDoorsOffer({ studioCtx: S, panel: () => null, designs: () => [], settings: { shows: () => false, listen() {} }, edits: { listen: () => () => {} }, lifetime: { cleanup() {} } });
   const uneven = closed({ w: 220, n: 4 }), equal = made(uneven), open = closed({ w: 220, n: 4, openByDefault: true });
   const stuck = closed({ w: 220, n: 4, d: 40, secs: [[rail({ front: true, w: 54, x: 0 })]], wt: [54, 53, 53, 53] });
   assert.ok('refused' in equalDoors(S, stuck)!);
