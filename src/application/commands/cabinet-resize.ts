@@ -23,13 +23,13 @@ type Design = ReturnType<typeof createDesignCommands>;
 interface Spot { readonly x: number; readonly y: number; readonly z: number }
 
 /** A size asked of a piece. */
-export interface AskedSize {
+interface AskedSize {
   readonly key: 'w' | 'h' | 'd'; readonly axis: keyof Size;
   /** The size as near as the piece's own limits allow, and as what is in it allows too. */
   readonly asked: number; readonly requested: number;
 }
 /** What a piece was before its new size: what it is taken back to. */
-export interface BeforeSize { readonly state: EditorState; readonly pose: Spot; /** The inside widths of its bays. */ readonly widths: readonly number[] }
+interface BeforeSize { readonly state: EditorState; readonly pose: Spot; /** The inside widths of its bays. */ readonly widths: readonly number[] }
 /** A piece's top at its new size, and where the piece stands with it. */
 interface TopAtSize { readonly shape: WardrobeShape | undefined; readonly pose: Spot }
 

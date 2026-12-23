@@ -14,7 +14,7 @@ const TOOL_KEYS: Readonly<Record<string, SketchTool>> = { v: 'move', p: 'draw', 
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = { arrowup: [0, 1], arrowdown: [0, -1], arrowleft: [-1, 0], arrowright: [1, 0] };
 
 /** The parts of the sheet its keys work on. */
-export interface SketchKeyPorts {
+interface SketchKeyPorts {
   readonly root: HTMLElement;
   readonly lifetime: Pick<SketchSheetPorts['lifetime'], 'listen'>;
   readonly desk: Pick<SketchDesk, 'picked' | 'pick' | 'say'>;

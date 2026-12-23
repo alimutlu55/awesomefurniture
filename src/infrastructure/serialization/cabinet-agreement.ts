@@ -27,9 +27,9 @@ type SavedItem = WardrobeItem & {
   readonly cargoMount?: EditorItem['cargoMount'] | null;
 };
 /** A cabinet as its fields were read. */
-export type SavedCabinet = Omit<Wardrobe, 'sections'> & { readonly sections: readonly (Omit<Section, 'items'> & { readonly items: readonly SavedItem[] })[] };
+type SavedCabinet = Omit<Wardrobe, 'sections'> & { readonly sections: readonly (Omit<Section, 'items'> & { readonly items: readonly SavedItem[] })[] };
 /** What a cabinet disagrees in, and the field it is said at; without one, the cabinet's own. */
-export interface CabinetIssue { readonly message: string; readonly path?: string[] }
+interface CabinetIssue { readonly message: string; readonly path?: string[] }
 type StockRole = (typeof BOARD_STOCK_ROLES)[number];
 
 const close = (a: number, b: number) => Math.abs(a - b) < .001;

@@ -34,9 +34,9 @@ export interface ConstructionChange {
   readonly planned: EditorCabinet[];
 }
 /** Why a setting is not changed; undefined where nothing is said of it. */
-export interface NotChanged { readonly refused: string | undefined }
+interface NotChanged { readonly refused: string | undefined }
 /** A side of a unit that shares its panel with the changed unit. */
-export interface PanelPartner { readonly id: number; readonly side: -1 | 1 }
+interface PanelPartner { readonly id: number; readonly side: -1 | 1 }
 
 type PanelKey = Extract<KitchenConstructionKey, 'leftPanelThickness' | 'rightPanelThickness' | 'endPanelThickness'>;
 /** Whether a setting is the thickness of an end panel. */

@@ -8,11 +8,11 @@ interface Rect { readonly x0: number; readonly x1: number; readonly y0: number; 
 interface Slot { readonly i: number; readonly j: number }
 
 /** The inside of a piece on its front: from its middle, and from the floor (cm). */
-export interface Inside { readonly xL: number; readonly xR: number; readonly yB: number; readonly yT: number }
+interface Inside { readonly xL: number; readonly xR: number; readonly yB: number; readonly yT: number }
 /** The pointer held inside the piece, the section it is over (`to`) and that section's left side. */
-export interface PointerPlace { readonly px: number; readonly py: number; readonly to: number; readonly bayL: number }
+interface PointerPlace { readonly px: number; readonly py: number; readonly to: number; readonly bayL: number }
 /** A fitting held over the front, and how far off its middle the pointer holds it. */
-export interface CarriedItem { readonly from: Slot; readonly width: number; readonly height: number; readonly offsetX: number; readonly offsetY: number }
+interface CarriedItem { readonly from: Slot; readonly width: number; readonly height: number; readonly offsetX: number; readonly offsetY: number }
 
 /** A move as the piece's rules answer it (wardrobe-rules/movement.js): where every fitting then stands, or why it cannot be. */
 export interface MovePlan { readonly valid: boolean; readonly reason: string; readonly index?: number; readonly layouts?: Readonly<Record<number, readonly Rect[]>> }
@@ -67,7 +67,7 @@ export function freeMove(rules: MoveRules, item: CarriedItem, at: PointerPlace, 
 
 /** What a carried fitting lines up with: the guides round the place it would stand at (`own`: its place in that section, or
  * -1), how near it must come to them, and the drag, which keeps those it has caught. */
-export interface Catching {
+interface Catching {
   guides(rect: Rect, own: number): readonly SmartGuide[];
   tolerance(): number;
   readonly drag: { held?: Set<string> } | null;

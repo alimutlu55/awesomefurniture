@@ -9,9 +9,9 @@ type Axis = 'x' | 'y' | 'z';
 interface OnScreen { readonly x: number; readonly y: number }
 interface Place { readonly x: number; readonly y: number; readonly z: number }
 /** Centimetres in the room; an axis not named is not moved along. */
-export type Travel = Partial<Record<Axis, number>>;
+type Travel = Partial<Record<Axis, number>>;
 /** What a drag of a whole piece keeps from its start, as far as its travel is read from it. */
-export interface PieceDrag {
+interface PieceDrag {
   /** The handle it is moved by: one axis, or the piece itself across the floor (`onWall`: in the plane of its wall). */
   readonly axis: 'floor' | Axis;
   readonly onWall: boolean;
@@ -29,7 +29,7 @@ export interface PieceDrag {
 
 /** What a move of the pointer sees: the point of the floor under it, how far the view looks down (`tilt`) and the way the
  * piece faces (`angle`). */
-export interface MoveView { ground(): { readonly x: number; readonly z: number } | null; readonly tilt: number; readonly angle: number }
+interface MoveView { ground(): { readonly x: number; readonly z: number } | null; readonly tilt: number; readonly angle: number }
 
 /** How far the pointer, `by` pixels from where it took hold, carries the piece. */
 export function pieceTravel(g: PieceDrag, by: OnScreen, view: MoveView): Travel {

@@ -11,7 +11,7 @@ import { selectionContext } from './selection-config';
  * all that is in the bank, as the configuration's selection context is (selection-config.ts): a configuration is never
  * changed in place, and what is kept goes when it does. An answer is shared by all who ask, and frozen.
  */
-export type BankAnalysis = Readonly<Pick<PlannerMetrics, 'valid' | 'capacities'>>;
+type BankAnalysis = Readonly<Pick<PlannerMetrics, 'valid' | 'capacities'>>;
 interface Asked { readonly banks: Map<string, BankAnalysis>; readonly wide: Map<number, PlannerConfig> }
 const ASKED = new WeakMap<PlannerConfig, Asked>();
 

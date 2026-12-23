@@ -64,7 +64,7 @@ const hanging = {
 };
 
 type AssemblyStep = MakePiece['steps'][number];
-export type StepPhase = 'fix' | 'drill' | 'place' | 'hang' | 'adjust' | 'complete';
+type StepPhase = 'fix' | 'drill' | 'place' | 'hang' | 'adjust' | 'complete';
 /** The step at the time the film shows: what is being done, the hardware it takes, and which way a front is being adjusted. */
 export interface StepMoment {
   readonly phase: StepPhase;

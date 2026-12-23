@@ -125,7 +125,7 @@ export function closeFacingPanels<T extends InstallationPose>(studioCtx: StudioC
 }
 
 /** What going over the plan once did: a run was moved, everything stands, or a part has no way out of what it runs into. */
-export type Pass = 'moved' | 'still' | 'stuck';
+type Pass = 'moved' | 'still' | 'stuck';
 /** From a unit's side towards its middle: the way its run moves to make room at that side. */
 const inward = (owner: PanelPose, side: number) => { const { u } = unitAxes(owner.angle); return { x: -side * u.x, z: -side * u.z }; };
 

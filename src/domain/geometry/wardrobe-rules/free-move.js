@@ -61,7 +61,7 @@ function clearRound(others, axis, band, at, end) {
 /** If the fitting cannot move as it is (a full-width rail dragged beside an L-corner or into a tighter room), it is refitted
  * to the clear open span around the pointer, within its legal least width and height; null where that is no smaller than
  * it is, or too small for it. @param {Drop} drop @returns {Landing | null} */
-export function refitAround(drop) {
+function refitAround(drop) {
     const { bw, H, w, h, minW, minH, want, others } = drop;
     const cx = Math.max(0, Math.min(bw, (want?.x ?? 0) + w / 2)), cy = Math.max(0, Math.min(H, (want?.y ?? 0) + h / 2));
     const band = Math.min(h, H), foot = Math.max(0, Math.min(H - band, want?.y ?? cy - band / 2));

@@ -21,7 +21,7 @@ export interface SketchMoment {
   readonly inHand: { readonly name: string | undefined } | null;
   readonly tool: SketchTool;
 }
-export interface SketchStatus {
+interface SketchStatus {
   readonly text: string;
   /** Only what to do next: nothing has to be said. */
   readonly hint: boolean;

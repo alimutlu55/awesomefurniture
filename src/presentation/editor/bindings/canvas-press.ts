@@ -8,7 +8,7 @@ import type { BindCanvasPointerdownPorts as Ports } from './canvas.ports';
 
 /** A fitting held on the front of the piece: which it is, how far off its middle it is held, where that middle is and half its
  * size (cm). `started`: the pointer has gone far enough to carry it. */
-export interface FittingDrag {
+interface FittingDrag {
   readonly from: { readonly i: number; readonly j: number };
   readonly offsetX: number; readonly offsetY: number; readonly cx: number; readonly cy: number; readonly hw: number; readonly hh: number;
   settling: boolean; started: boolean; readonly id: number;
