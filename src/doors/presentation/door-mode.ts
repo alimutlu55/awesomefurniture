@@ -89,7 +89,7 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     board = null; from = null; marks.hover(null); view.classList.remove('door-offered');
     if (!active()) { if (selectionState.doorColumn !== null) selectionState.change({ doorColumn: null }); return; }
     seen = [];
-    selectionState.toFurniture({ placingDoors: false, doorColumn: null });
+    selectionState.change({ placingDoors: false, doorColumn: null });
     render();
   }
   /** A board being placed is dropped, and what it was for is back: the door chosen, or the panel. False when none is. */

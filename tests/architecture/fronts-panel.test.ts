@@ -87,7 +87,7 @@ test('the room is shown from an open Fronts panel: the doors being chosen do not
   assert.equal(marks(open), null);
 });
 
-test('several pieces: a choice they share is on, one they differ in says Mixed; after an undo it is one piece’s again', { timeout }, async t => {
+test('several pieces: a choice they share is on, one they differ in says Mixed, also after an undo', { timeout }, async t => {
   const open = await openAgain(t, { kind: 'wardrobe', width: 100, shape: 'regular' }, kept => {
     kept.does(({ piece }) => piece.setDoors('hinged'));
     kept.does(({ scene }) => scene.addCabinet(true));
@@ -99,12 +99,15 @@ test('several pieces: a choice they share is on, one they differ in says Mixed; 
   await page.press('hinged doors');
   assert.equal(mixed(open, '[data-door-type]'), false);
   assert.deepEqual(chosen(open, '[data-door-type] [data-d]'), ['hinged']);
-  // An undo chooses the piece it is about: the panel is that one's again.
   await page.press('Undo');
+  assert.equal(mixed(open, '[data-door-type]'), true);
+  assert.deepEqual(chosen(open, '[data-door-type] [data-d]'), []);
+  // One piece of them chosen: the panel is that one's.
+  await open.tap(open.editor!, open.design().wardrobes[1]!.x, 100, open.design().wardrobes[1]!.z + 30);
+  await page.press('Fronts');
   assert.equal(root(open).querySelector<HTMLElement>('.hp')!.dataset.scope, undefined);
   assert.equal(mixed(open, '[data-door-type]'), false);
-  const { wardrobes, activeWardrobe } = open.design();
-  assert.deepEqual(chosen(open, '[data-door-type] [data-d]'), [wardrobes.find(piece => piece.id === activeWardrobe)!.state.doors]);
+  assert.deepEqual(chosen(open, '[data-door-type] [data-d]'), ['glass']);
 });
 
 test('a board that is placed for doors: the toolbar says what is left each side as it moves', { timeout }, async t => {
