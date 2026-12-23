@@ -13,7 +13,7 @@ export interface MethodFamilyDefinition<Key extends string = string> {
   readonly key: Key;
   readonly label: string;
   /** The furniture kinds the family is chosen for, asked of the kind's traits (never a hand-written list). */
-  readonly appliesTo: (kind: FurnitureTraits) => boolean;
+  readonly appliesTo: (traits: FurnitureTraits) => boolean;
   /** Whether the piece builds the family's part now (a wall unit, a fixture or a piece on a 0 cm plinth has no base).
    * Default: always. The piece still has its method (its limits and parameters apply while it could set them), but its
    * hardware, its 3D model and its parts (`METHOD_PARTS`) are left out of a family the piece does not build. */
@@ -43,7 +43,7 @@ export interface MethodDefinition<Family extends string = string, Key extends st
   readonly picture?: string | undefined;
   /** The kinds the method can build, asked of the kind's traits. Default: every kind its family applies to. A saved
    * method that does not apply to the piece's kind reads as the family's default. */
-  readonly appliesTo?: ((module: FurnitureTraits) => boolean) | undefined;
+  readonly appliesTo?: ((traits: FurnitureTraits) => boolean) | undefined;
   /** The key the viewport draws it through (`METHOD_MODELS`, presentation/viewport/method-models.ts). */
   readonly model3d: string;
   /** The key of its builder in `METHOD_PARTS` (make/method-parts.ts): where the sides start, the boards and the Make
@@ -138,9 +138,9 @@ export function familyDefault(family: MethodFamily, kind: string): string | unde
   return typeof family.default === 'string' ? family.default : Object.hasOwn(family.default, kind) ? family.default[kind] : undefined;
 }
 
-/** Whether `method` can build a piece of `module`'s kind: its family applies to the kind, and so does the method. */
-export function methodApplies(family: MethodFamily, method: Method, module: FurnitureTraits): boolean {
-  return family.appliesTo(module) && (method.appliesTo?.(module) ?? true);
+/** Whether `method` can build a piece of the kind with these `traits`: its family applies to the kind, and so does the method. */
+export function methodApplies(family: MethodFamily, method: Method, traits: FurnitureTraits): boolean {
+  return family.appliesTo(traits) && (method.appliesTo?.(traits) ?? true);
 }
 
 /** Whether the piece builds `family`'s part now (`MethodFamily.builds`, always when the family leaves it out). */
@@ -173,10 +173,10 @@ export function methodRegistry(families: readonly MethodFamily[], methods: reado
         throw new Error(`Method family ${family.key}: its default ${key} must build every piece (no cannotBuild, no needs)`);
       }
     }
-    for (const module of kinds.filter(kind => family.appliesTo(kind))) {
-      const key = familyDefault(family, module.key), method = own.find(entry => entry.key === key);
-      if (method && !methodApplies(family, method, module)) {
-        throw new Error(`Method family ${family.key}: its default ${key} for ${module.key} does not apply to ${module.key}`);
+    for (const traits of kinds.filter(kind => family.appliesTo(kind))) {
+      const key = familyDefault(family, traits.key), method = own.find(entry => entry.key === key);
+      if (method && !methodApplies(family, method, traits)) {
+        throw new Error(`Method family ${family.key}: its default ${key} for ${traits.key} does not apply to ${traits.key}`);
       }
     }
   }
@@ -208,8 +208,8 @@ export function methodRegistry(families: readonly MethodFamily[], methods: reado
     family(familyKey);
     return frozen.get(familyKey)!;
   };
-  /** Whether the method can build a piece of `module`'s kind (`methodApplies`). */
-  const applies = (entry: Method, module: FurnitureTraits) => methodApplies(family(entry.family), entry, module);
+  /** Whether the method can build a piece of the kind with these `traits` (`methodApplies`). */
+  const applies = (entry: Method, traits: FurnitureTraits) => methodApplies(family(entry.family), entry, traits);
   return Object.freeze({
     families: Object.freeze([...families]),
     methods: Object.freeze([...methods]),

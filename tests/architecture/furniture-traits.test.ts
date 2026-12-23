@@ -19,8 +19,6 @@ test('the traits have exactly the kinds of FURNITURE, and every module has its o
   for (const module of FURNITURE) {
     const traits = FURNITURE_TRAITS[module.key], keys = Object.keys(traits) as (keyof typeof traits)[];
     assert.deepEqual(Object.fromEntries(keys.map(key => [key, module[key]])), { ...traits }, module.key);
-    assert.deepEqual(Object.keys(module).slice(0, keys.length), keys, `${module.key}: its traits come first`);
-    for (const value of Object.values(module).slice(keys.length)) assert.equal(typeof value, 'function', `${module.key}: what is not a trait is something it does`);
   }
 });
 

@@ -12,7 +12,7 @@ import { hasRoundedCorner } from '../wardrobe/shape/piece-corners';
  */
 export const CORNER = defineMethodFamily({
   key: 'corner', label: 'Corners',
-  appliesTo: module => module.shaped,
+  appliesTo: traits => traits.shaped,
   builds: design => hasRoundedCorner(design),
   default: 'butt',
 });
