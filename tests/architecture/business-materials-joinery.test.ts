@@ -14,7 +14,7 @@ import { makePiece } from '../../src/build/domain/make-parts';
 import { cutLayout } from '../../src/build/domain/make-cut-layout';
 import { PLATFORM_SHEET } from '../../src/furniture/domain/make/stock-sheet';
 import { substrateOf } from '../../src/catalogue/domain/materials/substrate';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { boardEurM2 } from '../../src/catalogue/domain/engine/catalog/price-list';
 import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { createDecorMaterial } from '../../src/view-3d/presentation/cabinet-materials';

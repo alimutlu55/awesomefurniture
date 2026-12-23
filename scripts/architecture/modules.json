@@ -8,7 +8,7 @@
  { "name": "room", "job": "Holds walls, openings and paint" },
  { "name": "furniture", "job": "Shapes one piece: its size, its boards and what is in it" },
  { "name": "layout", "job": "Says what stands in the room, and where" },
- { "name": "build", "job": "Turns a piece into boards, joints and steps" },
+ { "name": "build", "job": "Works out how a piece is made, its strength and its price" },
  { "name": "saving", "job": "Keeps designs and opens them again" },
  { "name": "view-3d", "job": "Shows a design in 3D" },
  { "name": "checks", "job": "Says what is wrong with a design" },

@@ -11,7 +11,7 @@ export const SET_SLIDES: PullOutSlides & { readonly sideMm: number } = {
 /**
  * Counterbalanced pull-down wardrobe lift rail mechanism.
  */
-export const PULL_DOWN_RAIL_ENTRY: HardwareEntry = withOwnProducts({
+export const PULL_DOWN_RAIL_ENTRY = withOwnProducts({
   key: 'pullDownRail',
   category: 'lift',
   name: 'Pull-down rail mechanism',
@@ -87,12 +87,12 @@ export const PULL_DOWN_RAIL_ENTRY: HardwareEntry = withOwnProducts({
     },
   },
   source: 'Counterbalanced wardrobe lift on System 32 side housings — common practice; check the maker\'s template.',
-});
+} satisfies HardwareEntry);
 
 /**
  * Pull-out trouser rack on side-mounted full-extension slides.
  */
-export const TROUSER_RACK_ENTRY: HardwareEntry = withOwnProducts({
+export const TROUSER_RACK_ENTRY = withOwnProducts({
   key: 'trouserRack',
   category: 'runner',
   name: 'Trouser pull-out rack',
@@ -164,12 +164,12 @@ export const TROUSER_RACK_ENTRY: HardwareEntry = withOwnProducts({
     },
   },
   source: 'Pull-out trouser frame on System 32 side runners — common practice; check the maker\'s template.',
-});
+} satisfies HardwareEntry);
 
 /**
  * Pull-out wire basket on side-mounted runners.
  */
-export const WIRE_BASKET_ENTRY: HardwareEntry = withOwnProducts({
+export const WIRE_BASKET_ENTRY = withOwnProducts({
   key: 'basket',
   category: 'runner',
   name: 'Pull-out wire basket on runners',
@@ -241,4 +241,4 @@ export const WIRE_BASKET_ENTRY: HardwareEntry = withOwnProducts({
     },
   },
   source: 'Pull-out wire basket on System 32 side runners — common practice; check the maker\'s template.',
-});
+} satisfies HardwareEntry);

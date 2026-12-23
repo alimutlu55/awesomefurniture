@@ -6,7 +6,7 @@ import { assemblyPlan } from '../../src/build/domain/assembly-plan';
 import { doorSheets } from '../../src/build/domain/drawings/door-sheet';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
 import { makePiece } from '../../src/build/domain/make-parts';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { evaluate } from '../../src/checks/domain/rules/rule-packs';
 import type { EditorCabinet, EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';

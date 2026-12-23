@@ -57,7 +57,7 @@ export const HANDLE_HEIGHT_MM = 1000;
  * Cabinet handles, including full-span pulls and single-screw knobs.
  * All dimensions in millimetres (mm).
  */
-export const HANDLE_ENTRY: HardwareEntry = {
+export const HANDLE_ENTRY = {
   key: 'handle',
   category: 'handle',
   name: 'Handle',
@@ -204,12 +204,12 @@ export const HANDLE_ENTRY: HardwareEntry = {
     },
   },
   source: 'common practice; check the maker\'s template',
-};
+} satisfies HardwareEntry;
 
 /**
  * Push-to-open latch for handleless fronts (`handleless_tip_on`).
  */
-export const PUSH_TO_OPEN_ENTRY: HardwareEntry = {
+export const PUSH_TO_OPEN_ENTRY = {
   key: 'pushLatch',
   category: 'handle',
   name: 'Push-to-open mechanism',
@@ -263,4 +263,4 @@ export const PUSH_TO_OPEN_ENTRY: HardwareEntry = {
     },
   },
   source: HANDLE_ENTRY.source,
-};
+} satisfies HardwareEntry;

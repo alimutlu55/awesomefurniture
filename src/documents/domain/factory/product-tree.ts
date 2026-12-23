@@ -1,6 +1,6 @@
 import { decorOf } from '../../../furniture/domain/boards/board-decor';
 import type { Board } from '../../../furniture/domain/boards/cabinet-boards';
-import type { BuildModel, BuiltPiece } from '../../../checks/domain/build-model';
+import type { BuildModel, BuiltPiece } from '../../../build/domain/build-model';
 import { installationKind } from '../../../design/domain/kitchen/kitchen-units';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import { type MakePart } from '../../../build/domain/make-parts';

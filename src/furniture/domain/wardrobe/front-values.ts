@@ -26,14 +26,14 @@ export type FrontDesign = PanelStockDesign & {
 };
 
 /** A front's thickness when the piece saves none and has no material to say: the hinge's thinnest door. Cm. */
-const NO_MATERIAL_FRONT_CM = (HINGE_ENTRY.rules.boardThicknessMm.min ?? 16) / 10;
+const NO_MATERIAL_FRONT_CM = HINGE_ENTRY.rules.boardThicknessMm.min / 10;
 /** The front thickness of a piece with no materials and none saved (a new piece before the studio stamps it): the hinge's
  * thinnest door. Reads no studio item. Centimetres. */
 export const unstockedFrontThickness = (): number => NO_MATERIAL_FRONT_CM;
 /** How far a closed door's middle stands in front of the carcass at least: the hinge's standoff. Cm. */
-const HINGE_STANDOFF_CM = (HINGE_ENTRY.rules.clearanceMm.standoff ?? 12) / 10;
+const HINGE_STANDOFF_CM = HINGE_ENTRY.rules.clearanceMm.standoff / 10;
 /** The bumper gap kept between the carcass's front edges and a closed door's back face, so a thick door clears. Cm. */
-const BUMPER_CM = (HINGE_ENTRY.rules.clearanceMm.bumper ?? 3) / 10;
+const BUMPER_CM = HINGE_ENTRY.rules.clearanceMm.bumper / 10;
 
 /** What the saved format and the domain accept for a front: 4 mm glass to a 5 cm framed or solid-wood door. Cm. */
 export const FRONT_THICKNESS_CM = { min: .4, max: 5, step: .1 } as const;
@@ -62,7 +62,7 @@ export const frontThicknessOf = (studioCtx: StudioContext, d: FrontDesign) => sa
 export const doorStandoff = (t: number, inset: boolean) => inset ? -t / 2 : Math.max(HINGE_STANDOFF_CM, t / 2 + BUMPER_CM);
 
 /** The hinge's reveal between fronts: a kitchen's reveal and the reveal between stacked inner fronts. Mm. */
-const HINGE_REVEAL_MM = HINGE_ENTRY.rules.clearanceMm.reveal ?? 3;
+const HINGE_REVEAL_MM = HINGE_ENTRY.rules.clearanceMm.reveal;
 /** A wardrobe's or storage piece's reveal round its doors when its fronts save none. Mm. */
 const CABINET_REVEAL_MM = 2;
 /** How far an inner drawer front's face stands behind the carcass's front edge, when the piece saves none. Mm. */

@@ -1,6 +1,6 @@
 import type { DrawingInput } from '../../../furniture/domain/placed-piece';
 import { derivingOnce } from '../../../kit/domain/drawings/derive-once';
-import { buildModel, type BuildModel, type BuildOptions } from '../../../checks/domain/build-model';
+import { buildModel, type BuildModel, type BuildOptions } from '../../../build/domain/build-model';
 import { evaluate } from '../../../checks/domain/rules/rule-packs';
 import type { EngineFinding, Evaluation } from '../../../checks/domain/rules/engine-rules';
 import type { DxfDrawing } from '../../../build/domain/dxf-drawing';

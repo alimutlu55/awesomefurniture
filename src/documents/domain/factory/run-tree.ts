@@ -1,5 +1,5 @@
 import { unitAxes } from '../../../basics/domain/geometry/turned';
-import type { BuildModel, BuiltRunPart } from '../../../checks/domain/build-model';
+import type { BuildModel, BuiltRunPart } from '../../../build/domain/build-model';
 import { installationKind } from '../../../design/domain/kitchen/kitchen-units';
 import { rimAlong } from '../../../layout/domain/kitchen/worktop-cutouts';
 import { RUN_TOLERANCE } from '../../../furniture/domain/kitchen/kitchen-runs';

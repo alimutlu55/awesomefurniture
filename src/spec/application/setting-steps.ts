@@ -1,3 +1,4 @@
+import { MAX_BAYS } from '../../design/domain/wardrobe/bays';
 import { STRIP_SIDES, type StripSide } from '../../design/domain/wardrobe/wall-strips';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { AccessoryFinish, HandleFinish, HandleKind, HandleSize } from '../../design/domain/wardrobe/material-choices';
@@ -272,7 +273,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     + 'the floor (each a little taller than the one over it). The drawers follow their fronts. For the whole piece, or one bay.',
     fields: {
       way: oneOf('How the fronts share their height', SIZING_MEANS),
-      bay: { is: 'number', what: 'One bay only, by number, 1 the left one; left out, the whole piece', min: 1, max: 6, optional: true,
+      bay: { is: 'number', what: 'One bay only, by number, 1 the left one; left out, the whole piece', min: 1, max: MAX_BAYS, optional: true,
         range: design => ({ kind: 'list', values: Array.from({ length: design.n }, (_, i) => i + 1), title: '', disabled: false }) },
     }, tools: ['piece:handles'],
     applies: (design, offer) => shownStacks(offer.studioCtx, design).length ? true : 'No drawers stand one over another in it with their fronts on show.',

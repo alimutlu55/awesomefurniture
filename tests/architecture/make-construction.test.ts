@@ -174,7 +174,7 @@ import { createProjectCodec } from '../../src/saving/infrastructure/serializatio
 import { createProject } from '../../src/design/domain/project/project';
 import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { inspect } from '../../src/checks/domain/inspect';
 import { assemblyGate } from '../../src/checks/domain/assembly-gate';
 

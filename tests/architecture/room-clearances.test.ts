@@ -6,7 +6,7 @@ import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { clearanceFindings } from '../../src/checks/domain/rules/clearance-pack';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { applyFix } from '../../src/checks/application/engine-fixes';

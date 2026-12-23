@@ -1,3 +1,4 @@
+import { modelRevision } from '../../src/build/domain/model-revision';
 import type { DrawingPiece } from '../../src/furniture/domain/placed-piece';
 import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
 import { MIN_WALL } from '../../src/catalogue/domain/make/board-values';
@@ -11,7 +12,7 @@ import { drawerBoxes } from '../../src/furniture/domain/boards/drawer-box';
 import { hardwareThicknessFindings } from '../../src/checks/domain/drawings/manufacturing-rules/hardware-thickness';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { modelRevision, validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
+import { validateForManufacture } from '../../src/checks/domain/drawings/manufacturing-validation';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';

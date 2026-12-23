@@ -30,7 +30,7 @@ const OWN_LEG: OwnProductExtra = {
  * its plate, or a welded steel frame the whole piece stands on (leg-shapes.ts has their lines, make/leg-places.ts where they
  * stand). Apart from the adjustable leg hidden behind a plinth board (legs-brackets-hardware.ts).
  */
-export const FURNITURE_LEG_ENTRY: HardwareEntry = withOwnProducts({
+export const FURNITURE_LEG_ENTRY = withOwnProducts({
   key: 'furnitureLeg',
   category: 'leg',
   name: 'Furniture leg',
@@ -84,7 +84,7 @@ export const FURNITURE_LEG_ENTRY: HardwareEntry = withOwnProducts({
   },
   source: 'Bought furniture legs with a screwed plate, 100, 150 and 200 mm, and a welded frame of 20 mm square steel tube: common retail practice; '
     + 'loads from bauhaus.at, shop.hettich.com and prettypegs.com where a leg of that kind has one.',
-}, OWN_LEG);
+} satisfies HardwareEntry, OWN_LEG);
 
 /** The leg's shape. Every product of the entry states one. */
 export const legSpec = (product: HardwareVariantSpec) => product.leg!;

@@ -1,7 +1,7 @@
 import type { CreditCurrency } from '../../catalogue/domain/credits/credit-catalog';
 import { buildModel } from '../domain/build-model';
-import { BUILDER_PROFILES } from '../domain/catalog/builder-profiles';
-import { type Quote, quote } from '../domain/catalog/quote';
+import { BUILDER_PROFILES } from '../domain/cost/builder-profiles';
+import { type Quote, quote } from '../domain/cost/quote';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
 import { drawingInputOf } from '../../layout/application/scene-input';
 import type { StudioContext } from '../../catalogue/domain/studio-context';

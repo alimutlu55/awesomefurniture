@@ -49,11 +49,11 @@ const CONFIRMAT_FACE = CONFIRMAT_ENTRY.drilling[0]!, CONFIRMAT_EDGE = CONFIRMAT_
 const SHORT_DOWEL_EDGE = DOWEL_ENTRY.drilling[3]!;
 /** A joint shorter than this takes one connector in its middle: there is no room for two a System 32 step apart with
  * board left round each. From it on a joint takes at least two, so the boards cannot turn about one. */
-const CONNECTOR_MIN_DUAL_CM = (CONFIRMAT_ENTRY.rules.clearanceMm.endCutShort ?? 64) / 10;
-const CONNECTOR_INSET_CM = (CONFIRMAT_ENTRY.rules.edgeInsetMm ?? 50) / 10;
-const CONNECTOR_SPACING_CM = (CONFIRMAT_ENTRY.rules.maxSpacingMm ?? 300) / 10;
-const CONNECTOR_PITCH_CM = (CONFIRMAT_ENTRY.rules.pitchMm ?? 32) / 10;
-const NAIL_SPACING_CM = (NAIL_ENTRY.rules.maxSpacingMm ?? 150) / 10;
+const CONNECTOR_MIN_DUAL_CM = CONFIRMAT_ENTRY.rules.clearanceMm.endCutShort / 10;
+const CONNECTOR_INSET_CM = CONFIRMAT_ENTRY.rules.edgeInsetMm / 10;
+const CONNECTOR_SPACING_CM = CONFIRMAT_ENTRY.rules.maxSpacingMm / 10;
+const CONNECTOR_PITCH_CM = CONFIRMAT_ENTRY.rules.pitchMm / 10;
+const NAIL_SPACING_CM = NAIL_ENTRY.rules.maxSpacingMm / 10;
 /** A board takes nails only where it reaches this far past the back's face (the nail entry's rule). */
 const NAIL_MIN_REACH_CM = NAIL_ENTRY.rules.minReachMm! / 10;
 const NAIL_SIZE = NAIL_ENTRY.display.listLine.defaultSpec;

@@ -1,3 +1,4 @@
+import { bayContents, bayWeights } from '../../../design/domain/wardrobe/bays';
 import type { EditorDesign, EditorItem } from '../../../design/domain/wardrobe/editor-design';
 import { createInitialDesign } from '../wardrobe/default-design';
 import { defaultMaterials } from '../../../catalogue/domain/materials/configured-materials';
@@ -84,8 +85,8 @@ export const presetSize = (preset: object | undefined): { w?: number; h?: number
 export function createKitchenCover(studioCtx: StudioContext, from: EditorDesign, width: number): EditorDesign {
   const unitKey = from.unit ?? 'base', inside = kitchenInside(from.h, unitKey, from.plinthHeight, wardrobePanelThickness(studioCtx, from)), def = fitting('cover')!;
   const { min, max } = fittingHeightsOf(from, 'cover');
-  const secs: EditorItem[][] = [[{ k: 'cover', h: Math.max(min, Math.min(max, inside)), purpose: def.purpose }], [], [], [], [], []];
-  return { ...structuredClone(from), w: Math.round(width * 10) / 10, n: 1, wt: [100, 100, 100, 100, 100, 100], secs, dividers: [],
+  const secs = bayContents<EditorItem>([[{ k: 'cover', h: Math.max(min, Math.min(max, inside)), purpose: def.purpose }]]);
+  return { ...structuredClone(from), w: Math.round(width * 10) / 10, n: 1, wt: bayWeights(), secs, dividers: [],
     leftPanelThickness: undefined, rightPanelThickness: undefined, endPanelSides: undefined, endPanelThickness: undefined };
 }
 
@@ -113,7 +114,7 @@ export const atPresetHeight = (design: Pick<EditorDesign, 'unit' | 'h' | 'secs'>
 export function createKitchenDesign(studioCtx: StudioContext, unitKey: KitchenUnitKey, presetKey?: string, empty = false): EditorDesign {
   const unit = kitchenUnit(unitKey), preset = kitchenPreset(presetKey);
   const design = createInitialDesign();
-  const secs: EditorItem[][] = [[], [], [], [], [], []];
+  const secs = bayContents<EditorItem>();
   const own = preset && preset.unit === unitKey ? preset : undefined, size = presetSize(own), h = size.h ?? unit.h;
   const base: EditorDesign = { ...design, w: size.w ?? unit.w, h, d: unit.d, n: 1, secs, fin: 'White', materials: defaultMaterials('White'), doors: 'none', product: 'kitchen', unit: unitKey };
   // The one preset builder (preset-builder.ts): the preset's parts, else the unit's plain storage, fill its opening.

@@ -5,7 +5,7 @@ import type { HardwareEntry } from './hardware-types';
  * Screwed through a Ø7 mm face clearance bore into a Ø5 × 45 mm end pilot hole.
  * All dimensions in millimetres (mm).
  */
-export const CONFIRMAT_ENTRY: HardwareEntry = {
+export const CONFIRMAT_ENTRY = {
   key: 'confirmat',
   category: 'connector',
   name: 'Connector screw',
@@ -64,12 +64,12 @@ export const CONFIRMAT_ENTRY: HardwareEntry = {
     listLine: { label: 'Connector screw', unit: 'pc', defaultSpec: '7 × 50' },
   },
   source: 'One-piece cabinet connector screw Ø7 × 50 mm (Ø7 mm face through-bore, Ø5 × 45 mm end pilot bore, 50 mm edge inset, max 300 mm spacing) — generic European panel-joinery practice.',
-};
+} satisfies HardwareEntry;
 
 /**
  * Eccentric cam lock housing (Ø15 × 12.5 mm at 34 mm from the joint plane).
  */
-export const CAM_ENTRY: HardwareEntry = {
+export const CAM_ENTRY = {
   key: 'cam',
   category: 'connector',
   name: 'Cam connector',
@@ -129,12 +129,12 @@ export const CAM_ENTRY: HardwareEntry = {
     listLine: { label: 'Cam connector', unit: 'pc', defaultSpec: '15 mm' },
   },
   source: 'Eccentric cam lock housing Ø15 × 12.5 mm for 18 mm board, 34 mm drilling distance from joint edge (Ø8 × 34 mm edge bore) — generic System 32 Knock-Down (KD) fitting practice.',
-};
+} satisfies HardwareEntry;
 
 /**
  * Cam dowel bolt (34 mm drilling distance, Ø5 × 11 mm Euro thread into the face board).
  */
-export const BOLT_ENTRY: HardwareEntry = {
+export const BOLT_ENTRY = {
   key: 'bolt',
   category: 'connector',
   name: 'Cam bolt',
@@ -190,7 +190,7 @@ export const BOLT_ENTRY: HardwareEntry = {
     listLine: { label: 'Cam bolt', unit: 'pc', defaultSpec: '34' },
   },
   source: CAM_ENTRY.source,
-};
+} satisfies HardwareEntry;
 
 /** A wooden dowel's holes, in the face of one board and the end of the other. */
 const DOWEL_FACE = { dMm: 8, depthMm: 12 }, DOWEL_END = { dMm: 8, depthMm: 25 };
@@ -200,7 +200,7 @@ const DOWEL_FACE = { dMm: 8, depthMm: 12 }, DOWEL_END = { dMm: 8, depthMm: 25 };
  * A dowel is about half as thick as the board it stands in; which one a drawer's walls take, and the 9 mm its hole goes into
  * the face of a 12 mm wall (3 mm of board left behind it), are to confirm with a workshop.
  */
-export const DOWEL_ENTRY: HardwareEntry = {
+export const DOWEL_ENTRY = {
   key: 'dowel',
   category: 'connector',
   name: 'Dowel',
@@ -276,12 +276,12 @@ export const DOWEL_ENTRY: HardwareEntry = {
   },
   source: 'Fluted hardwood dowel pins Ø8 × 35 mm (12 mm face bore + 25 mm edge bore) and Ø6 × 30 mm for shallow sloped-top joints (10 mm + 22 mm); '
     + 'Ø8 × 30 mm expanding plastic dowels hammered through a knock-down drawer back into its sides — DIN 68150 / generic joinery practice.',
-};
+} satisfies HardwareEntry;
 
 /**
  * Wood/chipboard and machine screws (4 × 40 plinth/box, 4 × 30 or 4 × 25 drawer front, 4 × 14 bracket, 4 × 12 runner, M4 × 6 cargo lock).
  */
-export const SCREW_ENTRY: HardwareEntry = {
+export const SCREW_ENTRY = {
   key: 'screw',
   category: 'fixing',
   name: 'Screw',
@@ -342,12 +342,12 @@ export const SCREW_ENTRY: HardwareEntry = {
     listLine: { label: 'Screw', unit: 'pc', defaultSpec: '4 × 40' },
   },
   source: 'Countersunk and pan-head chipboard screws Ø4 × 12–40 mm (Ø4 mm clearance bore, Ø2.5 mm pilot bore) and M4 × 6 mm machine screws — generic cabinetmaking practice.',
-};
+} satisfies HardwareEntry;
 
 /**
  * Back panel pin nail (1.6 × 20 mm driven at 150 mm centres around the rear rebate or drawer bottom).
  */
-export const NAIL_ENTRY: HardwareEntry = {
+export const NAIL_ENTRY = {
   key: 'nail',
   category: 'fixing',
   name: 'Nail',
@@ -390,4 +390,4 @@ export const NAIL_ENTRY: HardwareEntry = {
     listLine: { label: 'Nail', unit: 'pc', defaultSpec: '1.6 × 20' },
   },
   source: 'Back panel pin nail Ø1.6 × 20 mm driven at 150 mm centres into rear rebate or drawer box bottom — generic cabinetmaking practice.',
-};
+} satisfies HardwareEntry;

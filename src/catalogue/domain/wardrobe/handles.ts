@@ -78,7 +78,7 @@ export function variantFromHandle(h: HandleDef): HardwareVariantSpec {
   };
 }
 
-export const HANDLES: readonly (HandleDef & { readonly key: HandleKind })[] = (HANDLE_ENTRY.variants ?? []).map(
+export const HANDLES: readonly (HandleDef & { readonly key: HandleKind })[] = HANDLE_ENTRY.variants.map(
   v => handleFromVariant(v) as HandleDef & { readonly key: HandleKind },
 );
 
@@ -138,7 +138,7 @@ export function withHandleOverride<T extends { readonly kind?: string | undefine
   return (size === undefined || rest.kind && !handleSizeFits(studioCtx, rest.kind, size) ? rest : { ...rest, size }) as T;
 }
 
-const FULL_END_SHORT_CM = (HANDLE_ENTRY.rules.clearanceMm.endCutShort ?? 100) / 10;
+const FULL_END_SHORT_CM = HANDLE_ENTRY.rules.clearanceMm.endCutShort / 10;
 
 /** The screw centres along the front, from the handle's centre, in centimetres; `length` is the run of the front the
  * handle lies along (a door's height for a vertical handle). A full-height handle stops 5 cm short of each end. */
@@ -167,13 +167,13 @@ export const finishWords = (finish: { readonly name: string; readonly code?: str
 /** Whether a handle stands on the front's edge (an edge or profile pull) rather than in from it. */
 export const handleOnEdge = (kind: HandleDef) => kind.role === 'edge' || kind.role === 'profile';
 /** How far in from the free edge a handle's centre stands on a door. Cm. */
-const FROM_EDGE = (HANDLE_ENTRY.rules.edgeInsetMm ?? 40) / 10;
+const FROM_EDGE = HANDLE_ENTRY.rules.edgeInsetMm / 10;
 /** Stamped lip thickness of an edge/profile pull (from HANDLE_ENTRY), cm. */
-export const EDGE_LIP_CM = (HANDLE_ENTRY.rules.clearanceMm.edgeLip ?? 1.5) / 10;
+export const EDGE_LIP_CM = HANDLE_ENTRY.rules.clearanceMm.edgeLip / 10;
 /** Half of the edge/profile pull lip: seats the pull flush with the door's edge so it never crosses into the reveal. Cm. */
 const EDGE_LIP_INSET = EDGE_LIP_CM / 2;
 /** How far below the top of a drawer front (>= 20 cm tall) a horizontal handle sits. Cm. */
-const DRAWER_TOP_DROP = (HANDLE_ENTRY.rules.clearanceMm.topDrop ?? 60) / 10;
+const DRAWER_TOP_DROP = HANDLE_ENTRY.rules.clearanceMm.topDrop / 10;
 const [BAR, POST] = HANDLE_ENTRY.display.model3d.primitives;
 
 /**

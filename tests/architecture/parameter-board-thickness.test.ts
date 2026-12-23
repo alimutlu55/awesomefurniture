@@ -13,7 +13,7 @@ import { stampNewPiece } from '../../src/furniture/domain/catalog/stamp';
 import { param, parameter, parameterRange } from '../../src/furniture/domain/construction/parameters';
 import { pieceConstruction } from '../../src/setup/domain/construction/piece-construction';
 import { placePieces } from '../../src/layout/domain/room-pieces';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { createKitchenCover, createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { applyBoardMaterial } from '../../src/furniture/domain/boards/board-stock-selection';
 import { effectiveDrawerBoxThicknessMm } from '../../src/catalogue/domain/make/board-values';

@@ -16,27 +16,26 @@ const CARGO_BRACKET_DRILL = CARGO_MECHANISM_ENTRY.drilling[1]!;
 /** GTV Cargo Movix 150 / 200 side-mount manual specifications (centimetres unless noted), from `CARGO_MECHANISM_ENTRY`. */
 export const CARGO_MOVIX_SPECS = {
   /** Vertical spacing between lower and upper slides: 374 mm (Manual Pages 2 & 3). */
-  slideVerticalSpacing: (CARGO_MECHANISM_ENTRY.rules.pitchMm ?? 374) / 10,
+  slideVerticalSpacing: CARGO_MECHANISM_ENTRY.rules.pitchMm / 10,
   /** Lower slide minimum distance from cabinet interior bottom: *min 50 mm undermount / *35 mm ball-bearing (Page 2). */
-  lowerSlideOffset: (CARGO_MECHANISM_ENTRY.rules.clearanceMm.bottomGap ?? 50) / 10,
+  lowerSlideOffset: CARGO_MECHANISM_ENTRY.rules.clearanceMm.bottomGap / 10,
   /** First slide screw hole setback from cabinet front edge: 45 mm undermount / 36 mm ball-bearing (Page 2). */
-  slideFrontSetback: (CARGO_MECHANISM_ENTRY.rules.systemLineMm ?? 45) / 10,
+  slideFrontSetback: CARGO_MECHANISM_ENTRY.rules.systemLineMm / 10,
   /** Span between front (2–3 pręt) and rear (16–17 pręt) slide brackets: 192 mm (Pages 2 & 3). */
-  slideBracketSpan: (CARGO_MECHANISM_ENTRY.rules.maxSpacingMm ?? 192) / 10,
+  slideBracketSpan: CARGO_MECHANISM_ENTRY.rules.maxSpacingMm / 10,
   /** Lower front fixing bracket height from bottom: *142 mm undermount / *106 mm ball-bearing (Page 2). */
-  lowerFrontBracketOffset: (CARGO_MECHANISM_ENTRY.rules.edgeInsetMm ?? 142) / 10,
+  lowerFrontBracketOffset: CARGO_MECHANISM_ENTRY.rules.edgeInsetMm / 10,
   /** Vertical spacing between lower and upper front fixing brackets: 374 mm (Page 2). */
-  frontBracketSpacing: (CARGO_MECHANISM_ENTRY.rules.pitchMm ?? 374) / 10,
+  frontBracketSpacing: CARGO_MECHANISM_ENTRY.rules.pitchMm / 10,
   /** Horizontal screw spacing on Mocowania frontu: 78 mm = ±3.9 cm (Pages 2 & 3). */
-  frontBracketScrewSpacing: (CARGO_BRACKET_DRILL.pitchMm ?? 78) / 10,
+  frontBracketScrewSpacing: CARGO_BRACKET_DRILL.pitchMm / 10,
   /** Front fixing bracket body dimensions: 103.5 × 36.5 mm (Page 3). */
   frontBracketWidth: CARGO_BRACKET_PRIM.sizeMm[0] / 10,
   frontBracketHeight: CARGO_BRACKET_PRIM.sizeMm[1] / 10,
   /** Maximum rated cargo load: 15 kg (Page 1). */
-  maxLoadKg: CARGO_MECHANISM_ENTRY.variants?.[0]?.loadKg ?? 15,
-  /** Nominal slide length 450 mm / full extension travel 430 mm (Pages 1 & 7). */
-  nominalSlideMm: CARGO_MECHANISM_ENTRY.sizesMm[0] ?? 450,
-  extensionTravelMm: 430,
+  maxLoadKg: CARGO_MECHANISM_ENTRY.variants[0]!.loadKg!,
+  /** Nominal slide length 450 mm (Pages 1 & 7). */
+  nominalSlideMm: CARGO_MECHANISM_ENTRY.sizesMm[0]!,
 } as const;
 
 export interface CargoBasketTier {

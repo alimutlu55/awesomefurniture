@@ -17,7 +17,7 @@ const TOP_HUNG = { carriage: 'top', laneMm: 41, headMm: 0, floorMm: 0, leafTopMm
  * track) or top-hung (hangers running in the head track, a guide on the base), on two tracks (leaves alternate back and
  * front) or three (three leaves, one on each). `track` is how much room each takes (sliding-doors.ts reads it).
  */
-export const SLIDING_TRACK_ENTRY: HardwareEntry = {
+export const SLIDING_TRACK_ENTRY = {
   key: 'slidingTrack',
   category: 'track',
   name: 'Sliding door track set',
@@ -89,10 +89,10 @@ export const SLIDING_TRACK_ENTRY: HardwareEntry = {
     + ' under the carcass top, the bottom track pressed into a groove in the base (a 19 mm panel at least for a screwed track, an 18 mm one glued);'
     + ' leaves inset between the sides, 41 mm between leaf planes, 1200–3000 mm cut-to-length track, leaves 450–1200 × up to 2600 mm, 30 mm overlap,'
     + ' up to 50 kg a leaf bottom-running and 40 kg top-hung. Groove sizes are common practice — check the chosen maker\'s template before production.',
-};
+} satisfies HardwareEntry;
 
 /** A soft-close damper for a sliding leaf: one at each end of its run, clipped into the head track. */
-export const SLIDING_DAMPER_ENTRY: HardwareEntry = {
+export const SLIDING_DAMPER_ENTRY = {
   key: 'slidingDamper',
   category: 'track',
   name: 'Sliding door soft-close damper',
@@ -139,10 +139,10 @@ export const SLIDING_DAMPER_ENTRY: HardwareEntry = {
     listLine: { label: 'Sliding door soft-close damper', unit: 'pc', defaultSpec: 'Clip-in damper with activator, 2 per leaf' },
   },
   source: 'Generic sliding door soft-close: one damper with its activator at each end of a leaf\'s run, rated to the leaf weight of its gear — generic millwork practice.',
-};
+} satisfies HardwareEntry;
 
 /** The aluminium frame of a sliding leaf: upright handle profiles, top and bottom rails and transoms round its infill. */
-export const SLIDING_PROFILE_ENTRY: HardwareEntry = {
+export const SLIDING_PROFILE_ENTRY = {
   key: 'slidingProfile',
   category: 'track',
   name: 'Aluminium sliding door profile',
@@ -193,4 +193,4 @@ export const SLIDING_PROFILE_ENTRY: HardwareEntry = {
   },
   source: 'Generic aluminium wardrobe door frame (44 mm handle profile, 36 mm rails, 24 mm transoms, 32 mm deep, 10 mm board or 4 mm mirror'
     + ' and glass infill) — generic millwork practice. Check the maker\'s profile sections before production.',
-};
+} satisfies HardwareEntry;

@@ -1,11 +1,11 @@
+import { modelRevision } from './model-revision';
 import { decorOf } from '../../furniture/domain/boards/board-decor';
 import type { DrawingInput, PlacedPiece } from '../../furniture/domain/placed-piece';
-import { modelRevision } from './drawings/manufacturing-validation';
 import { derivingOnce } from '../../kit/domain/drawings/derive-once';
 import { placedOnce } from '../../layout/domain/room-pieces';
-import { type RunPart, runParts } from '../../build/domain/drawings/run-parts';
+import { type RunPart, runParts } from './drawings/run-parts';
 import type { Construction } from '../../design/domain/make/make-construction';
-import { type MakePiece, makePlacedPiece } from '../../build/domain/make-parts';
+import { type MakePiece, makePlacedPiece } from './make-parts';
 import { supportsNailedBack } from '../../furniture/domain/wardrobe/carcass';
 import { type Content, piecesContents } from '../../furniture/domain/strength/contents';
 import { type LoadCheck, loadChecks, weightOf } from './physics/structure';
@@ -19,7 +19,7 @@ import type { StudioContext } from '../../catalogue/domain/studio-context';
  *
  * It does not derive the furniture again. Each piece comes from Make (`makePlacedPiece`), which builds from the same
  * board list as the cutting list, the drawings and the manufacturing check (`pieceBoards` → `cabinetBoards`). The model
- * adds what Make does not know: what is kept in the piece and what carries it (physics/contents.ts), how hard each
+ * adds what Make does not know: what is kept in the piece and what carries it (furniture/domain/strength/contents.ts), how hard each
  * part works (physics/structure.ts) and what the piece weighs. It also holds the parts a kitchen run shares and no
  * piece owns (worktop, backsplash, plinth), from the same list the cutting list writes them from (`runParts`), so the
  * scene's weight and price count them.

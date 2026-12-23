@@ -18,8 +18,8 @@ export interface InteriorDesign {
 }
 
 /** The rail entry's rail drop and hanging depth: the platform values when a piece saves none. Millimetres. */
-export const railDropFallbackMm = (): number => RAIL_ENTRY.rules.clearanceMm.topDrop ?? 60;
-export const minHangingDepthFallbackMm = (): number => RAIL_ENTRY.rules.minCarcassDepthMm ?? 530;
+export const railDropFallbackMm = (): number => RAIL_ENTRY.rules.clearanceMm.topDrop;
+export const minHangingDepthFallbackMm = (): number => RAIL_ENTRY.rules.minCarcassDepthMm;
 
 /** How far a hanging rail's centre sits below the top of its fitting's clear space, so hanger hooks clear the board
  * above: saved, else the rail entry's. Centimetres. */
@@ -34,7 +34,7 @@ export const railRadius = (): number => RAIL_ENTRY.display.model3d.primitives[0]
 /** What a rail hung facing the front needs: a space this wide and a piece this deep (outer depth). The rail entry's,
  * so a business's own rail brings its own. Centimetres. */
 export function frontRailNeeds(): { readonly width: number; readonly depth: number } {
-  const needs = RAIL_ENTRY.rules.frontFacingMm ?? { minWidth: 550, minDepth: 350 };
+  const needs = RAIL_ENTRY.rules.frontFacingMm;
   return { width: needs.minWidth / 10, depth: needs.minDepth / 10 };
 }
 

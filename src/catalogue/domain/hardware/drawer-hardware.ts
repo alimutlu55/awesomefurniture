@@ -99,7 +99,7 @@ export const DRAWER_FRONT_FIXING: FixingSpec = {
  * Every dimension is in millimetres (mm). What a drawer is built round is its product's (`runner`, runner-geometry.ts): the
  * entry's own rules, holes and motion below are the app's runner's, read from it.
  */
-export const RUNNER_ENTRY: HardwareEntry = {
+export const RUNNER_ENTRY = {
   key: 'runner',
   category: 'runner',
   name: 'Drawer runners, bottom-mounted',
@@ -194,13 +194,13 @@ export const RUNNER_ENTRY: HardwareEntry = {
   source: 'Bottom-mounted knock-down drawer runners: screwed to the cabinet only on the System 32 37 mm line (two front screws, '
     + 'rear peg), the box hooked on at the back and locked at the front; 12.5 mm side clearance, 250–600 mm lengths. '
     + 'Common practice for flat-pack drawers; check the maker\'s template before drilling.',
-};
+} satisfies HardwareEntry;
 
 /**
  * The front lock of a bottom-mounted runner: a locking plate under the drawer bottom over the runner's front pin, and a
  * lever screwed onto the pin and turned, so the drawer cannot lift off its runners. One plate and one lever a side.
  */
-export const DRAWER_LOCK_ENTRY: HardwareEntry = {
+export const DRAWER_LOCK_ENTRY = {
   key: 'drawerLock',
   category: 'runner',
   name: 'Drawer front lock',
@@ -250,14 +250,14 @@ export const DRAWER_LOCK_ENTRY: HardwareEntry = {
   },
   source: 'Front locking device of bottom-mounted knock-down drawer runners: a plate over the runner\'s front pin under the drawer bottom '
     + 'and a lever screwed onto the pin — common flat-pack practice.',
-};
+} satisfies HardwareEntry;
 
 /**
  * The locking devices of a hidden runner: a left and a right one, screwed under the drawer to the back of its front, over the
  * front ends of the runners, which they click onto as the drawer is pushed home. Set out by their maker's template, so no
  * holes are given for them. They come with the pair as it is priced (drawer runners), so they cost nothing here.
  */
-export const DRAWER_CATCH_ENTRY: HardwareEntry = {
+export const DRAWER_CATCH_ENTRY = {
   key: 'drawerCatch',
   category: 'runner',
   name: 'Drawer locking device',
@@ -306,4 +306,4 @@ export const DRAWER_CATCH_ENTRY: HardwareEntry = {
   },
   source: 'Locking devices T51.7601 L and R of Blum MOVENTO 760H (TD-057/2EN, LIT.MOV5000.09.16), ordered beside the runners and screwed on with the '
     + 'drilling template T65.1000.02.',
-};
+} satisfies HardwareEntry;

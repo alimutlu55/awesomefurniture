@@ -1,3 +1,4 @@
+import { MAX_BAYS } from '../../../design/domain/wardrobe/bays';
 import { fillRoom, layoutSketch, openBays, ownThickness, type PlacedCell, sketchBays, sketchGeometry, sketchInterior, splitRect } from './sketch-layout';
 import type { LeafSettings } from '../../../design/domain/wardrobe/front-settings';
 import { horizontalDividerOrdinate, plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
@@ -34,8 +35,8 @@ export function sketchToDesign(
   const { leaves: _leaves, ...kept } = base.fronts ?? {}, keptFronts = { ...kept, ...definedOnly(s.fronts) };
   const design: EditorDesign = {
     ...base, w: s.w, h: s.h, d: s.d, n: bays.length,
-    wt: [...widths.map(w => Math.round(w * 10)), ...Array(Math.max(0, 6 - bays.length)).fill(100)],
-    secs: Array.from({ length: Math.max(6, bays.length) }, () => []), dividers: [], shape: undefined, proposal: null,
+    wt: [...widths.map(w => Math.round(w * 10)), ...Array(Math.max(0, MAX_BAYS - bays.length)).fill(100)],
+    secs: Array.from({ length: Math.max(MAX_BAYS, bays.length) }, () => []), dividers: [], shape: undefined, proposal: null,
     openFloors: openBays(s, panel, plinthOf(base)),
     doors: 'none', fronts: savedFronts(studioCtx, keptFronts, base),
   };

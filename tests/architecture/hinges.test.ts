@@ -9,7 +9,7 @@ import { cabinetDoorLeaves } from '../../src/furniture/domain/wardrobe/door-layo
 import { leafHingeCount } from '../../src/furniture/domain/wardrobe/door-leaf';
 import { leafClamped, leafKg } from '../../src/furniture/domain/wardrobe/door-fit';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
 import { placePieces } from '../../src/layout/domain/room-pieces';

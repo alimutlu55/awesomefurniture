@@ -5,7 +5,7 @@ import { OWN_PRODUCT_HEIGHT_FIELDS, withOwnProducts } from './own-product-fields
  * Adjustable cabinet/kitchen plinth leg (80–150 mm height, 50 mm corner inset, 60 mm kitchen plinth setback).
  * All dimensions in millimetres (mm).
  */
-export const LEG_ENTRY: HardwareEntry = withOwnProducts({
+export const LEG_ENTRY = withOwnProducts({
   key: 'leg',
   category: 'leg',
   name: 'Adjustable leg',
@@ -60,12 +60,12 @@ export const LEG_ENTRY: HardwareEntry = withOwnProducts({
   },
   source: 'Adjustable kitchen plinth leg (80–150 mm height, ±15 mm levelling thread, 50 mm corner inset, 60 mm plinth setback) — generic European kitchen cabinet practice.',
   // B85: an own leg may give how far it adjusts (`heightMm`); the platform leg gives none, so it limits no plinth.
-}, OWN_PRODUCT_HEIGHT_FIELDS);
+} satisfies HardwareEntry, OWN_PRODUCT_HEIGHT_FIELDS);
 
 /**
  * Snap-on plinth clip attaching the continuous kickboard to the front adjustable legs.
  */
-export const PLINTH_CLIP_ENTRY: HardwareEntry = {
+export const PLINTH_CLIP_ENTRY = {
   key: 'plinthClip',
   category: 'plinth',
   name: 'Plinth clip',
@@ -117,12 +117,12 @@ export const PLINTH_CLIP_ENTRY: HardwareEntry = {
     listLine: { label: 'Plinth clip', unit: 'pc', defaultSpec: 'snap-on leg clip' },
   },
   source: LEG_ENTRY.source,
-};
+} satisfies HardwareEntry;
 
 /**
  * Concealed adjustable wall cabinet hanger pair (vertical and depth adjustment screws).
  */
-export const CABINET_HANGER_ENTRY: HardwareEntry = withOwnProducts({
+export const CABINET_HANGER_ENTRY = withOwnProducts({
   key: 'hanger',
   category: 'bracket',
   name: 'Cabinet hanger, adjustable',
@@ -178,12 +178,12 @@ export const CABINET_HANGER_ENTRY: HardwareEntry = withOwnProducts({
     listLine: { label: 'Cabinet hanger, adjustable', unit: 'pair', defaultSpec: 'pair' },
   },
   source: 'Concealed adjustable wall cabinet hanger pair (vertical & depth adjustment screws, 65 kg/pair rated on wall rail) — EN 15939 / generic cabinet hanging practice.',
-});
+} satisfies HardwareEntry);
 
 /**
  * Anti-tip wall fixing L-bracket for tall wardrobes and larder cabinets.
  */
-export const WALL_BRACKET_ENTRY: HardwareEntry = withOwnProducts({
+export const WALL_BRACKET_ENTRY = withOwnProducts({
   key: 'bracket',
   category: 'bracket',
   name: 'Wall fixing bracket',
@@ -236,12 +236,12 @@ export const WALL_BRACKET_ENTRY: HardwareEntry = withOwnProducts({
     listLine: { label: 'Wall fixing bracket', unit: 'pc', defaultSpec: 'anti-tip L-bracket' },
   },
   source: 'Anti-tip cabinet wall-restraint L-bracket (40 × 40 mm steel angle, 100 mm side inset at top board) — EN 14749 furniture stability practice.',
-});
+} satisfies HardwareEntry);
 
 /**
  * Wall shelf support bracket (one at each end and at most 800 mm apart).
  */
-export const SHELF_BRACKET_ENTRY: HardwareEntry = withOwnProducts({
+export const SHELF_BRACKET_ENTRY = withOwnProducts({
   key: 'shelfBracket',
   category: 'bracket',
   name: 'Shelf bracket',
@@ -291,4 +291,4 @@ export const SHELF_BRACKET_ENTRY: HardwareEntry = withOwnProducts({
     listLine: { label: 'Shelf bracket', unit: 'pc', defaultSpec: 'for 250 mm deep' },
   },
   source: 'Heavy-duty wall shelf bracket (one at each end, maximum 800 mm centre spacing) — generic joinery installation practice.',
-});
+} satisfies HardwareEntry);

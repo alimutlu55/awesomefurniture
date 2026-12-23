@@ -8,7 +8,7 @@ import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { presetChoice } from '../../src/furniture/domain/piece-presets';
 import { RUNNER_ENTRY } from '../../src/catalogue/domain/hardware/hardware-registry';
 import { NARROWEST_DRAWER_MM } from '../../src/catalogue/domain/hardware/own-runner';

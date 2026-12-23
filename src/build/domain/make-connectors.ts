@@ -23,7 +23,7 @@ const DOWEL_FACE = DOWEL_ENTRY.drilling[0]!, DOWEL_EDGE = DOWEL_ENTRY.drilling[1
 const SHORT_DOWEL_FACE = DOWEL_ENTRY.drilling[2]!, SHORT_DOWEL_EDGE = DOWEL_ENTRY.drilling[3]!;
 const BOLT_HOLE = BOLT_ENTRY.drilling[0]!;
 const CAM_HOLE = CAM_ENTRY.drilling[0]!, CAM_EDGE = CAM_ENTRY.drilling[1]!;
-const CAM_LINE_CM = (CAM_ENTRY.rules.systemLineMm ?? 34) / 10;
+const CAM_LINE_CM = CAM_ENTRY.rules.systemLineMm / 10;
 
 /** A joint as a connector sees it: the joint, the axis across the edge board's thickness, the axis the joint runs along,
  * both boards, and whether the face board is joined from both its faces (a centre panel). */
@@ -140,7 +140,7 @@ export const CONNECTORS: Readonly<Record<string, Connector>> = Object.freeze({
   /** Glued dowels in both boards (a short one from inside where a rising roof leaves no room for the full one). */
   dowel: { build: ({ joint: j, at: p, first, short }) => {
     const faceHole = short ? SHORT_DOWEL_FACE : DOWEL_FACE, edgeHole = short ? SHORT_DOWEL_EDGE : DOWEL_EDGE;
-    const size = short ? (DOWEL_ENTRY.variants?.[1]?.sizeLabel ?? '6 × 30') : DOWEL_ENTRY.display.listLine.defaultSpec;
+    const size = short ? DOWEL_ENTRY.variants[1]!.sizeLabel : DOWEL_ENTRY.display.listLine.defaultSpec;
     return { holes: [{ board: j.face, kind: 'dowel', at: p, axis: j.axis, sign: -j.side as 1 | -1, d: faceHole.dMm, depth: faceHole.depthMm, of: first },
       { board: j.edge, kind: 'dowel', at: p, axis: j.axis, sign: j.side as 1 | -1, d: edgeHole.dMm, depth: edgeHole.depthMm, of: first }],
       fittings: [{ kind: 'dowel', at: p, axis: j.axis, boards: [j.face, j.edge], size }] };

@@ -7,7 +7,7 @@ import { shelfStocks, withShelfThickness } from './boards/bay-shelves';
 import { shelfThicknessMm } from '../../catalogue/domain/make/board-values';
 import type { BoardDecorSKU } from '../../catalogue/domain/materials/decor-types';
 import { isSplit, mm, SKETCH_BOARD, type SketchCell, type SketchNode } from '../../design/domain/sketch/sketch';
-import { SKETCH_MAX_BAYS } from './sketch/sketch-rules';
+import { MAX_BAYS } from '../../design/domain/wardrobe/bays';
 import { wardrobePanelThickness } from './wardrobe/carcass';
 import { DOOR_LIMITS } from './wardrobe/door-leaf';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
@@ -94,7 +94,7 @@ function paired(node: SketchNode): SketchNode {
 export function rowAcross(studioCtx: StudioContext, layout: SketchNode, base: EditorDesign, doors: 'one' | 'pair'): SketchNode | undefined {
   const { W } = sketchInterior(base), first = columnsOf(layout, 0, W)[0]!.node, node = doors === 'pair' ? paired(first) : first;
   const board = wardrobePanelThickness(studioCtx, base), clear = sketchInterior(base, board).W;
-  const count = Math.min(SKETCH_MAX_BAYS, Math.floor((clear + board) / (leastWidth(studioCtx, base, node) + board) + 1e-9));
+  const count = Math.min(MAX_BAYS, Math.floor((clear + board) / (leastWidth(studioCtx, base, node) + board) + 1e-9));
   return count < 1 ? undefined : sideBySide(shareMillimetres(toMm(W - (count - 1) * SKETCH_BOARD), Array<number>(count).fill(1)).map(w => ({ node, width: w / 10 })));
 }
 
@@ -115,7 +115,7 @@ export function strongPiece(studioCtx: StudioContext, laid: Laid, materials: rea
     const thicker = shelfThicknessMm(studioCtx, boards[board]!);
     return { layout: raised(sideBySide(bays), (thicker - own) / 10), base: boards[board]! };
   };
-  const most = row ? 1 : Math.max(1, Math.floor(SKETCH_MAX_BAYS / columns.length));
+  const most = row ? 1 : Math.max(1, Math.floor(MAX_BAYS / columns.length));
   /** Each kind of column's bays and board (its place in `boards`), once found. */
   const found = new Map<string, { readonly bays: number; readonly board: number }>();
   for (let n = 1; n <= most && kinds.some(kind => !found.has(kind)); n++) {

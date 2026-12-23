@@ -6,7 +6,7 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { evaluate } from '../../src/checks/domain/rules/rule-packs';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';

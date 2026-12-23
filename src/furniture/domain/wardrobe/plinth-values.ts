@@ -9,9 +9,9 @@ export { PIECE_STANDS } from '../../../design/domain/furniture/piece-stand';
  * piece's base method, is plinth-setback.ts. Centimetres.
  */
 /** The plinth height a piece has when nothing is saved: the leg's own bottom gap (8 cm). */
-export const DEFAULT_PLINTH_CM = (LEG_ENTRY.rules.clearanceMm.bottomGap ?? 80) / 10;
+export const DEFAULT_PLINTH_CM = LEG_ENTRY.rules.clearanceMm.bottomGap / 10;
 /** How far a kitchen run's plinth stands back from the fronts when nothing is saved: the leg's front setback (6 cm). */
-export const DEFAULT_PLINTH_SETBACK_CM = (LEG_ENTRY.rules.clearanceMm.frontSetback ?? 60) / 10;
+export const DEFAULT_PLINTH_SETBACK_CM = LEG_ENTRY.rules.clearanceMm.frontSetback / 10;
 
 export interface PlinthDesign {
   product?: string | undefined;

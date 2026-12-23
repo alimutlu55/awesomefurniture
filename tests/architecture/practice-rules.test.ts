@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { outlineRoom } from '../../src/checks/domain/practice/read-room';
 import { PRACTICE_RULES, practiceFindings } from '../../src/checks/domain/practice/practice-rules';
-import { buildModel } from '../../src/checks/domain/build-model';
+import { buildModel } from '../../src/build/domain/build-model';
 import { evaluate } from '../../src/checks/domain/rules/rule-packs';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
 import { practiceAgent, type PracticeDesign, practiceDesign, practiceDocument } from '../helpers/practice-designs';

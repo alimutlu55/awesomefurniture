@@ -16,7 +16,7 @@ import { boreIsClear } from '../../furniture/domain/boards/bore-clearance';
  */
 
 const FULL = { size: DOWEL_ENTRY.display.listLine.defaultSpec, straight: DOWEL_ENTRY.drilling[1]!, formed: DOWEL_ENTRY.drilling[0]! };
-const SHORT = { size: DOWEL_ENTRY.variants?.[1]?.sizeLabel ?? '6 × 30', straight: DOWEL_ENTRY.drilling[3]!, formed: DOWEL_ENTRY.drilling[2]! };
+const SHORT = { size: DOWEL_ENTRY.variants[1]!.sizeLabel, straight: DOWEL_ENTRY.drilling[3]!, formed: DOWEL_ENTRY.drilling[2]! };
 /** Board left either side of a bore in the formed board, millimetres. */
 const WALL_MM = 2;
 
