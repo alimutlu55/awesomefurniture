@@ -1,6 +1,7 @@
 import { defineParameter, nameInSentence, type ParameterAssignContext, type ParameterDesign, type ParameterRange } from '../construction/parameter-registry';
 import { constructionOf, type Construction, type SizeLimitsMm } from '../make/make-construction';
-import { appliesToKind, lowestHeightOf, SIZE_AXES, SIZE_KINDS, type SizeAxis, type SizeKind, type SizeKindKey, type SizeSide } from './size-kinds';
+import { lowestHeightOf, SIZE_AXES, SIZE_KINDS, type SizeAxis, type SizeKind, type SizeKindKey, type SizeSide } from './size-kinds';
+import { appliesToKind } from './size-kind-parameters';
 import { savedSizeLimitMm } from './size-limit-values';
 
 import type { StudioContext } from '../catalog/studio-context';

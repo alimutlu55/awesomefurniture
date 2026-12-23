@@ -97,15 +97,6 @@ export function sizeKindOf(studioCtx: StudioContext, design: SizeKindDesign): Si
   return preset && storageKindOf(basePresetOf(preset));
 }
 
-const OF_KIND = new WeakMap<SizeKind, (design: SizeKindDesign, studioCtx: StudioContext) => boolean>();
-/** Whether a piece is of a size kind, as a parameter asks it (`appliesTo`). One function for each kind, whichever of its
- * dozen parameters has it: the first new piece they apply to is then looked for once for all of them (catalog/new-designs.ts). */
-export function appliesToKind(kind: SizeKind) {
-  const known = OF_KIND.get(kind) ?? ((design: SizeKindDesign, studioCtx: StudioContext) => sizeKindOf(studioCtx, design)?.key === kind.key);
-  OF_KIND.set(kind, known);
-  return known;
-}
-
 /** The lowest height a wardrobe or storage piece of `kind` may be resized to (cm): `resizeHeightMinimum`, except that a
  * storage piece's kind may start lower than `MIN_FITTED_HEIGHT` (B53). A storage piece taller than 180 cm keeps 180. */
 export function lowestHeightOf(kind: SizeKind, design: ShapedDesign): number {

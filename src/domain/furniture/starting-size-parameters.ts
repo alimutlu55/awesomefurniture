@@ -4,7 +4,8 @@ import { kitchenUnit, type KITCHEN_UNITS } from '../kitchen/kitchen-units';
 import { createInitialDesign } from '../wardrobe/default-design';
 import { furnitureModule, type FurnitureKind } from './furniture';
 import { platformPreset } from './piece-presets';
-import { appliesToKind, camelCase, SIZE_AXES, SIZE_KINDS, type CamelCase, type SizeAxis, type SizeKind, type SizeKindKey } from './size-kinds';
+import { camelCase, SIZE_AXES, SIZE_KINDS, type CamelCase, type SizeAxis, type SizeKind, type SizeKindKey } from './size-kinds';
+import { appliesToKind } from './size-kind-parameters';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
