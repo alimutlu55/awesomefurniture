@@ -23,33 +23,39 @@ export function sizeControlMarkup({ label, min, max, hint, hintKey, valueLabelId
     + `${attrs(numberAttributes)}><small>cm</small></span></label><input class="size-range" type="range" min="${min}" max="${max}" step="0.1"${attrs(rangeAttributes)}></div>`;
 }
 
-/** Shared preview/commit/cancel lifecycle: an entire slider gesture is one undo step. */
-export function bindSizeSlider({ range, lifetime, model, history, preview, refresh, commit = () => {}, started = () => {}, finished = () => {} }: {
+/** The edit a slider holds open while a finger is on it (OpenEdit, `editing`). */
+export interface SliderEdit { restart(): void; show(): void; keep(): boolean; cancel(): void }
+
+/** Shared preview/commit/cancel lifecycle: an entire slider gesture is one undo step. `finished`: the slider is let go of,
+ * its value taken (`commit`) or put back; the edit is kept after it. */
+export function bindSizeSlider<Edit extends SliderEdit>({ range, lifetime, history, changes, preview, commit = () => {}, started = () => {}, finished = () => {} }: {
   range: HTMLInputElement; lifetime: { listen(target: EventTarget, event: string, handler: (e: Event) => void): void };
-  model: { snapshot(): string; restore(snapshot: string): void }; history: { checkpoint(snapshot: string): void };
-  preview(value: number): void; refresh(): void; commit?(): void; started?(): void; finished?(): void;
+  history: { begin(): Edit }; changes: { together(deed: () => void): void };
+  preview(value: number): void; commit?(): void; started?(edit: Edit): void; finished?(): void;
 }) {
-  let before: string | null = null;
+  let edit: Edit | null = null;
   const start = () => {
-    if (before !== null) return;
-    before = model.snapshot(); sliding.add(range); range.toggleAttribute?.('data-smart-guide-active', true); started();
+    if (edit) return edit;
+    edit = history.begin(); sliding.add(range); range.toggleAttribute?.('data-smart-guide-active', true); started(edit);
+    return edit;
   };
   const finish = (cancel = false) => {
-    if (before === null) return;
-    const original = before; before = null;
-    if (cancel) model.restore(original); else commit();
-    sliding.delete(range); range.toggleAttribute?.('data-smart-guide-active', false); finished();
-    if (!cancel && model.snapshot() !== original) history.checkpoint(original);
-    refresh();
+    const ending = edit;
+    if (!ending) return;
+    edit = null;
+    changes.together(() => {
+      if (cancel) ending.cancel(); else commit();
+      sliding.delete(range); range.toggleAttribute?.('data-smart-guide-active', false); finished();
+      ending.keep();
+    });
   };
-  lifetime.listen(range, 'pointerdown', start);
+  lifetime.listen(range, 'pointerdown', () => { start(); });
   lifetime.listen(range, 'input', () => {
     // Read before the start is told: whoever shows the size writes the one it still has into the slider.
-    const value = range.valueAsNumber;
-    start();
+    const value = range.valueAsNumber, open = start();
     // Every preview uses the same anchors and fittings. Changing direction or
     // returning to the start must not accumulate fitting or position changes.
-    model.restore(before!); preview(value); refresh();
+    open.restart(); preview(value); open.show();
   });
   lifetime.listen(range, 'change', () => finish());
   lifetime.listen(range, 'pointerup', () => finish());
@@ -84,7 +90,7 @@ export function syncResizeFields(container: ParentNode) {
     }
 }
 
-type SliderPorts = Parameters<typeof bindSizeSlider>[0];
+type SliderPorts = Parameters<typeof bindSizeSlider<SliderEdit>>[0];
 /** Wraps number fields that are bound already in the shared value-and-slider layout; one with a slider keeps it. */
 export function mountSizeControls({ dom, fields, preview, ...slider }: Omit<SliderPorts, 'range' | 'preview'> & {
   dom: { document: Pick<Document, 'createElement'> }; fields: readonly { input: HTMLInputElement; axis: string }[];

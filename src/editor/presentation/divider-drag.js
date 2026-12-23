@@ -1,6 +1,6 @@
 import { INTERIOR_SNAP_CM, snapArmed, snapToleranceCm } from '../../basics/domain/geometry/alignment';
-/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'dom' | 'changes' | 'resources' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'rendering' | 'history' | 'inspector'>} ports */
-export function createDividerDrag({ dom, resources, model, picking, camera, cameraState, interactionState, commands, rendering, history, changes, inspector }) {
+/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'dom' | 'redraws' | 'resources' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'rendering' | 'history' | 'inspector'>} ports */
+export function createDividerDrag({ dom, resources, model, picking, camera, cameraState, interactionState, commands, rendering, history, redraws, inspector }) {
     function beginDividerDrag(e, index, target = resources.cv) {
         const cabinet = model.activeCabinet();
         const d = cabinet.state.dividers?.[index], point = picking.frontPoint(e);
@@ -14,7 +14,7 @@ export function createDividerDrag({ dom, resources, model, picking, camera, came
         const aside = picking.frontPoint({ clientX: e.clientX + 10, clientY: e.clientY });
         const cmPer10px = aside ? Math.hypot(aside.x - point.x, aside.y - point.y) : 0;
         const tolerance = snapToleranceCm(cmPer10px > 0 ? 10 / cmPer10px : 0, e.pointerType === 'touch', INTERIOR_SNAP_CM);
-        interactionState.dividerGesture = { index, point, original: { ...d }, snapshot: model.snapshot(), pointer: e.pointerId, target, pressX: e.clientX, pressY: e.clientY, moved: false,
+        interactionState.dividerGesture = { index, point, original: { ...d }, edit: history.begin(), pointer: e.pointerId, target, pressX: e.clientX, pressY: e.clientY, moved: false,
             tolerance, lock: null, guide: null };
         target.setPointerCapture(e.pointerId);
     }
@@ -41,7 +41,7 @@ export function createDividerDrag({ dom, resources, model, picking, camera, came
         g.lock = line;
         g.guide = guide;
         // Shelves and fittings attached to it moved too: the wardrobe is redrawn, else just the board.
-        if (moved === 'all') rendering.build();
+        if (moved === 'all') redraws.tell();
         else if (moved) rendering.refreshDividerVisual(g.index);
     }
     function finishDividerDrag(cancel = false) {
@@ -52,16 +52,10 @@ export function createDividerDrag({ dom, resources, model, picking, camera, came
         interactionState.dividerGesture = null;
         const labels = dom.$?.('#labels');
         if (labels) delete labels.dataset.assist;
-        if (cancel) {
-            model.restore(g.snapshot);
-        }
-        else if (model.snapshot() !== g.snapshot) {
-            history.checkpoint(g.snapshot);
-        }
         if (g.target.hasPointerCapture(g.pointer)) {
             g.target.releasePointerCapture(g.pointer);
         }
-        changes.tell();
+        if (cancel) g.edit.cancel(); else g.edit.keep();
         if (!g.moved && !cancel && !g.shelf) {
             inspector.showPop(null, '#pop4');
         }

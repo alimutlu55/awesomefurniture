@@ -1,6 +1,6 @@
 import type { AccessoryFinish, ConfiguredMaterialsState, HandleFinish, HandleSize, TargetZone } from '../../../design/domain/wardrobe/material-choices';
 import { isSingleBoardUnit, isWorktopFixture, kitchenUnit, singleBoardStock, WORKTOP } from '../../../design/domain/kitchen/kitchen-units';
-import { findDecor, getDecor, knownDecors, type BoardDecorSKU } from './decor-catalog';
+import { DecorRefused, findDecor, getDecor, knownDecors, type BoardDecorSKU } from './decor-catalog';
 import { withBacking } from '../make/backing-stock';
 
 import type { MetalFinishDef } from '../hardware/handles-hardware';
@@ -41,7 +41,7 @@ export function resolveMaterials(design: { materials?: ConfiguredMaterialsState 
   return design.materials ?? defaultMaterials(design.fin ?? design.finish ?? 'Oak');
 }
 export function assertDecorZone(studioCtx: StudioContext, id: string, zone: TargetZone) {
-  if (!getDecor(studioCtx, id).allowedZones.includes(zone)) throw new Error(`Board decor ${id} is not allowed for ${zone}`);
+  if (!getDecor(studioCtx, id).allowedZones.includes(zone)) throw new DecorRefused(`Board decor ${id} is not allowed for ${zone}`);
 }
 type BoardFinishDesign = {
   product?: string | undefined; unit?: string | undefined; fin?: LegacyFinish | undefined;

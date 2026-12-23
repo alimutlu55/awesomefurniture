@@ -30,7 +30,6 @@ import { createTrouserRenderer } from './trouser-renderer';
 import { createCabinetBuildCache, sceneGeometryFingerprint, wardrobeDesignFingerprint } from './cabinet-build-cache.js';
 import { placeDrawn } from './cabinet-accents';
 import { createLabelLayout } from './label-layout.js';
-import { chosenLeaf } from '../../editing/application/selection';
 import { cornerCabinetWidths } from '../../furniture/domain/kitchen/corner-widths';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** Presentation behavior with explicit subsystem dependencies. */
@@ -323,10 +322,9 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     }
     /** Names what is worked on on the editor's page: whether there is a piece at all, and the chosen door leaf (bay.row.leaf), for checks and the leaf's own tools. */
     function nameChosen() {
-        const { wardrobes, activeWardrobe } = model.scene, app = dom.$('#app');
-        app.toggleAttribute('data-no-wardrobe', !wardrobes.length);
-        const leaf = wardrobes.length ? chosenLeaf(selectionState, activeWardrobe, renderPiece.chosen) : null;
-        if (leaf) app.dataset.leaf = leaf; else delete app.dataset.leaf;
+        const app = dom.$('#app'), { leaf } = selectionState;
+        app.toggleAttribute('data-no-wardrobe', !model.scene.wardrobes.length);
+        if (leaf) app.dataset.leaf = leaf.key; else delete app.dataset.leaf;
     }
     /** Brings the picture up to date with the scene and with what is chosen in it. */
     function build() {

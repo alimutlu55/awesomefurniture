@@ -12,7 +12,7 @@ readonly picking: Readonly<Pick<ReturnType<typeof import('../../view-3d/presenta
 readonly cameraState: Pick<ReturnType<typeof import('../../view-3d/presentation/camera-state.js').createCameraState>, 'camGoal' | 'el' | 'tgt' | 'tgtY' | 'vs' | 'vsT' | 'vz' | 'vzT'>;
 readonly interactionState: Pick<ReturnType<typeof import('../../editing/presentation/interaction-state.js').createInteractionState>, 'dividerGesture' | 'drag' | 'itemEdgeGesture' | 'lastMoveEvent' | 'moveMode' | 'panelWasOpen' | 'previewPlan' | 'rotationGesture' | 'wardrobeGesture'>;
 readonly renderState: Pick<ReturnType<typeof import('../../view-3d/presentation/render-state.js').createRenderState>, 'Gr' | 'allHits' | 'allItemHits' | 'hits' | 'ihits' | 'itemGroups' | 'outs' | 'previewGroup' | 'settling' | 'wardrobeGroups'>;
-readonly changes: Pick<import('../../editing/application/changes').Changes, 'tell' | 'together'>;
+readonly changes: Pick<import('../../editing/application/changes').Changes, 'together'>;
 readonly selectionState: Pick<import('../../editing/application/selection').Selection, 'deep' | 'focusOn' | 'viewMode' | 'change' | 'toFurniture'>;
 readonly shellState: Pick<ReturnType<typeof import('../../editing/presentation/shell-state.js').createShellState>, 'G'>;
 readonly geometry: Readonly<Pick<ReturnType<typeof import('../../furniture/domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>,
@@ -20,10 +20,11 @@ readonly geometry: Readonly<Pick<ReturnType<typeof import('../../furniture/domai
     | 'resizeObstacles' | 'verticalNeighbor' | 'widthEdgeFor' | 'widths' | 'ceilingTop' | 'dividerRect' | 'clampDivider'>>;
 readonly cabinetGeometry: Readonly<Pick<ReturnType<typeof import('../../layout/domain/geometry/cabinet-geometry.js').createCabinetGeometry>, 'cabinetTranslation'>>;
 readonly resources: Pick<ReturnType<typeof import('../../view-3d/presentation/viewport-resources.js').createViewportResources>, 'cv' | 'scene'>;
-readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet' | 'restore' | 'scene' | 'snapshot'>;
+readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet' | 'scene'>;
 readonly commands: Readonly<Pick<ReturnType<typeof import('../../planner/application/commands/design-commands.js').createDesignCommands>, 'applyItemEdgeSize' | 'applyMove' | 'moveDividerTo' | 'alignDividerTo' | 'restoreSection'>>;
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../layout/application/commands/scene-commands.js').createSceneCommands>, 'previewRotation' | 'previewTranslation' | 'restorePose' | 'wallSnap' | 'settleCabinet' | 'alignSnap'>>;
-readonly history: Readonly<Pick<ReturnType<typeof import('../../editing/application/history/scene-history.js').createSceneHistory>, 'checkpoint'>>;
+readonly history: Pick<import('../../editing/application/history/design-edits').DesignHistory, 'begin'>;
+readonly redraws: Pick<import('../../editing/application/redraws').Redraws, 'tell'>;
 /** The room: its walls and openings can be picked when no wardrobe is in front of them. */
 readonly room?: { pickables(): import('three').Object3D[]; pick(hit: import('three').Intersection | undefined): boolean };
 }

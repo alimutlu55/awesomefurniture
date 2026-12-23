@@ -5,7 +5,7 @@ const {createEditorState}=require('../src/furniture/application/projects/editor-
 const {createWardrobeGeometry}=require('../src/furniture/domain/geometry/wardrobe-geometry.js');
 const {createDesignCommands}=require('../src/planner/application/commands/design-commands.ts');
 const {createItemResize}=require('../src/editor/presentation/item-resize.js');
-const {createSceneHistory}=require('../src/editing/application/history/scene-history.ts');
+const {editsOf}=require('./helpers/edits.ts');
 const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 
 const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
@@ -14,12 +14,13 @@ const platform = studioContext(platformCatalog());
 function fixture(){
  let state={...createEditorState(platform),product:'kitchen',unit:'upper',w:60,h:42,d:58,n:1,wt:[100],
   secs:[[{k:'flap',h:38}]],dividers:[]};
- const piece={get state(){return state;},chosen:{...nothingChosen(),item:0}},model={activeCabinet:()=>piece,snapshot:()=>JSON.stringify(state),restore:s=>{state=JSON.parse(s);}};
+ const piece={get state(){return state;},chosen:{...nothingChosen(),item:0}},scene={wardrobes:[piece],activeWardrobe:1};
+ const model={scene,activeCabinet:()=>piece,snapshot:()=>JSON.stringify(scene),restore:s=>{state=JSON.parse(s).wardrobes[0].state;}};
  const geometry=createWardrobeGeometry(PLATFORM_STUDIO, ()=>state);
  const commands=createDesignCommands(PLATFORM_STUDIO, ()=>piece, {}, { fittings: undefined, items: platform, limits: platform.limits });
- const history=createSceneHistory(model.snapshot,model.restore);
- const resize=createItemResize({studioCtx: PLATFORM_STUDIO, model,geometry,commands,history,shellState:{G:{}},inspector:{itemUI(){}}});
- return {model,geometry,commands,history,resize,item:()=>state.secs[0][0]};
+ const {history,changes}=editsOf(model),shellState={G:{}};
+ const resize=createItemResize({studioCtx: PLATFORM_STUDIO, model,geometry,commands,history,changes,shellState,inspector:{itemUI(){}}});
+ return {model,geometry,commands,history,changes,shellState,resize,item:()=>state.secs[0][0]};
 }
 
 test('typed 38.2 cm uses the 0.4 cm available above a 38 cm lift-up flap, and Undo restores it',()=>{
@@ -51,4 +52,10 @@ test('fitting commands preserve tenths and reject non-finite sizes',()=>{
  const before=f.model.snapshot();
  for(const value of [NaN,Infinity,-Infinity]){f.commands.setItemH(value);f.commands.setItemW(value);}
  assert.equal(f.model.snapshot(),before);
+});
+
+test('whoever is told of a size set by hand sees that it was set by hand',()=>{
+ const f=fixture(),seen=[]; f.changes.listen(()=>{seen.push(f.shellState.G.tune);});
+ f.resize.setManualItemSize('top',38.2);
+ assert.deepEqual(seen,[1]);
 });

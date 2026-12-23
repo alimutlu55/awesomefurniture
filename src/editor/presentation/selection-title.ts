@@ -1,7 +1,6 @@
 import type { MountEditorBindingsPorts } from './mount-editor-bindings.ports';
 import type { ToolbarTitle } from '../../kit/presentation/toolbar-head';
 import { lengthText, lengthWithUnit, unitSuffix } from '../../kit/presentation/length-unit-state';
-import { boardHeld, chosenLeaf } from '../../editing/application/selection';
 import { createDoorsTitle } from '../../doors/presentation/door-titles';
 import { MODS } from '../../furniture/domain/wardrobe/catalog.js';
 import { fitting } from '../../design/domain/wardrobe/fittings';
@@ -98,7 +97,7 @@ export function createSelectionTitle({ studioCtx, model, selectionState, inspect
     if (selection === 'make') return { name: 'Make', detail: piece.name };
     const inside = 'In ' + piece.name, bay = geometry.widths()[at.bay];
     if (selection === 'placing' || selection === 'leaf') {
-      return doorsTitle(state, geometry.widths(), selection, chosenLeaf(selectionState, model.scene.activeWardrobe, at), doors.placing());
+      return doorsTitle(state, geometry.widths(), selection, selectionState.leaf?.key ?? null, doors.placing());
     }
     if (selection === 'divider') return { name: 'Divider', detail: piece.name, up: true };
     if (selection === 'shelf') return { name: 'Shelf', detail: bay ? inside + ' · ' + lengthWithUnit(bay) + ' wide' : piece.name, up: true };
@@ -114,10 +113,10 @@ export function createSelectionTitle({ studioCtx, model, selectionState, inspect
     if (selectionState.room && selectionState.viewMode === 'studio') { selectionState.change({ room: null }); return; }
     if (tools.several()) { tools.leave(); return; }
     if (!pieces().length) return;
-    const { chosen } = model.activeCabinet(), active = model.scene.activeWardrobe;
+    const { chosen } = model.activeCabinet();
     if (doors.back()) return;
-    if (chosenLeaf(selectionState, active, chosen)) selectionState.toFurniture({ leaf: null });
-    else if (boardHeld(selectionState, active, chosen)) selectionState.toFurniture({ board: null });
+    if (selectionState.leaf) selectionState.toFurniture({ leaf: null });
+    else if (selectionState.board) selectionState.toFurniture({ board: null });
     else if (chosen.item >= 0 || chosen.divider >= 0) inspector.goUp('section');
     else if (selectionState.deep && selectionState.focusOn) inspector.goUp('wardrobe');
     else inspector.clearFocus();

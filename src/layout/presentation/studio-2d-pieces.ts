@@ -3,19 +3,22 @@ import type { CabinetData } from '../domain/pieces/pieces';
 import { roomPieceKey, studioPiece } from '../domain/pieces/pieces';
 import type { PieceKey, PieceTarget, Pose } from '../domain/pieces/piece-model';
 import { pieceAxes, piecePoint } from '../../kit/domain/pieces/piece-motion';
+import type { DesignHistory } from '../../editing/application/history/design-edits';
+import type { OpenEdit } from '../../editing/application/history/open-edit';
 import type { RoomSelection } from '../../editing/application/room-selection';
 import { createTransform, type Point2D, type ViewportTransform } from '../../room/presentation/studio-2d-canvas';
 import type { Guide } from '../../room/presentation/studio-drag';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 interface PlanPiecePorts {
-  readonly model: { scene: { studio?: Studio | undefined; wardrobes: readonly CabinetData[] }; snapshot(): string; restore(snapshot: string): void };
+  readonly model: { scene: { studio?: Studio | undefined; wardrobes: readonly CabinetData[] } };
   readonly sceneCommands: Pick<ReturnType<typeof import('../application/commands/piece-commands').createPieceCommands>, 'dragPiece'>;
-  readonly history: { checkpoint(snapshot: string): void };
+  readonly history: Pick<DesignHistory, 'begin'>;
   transform(): ViewportTransform;
   selection(): RoomSelection;
   select(next: RoomSelection): void;
-  refresh(): void;
+  /** Draws the plan again. */
+  render(): void;
 }
 
 /** The room piece a plan element draws: `data-<family>-id` on its group. */
@@ -30,7 +33,7 @@ function planPieceKey(target: Element): PieceKey | null {
  * Shift moves freely; a tap only selects it. */
 export function createPlanPieces(studioCtx: StudioContext, ports: PlanPiecePorts) {
   requireStudioCtx(studioCtx, 'createPlanPieces');
-  let drag: { key: PieceKey; pointer: number; start: Point2D; client: Point2D; original: Studio; snapshot: string; moved: boolean; lock: PieceTarget | null; guides: Guide[] } | null = null;
+  let drag: { key: PieceKey; pointer: number; start: Point2D; client: Point2D; original: Studio; edit: OpenEdit; moved: boolean; lock: PieceTarget | null; guides: Guide[] } | null = null;
   const point = (e: PointerEvent, svg: Element) => {
     const r = svg.getBoundingClientRect();
     return createTransform(ports.transform()).toScene(e.clientX - r.left, e.clientY - r.top);
@@ -39,9 +42,7 @@ export function createPlanPieces(studioCtx: StudioContext, ports: PlanPiecePorts
     const g = drag;
     if (!g) return false;
     drag = null;
-    if (cancel && g.moved) ports.model.restore(g.snapshot);
-    else if (g.moved && JSON.stringify(ports.model.scene.studio) !== JSON.stringify(g.original)) ports.history.checkpoint(g.snapshot);
-    ports.refresh();
+    if (cancel) g.edit.cancel(); else g.edit.keep();
     return true;
   }
   return {
@@ -52,8 +53,8 @@ export function createPlanPieces(studioCtx: StudioContext, ports: PlanPiecePorts
       if (!key || e.button !== 0 || !studioPiece(studioCtx, studio, key)) return false;
       const now = roomPieceKey(ports.selection());
       if (now?.family !== key.family || now.id !== key.id) ports.select({ kind: key.family, id: key.id } as RoomSelection);
-      drag = { key, pointer: e.pointerId, start: point(e, svg), client: { x: e.clientX, z: e.clientY }, original: studio!, snapshot: ports.model.snapshot(), moved: false, lock: null, guides: [] };
-      ports.refresh();
+      drag = { key, pointer: e.pointerId, start: point(e, svg), client: { x: e.clientX, z: e.clientY }, original: studio!, edit: ports.history.begin(), moved: false, lock: null, guides: [] };
+      ports.render();
       return true;
     },
     move(e: PointerEvent, svg: Element) {
@@ -71,7 +72,7 @@ export function createPlanPieces(studioCtx: StudioContext, ports: PlanPiecePorts
       g.lock = result.lock;
       g.guides = [...result.guides];
       if (result.studio) ports.model.scene.studio = result.studio;
-      ports.refresh();
+      g.edit.show();
     },
     finish,
   };

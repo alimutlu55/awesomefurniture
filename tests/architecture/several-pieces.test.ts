@@ -8,6 +8,7 @@ import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/spec/domain/desi
 import { createSeveralCommands } from '../../src/editor/application/commands/several-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { assertDecorZone } from '../../src/catalogue/domain/materials/configured-materials';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const { lineUpPieces } = createSeveralCommands({ studioCtx: PLATFORM_STUDIO });
 
@@ -57,15 +58,23 @@ test('a choice of the Finish or Doors panel goes to every piece in scope in one 
   const scene = room(), checkpoints: number[] = [];
   const commands = createSceneCommands(() => scene, { studioCtx: PLATFORM_OFFER.studioCtx, checkpoint: () => { checkpoints.push(1); } } as never);
   const ids = scene.wardrobes.map(piece => piece.id), decor = PLATFORM_OFFER.studioCtx.offered('materials').map(entry => entry.item).find(item => item.id !== scene.wardrobes[0]!.state.materials?.carcassDecorId)!;
-  const changed = commands.paintWith(ids, piece => piece.setOwnDecor('carcass', decor.id));
+  const changed = commands.paintSomePieces(ids, { kind: 'decor', zone: 'carcass', id: decor.id });
   assert.ok(changed >= 2, changed + ' pieces took the decor');
   assert.equal(checkpoints.length, 1, 'one undo step for all of them');
   // A look copied from the first piece: the others end with its materials.
   const [first, second] = scene.wardrobes;
   const other = PLATFORM_OFFER.studioCtx.offered('materials').map(entry => entry.item).find(item => item.id !== decor.id && item.id !== first!.state.materials?.frontDecorId)!;
-  assert.equal(commands.paintWith([first!.id], piece => piece.setOwnDecor('fronts', other.id)), 1, 'the first piece alone takes other fronts');
+  assert.equal(commands.paintSomePieces([first!.id], { kind: 'decor', zone: 'fronts', id: other.id }), 1, 'the first piece alone takes other fronts');
   assert.notEqual(second!.state.materials?.frontDecorId, other.id);
   assert.equal(commands.paintSomePieces([first!.id, second!.id], { kind: 'match', from: first!.id }), 1, 'the source itself is left out');
   assert.equal(second!.state.materials?.frontDecorId, other.id);
   assert.equal(second!.state.materials?.carcassDecorId, first!.state.materials?.carcassDecorId);
+});
+
+test('a change on several pieces: a piece that cannot take a decor stays as it was, and any other fault is heard', () => {
+  const scene = room(), { studioCtx } = PLATFORM_OFFER;
+  const commands = createSceneCommands(() => scene, { studioCtx, checkpoint() {} } as never), ids = scene.wardrobes.map(piece => piece.id);
+  const glass = studioCtx.offered('materials').map(entry => entry.item).find(item => !item.allowedZones.includes('carcass'))!;
+  assert.equal(commands.changePieces(ids, piece => { assertDecorZone(studioCtx, glass.id, 'carcass'); piece.state.w = 1; }), 0);
+  assert.throws(() => commands.changePieces(ids, piece => (piece as unknown as { setDoors(): void }).setDoors()), TypeError);
 });

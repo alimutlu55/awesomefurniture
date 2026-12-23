@@ -5,7 +5,9 @@ import { isFixture, isCoverUnit } from '../../design/domain/kitchen/kitchen-unit
 
 /** Units that can be pulled out into a row: a sink or hob stands alone. */
 const arrayable = (state: Parameters<typeof isKitchen>[0] & Parameters<typeof isFixture>[0]) => isKitchen(state) && !isFixture(state);
-import type { EditorScene } from '../../editing/application/projects/editor-scene';
+import type { DesignHistory } from '../../editing/application/history/design-edits';
+import type { OpenEdit } from '../../editing/application/history/open-edit';
+import type { Redraws } from '../../editing/application/redraws';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 type Side = 1 | -1;
@@ -14,18 +16,15 @@ interface KitchenArrayPorts {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
   readonly dom: ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>;
-  readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'scene' | 'activeCabinet' | 'snapshot' | 'restore'>;
+  readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'scene' | 'activeCabinet'>;
   readonly sceneCommands: Readonly<Pick<SceneCommands, 'arrayKitchenUnit'> & Partial<Pick<SceneCommands, 'extendKitchenRun'>>>;
-  readonly history: { checkpoint(snapshot: string): void };
+  readonly history: Pick<DesignHistory, 'begin'>;
+  readonly redraws: Pick<Redraws, 'tell'>;
   /** The editor lifetime's timers (editor-lifetime.js), so a pending hold stops with the editor. */
   readonly lifetime: { timeout(fn: () => void, delay: number): unknown; cancelTimeout(id: never): void };
   readonly picking: { screenPoint(point: THREE.Vector3): { x: number; y: number } };
   readonly renderState: { Gr: THREE.Object3D | null; labs: { p: THREE.Vector3; el: HTMLElement; owner?: THREE.Object3D }[] };
   readonly callbacks: {
-    /** Rebuilds the model with the copies so far (the worktop and plinth follow). */
-    rebuild(): void;
-    /** After the pull: refresh panels and history buttons. */
-    finished(): void;
     /** Copies were kept (this many): show the whole run, new cabinets included. */
     added(count: number): void;
     toast(message: string): void;
@@ -45,10 +44,10 @@ export const HOLD_MS = 450;
  * as one undo step, Escape or a cancelled pointer puts everything back. Copies retain the selected cabinet's
  * appliances and front settings (see furniture/domain/kitchen/kitchen-design.ts).
  */
-export function createKitchenArrayGesture({ dom, model, sceneCommands, history, lifetime, picking, renderState, callbacks, studioCtx }: KitchenArrayPorts) {
+export function createKitchenArrayGesture({ dom, model, sceneCommands, history, redraws, lifetime, picking, renderState, callbacks, studioCtx }: KitchenArrayPorts) {
   requireStudioCtx(studioCtx, 'createKitchenArrayGesture');
   const grips = new Map<Side, HTMLButtonElement>();
-  let gesture: { snapshot: string; id: number; side: Side | 0; axis: { x: number; y: number }; x: number; y: number; count: number; grip?: HTMLButtonElement } | null = null;
+  let gesture: { edit: OpenEdit; width: number; id: number; side: Side | 0; axis: { x: number; y: number }; x: number; y: number; count: number; grip?: HTMLButtonElement } | null = null;
   let hold: { timer: unknown; x: number; y: number } | null = null;
 
   /** Pixels on screen per centimetre along the unit's width, from its front centre. */
@@ -62,7 +61,7 @@ export function createKitchenArrayGesture({ dom, model, sceneCommands, history, 
   function begin(x: number, y: number, side: Side | 0, grip?: HTMLButtonElement) {
     const unit = model.activeCabinet();
     if (!arrayable(unit.state)) return false;
-    gesture = { snapshot: model.snapshot(), id: unit.id, side, axis: screenAxis(), x, y, count: 0, ...(grip ? { grip } : {}) };
+    gesture = { edit: history.begin(), width: unit.state.w, id: unit.id, side, axis: screenAxis(), x, y, count: 0, ...(grip ? { grip } : {}) };
     grip?.classList.add('pulling');
     // A long press has turned into a pull: a tick tells the finger.
     if (!side) callbacks.tick(0);
@@ -81,12 +80,12 @@ export function createKitchenArrayGesture({ dom, model, sceneCommands, history, 
     }
     const width = model.activeCabinet().state.w, wanted = arrayCount(Math.max(0, along * g.side), width);
     if (wanted === g.count) return;
-    model.restore(g.snapshot);
+    g.edit.restart();
     model.scene.activeWardrobe = g.id;
     g.count = wanted ? sceneCommands.arrayKitchenUnit(wanted, g.side, false) : 0;
     if (g.grip) g.grip.dataset.count = g.count ? '+' + g.count : '';
     callbacks.tick(g.count);
-    callbacks.rebuild();
+    redraws.tell();
   }
   /** Keeps the copies as one undo step, or puts the scene back. */
   function end(cancel = false) {
@@ -96,25 +95,22 @@ export function createKitchenArrayGesture({ dom, model, sceneCommands, history, 
     g.grip?.classList.remove('pulling');
     if (g.grip) delete g.grip.dataset.count;
     if (cancel || !g.count) {
-      if (g.count) model.restore(g.snapshot);
-      callbacks.finished();
+      g.edit.cancel();
       return;
     }
-    history.checkpoint(g.snapshot);
-    const original = (JSON.parse(g.snapshot) as EditorScene).wardrobes.find(w => w.id === g.id);
     const last = model.scene.wardrobes[model.scene.wardrobes.length - 1];
     if (g.count === 1 && last && isCoverUnit(last.state)) {
       callbacks.toast('Corner cover (' + Math.round(last.state.w * 10) / 10 + ' cm) fitted to close the corner');
-    } else if (g.count === 1 && last && original && last.state.w < original.state.w - .5) {
+    } else if (g.count === 1 && last && last.state.w < g.width - .5) {
       callbacks.toast(Math.round(last.state.w * 10) / 10 + ' cm cabinet fitted into the remaining space');
     }
-    callbacks.finished();
+    g.edit.keep();
     callbacks.added(g.count);
   }
 
   function addOne(side: Side) {
     const count = sceneCommands.extendKitchenRun ? (sceneCommands.extendKitchenRun(side, false) ? 1 : 0) : sceneCommands.arrayKitchenUnit(1, side, false);
-    if (count) callbacks.rebuild();
+    if (count) redraws.tell();
     else callbacks.toast('There is no room for another cabinet on this side.');
     return count;
   }

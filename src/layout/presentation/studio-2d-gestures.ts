@@ -7,6 +7,8 @@ import type { Carried } from '../../room/application/room-edits.ports';
 import { extendToFit } from '../../room/domain/studio-extend';
 import { snapPlanCorner } from '../../room/presentation/studio-2d-snap';
 import { drawWall } from '../../room/domain/studio-draw';
+import type { DesignHistory } from '../../editing/application/history/design-edits';
+import type { OpenEdit } from '../../editing/application/history/open-edit';
 import type { EditorCabinet } from '../../editing/application/projects/editor-scene';
 import type { RoomSelection } from '../../editing/application/room-selection';
 import { createTransform, type Point2D, type ViewportTransform } from '../../room/presentation/studio-2d-canvas';
@@ -20,7 +22,8 @@ interface DragState {
   startScreen: { x: number; y: number };
   startScene: Point2D;
   startTransform: ViewportTransform;
-  snapshot: string;
+  /** The edit the drag makes; none while it only moves the view. */
+  edit?: OpenEdit;
   originalStudio?: Studio;
   origin?: { x: number; y: number; z: number; angle: number };
   moved: boolean;
@@ -34,11 +37,11 @@ export interface Studio2DGesturesPorts {
   readonly setActiveWardrobe: (id: number) => void;
   readonly getSelection: () => RoomSelection; readonly setSelection: (s: RoomSelection) => void;
   readonly editStudio: (fn: (s: Studio) => Studio | null, record?: boolean, quiet?: boolean) => boolean;
-  readonly snapshot: () => string;
-  readonly restore: (snapshot: string) => void;
-  readonly checkpoint: (snapshot: string) => void;
-  readonly committed: () => void;
-  readonly refresh: () => void;
+  readonly history: Pick<DesignHistory, 'begin'>;
+  /** The pieces under the room's ceilings take their shape, and their fittings are fitted again. */
+  readonly followCeilings: () => void;
+  /** Draws the plan again. */
+  readonly render: () => void;
   readonly previewTranslation: (id: number, pose: { x: number; y: number; z: number }) => boolean;
   readonly settleCabinet: (id: number) => string | null | undefined;
   readonly studioProblem: (studio: Studio, carry?: Carried) => string | null;
@@ -65,22 +68,27 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
     framePending = true;
     requestAnimationFrame(() => {
       framePending = false;
-      ports.refresh();
+      ports.render();
     });
+  }
+
+  /** One edit of the room, done at once. */
+  function editRoom(change: (s: Studio) => Studio | null): boolean {
+    const edit = ports.history.begin(), done = ports.editStudio(change, false);
+    if (done) ports.followCeilings();
+    edit.keep();
+    return done;
   }
 
   function extendWall(cornerId: string): boolean {
     let addedWall = '';
     cancelDrawing();
-    const added = ports.editStudio(studio => {
+    const added = editRoom(studio => {
       const next = extendToFit(studio, cornerId, room => !ports.studioProblem(room));
       if (next) addedWall = next.walls.at(-1)!.id;
       return next;
-    }, true);
-    if (added) {
-      ports.setSelection({ kind: 'wall', id: addedWall });
-      ports.committed();
-    }
+    });
+    if (added) ports.setSelection({ kind: 'wall', id: addedWall });
     return added;
   }
 
@@ -99,7 +107,6 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
         startScreen: mid,
         startScene: { x: 0, z: 0 },
         startTransform: ports.getTransform(),
-        snapshot: '',
         moved: true,
         guides: [],
         initialDist: dist,
@@ -138,8 +145,7 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
       }
       const p1 = wallDrawStart, p2 = snappedPt;
       if (Math.hypot(p2.x - p1.x, p2.z - p1.z) > 15 && studio) {
-        const added = ports.editStudio(s => drawWall(s, p1, p2, 14 / t.zoom), true);
-        if (added) { wallDrawStart = p2; wallDrawCurrent = p2; ports.committed(); }
+        if (editRoom(s => drawWall(s, p1, p2, 14 / t.zoom))) { wallDrawStart = p2; wallDrawCurrent = p2; }
       }
       scheduleRefresh();
       return true;
@@ -150,7 +156,7 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
       ports.setSelection(asset);
       drag = {
         kind: asset.kind, id: asset.id, startScreen: { x: e.clientX, y: e.clientY },
-        startScene: scenePt, startTransform: t, snapshot: ports.snapshot(), originalStudio: ports.getStudio()!,
+        startScene: scenePt, startTransform: t, edit: ports.history.begin(), originalStudio: ports.getStudio()!,
         moved: false, guides: [],
       };
       scheduleRefresh(); return true;
@@ -164,7 +170,7 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
       if (connWall) ports.setSelection({ kind: 'wall', id: connWall.id });
       drag = {
         kind: 'corner', id: cornerId, startScreen: { x: e.clientX, y: e.clientY },
-        startScene: scenePt, startTransform: t, snapshot: ports.snapshot(), originalStudio: studio,
+        startScene: scenePt, startTransform: t, edit: ports.history.begin(), originalStudio: studio,
         moved: false, guides: [],
       };
       return true;
@@ -182,7 +188,7 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
       ports.setActiveWardrobe(cabId);
       drag = {
         kind: 'furniture', id: cabId, startScreen: { x: e.clientX, y: e.clientY },
-        startScene: scenePt, startTransform: t, snapshot: ports.snapshot(),
+        startScene: scenePt, startTransform: t, edit: ports.history.begin(),
         origin: { x: cabinet.x, y: cabinet.y || 0, z: cabinet.z, angle: cabinet.angle }, moved: false, guides: [],
       };
       scheduleRefresh();
@@ -196,7 +202,7 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
     ports.setSelection(null);
     drag = {
       kind: 'pan', startScreen: { x: e.clientX, y: e.clientY },
-      startScene: scenePt, startTransform: t, snapshot: '', moved: false, guides: [],
+      startScene: scenePt, startTransform: t, moved: false, guides: [],
     };
     return true;
   }
@@ -213,7 +219,7 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
     ports.setSelection({ kind: 'wall', id: wid });
     drag = {
       kind: 'wall', id: wid, startScreen: { x: e.clientX, y: e.clientY },
-      startScene: scenePt, startTransform: t, snapshot: ports.snapshot(), originalStudio: ports.getStudio()!,
+      startScene: scenePt, startTransform: t, edit: ports.history.begin(), originalStudio: ports.getStudio()!,
       moved: false, guides: [], carry: ports.standingAgainst(wid),
     };
     scheduleRefresh();
@@ -322,13 +328,10 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
   function finishDrag(cancel = false) {
     const finished = drag;
     drag = null;
-    if (!finished || !finished.moved || !finished.snapshot) return;
-    if (cancel || (finished.kind === 'furniture' && ports.settleCabinet(Number(finished.id)))) {
-      ports.restore(finished.snapshot);
-    } else if (ports.snapshot() !== finished.snapshot) {
-      ports.checkpoint(finished.snapshot);
-    }
-    ports.committed();
+    if (!finished?.moved || !finished.edit) return;
+    if (cancel || (finished.kind === 'furniture' && ports.settleCabinet(Number(finished.id)))) { finished.edit.cancel(); return; }
+    ports.followCeilings();
+    finished.edit.keep();
   }
 
   function onPointerUp(e?: PointerEvent, cancel = false): void {

@@ -8,12 +8,12 @@ import { createTactileEdits } from '../../src/layout/application/commands/tactil
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createSceneHistory } from '../../src/editing/application/history/scene-history';
 import { createCabinetDrag } from '../../src/editor/presentation/cabinet-drag.js';
 import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry.js';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
+import { editsOf } from '../helpers/edits';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -25,8 +25,8 @@ function fixture(kitchen = false) {
     { id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() },
     { id: 2, name: 'B', x: 101, y: 0, z: 0, angle: 0, state: structuredClone(state), chosen: nothingChosen() },
   ], activeWardrobe: 1, nextWardrobeId: 3 });
-  const history = createSceneHistory(model.snapshot, model.restore);
-  return { model, history, edits: createTactileEdits({ studioCtx: platformPort, model, checkpoint: history.checkpoint }) };
+  const { history } = editsOf(model);
+  return { model, history, edits: createTactileEdits({ studioCtx: platformPort, model, history }) };
 }
 
 for (const kitchen of [false, true]) test(`${kitchen ? 'kitchen' : 'wardrobe'} resize preserves gaps beyond 1 mm and snaps at 1 mm, with reversal and undo`, () => {
@@ -47,7 +47,7 @@ test('pointer movement snaps a 1 mm gap while preserving larger gaps', () => {
   const group = new THREE.Group(), interactionState = { wardrobeGesture: null };
   let forced = 0;
   const drag = createCabinetDrag({ studioCtx: platformPort, model, history, interactionState, renderState: { Gr: group, hits: [] },
-    dom: {}, inspector: { inside: () => false, hidePop() {} }, changes: { tell() {} }, camera: { camRelease() {} },
+    dom: {}, inspector: { inside: () => false, hidePop() {} }, camera: { camRelease() {} },
     cameraState: { el: 1 }, resources: { cv: { style: {} } },
     picking: { screenPoint: (p: THREE.Vector3) => ({ x: p.x * 100, y: p.z * 100 }),
       groundPoint: (e: { clientX: number }) => ({ x: e.clientX / 100, z: 0 }), cast: () => null },

@@ -2,17 +2,17 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
-import { createSceneHistory } from '../../src/editing/application/history/scene-history';
 import { createMeasurementPreview } from '../../src/layout/application/commands/measurement-preview';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { editsOf } from '../helpers/edits';
 const platform = studioContext(platformCatalog());
 
 function fixture() {
-    const model = createEditorModel(platform), history = createSceneHistory(model.snapshot, model.restore);
-    return { model, history, edit: createMeasurementPreview({ model, checkpoint: history.checkpoint, studioCtx: platform }) };
+    const model = createEditorModel(platform), { history, told } = editsOf(model);
+    return { model, history, told, edit: createMeasurementPreview({ model, history, studioCtx: platform }) };
 }
 test('shared item badge previews restore their origin, cancel exactly and commit one undo step', () => {
     const { model, history, edit } = fixture();
@@ -24,6 +24,13 @@ test('shared item badge previews restore their origin, cancel exactly and commit
     const after = model.snapshot(); history.undo(); assert.equal(model.snapshot(), before);
     history.redo(); assert.equal(model.snapshot(), after);
     edit.begin(ref); edit.preview(-5); edit.finish(true); assert.equal(model.snapshot(), after);
+});
+test('a badge that is only tapped tells nobody, so that it stays on the page for the click that opens it', () => {
+    const { model, told, edit } = fixture();
+    model.scene.studio = rectangleStudio(300, 250);
+    const walled = model.snapshot();
+    edit.begin({ kind: 'studio', selection: 'wall', id: 'w1', field: 'length' }); assert.equal(edit.finish(false), false);
+    assert.deepEqual([told, model.snapshot()], [[], walled]);
 });
 test('item gap badges stop at valid positions and reject missing targets', () => {
     const { model, edit } = fixture();

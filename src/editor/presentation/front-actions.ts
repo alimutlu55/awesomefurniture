@@ -7,7 +7,7 @@ import { slidingLeaves, slidingOpener } from '../../furniture/domain/wardrobe/sl
 import { fittingHingeSide } from '../../furniture/domain/kitchen/fitting-fronts';
 import type { EditorItem } from '../../design/domain/wardrobe/editor-design';
 import type { Changes } from '../../editing/application/changes';
-import { chosenLeaf, type Selection } from '../../editing/application/selection';
+import type { Selection } from '../../editing/application/selection';
 import type { EditorModel } from '../../editing/application/projects/editor-model.js';
 import type { createDesignCommands } from '../../planner/application/commands/design-commands';
 import { doorFacts } from '../../checks/domain/drawings/door-facts';
@@ -38,13 +38,12 @@ export interface LeafActionPorts {
 }
 
 /** The chosen leaf's key in the active wardrobe, or null. */
-const chosen = ({ selectionState, model }: { selectionState: Pick<Selection, 'leaf' | 'focusOn' | 'deep'>; model: Model }) =>
-    model.scene.wardrobes.length ? chosenLeaf(selectionState, model.scene.activeWardrobe, model.activeCabinet().chosen) : null;
+const chosen = ({ selectionState }: { selectionState: Pick<Selection, 'leaf'> }) => selectionState.leaf?.key ?? null;
 /** The front that moves when the chosen leaf is opened: its own, or the sliding leaf that slides over one that stays. */
 const opensWith = (wardrobe: number, key: string, sliding: ReturnType<typeof slidingLeaves>) =>
     doorFrontKey(wardrobe, parseLeafKey(key) ? key : 'sliding:' + slidingOpener(sliding, Number(key.split(':')[1])));
 /** The toolbar's context while a door leaf is chosen ('leaf'), else undefined. */
-export const leafContext = (selectionState: Pick<Selection, 'leaf' | 'focusOn' | 'deep'>, model: Model) => chosen({ selectionState, model }) ? 'leaf' as const : undefined;
+export const leafContext = (selectionState: Pick<Selection, 'leaf'>) => selectionState.leaf ? 'leaf' as const : undefined;
 
 /**
  * Runs a chosen leaf's tool (contextual-actions `leaf`): hang it on its other side, split its opening into that many leaves
@@ -209,7 +208,7 @@ export function createFrontActions({ studioCtx }: { readonly studioCtx: StudioCo
           readonly document: Pick<Document, 'createElement'>;
       },
   ): HTMLElement[] {
-      const key0 = key === 'leaf-facts' ? chosen({ selectionState, model }) : null;
+      const key0 = key === 'leaf-facts' ? chosen({ selectionState }) : null;
       const facts = key0 ? doorFacts(studioCtx, drawingInputOf(model.scene), model.scene.activeWardrobe, key0) : null;
       if (!facts) return [];
       const box = document.createElement('div');

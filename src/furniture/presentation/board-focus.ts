@@ -1,6 +1,6 @@
 import { interiorOf, type Rect } from '../domain/interior/interior';
 import type { ChosenBoard } from '../../editing/application/board-selection';
-import { boardHeld, type Selection } from '../../editing/application/selection';
+import type { Selection } from '../../editing/application/selection';
 import type { WorkedPiece } from '../../editing/application/projects/editor-scene';
 import { shelfBoardAt, shelfBoardsOf, type ShelfBoardRef } from '../domain/interior/shelf-boards';
 import { createWardrobeGeometry } from '../domain/geometry/wardrobe-geometry.js';
@@ -36,11 +36,11 @@ export function createBoardFocus({ studioCtx }: { readonly studioCtx: StudioCont
     const left = bayLeft(state, bay), built = interiorOf(studioCtx, state)[bay];
     return point => shelfBoardAt(studioCtx, state, bay, point.x - left, point.y, built);
   }
-  /** The chosen shelf board as built, while it stays chosen (`boardHeld`) and is still built there. `stamp` changes whenever the piece is rebuilt (the read is kept until
+  /** The chosen shelf board as built on piece `wardrobe`, if it is that piece's. `stamp` changes whenever the piece is rebuilt (the read is kept until
    * then, as this is asked every frame). */
-  function chosenBoard(selectionState: Pick<Selection, 'board' | 'focusOn' | 'deep'>, wardrobe: number, { state, chosen }: WorkedPiece, stamp: unknown): BoardFocus | null {
-    const board = boardHeld(selectionState, wardrobe, chosen);
-    if (!board) return null;
+  function chosenBoard(selectionState: Pick<Selection, 'board'>, wardrobe: number | undefined, { state }: Pick<WorkedPiece, 'state'>, stamp: unknown): BoardFocus | null {
+    const { board } = selectionState;
+    if (!board || board.wardrobe !== wardrobe) return null;
     const kept = seen.get(selectionState);
     if (kept && kept.board === board && kept.state === state && kept.stamp === stamp) return kept.value;
     const left = bayLeft(state, board.bay);

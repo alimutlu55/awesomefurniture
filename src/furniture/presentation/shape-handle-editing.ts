@@ -1,5 +1,8 @@
 import type { WardrobeShape } from '../../design/domain/wardrobe/shape/outline';
+import type { DesignHistory } from '../../editing/application/history/design-edits';
+import type { OpenEdit } from '../../editing/application/history/open-edit';
 import type { EditorCabinet } from '../../editing/application/projects/editor-scene';
+import type { Redraws } from '../../editing/application/redraws';
 import type { ShapeEdits, ShapeFrame } from '../application/shape-edits';
 import { plinthOf, wardrobePanelThickness } from '../domain/wardrobe/carcass';
 import { friendlyProblem, partitionPositions, resolveShape, shapeProblems } from '../domain/wardrobe/shape/wardrobe-shape';
@@ -11,21 +14,22 @@ import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/stu
 export interface ShapeHandlePorts {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
-    model: { activeCabinet(): EditorCabinet; snapshot(): string; restore(raw: string): void;
+    model: { activeCabinet(): EditorCabinet;
         scene?: import('../../editing/application/projects/editor-scene').EditorScene };
     sceneCommands: Pick<ShapeEdits, 'setShape' | 'shapeEditProblem' | 'growFrontShape'>;
     picking: { frontPoint(e: PointerEvent, side?: ShapeSide): { x: number; y: number } | null };
-    callbacks: { refresh(): void; rebuild(): void; frame?(): void };
+    history: Pick<DesignHistory, 'begin'>;
+    redraws: Pick<Redraws, 'tell'>;
 }
 interface HandleDrag {
-    index: number; side: ShapeSide; pointer: number; target: HTMLElement; snapshot: string;
+    index: number; side: ShapeSide; pointer: number; target: HTMLElement; edit: OpenEdit;
     start: { x: number; y: number }; original: WardrobeShape; last: WardrobeShape;
     frame: ShapeFrame; angle: number; dx: number; dy: number; moved: boolean;
     lockX: Align | null; lockY: Align | null;
     guides: { orient: 'h' | 'v'; pos: number; label: string }[];
     reason: string | null;
 }
-export function createShapeHandleEditing({ model, sceneCommands, picking, callbacks, studioCtx }: ShapeHandlePorts) {
+export function createShapeHandleEditing({ model, sceneCommands, picking, history, redraws, studioCtx }: ShapeHandlePorts) {
     requireStudioCtx(studioCtx, 'createShapeHandleEditing');
     let drag: HandleDrag | null = null;
     let focusedPoint: number | null = null, focusedSide: ShapeSide = 'front';
@@ -59,7 +63,7 @@ export function createShapeHandleEditing({ model, sceneCommands, picking, callba
         e.preventDefault(); e.stopPropagation();
         const cabinet = model.activeCabinet(), original = current();
         focusedSide = side;
-        drag = { index, side, pointer: e.pointerId, target, snapshot: model.snapshot(), start: { x: start.x, y: start.y },
+        drag = { index, side, pointer: e.pointerId, target, edit: history.begin(), start: { x: start.x, y: start.y },
             original, last: original, frame: { w: cabinet.state.w, x: cabinet.x, z: cabinet.z }, angle: cabinet.angle,
             dx: 0, dy: 0, moved: false, lockX: null, lockY: null, guides: [], reason: null };
         try { target.setPointerCapture(e.pointerId); } catch { /* pointer already ended */ }
@@ -108,11 +112,11 @@ export function createShapeHandleEditing({ model, sceneCommands, picking, callba
             }
         }
         if (!next || (JSON.stringify(next.shape) === JSON.stringify(g.last) && next.frame.w === state().w)) {
-            callbacks.rebuild(); return;
+            redraws.tell(); return;
         }
         if (sceneCommands.setShape(next.shape, false, false, next.frame)) {
             g.last = next.shape; g.dx = next.dx; g.dy = next.dy; g.moved = true;
-            callbacks.rebuild();
+            redraws.tell();
         }
     }
     function endHandleDrag(cancel = false) {
@@ -121,9 +125,10 @@ export function createShapeHandleEditing({ model, sceneCommands, picking, callba
         if (g.target.hasPointerCapture(g.pointer)) g.target.releasePointerCapture(g.pointer);
         const cabinet = model.activeCabinet(), final = cabinet.state.shape;
         const frame = { w: cabinet.state.w, x: cabinet.x, z: cabinet.z };
-        model.restore(g.snapshot);
-        if (!cancel && g.moved && final) sceneCommands.setShape(final, true, true, frame);
-        callbacks.refresh();
+        if (cancel || !g.moved || !final) { g.edit.cancel(); return; }
+        g.edit.restart();
+        sceneCommands.setShape(final, false, true, frame);
+        g.edit.keep();
     }
     function nudge(index: number, dx: number, dy: number, side: ShapeSide = 'front') {
         const cabinet = model.activeCabinet(), shape = current();
@@ -132,12 +137,12 @@ export function createShapeHandleEditing({ model, sceneCommands, picking, callba
         const edit = moveShapeHandle(shape, side, index, dx, dy, oldWidth);
         const frame = frameFor({ w: state().w, x: cabinet.x, z: cabinet.z }, cabinet.angle, edit.offset, edit.w);
         const next = side === 'front' ? sceneCommands.growFrontShape(edit.shape, shape, frame) : edit.shape;
-        sceneCommands.setShape(editable(next), true, true, frame);
-        focusedSide = side; callbacks.refresh();
+        focusedSide = side;
+        if (!sceneCommands.setShape(editable(next), true, true, frame)) redraws.tell();
     }
     function setFocusedPoint(index: number | null, side: ShapeSide = 'front') {
         if (focusedPoint === index && focusedSide === side) return;
-        focusedPoint = index; focusedSide = side; callbacks.rebuild();
+        focusedPoint = index; focusedSide = side; redraws.tell();
     }
     function dragRulers() {
         const index = drag?.index ?? focusedPoint, shape = profile();

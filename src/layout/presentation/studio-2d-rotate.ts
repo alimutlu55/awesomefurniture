@@ -1,4 +1,6 @@
 import { quarterTurnCabinet } from '../application/commands/cabinet-turn';
+import type { DesignHistory } from '../../editing/application/history/design-edits';
+import type { OpenEdit } from '../../editing/application/history/open-edit';
 import type { EditorCabinet } from '../../editing/application/projects/editor-scene';
 import { createTransform, type Point2D, type ViewportTransform } from '../../room/presentation/studio-2d-canvas';
 import { esc } from '../../kit/presentation/editor-format.js';
@@ -9,12 +11,12 @@ type Turning = Pick<EditorCabinet, 'id' | 'x' | 'z' | 'angle'> & { readonly stat
 interface RotationPorts {
   cabinet(): Turning | undefined;
   transform(): ViewportTransform;
-  snapshot(): string;
-  checkpoint(snapshot: string): void;
+  readonly history: Pick<DesignHistory, 'begin'>;
   previewRotation(id: number, angle: number, from: { x: number; z: number }): boolean;
   restorePose(id: number, pose: { x: number; z: number; angle: number }): void;
   settleCabinet(id: number): string | null | undefined;
-  refresh(): void;
+  /** Draws the plan again. */
+  render(): void;
 }
 export function rotationHandle(c: Turning, t: ViewportTransform, turning = false): string {
   const a = c.angle * Math.PI / 180, distance = c.state.d / 2 + 36 / t.zoom;
@@ -28,7 +30,7 @@ export function rotationHandle(c: Turning, t: ViewportTransform, turning = false
   </g>`;
 }
 export function createPlanRotation(ports: RotationPorts) {
-  let drag: { id: number; pointer: number; from: { x: number; z: number; angle: number }; polar: number; snapshot: string } | null = null;
+  let drag: { id: number; pointer: number; from: { x: number; z: number; angle: number }; polar: number; edit: OpenEdit } | null = null;
   const point = (e: PointerEvent, svg: Element): Point2D => {
     const r = svg.getBoundingClientRect();
     return createTransform(ports.transform()).toScene(e.clientX - r.left, e.clientY - r.top);
@@ -37,9 +39,9 @@ export function createPlanRotation(ports: RotationPorts) {
     if (!drag) return;
     const g = drag; drag = null;
     const c = ports.cabinet();
-    if (cancel || !c || ports.settleCabinet(g.id)) ports.restorePose(g.id, g.from);
-    else if (c.angle !== g.from.angle || c.x !== g.from.x || c.z !== g.from.z) ports.checkpoint(g.snapshot);
-    ports.refresh();
+    if (!cancel && c && !ports.settleCabinet(g.id)) { g.edit.keep(); return; }
+    ports.restorePose(g.id, g.from);
+    g.edit.drop();
   }
   return {
     active: () => !!drag,
@@ -49,23 +51,23 @@ export function createPlanRotation(ports: RotationPorts) {
       const c = ports.cabinet(); if (!c) return false;
       const p = point(e, svg);
       drag = { id: c.id, pointer: e.pointerId, from: { x: c.x, z: c.z, angle: c.angle },
-        polar: Math.atan2(p.x - c.x, p.z - c.z), snapshot: ports.snapshot() };
-      ports.refresh(); return true;
+        polar: Math.atan2(p.x - c.x, p.z - c.z), edit: ports.history.begin() };
+      ports.render(); return true;
     },
     move(e: PointerEvent, svg: Element) {
       if (!drag || e.pointerId !== drag.pointer) return;
       const p = point(e, svg), a = Math.atan2(p.x - drag.from.x, p.z - drag.from.z) - drag.polar;
       // The turn every piece shares: 5° steps with a quarter-turn catch; Shift turns exactly.
       ports.previewRotation(drag.id, snapTurn(drag.from.angle + Math.atan2(Math.sin(a), Math.cos(a)) * 180 / Math.PI, e.shiftKey), drag.from);
-      ports.refresh();
+      drag.edit.show();
     },
     finish,
     quarterTurn() {
       if (drag) return;
       const c = ports.cabinet(); if (!c) return;
-      const snapshot = ports.snapshot();
-      if (quarterTurnCabinet(c, ports)) ports.checkpoint(snapshot);
-      ports.refresh();
+      const edit = ports.history.begin();
+      quarterTurnCabinet(c, ports);
+      edit.keep();
     },
   };
 }

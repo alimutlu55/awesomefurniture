@@ -1,17 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createChanges } from '../../src/editing/application/changes';
-import { boardHeld, chosenLeaf, createSelection } from '../../src/editing/application/selection';
+import { createSelection } from '../../src/editing/application/selection';
 import { nothingChosen, type EditorCabinet, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 
 /** Two pieces and a room with one wall: what a selection stands on. */
 function editor() {
-  const piece = (id: number) => ({ id, chosen: nothingChosen() }) as EditorCabinet;
-  const scene = { wardrobes: [piece(1), piece(2)], activeWardrobe: 1 } as EditorScene, walls = new Set(['w1']), spare = piece(0);
+  const drawers = Array.from({ length: 3 }, () => ({ k: 'drawer', h: 20 }));
+  const piece = (id: number) => ({ id, state: { n: 2, secs: [drawers, [...drawers]] }, chosen: nothingChosen() }) as unknown as EditorCabinet;
+  const scene = { wardrobes: [piece(1), piece(2)], activeWardrobe: 1 } as EditorScene, walls = new Set(['w1']), unbuilt = new Set<string>(), spare = piece(0);
   const model = { scene, activeCabinet: () => scene.wardrobes.find(w => w.id === scene.activeWardrobe) ?? spare, select: (id: number) => { scene.activeWardrobe = id; return true; } };
-  const changes = createChanges(), selection = createSelection(model, changes, part => walls.has(part.id)), shown: unknown[] = [];
+  const changes = createChanges(), selection = createSelection(model, changes, { inRoom: part => walls.has(part.id), built: board => !unbuilt.has(board.edge) }), shown: unknown[] = [];
   const show = (what: () => unknown) => { changes.listen(() => shown.push(what())); };
-  return { scene, walls, changes, selection, shown, show, piece: () => model.activeCabinet() };
+  return { scene, walls, unbuilt, changes, selection, shown, show, piece: () => model.activeCabinet() };
 }
 const DOOR = { wardrobe: 1, bay: 1, key: '1.0.0' }, BOARD = { wardrobe: 1, bay: 1, item: 2, edge: 'top' } as const;
 
@@ -70,12 +71,26 @@ test('what an edit or an undo took away is let go before anyone shows it', () =>
   assert.deepEqual(e.shown.at(-1), [null, false]);
 });
 
-test('the chosen door and board are those of the piece they hang in', () => {
-  const now = { focusOn: true, deep: true, leaf: DOOR, board: BOARD }, inside = { ...nothingChosen(), bay: 1 };
-  assert.equal(chosenLeaf(now, 1, inside), '1.0.0');
-  assert.equal(chosenLeaf(now, 2, inside), null);
-  assert.equal(boardHeld(now, 1, { ...inside, item: 2 }), BOARD);
-  assert.equal(boardHeld(now, 2, { ...inside, item: 2 }), null);
+test('what is chosen inside a piece is something it has: a bay of it, and a fitting that is a thing by itself', () => {
+  const e = editor(), chosen = () => [e.piece().chosen.bay, e.piece().chosen.item];
+  e.selection.toFurniture({ deep: true, inside: { bay: 1, item: 2 } });
+  assert.deepEqual(chosen(), [1, 2]);
+  e.piece().state.secs[1]!.length = 2; e.changes.tell();
+  assert.deepEqual(chosen(), [1, -1], 'its fitting is gone');
+  e.selection.change({ inside: { item: 1 } });
+  e.piece().state.n = 1; e.changes.tell();
+  assert.deepEqual(chosen(), [0, 1], 'its bay is gone, the fitting in that place in the last bay is chosen');
+  e.piece().state.secs[0]![1]!.k = 'void'; e.changes.tell();
+  assert.deepEqual(chosen(), [0, -1], 'free space is no thing');
+});
+
+test('a chosen shelf board keeps the opening it belongs to chosen, until it is built no more', () => {
+  const e = editor();
+  e.piece().state.secs[1]![2]!.k = 'void';
+  e.selection.toFurniture({ board: BOARD, deep: true, inside: { bay: 1, item: 2 } });
+  assert.deepEqual([e.selection.board, e.piece().chosen.item], [BOARD, 2]);
+  e.unbuilt.add('top'); e.changes.tell();
+  assert.deepEqual([e.selection.board, e.piece().chosen.item], [null, -1]);
 });
 
 test('several things done together are told once, when the last is done, also if one breaks off', () => {

@@ -1,4 +1,3 @@
-const { createChanges } = require('../src/editing/application/changes.ts');
 const { selectionOf } = require('./helpers/selection.ts');
 const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
@@ -6,7 +5,7 @@ const assert = require('node:assert/strict');
 const { createEditorState } = require('../src/furniture/application/projects/editor-state.ts');
 const { createEditorModel } = require('../src/ideas/application/projects/session-start.ts');
 const { createSceneCommands } = require('../src/layout/application/commands/scene-commands.ts');
-const { createSceneHistory } = require('../src/editing/application/history/scene-history.ts');
+const { editsOf } = require('./helpers/edits.ts');
 const { createCabinetGeometry } = require('../src/layout/domain/geometry/cabinet-geometry.js');
 const { rectangleStudio } = require('../src/design/domain/studio/studio-templates.ts');
 const { studioObstacles } = require('../src/room/domain/studio-obstacles.ts');
@@ -33,7 +32,7 @@ function fixture({ x = 0, y = 0, z = 30, angle = 0, w = 200, h = 230, d = 60, ro
     if (studio) studio.corners.forEach(p => Object.assign(p, world(p.x, p.z)));
     const model = createEditorModel(platformPort, { studio, wardrobes: [{ id: 1, name: 'Wardrobe 1', ...world(x, z), y, angle,
         state: { ...createEditorState(platformPort), w, h, d }, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 });
-    const history = createSceneHistory(model.snapshot, model.restore), messages = [];
+    const { history, changes } = editsOf(model), messages = [];
     const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => history.checkpoint(model.snapshot()),
         discardCheckpoint: () => history.discardCheckpoint(), report: message => messages.push(message) });
     const cabinet = () => model.activeCabinet();
@@ -44,7 +43,7 @@ function fixture({ x = 0, y = 0, z = 30, angle = 0, w = 200, h = 230, d = 60, ro
         const b = cabinet();
         assert.equal(ceilingClearance(model.scene.studio, { ...b, w: b.state.w, d: b.state.d })(resolveShape(PLATFORM_STUDIO, b.state)), false);
     };
-    return { model, history, commands, messages, cabinet, collision, local, fits };
+    return { model, history, changes, commands, messages, cabinet, collision, local, fits };
 }
 const close = (a, b, text) => assert.ok(Math.abs(a - b) < 1e-6, `${text}: ${a} vs ${b}`);
 
@@ -256,7 +255,7 @@ test('a short wardrobe can reduce height without jumping up to 180 cm', () => {
 });
 
 function controls(f) {
-    const elements = new Map(), listeners = new Map(), changes = createChanges(), selectionState = selectionOf(f.model, {}, changes);
+    const elements = new Map(), listeners = new Map(), { changes } = f, selectionState = selectionOf(f.model, {}, changes);
     const $ = id => {
         if (!elements.has(id)) elements.set(id, { value: '', get valueAsNumber() { return Number(this.value); },
             insertAdjacentHTML() {}, setAttribute(k, v) { this[k] = v; } });
@@ -326,7 +325,7 @@ for (const width of [375, 1280]) {
         ui.emit('#w-range', 'input', 600);ui.emit('#w-range', 'change');
         assert.equal(f.model.snapshot(), atWall);assert.equal(f.history.undoCount, 1);
         f.model.restore(before);
-        const labels = createTactileEdits({ studioCtx: platformPort, model: f.model, checkpoint() {} });
+        const labels = createTactileEdits({ studioCtx: platformPort, model: f.model, history: { begin: () => editsOf(f.model).history.begin() } });
         labels.beginDimension('w');labels.previewDimension(600 - 215.2);labels.finish();
         assert.equal(f.model.snapshot(), atWall, 'slider and label use the same constraint and fitting behavior');
         f.history.undo();assert.equal(f.model.snapshot(), before);

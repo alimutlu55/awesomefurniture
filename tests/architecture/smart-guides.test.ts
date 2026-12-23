@@ -1,4 +1,5 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { createChanges } from '../../src/editing/application/changes';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { axisGuide, selectSmartGuides } from '../../src/kit/presentation/smart-guides';
@@ -178,8 +179,8 @@ test('slider guide sessions clear on finish, cancellation and capture loss; nume
         const handlers = new Map<string, (e: Event) => void>(), attributes = new Set<string>();
         const input = { valueAsNumber: 10, toggleAttribute(name: string, on: boolean) { if (on) attributes.add(name); else attributes.delete(name); } };
         const lifetime = { listen(_target: EventTarget, key: string, fn: (e: Event) => void) { handlers.set(key, fn); } };
-        bindSizeSlider({ range: input as HTMLInputElement, lifetime, model: { snapshot: () => 'initial', restore() {} },
-            history: { checkpoint() {} }, preview() {}, refresh() {} });
+        bindSizeSlider({ range: input as HTMLInputElement, lifetime, changes: createChanges(),
+            history: { begin: () => ({ restart() {}, show() {}, keep: () => false, cancel() {} }) }, preview() {} });
         handlers.get('pointerdown')!({} as Event); assert.ok(attributes.has('data-smart-guide-active'));
         handlers.get(end)!({} as Event); assert.equal(attributes.size, 0, end);
         bindSizeNumber({ input: input as HTMLInputElement, lifetime, commit() {} });

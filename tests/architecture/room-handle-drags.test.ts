@@ -12,8 +12,8 @@ import { createStudio, rectangleStudio } from '../../src/design/domain/studio/st
 import { createStudioEditor } from '../../src/layout/presentation/studio-editor';
 import type { StudioEditorPorts } from '../../src/room/presentation/studio-editor.ports';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { createChanges } from '../../src/editing/application/changes';
 import { selectionOf } from '../helpers/selection';
+import { editsOf } from '../helpers/edits';
 
 type Selection = NonNullable<StudioEditorPorts['selectionState']['room']>;
 type Surface = { studioWall?: string; studioOpening?: string; studioCeiling?: string };
@@ -21,15 +21,15 @@ type Surface = { studioWall?: string; studioOpening?: string; studioCeiling?: st
 /** The room editor over `studio`, `selection` chosen, seen from a corner: a centimetre along x is a pixel to the right, one
  * along z is .4 right and .3 down, one up is a pixel up. The wardrobe stands at `wardrobe`, or none does. */
 function room(studio: Studio, selection: Selection, wardrobe?: { x: number; z: number }) {
-  const model = createEditorModel(PLATFORM_STUDIO), told: string[] = [], steps: string[] = [];
+  const model = createEditorModel(PLATFORM_STUDIO), { history, changes, redraws, steps, told } = editsOf(model);
   if (wardrobe) Object.assign(model.activeCabinet(), wardrobe); else model.scene.wardrobes = [];
   model.scene.studio = studio;
-  const changes = createChanges(), selectionState = selectionOf(model, { room: selection }, changes), tell = (what: string) => () => { told.push(what); };
+  const selectionState = selectionOf(model, { room: selection }, changes);
   const view = { onFloor: true };
-  const editor = createStudioEditor({ studioCtx: PLATFORM_STUDIO, model, selectionState, changes, history: { checkpoint: snapshot => steps.push(snapshot) },
+  const editor = createStudioEditor({ studioCtx: PLATFORM_STUDIO, model, selectionState, changes, history, redraws,
     sceneCommands: createSceneCommands(() => model.scene, { studioCtx: PLATFORM_STUDIO, checkpoint() {}, report() {} }),
     picking: { groundPoint: e => view.onFloor ? { x: e.clientX, z: e.clientY } : null, screenPoint: p => ({ x: p.x + p.z * .4, y: p.z * .3 - p.y }) },
-    callbacks: { leaveFurniture() {}, selectionChanged() {}, openFields() {}, report() {}, redraw: tell('redrawn'), rebuild: tell('rebuilt'), refresh: tell('refreshed') } });
+    callbacks: { leaveFurniture() {}, selectionChanged() {}, openFields() {}, report() {} } });
   const at = (x: number, y: number, shiftKey = false) => ({ pointerId: 1, button: 0, clientX: x, clientY: y, shiftKey, preventDefault() {}, stopPropagation() {} }) as unknown as PointerEvent;
   const surface = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;
   const part = {
@@ -61,7 +61,7 @@ test('a corner squares with its neighbours and says so; with Shift it stays unde
   r.to(-30, .05, true);
   assert.deepEqual([r.corner('c2'), r.lines()], [{ x: 176, z: -5.9 }, ['95°']]);
   r.to(-30, 20);
-  assert.deepEqual([r.corner('c2'), r.told], [{ x: 176, z: 14 }, ['redrawn']]);
+  assert.deepEqual([r.corner('c2'), r.told], [{ x: 176, z: 14 }, ['room drawn']]);
 });
 
 test('a pointer over no floor leaves a corner where it was, and nothing is drawn', () => {
@@ -116,7 +116,7 @@ test('a wardrobe against a wall goes with it, as far as the wall can go', () => 
   const r = room(createStudio('bedroom'), wall('w1'), { x: 0, z: 30 });
   r.hold({ studioWall: 'w1' });
   r.to(...deep(30));
-  assert.deepEqual([r.corner('c1').z, r.model.scene.wardrobes[0]!.z, r.told], [24, 60, ['rebuilt']]);
+  assert.deepEqual([r.corner('c1').z, r.model.scene.wardrobes[0]!.z, r.told], [24, 60, ['drawn']]);
   r.to(...deep(400));
   assert.deepEqual([r.corner('c1').z, r.model.scene.wardrobes[0]!.z, r.why()], [226, 262, 'This door is wider than its wall. Make it narrower or the wall longer.']);
   r.end(true);
