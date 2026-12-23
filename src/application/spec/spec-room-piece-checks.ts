@@ -8,7 +8,8 @@ import type { Studio, StudioFixture, StudioFurnishing } from '../../domain/studi
  * and the room alone, before anything in the room changes.
  */
 
-export const wallId = (n: number) => 'w' + n;
+/** The id of the wall a spec numbers `n`. */
+export const wallId = (n: number | string) => 'w' + n;
 
 export type Family = 'fixture' | 'furnishing';
 export const KINDS = {

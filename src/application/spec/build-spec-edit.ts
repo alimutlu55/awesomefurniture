@@ -6,6 +6,7 @@ import { createWorktopSettling, worktopSettled } from '../projects/worktop-settl
 import type { RoomBuild } from './build-spec-room';
 import { createPiecePlacing } from './place-piece';
 import { runSpecSteps, type StepOffer } from './spec-steps';
+import { wallId } from './spec-room-piece-checks';
 
 /**
  * Changes to pieces a design already has (`edit`), each by its number in the report: a new size, a new place, how high it
@@ -29,7 +30,7 @@ export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefi
       problems.push({ path, message: `Piece ${e.piece} is taken out by this change.` });
     } else if (!e.remove && e.from !== undefined && e.against === undefined) {
       problems.push({ path: path + '.against', message: '"from" is measured along a wall: give "against" with it.' });
-    } else if (!e.remove && e.against !== undefined && !scene.studio?.walls.some(w => w.id === 'w' + e.against)) {
+    } else if (!e.remove && e.against !== undefined && !scene.studio?.walls.some(w => w.id === wallId(e.against!))) {
       problems.push({ path: path + '.against', message: `The room has no wall ${e.against}.` });
     } else if (!e.remove && e.place && e.against !== undefined) {
       problems.push({ path: path + '.place', message: 'A piece stands either against a wall or at a place: give one.' });
