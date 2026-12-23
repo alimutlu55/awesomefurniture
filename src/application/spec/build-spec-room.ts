@@ -6,9 +6,8 @@ import { paintWalls } from '../../domain/studio/studio-paint';
 import { setSkirting } from '../../domain/studio/skirting';
 import { moveFixture } from '../../domain/studio/fixtures/fixture-list';
 import { moveFurnishing, setFurnishingSize } from '../../domain/studio/furnishings/furnishing-edit';
-import { FINISHES, FIXTURES, fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
-import { FURNISHINGS, FURNISHING_FINISHES, furnishingKind } from '../../domain/studio/furnishings/furnishing-kinds';
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import { type Family, KINDS, numbers, wallId } from './spec-room-piece-checks';
 
 /**
  * The parts of a spec's room that a person adds and changes in Studio, built by the editor's own room commands: wall
@@ -35,9 +34,6 @@ export interface RoomBuild {
   readonly askedAt: Map<number, string>;
 }
 export interface PieceNote { readonly piece: EditorCabinet; readonly said: string }
-
-const wallId = (n: number) => 'w' + n;
-const numbers = (scene: EditorScene) => (scene.studio?.walls ?? []).map(w => w.id.replace(/^w/, '')).join(', ');
 
 /** The wall a spec names, or a problem at `path` naming the walls there are. */
 function wallOf({ scene, problems }: RoomBuild, n: number | undefined, path: string): string | undefined {
@@ -69,12 +65,6 @@ export function buildPaint(build: RoomBuild, paint: SpecRoom['paint']): void {
     build.commands.editStudio(studio => paintWalls(studio, wall, change, p.wall === undefined));
   });
 }
-
-type Family = 'fixture' | 'furnishing';
-const KINDS = {
-  fixture: { list: FIXTURES, of: fixtureKind, at: 'room.fixtures', finishes: FINISHES },
-  furnishing: { list: FURNISHINGS, of: furnishingKind, at: 'room.furnishings', finishes: FURNISHING_FINISHES },
-} as const;
 
 /** Fixtures (on a wall) or furnishings (on the floor), each added by the editor's command, or one already there named by
  * `change`, then fitted, sized, turned and finished by the same edits its toolbar makes, or taken out. */

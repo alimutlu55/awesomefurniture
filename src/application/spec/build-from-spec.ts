@@ -16,10 +16,8 @@ import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { generateDesignedLayouts } from '../../domain/planner/wardrobe-composer';
 import { laidOutEqual } from '../../domain/wardrobe/equal-doors';
 import { POSSESSION_KEYS } from '../../domain/wardrobe/possessions';
-import { DEFAULT_FRONT, frontsProblems, madeIn, offeredIds, savedFronts, type DesignFronts, type SlidingFronts } from '../../domain/wardrobe/front-styles';
-import { SLIDING_START_CARRIAGE, slidingStart, slidingSystem } from '../../domain/wardrobe/sliding-doors';
-import { offeredItem } from '../../domain/catalog/offered-item';
-import type { CollectionKey } from '../../domain/catalog/collections-section';
+import { DEFAULT_FRONT, frontsProblems, madeIn, savedFronts } from '../../domain/wardrobe/front-styles';
+import { slidingStart } from '../../domain/wardrobe/sliding-doors';
 import type { CatalogForKnownItems } from '../../domain/catalog/known-items';
 import { type StudioContext, studioContext, type CatalogForStudio } from '../../domain/catalog/studio-context';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
@@ -50,6 +48,7 @@ import { createSpecCornerDoors } from './build-spec-corner-doors';
 import { createSpecFit } from './build-spec-fit';
 import { createSpecMethods } from './spec-methods';
 import { createSpecStrips } from './spec-strips';
+import { frontItems, notOffered } from './spec-piece-fronts';
 
 /** What a business offers that a spec is held to (B23), and the items it knows (B67): its own hinges, styles and decors
  * pass the fronts checks, and their texts name what it offers. Made by `specOffer`, from one catalog. */
@@ -328,46 +327,4 @@ export function buildFromSpec(spec: DesignSpec, id: string, options: SpecOptions
   let report: SceneReport | undefined;
   const also = notes.filter(one => one.said).map(one => ({ piece: scene.wardrobes.findIndex(c => c.id === one.piece.id) + 1, said: one.said }));
   return { ok: true, project, also, get report() { return report ??= createSceneDescriber({ studioCtx: offer.studioCtx }).describeScene(scene, notes); } };
-}
-
-/** One item id a spec sets, at its path below the wardrobe's; `keep` narrows the "use …" list (hinges by role). */
-interface SpecItem { readonly at: string; readonly collection: CollectionKey; readonly id: string; readonly keep?: ((item: never) => boolean) | undefined }
-
-/** The item ids a spec's fronts set: their style, overlay and hinges, each leaf's style, decor, hinge and handle, and the
- * sliding leaves' build and gear (the system its carriage and track count name, over where sliding starts) and decors. */
-function frontItems(fronts: DesignFronts, start: SlidingFronts | undefined): SpecItem[] {
-  const items: SpecItem[] = [];
-  if (fronts.style !== undefined) items.push({ at: '.fronts.style', collection: 'front-styles', id: fronts.style });
-  if (fronts.overlay !== undefined) items.push({ at: '.fronts.overlay', collection: 'front-overlays', id: fronts.overlay });
-  for (const [role, id] of Object.entries(fronts.hinges ?? {})) {
-    if (id !== undefined) items.push({ at: `.fronts.hinges.${role}`, collection: 'hinges', id, keep: ((h: { role: string }) => h.role === role) as never });
-  }
-  for (const [key, leaf] of Object.entries(fronts.leaves ?? {})) {
-    const at = `.fronts.leaves.${key}`;
-    if (leaf.style !== undefined) items.push({ at: at + '.style', collection: 'front-styles', id: leaf.style });
-    if (leaf.decor !== undefined) items.push({ at: at + '.decor', collection: 'materials', id: leaf.decor });
-    if (leaf.hingeKind !== undefined) items.push({ at: at + '.hingeKind', collection: 'hinges', id: leaf.hingeKind });
-    if (leaf.handle?.kind !== undefined) items.push({ at: at + '.handle.kind', collection: 'handles', id: leaf.handle.kind });
-    if (leaf.handle?.finish !== undefined) items.push({ at: at + '.handle.finish', collection: 'handle-finishes', id: leaf.handle.finish });
-  }
-  const sliding = fronts.sliding;
-  if (sliding?.build !== undefined) items.push({ at: '.fronts.sliding.build', collection: 'sliding-leaf-builds', id: sliding.build });
-  if (sliding?.carriage !== undefined || sliding?.tracks !== undefined) {
-    const system = slidingSystem(sliding.carriage ?? start?.carriage ?? SLIDING_START_CARRIAGE, sliding.tracks === 3 ? 3 : 2);
-    items.push({ at: '.fronts.sliding.carriage', collection: 'sliding-systems', id: system.key });
-  }
-  for (const [leaf, id] of Object.entries(fronts.sliding?.decors ?? {})) items.push({ at: `.fronts.sliding.decors.${leaf}`, collection: 'materials', id });
-  for (const [leaf, split] of Object.entries(fronts.sliding?.panels ?? {})) {
-    split.decors?.forEach((id, panel) => { if (id) items.push({ at: `.fronts.sliding.panels.${leaf}.decors.${panel}`, collection: 'materials', id }); });
-  }
-  return items;
-}
-
-/** A known item the business does not offer, as a spec problem naming what it offers (offeredItem); else undefined. */
-function notOffered(offer: Pick<SpecOffer, 'studioCtx'>, path: string, collection: CollectionKey, id: string, keep?: (item: never) => boolean): SpecProblem | undefined {
-  const { studioCtx } = offer;
-  const found = offeredItem(studioCtx, collection, id);
-  if (found.ok === true) return undefined;
-  const use = offeredIds(studioCtx, collection, keep as never);
-  return { path, message: found.message.replace(/\.$/, use ? `: use ${use}.` : '.') };
 }
