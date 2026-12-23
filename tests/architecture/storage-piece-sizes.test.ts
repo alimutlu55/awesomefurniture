@@ -6,7 +6,7 @@ import test from 'node:test';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { buildStarterDesign } from '../../src/ideas/application/projects/build-starter-design';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { type EditorCabinet, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { PARAMETERS, param, type ParameterKey } from '../../src/furniture/domain/construction/parameters';
 import { furnitureModule } from '../../src/furniture/domain/furniture';
@@ -41,8 +41,8 @@ const before = (name: string, size: { w: number; h: number; d: number }, z: numb
       carcassDecorId: 'egger-h1318-st10', frontDecorId: 'egger-h1318-st10', handleFinish: 'brushed_brass',
       internalAccessoryFinish: 'anodized_champagne', linkedDecors: true,
     },
-    sel: 0, item: -1, divider: -1, space: null, open: false, piecePreset,
-  },
+    piecePreset,
+  }, chosen: nothingChosen(),
 });
 /** The presets there were before B53; the dressings (B81) came after it and open furnished (dressings.test.ts). */
 const BEFORE_B53: Partial<Record<PiecePresetId, EditorCabinet>> = {

@@ -2,7 +2,7 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import type { EditorCabinet, EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import type { KitchenConstructionKey } from '../../src/furniture/domain/construction/kitchen-parameters';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
@@ -14,7 +14,7 @@ import { planInstallationLayout } from '../../src/layout/domain/kitchen/installa
  * when it cannot plan. */
 type Unit = Parameters<typeof createKitchenDesign>[1];
 const unit = (id: number, x: number, change: object = {}, preset?: string, kind: Unit = 'base', z = 0, angle = 0) => ({ id, name: 'Unit ' + id, x, y: 0, z, angle,
-  state: { ...createEditorState(PLATFORM_STUDIO), ...createKitchenDesign(PLATFORM_STUDIO, kind, preset), ...change } }) as EditorCabinet;
+  state: { ...createEditorState(PLATFORM_STUDIO), ...createKitchenDesign(PLATFORM_STUDIO, kind, preset), ...change }, chosen: nothingChosen() }) as EditorCabinet;
 const pane = (id: number, x: number) => unit(id, x, {}, undefined, 'end-panel');
 const sceneOf = (...wardrobes: EditorCabinet[]): EditorScene => ({ wardrobes, activeWardrobe: wardrobes[0]!.id, nextWardrobeId: 50 });
 /** A blind corner and the cargo unit that returns from it, `gap` cm apart. */
@@ -34,7 +34,7 @@ const NO_RETURN = 'The corner strip needs a perpendicular return and an exposed 
 const NO_ROOM = 'That construction change does not fit the room or the existing fittings.';
 /** A piece of furniture hung just over the unit: anything that makes the unit taller runs into it. */
 const under = (scene: EditorScene, clear: number) => { const { h } = scene.wardrobes[0]!.state;
-  scene.wardrobes.push({ id: 9, name: 'Hung', x: 0, y: h + clear, z: 0, angle: 0, state: { ...createEditorState(PLATFORM_STUDIO), w: 40, h: 60, d: 30 } }); return scene; };
+  scene.wardrobes.push({ id: 9, name: 'Hung', x: 0, y: h + clear, z: 0, angle: 0, state: { ...createEditorState(PLATFORM_STUDIO), w: 40, h: 60, d: 30 }, chosen: nothingChosen() }); return scene; };
 
 test('of two refusals at once the first is said, alone, and nothing is touched', () => {
   const refused = (said: string) => ({ kept: false, calls: [said], scene: 'as it was' });
@@ -86,7 +86,7 @@ test('what stands on the worktop rises and sinks with it', () => {
 test('a plan that cannot be made gives everything back as it was, the boards joined on the way too', () => {
   const doubled = () => [unit(1, 0), pane(2, 30.9), pane(3, 30.9), unit(4, 61.8)], end = unit(5, 1000, { leftPanelThickness: 1.8 });
   /** A wall `clear` cm from that unit's left side, where its panel goes. */
-  const wall = (clear: number) => ({ id: 'wall:w', x: 1000 - end.state.w / 2 - clear - 2, y: 0, z: 0, angle: 90, state: { w: 300, h: 260, d: 4 } });
+  const wall = (clear: number) => ({ id: 'wall:w', x: 1000 - end.state.w / 2 - clear - 2, y: 0, z: 0, angle: 90, state: { w: 300, h: 260, d: 4 }, chosen: nothingChosen() });
   const planned = planInstallationLayout(PLATFORM_STUDIO, [...doubled(), end], [wall(1)], true);
   assert.deepEqual([planned.valid, [...planned.removed], planned.boxes.map(p => p.id)], [true, [[3, 2]], [1, 2, 4, 5]]);
   assert.ok(Math.abs(planned.boxes[3]!.x - 1000.8) < 1e-7, 'the panel stands clear of the wall');

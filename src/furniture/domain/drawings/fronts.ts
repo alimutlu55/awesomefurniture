@@ -175,8 +175,7 @@ export function piecefronts(studioCtx: StudioContext, design: EditorDesign, face
   });
 }
 function readFronts(studioCtx: StudioContext, design: EditorDesign, faceWidths: readonly FaceWidth[]): PiecefrontsResult {
-  // The rules read a design being edited; nothing is selected in a drawing.
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing), widths = geometry.widths();
+  const geometry = createWardrobeGeometry(studioCtx, () => design), widths = geometry.widths();
   const found: FrontLists = { fronts: [], inside: [], cornerPullouts: [], cargoPullouts: [] }, overlay = overlaysFronts(design), stock = wardrobePanelThickness(studioCtx, design);
   const openings = overlay ? fittingFrontSpaces(studioCtx, design, widths) : [];
   let invalidFridgeSplit = false, left = stock;

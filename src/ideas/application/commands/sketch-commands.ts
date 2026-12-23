@@ -1,7 +1,7 @@
 import { furnitureOffer } from '../../../furniture/domain/furniture-offer';
 import { stampNewPiece } from '../../../furniture/domain/catalog/stamp';
 import { createInitialDesign } from '../../../furniture/domain/wardrobe/default-design';
-import type { EditorCabinet } from '../../../editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet } from '../../../editing/application/projects/editor-scene';
 import { createEditorState } from '../../../furniture/application/projects/editor-state';
 import { sketchToDesign } from '../../../furniture/domain/sketch/sketch-design';
 import { createCornerChanges } from '../../../furniture/application/commands/corner-commands';
@@ -54,7 +54,8 @@ export function createSketchCommands({ active, checkpoint, studioCtx }: {
   function apply(cabinet: EditorCabinet, sketch: Sketch): SketchCheck {
     const result = check(sketch, cabinet.state);
     if (result.problems.length) return result;
-    Object.assign(cabinet.state, result.design, { sel: 0, item: -1, divider: -1, space: null });
+    Object.assign(cabinet.state, result.design);
+    cabinet.chosen = nothingChosen();
     // Drawn by hand: Auto design proposes again only when asked.
     cabinet.state.profile = { ...cabinet.state.profile, engaged: false };
     return result;

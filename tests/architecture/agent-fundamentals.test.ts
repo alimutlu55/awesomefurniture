@@ -12,6 +12,7 @@ import { createDesignCommands } from '../../src/planner/application/commands/des
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { FURNIDRAW_BUSINESS } from './furnidraw-business';
+import { worked } from '../helpers/worked';
 
 /**
  * Agents are given the fundamentals, not ready-made operations: a wall between any two points, each wall its own
@@ -233,7 +234,7 @@ function held(names: readonly string[], run: (name: string) => boolean, map: Rea
 
 test('every command of a piece is run by a step, or named with why it needs none; what an agent cannot do yet only shrinks', () => {
   const ctx = platformStudio(), offer = createSpecOffer(ctx), design = createEditorState(ctx);
-  const commands = createDesignCommands(ctx, () => design, { report() { /* nothing is said to anyone here */ } }, { fittings: offer.fittingLimit, items: ctx, limits: offer.limits });
+  const commands = createDesignCommands(ctx, worked(() => design), { report() { /* nothing is said to anyone here */ } }, { fittings: offer.fittingLimit, items: ctx, limits: offer.limits });
   held(Object.keys(commands), name => new RegExp(`commands\\.${name}\\b`).test(specSource), COMMANDS_WITHOUT_STEP, 'the command');
   const open = Object.entries(COMMANDS_WITHOUT_STEP).filter(([, entry]) => entry.why === 'open').map(([name]) => name);
   assert.deepEqual(open, [], 'what agents do not reach of a piece\'s commands may only shrink');

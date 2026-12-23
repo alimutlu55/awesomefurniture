@@ -1,5 +1,6 @@
 import { cargoTiersProblem } from '../../domain/kitchen/cargo-pullout';
-import type { EditorItem } from '../../../design/domain/wardrobe/editor-design';
+import type { EditorDesign, EditorItem } from '../../../design/domain/wardrobe/editor-design';
+import type { ChosenInside } from '../../../editing/application/projects/editor-scene';
 import type { ItemKind } from '../../../design/domain/wardrobe/wardrobe';
 import type { ItemEdit, ItemMovePlan, ItemResizeSession, ItemResizeTarget } from './command-types';
 import { shelfPossession } from '../../../design/domain/wardrobe/possessions';
@@ -19,7 +20,10 @@ import type { StudioContext } from '../../../catalogue/domain/studio-context';
 type Ports = {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
-    getDesign(): import('../../../editing/application/projects/editor-scene').EditorState;
+    getDesign(): EditorDesign;
+    /** What is chosen in the piece: where a fitting is added, and what one changes that names none. */
+    chosen(): ChosenInside;
+    choose(change: Partial<ChosenInside>): void;
     effects: Pick<Required<import('../../../editing/application/commands/command-effects').CommandEffects>, 'changed' | 'report' | 'closeInspector' | 'requestUndo' | 'milestone' | 'checkpoint'>;
     rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'computeLayout' | 'interiorFloor' | 'ih' | 'fitsCeiling' | 'sectionFits' | 'itemFit' | 'dividerOverlaps' | 'itemMeasurements' | 'itemYBounds' | 'sectionDividers' | 'sectionSpaceMeasurements' | 'effectiveMin' | 'effectiveMax' | 'usualHeight' | 'itemFeasible' | 'fitShortfall' | 'newItem' | 'widths' | 'itemFreeAbove' | 'free' | 'edgeGap' | 'splitFor' | 'sectionLayoutValid' | 'fittingCopy' | 'itemMinW' | 'used' | 'itemGeom' | 'maxN' | 'carryOnMove' | 'resizeObstacles' | 'itemEdgeSize'>;
     /** Add item › Shelf: a board, or a shelf on the bay's Shelves; false where the piece takes it as an open shelf fitting. */
@@ -28,7 +32,7 @@ type Ports = {
     limits: Pick<ParameterLimits, 'refusal'>; // what the business allows: a new drawer keeps to its drawer box thickness (B77)
     materials(): readonly import('../../../catalogue/domain/materials/decor-types').BoardDecorSKU[]; // offered: a drawer's stock is chosen among them (B78)
 };
-export function createItemCommands({ getDesign, effects, rules, callbacks, run, limits, materials, studioCtx }: Ports) {
+export function createItemCommands({ getDesign, chosen, choose, effects, rules, callbacks, run, limits, materials, studioCtx }: Ports) {
     /** Height a new fitting takes where `free` cm are open; a kitchen unit's fronts close it (furniture/domain/kitchen/kitchen-fit.ts). */
     const frontEdit = createFrontEdit({ studioCtx });
     const { resolveDrawerStockForFitting } = createBoardFinishes({ studioCtx });
@@ -73,7 +77,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
     function addPossessionShelf(key: string) {
         const held = shelfPossession(key);
         if (!held) return;
-        const i = getDesign().sel, space = rules.sectionSpaceMeasurements(i), h = held.holder.height, minWidth = held.holder.pitch + held.holder.margin;
+        const i = chosen().bay, space = rules.sectionSpaceMeasurements(i, chosen().space), h = held.holder.height, minWidth = held.holder.pitch + held.holder.margin;
         if (space.x0 === undefined || space.x1 === undefined) return;
         if (space.h < h || space.w < minWidth) {
             effects.report('No room for a ' + held.label.toLowerCase() + ' shelf here. It needs ' + h + ' cm of height and ' + minWidth + ' cm of width.');
@@ -82,8 +86,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
         run(() => {
             const it = { ...rules.newItem('shelf', h), purpose: held.key, w: space.w, x: space.x0, y: space.y0 - rules.interiorFloor() };
             getDesign().secs[i]!.push(it);
-            getDesign().item = getDesign().secs[i]!.length - 1;
-            getDesign().space = null;
+            choose({ item: getDesign().secs[i]!.length - 1, space: null });
         });
     }
     function addMod(k: ItemKind) {
@@ -91,20 +94,20 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
         if (k === 'shelf' && callbacks.addShelfBoard() !== false) {
             return;
         }
-        getDesign().divider = -1;
-        const i = getDesign().sel, before = getDesign().secs[i]!.length, inSpace = getDesign().item < 0 && (getDesign().space?.i === i || rules.sectionDividers(i).length), space = inSpace ? rules.sectionSpaceMeasurements(i) : null;
+        choose({ divider: -1 });
+        const i = chosen().bay, before = getDesign().secs[i]!.length, inSpace = chosen().item < 0 && (chosen().space?.i === i || rules.sectionDividers(i).length), space = inSpace ? rules.sectionSpaceMeasurements(i, chosen().space) : null;
         addMod0(k);
-        if (getDesign().secs[i]!.length === before || getDesign().item < 0) {
+        if (getDesign().secs[i]!.length === before || chosen().item < 0) {
             return;
         }
         // Keep the "Add to this space" panel open so several items can be added in a row.
         // The new item is not left selected, so the next add targets free space instead of stacking on it.
-        const it = getDesign().secs[i]![getDesign().item]!;
-        getDesign().item = -1;
+        const it = getDesign().secs[i]![chosen().item]!;
+        choose({ item: -1 });
         if (space && it) {
             const top = space.y0 + it.h;
             if (space.y1 - top >= .5) {
-                getDesign().space = { i, x: (space.x0! + space.x1!) / 2, y: (top + space.y1) / 2 };
+                choose({ space: { i, x: (space.x0! + space.x1!) / 2, y: (top + space.y1) / 2 } });
             }
         }
         effects.changed(true);
@@ -113,15 +116,15 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
         const drawerStock = resolveDrawerStockForFitting(getDesign(), k, limits, materials());
         if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return; }
         const commit = (fn: () => void) => run(() => { if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction }); fn(); });
-        if (getDesign().item < 0 && (getDesign().space?.i === getDesign().sel || rules.sectionDividers(getDesign().sel).length)) {
-            const space = rules.sectionSpaceMeasurements(getDesign().sel), m = MODS[k], mn = rules.effectiveMin(k);
+        if (chosen().item < 0 && (chosen().space?.i === chosen().bay || rules.sectionDividers(chosen().bay).length)) {
+            const space = rules.sectionSpaceMeasurements(chosen().bay, chosen().space), m = MODS[k], mn = rules.effectiveMin(k);
             if (!rules.itemFeasible(k, space.w) || space.h < mn) {
                 effects.report(fitRefusal(k, rules.fitShortfall(k, space.w, space.h) as FitShortfall));
                 return;
             }
             // Under a sloped or stepped top the fitting fills the space and is cut to
             // the angle; its working core keeps the default height where it fits.
-            const y0 = space.y0 - rules.interiorFloor(), fit = (h: number) => rules.itemFit(getDesign().sel, { x0: space.x0!, x1: space.x1!, relY0: y0, relY1: y0 + h }, rules.newItem(k, h));
+            const y0 = space.y0 - rules.interiorFloor(), fit = (h: number) => rules.itemFit(chosen().bay, { x0: space.x0!, x1: space.x1!, relY0: y0, relY1: y0 + h }, rules.newItem(k, h));
             let hh = roomHeight(k, space.h), place = fit(hh);
             for (let h = hh; !place && h >= mn - .01; h = Math.round((h - .5) * 10) / 10) {
                 if ((place = fit(h))) hh = h;
@@ -133,37 +136,36 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
             if (place.cut) effects.report(m.n + ' cut to the angle of the top');
             commit(() => {
                 const it = { ...rules.newItem(k, hh), w: space.w, x: space.x0, y: y0 };
-                getDesign().secs[getDesign().sel]!.push(it);
-                getDesign().item = getDesign().secs[getDesign().sel]!.length - 1;
-                getDesign().space = null;
+                getDesign().secs[chosen().bay]!.push(it);
+                choose({ item: getDesign().secs[chosen().bay]!.length - 1, space: null });
             });
             return;
         }
-        const m = MODS[k], w = rules.widths()[getDesign().sel]!, mn = rules.effectiveMin(k);
+        const m = MODS[k], w = rules.widths()[chosen().bay]!, mn = rules.effectiveMin(k);
         if (!rules.itemFeasible(k, w)) {
             effects.report(fitRefusal(k, rules.fitShortfall(k, w, Infinity) as FitShortfall, 'this bay'));
             return;
         }
-        const selIt = getDesign().item >= 0 ? getDesign().secs[getDesign().sel]![getDesign().item]! : null, selFree = selIt ? rules.itemFreeAbove(getDesign().sel, getDesign().item) : 0;
+        const selIt = chosen().item >= 0 ? getDesign().secs[chosen().bay]![chosen().item]! : null, selFree = selIt ? rules.itemFreeAbove(chosen().bay, chosen().item) : 0;
         if (selIt && selIt.w && selFree >= mn) {
             commit(() => {
                 const nit = { ...rules.newItem(k, addHeight(k, selFree)), w: selIt.w, ...(selIt.ax ? { ax: selIt.ax } : {}) };
-                getDesign().secs[getDesign().sel]!.splice(getDesign().item + 1, 0, nit);
-                getDesign().item = getDesign().item + 1;
+                getDesign().secs[chosen().bay]!.splice(chosen().item + 1, 0, nit);
+                choose({ item: chosen().item + 1 });
                 getDesign().proposal = null;
             });
             return;
         }
-        const f = rules.free(getDesign().sel);
+        const f = rules.free(chosen().bay);
         if (f < mn && addUnderSlope(k, drawerStock.state)) return;
         if (f < mn) {
-            const g = rules.edgeGap(k);
+            const g = rules.edgeGap(chosen().bay, k);
             if (g) {
-                const hh = addHeight(k, rules.ih(getDesign().sel));
+                const hh = addHeight(k, rules.ih(chosen().bay));
                 commit(() => {
-                    getDesign().divider = -1;
-                    getDesign().secs[getDesign().sel]!.push({ ...rules.newItem(k, hh), w: g.w, ax: (g.ax as 'l' | 'c' | 'r') });
-                    getDesign().item = getDesign().secs[getDesign().sel]!.length - 1;
+                    choose({ divider: -1 });
+                    getDesign().secs[chosen().bay]!.push({ ...rules.newItem(k, hh), w: g.w, ax: (g.ax as 'l' | 'c' | 'r') });
+                    choose({ item: getDesign().secs[chosen().bay]!.length - 1 });
                 });
                 return;
             }
@@ -172,21 +174,21 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
             return;
         }
         commit(() => {
-            getDesign().secs[getDesign().sel]!.push(rules.newItem(k, addHeight(k, f)));
-            getDesign().item = getDesign().secs[getDesign().sel]!.length - 1;
+            getDesign().secs[chosen().bay]!.push(rules.newItem(k, addHeight(k, f)));
+            choose({ item: getDesign().secs[chosen().bay]!.length - 1 });
             getDesign().proposal = null;
         });
     }
     /** On top of the stack under a sloped top: the fitting spans the bay and is
      * cut to the angle, keeping the tallest working core that fits. */
-    function addUnderSlope(k: ItemKind, drawerState?: import('../../../editing/application/projects/editor-scene').EditorState) {
-        const i = getDesign().sel, m = MODS[k], mn = rules.effectiveMin(k), y = rules.used(i), bw = rules.widths()[i]!;
+    function addUnderSlope(k: ItemKind, drawerState?: EditorDesign) {
+        const i = chosen().bay, m = MODS[k], mn = rules.effectiveMin(k), y = rules.used(i), bw = rules.widths()[i]!;
         for (let h = rules.usualHeight(k); h >= mn - .01; h = Math.round((h - .5) * 10) / 10) {
             if (!rules.itemFit(i, { x0: 0, x1: bw, relY0: y, relY1: y + h }, rules.newItem(k, h))) continue;
             run(() => {
                 if (drawerState && drawerState !== getDesign()) Object.assign(getDesign(), { materials: drawerState.materials, construction: drawerState.construction });
                 getDesign().secs[i]!.push({ ...rules.newItem(k, h), y });
-                getDesign().item = getDesign().secs[i]!.length - 1;
+                choose({ item: getDesign().secs[i]!.length - 1 });
             });
             effects.report(m.n + ' cut to the angle of the top');
             return true;
@@ -194,7 +196,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
         return false;
     }
     /** A copy that stands as its original does (fitting-copy.ts): over it, beside it or at the same height in the next bay. */
-    function duplicateItem(i: number = getDesign().sel, j: number = getDesign().item) {
+    function duplicateItem(i: number = chosen().bay, j: number = chosen().item) {
         if (!getDesign().secs[i]?.[j]) return;
         const copy = rules.fittingCopy(i, j);
         if (!copy) {
@@ -203,39 +205,39 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
         }
         run(() => {
             getDesign().secs[copy.i]!.splice(copy.index, 0, copy.item);
-            Object.assign(getDesign(), { sel: copy.i, item: copy.index, divider: -1, space: null });
+            choose({ bay: copy.i, item: copy.index, divider: -1, space: null });
         });
         if (copy.lower) effects.report('The copy is ' + copy.item.h + ' cm high, to fit the room left above');
     }
-    function deleteItem(i: number = getDesign().sel, j: number = getDesign().item) {
+    function deleteItem(i: number = chosen().bay, j: number = chosen().item) {
         const a = getDesign().secs[i]!;
         if (!a || !a[j]) {
             return;
         }
         run(() => {
             a.splice(j, 1);
-            getDesign().item = -1;
+            choose({ item: -1 });
         });
         effects.closeInspector();
     }
     function removeTop() {
-        const a = getDesign().secs[getDesign().sel]!;
+        const a = getDesign().secs[chosen().bay]!;
         if (a && a.length) {
-            deleteItem(getDesign().sel, getDesign().item >= 0 ? getDesign().item : a.length - 1);
+            deleteItem(chosen().bay, chosen().item >= 0 ? chosen().item : a.length - 1);
         }
     }
     function setItemH(h: number) {
-        const edit = Number.isFinite(h) ? heightEdit(rules, getDesign().secs[getDesign().sel]!, getDesign().sel, getDesign().item, h) : null;
+        const edit = Number.isFinite(h) ? heightEdit(rules, getDesign().secs[chosen().bay]!, chosen().bay, chosen().item, h) : null;
         if (!edit || !applyItemEdgeSize(edit.session, edit.target)) return;
         effects.milestone('tune');
         if (edit.stopped) effects.report(edit.stopped);
     }
     function setItemW(x: number) {
-        const it = getDesign().secs[getDesign().sel]![getDesign().item]!;
+        const it = getDesign().secs[chosen().bay]![chosen().item]!;
         if (!it || !Number.isFinite(x)) {
             return;
         }
-        const bw = rules.widths()[getDesign().sel]!, mn = rules.itemMinW(it);
+        const bw = rules.widths()[chosen().bay]!, mn = rules.itemMinW(it);
         x = Math.max(mn, Math.min(bw, Math.round(x * 10) / 10));
         const oldW = it.w;
         if (x >= bw - .05) {
@@ -244,7 +246,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
         else {
             it.w = x;
         }
-        if (!rules.sectionFits(getDesign().sel)) {
+        if (!rules.sectionFits(chosen().bay)) {
             if (oldW === undefined) {
                 delete it.w;
             }
@@ -338,7 +340,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
         run(() => {
             getDesign().secs[i] = [];
             getDesign().dividers = (getDesign().dividers || []).filter(d => d.i !== i);
-            getDesign().space = null;
+            choose({ space: null });
         });
     }
     function applyMove(plan: ItemMovePlan) {
@@ -346,9 +348,8 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
             return false;
         }
         effects.checkpoint();
-        Object.assign(getDesign(), rules.carryOnMove(plan)); // What stands on the fitting goes with it.
-        getDesign().sel = plan.to;
-        getDesign().item = plan.index;
+        Object.assign(getDesign(), rules.carryOnMove(chosen().bay, chosen().item, plan)); // What stands on the fitting goes with it.
+        choose({ bay: plan.to, item: plan.index });
         getDesign().proposal = null;
         effects.changed();
         return true;
@@ -363,10 +364,8 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
         if (state.n > mn) {
             state.n = mn;
         }
-        if (state.sel >= state.n) {
-            state.sel = state.n - 1;
-        }
-        state.item = settledItem(state.secs[state.sel]!, state.item, boardChosen);
+        const bay = Math.min(chosen().bay, state.n - 1);
+        choose({ bay, item: settledItem(state.secs[bay]!, chosen().item, boardChosen) });
     }
     return { applyItemEdgeSize, setItemClearance, addPossessionShelf, addMod, addMod0, duplicateItem, deleteItem, removeTop, setItemH, setItemW, editItem, clearSection, applyMove, restoreSection, normalizeSelection };
 }

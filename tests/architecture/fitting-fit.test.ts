@@ -19,13 +19,13 @@ import { createDesignCommands } from '../../src/planner/application/commands/des
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import type { KitchenUnitKey } from '../../src/design/domain/kitchen/kitchen-units';
 import { alone } from './rule-fixtures';
+import { worked } from '../helpers/worked';
 
 const platform = studioContext(platformCatalog());
 const defs = (FITTINGS as readonly FittingDef[]).filter(f => f.menu);
-const state = (d: EditorDesign) => ({ ...d, sel: 0, item: -1, divider: -1, space: null, open: false }) as EditorState;
+const state = (d: EditorDesign) => ({ ...d }) as EditorDesign;
 /** Every kind of piece: a wardrobe, each storage preset, each kitchen unit with an inside. */
 function pieces(): [string, EditorDesign][] {
   const wardrobe = { ...createInitialDesign(), w: 100, n: 1, wt: [1, 1, 1, 1, 1, 1] } as EditorDesign;
@@ -44,7 +44,7 @@ function holding(design: EditorDesign, kind: string): EditorDesign | null {
   const { min } = fittingHeightsOf(s, kind);
   if (min > inside + .01) return null;
   if (s.unit) {
-    createDesignCommands(PLATFORM_STUDIO, () => s, { report: () => {} }, { fittings: undefined, items: platform, limits: platform.limits }).addMod(kind as never);
+    createDesignCommands(PLATFORM_STUDIO, worked(() => s), { report: () => {} }, { fittings: undefined, items: platform, limits: platform.limits }).addMod(kind as never);
     return s.secs[0]!.some(it => it.k === kind) ? s : null;
   }
   s.secs[0] = [{ k: kind as never, h: Math.min(fittingUsualHeightOf(s, kind), inside), purpose: (FITTINGS as readonly FittingDef[]).find(f => f.key === kind)!.purpose }];

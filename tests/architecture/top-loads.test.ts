@@ -8,7 +8,7 @@ import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
 import { applyFix } from '../../src/checks/application/engine-fixes';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { fixAsActions } from '../../src/spec/application/fix-actions';
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
@@ -140,7 +140,7 @@ test('a new bench or window seat starts with the thinnest seat that holds people
 /** A piece in a room of its own with the editor's commands, its findings and a tap on one of their fixes. */
 const checked = (state: EditorDesign, y = 0) => {
   const { scene, said, undo, commands } = room();
-  scene.wardrobes.push({ id: 7, name: 'P', x: 0, y, z: 0, angle: 0, state: state as never }); scene.activeWardrobe = 7;
+  scene.wardrobes.push({ id: 7, name: 'P', x: 0, y, z: 0, angle: 0, state: state as never, chosen: nothingChosen() }); scene.activeWardrobe = 7;
   const now = () => scene.wardrobes[0]!.state, tap = (label: string) => applyFix(aboutTop(now(), y)[0]!.fixes.find(f => f.label === label)!.action, { scene: () => scene, select: () => {},
     splitSelectedBay: () => assert.fail(), topThickness: (mm: number) => commands.setTop({ thicknessMm: mm }), setConstruction: () => assert.fail(), setBayWidths: () => assert.fail(), setSliding: () => assert.fail(), raiseItem: () => assert.fail() } as never);
   return { scene, said, undo, commands, now, tap };
@@ -150,7 +150,7 @@ const savedBench = () => { const thin = withTop(S, createEditorState(S, 'storage
 
 test('a saved bench opens as it was, is told its seat is too weak, and one tap gives it one that holds, one undo step', () => {
   const codec = createProjectCodec({ studioCtx: S }), mapper = createEditorMapper({ studioCtx: S }), old = savedBench();
-  const text = codec.serializeProject(mapper.sceneToProject(createProject('p', 'Hall'), { wardrobes: [{ id: 1, name: 'Bench', x: 0, y: 0, z: 0, angle: 0, state: old as never }], activeWardrobe: 1, nextWardrobeId: 2 } as never));
+  const text = codec.serializeProject(mapper.sceneToProject(createProject('p', 'Hall'), { wardrobes: [{ id: 1, name: 'Bench', x: 0, y: 0, z: 0, angle: 0, state: old as never, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 } as never));
   const opened = mapper.projectToScene(codec.deserializeProject(text))!.wardrobes[0]!.state;
   assert.deepEqual(cabinetBoards(S, opened).map(b => [b.name, b.x0, b.y0, b.z0, b.x1, b.y1, b.z1]), cabinetBoards(S, old).map(b => [b.name, b.x0, b.y0, b.z0, b.x1, b.y1, b.z1]));
 

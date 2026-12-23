@@ -1,10 +1,11 @@
+import type { EditorCabinet } from '../../editing/application/projects/editor-scene';
 import type { FrontStyle, FrontTypeKey, LeafHandleOverride } from '../../design/domain/wardrobe/front-settings';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { madeOutline } from './front-rounded-3d';
 import { registerFront } from './front-animation';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { Group, Mesh, MeshBasicMaterial, Path, Shape, ShapeGeometry, Vector2 } from 'three';
 import type { Material, Object3D } from 'three';
-import type { EditorState } from '../../editing/application/projects/editor-scene';
 import type { BoxBuilder, PrismBuilder } from './frame-geometry';
 import { meshBoundsIn, panelBuilder } from './frame-geometry';
 import { handleMesh } from './hardware';
@@ -54,8 +55,8 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
   const { renderSlidingDoors } = createSlidingDoorRenderer({ studioCtx });
   const { runningFigure } = createRunningFigure({ studioCtx });
   /** Render door leaves and identify each moving front in its cabinet's closed frame. */
-  function renderCabinetDoors(design: EditorState, widths: readonly number[], group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Parameters<typeof createDecorMaterial>[0], panel: Material, hardware: Material,
-      picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined },
+  function renderCabinetDoors(design: EditorDesign, widths: readonly number[], group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Parameters<typeof createDecorMaterial>[0], panel: Material, hardware: Material,
+      picked?: { selection: ReturnType<typeof createSelectionState>; piece: Pick<EditorCabinet, 'id' | 'chosen'> | null },
       items: readonly { readonly it: { readonly k: string }; readonly group: Object3D; readonly hit?: Object3D }[] = [],
       /** A kitchen unit's widths along its face as it stands in a corner (corner-widths.ts): a door a return covers is a fixed panel there. */
       faceWidths: readonly FaceWidth[] = [],
@@ -90,7 +91,7 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
       const hung = hungFittingLeaves(design, faceWidths);
       if (design.doors === 'none' && !hung.length)
           return pivots;
-      const chosen = picked ? chosenLeaf(picked.selection, picked.wardrobe, design) : null;
+      const chosen = picked?.piece ? chosenLeaf(picked.selection, picked.piece.id, picked.piece.chosen) : null;
       // Sliding doors run across the whole front on their tracks (sliding-door-renderer.ts).
       if (design.doors !== 'none' && slides(design)) return [...pivots, ...renderSlidingDoors(design, group, box, prism, resources, panel, hardware, chosen, chosenLook, runningFigure(design, boards))];
       const build = panelBuilder(box, prism), fit = doorFit(studioCtx, design);
@@ -307,7 +308,7 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
   /** How a door of the piece is drawn opening, by its type (front-types.ts motion): swung, tilted up, or a fixed panel. */
   /** The fronts a piece's fittings hang on the carcass, as the drawings set them out (piecefronts: each with its key in the
    * fronts model), with how each opens (its type's motion: a door swings, a lift-up front tilts up, a fixed panel stays). */
-  function hungFittingLeaves(design: EditorState, faceWidths: readonly FaceWidth[]): HungLeaf[] {
+  function hungFittingLeaves(design: EditorDesign, faceWidths: readonly FaceWidth[]): HungLeaf[] {
       if (!design.secs?.length) return [];
       // Set out over the boards: the reveal comes off all round, as the cutting list cuts it.
       const gap = frontRevealOf(design) / 2;

@@ -13,7 +13,7 @@ function placed(covered) {
     const space = { x0: 0, x1: 56.4, y0: 9.8, y1: 34.1, w: 56.4, h: 24.3 };
     const geometry = { sectionSpaceMeasurements: () => space, sectionSpaces: () => [space], spaceCentre: () => ({ x: 28.2, y: 22 }), ceilingIn: () => 100 };
     const renderState = { labs: [], Gr: new THREE.Group() };
-    placeSpaceAddButton({ dom: { $: () => labels, document }, geometry, getRenderDesign: () => ({ space: null }), inspector: { openPillMenu() {} },
+    placeSpaceAddButton({ dom: { $: () => labels, document }, geometry, space: null, chooseSpace() {}, inspector: { openPillMenu() {} },
         renderState, V: THREE.Vector3, covered, seam: .3, i: 0, x: -28.2, d: 58, iy: 9.8 });
     assert.equal(renderState.labs.length, 1, 'the pill is placed');
     return renderState.labs[0];

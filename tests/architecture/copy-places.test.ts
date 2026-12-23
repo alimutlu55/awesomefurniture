@@ -3,36 +3,37 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry';
 import { SHAPE_TEMPLATES, createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
 
 import { FITTINGS } from '../../src/design/domain/wardrobe/fittings';
-import type { EditorDivider, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
+import type { EditorDesign, EditorDivider, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
 import { plinthOf, wardrobePanelThickness } from '../../src/furniture/domain/wardrobe/carcass';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { pieceOf } from '../helpers/worked';
+import { chooseInside } from '../../src/editing/application/projects/editor-scene';
 
 /** Duplicate puts a copy where its original's way of standing is repeated, never somewhere unrelated (copy-places.ts). */
 const port = studioContext(platformCatalog());
-function piece(n: number, secs: EditorItem[][] = [], over: Partial<EditorState> = {}) {
-  const s: EditorState = Object.assign(createEditorState(port), { w: n * 90, h: 230, n, wt: Array(n).fill(1), secs: Array.from({ length: n }, (_, i) => secs[i] ?? []),
-    dividers: [], doors: 'none' as const, open: true, sel: 0, item: -1, divider: -1, space: null }, over);
+function piece(n: number, secs: EditorItem[][] = [], over: Partial<EditorDesign> = {}) {
+  const s: EditorDesign = Object.assign(createEditorState(port), { w: n * 90, h: 230, n, wt: Array(n).fill(1), secs: Array.from({ length: n }, (_, i) => secs[i] ?? []),
+    dividers: [], doors: 'none' as const }, over), on = pieceOf(s);
   const said: string[] = [];
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => s, { report: (m: string) => { said.push(m); } }, { fittings: undefined, items: port, limits: port.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, () => on, { report: (m: string) => { said.push(m); } }, { fittings: undefined, items: port, limits: port.limits });
   const g = createWardrobeGeometry(PLATFORM_STUDIO, () => s);
   const shelf = (i: number, y: number, more: Partial<EditorDivider> = {}) => {
     const w = g.widths()[i]!;
     s.dividers.push({ i, orientation: 'horizontal', x0: 0, x1: w, y, area: { x0: 0, x1: w, y0: 0, y1: 200 }, ...more });
   };
   const upright = (i: number, x: number, y0: number, y1: number) => { s.dividers.push({ i, orientation: 'vertical', x, y0, y1, want: y1 }); };
-  const copyBoard = (index: number) => { s.divider = index; s.item = -1; commands.duplicateDivider(); return s.dividers[s.divider]!; };
-  const copyFitting = (i: number, j: number) => { s.sel = i; s.item = j; s.divider = -1; commands.duplicateItem(); const q = g.computeLayout(s.sel)[s.item]!; return { bay: s.sel, y: q.relY0, h: q.h, x: q.x0, w: q.w }; };
+  const copyBoard = (index: number) => { chooseInside(on, { divider: index, item: -1 }); commands.duplicateDivider(); return s.dividers[on.chosen.divider]!; };
+  const copyFitting = (i: number, j: number) => { chooseInside(on, { bay: i, item: j, divider: -1 }); commands.duplicateItem(); const { bay, item } = on.chosen, q = g.computeLayout(bay)[item]!; return { bay, y: q.relY0, h: q.h, x: q.x0, w: q.w }; };
   const under = (index: number) => g.dividerMeasurements(index)!.before;
-  return { s, g, said, shelf, upright, copyBoard, copyFitting, under };
+  return { s, on, g, said, shelf, upright, copyBoard, copyFitting, under };
 }
 /** One bay, three bays, and a piece of every shape (a sloped, stepped or under-stairs top). */
 const LAYOUTS: (() => ReturnType<typeof piece>)[] = [() => piece(1), () => piece(3), ...SHAPE_TEMPLATES.map(q => q.id).filter(id => id !== 'regular').map(template => () => {
@@ -56,7 +57,7 @@ test('a shelf with no room to repeat over it goes to the next bay at its own hei
   p.shelf(0, 150);
   assert.deepEqual([p.copyBoard(0), p.copyBoard(1)].map(d => [d.i, d.y]), [[1, 150], [2, 150]]);
   near(p.s.dividers[1]!.x1!, p.g.widths()[1]!);
-  assert.equal(p.s.sel, 2, 'the copy is chosen, in its own bay');
+  assert.equal(p.on.chosen.bay, 2, 'the copy is chosen, in its own bay');
 });
 
 test('the other side of a partition is next door: same bay, same height, filling that side', () => {
@@ -98,7 +99,7 @@ test('a partition repeats its distance from the left, and its place in the next 
 test('drawers stack on the drawers over them; a fitting with room under it keeps that room', () => {
   const drawer = { k: 'drawer', h: 22 } as EditorItem, p = piece(2, [[{ ...drawer }, { ...drawer }, { ...drawer }]]);
   assert.deepEqual(p.copyFitting(0, 0), { bay: 0, y: 66, h: 22, x: 0, w: p.g.widths()[0]! });
-  assert.deepEqual([p.s.item, p.s.secs[0]!.length], [3, 4], 'listed bottom to top');
+  assert.deepEqual([p.on.chosen.item, p.s.secs[0]!.length], [3, 4], 'listed bottom to top');
   const q = piece(2, [[{ ...drawer, y: 40 }]]);
   assert.equal(q.copyFitting(0, 0).y, 102, 'forty under it, forty under the copy');
 });
@@ -135,8 +136,8 @@ test('every kind, in every shape, copied over and over: whole, in place, and not
     if (p.s.n > 1) p.shelf(1, 60);
     for (let n = 0; n < 8; n++) {
       const before = p.s.secs.map(sec => [...sec]), was = p.g.computeLayout.bind(null), places = p.s.secs.map((_, i) => was(i));
-      const h = p.s.secs[p.s.sel]![Math.max(0, p.s.item)]!.h, said = p.said.length;
-      const copy = p.copyFitting(p.s.sel, Math.max(0, p.s.item));
+      const h = p.s.secs[p.on.chosen.bay]![Math.max(0, p.on.chosen.item)]!.h, said = p.said.length;
+      const copy = p.copyFitting(p.on.chosen.bay, Math.max(0, p.on.chosen.item));
       if (p.said.length > said && /^No room/.test(p.said[said]!)) break;
       copies++;
       assert.ok(copy.h === h || /^The copy is/.test(p.said[said] ?? ''), `${k}: keeps its height`);

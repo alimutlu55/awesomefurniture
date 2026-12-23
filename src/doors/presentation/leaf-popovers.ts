@@ -164,7 +164,7 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
       solid: () => leafDoorType(design, leafKey) === 'solid',
       note: handle => {
         if (!handleOnEdge(handle)) return '';
-        const leaves = cabinetDoorLeaves(studioCtx, design, createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths());
+        const leaves = cabinetDoorLeaves(studioCtx, design, createWardrobeGeometry(studioCtx, () => design).widths());
         const cur = leaves.find(l => makeLeafKey(l.bay, l.row, l.leaf) === leafKey);
         if (!cur) return '';
         const handleX = cur.hinge === 'left' ? cur.x1 : cur.x0;

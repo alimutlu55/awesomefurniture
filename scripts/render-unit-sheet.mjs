@@ -20,7 +20,7 @@ const twoSection = { ...createInitialDesign(), w: 160, h: 230, d: 60, n: 2, wt: 
 const box = { k: 'seasonal', purpose: 'seasonal', h: 22, boxes: 2 };
 const divided = { ...wardrobe, secs: [[{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, box, box, box, { k: 'shelf', h: 20 }], [], [], [], [], []],
   dividers: [0, 1, 2, 3].map(j => ({ i: 0, orientation: 'vertical', x: 43.2, y0: 14 + j * 22, y1: 14 + j * 22 + 20 })) };
-const design = kind === 'divided' ? divided : kind === 'kitchen' ? { ...createKitchenDesign(testStudio, 'base', 'drawers'), sel: 0, item: -1, divider: -1, space: null, open: false } : kind === 'two-section' ? twoSection : wardrobe;
+const design = kind === 'divided' ? divided : kind === 'kitchen' ? createKitchenDesign(testStudio, 'base', 'drawers') : kind === 'two-section' ? twoSection : wardrobe;
 const [piece] = placePieces(testStudio, { pieces: [{ id: 2, x: 0, z: 0, angle: 0, y: 0, design }] });
 const sheet = { number: 9, legend: unitDetailLegend(testStudio, piece), title: 'W2 Wardrobe 2', views: unitDetailViews(testStudio, piece), pieces: [piece], checks: [] };
 const svg = sheetSvg(sheet, { project: 'Wardrobe design', date: '2026-10-25', total: 15 });

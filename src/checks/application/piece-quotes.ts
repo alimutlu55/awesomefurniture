@@ -3,7 +3,7 @@ import { buildModel } from '../domain/build-model';
 import { BUILDER_PROFILES } from '../domain/catalog/builder-profiles';
 import { type Quote, quote } from '../domain/catalog/quote';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
-import { designInput } from './engine-service';
+import { drawingInputOf } from '../../layout/application/scene-input';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 
 /**
@@ -14,7 +14,7 @@ import type { StudioContext } from '../../catalogue/domain/studio-context';
 export function createPieceQuotes(studioCtx: StudioContext) {
   let last: { key: string; quotes: readonly Quote[] } | null = null;
   return (scene: EditorScene, piece: number, currency: CreditCurrency): readonly Quote[] => {
-    const input = designInput(scene), only = input.pieces.filter(p => p.id === piece || p.attachedTo === piece);
+    const input = drawingInputOf(scene), only = input.pieces.filter(p => p.id === piece || p.attachedTo === piece);
     if (!only.length) return [];
     const one = { ...input, pieces: only }, key = JSON.stringify(one) + '|' + currency;
     if (last?.key !== key) {

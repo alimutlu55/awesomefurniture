@@ -16,8 +16,7 @@ const round = (v: number) => Math.round(v * 1000) / 1000;
 /** The candidate, the same piece with a face moved (its stock thicker, a bay wider), with the boards and fittings that met
  * the face recut to it; null when one no longer has room. */
 export function recutToFaces<Design extends EditorDesign>(studioCtx: StudioContext, state: EditorDesign, candidate: Design): Design | null {
-  // The geometry facade also serves selection-sensitive editor rules. A stock refit uses only the piece.
-  const geometry = (design: EditorDesign) => createWardrobeGeometry(studioCtx, () => ({ sel: 0, item: -1, divider: -1, space: null, ...design }));
+  const geometry = (design: EditorDesign) => createWardrobeGeometry(studioCtx, () => design);
   const before = geometry(state), after = geometry(candidate);
   const oldWidths = before.widths(), newWidths = after.widths(), stock = wardrobePanelThickness(studioCtx, candidate);
   if (newWidths.some(w => w <= 0) || shapeProblems(resolveShape(studioCtx, candidate), candidate.w, stock, plinthOf(candidate)).length) return null;

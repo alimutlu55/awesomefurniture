@@ -7,30 +7,32 @@ import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { createBoardGeometryCache } from '../../src/view-3d/presentation/board-geometry';
 import { wardrobeDesignFingerprint } from '../../src/view-3d/presentation/cabinet-build-cache.js';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
+import { pieceOf } from '../helpers/worked';
 
 const catalog = studioContext(platformCatalog());
 
 test('a drawer add publishes only its final selection and keeps one undo step', () => {
   const state = createEditorState(catalog);
-  const seen: number[] = [];
+  const seen: number[] = [], piece = pieceOf(state);
   let checkpoints = 0;
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, {
+  const commands = createDesignCommands(PLATFORM_STUDIO, () => piece, {
     checkpoint: () => checkpoints++,
-    changed: () => seen.push(state.item),
+    changed: () => seen.push(piece.chosen.item),
   }, { fittings: undefined, items: catalog, limits: catalog.limits });
-  const count = state.secs[state.sel]!.length;
+  const count = state.secs[piece.chosen.bay]!.length;
   commands.addMod('drawer');
-  assert.equal(state.secs[state.sel]!.length, count + 1);
+  assert.equal(state.secs[piece.chosen.bay]!.length, count + 1);
   assert.equal(checkpoints, 1);
   assert.deepEqual(seen, [-1]);
   commands.removeTop();
-  assert.equal(state.secs[state.sel]!.length, count);
+  assert.equal(state.secs[piece.chosen.bay]!.length, count);
   assert.equal(checkpoints, 2);
   assert.deepEqual(seen, [-1, -1]);
 });
 
 test('an unfocused wardrobe stays reusable when Add furniture selects the new piece', () => {
-  const wardrobe = { id: 1, state: createEditorState(catalog) };
+  const wardrobe = { id: 1, state: createEditorState(catalog), chosen: nothingChosen() };
   const key = (active: number, focusOn: boolean) => wardrobeDesignFingerprint(wardrobe, active, { focusOn }, {});
   assert.equal(key(1, false), key(2, true));
   assert.notEqual(key(1, true), key(2, true));

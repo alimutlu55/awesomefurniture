@@ -2,10 +2,11 @@
 // refused where nothing can be built to them, and a piece on it built by them. The numbers are made up, none of them the
 // app's own hidden runner's, so one borrowed from there fails here.
 import { test } from 'node:test';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { startingScene } from '../../src/editing/application/projects/editor-scene';
 import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
@@ -84,7 +85,7 @@ test('own hidden runner · a sheet that cannot be built to is refused at the fie
 function onIt(id: 'chest' | 'drawers' | 'wardrobe', studioCtx = ctx, runner = OWN) {
   const ctx = studioCtx;
   const scene = startingScene(), scenes = createSceneCommands(() => scene, { studioCtx: ctx, report: assert.fail });
-  const state = structuredClone((id === 'drawers' ? scenes.addKitchenUnit(id) : scenes.addCabinet(false, 'regular', undefined, id === 'chest' ? presetChoice(ctx, id) : undefined))!.state) as EditorState;
+  const state = structuredClone((id === 'drawers' ? scenes.addKitchenUnit(id) : scenes.addCabinet(false, 'regular', undefined, id === 'chest' ? presetChoice(ctx, id) : undefined))!.state) as EditorDesign;
   if (id === 'wardrobe') Object.assign(state, { w: 60, h: 220, n: 1, wt: [1], doors: 'none', secs: [[{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'long', h: 150 }]] });
   putOnRunner(ctx, state, runner);
   return makePiece(ctx, alone(state), 1)!;

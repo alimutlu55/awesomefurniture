@@ -120,7 +120,7 @@ test('under a sloped top a free space is measured where it is tallest, and stays
   const S: any = { w: 200, h: 230, d: 60, n: start.n, wt: start.wt, shape: start.shape, dividers: [], profile: { longDrop: 160 }, secs: [[], [], [], [], [], []] };
   const g = createWardrobeGeometry(PLATFORM_STUDIO, () => S);
   for (let i = 0; i < S.n; i++) {
-    const space = g.sectionSpaceMeasurements(i) as { x0: number; x1: number; y0: number; y1: number; h: number; hMin: number }, tall = g.spaceTallest(i, space);
+    const space = g.sectionSpaceMeasurements(i, null) as { x0: number; x1: number; y0: number; y1: number; h: number; hMin: number }, tall = g.spaceTallest(i, space);
     assert.ok(tall.x >= space.x0 && tall.x <= space.x1);
     assert.ok(tall.h <= space.h + .01 && tall.h >= space.hMin - .01);
     // The ruler's top is under the top board at the x where it stands.

@@ -17,9 +17,10 @@ const T = { timeout: 120000 };
    await page.evaluate(async () => {
     const { mountEditor } = await import('/src/editor/presentation/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
     const { createEditorState } = await import('/src/furniture/application/projects/editor-state.ts'); const { studioContext } = await import('/src/catalogue/domain/studio-context.ts'); const { platformCatalog } = await import('/src/setup/domain/platform-catalog.ts'); const platform = studioContext(platformCatalog());
+    const { nothingChosen } = await import('/src/editing/application/projects/editor-scene.ts');
     const state = { ...createEditorState(platform), w: 80, h: 200, d: 60, n: 1, wt: [1, 100, 100, 100, 100, 100], dividers: [],
      secs: [[{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'shelf', h: 35 }], [], [], [], [], []] };
-    window.drawerEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: { wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 30, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 } });
+    window.drawerEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: { wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 30, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 } });
    });
    await page.waitForTimeout(1500);
    const el = id => page.locator(`[data-editor-id="${id}"]`), toolbar = el('toolbar'), view = await el('view').boundingBox();

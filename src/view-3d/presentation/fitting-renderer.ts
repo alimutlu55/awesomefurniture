@@ -6,8 +6,7 @@ import { resolveMaterials } from '../../catalogue/domain/materials/configured-ma
 import { getDecor } from '../../catalogue/domain/materials/decor-catalog';
 import { createDecorMaterial, createHandleMaterial } from './cabinet-materials';
 import type * as THREE from 'three';
-import type { EditorItem } from '../../design/domain/wardrobe/editor-design';
-import type { EditorState } from '../../editing/application/projects/editor-scene';
+import type { EditorDesign, EditorItem } from '../../design/domain/wardrobe/editor-design';
 import { drawerBoxWallThickness } from '../../catalogue/domain/make/board-values';
 import { backFaceOf, baseDepthOf, interiorFloorOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../furniture/domain/wardrobe/carcass';
 import type { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
@@ -59,7 +58,7 @@ interface FittingRendererPorts {
     box: BoxBuilder;
     geometry: Pick<ReturnType<typeof createWardrobeGeometry>, 'isBoxed'>;
     group: THREE.Group;
-    getRenderDesign(): EditorState;
+    getRenderDesign(): EditorDesign;
     garment(cx: number, top: number, z: number, height: number, depth: number, color: string, front?: boolean, kind?: GarmentKey): void;
     handbag?: ReturnType<typeof createHandbagRenderer>['handbag'];
     trouserPullOut?: ReturnType<typeof createTrouserRenderer>['trouserPullOut'];

@@ -25,7 +25,7 @@ import { solveDoorHinges } from '../../src/furniture/domain/boards/door-hinges';
 import { frontManufacturingSpec } from '../../src/furniture/domain/wardrobe/made-fronts';
 import { FRONT_GEOMETRIES, frontGeometry } from '../../src/furniture/domain/wardrobe/front-geometries';
 import { createFactoryService } from '../../src/documents/application/factory/factory-service';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createDoorRenderer } from '../../src/view-3d/presentation/door-renderer';
 import { dxfText } from '../../src/documents/presentation/make/dxf-writer';
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
@@ -221,7 +221,7 @@ test('FactoryJob · compiles a multi-unit kitchen run with worktop splits, cutou
     shape: { template: 'custom', top: [{ x: 0, y: 220 }, { x: 100, y: 190 }], back: [210, 190] } as EditorDesign['shape'],
   };
   const badScene: EditorScene = {
-    wardrobes: [{ id: 1, name: 'Bad', x: 0, y: 0, z: 0, angle: 0, state: badDesign as never }],
+    wardrobes: [{ id: 1, name: 'Bad', x: 0, y: 0, z: 0, angle: 0, state: badDesign as never, chosen: nothingChosen() }],
     activeWardrobe: 1, nextWardrobeId: 2,
   };
   const blocked = service.release(badScene);
@@ -229,7 +229,7 @@ test('FactoryJob · compiles a multi-unit kitchen run with worktop splits, cutou
   if (!blocked.ok) assert.ok(blocked.blockers.length > 0);
 
   const okScene: EditorScene = {
-    wardrobes: [{ id: 1, name: 'Good', x: 0, y: 0, z: 0, angle: 0, state: createInitialDesign() as never }],
+    wardrobes: [{ id: 1, name: 'Good', x: 0, y: 0, z: 0, angle: 0, state: createInitialDesign() as never, chosen: nothingChosen() }],
     activeWardrobe: 1, nextWardrobeId: 2,
   };
   const released = service.release(okScene);
@@ -247,7 +247,7 @@ test('Construction Triangle parity · 3D Editor Viewport doors match Make hinge 
   };
   const mp = makePiece(PLATFORM_STUDIO, asInput(heavyDoorDesign), 1)!;
   const boards = cabinetBoards(PLATFORM_STUDIO, heavyDoorDesign);
-  const widths = createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...heavyDoorDesign, sel: 0, item: -1, divider: -1, space: null })).widths();
+  const widths = createWardrobeGeometry(PLATFORM_STUDIO, () => heavyDoorDesign).widths();
   const group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial();
   const pivots = renderCabinetDoors(

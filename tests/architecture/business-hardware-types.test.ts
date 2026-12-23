@@ -1,9 +1,9 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -20,7 +20,7 @@ import { fittingHardwareOffered } from '../../src/furniture/domain/wardrobe/fitt
 import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { createKitchenSuggestions } from '../../src/furniture/presentation/kitchen-suggestions';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { KITCHEN_PRESETS } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { createProject } from '../../src/design/domain/project/project';
@@ -64,8 +64,8 @@ test('kitchen-studio offers no lift fitting, so no flap: not in offersFitting, f
   assert.ok(offerBefore.offersFitting('flap'), 'kitchen-studio offered the flap before B48');
   // Add item in a wall unit, where the flap goes: not there. A flap is a front of its own, never a card of Add item, on
   // the platform either (fitting-fit.ts goesInside): it is a door's Type (Fronts).
-  const wall = { ...createEditorState(port), ...createKitchenDesign(PLATFORM_STUDIO, 'upper' as KitchenUnitKey), sel: 0, item: -1, space: null } as EditorState;
-  const addItem = (offersFitting: (kind: string) => boolean) => kitchenSuggestions(wall as never, createWardrobeGeometry(PLATFORM_STUDIO, () => wall), offersFitting).list.map(card => card.k);
+  const wall = { ...createEditorState(port), ...createKitchenDesign(PLATFORM_STUDIO, 'upper' as KitchenUnitKey) } as EditorDesign;
+  const addItem = (offersFitting: (kind: string) => boolean) => kitchenSuggestions(wall as never, nothingChosen(), createWardrobeGeometry(PLATFORM_STUDIO, () => wall), offersFitting).list.map(card => card.k);
   assert.ok(!addItem(offer.offersFitting).includes('flap'), addItem(offer.offersFitting).join(', '));
   assert.ok(!addItem(furnitureOffer(studioContext(platformCatalog())).offersFitting).includes('flap'));
   // Auto design is told the business's fittings and never takes the flap.

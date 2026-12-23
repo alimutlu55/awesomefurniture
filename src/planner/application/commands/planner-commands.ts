@@ -6,8 +6,8 @@ import { isRegularShape } from '../../../furniture/domain/wardrobe/shape/wardrob
 import { createLayoutCommands } from './layout-commands';
 
 /** What the planner adds to a piece's commands: Auto design's ideas put in, a bay filled, and a section more or less. */
-export function createPlannerCommands({ studioCtx, getDesign, effects, rules, options: { limits }, materials, keepFronts }: PieceWorkbench, { fitToShape }: Pick<PieceDesignCommands, 'fitToShape'>) {
-    const layouts = createLayoutCommands({ studioCtx, getDesign, effects, rules, limits, materials, keepFronts });
+export function createPlannerCommands({ studioCtx, getDesign, chosen, choose, effects, rules, options: { limits }, materials, keepFronts }: PieceWorkbench, { fitToShape }: Pick<PieceDesignCommands, 'fitToShape'>) {
+    const layouts = createLayoutCommands({ studioCtx, getDesign, chosen, choose, effects, rules, limits, materials, keepFronts });
     const shaped = () => !isRegularShape(getDesign().shape);
     /** Outer height a bay planner should assume: the lowest clear point across the bay. */
     const bayHeight = (i: number) => Math.floor(rules.ceilingIn(i, 0, rules.widths()[i]!) + plinthOf(getDesign()) + (wardrobePanelThickness(studioCtx, getDesign()) + topThickness(studioCtx, getDesign())));

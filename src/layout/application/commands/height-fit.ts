@@ -1,4 +1,5 @@
-import type { EditorScene, EditorState } from '../../../editing/application/projects/editor-scene';
+import type { EditorScene } from '../../../editing/application/projects/editor-scene';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { drawingInputOf } from '../scene-input';
 import { heightUnder, piecesAbove, raisedAbove, stepOfPiece, type HeightStep } from '../../domain/catalog/height-steps';
 import { nearestStand } from '../../../furniture/domain/catalog/suited-height';
@@ -32,7 +33,7 @@ export function heightRefusal(fit: Extract<HeightFit, { ok: false }>, what: Heig
 }
 
 const tenth = (cm: number) => Math.round(cm * 10) / 10;
-const holds = (state: EditorState) => state.secs.map(items => items.map(item => item.k).join()).join('|') + state.dividers.length;
+const holds = (state: EditorDesign) => state.secs.map(items => items.map(item => item.k).join()).join('|') + state.dividers.length;
 
 /** Takes a fitted scene into the one being worked on, each piece and its design staying the object it is: a spec's steps go
  * on with them. */

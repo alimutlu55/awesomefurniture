@@ -12,11 +12,12 @@ import { setInsideLength } from '../../src/room/domain/studio-edit';
 import { bindSizeSlider } from '../../src/kit/presentation/size-control';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
 const cabinet = (id: number, x: number, z: number) => ({ id, name: 'Cabinet', x, y: 0, z, angle: 0,
-  state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'base') } });
+  state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, 'base') }, chosen: nothingChosen() });
 const corner = (free: 'a' | 'b'): Studio => free === 'a' ? {
   template: 'custom', corners: [{ id: 'c1', x: -176, z: 260 }, { id: 'c2', x: -176, z: -74 }, { id: 'c3', x: 241, z: -74 }],
   walls: [{ id: 'w1', a: 'c1', b: 'c2', thickness: 12, height: 270 }, { id: 'w2', a: 'c2', b: 'c3', thickness: 12, height: 270 }], openings: [],

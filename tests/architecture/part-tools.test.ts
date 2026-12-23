@@ -34,7 +34,7 @@ const tools = (selection: string, can: object) => {
   const chrome = ['more', 'undo', 'redo'], bar = keys(contextualActions(selection, can));
   return [...bar.filter(k => !chrome.includes(k)), ...keys(overflowActions(selection, can)), ...(hasOwnMore(selection, can) ? ['more'] : []), ...bar.filter(k => k === 'undo' || k === 'redo')];
 };
-const state = (design: EditorDesign) => ({ ...createEditorState(platform), ...design, sel: 0, item: -1, divider: -1, space: null }) as EditorDesign;
+const state = (design: EditorDesign) => ({ ...createEditorState(platform), ...design }) as EditorDesign;
 const presets: [string, EditorDesign][] = [
   ['wardrobe', state(createEditorState(platform))],
   ...PIECE_PRESETS.map(p => [p.id, state(createPresetDesign(PLATFORM_STUDIO, p.id)!)] as [string, EditorDesign]),

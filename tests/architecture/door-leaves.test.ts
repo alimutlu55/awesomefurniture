@@ -1,4 +1,5 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cabinetDoorLeaves } from '../../src/furniture/domain/wardrobe/door-layout';
@@ -9,7 +10,6 @@ import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { makePiece } from '../../src/build/domain/make-parts';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platform = studioContext(platformCatalog());
@@ -17,13 +17,13 @@ const platform = studioContext(platformCatalog());
 /** Automatic door leaves (D8): an opening wider than the D1 limit gets the fewest equal leaves, at most a pair, hinged
  * outward and meeting in the middle; a person can set the count and hinge per opening. */
 
-function wardrobe(change: Partial<EditorState>) {
+function wardrobe(change: Partial<EditorDesign>) {
   const state = createEditorState(platform);
   Object.assign(state, { n: 1, wt: [1, 1, 1, 1, 1, 1], dividers: [], doors: 'hinged', secs: [[], [], [], [], [], []] }, change);
   return state;
 }
-const leaves = (s: EditorState) => cabinetDoorLeaves(PLATFORM_STUDIO, s, createWardrobeGeometry(PLATFORM_STUDIO, () => s).widths());
-const input = (s: EditorState) => ({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: s }] });
+const leaves = (s: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, s, createWardrobeGeometry(PLATFORM_STUDIO, () => s).widths());
+const input = (s: EditorDesign) => ({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: s }] });
 
 test('a 100 cm bay gets two leaves of about 49 cm, hinged left and right, meeting in the middle', () => {
   const s = wardrobe({ w: 100 }), [a, b, extra] = leaves(s);

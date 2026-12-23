@@ -1,4 +1,5 @@
 import { pageCatalogOf } from '../helpers/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -6,7 +7,7 @@ import { appCatalog, appSpecOffer } from '../../src/app/audience';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { buildStarterDesign } from '../../src/ideas/application/projects/build-starter-design';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
@@ -40,8 +41,8 @@ const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   return { scene, commands: createSceneCommands(() => scene, { studioCtx: testStudio }) };
 };
-const drawersOf = (state: EditorState) => state.secs.slice(0, state.n).flat().filter(item => item.k === 'drawer');
-const fourDrawers = (state: EditorState, w = 100) => {
+const drawersOf = (state: EditorDesign) => state.secs.slice(0, state.n).flat().filter(item => item.k === 'drawer');
+const fourDrawers = (state: EditorDesign, w = 100) => {
   assert.equal(state.piecePreset, OAK);
   assert.equal(state.w, w);
   assert.equal(state.n, 1, 'one bay');
@@ -49,7 +50,7 @@ const fourDrawers = (state: EditorState, w = 100) => {
   assert.equal(state.secs.slice(0, state.n).flat().length, 4, 'nothing else');
   assert.equal(state.doors, 'none', 'open: no doors');
 };
-const builds = (state: EditorState) => {
+const builds = (state: EditorDesign) => {
   const made = makePiece(testStudio, alone(state), 1);
   assert.ok(made, 'Make takes it down');
   assert.deepEqual(verifyPiece(testStudio, made).map(d => d.kind + ': ' + d.what), []);

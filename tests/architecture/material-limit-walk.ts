@@ -1,8 +1,8 @@
 import type { TargetZone } from '../../src/design/domain/wardrobe/material-choices';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { PLATFORM_CATALOG, PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { createBoardFinishes } from '../../src/furniture/application/commands/board-finish-command';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { param } from '../../src/furniture/domain/construction/parameters';
 import { FURNITURE } from '../../src/furniture/domain/furniture';
@@ -18,8 +18,8 @@ const { resolveCabinetBoardDecor } = createBoardFinishes({ studioCtx: PLATFORM_S
 const catalog = studioContext(PLATFORM_CATALOG);
 const NONE = { refusal: () => undefined };
 const ZONES = Object.keys(materialZoneFields) as TargetZone[];
-const withDrawers = (design: EditorState) => ({ ...design, doors: 'hinged', n: 2, secs: [[{ k: 'drawer', h: 20 }], [], [], [], [], []] }) as EditorState;
-const designs = FURNITURE.flatMap(module => (module.newDesigns(PLATFORM_STUDIO) as EditorState[]).slice(0, 1)).flatMap(design => [design, withDrawers(design)]);
+const withDrawers = (design: EditorDesign) => ({ ...design, doors: 'hinged', n: 2, secs: [[{ k: 'drawer', h: 20 }], [], [], [], [], []] }) as EditorDesign;
+const designs = FURNITURE.flatMap(module => (module.newDesigns(PLATFORM_STUDIO) as EditorDesign[]).slice(0, 1)).flatMap(design => [design, withDrawers(design)]);
 
 /** The walk over one part in `of` of the new designs: each part runs in a file of its own, side by side. */
 export function walkMaterialLimits(part: number, of: number) {

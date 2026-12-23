@@ -3,13 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createEngineService } from '../../src/checks/application/engine-service';
 import { applyFix } from '../../src/checks/application/engine-fixes';
 import { diffScenes } from '../../src/checks/domain/scene-diff';
 import type { EngineFinding } from '../../src/checks/domain/rules/engine-rules';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 const platform = studioContext(platformCatalog());
 
 /** A scene with one 124 cm wardrobe of one bay: two shelves of bedding over a hanging rail, wider than a shelf may span. */
@@ -17,7 +18,7 @@ function scene(): EditorScene {
   const state = createEditorState(platform);
   Object.assign(state, { w: 124, h: 220, d: 60, n: 1, wt: [1, 100, 100, 100, 100, 100],
     secs: [[{ k: 'shelf', h: 35, purpose: 'linen' }, { k: 'shelf', h: 35, purpose: 'linen' }, { k: 'short', h: 106 }], [], [], [], [], []], dividers: [] });
-  return { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
+  return { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 };
 }
 
 test('engine service · inspects when the design changes, not when only the selection does', () => {
@@ -25,8 +26,8 @@ test('engine service · inspects when the design changes, not when only the sele
   const service = createEngineService({ studioCtx: PLATFORM_STUDIO, currency: () => 'pln', events: { track: name => events.push(name) }, now: () => 1 });
   assert.equal(service.refresh(s), true);
   assert.equal(service.refresh(s), false);
-  s.wardrobes[0]!.state.sel = 0; s.wardrobes[0]!.state.item = 2; s.wardrobes[0]!.state.open = true;
-  assert.equal(service.refresh(s), false, 'selecting a fitting or opening the doors is not a design change');
+  s.wardrobes[0]!.chosen = { ...nothingChosen(), item: 2 };
+  assert.equal(service.refresh(s), false, 'selecting a fitting is not a design change');
   s.wardrobes[0]!.state.d = 58;
   assert.equal(service.refresh(s), true);
   assert.deepEqual(service.history().map(h => h.changes.map(c => c.kind)), [['resized']]);
@@ -38,7 +39,7 @@ test('engine service · inspects when the design changes, not when only the sele
 
 test('engine fixes · splitting the bay keeps its layout on both sides and clears the span the check blocked on', () => {
   const s = scene(), service = createEngineService({ studioCtx: PLATFORM_STUDIO, currency: () => 'eur' });
-  const active = () => s.wardrobes.find(w => w.id === s.activeWardrobe)!.state, commands = createDesignCommands(PLATFORM_STUDIO, active, {}, { fittings: undefined, items: platform, limits: platform.limits });
+  const piece = () => s.wardrobes.find(w => w.id === s.activeWardrobe)!, active = () => piece().state, commands = createDesignCommands(PLATFORM_STUDIO, piece, {}, { fittings: undefined, items: platform, limits: platform.limits });
   service.refresh(s);
   const blocking = (): EngineFinding[] => service.current()!.evaluation.findings.filter(f => f.severity === 'blocking');
   const span = blocking().find(f => f.id.includes('shelf-span'))!, fix = span.fixes.find(f => f.action.kind === 'split-bay')!;
@@ -73,13 +74,13 @@ test('scene diff · says what changed in a carpenter\'s words', () => {
 test('bay split · a narrow fitting stays on its side; a split that cannot fit is refused with the reason', () => {
   const s = scene(), state = s.wardrobes[0]!.state, reports: string[] = [];
   state.secs[0] = [{ k: 'drawer', h: 20, w: 50, x: 0 }, { k: 'shelf', h: 35 }];
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { report: m => reports.push(m) }, { fittings: undefined, items: platform, limits: platform.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state), { report: m => reports.push(m) }, { fittings: undefined, items: platform, limits: platform.limits });
   assert.ok(commands.splitBay());
   assert.deepEqual(state.secs.slice(0, 2).map(b => b.map(it => it.k)), [['drawer', 'shelf'], ['shelf']]);
   const narrow = scene().wardrobes[0]!.state;
   Object.assign(narrow, { w: 80, secs: [[{ k: 'short', h: 106 }], [], [], [], [], []] });
   const refused: string[] = [];
-  assert.equal(createDesignCommands(PLATFORM_STUDIO, () => narrow, { report: m => refused.push(m) }, { fittings: undefined, items: platform, limits: platform.limits }).splitBay(), false);
+  assert.equal(createDesignCommands(PLATFORM_STUDIO, worked(() => narrow), { report: m => refused.push(m) }, { fittings: undefined, items: platform, limits: platform.limits }).splitBay(), false);
   assert.match(refused[0]!, /Short hang needs 45 cm/);
   assert.equal(narrow.n, 1);
 });

@@ -1,5 +1,6 @@
 import { mountEditor } from '../src/editor/presentation/mount-editor';
 import { studioSettings } from '../src/setup/domain/business-profile';
+import { nothingChosen } from '../src/editing/application/projects/editor-scene';
 import { createEditorState } from '../src/furniture/application/projects/editor-state';
 import { createKitchenDesign } from '../src/furniture/domain/kitchen/kitchen-design';
 import { defaultMaterials } from '../src/catalogue/domain/materials/configured-materials';
@@ -21,7 +22,7 @@ const state = kitchen ? { ...createEditorState(platform), ...createKitchenDesign
 const editor = mountEditor({ features: featuresPort(platformCatalog(), 'clients'), specOffer: specOffer(platformCatalog()), backgroundWork: BACKGROUND_WORK, studio: studioSettings(readBusinessCatalogSource(document).profile.studio!), root: document.querySelector<HTMLElement>('#editor')!, initialScene: {
   activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{
     id: 1, name: 'Drawer camera review', x: 0, y: 0, z: 0, angle: 0,
-    state,
+    state, chosen: nothingChosen(),
   }],
 } });
 window.addEventListener('pagehide', () => editor.dispose(), { once: true });

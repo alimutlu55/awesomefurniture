@@ -10,7 +10,7 @@ import { createSceneCommands } from '../../src/layout/application/commands/scene
 import { createTactileEdits } from '../../src/layout/application/commands/tactile-edits';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import type { EditorCabinet, EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createSceneDescriber } from '../../src/spec/application/describe-scene';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
@@ -23,18 +23,19 @@ import { createProject } from '../../src/design/domain/project/project';
 import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/spec/domain/design-spec';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { createAddSuggestions } from '../../src/editor/presentation/add-suggestions.js';
+import { worked } from '../helpers/worked';
 
 const mapper = createEditorMapper({ studioCtx: PLATFORM_STUDIO }), { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: PLATFORM_STUDIO });
 const { limits } = PLATFORM_STUDIO, { describeScene } = createSceneDescriber({ studioCtx: PLATFORM_STUDIO });
 
 /** One base unit of `preset` in the editor, `size` its own. */
 function editor(preset: string, size: object = {}) {
-  const state = { ...createKitchenDesign(PLATFORM_STUDIO, 'base', preset), ...size, sel: 0, item: -1, divider: -1, space: null, open: false };
-  const cabinet: EditorCabinet = { id: 1, name: 'U1', x: 0, y: 0, z: 0, angle: 0, state }, said: string[] = [];
+  const state = { ...createKitchenDesign(PLATFORM_STUDIO, 'base', preset), ...size };
+  const cabinet: EditorCabinet = { id: 1, name: 'U1', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }, said: string[] = [];
   const scene: EditorScene = { wardrobes: [cabinet], activeWardrobe: 1, nextWardrobeId: 2 };
   const report = (m: string) => { said.push(m); };
   return { scene, state, said, resize: createSceneCommands(() => scene, { studioCtx: PLATFORM_STUDIO, report }).setCabinetSize,
-    commands: createDesignCommands(PLATFORM_STUDIO, () => state, { report }, { fittings: undefined, items: PLATFORM_STUDIO, limits }) };
+    commands: createDesignCommands(PLATFORM_STUDIO, worked(() => state), { report }, { fittings: undefined, items: PLATFORM_STUDIO, limits }) };
 }
 
 test('waste bins · a cabinet with them takes only the widths a set is made for, the nearest to the one asked, and says so', () => {
@@ -84,7 +85,7 @@ test('waste bins · Fit to wall leaves the cabinet with them as wide as its set 
 test('waste bins · Add item offers them in every floor cabinet, greyed with what they need where no set goes in', () => {
   const card = (size: object, preset = 'base') => {
     const { state } = editor(preset, size);
-    return createAddSuggestions(PLATFORM_STUDIO, () => state, createWardrobeGeometry(PLATFORM_STUDIO, () => state), PLATFORM_OFFER.offersFitting).addSuggestions().list;
+    return createAddSuggestions(PLATFORM_STUDIO, worked(() => state), createWardrobeGeometry(PLATFORM_STUDIO, () => state), PLATFORM_OFFER.offersFitting).addSuggestions().list;
   };
   const hint = (size: object, preset?: string) => { const c = card(size, preset).find(l => l.k === 'bins')!; return c.fit ? '' : c.hint; };
   assert.equal(hint({}), '');

@@ -36,6 +36,8 @@ import { KITCHEN_UNITS } from '../../src/design/domain/kitchen/kitchen-units';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { KITCHEN_MODULE, kitchenPresetCategory } from '../../src/furniture/domain/kitchen/kitchen-module';
 import { completeProfile } from '../helpers/complete-profile';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
+import { worked } from '../helpers/worked';
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
@@ -188,7 +190,7 @@ function addSheet(offer: ReturnType<typeof readyMadeOffer>) {
     '#pop2': { dataset: { addContext: 'kitchen' }, querySelector: (selector: string) => selector === '.mobile-add-browser' ? browser : null, querySelectorAll: () => [] },
   };
   const state = createEditorState(platformPort);
-  createAddMenuPresenter({ studioCtx: PLATFORM_STUDIO, $: (id: string) => elements[id], model: { activeCabinet: () => ({ state }) } as never, selectionState: { addKey: null },
+  createAddMenuPresenter({ studioCtx: PLATFORM_STUDIO, $: (id: string) => elements[id], model: { activeCabinet: () => ({ state, chosen: nothingChosen() }) } as never, selectionState: { addKey: null },
     geometry: createWardrobeGeometry(PLATFORM_STUDIO, () => state) as never, addCabinet: () => {}, kitchenProducts: () => '<button data-product-category="kitchen" data-kitchen-card></button>',
     offer, startOf: preset => storagePieceSize(platformPort, preset) }).renderAddChoices();
   const attrs = (html: string, name: string) => [...html.matchAll(new RegExp(`${name}="([^"]*)"`, 'g'))].map(match => match[1]);
@@ -242,7 +244,7 @@ test('starter links: a kind, shape or preset\'s kind the business does not offer
 });
 
 test('the first piece of an empty session: today\'s wardrobe on the platform, a base unit where kitchens come first', () => {
-  const today = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platformPort) }], activeWardrobe: 1, nextWardrobeId: 2 };
+  const today = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platformPort), chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 };
   const platform = readyMadeOffer(platformPort).firstKind;
   assert.deepEqual(createEditorModel(platformPort, undefined, undefined, platform).scene, createEditorModel(platformPort, today).scene, 'deep-equal to today\'s scene');
   assert.deepEqual(createEditorModel(platformPort).scene, createEditorModel(platformPort, today).scene, 'the default is unchanged');
@@ -382,10 +384,10 @@ test('plannerTakes: the storage preset\'s fittings and the offered ones; free sp
 
 test('Add item in a kitchen unit keeps to the offered fittings; the Divider stays', () => {
   const offer = offerOf({ collections: { fittings: { retired: ['drawer'] } } });
-  const state = { ...createEditorState(platformPort), ...createKitchenDesign(PLATFORM_STUDIO, 'base'), sel: 0, item: -1, space: null } as never;
+  const state = { ...createEditorState(platformPort), ...createKitchenDesign(PLATFORM_STUDIO, 'base') } as never;
   const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
-  const all = createAddSuggestions(PLATFORM_STUDIO, () => state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions().list.map(card => card.k);
-  const offered = createAddSuggestions(PLATFORM_STUDIO, () => state, geometry, offer.offersFitting).addSuggestions().list.map(card => card.k);
+  const all = createAddSuggestions(PLATFORM_STUDIO, worked(() => state), geometry, PLATFORM_OFFER.offersFitting).addSuggestions().list.map(card => card.k);
+  const offered = createAddSuggestions(PLATFORM_STUDIO, worked(() => state), geometry, offer.offersFitting).addSuggestions().list.map(card => card.k);
   assert.ok(all.includes('drawer'));
   assert.deepEqual(offered, all.filter(k => k !== 'drawer'));
   assert.ok(offered.includes('divider'));

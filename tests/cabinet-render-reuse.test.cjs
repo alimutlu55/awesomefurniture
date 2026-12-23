@@ -141,7 +141,7 @@ test('a board that is moved shows it on the chosen piece, also after only its ne
     const { model, renderer, renderState, selectionState, inspector } = roomRenderFixture(t, { wardrobes: 2 }), [piece, other] = model.scene.wardrobes;
     inspector.editableDividerClearance = () => {};
     piece.state.dividers = [{ i: 0, orientation: 'vertical', x: 80, y0: 0, y1: 100 }];
-    Object.assign(piece.state, { sel: 0, divider: 0 }); selectionState.focusOn = true;
+    model.choose({ bay: 0, divider: 0 }); selectionState.focusOn = true;
     renderer.build();
     const board = renderState.dividerVisuals[0];
     assert.ok(board);

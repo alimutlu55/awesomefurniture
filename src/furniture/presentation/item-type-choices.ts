@@ -1,5 +1,6 @@
 import { fitsPiece, type FitDesign } from '../domain/fitting-fit';
-import type { EditorState } from '../../editing/application/projects/editor-scene';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
+import type { ChosenInside } from '../../editing/application/projects/editor-scene';
 import type { OffersFitting } from '../domain/wardrobe/fitting-offer';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
@@ -13,9 +14,9 @@ export function createItemTypeChoices({ studioCtx }: { readonly studioCtx: Studi
    * saved design shows what it holds. Read by the item bar's type menu (`item-actions.js`) and the contextual toolbar's
    * replacements (`mount-editor-bindings.js`).
    */
-  function offersItemType(state: Pick<EditorState, 'sel' | 'item' | 'secs'> & FitDesign, kind: string, offersFitting: OffersFitting): boolean {
+  function offersItemType({ state, chosen }: { readonly state: Pick<EditorDesign, 'secs'> & FitDesign; readonly chosen: Pick<ChosenInside, 'bay' | 'item'> }, kind: string, offersFitting: OffersFitting): boolean {
     if (!fitsPiece(studioCtx, state, kind)) return false;
-    return kind === state.secs[state.sel]?.[state.item]?.k || offersFitting(kind);
+    return kind === state.secs[chosen.bay]?.[chosen.item]?.k || offersFitting(kind);
   }
   return { offersItemType };
 }

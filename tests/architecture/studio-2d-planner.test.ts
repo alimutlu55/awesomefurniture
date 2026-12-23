@@ -1,10 +1,10 @@
 // The 2D plan on its page (editor/presentation/studio-2d-planner.ts): what is put there follows the furniture, and is put
 // there again only when it changed.
 import test from 'node:test';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import assert from 'node:assert/strict';
 import { wardrobe } from '../helpers/design-setting-samples';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
 import { createStudio2DPlanner, type Studio2DPlannerPorts } from '../../src/editor/presentation/studio-2d-planner';
 
@@ -25,7 +25,7 @@ class FakeElement {
 }
 
 /** A plan of a room with one piece in it, turned by `angle`. */
-function plan(state: EditorState, angle = 0) {
+function plan(state: EditorDesign, angle = 0) {
   const page = new FakeElement(), made: FakeElement[] = [], piece = { id: 7, name: 'Wardrobe', x: 40, y: 0, z: 10, angle, state };
   const create = () => { const element = new FakeElement(); made.push(element); return element; };
   const scene = { studio: rectangleStudio(500, 400), wardrobes: [piece], activeWardrobe: 7 };

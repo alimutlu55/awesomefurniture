@@ -37,7 +37,7 @@ export const frontsMeetCarcass = (design: EditorDesign): boolean => design.doors
 /** The front a fitting carries, as it is cut (carriesFront); undefined when it has none. */
 export function fittingFront(studioCtx: StudioContext, design: EditorDesign, bay: number, index: number): (MadeFront & FrontOwn) | undefined {
   if (fittingsShowFronts(design)) return piecefronts(studioCtx, design).fronts.find(f => f.item?.[0] === bay && f.item[1] === index);
-  const it = design.secs[bay]?.[index], geometry = createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
+  const it = design.secs[bay]?.[index], geometry = createWardrobeGeometry(studioCtx, () => design);
   const at = it && geometry.computeLayout(bay)[index];
   if (!at) return undefined;
   const x = (sectionOrigins(studioCtx, design)[bay] ?? 0) + (at.x0 + at.x1) / 2, y = (at.y0 + at.y1) / 2;

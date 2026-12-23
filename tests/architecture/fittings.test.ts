@@ -18,6 +18,7 @@ import { addedHeight, editorOn, editorPaths, narrowed, pieceFor } from './fittin
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 const platformPort = studioContext(platformCatalog());
 
 /**
@@ -84,8 +85,8 @@ test('fittings · Add item menu: order is unique and every menu kind is suggeste
   assert.equal(new Set(orders).size, orders.length, 'menu orders are unique');
   assert.deepEqual([...ADD_ORDER], MENU_KINDS.filter(k => suits(k, 'wardrobe')));
   const state = createEditorState(platformPort);
-  Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0 });
-  const add = createAddSuggestions(PLATFORM_STUDIO, () => state, createWardrobeGeometry(PLATFORM_STUDIO, () => state), PLATFORM_OFFER.offersFitting);
+  Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100] });
+  const add = createAddSuggestions(PLATFORM_STUDIO, worked(() => state), createWardrobeGeometry(PLATFORM_STUDIO, () => state), PLATFORM_OFFER.offersFitting);
   const listed = new Set(add.addSuggestions().list.map((x: { k: string }) => x.k)), more = new Set(add.moreSuggestions().map((x: { k: string }) => x.k));
   // What suits a wardrobe first; every other kind that fits it under More (D4); a sink, a hob or a hood fits no wardrobe.
   for (const k of MENU_KINDS) assert.ok(suits(k, 'wardrobe') ? listed.has(k) && !more.has(k) : more.has(k) === fittingFit(PLATFORM_STUDIO, state, k).ok, `${k}: Add item or More`);
@@ -122,7 +123,7 @@ test('saved projects · every fitting kind with every purpose it offers survives
   const { createProject } = await import('../../src/design/domain/project/project');
   const { createProjectCodec } = await import('../../src/saving/infrastructure/serialization/project-codec');
   const state = createEditorState(platformPort);
-  Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0, dividers: [] });
+  Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], dividers: [] });
   const items = defs.flatMap(f => compatiblePurposes(f.key).map(purpose => ({ k: f.key, purpose, h: f.height })));
   state.secs[0] = items as never;
   const scene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
@@ -134,7 +135,7 @@ test('saved projects · every fitting kind with every purpose it offers survives
 test('fitting heights · every kind with height settings reads the piece\'s saved heights in the rules, Add item, resize and the move and fit checks', () => {
   for (const kind of HEIGHT_SET_KINDS) {
     const def = fitting(kind)!, limits = narrowed(kind), lo = limits.min / 10, hi = limits.max / 10;
-    const plain = editorOn(pieceFor(kind)).rules, state = pieceFor(kind, limits), { rules, commands } = editorOn(state);
+    const plain = editorOn(pieceFor(kind)).rules, state = pieceFor(kind, limits), { rules, commands } = editorOn(state, undefined, { item: 0 });
     assert.equal(plain.effectiveMin(kind), def.min, `${kind}: public lowest`);
     assert.equal(plain.effectiveMax(kind), def.max, `${kind}: public highest`);
     assert.equal(rules.effectiveMin(kind), lo, `${kind}: lowest`);
@@ -152,7 +153,6 @@ test('fitting heights · every kind with height settings reads the piece\'s save
     }
     // One item at its lowest height in the first space: the drag, the height field and the checks.
     state.secs[0] = [{ k: kind, h: mn, purpose: def.purpose }];
-    Object.assign(state, { sel: 0, item: 0 });
     const free = rules.itemFreeAbove(0, 0), g = rules.itemGeom(0, 0)!;
     const drag = (delta: number) => rules.itemEdgeSize(g, 'top', delta, rules.resizeObstacles(0), 0, rules.itemMinW(state.secs[0]![0]!), mn, rules.effectiveMax(kind)).h;
     assert.equal(drag(1000), Math.min(hi, mn + free), `${kind}: top-edge drag up`);
@@ -173,7 +173,7 @@ test('fitting heights · the fit check under a sloped top reads the piece\'s low
   for (const kind of HEIGHT_SET_KINDS) {
     const limits = narrowed(kind), sloped = (heights?: object) => ({ ...createInitialDesign(), w: 100, h: 260, n: 1, wt: [1, 1, 1, 1, 1, 1],
       secs: [[], [], [], [], [], []], shape: { template: 'sloped', top: [{ x: 0, y: 260 }, { x: 100, y: 230 }] },
-      ...(heights ? { construction: { fittingHeightsMm: { [kind]: heights } } } : {}), sel: 0, item: -1, divider: -1, space: null });
+      ...(heights ? { construction: { fittingHeightsMm: { [kind]: heights } } } : {}) });
     const it = { k: kind, h: 20 }, plain = createWardrobeGeometry(PLATFORM_STUDIO, () => sloped() as never), bw = plain.widths()[0]!;
     const top = plain.ceilingTop(0, 0, bw), clear = plain.itemFit(0, { x0: 0, x1: bw, relY0: 0, relY1: top }, it)!.core.y1;
     const rules = createWardrobeGeometry(PLATFORM_STUDIO, () => sloped(limits) as never), mn = rules.effectiveMin(kind);
@@ -197,7 +197,7 @@ test('fitting heights · the public app offers each entry\'s heights, as before 
   assert.deepEqual(editorPaths(wardrobe, 'drawer'), {
     add: 22, drag: [15, 30], field: [15, 30], move: { refused: 14, refusedValid: false, valid: 15, validValid: true },
   });
-  const base = { ...createKitchenDesign(PLATFORM_STUDIO, 'base'), sel: 0, item: -1, divider: -1, space: null } as never;
+  const base = { ...createKitchenDesign(PLATFORM_STUDIO, 'base') } as never;
   // A kitchen unit's drawer: from a 10 cm cutlery drawer to a 40 cm pan drawer, a new one a pan drawer (D4, kinds merged).
   assert.deepEqual(editorPaths(base, 'drawer'), {
     add: 28, drag: [10, 40], field: [10, 40], move: { refused: 9, refusedValid: false, valid: 10, validValid: true },
@@ -222,7 +222,6 @@ test('fitting heights · a long hang goes down to its 100 cm lowest; only a new 
   const state = pieceFor('long', { max: 1500 }), { rules, commands } = editorOn(state);
   assert.deepEqual([rules.effectiveMin('long'), rules.effectiveMax('long')], [100, 150]);
   assert.ok(rules.itemFeasible('long', 60));
-  Object.assign(state, { sel: 0, item: -1, space: null });
   commands.addMod('long');
   assert.equal(state.secs[0]![0]!.h, 150);
   const design = { ...createInitialDesign(), construction: constructionOf({ construction: { fittingHeightsMm: { long: { max: 1500 } } } }) };

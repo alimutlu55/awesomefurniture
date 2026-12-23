@@ -11,7 +11,7 @@ test('appearance and door commands change only their editor and publish one undo
  const platform=studioContext(platformCatalog());
  // A whole piece: putting doors on reads its spaces (what each holds decides whether it takes a door).
  const {createInitialDesign}=require('../src/furniture/domain/wardrobe/default-design.ts');
- const state={...createInitialDesign(),w:100,fin:'Oak',doors:'none',open:false,profile:{reach:185,reachStd:185},reachLine:false};
+ const state={...createInitialDesign(),w:100,fin:'Oak',doors:'none',profile:{reach:185,reachStd:185},reachLine:false};
  let checkpoints=0,changed=0;
  const editor={studioCtx:PLATFORM_STUDIO,getDesign:()=>state,run:fn=>{checkpoints++;fn();changed++},items:platform,limits:platform.limits};
  const commands=createAppearanceCommands({...editor,effects:{checkpoint(){checkpoints++},changed(){changed++}}});

@@ -1,4 +1,5 @@
 import { frontCapabilities, frontLeafCount } from '../../domain/front-capabilities';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { madeIn } from '../../../catalogue/domain/wardrobe/front-style-items';
 import { type FrontOverlay, type FrontStyle, type FrontTypeKey, type LeafHandleOverride, type LeafSettings, MAX_LEAVES } from '../../../design/domain/wardrobe/front-settings';
 import type { CollectionKey } from '../../../catalogue/domain/collection-items';
@@ -17,7 +18,6 @@ import { doorOver, doorsOfKind, layDoors, type DoorLayoutId } from '../../domain
 import { frontRevealChoices } from '../../../catalogue/domain/construction/front-reveal-choices';
 import { DEFAULT_FRONT, frontStyle, leafKey, resolveFronts, parseLeafKey, withFrontOverlay, withFrontSettings, withFrontStyle } from '../../../furniture/domain/wardrobe/front-styles';
 import { sectionWidths } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
-import type { EditorState } from '../../../editing/application/projects/editor-scene';
 import { offeredItem, type ItemOffer } from '../../../catalogue/domain/offered-item';
 import type { ParameterLimits } from '../../../catalogue/domain/parameter-limits-port';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
@@ -25,7 +25,7 @@ import type { StudioContext } from '../../../catalogue/domain/studio-context';
 type Ports = {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
-    getDesign(): EditorState;
+    getDesign(): EditorDesign;
     /** The cabinet's bay widths, as the doors are laid out on them. */
     widths(): readonly number[];
     run(fn: () => void): void;
@@ -75,10 +75,10 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
      * reported. */
     const shape = (made: DoorShapeResult): string | null => {
         if ('reason' in made) { report?.(made.reason); return null; }
-        run(() => { const design = getDesign(); design.fronts = made.fronts; design.doors = made.doors; design.open = false; });
+        run(() => { const design = getDesign(); design.fronts = made.fronts; design.doors = made.doors; });
         return made.key;
     };
-    const shaped = (key: string, make: (design: EditorState, ws: readonly number[], key: string) => DoorShapeResult) => {
+    const shaped = (key: string, make: (design: EditorDesign, ws: readonly number[], key: string) => DoorShapeResult) => {
         // A fitting's door is shaped with its fitting, not here (front-capabilities.ts says why).
         const carried = leafOf(key)?.item ? frontCapabilities(studioCtx, getDesign(), key).takeOff : undefined;
         if (carried && carried !== true) { report?.(carried.blocked); return null; }
@@ -140,7 +140,7 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
         return leafKey(leaf.bay, leaf.row, 0);
     }
     /** The cabinet's fronts as a whole, one undo step each; false when nothing changes or the value is not offered. */
-    const editFronts = (edit: (design: EditorState) => EditorState) => {
+    const editFronts = (edit: (design: EditorDesign) => EditorDesign) => {
         const design = getDesign(), next = edit(design);
         if (next === design) return false;
         // The gap and the overlay change what each front covers: drawers set out equal or growing are set out so again, and
@@ -238,14 +238,14 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
     }
     /** The Doors buttons: none, or hinged or glass doors (sliding doors are sliding-commands.ts's). A piece that had none, or
      * sliding ones, gets one door over each opening, its shelves behind it (door-plans.ts doorsOfKind), or why none goes on. */
-    function setDoors(doors: EditorState['doors']) {
+    function setDoors(doors: EditorDesign['doors']) {
         const before = getDesign();
         // None keeps the doors' settings, sliding ones too, for when they come back.
-        if (doors === 'none') { run(() => { Object.assign(getDesign(), { doors, open: false }); }); return; }
+        if (doors === 'none') { run(() => { getDesign().doors = doors; }); return; }
         const made = doorsOfKind(studioCtx, before, sectionWidths(studioCtx, before), doors);
         if ('reason' in made) { report?.(made.reason); return; }
         const fronts = Object.keys(made.fronts).length ? { fronts: made.fronts } : {};
-        run(() => { Object.assign(getDesign(), { ...fronts, doors, open: false }); });
+        run(() => { Object.assign(getDesign(), { ...fronts, doors }); });
     }
     return { flipLeafHinge, setOpeningLeaves, setFrontType, setLeafStyle, setLeafHandle, setLeafDecor, joinDoor, separateDoors, takeDoorOff, putDoorOn,
         setColumnDoors, putAllDoors, layOutDoors, doorAcross, setFrontStyle, setFrontOverlay, setFrontReveal, setDoors };

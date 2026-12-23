@@ -60,7 +60,7 @@ for (const preset of PIECE_PRESETS.slice(0, 2)) for (const empty of [false, true
   assert.equal(piece.state.proposal, null);
   for (const k of POSSESSION_KEYS) assert.equal(piece.state.profile.needs[k], (preset.holds as Record<string, number>)[k] ?? 0, k);
   const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => piece.state);
-  const designCommands = createDesignCommands(PLATFORM_STUDIO, () => piece.state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
+  const designCommands = createDesignCommands(PLATFORM_STUDIO, () => piece, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
   if (!empty) {
     // Every preset comes built (C5): its layout's fittings, each one the preset takes.
     const kinds = piece.state.secs.flat().map(item => item.k);
@@ -70,7 +70,7 @@ for (const preset of PIECE_PRESETS.slice(0, 2)) for (const empty of [false, true
     assert.equal(piece.state.n, 1);
     assert.ok(piece.state.secs.every(items => items.length === 0));
     assert.deepEqual(piece.state.dividers, []);
-    const suggestions = createAddSuggestions(PLATFORM_STUDIO, () => piece.state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions().list;
+    const suggestions = createAddSuggestions(PLATFORM_STUDIO, () => piece, geometry, PLATFORM_OFFER.offersFitting).addSuggestions().list;
     // Its fittings, and a card for each thing it holds that stands on a shelf (books on a bookcase).
     const onShelves = SHELF_POSSESSIONS.filter(p => p.key in preset.holds).map(p => p.key);
     assert.deepEqual(suggestions.filter(item => item.k !== 'divider').map(item => item.k).sort(), [...preset.fittings, ...onShelves].sort());

@@ -9,6 +9,7 @@ import { moveWall } from '../../src/room/domain/studio-edit';
 import type { Studio } from '../../src/design/domain/studio/studio';
 import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { editor, room, settled, wardrobe } from '../helpers/piece-in-room';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 
 const S = PLATFORM_STUDIO;
 const wallAt = (studio: Studio, x: number) => studio.walls.find(w => [w.a, w.b].every(id => Math.abs(studio.corners.find(c => c.id === id)!.x - x) < .01))!;
@@ -135,7 +136,7 @@ test('strips · a piece redrawn in Sketch keeps its strips, each as wide as the 
 
 test('strips · several pieces: each keeps to its own walls, and copies made of all at once keep only what has a gap', async () => {
   const e = editor(wardrobe({ w: 80, n: 1, wallStrips: { left: 5 } }), room(400), -155);
-  e.model.scene.wardrobes.push({ id: 2, name: 'Wardrobe 2', x: 155, y: 0, z: 30, angle: 0, state: wardrobe({ w: 80, n: 1, wallStrips: { right: 5 } }) });
+  e.model.scene.wardrobes.push({ id: 2, name: 'Wardrobe 2', x: 155, y: 0, z: 30, angle: 0, state: wardrobe({ w: 80, n: 1, wallStrips: { right: 5 } }), chosen: nothingChosen() });
   e.model.scene.nextWardrobeId = 3;
   e.history.checkpoint(e.model.snapshot());
   e.model.scene.wardrobes[1]!.x = 152;

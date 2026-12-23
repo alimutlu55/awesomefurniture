@@ -1,4 +1,4 @@
-import type { EditorState } from '../../editing/application/projects/editor-scene';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { keepIn, type KeepPlace } from '../domain/keep-in';
 import { hangsOnWall } from '../../design/domain/furniture/piece-stand';
 import { cornerCabinetWidths } from '../../furniture/domain/kitchen/corner-widths';
@@ -19,19 +19,19 @@ import type { PieceContext, SpecStepDef, StepOffer } from './spec-step-types';
  * code as `place-fitting` and `place-shelf`, so it is refused where they are.
  */
 const refuse = (message: string): never => { throw new Error(message); };
-const rulesOf = (offer: StepOffer, design: EditorState) => createWardrobeGeometry(offer.studioCtx, () => design);
-const holds = (design: EditorState, bay: number) => design.secs[bay]?.length || design.dividers?.some(d => d.i === bay)
+const rulesOf = (offer: StepOffer, design: EditorDesign) => createWardrobeGeometry(offer.studioCtx, () => design);
+const holds = (design: EditorDesign, bay: number) => design.secs[bay]?.length || design.dividers?.some(d => d.i === bay)
   ? `Bay ${bay + 1} holds something already: take it out first (clear-bay), or add to it (place-fitting, place-shelf).` : null;
 
 /** The bay as keepIn takes it; without the piece's room, as if it stood alone. */
-function placeOf(design: EditorState, offer: StepOffer, bay: number, piece?: PieceContext): KeepPlace {
+function placeOf(design: EditorDesign, offer: StepOffer, bay: number, piece?: PieceContext): KeepPlace {
   const { studioCtx } = offer;
   const rules = rulesOf(offer, design);
   return { width: rules.widths()[bay]!, height: rules.ih(bay), floor: (piece?.cabinet.y ?? 0) + interiorFloorOf(studioCtx, design), hung: hangsOnWall(design), offers: offer.offersFitting,
     behindRow: !!piece && cornerCabinetWidths(studioCtx, piece.cabinet, piece.scene.wardrobes).some(s => s.covered) };
 }
 /** What cannot be kept in the bay, each with why. */
-const refused = (design: EditorState, offer: StepOffer, bay: number) => {
+const refused = (design: EditorDesign, offer: StepOffer, bay: number) => {
   return Object.fromEntries(KEPT_PURPOSES.flatMap(key => { const plan = keepIn(offer.studioCtx, design, bay, key, placeOf(design, offer, bay)); return 'refused' in plan ? [[key, plan.refused]] : []; }));
 };
 

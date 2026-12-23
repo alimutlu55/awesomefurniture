@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import { designInput } from '../../src/checks/application/engine-service';
+import { drawingInputOf } from '../../src/layout/application/scene-input';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { swing } from '../../src/checks/domain/drawings/manufacturing-rules/swing';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
@@ -24,7 +24,7 @@ const build = (stopped: boolean) => {
   const saved = deserializeProject(serializeProject(built.project));
   const scene = projectToScene(saved);
   assert.ok(scene);
-  const input = designInput(scene), pieces = placePieces(known, input);
+  const input = drawingInputOf(scene), pieces = placePieces(known, input);
   return { clashes: swing(known, input, pieces), pieces };
 };
 

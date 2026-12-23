@@ -20,6 +20,7 @@ import { deserializeBusinessProfile } from '../../src/setup/infrastructure/seria
 import { alone } from './rule-fixtures';
 import { ownMaterialStock } from './own-material-stock';
 import { changeParameters } from '../helpers/complete-profile';
+import { worked } from '../helpers/worked';
 
 /** B12 with a business profile installed: joinery's oak, with an 8 mm back, 10 mm partition setback and 20 mm fitting
  * setback for its new pieces (own file: it installs a catalog for the whole process). */
@@ -88,7 +89,7 @@ test('backs catalog · choosing an 8 mm backing on a 6 mm stock-backed piece mak
     materials: { ...stamped.materials!, backingDecorId: 'egger-h3170-st12-backing-6' },
     construction: { ...stamped.construction!, backThicknessMm: 6 } };
   let steps = 0, reported = '';
-  const commands = createDesignCommands(testStudio, () => state, { checkpoint: () => { steps++; }, report: message => { reported = message; } }, { fittings: undefined, items: studioContext(testCatalog), limits: studioContext(testCatalog).limits });
+  const commands = createDesignCommands(testStudio, worked(() => state), { checkpoint: () => { steps++; }, report: message => { reported = message; } }, { fittings: undefined, items: studioContext(testCatalog), limits: studioContext(testCatalog).limits });
   assert.equal(commands.setOwnDecor('backing', BACKING_8), true, reported);
   assert.equal(steps, 1, 'one undo step');
   assert.equal(state.materials?.backingDecorId, BACKING_8);

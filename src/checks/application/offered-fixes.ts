@@ -1,3 +1,4 @@
+import { nothingChosen } from '../../editing/application/projects/editor-scene';
 import type { DrawingInput } from '../../furniture/domain/placed-piece';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 import { createMisfit } from '../../build/application/projects/misfit';
@@ -17,7 +18,7 @@ export function createOfferedFixes({ studioCtx }: { readonly studioCtx: StudioCo
 
   /** The design as the editor has it, with this piece chosen: a copy to try a fix on. */
   const sceneOf = ({ pieces, studio }: DrawingInput, piece: number) => structuredClone({ studio, activeWardrobe: piece, nextWardrobeId: 0,
-    wardrobes: pieces.map(({ design, ...at }) => ({ ...at, state: { ...design, sel: 0, item: -1, divider: -1, space: null, open: false } })) });
+    wardrobes: pieces.map(({ design, ...at }) => ({ ...at, state: design, chosen: nothingChosen() })) });
   /** Whether the editor puts this strip on the piece as the design stands. */
   function takesStrip(input: DrawingInput, { piece, side, width }: Extract<FixAction, { kind: 'wall-strip' }>): boolean {
     const scene = sceneOf(input, piece);

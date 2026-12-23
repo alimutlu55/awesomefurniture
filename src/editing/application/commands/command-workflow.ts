@@ -1,7 +1,7 @@
-import type { EditorState } from '../projects/editor-scene';
 import type { CommandEffects } from './command-effects';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 /** Shared history and refresh hooks; command families own validation and mutations. */
-export function createCommandWorkflow(getDesign: () => EditorState, supplied: CommandEffects = {}) {
+export function createCommandWorkflow(getDesign: () => EditorDesign, supplied: CommandEffects = {}) {
     // A fitting may also change the remaining space and move under a worktop.
     // Publish the final state once, preserving any request to focus the furniture.
     let pending: { keep: boolean | undefined } | null = null;

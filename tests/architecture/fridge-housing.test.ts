@@ -1,4 +1,5 @@
 import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +11,7 @@ import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createDoorRenderer } from '../../src/view-3d/presentation/door-renderer';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import type { BoxBuilder } from '../../src/view-3d/presentation/frame-geometry';
@@ -20,8 +21,8 @@ const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO }
 const platformPort = studioContext(platformCatalog());
 
 const fridge = (preset = 'fridge') => Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_STUDIO, 'tall', preset));
-const sceneOf = (state: EditorState): EditorScene => ({
-  wardrobes: [{ id: 1, name: 'Fridge housing', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2,
+const sceneOf = (state: EditorDesign): EditorScene => ({
+  wardrobes: [{ id: 1, name: 'Fridge housing', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2,
 });
 
 test('resizing either fridge housing keeps the fronts at its top in drawings and cutting data', () => {

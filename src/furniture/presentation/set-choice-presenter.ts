@@ -1,5 +1,4 @@
-import type { EditorState } from '../../editing/application/projects/editor-scene';
-import type { EditorItem } from '../../design/domain/wardrobe/editor-design';
+import type { EditorDesign, EditorItem } from '../../design/domain/wardrobe/editor-design';
 import { setIn, setsThatFit } from '../domain/wardrobe/fitting-sets';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
@@ -9,7 +8,7 @@ export function createSetChoicePresenter({ studioCtx }: { readonly studioCtx: St
 
   /** Shows which set is in the opening `width` wide in the item settings popover, where a tall and a low one both go in;
    * each with its litres. One set alone is no choice. */
-  function updateSetChoiceUI(popover: HTMLElement, design: EditorState, item: EditorItem, width: number): void {
+  function updateSetChoiceUI(popover: HTMLElement, design: EditorDesign, item: EditorItem, width: number): void {
     const row = popover.querySelector<HTMLElement>('[data-editor-id="iset"], #iset');
     if (!row) return;
     const sets = setsThatFit(studioCtx, design, item.k, width, item.h), taken = setIn(studioCtx, design, item, width, item.h);

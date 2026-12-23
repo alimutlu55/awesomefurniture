@@ -1,11 +1,12 @@
 import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { COLLECTIONS } from '../../src/setup/domain/collections';
 import { defineCollection, type AnyCollection } from '../../src/catalogue/domain/collection-registry';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
@@ -94,8 +95,8 @@ function collectionsWithAllOwn(): readonly AnyCollection[] {
   return (COLLECTIONS as readonly AnyCollection[]).map(withGenericOwnItem);
 }
 
-const sceneOf = (state: EditorState): EditorScene => ({
-  wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state }],
+const sceneOf = (state: EditorDesign): EditorScene => ({
+  wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }],
   activeWardrobe: 1,
   nextWardrobeId: 2,
 });
@@ -155,8 +156,8 @@ test('catalog codec · public loads every golden design and parameterDesigns() b
   const goldenFiles = readdirSync('tests/fixtures/golden').filter(f => f.startsWith('design-') && f.endsWith('.json'));
   assert.ok(goldenFiles.length >= 6, 'golden design fixtures exist');
   for (const file of goldenFiles) {
-    const raw = JSON.parse(readFileSync(`tests/fixtures/golden/${file}`, 'utf8')) as Partial<EditorState>;
-    const state = { ...createEditorState(platformPort), ...raw } as EditorState;
+    const raw = JSON.parse(readFileSync(`tests/fixtures/golden/${file}`, 'utf8')) as Partial<EditorDesign>;
+    const state = { ...createEditorState(platformPort), ...raw } as EditorDesign;
     const project = sceneToProject(createProject('g', file), sceneOf(state));
     const json = serializeProject(project);
     const reopened = projectToScene(deserializeProject(json))!;
@@ -165,7 +166,7 @@ test('catalog codec · public loads every golden design and parameterDesigns() b
 
   for (const [name, design] of Object.entries(parameterDesigns())) {
     if (name === 'wardrobe:invalid-saved') continue; // intentionally out-of-range thickness for clamping tests
-    const state = { ...createEditorState(platformPort), ...design } as EditorState;
+    const state = { ...createEditorState(platformPort), ...design } as EditorDesign;
     const project = sceneToProject(createProject('p', name), sceneOf(state));
     const json = serializeProject(project);
     assert.equal(serializeProject(deserializeProject(json)), json, `${name}: byte-for-byte round-trip`);

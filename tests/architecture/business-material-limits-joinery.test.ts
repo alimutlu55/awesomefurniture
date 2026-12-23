@@ -8,6 +8,7 @@ import { createEditorState } from '../../src/furniture/application/projects/edit
 import { wardrobePanelThickness } from '../../src/furniture/domain/wardrobe/carcass';
 import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { ownMaterialStock } from './own-material-stock';
+import { worked } from '../helpers/worked';
 
 /**
  * B77 under joinery (own file: it installs a catalog for the whole process): its carcass is 19–22 mm. With an offered
@@ -28,7 +29,7 @@ const catalog = studioContext(testCatalog);
 
 const chooseCarcass = (id: string) => {
   const state = createEditorState(testStudio), said: string[] = [];
-  const commands = createDesignCommands(testStudio, () => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
+  const commands = createDesignCommands(testStudio, worked(() => state), { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
   assert.ok(state.construction?.stockBacked?.includes('carcass'), 'joinery stamps a stock-backed carcass');
   const before = wardrobePanelThickness(testStudio, state);
   const taken = commands.setDecor('carcass', id);

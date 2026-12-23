@@ -1,4 +1,5 @@
 import type { WardrobeShape } from '../../src/design/domain/wardrobe/shape/outline';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,25 +12,26 @@ import { createDesignCommands } from '../../src/planner/application/commands/des
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProject } from '../../src/design/domain/project/project';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
+import { worked } from '../helpers/worked';
 const { sceneToProject, projectToScene, sceneDesignKey } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
 const BASE = PLINTH + PANEL;
 const close = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≈ ${b}`);
 const sloped: WardrobeShape = { template: 'sloped', top: [{ x: 0, y: 140 }, { x: 200, y: 230 }] };
-function design(shape?: WardrobeShape, patch: Partial<EditorState> = {}): EditorState {
+function design(shape?: WardrobeShape, patch: Partial<EditorDesign> = {}): EditorDesign {
   const s = createEditorState(platformPort);
   return Object.assign(s, shape ? { shape, h: maxHeight(shape) } : {}, patch);
 }
-function scene(state: EditorState) {
-  const model = createEditorModel(platformPort, { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 }, () => crypto.randomUUID());
+function scene(state: EditorDesign) {
+  const model = createEditorModel(platformPort, { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 }, () => crypto.randomUUID());
   const messages: string[] = [];
   let checkpoints = 0;
   const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, report: m => messages.push(m), checkpoint: () => { checkpoints++; } });
@@ -189,9 +191,8 @@ test('shelf boards are cut to the angle while a whole board remains', () => {
 test('adding fittings under a slope fills the space and cuts them to the angle', () => {
   const state = design(sloped, { n: 1 });
   const messages: string[] = [];
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { report: m => messages.push(m) }, { fittings: undefined, items: platformPort, limits: platformPort.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state, { space: { i: 0, x: 150, y: 50 } }), { report: m => messages.push(m) }, { fittings: undefined, items: platformPort, limits: platformPort.limits });
   const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
-  state.space = { i: 0, x: 150, y: 50 };
   commands.addMod('long');
   assert.equal(state.secs[0]!.length, 1);
   assert.ok(Math.abs(geometry.computeLayout(0)[0]!.w - geometry.widths()[0]!) < .05, 'the fitting spans the space');
@@ -259,7 +260,7 @@ test('auto design on a shaped wardrobe keeps every fitting under the top', async
   const { selectStorageLayouts } = await import('../../src/planner/domain/selection-planner');
   const start = createFromTemplate('under-stairs', { studioCtx: PLATFORM_STUDIO, w: 200, h: 230, maxN: 6 });
   const state = design(start.shape, { n: start.n, wt: start.wt });
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state), {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
   const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
   const proposal = selectStorageLayouts(PLATFORM_STUDIO, { ...geometry.plannerConfig(), engaged: true })[0]!;
   commands.applyProposal(proposal);

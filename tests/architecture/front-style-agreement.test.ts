@@ -103,7 +103,7 @@ test('every kitchen preset: Make and 3D agree on every front hung on the carcass
       return motion?.kind === 'swing' || (motion?.kind === 'tilt' && motion.edge === 'top') ? [{ b, i, motion }] : [];
     });
     // 3D: the pivots the door renderer hangs, each with its motion and its handle.
-    const state = { ...design, sel: 0, item: -1, divider: -1, space: null, open: false }, group = new THREE.Group(), m = new THREE.MeshStandardMaterial();
+    const state = { ...design }, group = new THREE.Group(), m = new THREE.MeshStandardMaterial();
     const box = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material, parent: THREE.Object3D = group) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
     const pivots = renderCabinetDoors(state as never, createWardrobeGeometry(PLATFORM_STUDIO, () => state).widths(), group, box as never, (() => new THREE.Group()) as never, { M: () => m } as never, m, m);

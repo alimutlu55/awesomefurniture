@@ -1,11 +1,12 @@
 import { test } from 'node:test';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { catalogFromSource } from '../../src/setup/domain/catalog-source';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createProject } from '../../src/design/domain/project/project';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
@@ -26,7 +27,7 @@ const testStudio = studioContext(testCatalog);
 const BRONZE = 'b:acme:bronze', GUNMETAL = 'b:acme:gunmetal';
 const port = studioContext(testCatalog);
 
-const wardrobe = (): EditorState => {
+const wardrobe = (): EditorDesign => {
   const state = createEditorState(port);
   Object.assign(state, { w: 60, n: 1, doors: 'hinged', secs: [[], [], [], [], [], []] });
   return withAccessoryFinish(testStudio, withHandleFinish(testStudio, state, BRONZE)!, GUNMETAL)!;
@@ -69,7 +70,7 @@ test('an own finish is named by handleLabel, the hardware list and the material 
 });
 
 test('a design with own finishes saves and loads them', () => {
-  const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: wardrobe() }], activeWardrobe: 1, nextWardrobeId: 2 };
+  const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: wardrobe(), chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 };
   const known = studioContext(testCatalog);
   const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: known });
   const { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: known });

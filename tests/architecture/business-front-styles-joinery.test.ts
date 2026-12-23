@@ -1,4 +1,5 @@
 import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,7 +7,6 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -18,6 +18,7 @@ import { deserializeBusinessProfile } from '../../src/setup/infrastructure/seria
 import { doorStyleHtml } from '../../src/doors/presentation/door-style-picker';
 import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';
 import { createDoorRenderer } from '../../src/view-3d/presentation/door-renderer';
+import { worked } from '../helpers/worked';
 
 /** B20 with joinery installed: its own front styles are offered in its studio only, and drawn from their numbers. Its own
  * file: it installs a catalog for the whole process. */
@@ -28,8 +29,8 @@ const { renderCabinetDoors } = createDoorRenderer({ studioCtx: testStudio });
 const port = studioContext(testCatalog);
 const SHAKER_80 = 'b:joinery:shaker-80';
 
-function wardrobe(): EditorState {
-  const state = { ...createEditorState(port), doors: 'hinged' } as EditorState;
+function wardrobe(): EditorDesign {
+  const state = { ...createEditorState(port), doors: 'hinged' } as EditorDesign;
   state.materials = { ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false };
   return state;
 }
@@ -37,7 +38,7 @@ function wardrobe(): EditorState {
 test('joinery · its Shaker 80/8 is offered, in the picker, on the piece and on one leaf', () => {
   assert.ok(port.offered('front-styles').some(e => e.id === SHAKER_80));
   assert.ok(doorStyleHtml(port).includes(`data-front-style="${SHAKER_80}"`) && doorStyleHtml(port).includes('>Shaker 80/8<'));
-  const state = wardrobe(), commands = createDesignCommands(testStudio, () => state, {}, { fittings: undefined, items: port, limits: port.limits });
+  const state = wardrobe(), commands = createDesignCommands(testStudio, worked(() => state), {}, { fittings: undefined, items: port, limits: port.limits });
   assert.ok(commands.setFrontStyle(SHAKER_80));
   assert.equal(resolveFronts(testStudio, state).style, SHAKER_80);
   assert.equal(madeStyle(testStudio, state).name, 'Shaker 80/8');
@@ -50,8 +51,8 @@ test('joinery · its own style is not known to the platform or to another studio
   assert.equal(platformStudio().get('front-styles', SHAKER_80), undefined);
   const minimal = resolveCatalog(fixture('minimal') as never, { business: 'minimal' });
   assert.ok(minimal.ok && studioContext(minimal.catalog).get('front-styles', SHAKER_80) === undefined);
-  const platform = studioContext(platformCatalog()), state = { ...createEditorState(platform), doors: 'hinged' } as EditorState;
-  assert.equal(createDesignCommands(testStudio, () => state, {}, { fittings: undefined, items: platform, limits: platform.limits }).setFrontStyle(SHAKER_80), false);
+  const platform = studioContext(platformCatalog()), state = { ...createEditorState(platform), doors: 'hinged' } as EditorDesign;
+  assert.equal(createDesignCommands(testStudio, worked(() => state), {}, { fittings: undefined, items: platform, limits: platform.limits }).setFrontStyle(SHAKER_80), false);
   assert.ok(frontsProblems(platformStudio(), { style: SHAKER_80 }, undefined).some(p => p.includes(SHAKER_80)));
 });
 
@@ -115,7 +116,7 @@ test('joinery · Make and the cut list name each front by its style and numbers:
   const { PLATFORM_SHEET } = await import('../../src/furniture/domain/make/stock-sheet');
   for (const [id, label, decor] of [['shaker-80', 'Shaker 80/8', 'egger-u702-st9'], ['slatted-oak', 'Slatted oak 30/10', 'alpi-10-87-open-pore'],
     ['glazed-frame', 'Glazed frame 60', 'egger-u702-st9']] as const) {
-    const state = { ...wardrobe(), fronts: { style: `b:joinery:${id}` } } as EditorState;
+    const state = { ...wardrobe(), fronts: { style: `b:joinery:${id}` } } as EditorDesign;
     state.materials = { ...state.materials!, frontDecorId: decor };
     const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: state }] }, piece = makePiece(testStudio, input, 1)!;
     const doors = piece.parts.filter(p => p.stock === 'door');

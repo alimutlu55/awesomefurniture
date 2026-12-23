@@ -13,13 +13,14 @@ import { horizontalDividerOrdinate } from '../../src/furniture/domain/wardrobe/c
 import type { EditorDesign, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
 import { hasTrait } from '../../src/design/domain/wardrobe/fittings';
 import { isKitchen } from '../../src/design/domain/furniture/furniture-traits';
+import { pieceOf } from '../helpers/worked';
 
 /** Taking out a shelf board an opening brings with it (furniture/domain/interior/shelf-boards.ts): the two rooms join, no other
  * board changes, and nothing passes the heights set for the piece. */
 
 const base = { w: 104, h: 220, d: 60, n: 1, wt: [1], doors: 'none' as const };
 const piece = (secs: EditorItem[], dividers: EditorDesign['dividers'] = []) => wardrobe({ ...base, secs: [secs], dividers });
-const rules = (design: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
+const rules = (design: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => design);
 const key = (r: Rect) => [r.x0, r.x1, r.y0, r.y1].map(v => Math.round(v * 10) / 10).join(' ');
 const boards = (design: EditorDesign, bay = 0) => interiorOf(PLATFORM_STUDIO, design)[bay]!.boards;
 const applied = (design: EditorDesign, ref: ShelfBoardRef, r: Extract<ReturnType<typeof removeShelfBoard>, { ok: true }>): EditorDesign =>
@@ -123,24 +124,24 @@ test('a tap finds an opening\'s board, and leaves a drawer\'s and a loose board 
 test('the Remove command joins the rooms in one undo step, chooses the joined room, and says why a board stays', () => {
   const platform = studioContext(platformCatalog());
   const edit = (secs: EditorItem[]) => {
-    const state = Object.assign(piece(secs), { sel: 0, item: 0, divider: -1, space: null as { i: number; x: number; y: number } | null });
+    const state = piece(secs), on = pieceOf(state, { item: 0 });
     const said: string[] = [], selected: unknown[] = [];
     let steps = 0;
-    const commands = createDesignCommands(PLATFORM_STUDIO, () => state as never,
+    const commands = createDesignCommands(PLATFORM_STUDIO, () => on,
       { report: m => said.push(m), checkpoint: () => { steps++; }, selectionChanged: v => selected.push(v) }, { fittings: undefined, items: platform, limits: platform.limits });
-    return { state, said, selected, commands, steps: () => steps };
+    return { state, on, said, selected, commands, steps: () => steps };
   };
   const joined = edit([{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }]);
   assert.equal(joined.commands.removeShelfBoard(top(0)), true);
   assert.deepEqual(joined.state.secs[0]!.map(it => [it.k, it.h]), [['shelf', 60]]);
-  assert.equal(joined.state.item, 0, 'the joined room is the chosen fitting');
+  assert.equal(joined.on.chosen.item, 0, 'the joined room is the chosen fitting');
   assert.equal(joined.steps(), 1, 'one undo step');
   assert.deepEqual(joined.said, [], 'a removal that went through says nothing');
   const freed = edit([{ k: 'folded', h: 30, purpose: 'folded' }, { k: 'folded', h: 30, purpose: 'folded' }]);
   assert.equal(freed.commands.removeShelfBoard(top(0)), true);
   assert.deepEqual(freed.state.secs[0], []);
-  assert.equal(freed.state.item, -1);
-  assert.ok(freed.state.space && freed.state.space.i === 0, 'the free room is chosen');
+  assert.equal(freed.on.chosen.item, -1);
+  assert.ok(freed.on.chosen.space?.i === 0, 'the free room is chosen');
   assert.deepEqual(freed.selected, [{ pillOn: true, deep: true }]);
   assert.match(freed.said[0]!, /^Folded shelf: \d+ cm at most, so the room is left free\.$/);
   const kept = edit([{ k: 'shelf', h: 30 }, { k: 'drawer', h: 22 }]), was = JSON.stringify(kept.state.secs);
@@ -155,7 +156,7 @@ test('in every design the app builds, a board comes out alone and nothing passes
   for (const [name, design] of everyDesign()) {
     if (isKitchen(design)) continue;
     interiorOf(PLATFORM_STUDIO, design).forEach((bay, i) => {
-      const sec = design.secs[i] ?? [], g = createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...design, sel: i, item: -1, divider: -1, space: null }));
+      const sec = design.secs[i] ?? [], g = createWardrobeGeometry(PLATFORM_STUDIO, () => design);
       const own = bay.boards.filter((b): b is InteriorBoard & { owner: { item: number; edge: 'top' | 'bottom' } } => 'item' in b.owner && hasTrait(sec[b.owner.item]!.k, 'opening'));
       for (const board of own) {
         const ref = { bay: i, item: board.owner.item, edge: board.owner.edge }, r = removeShelfBoard(PLATFORM_STUDIO, design, ref), at = `${name}, bay ${i + 1}, ${sec[ref.item]!.k} ${ref.edge}`;
@@ -166,7 +167,7 @@ test('in every design the app builds, a board comes out alone and nothing passes
         assert.ok(alone, at + ': a board in one stretch');
         assert.ok(rest.every(b => after.some(a => onLine(a, b))), at + ': every other board is still there');
         assert.ok(after.every(a => rest.some(b => onLine(a, b))), at + ': and no board is new');
-        const rulesAfter = createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...made, sel: i, item: -1, divider: -1, space: null }));
+        const rulesAfter = createWardrobeGeometry(PLATFORM_STUDIO, () => made);
         assert.ok(rulesAfter.sectionLayoutValid(i), at + ': the bay is still a valid one');
         // No fitting is taller than its most height unless it was already (a height it had is kept, never raised).
         const was = new Map(sec.map(it => [it.k + ' ' + it.h, true]));

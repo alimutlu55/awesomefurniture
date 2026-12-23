@@ -41,7 +41,7 @@ export function pieceOperations(studioCtx: StudioContext, p: PlacedPiece, pieces
   }
   // Wardrobe pull-outs have no external kitchen front; their bay layout supplies their real width.
   if (!isKitchen(d)) {
-    const geometry = createWardrobeGeometry(studioCtx, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null }));
+    const geometry = createWardrobeGeometry(studioCtx, () => d);
     const stock = wardrobePanelThickness(studioCtx, d);
     let left = stock;
     geometry.widths().forEach((width, i) => {

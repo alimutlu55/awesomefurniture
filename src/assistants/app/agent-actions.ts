@@ -1,4 +1,5 @@
-import type { EditorCabinet, EditorScene, EditorState } from '../../editing/application/projects/editor-scene';
+import type { EditorCabinet, EditorScene } from '../../editing/application/projects/editor-scene';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { createMisfit } from '../../build/application/projects/misfit';
 import { createSceneCommands } from '../../layout/application/commands/scene-commands';
 import { letInBodies } from '../../layout/domain/kitchen/let-in-bodies';
@@ -80,11 +81,11 @@ const isRef = (kind: string): kind is (typeof REFS)[number] => (REFS as readonly
 const tryable = (def: SpecStepDef) => !def.room && def.key !== 'fill-bay' && Object.values(def.fields).every(f => isRef(f.is));
 
 /** What each of a choice's values is, in the words of the step. */
-function meaning(field: StepField, values: readonly string[], design: EditorState, offer: StepOffer, door?: string): { readonly means?: Readonly<Record<string, string>> } {
+function meaning(field: StepField, values: readonly string[], design: EditorDesign, offer: StepOffer, door?: string): { readonly means?: Readonly<Record<string, string>> } {
   const means = field.is !== 'choice' ? {} : typeof field.means === 'function' ? field.means(design, offer, door) : field.means ?? {}, told = values.flatMap(v => means[v] ? [[v, means[v]] as const] : []);
   return told.length ? { means: Object.fromEntries(told) } : {};
 }
-function fieldOffer(field: StepField, design: EditorState, offer: StepOffer, bay: number, door?: string): Param | null {
+function fieldOffer(field: StepField, design: EditorDesign, offer: StepOffer, bay: number, door?: string): Param | null {
   if (isRef(field.is)) return null;
   if (field.is === 'number') {
     const range = allowedRange(field, design, offer), whole = field.whole && range.kind !== 'list' ? { values: Array.from({ length: range.max - range.min + 1 }, (_, n) => range.min + n) } : null;
@@ -100,7 +101,7 @@ function fieldOffer(field: StepField, design: EditorState, offer: StepOffer, bay
 }
 
 /** A choice whose values follow another field (a handle's sizes, a family's methods): its values for each value of that one. */
-function followed(def: SpecStepDef, fields: Record<string, Param>, design: EditorState, offer: StepOffer, bay: number) {
+function followed(def: SpecStepDef, fields: Record<string, Param>, design: EditorDesign, offer: StepOffer, bay: number) {
   for (const [name, field] of Object.entries(def.fields)) {
     if (field.is !== 'choice') continue;
     for (const [other, lead] of Object.entries(def.fields)) {
@@ -116,7 +117,7 @@ function followed(def: SpecStepDef, fields: Record<string, Param>, design: Edito
 
 /** The fields a step takes on this part, and an example that names the part and gives each field that must be given its
  * first value here. */
-function stepFields(def: SpecStepDef, design: EditorState, offer: StepOffer, bay: number, ref: PartRef) {
+function stepFields(def: SpecStepDef, design: EditorDesign, offer: StepOffer, bay: number, ref: PartRef) {
   const fields: Record<string, Param> = {}, example: Record<string, unknown> = { do: def.key, piece: ref.piece };
   const item = design.secs[bay]?.[(ref.fitting ?? 1) - 1];
   for (const [name, field] of Object.entries(def.fields)) {
@@ -192,7 +193,7 @@ function keptOffer(def: SpecStepDef, stands: { readonly scene: EditorScene; read
 
 /** What a piece has inside it, for naming its parts: its bays, how many fittings each bay has (left to right), its loose
  * boards, every space a door can go on (the `door` an action names) and those a door hangs on now. */
-function inside(studioCtx: StudioContext, state: EditorState) {
+function inside(studioCtx: StudioContext, state: EditorDesign) {
   const doors = cabinetDoors(studioCtx, state, createWardrobeGeometry(studioCtx, () => state).widths());
   return {
     bays: state.n, fittings: state.secs.slice(0, state.n).map(s => s.length), boards: state.dividers?.length ?? 0,

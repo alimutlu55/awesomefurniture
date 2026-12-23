@@ -8,7 +8,7 @@ import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { cabinetDoorLeaves, cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
 import { isLegacyKitchenUnit, migrateKitchenDoors } from '../../src/furniture/domain/kitchen/kitchen-migration';
 import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
-import { type EditorScene, type EditorState, startingScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene, startingScene } from '../../src/editing/application/projects/editor-scene';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import type { ProjectDocument } from '../../src/design/domain/project/project';
 import { fullHeightFridgeHousing } from '../../src/furniture/domain/kitchen/kitchen-fronts';
@@ -42,7 +42,7 @@ function savedKitchen() {
   const empty = legacy({ ...createKitchenDesign(known, 'base'), secs: [[], [], [], [], [], []] });
   const scene = startingScene();
   scene.wardrobes = [sink, drawers, empty].map((design, n) => ({ id: n + 1, name: 'K' + (n + 1), x: n * 60, y: 0, z: 0, angle: 0,
-    state: { ...design, sel: 0, item: -1, divider: -1, space: null, open: false } as EditorState }));
+    state: { ...design } as EditorDesign, chosen: nothingChosen() }));
   scene.activeWardrobe = 1; scene.nextWardrobeId = 4;
   return { scene: scene as EditorScene, designs: [sink, drawers, empty] };
 }
@@ -87,7 +87,7 @@ const BEFORE = JSON.parse(readFileSync('tests/fixtures/c2-built-before.json', 'u
 function sceneOf(placed: readonly Placed[]): EditorScene {
   const scene = startingScene();
   scene.wardrobes = placed.map((p, n) => ({ id: n + 1, name: 'K' + (n + 1), x: p.x ?? n * 130, y: 0, z: p.z ?? 0, angle: p.angle ?? 0,
-    state: { ...p.design, sel: 0, item: -1, divider: -1, space: null, open: false } as EditorState }));
+    state: { ...p.design } as EditorDesign, chosen: nothingChosen() }));
   scene.activeWardrobe = 1; scene.nextWardrobeId = placed.length + 1;
   return scene as EditorScene;
 }

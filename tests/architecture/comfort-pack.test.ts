@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PLATFORM_STUDIO as studioCtx } from '../helpers/platform-catalog';
 import { asAgent, comfortOf, editing, tap } from '../helpers/comfort';
-import { designInput } from '../../src/checks/application/engine-service';
+import { drawingInputOf } from '../../src/layout/application/scene-input';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { boardSlot } from '../../src/checks/domain/drawings/manufacturing-rules/board-slot';
 import { placedOnce } from '../../src/layout/domain/room-pieces';
@@ -106,7 +106,7 @@ test('a rail over the reach is lowered with its garments, or changed for one tha
 });
 
 test('a rail comes down clear of the board over it: never a slot nothing goes in, whatever the reach', () => {
-  const slots = (scene: EditorScene) => { const input = designInput(scene); return boardSlot(studioCtx, input, placedOnce(studioCtx, input)).map(f => f.message); };
+  const slots = (scene: EditorScene) => { const input = drawingInputOf(scene); return boardSlot(studioCtx, input, placedOnce(studioCtx, input)).map(f => f.message); };
   let lowered = 0;
   for (const reach of [176, 179, 182, 183, 185, 189]) {
     const { held, scenes } = editing();

@@ -22,6 +22,7 @@ import { createProjectCodec } from '../../src/saving/infrastructure/serializatio
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 const platformPort = studioContext(platformCatalog());
 const platform = studioContext(platformCatalog());
 
@@ -81,7 +82,7 @@ test('every loose furnishing stops at the wall swept by a move that ends on the 
 test('the furnishing sweep stops at other furniture and keeps rugs able to move underneath', () => {
   const base = addFurnishing(room(), 'bedside', { x: -116, z: 175, angle: 0 })!;
   const studio = addFurnishing(base, 'rug', { x: -116, z: 175, angle: 0 })!;
-  const cabinet = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 175, angle: 0, state: { ...createEditorState(platform), w: 70 } };
+  const cabinet = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 175, angle: 0, state: { ...createEditorState(platform), w: 70 }, chosen: nothingChosen() };
   const scene = roomOf(PLATFORM_STUDIO, studio, [cabinet]), [table, rug] = studio.furnishings!;
   const destination = { x: 116, z: 175, angle: 0 }, tableMove = furnishingPiece(PLATFORM_STUDIO, table!).move(scene, destination, { free: true });
   assert.ok(Math.abs(tableMove.value!.x + cabinet.state.w / 2 + table!.width / 2) < .3);
@@ -92,8 +93,8 @@ test('the furnishing sweep stops at other furniture and keeps rugs able to move 
 test('wardrobes stop at a bed, and a bed is refused where a wardrobe stands', () => {
   const e = editor(), bed = e.item(e.commands.addStudioFurnishing('bed', 'w1')!);
   const solids = createCabinetGeometry(PLATFORM_STUDIO, () => [], () => studioObstacles(e.studio()));
-  assert.ok(solids.cabinetCollides({ x: bed.x, z: bed.z, y: 0, angle: 0, state: { w: 100, d: 60, h: 220 } }));
-  const cabinet = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), w: 100, d: 60, h: 220 } };
+  assert.ok(solids.cabinetCollides({ x: bed.x, z: bed.z, y: 0, angle: 0, state: { w: 100, d: 60, h: 220 }, chosen: nothingChosen() }));
+  const cabinet = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), w: 100, d: 60, h: 220 }, chosen: nothingChosen() };
   e.model.scene.wardrobes.push(cabinet);
   e.model.scene.activeWardrobe = cabinet.id;
   assert.match(e.commands.shapeEditProblem(regularShape(100, 220), { w: 100, x: bed.x, z: bed.z }) ?? '', /run into the bed/);

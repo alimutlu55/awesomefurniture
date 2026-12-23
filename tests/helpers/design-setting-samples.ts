@@ -4,7 +4,6 @@
  */
 import { DESIGN_SETTINGS } from '../../src/design/domain/design-settings';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { PLATFORM_STUDIO } from './platform-catalog';
@@ -12,11 +11,11 @@ import { PLATFORM_STUDIO } from './platform-catalog';
 export type Setting = keyof EditorDesign;
 export const SETTINGS = Object.keys(DESIGN_SETTINGS) as Setting[];
 
-export const wardrobe = (): EditorState => createEditorState(PLATFORM_STUDIO);
-export const kitchen = (unit: Parameters<typeof createKitchenDesign>[1] = 'base'): EditorState => ({ ...wardrobe(), ...createKitchenDesign(PLATFORM_STUDIO, unit) });
+export const wardrobe = (): EditorDesign => createEditorState(PLATFORM_STUDIO);
+export const kitchen = (unit: Parameters<typeof createKitchenDesign>[1] = 'base'): EditorDesign => ({ ...wardrobe(), ...createKitchenDesign(PLATFORM_STUDIO, unit) });
 
 /** A piece and the same piece with one setting changed to another value a person could give it. */
-export const SAMPLES: { readonly [K in Setting]-?: readonly [piece: () => EditorState, value: (design: EditorState) => EditorDesign[K]] } = {
+export const SAMPLES: { readonly [K in Setting]-?: readonly [piece: () => EditorDesign, value: (design: EditorDesign) => EditorDesign[K]] } = {
   construction: [wardrobe, () => ({ joints: 'dowel', back: 'grooved', wallStripOverMm: 20, topSideReachMm: 20, worktopOverhangMm: 40 })],
   plinthHeight: [kitchen, () => 12],
   plinthSetback: [kitchen, () => 5],
@@ -60,7 +59,7 @@ export const SAMPLES: { readonly [K in Setting]-?: readonly [piece: () => Editor
   piecePreset: [wardrobe, () => 'bookcase'],
 };
 /** A piece before and after a setting changes: the setting's own sample, or the piece given here. */
-export const changed = (key: Setting, piece: () => EditorState = SAMPLES[key][0]): readonly [EditorState, EditorState] => {
+export const changed = (key: Setting, piece: () => EditorDesign = SAMPLES[key][0]): readonly [EditorDesign, EditorDesign] => {
   const value = SAMPLES[key][1];
   return [piece(), { ...piece(), [key]: value(piece()) }];
 };

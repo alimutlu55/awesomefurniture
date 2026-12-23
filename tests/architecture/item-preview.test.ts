@@ -18,7 +18,8 @@ type Carried = Omit<ReturnType<typeof createInteractionState>, 'drag'> & { drag:
  * the fitting carried: by a drag taken at its middle, or by taps. The pointer is given from the floor inside the first section. */
 function carrying(held: number, how: 'drag' | 'taps' | 'swap' = 'drag', perPixel = 1) {
   const model = createEditorModel(PLATFORM_STUDIO), state = model.activeCabinet().state;
-  Object.assign(state, { w: 185.4, h: 200, d: 60, n: 2, doors: 'none', sel: 0, item: held, dividers: [], secs: [
+  model.choose({ item: held });
+  Object.assign(state, { w: 185.4, h: 200, d: 60, n: 2, doors: 'none', dividers: [], secs: [
     [{ k: 'drawer', h: 22, y: 0, x: 0, w: 40 }, { k: 'folded', h: 28, y: 60, x: 0, w: 90 }], [{ k: 'sdrawer', h: 14, y: 0, x: 45, w: 45 }], [], [], [], []] });
   const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state), interaction = createInteractionState() as Carried, item = geometry.itemGeom(0, held)!;
   if (how === 'drag') interaction.drag = { from: { i: 0, j: held }, offsetX: 0, offsetY: 0, started: true };
