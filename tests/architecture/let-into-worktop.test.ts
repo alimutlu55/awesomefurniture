@@ -20,6 +20,7 @@ import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { fixAsActions } from '../../src/spec/application/fix-actions';
 import { createSpecOffer } from '../../src/spec/application/spec-offer';
 import { createDesignSpecCodec } from '../../src/spec/infrastructure/serialization/design-spec-codec';
+import { kitchenEditor as editor } from '../helpers/kitchen-editor';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 
 /**
@@ -32,26 +33,6 @@ type Items = EditorCabinet['state']['secs'];
 const fill = (k: string, h: number) => ({ k, h, div: null }) as Items[number][number];
 const EMPTY = fill('void', 74);
 
-/** A kitchen with the editor's own history over it: every edit passes the gate, as in the app. `widths`: its cabinets. */
-function editor(widths: readonly number[], unit = 'base') {
-  const scene: EditorScene = { ...startingScene(), wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  delete scene.studio;
-  const first = createSceneCommands(() => scene, { studioCtx });
-  for (const [k, w] of widths.entries()) {
-    const cabinet = first.addKitchenUnit(unit, { beside: k > 0 })!, before = scene.wardrobes[k - 1];
-    first.setCabinetSize('w', w, false, cabinet);
-    Object.assign(cabinet, { x: before ? before.x + (before.state.w + w) / 2 : 0 });
-  }
-  const model = createEditorModel(studioCtx, scene), refused: string[] = [], said: string[] = [];
-  const { history } = createEditorEdits(studioCtx, model, { refused: misfit => { refused.push(misfit.what); }, followed: words => { said.push(...words); } });
-  const commands = createSceneCommands(() => model.scene, { studioCtx, roomUnder, checkpoint: () => history.checkpoint(model.snapshot()), discardCheckpoint: history.discardCheckpoint, report: message => said.push(message) });
-  const pieces = (key: EditorCabinet['state']['unit']) => model.scene.wardrobes.filter(piece => piece.state.unit === key);
-  return { model, commands, refused, said, pieces, undo: () => history.undo(),
-    /** One edit, then what the editor does once it is done. */
-    async edit(change: () => unknown) { change(); await new Promise<void>(done => { setImmediate(done); }); },
-    /** One edit of what is in a cabinet. */
-    inside(cabinet: () => EditorCabinet, change: (state: EditorCabinet['state']) => void) { return this.edit(() => { history.checkpoint(model.snapshot()); change(cabinet().state); }); } };
-}
 /** A 90 cm cabinet with a sink on it, as Add puts one there. */
 async function withSink(widths: readonly number[] = [90]) {
   const e = editor(widths);

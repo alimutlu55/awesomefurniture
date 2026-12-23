@@ -4,20 +4,15 @@ import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass'
 import { createBoardFocus } from '../../furniture/presentation/board-focus';
 import { barPlace, barWords } from './item-bar';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
-/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'studioCtx' | 'dom' | 'selectionState' | 'model' | 'commands' | 'interactions' | 'interactionState' | 'renderState' | 'geometry' | 'resources' | 'offer'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'inside' | 'divWord'> }} ports */
-export function createItemActions({ studioCtx, dom, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, offer, callbacks }) {
+/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'studioCtx' | 'dom' | 'changes' | 'itemMenus' | 'selectionState' | 'model' | 'commands' | 'interactions' | 'interactionState' | 'renderState' | 'geometry' | 'resources' | 'offer'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'inside' | 'divWord'> }} ports */
+export function createItemActions({ studioCtx, dom, changes, itemMenus, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, offer, callbacks }) {
     requireStudioCtx(studioCtx, 'createItemActions');
     const { offersItemType } = createItemTypeChoices({ studioCtx });
     const { chosenBoard } = createBoardFocus({ studioCtx });
-    const { $, document } = dom;
+    const { $, document } = dom, measuresOf = keepMeasures();
     const chosenShelf = () => chosenBoard(selectionState, model.scene.activeWardrobe, model.activeCabinet(), renderState.buildStamp);
     function closeItemMenus() {
-        if (selectionState.itemTypeMenu) {
-            selectionState.itemTypeMenu.hidden = true;
-        }
-        if (selectionState.ctxMenu) {
-            selectionState.ctxMenu.hidden = true;
-        }
+        itemMenus.types.hidden = itemMenus.context.hidden = true;
     }
     function itemAction(a) {
         closeItemMenus();
@@ -31,10 +26,8 @@ export function createItemActions({ studioCtx, dom, selectionState, model, comma
         }
         else if (a === 'del') {
             // Once it is out no board is chosen: the room its rooms became is. A board that has to stay stays chosen.
-            const held = selectionState.board;
-            if (board) selectionState.board = null;
-            if (board && !commands.removeShelfBoard(board)) selectionState.board = held;
-            if (!board) commands.deleteItem();
+            if (board) changes.together(() => { if (commands.removeShelfBoard(board)) selectionState.change({ board: null }); });
+            else commands.deleteItem();
         }
         else if (a === 'swap') {
             interactions.armMovement('swap');
@@ -56,44 +49,41 @@ export function createItemActions({ studioCtx, dom, selectionState, model, comma
     function placeItemTypeMenu() {
         // Only the kinds this furniture takes and the business offers, and the fitting's own (item-type-choices.ts).
         const piece = model.activeCabinet();
-        selectionState.itemTypeMenu.querySelectorAll('[data-itm]').forEach(o => { o.hidden = !offersItemType(piece, o.dataset.itm, offer.offersFitting); });
-        const b = selectionState.itemBar.getBoundingClientRect(), vr = $('#view').getBoundingClientRect(), h = selectionState.itemTypeMenu.offsetHeight, below = b.bottom - vr.top + 6;
-        placeFloating(selectionState.itemTypeMenu, b.right - vr.left - selectionState.itemTypeMenu.offsetWidth, below + h > vr.height - 6 ? b.top - vr.top - h - 6 : below);
+        /** @type {NodeListOf<HTMLElement>} */ (itemMenus.types.querySelectorAll('[data-itm]')).forEach(o => { o.hidden = !offersItemType(piece, o.dataset.itm, offer.offersFitting); });
+        const b = itemMenus.bar.getBoundingClientRect(), vr = $('#view').getBoundingClientRect(), h = itemMenus.types.offsetHeight, below = b.bottom - vr.top + 6;
+        placeFloating(itemMenus.types, b.right - vr.left - itemMenus.types.offsetWidth, below + h > vr.height - 6 ? b.top - vr.top - h - 6 : below);
     }
     function updateItemBar() {
-        const { itemBar, itemTypeMenu } = selectionState;
-        if (!itemBar) {
-            return;
-        }
+        const { bar, types } = itemMenus;
         try {
             const piece = model.activeCabinet(), { state } = piece, part = barPart(piece);
             if (!part || !selectionState.focusOn || !callbacks.inside() || underWay({ interactionState, renderState, document })) {
-                itemBar.hidden = true;
-                itemTypeMenu.hidden = true;
+                bar.hidden = true;
+                types.hidden = true;
                 return;
             }
-            const { divider } = part, { g, canDup } = keptMeasures(selectionState, piece, renderState.buildStamp,
+            const { divider } = part, { g, canDup } = measuresOf(piece, renderState.buildStamp,
                 () => divider ? dividerMeasures(geometry, piece.chosen.divider, divider, wardrobePanelThickness(studioCtx, state)) : fittingMeasures(geometry, piece.chosen));
             if (!g || !renderState.Gr) {
-                itemBar.hidden = true;
+                bar.hidden = true;
                 return;
             }
             const picture = resources.cv.getBoundingClientRect(), view = $('#view').getBoundingClientRect(), corners = cornersOnPicture(g, state, renderState.Gr, resources.cam, picture);
             if (corners.tl.z > 1) {
-                itemBar.hidden = true;
+                bar.hidden = true;
                 return;
             }
             const shelf = !divider && !!chosenShelf(), word = divider ? callbacks.divWord(piece.chosen.divider) : shelf ? 'shelf' : 'item';
-            nameBar(itemBar, { word, divider: !!divider, shelf, canDup }, closeItemMenus);
-            itemBar.hidden = false;
-            const width = itemBar.offsetWidth, height = itemBar.offsetHeight, at = barPlace(corners, { width, height }, picture);
-            itemBar.style.transform = 'translate(' + Math.round(picture.left - view.left + at.x - width / 2) + 'px,' + Math.round(picture.top - view.top + at.y - height / 2) + 'px)';
-            if (!itemTypeMenu.hidden) {
+            nameBar(bar, { word, divider: !!divider, shelf, canDup }, closeItemMenus);
+            bar.hidden = false;
+            const width = bar.offsetWidth, height = bar.offsetHeight, at = barPlace(corners, { width, height }, picture);
+            bar.style.transform = 'translate(' + Math.round(picture.left - view.left + at.x - width / 2) + 'px,' + Math.round(picture.top - view.top + at.y - height / 2) + 'px)';
+            if (!types.hidden) {
                 placeItemTypeMenu();
             }
         }
         catch (err) {
-            itemBar.hidden = true;
+            bar.hidden = true;
         }
     }
     return { closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, chosenShelf };
@@ -120,13 +110,15 @@ function underWay({ interactionState, renderState, document }) {
 }
 
 /** Where the chosen part is in the piece, and whether another one goes in: worked out once (`measure`), until the piece is
- * built anew (`stamp`) or something else is chosen, as this is asked every frame.
- * @param {{ itemBarCache: any }} selectionState @param {WorkedPiece} piece @param {unknown} stamp
- * @param {() => ReturnType<typeof dividerMeasures> | ReturnType<typeof fittingMeasures>} measure */
-function keptMeasures(selectionState, { state, chosen: { bay, item, divider } }, stamp, measure) {
-    const kept = selectionState.itemBarCache;
-    if (kept && kept.stamp === stamp && kept.S === state && kept.bay === bay && kept.item === item && kept.divider === divider) return kept;
-    return selectionState.itemBarCache = { stamp, S: state, bay, item, divider, ...measure() };
+ * built anew (`stamp`) or something else is chosen, as this is asked every frame. */
+function keepMeasures() {
+    /** @type {{ stamp: unknown, state: object, chosen: WorkedPiece['chosen'], measures: ReturnType<typeof dividerMeasures> | ReturnType<typeof fittingMeasures> } | undefined} */
+    let kept;
+    /** @param {WorkedPiece} piece @param {unknown} stamp @param {() => ReturnType<typeof dividerMeasures> | ReturnType<typeof fittingMeasures>} measure */
+    return ({ state, chosen }, stamp, measure) => {
+        if (kept?.stamp !== stamp || kept.state !== state || kept.chosen !== chosen) kept = { stamp, state, chosen, measures: measure() };
+        return kept.measures;
+    };
 }
 /** The edges of divider `index` from the piece's left side and its floor (`stock`: how thick the boards beside its section are).
  * @param {Geometry} geometry @param {number} index @param {{ i: number }} divider @param {number} stock */

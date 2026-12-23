@@ -44,7 +44,9 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 export function createKitchenFittingRenderer({ studioCtx, box, group, d, rearFace, unit, doorHang, materials, handleless = false, shelfThickness = 1.6,
   panelThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, faceWidths = [],
   cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, handle, reveal, shelfSpan, seatSpan = { z0: rearFace, z1: d }, frontStyle, styleMaterials,
-  ownFront, ownHandle, opens = false, cornerSide, figure, setAt, runner }: {
+  ownFront, ownHandle, opens = false, cornerSide, figure, setAt, runner, falseFronts = [] }: {
+  /** The unit's false fronts (drawings/fronts.ts `fixedTop`): from its left face and the floor. */
+  falseFronts?: readonly { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }[];
   /** Where the figure runs on from front to front (running-figure.ts). */
   figure?: Parameters<typeof createFrontParts>[0]['figure'];
   /** What its drawers run on (piece-runner.ts). */
@@ -127,6 +129,8 @@ export function createKitchenFittingRenderer({ studioCtx, box, group, d, rearFac
       (a + b) / 2, (cabinetHeight + plinthHeight) / 2, face, materials.front);
     part.userData.installationPart = true;
   }
+  // Fixed, and no fitting's: a tap on one reaches the unit.
+  for (const f of falseFronts) panel(f.x0 - cabinetWidth / 2, f.x1 - cabinetWidth / 2, f.y0, f.y1);
 
   /** A blind corner's swing-out mechanism: a post on the side its door is, and two kidney trays swinging out round it. Its
    * door and blind panel are hung on the carcass (door-renderer.ts); the side its door is on is its opening's

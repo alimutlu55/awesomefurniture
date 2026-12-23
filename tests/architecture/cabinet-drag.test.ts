@@ -35,7 +35,7 @@ function piece(axis: 'floor' | 'x' | 'y' | 'z', { from = 'above', hung, beside, 
   const tilt = from === 'above' ? 2 : 0, across = edgeOn ? .1 : 4, near = hung ? 1 : 0;
   const drag = createCabinetDrag({
     studioCtx: PLATFORM_STUDIO, model, interactionState: interaction, history: { checkpoint: (was: string) => steps.push(was) }, dom: {}, camera: { camRelease() {} }, cameraState: { el: from === 'above' ? 1 : .1 },
-    resources: { cv: { style: {} } }, inspector: { inside: () => view.inside, hidePop: () => { shown.closed++; }, update() {} }, renderState: { Gr: group, hits: [] },
+    resources: { cv: { style: {} } }, inspector: { inside: () => view.inside, hidePop: () => { shown.closed++; } }, changes: { tell() {} }, renderState: { Gr: group, hits: [] },
     picking: { screenPoint: (p: THREE.Vector3) => ({ x: p.x * across + p.z * near, y: p.z * tilt - p.y * 4 }), cast: () => null,
       groundPoint: (e: { clientX: number; clientY: number }) => view.offFloor ? null : { x: e.clientX / 4, z: e.clientY / 2 } },
     sceneCommands: createSceneCommands(() => model.scene, { studioCtx: PLATFORM_STUDIO, checkpoint() {}, report() {} }), cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes),

@@ -11,7 +11,9 @@ readonly shell: Readonly<ReturnType<typeof import('./editor-shell.js').createEdi
 readonly cameraState: ReturnType<typeof import('../../view-3d/presentation/camera-state.js').createCameraState>;
 readonly interactionState: ReturnType<typeof import('../../editing/presentation/interaction-state.js').createInteractionState>;
 readonly renderState: ReturnType<typeof import('../../view-3d/presentation/render-state.js').createRenderState>;
-readonly selectionState: ReturnType<typeof import('../../editing/presentation/selection-state.js').createSelectionState>;
+readonly changes: import('../../editing/application/changes').Changes;
+readonly itemMenus: ReturnType<typeof import('./item-menus.js').createItemMenus>;
+readonly selectionState: import('../../editing/application/selection').Selection;
 readonly plannerState: ReturnType<typeof import('../../editing/presentation/planner-state.js').createPlannerState>;
 readonly shellState: Pick<ReturnType<typeof import('../../editing/presentation/shell-state.js').createShellState>, 'G'>;
 readonly geometry: Readonly<ReturnType<typeof import('../../furniture/domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>>;

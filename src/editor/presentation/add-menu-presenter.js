@@ -26,7 +26,6 @@ const SCENE_CATEGORIES = ['room', 'wall', 'utilities', 'openings', 'ceilings', '
  * @param {{ studioCtx: import('../../catalogue/domain/studio-context').StudioContext;
  *   $: ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>['$'];
  *   model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet'>;
- *   selectionState: { addKey: number | null };
  *   geometry: Parameters<typeof createAddSuggestions>[2];
  *   addCabinet: (copy?: boolean, template?: string, wall?: string, size?: ReturnType<typeof presetChoice>) => unknown;
  *   roomProducts?: () => string;
@@ -38,7 +37,7 @@ const SCENE_CATEGORIES = ['room', 'wall', 'utilities', 'openings', 'ceilings', '
  *   allowStudio?: boolean;
  *   readyMade?: import('./furniture-catalog').ReadyMadeCards;
  *   open?: () => boolean }} ports */
-export function createAddMenuPresenter({ studioCtx, $, model, selectionState, geometry, addCabinet, roomProducts = () => '', kitchenProducts = () => '', offer, startOf,
+export function createAddMenuPresenter({ studioCtx, $, model, geometry, addCabinet, roomProducts = () => '', kitchenProducts = () => '', offer, startOf,
     allowAutoDesign = piece => furnitureTraits(piece).autoDesign, allowSketch = true, allowStudio = true, readyMade, open = () => false }) {
     /** Add furniture's place: the room filter kept while the editor is open, the category picked each time it opens. */
     requireStudioCtx(studioCtx, 'createAddMenuPresenter');
@@ -83,8 +82,14 @@ export function createAddMenuPresenter({ studioCtx, $, model, selectionState, ge
         cards.splice(placeOfCard(piece.state, list.length), 0, ...kneeSpaceCard(piece));
         return cards.join('');
     }
+    /** The bay the choices shown are for. @type {number | undefined} */
+    let shownFor;
+    /** Shows the choices for the chosen bay, where another one's stand. */
+    function syncAddChoices() {
+        if (shownFor !== model.activeCabinet().chosen.bay) renderAddChoices();
+    }
     function renderAddChoices() {
-        selectionState.addKey = model.activeCabinet().chosen.bay;
+        shownFor = model.activeCabinet().chosen.bay;
         const browser = $('#pop2').querySelector('.mobile-add-browser');
         const categories = browser.querySelector('.mobile-add-categories'), products = browser.querySelector('.mobile-add-products');
         const context = $('#pop2').dataset.addContext, furniture = context === 'furniture';
@@ -146,5 +151,5 @@ export function createAddMenuPresenter({ studioCtx, $, model, selectionState, ge
         // Add furniture opens on the kind last worked on; wall opens on utilities.
         if (context !== 'furniture') show(context === 'wall' ? 'utilities' : context === 'studio' ? 'room' : context ?? 'all');
     }
-    return { renderAddChoices };
+    return { renderAddChoices, syncAddChoices };
 }

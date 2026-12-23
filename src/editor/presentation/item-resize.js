@@ -3,8 +3,8 @@ import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass'
 import { INTERIOR_SNAP_CM, resolveAlignment, snapArmed, snapToleranceCm } from '../../basics/domain/geometry/alignment';
 import { edgeStopMessage } from '../../furniture/application/commands/item-edge-resize';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
-/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'geometry' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'history' | 'shellState' | 'inspector' | 'renderState'> & Partial<Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'shell'>> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> }} ports */
-export function createItemResize({ studioCtx, dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, shellState, inspector, renderState, shell, callbacks }) {
+/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'changes' | 'geometry' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'history' | 'shellState' | 'inspector' | 'renderState'> & Partial<Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'shell'>> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> }} ports */
+export function createItemResize({ studioCtx, dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, shellState, changes, inspector, renderState, shell, callbacks }) {
     /** Say why an edge went no further. A drag keeps the reason and says it on release, where it is still true, and only for a limit that cannot be seen (a fitting's own least or most height, or the fitting beside it
      * at its least) once the pointer is a centimetre past it; a typed size or a key (`always`) says any stop at once. */
     requireStudioCtx(studioCtx, 'createItemResize');
@@ -98,7 +98,7 @@ export function createItemResize({ studioCtx, dom, geometry, model, picking, cam
         if (a.handle.hasPointerCapture(a.pointer)) {
             a.handle.releasePointerCapture(a.pointer);
         }
-        inspector.update(true);
+        changes.tell();
         if (!cancel && a.stopped) shell?.toast(a.stopped);
     }
     function buildSnapContext(a) {

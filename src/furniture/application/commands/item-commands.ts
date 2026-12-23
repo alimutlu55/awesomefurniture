@@ -24,7 +24,7 @@ type Ports = {
     /** What is chosen in the piece: where a fitting is added, and what one changes that names none. */
     chosen(): ChosenInside;
     choose(change: Partial<ChosenInside>): void;
-    effects: Pick<Required<import('../../../editing/application/commands/command-effects').CommandEffects>, 'changed' | 'report' | 'closeInspector' | 'requestUndo' | 'milestone' | 'checkpoint'>;
+    effects: Pick<Required<import('../../../editing/application/commands/command-effects').CommandEffects>, 'changed' | 'report' | 'takenOut' | 'requestUndo' | 'milestone' | 'checkpoint'>;
     rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'computeLayout' | 'interiorFloor' | 'ih' | 'fitsCeiling' | 'sectionFits' | 'itemFit' | 'dividerOverlaps' | 'itemMeasurements' | 'itemYBounds' | 'sectionDividers' | 'sectionSpaceMeasurements' | 'effectiveMin' | 'effectiveMax' | 'usualHeight' | 'itemFeasible' | 'fitShortfall' | 'newItem' | 'widths' | 'itemFreeAbove' | 'free' | 'edgeGap' | 'splitFor' | 'sectionLayoutValid' | 'fittingCopy' | 'itemMinW' | 'used' | 'itemGeom' | 'maxN' | 'carryOnMove' | 'resizeObstacles' | 'itemEdgeSize'>;
     /** Add item › Shelf: a board, or a shelf on the bay's Shelves; false where the piece takes it as an open shelf fitting. */
     callbacks: { addShelfBoard(): boolean | void };
@@ -218,7 +218,7 @@ export function createItemCommands({ getDesign, chosen, choose, effects, rules, 
             a.splice(j, 1);
             choose({ item: -1 });
         });
-        effects.closeInspector();
+        effects.takenOut();
     }
     function removeTop() {
         const a = getDesign().secs[chosen().bay]!;

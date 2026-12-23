@@ -8,8 +8,9 @@ import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/ward
 import * as canvas from '../../src/editor/presentation/bindings/canvas.js';
 import type { BindCanvasPointerdownPorts, BindCanvasPointermovePorts, BindCanvasPointerupPorts } from '../../src/editor/presentation/bindings/canvas.ports';
 import { createInteractionState } from '../../src/editing/presentation/interaction-state.js';
-import { createSelectionState } from '../../src/editing/presentation/selection-state.js';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { createChanges } from '../../src/editing/application/changes';
+import { selectionOf } from '../helpers/selection';
 
 /** What the gestures note of themselves, as far as it is read here. */
 type Gestures = Omit<ReturnType<typeof createInteractionState>, 'drag' | 'wardrobeGesture'> & { drag: { started: boolean } | null; wardrobeGesture: { moved: boolean; follows: boolean } | null };
@@ -25,11 +26,10 @@ function picture(chosen: Chosen, under: Under, tools: Tools = {}) {
   Object.assign(state, { w: 100, h: 200, n: 1, secs: [[{ k: 'drawer', h: 22 }, { k: 'folded', h: 28 }], [], [], [], [], []], dividers: [{ i: 0, orientation: 'horizontal', y: 120, x0: 0, x1: 96.4 }] });
   const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
   const tell = (what: string) => () => { told.push(what); };
-  const selection = createSelectionState(), interaction = createInteractionState() as Gestures;
-  Object.assign(selection, { focusOn: chosen !== 'nothing', deep: chosen !== 'nothing' && chosen !== 'the piece', shapeEditing: !!tools.shaping });
-  if (chosen === 'the divider') model.choose({ divider: 0 });
-  if (chosen === 'the fitting') model.choose({ item: 0 });
-  if (chosen === 'the board') { model.choose({ item: 1 }); selection.board = { wardrobe: 1, bay: 0, item: 1, edge: 'top' }; }
+  const interaction = createInteractionState() as Gestures, changes = createChanges();
+  const selection = selectionOf(model, { focusOn: chosen !== 'nothing', deep: chosen !== 'nothing' && chosen !== 'the piece', shapeEditing: !!tools.shaping,
+    inside: { divider: chosen === 'the divider' ? 0 : -1, item: chosen === 'the fitting' ? 0 : chosen === 'the board' ? 1 : -1 },
+    board: chosen === 'the board' ? { wardrobe: 1, bay: 0, item: 1, edge: 'top' } : null }, changes);
   const thing = (data: object, distance = 100) => ({ distance, object: { userData: data, visible: true } });
   const j = chosen === 'the board' ? 1 : 0;
   const opening = under === 'nothing' || under === 'its frame' || under === 'a wall' ? undefined : thing({ wardrobe: under === 'another piece' ? 2 : 1, i: 0 });
@@ -41,7 +41,7 @@ function picture(chosen: Chosen, under: Under, tools: Tools = {}) {
   const panel = { shown: true, settled: false }, place = (e: { clientX: number; clientY: number }) => `${e.clientX},${e.clientY}`;
   let hold: (() => void) | undefined;
   const ports = {
-    studioCtx: PLATFORM_STUDIO, model, geometry, interactionState: interaction, selectionState: selection, cameraState: camera, resources: { cv },
+    studioCtx: PLATFORM_STUDIO, model, geometry, interactionState: interaction, selectionState: selection, changes, cameraState: camera, resources: { cv },
     renderState: { allHits, ihits, buildStamp: 1, itemEdgeHandles: tools.noHandles ? [] : [{ dataset: { edge: 'bottom' } }, { dataset: { edge: 'top' } }] },
     dom: { $: () => ({ classList: { contains: () => panel.shown } }) },
     lifetime: { listen: (_on: unknown, type: string, run: (event: object) => void) => { listening[type] = run; } },

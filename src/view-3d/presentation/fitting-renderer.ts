@@ -35,6 +35,7 @@ import { frontMadeStyle } from '../../furniture/domain/wardrobe/made-fronts';
 import { createRunningFigure, type RunningFigure } from './running-figure';
 import { frameMetal } from './front-surface';
 import { drawerFronts } from '../../furniture/domain/drawings/drawer-fronts';
+import { piecefronts } from '../../furniture/domain/drawings/fronts';
 import { type Board, cabinetBoards, type MountedBoard } from '../../furniture/domain/boards/cabinet-boards';
 import { setIn } from '../../furniture/domain/wardrobe/fitting-sets';
 import { isShoeTray } from '../../furniture/domain/wardrobe/shoe-tray';
@@ -122,7 +123,7 @@ export function createFittingRenderer({ resources, mp, md, mb = md, mf = mp, doo
     const sliding = (slides: PullOutSlides, depth: number) => travelling(group, drawerTravel(slides, drawerExtension(slides, depth, backFaceOf(studioCtx, design))));
     const kitchen = fittingsShowFronts(design)
         ? createKitchenFittingRenderer({ studioCtx, runner, box, group, d, rearFace: backFaceOf(studioCtx, design), unit: design.unit, doorHang: design.doorHang, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h,
-            plinthHeight: plinthOf(design),
+            plinthHeight: plinthOf(design), falseFronts: piecefronts(studioCtx, design, faceWidths).fronts.filter(f => f.fixedTop !== undefined),
             materials: { front: mf, inside: mp, drawer: md, drawerBottom: mb, door, hardware: mh, M: resources.M },
             handleless: resolveHandle(studioCtx, resolveMaterials(design)).none,
             shelfThickness: wardrobeShelfThickness(studioCtx, design), panelThickness: wardrobePanelThickness(studioCtx, design), drawerThickness: drawerBoxWallThickness(studioCtx, design),

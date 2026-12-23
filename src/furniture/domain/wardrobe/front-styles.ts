@@ -149,6 +149,7 @@ export function savedFronts(studioCtx: StudioContext, fronts: DesignFronts | und
   const firstOverlay = styleOverlays(styleOrSlab(studioCtx, style ?? DEFAULT_FRONT.style))[0]?.key;
   const hinges = Object.fromEntries(Object.entries(fronts.hinges ?? {})
     .filter(([, id]) => id !== undefined).sort(([a], [b]) => a.localeCompare(b)));
+  const fixedTop = Object.fromEntries(Object.entries(fronts.fixedTop ?? {}).filter(([bay]) => Number(bay) < (design.n ?? Infinity)));
   const saved = {
     ...(style ? { style } : {}),
     ...(fronts.overlay === undefined || fronts.overlay === firstOverlay ? {} : { overlay: fronts.overlay }),
@@ -156,6 +157,7 @@ export function savedFronts(studioCtx: StudioContext, fronts: DesignFronts | und
     ...(Object.keys(leaves).length ? { leaves } : {}),
     ...(fronts.openByDefault ? { openByDefault: true } : {}),
     ...(Object.keys(hinges).length ? { hinges } : {}),
+    ...(Object.keys(fixedTop).length ? { fixedTop } : {}),
     ...(fronts.sliding ? { sliding: savedSliding(fronts.sliding) } : {}),
   };
   return Object.keys(saved).length ? saved : undefined;

@@ -13,18 +13,18 @@ import { INTERIOR_SNAP_CM, snapToleranceCm } from '../../basics/domain/geometry/
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./editor-gestures.ports').CreateEditorGesturesPorts} ports */
-export function createEditorGestures({ studioCtx, dom, camera, rendering, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, geometry, cabinetGeometry, resources, model, commands, sceneCommands, history, room }) {
+export function createEditorGestures({ studioCtx, dom, camera, rendering, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, geometry, cabinetGeometry, resources, model, commands, sceneCommands, history, changes, room }) {
     requireStudioCtx(studioCtx, 'createEditorGestures');
     const { fittingSmartGuides } = createInteriorSmartGuides({ studioCtx });
     const { $, matchMedia } = dom;
-    const { pick, hover } = createSceneSelection({ studioCtx, dom, picking, renderState, inspector, selectionState, model, resources, camera, room });
-    const { beginItemEdgeResize, moveItemEdgeResize, finishItemEdgeResize, buildSnapContext, snapPxPerCm, snapItemEdge, setManualItemSize } = createItemResize({ studioCtx, dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, shellState, inspector, renderState, shell, callbacks: { get cancelMovement() {
+    const { pick, hover } = createSceneSelection({ studioCtx, dom, picking, renderState, inspector, selectionState, model, resources, camera, room, changes });
+    const { beginItemEdgeResize, moveItemEdgeResize, finishItemEdgeResize, buildSnapContext, snapPxPerCm, snapItemEdge, setManualItemSize } = createItemResize({ studioCtx, dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, shellState, changes, inspector, renderState, shell, callbacks: { get cancelMovement() {
                 return cancelMovement;
             } } });
-    const { beginRotation, rotateFromPointer, finishRotation, beginWardrobeDrag, moveWardrobeFromPointer, finishWardrobeDrag } = createCabinetDrag({ studioCtx, dom, camera, inspector, model, picking, interactionState, cameraState, resources, sceneCommands, renderState, history, cabinetGeometry, callbacks: { get cancelMovement() {
+    const { beginRotation, rotateFromPointer, finishRotation, beginWardrobeDrag, moveWardrobeFromPointer, finishWardrobeDrag } = createCabinetDrag({ studioCtx, dom, camera, inspector, model, picking, interactionState, cameraState, resources, sceneCommands, renderState, history, changes, cabinetGeometry, callbacks: { get cancelMovement() {
                 return cancelMovement;
             }, wallGuide: segment => rendering.wallGuide(segment), assist: sides => rendering.assist(sides) } });
-    const { beginDividerDrag, moveDividerDrag, finishDividerDrag } = createDividerDrag({ dom, resources, model, picking, camera, cameraState, interactionState, commands, rendering, history, inspector });
+    const { beginDividerDrag, moveDividerDrag, finishDividerDrag } = createDividerDrag({ dom, resources, model, picking, camera, cameraState, interactionState, commands, rendering, history, changes, inspector });
     function cancelMovement() {
         rendering.holdOverlay(false);
         if (interactionState.panelWasOpen) {

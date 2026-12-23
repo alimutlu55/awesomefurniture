@@ -1,5 +1,6 @@
 import type { DoorModePorts, PlacingBoard } from './door-mode.ports';
 import type { OpeningBoard } from '../application/commands/opening-boards';
+import type { ChosenLeaf, SelectionChange } from '../../editing/application/selection';
 import { type DoorArea } from '../../furniture/domain/wardrobe/door-leaf';
 import { doorColumns, topAt, type DoorColumn } from '../domain/door-choices';
 import { doorOffers } from '../domain/door-offers';
@@ -14,6 +15,8 @@ import { lengthWithUnit, unitSuffix } from '../../kit/presentation/length-unit-s
 
 /** How far beside a column (on a board between two) a pointer still counts as in it. Centimetres. */
 const NEAR = 4;
+/** Nothing chosen inside the piece: its front as a whole is what is worked on. */
+const WHOLE = { inside: { item: -1, divider: -1, space: null }, leaf: null, board: null, deep: false } as const satisfies SelectionChange;
 
 /**
  * The piece itself while its Fronts panel is open: a tap on a column of its front chooses it, lit, and the panel's row is
@@ -25,7 +28,7 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
   requireStudioCtx(studioCtx, 'createDoorMode');
   const { view, lifetime, selectionState, commands } = ports, win = view.ownerDocument.defaultView;
   const { canStartSliding } = createSlidingDoorsChoices({ studioCtx });
-  let board: PlacingBoard | null = null, from: DoorModePorts['selectionState']['leaf'] = null, frame = 0, seen: unknown[] = [], columns: readonly DoorColumn[] = [];
+  let board: PlacingBoard | null = null, from: ChosenLeaf | null = null, frame = 0, seen: unknown[] = [], columns: readonly DoorColumn[] = [];
 
   const active = () => selectionState.placingDoors;
   const size = (cm: number) => lengthWithUnit(unitSuffix().trim() === 'cm' ? Math.round(cm) : cm);
@@ -38,7 +41,7 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
       const top = ports.toolbar.querySelector('.contextual-head')?.getBoundingClientRect();
       return top?.height ? Math.max(0, box.bottom - top.top) : 0;
     },
-    choose: key => pick(key), board: (key, kind) => { place(key, kind); }, slide: () => { if (commands.setSlidingDoors({})) { whole(); ports.redraw(); } },
+    choose: key => pick(key), board: (key, kind) => { place(key, kind); }, slide: () => { if (commands.setSlidingDoors({})) selectionState.toFurniture(WHOLE); },
     drag: event => { const p = ports.frontPoint(event), piece = ports.piece(); if (p && piece && board) moveTo(board.kind === 'divider' ? p.x + piece.w / 2 : p.y); },
     step: by => { if (board) moveTo(board.at + by); },
   });
@@ -51,7 +54,7 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     const { offers: open, misfits, faults } = offers(), empty = new Set(open.flatMap(o => o.openings.map(q => q.bay + '.' + q.row)));
     columns = doorColumns(studioCtx, piece, ports.widths());
     // A column an edit has taken away is no longer chosen.
-    if (!columns.some(c => c.key === selectionState.doorColumn)) selectionState.doorColumn = null;
+    if (selectionState.doorColumn !== null && !columns.some(c => c.key === selectionState.doorColumn)) selectionState.change({ doorColumn: null });
     view.dataset.doorSpaces = String(open.length);
     if (board) {
       marks.show({ columns: [], misfits: [], faults: [], placing: { kind: board.kind, at: board.at, area: board.area, stopped: !!board.reason, sides: board.sides.map(s => ({ size: size(s.size), leaves: s.leaves, problem: s.problem })) } });
@@ -78,21 +81,17 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     }
     frame = win?.requestAnimationFrame(watch) ?? 0;
   }
-  /** What is chosen inside the piece lets go: its front as a whole is what is worked on. */
-  function whole() {
-    if (ports.piece()) ports.chooseInside({ item: -1, divider: -1, space: null });
-    Object.assign(selectionState, { leaf: null, board: null, deep: false });
-  }
   function start() {
     ports.closeFronts();
-    whole(); selectionState.placingDoors = true; seen = [];
-    ports.redraw();
+    seen = [];
+    selectionState.toFurniture({ ...WHOLE, placingDoors: true });
   }
   function stop() {
-    board = null; from = null; selectionState.doorColumn = null; marks.hover(null); view.classList.remove('door-offered');
-    if (!active()) return;
-    selectionState.placingDoors = false; seen = [];
-    render(); ports.redraw();
+    board = null; from = null; marks.hover(null); view.classList.remove('door-offered');
+    if (!active()) { if (selectionState.doorColumn !== null) selectionState.change({ doorColumn: null }); return; }
+    seen = [];
+    selectionState.toFurniture({ placingDoors: false, doorColumn: null });
+    render();
   }
   /** A board being placed is dropped, and what it was for is back: the door chosen, or the panel. False when none is. */
   function back(): boolean {
@@ -100,19 +99,15 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     leaveBoard(from);
     return true;
   }
-  function leaveBoard(leaf: DoorModePorts['selectionState']['leaf']) {
+  function leaveBoard(leaf: ChosenLeaf | null) {
     board = null; from = null;
-    if (leaf) { selectionState.placingDoors = false; render(); choose(leaf); } else { whole(); ports.openPanel(); ports.redraw(); }
+    if (leaf) { choose(leaf, { placingDoors: false }); render(); } else { ports.openPanel(); selectionState.toFurniture(WHOLE); }
   }
-  function choose(leaf: NonNullable<DoorModePorts['selectionState']['leaf']>) {
-    if (!ports.piece()) return;
-    whole();
-    ports.chooseInside({ bay: leaf.bay });
-    Object.assign(selectionState, { leaf, deep: true });
-    ports.redraw();
+  function choose(leaf: ChosenLeaf, also: SelectionChange = {}) {
+    if (ports.piece()) selectionState.toFurniture({ ...also, ...WHOLE, inside: { ...WHOLE.inside, bay: leaf.bay }, leaf, deep: true });
   }
   /** Chooses a column; the one chosen already lets go. */
-  const pick = (key: string | null) => { selectionState.doorColumn = key === selectionState.doorColumn ? null : key; };
+  const pick = (key: string | null) => { selectionState.change({ doorColumn: key === selectionState.doorColumn ? null : key }); };
   /** Starts placing a board in the opening `key`, in its middle, shown and not yet there. */
   function place(key: string, kind: OpeningBoard): boolean {
     const { misfits, faults } = offers(), found = [...misfits, ...faults].find(o => o.key === key);
@@ -120,9 +115,9 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     if (!shown) return false;
     const leaf = selectionState.leaf;
     if (!active()) ports.closeFronts();
-    whole(); from = leaf; board = { ...shown, key, kind }; selectionState.placingDoors = true; seen = [];
+    from = leaf; board = { ...shown, key, kind }; seen = [];
     ports.closePanel();
-    ports.redraw();
+    selectionState.toFurniture({ ...WHOLE, placingDoors: true });
     return true;
   }
   function moveTo(at: number) {

@@ -1,9 +1,8 @@
 import type { MountEditorBindingsPorts } from './mount-editor-bindings.ports';
 import type { ToolbarTitle } from '../../kit/presentation/toolbar-head';
 import { lengthText, lengthWithUnit, unitSuffix } from '../../kit/presentation/length-unit-state';
-import { chosenLeaf } from '../../editing/presentation/selection-state.js';
+import { boardHeld, chosenLeaf } from '../../editing/application/selection';
 import { createDoorsTitle } from '../../doors/presentation/door-titles';
-import { boardHeld } from '../../furniture/presentation/board-focus';
 import { MODS } from '../../furniture/domain/wardrobe/catalog.js';
 import { fitting } from '../../design/domain/wardrobe/fittings';
 import { standsInRuns } from '../../design/domain/furniture/furniture-traits';
@@ -112,13 +111,13 @@ export function createSelectionTitle({ studioCtx, model, selectionState, inspect
   }
   /** Back to what the selection is part of: a door or a shelf board lets go first, then a fitting, then the piece. */
   function up() {
-    if (selectionState.room && selectionState.viewMode === 'studio') { selectionState.room = null; inspector.update(true); return; }
+    if (selectionState.room && selectionState.viewMode === 'studio') { selectionState.change({ room: null }); return; }
     if (tools.several()) { tools.leave(); return; }
     if (!pieces().length) return;
     const { chosen } = model.activeCabinet(), active = model.scene.activeWardrobe;
     if (doors.back()) return;
-    if (chosenLeaf(selectionState, active, chosen)) { selectionState.leaf = null; inspector.update(); }
-    else if (boardHeld(selectionState, active, chosen)) { selectionState.board = null; inspector.update(); }
+    if (chosenLeaf(selectionState, active, chosen)) selectionState.toFurniture({ leaf: null });
+    else if (boardHeld(selectionState, active, chosen)) selectionState.toFurniture({ board: null });
     else if (chosen.item >= 0 || chosen.divider >= 0) inspector.goUp('section');
     else if (selectionState.deep && selectionState.focusOn) inspector.goUp('wardrobe');
     else inspector.clearFocus();

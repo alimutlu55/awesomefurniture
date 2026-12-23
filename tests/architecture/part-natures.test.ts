@@ -96,7 +96,7 @@ test('part natures · only a thing is chosen: the normaliser, the keyboard and a
     assert.equal(nextStanding([{ k: 'drawer' }, { k: def.key }], 0, 1), NATURES[def.nature].chosen ? 1 : 0, `${def.key}: arrow up with nothing else above`);
     assert.equal(nextStanding([{ k: def.key }], -1, 1), NATURES[def.nature].chosen ? 0 : -1, `${def.key}: arrow into a bay`);
   }
-  // The editor's one normaliser (every selection change passes it: inspector-presenter.js update), in a real piece.
+  // The editor's one normaliser (every change passes it: inspector-presenter.js show), in a real piece.
   for (const def of defs) {
     const design = pieceFor(def);
     design.secs[0] = [one(def)];

@@ -13,7 +13,7 @@ import { fitting, hasTrait, kitchenFrontOpening, ownsFront, type FrontOpening } 
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { itemHingeSide, type cornerPulloutGeometry } from '../kitchen/kitchen-fronts';
 import { fittingFrontSpaces, hangsItsFront, spaceFrontType, spaceSettings, spacesOf, type FittingFrontSpace } from '../kitchen/fitting-fronts';
-import { clipToFaceWidths, kitchenItemFrontRect } from '../kitchen/owned-fronts';
+import { clipToFaceWidths, fixedTopFronts, kitchenItemFrontRect } from '../kitchen/owned-fronts';
 import type { CargoPullout } from '../kitchen/cargo-pullout';
 import { furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
 import { frontOwn } from '../wardrobe/made-fronts';
@@ -55,8 +55,10 @@ export interface Front extends Box {
   readonly corner?: boolean | undefined;
   /** A kitchen fitting's front: the fitting it belongs to, its bay and its index there. */
   readonly item?: readonly [number, number] | undefined;
-  /** A wardrobe door: the bay it closes. */
+  /** A wardrobe door: its bay. */
   readonly bay?: number | undefined;
+  /** A false front: the bay whose top it closes (`DesignFronts.fixedTop`). */
+  readonly fixedTop?: number | undefined;
   /** Its key in the fronts model (front-styles.ts leafKey: `bay.row`, or `bay.row.leaf` for one of several leaves): a unit
    * door's, and the front a fitting hangs on the carcass (a fridge's door, a flap, a blind corner's door and blind panel, a
    * cover). Its own settings (type, hinge side, decor, style, handle) are kept under it. Absent: a front its fitting
@@ -155,6 +157,9 @@ function doorFronts(studioCtx: StudioContext, design: EditorDesign, widths: read
       glass: leafClamped(studioCtx, design, a), ...set };
   });
 }
+/** The fixed fronts at the top of a kitchen unit's bays (owned-fronts.ts fixedTopFronts): a sink's, over its bowl. */
+const falseFronts = (studioCtx: StudioContext, design: EditorDesign): Front[] =>
+  fixedTopFronts(studioCtx, design).map(({ bay, ...at }): Front => ({ ...at, opens: 'fixed', type: 'fixed', name: 'False front', fixedTop: bay }));
 /** Sliding doors: the leaves running across the whole front (sliding-doors.ts); no opening has a door of its own then. */
 const slidingFronts = (studioCtx: StudioContext, design: EditorDesign): Front[] => slidingLeaves(studioCtx, design).map((l): Front => ({
   x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, opens: 'slide', type: 'sliding', name: 'Sliding door', of: l.of,
@@ -199,6 +204,7 @@ function readFronts(studioCtx: StudioContext, design: EditorDesign, faceWidths: 
   });
   const covered = design.doors !== 'none', { fronts, inside, cornerPullouts, cargoPullouts } = found;
   if (covered) fronts.push(...doorFronts(studioCtx, design, widths), ...slidingFronts(studioCtx, design));
+  fronts.push(...falseFronts(studioCtx, design));
   const installed = overlay ? clipToFaceWidths(fronts, faceWidths, doorFit(studioCtx, design).reveal) : fronts;
   if (overlay) for (const s of faceWidths.filter(s => s.strip)) installed.push({ x0: s.from, x1: s.to,
     y0: plinthOf(design), y1: design.h, opens: 'fixed', type: 'fixed', installation: true, name: 'Corner installation strip' });

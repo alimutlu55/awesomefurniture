@@ -44,9 +44,15 @@ export function createHandleOverrideSchema(studioCtx: StudioContext): z.ZodType<
   }) as unknown as z.ZodType<LeafHandleOverride>;
 }
 
-const cache = new WeakMap<StudioContext, z.ZodType<DesignFronts>>();
+interface FrontsSchemas { readonly saved: z.ZodType<DesignFronts>; readonly asked: z.ZodType<DesignFronts> }
+const cache = new WeakMap<StudioContext, FrontsSchemas>();
 
-export function createFrontsSchema(studioCtx: StudioContext): z.ZodType<DesignFronts> {
+/** A cabinet's fronts as saved in a project. */
+export const createFrontsSchema = (studioCtx: StudioContext): z.ZodType<DesignFronts> => createFrontsSchemas(studioCtx).saved;
+/** A cabinet's fronts as a design spec asks for them: what the app sets by itself (`fixedTop`) is not asked for. */
+export const createAskedFrontsSchema = (studioCtx: StudioContext): z.ZodType<DesignFronts> => createFrontsSchemas(studioCtx).asked;
+
+function createFrontsSchemas(studioCtx: StudioContext): FrontsSchemas {
   const { collectionId } = createCollectionIds({ studioCtx });
   const existing = cache.get(studioCtx);
   if (existing) return existing;
@@ -70,7 +76,7 @@ export function createFrontsSchema(studioCtx: StudioContext): z.ZodType<DesignFr
   });
   // The reveals the frontReveal parameter's platform range offers (2, 3, 4 mm): a number on one of its steps.
   const reveals = frontRevealSteps(parameter('frontReveal').platform);
-  const schema = z.strictObject({
+  const asked = z.strictObject({
     style: collectionId('front-styles', { message: styleMessage })
       .describe('How the fronts are made: ' + styles.map(s => `"${s.id}" (${s.label})`).join(', ')).optional(),
     overlay: collectionId('front-overlays', { message: oneOfMessage('front overlay', ids('front-overlays')) })
@@ -88,7 +94,9 @@ export function createFrontsSchema(studioCtx: StudioContext): z.ZodType<DesignFr
         }).optional()]),
     ) as Record<HingeRole, z.ZodOptional<z.ZodType<string>>>).describe('Which hinge fills each rule role on this piece').optional(),
     sliding: sliding.optional(),
-  }).describe('The fronts: style, overlay, reveal, per-opening settings, and sliding doors; leave out what should stay the default') as unknown as z.ZodType<DesignFronts>;
-  cache.set(studioCtx, schema);
-  return schema;
+  }).describe('The fronts: style, overlay, reveal, per-opening settings, and sliding doors; leave out what should stay the default');
+  const saved = asked.extend({ fixedTop: z.record(z.string().regex(/^\d$/), z.number().positive()).optional() });
+  const schemas = { saved, asked } as unknown as FrontsSchemas;
+  cache.set(studioCtx, schemas);
+  return schemas;
 }

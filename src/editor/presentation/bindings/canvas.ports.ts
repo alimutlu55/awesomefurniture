@@ -22,12 +22,12 @@ readonly dom: ReturnType<typeof import('../../../kit/presentation/editor-dom.js'
 readonly touch: TouchCamera;
 readonly camera: Readonly<Pick<ReturnType<typeof import('../../../view-3d/presentation/camera-controller.js').createCameraController>, 'camRelease' | 'panBy'>>;
 readonly interactions: Readonly<Pick<ReturnType<typeof import('../editor-gestures.js').createEditorGestures>, 'beginDividerDrag' | 'beginItemEdgeResize' | 'beginWardrobeDrag' | 'cancelMovement' | 'finishDividerDrag' | 'finishRotation' | 'finishWardrobeDrag'>>;
-readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'inside' | 'selectCabinet' | 'update'>>;
+readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'inside' | 'selectCabinet'>>;
 readonly picking: Readonly<Pick<ReturnType<typeof import('../../../view-3d/presentation/scene-picking.js').createScenePicking>, 'cast' | 'frontPoint' | 'frontBlocks' | 'pieceAt'>>;
 readonly geometry: Readonly<Pick<ReturnType<typeof import('../../../furniture/domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'itemGeom'>>;
 readonly interactionState: Pick<ReturnType<typeof import('../../../editing/presentation/interaction-state.js').createInteractionState>, 'dividerGesture' | 'drag' | 'moved' | 'pd' | 'ptrs' | 'rotationClick' | 'rotationGesture' | 'sx' | 'sy' | 'wardrobeGesture' | 'panGesture'>;
 readonly renderState: Pick<ReturnType<typeof import('../../../view-3d/presentation/render-state.js').createRenderState>, 'allHits' | 'ihits' | 'buildStamp' | 'itemEdgeHandles'>;
-readonly selectionState: Pick<ReturnType<typeof import('../../../editing/presentation/selection-state.js').createSelectionState>, 'board' | 'deep' | 'focusOn' | 'pillOn' | 'shapeEditing'>;
+readonly selectionState: Pick<import('../../../editing/application/selection').Selection, 'board' | 'deep' | 'focusOn' | 'shapeEditing'>;
 readonly resources: Pick<ReturnType<typeof import('../../../view-3d/presentation/viewport-resources.js').createViewportResources>, 'cv'>;
 readonly model: Pick<import('../../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet' | 'scene'>;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>>;

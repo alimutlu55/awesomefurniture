@@ -7,7 +7,7 @@ import type { createTactileEdits } from '../../layout/application/commands/tacti
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 type Ports = Pick<MountEditorBindingsPorts, 'dom' | 'model' | 'lifetime' | 'picking' | 'renderState' | 'geometry'
-    | 'selectionState' | 'interactionState' | 'interactions' | 'resources' | 'camera' | 'inspector' | 'room'>
+    | 'selectionState' | 'interactionState' | 'interactions' | 'resources' | 'camera' | 'changes' | 'room'>
     & { edits: ReturnType<typeof createTactileEdits> };
 type Bay = { cabinet: number; section: number; x: number; y: number };
 /** Two fingers that start in the same visible bay and rest there for a moment (HOLD_MS) edit its shelf boards.
@@ -19,7 +19,7 @@ export function createAccordionGestures({ studioCtx }: { readonly studioCtx: Stu
   requireStudioCtx(studioCtx, 'createAccordionGestures');
   function bindAccordionGestures(ports: Ports) {
       const { dom, model, lifetime, picking, renderState, geometry, selectionState, interactionState,
-          interactions, resources, camera, inspector, room, edits } = ports;
+          interactions, resources, camera, changes, room, edits } = ports;
       const cv = resources.cv, app = dom.$('#app'), feedback = createTactileFeedback(dom);
       const pointers = new Map<number, { start: PointerEvent; current: PointerEvent; bay: Bay | null }>();
       let gesture: { span: number; requested: number } | null = null, draining = false, queued = false, suppressClickUntil = 0;
@@ -57,13 +57,13 @@ export function createAccordionGestures({ studioCtx }: { readonly studioCtx: Stu
           const count = Math.max(-8, Math.min(8, Math.trunc((span - gesture.span) / 36)));
           if (count === gesture.requested) return;
           gesture.requested = count;
-          feedback.tick(edits.previewShelves(count)); inspector.update(true);
+          feedback.tick(edits.previewShelves(count)); changes.tell();
       }
       function finish(cancel = false) {
           if (!gesture) return;
           if (!cancel) flush();
           gesture = null; edits.finish(cancel); delete app.dataset.accordion; suppressClickUntil = performance.now() + 350;
-          interactionState.moved = 99; inspector.update(true);
+          interactionState.moved = 99; changes.tell();
       }
       const reset = () => {
           cancelHold(); finish(true); draining = false;

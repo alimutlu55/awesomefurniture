@@ -12,10 +12,9 @@ import { handleOnEdge, resolveLeafHandle } from '../../../catalogue/domain/wardr
 import { groupOpenings, type OpeningGroup } from './door-groups';
 import { uprightsOf, type Clear, type DoorColumns } from './door-columns';
 import { slides } from './sliding-doors';
-import { ownsFront } from '../../../design/domain/wardrobe/fittings';
 
 import { fittingsShowFronts } from '../../../design/domain/furniture/furniture-traits';
-import { kitchenItemFrontRects } from '../kitchen/owned-fronts';
+import { fixedTopFronts, ownedFrontRects } from '../kitchen/owned-fronts';
 import { kitchenUnit } from '../../../design/domain/kitchen/kitchen-units';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
@@ -99,7 +98,8 @@ function openingsAtBoards(studioCtx: StudioContext, design: EditorDesign, widths
 
 /**
  * The spaces a door can go on: the door openings (cabinetOpenings) less the fronts a fitting shows itself (fittings.ts
- * ownsFront: a kitchen unit's drawers, appliances, pull-outs, flap and open shelves). Each opening an owned front crosses
+ * ownsFront: a kitchen unit's drawers, appliances, pull-outs, flap and open shelves) and the fixed ones at the top of its
+ * bays (a sink's, over its bowl). Each opening an owned front crosses
  * is cut into bands at the fronts' bottoms and tops, the owned stretches taken out of each band, and stretches of equal
  * width in neighbouring bands joined again; a cut edge stands half a reveal off the owned front, as a seam between two
  * fronts does. Rows are numbered bottom to top, then left to right, in each bay. The rectangles are the ones the drawings
@@ -112,7 +112,7 @@ export function doorSpaces(studioCtx: StudioContext, design: EditorDesign, width
     // An installation strip, an end panel and a sink, hob or wall shelf on its own have no inside to close.
     const unit = kitchenUnit(design.unit);
     if (unit.installation || unit.fixture) return [];
-    const owned = kitchenItemFrontRects(studioCtx, design).filter(r => ownsFront(design.secs[r.bay]?.[r.index]?.k));
+    const owned = [...ownedFrontRects(studioCtx, design), ...fixedTopFronts(studioCtx, design)];
     const areas = openingsAtBoards(studioCtx, design, widths, owned, columns);
     if (!owned.length) return areas;
     const half = doorFit(studioCtx, design).reveal / 2, eps = .01, result: DoorOpening[] = [];

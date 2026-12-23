@@ -85,6 +85,14 @@ export function selectedPiece(studioCtx: StudioContext, studio: Studio | undefin
   const key = roomPieceKey(s);
   return key ? studioPiece(studioCtx, studio, key) : undefined;
 }
+
+/** Whether the room still has `part`: a wall, a door or window, a ceiling, or what stands or hangs there. */
+export function inRoom(studioCtx: StudioContext, studio: Studio | undefined, part: { readonly kind: string; readonly id: string }): boolean {
+  if (!studio) return false;
+  if (roomPieceKey(part)) return !!selectedPiece(studioCtx, studio, part);
+  const parts = part.kind === 'wall' ? studio.walls : part.kind === 'ceiling' ? studio.ceilings ?? [] : studio.openings;
+  return parts.some(({ id }) => id === part.id);
+}
 /** The wall a piece stands against or hangs on; null for a piece standing free on the floor. */
 export const pieceWall = (piece: RoomPiece | undefined, studio: Studio | undefined) => piece instanceof WallPiece ? piece.wallId(studio) : null;
 

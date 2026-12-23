@@ -10,6 +10,7 @@ import type { ItemKind } from '../../src/design/domain/wardrobe/wardrobe';
 import { createEditorGestures } from '../../src/editor/presentation/editor-gestures.js';
 import { createInteractionState } from '../../src/editing/presentation/interaction-state.js';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { chooseInside } from '../../src/editing/application/projects/editor-scene';
 
 type At = { shiftKey?: boolean; altKey?: boolean; pointerType?: string };
 type Carried = Omit<ReturnType<typeof createInteractionState>, 'drag'> & { drag: { from: { i: number; j: number }; offsetX: number; offsetY: number; started: boolean } | null };
@@ -18,7 +19,7 @@ type Carried = Omit<ReturnType<typeof createInteractionState>, 'drag'> & { drag:
  * the fitting carried: by a drag taken at its middle, or by taps. The pointer is given from the floor inside the first section. */
 function carrying(held: number, how: 'drag' | 'taps' | 'swap' = 'drag', perPixel = 1) {
   const model = createEditorModel(PLATFORM_STUDIO), state = model.activeCabinet().state;
-  model.choose({ item: held });
+  chooseInside(model.activeCabinet(), { item: held });
   Object.assign(state, { w: 185.4, h: 200, d: 60, n: 2, doors: 'none', dividers: [], secs: [
     [{ k: 'drawer', h: 22, y: 0, x: 0, w: 40 }, { k: 'folded', h: 28, y: 60, x: 0, w: 90 }], [{ k: 'sdrawer', h: 14, y: 0, x: 45, w: 45 }], [], [], [], []] });
   const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state), interaction = createInteractionState() as Carried, item = geometry.itemGeom(0, held)!;
