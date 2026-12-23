@@ -1,6 +1,7 @@
 import { automaticInstallationParts } from '../../domain/kitchen/automatic-installation';
 import { drawKitchenFixture } from './kitchen-fixture-renderer';
 import * as THREE from 'three';
+import { placedKey } from '../../application/projects/scene-key';
 import { sharedSettings } from '../../domain/design/design-settings';
 import { kitchenSpans, type KitchenSpan } from '../../domain/kitchen/kitchen-runs';
 import type { WorktopUnit } from '../../domain/kitchen/worktop-places';
@@ -183,7 +184,7 @@ export function createKitchenRunRenderer(studioCtx: StudioContext, scene: THREE.
   }
   /** Brings the shared parts up to date with the units: nothing is built while no setting drawn in them changed. */
   function sync(cabinets: readonly Unit[]) {
-    const units = cabinets.map(asDrawn), keyOf = (some: readonly Unit[]) => JSON.stringify(some.map(u => [u.id, u.x, u.y || 0, u.z, u.angle, sharedSettings(u.state)]));
+    const units = cabinets.map(asDrawn), keyOf = (some: readonly Unit[]) => placedKey(some, sharedSettings);
     // A sink or hob of its own shares no part of the run: only its hole follows it.
     const next = keyOf(units.filter(u => !isWorktopFixture(u.state))), cuts = keyOf(units.filter(u => isWorktopFixture(u.state)));
     if (next !== key) { key = next; cutKey = null; build(units); }

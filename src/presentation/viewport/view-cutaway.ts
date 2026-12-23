@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
+import { placedKey } from '../../application/projects/scene-key';
 import { drawnSettings } from '../../domain/design/design-settings';
 import { roomOf } from '../../domain/pieces/pieces';
 import type { Studio } from '../../domain/studio/studio';
@@ -52,7 +53,7 @@ export function createViewCutaway(studioCtx: StudioContext, ports: ViewCutawayPo
   /** The pieces of the room as boxes, made again only when the room, a cabinet or its place changes. */
   function read() {
     const { studio, cabinets } = ports.room();
-    const next = JSON.stringify(cabinets.map(c => [c.id, c.x, c.y || 0, c.z, c.angle, drawnSettings(c.state)]));
+    const next = placedKey(cabinets, drawnSettings);
     if (studio !== of || next !== stamp) { of = studio; stamp = next; bodies = roomOf(studioCtx, studio, cabinets).bodies; }
     return { studio, cabinets };
   }

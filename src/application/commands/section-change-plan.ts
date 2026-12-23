@@ -1,6 +1,6 @@
 import type { EditorState } from '../projects/editor-scene';
 import type { EditorDivider,EditorItem } from '../../domain/wardrobe/editor-design';
-import type { PlannerConfig,PlannerProposal,PlannerSection } from '../../domain/planner/wardrobe-planner';
+import type { PlannerConfig,PlannerSection } from '../../domain/planner/wardrobe-planner';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { scoreLayout } from '../../domain/planner/layout-score';
@@ -9,19 +9,15 @@ import { shareMillimetres, toMm } from '../../domain/geometry/millimetres';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
+/** A piece with one bay more or less: which bay is chosen then, and its bays with what is in them. Null for a layout that cannot
+ * keep the fittings and boards it has. */
 export interface SectionChangePlan {
- count:number;selected:number;widths:number[];proposal:PlannerProposal|null;
-}
-function proposalFor(sections:PlannerSection[],dividers:EditorDivider[],cfg:PlannerConfig):PlannerProposal|null {
- const evaluation=scoreLayout(sections,cfg,dividers);
- if(!evaluation.metrics.valid)return null;
- return {...evaluation,id:'section-change',title:'Section layout',summary:'',sections,dividers,cost:evaluation.metrics.cost,
-  coverage:evaluation.metrics.coverage,reasons:[],warnings:evaluation.metrics.warnings};
+ readonly selected:number;readonly layout:{readonly sections:readonly PlannerSection[];readonly dividers:readonly EditorDivider[]}|null;
 }
 /** A bay's change planned under the studio's items. */
 export function createSectionChangePlan({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createSectionChangePlan');
-  /** Detached split/merge proposal. No checkpoints, discarded fittings or live writes. */
+  /** One bay split or two joined, worked out beside the design; null where there is no room for that many bays. */
   function planSectionChange(state:EditorState,delta:number, cfg:PlannerConfig):SectionChangePlan|null {
    if(delta!==1&&delta!==-1)return null;
    const count=state.n+delta;
@@ -39,7 +35,7 @@ export function createSectionChangePlan({ studioCtx }: { readonly studioCtx: Stu
     if(left<25-.01||right<25-.01){
      const equal=shareMillimetres(toMm(state.w-(count+1)*stock),Array(count).fill(1)).map(mm=>mm/10);
      if(Math.min(...equal)<25-.01)return null;
-     return {count,selected,widths:equal,proposal:null};
+     return {selected,layout:null};
     }
     const halves:PlannerSection[]=[{width:left,items:[]},{width:right,items:[]}];
     for(const item of original.items){
@@ -67,8 +63,7 @@ export function createSectionChangePlan({ studioCtx }: { readonly studioCtx: Stu
     boards=boards.filter(d=>d.i!==target&&d.i!==target+1).map(d=>({...d,i:d.i>target+1?d.i-1:d.i}));
     sections.splice(target,2,{width,items});
    }
-   const config={...cfg,fixedSections:undefined,fixedDividers:undefined};
-   return {count,selected:target,widths:sections.map(s=>s.width),proposal:blocked?null:proposalFor(sections,boards,config)};
+   return {selected:target,layout:blocked||!scoreLayout(sections,cfg,boards).metrics.valid?null:{sections,dividers:boards}};
   }
   return { planSectionChange };
 }

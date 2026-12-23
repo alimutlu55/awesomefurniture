@@ -47,14 +47,22 @@ const run: Draw = (...designs) => {
   for (const design of designs) layer.sync(inKitchens(design));
   return parts(scene);
 };
-/** The outline, and from which heights the piece is out of the way: it stands before the narrow piece being worked on. */
-const outline: Draw = (...designs) => {
+/** A view of a piece that stands before the narrow piece being worked on, from a camera `y` cm high: whether it is out of the way. */
+const view = () => {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), subject = { family: 'cabinet', id: '2' } as const, room = { studio: undefined, cabinets: [] as EditorCabinet[] };
   const layer = createViewCutaway(PLATFORM_STUDIO, { scene, groups: () => [], room: () => room, aim: () => ({ subject, focus: undefined }), studio: null, runs: null });
-  const look = (y: number) => { camera.position.set(0, y, 500); layer.frame(camera, 60); return layer.hiddenIds().length; };
-  for (const design of designs) { room.cabinets = [at(1, 0, design), { ...at(2, 0, { ...wardrobe(), w: 60 }), z: -200 }]; look(30); }
-  assert.equal(look(30), 1);
-  return [parts(scene), Array.from({ length: 100 }, (_, i) => look(30 + i * 10))];
+  return { scene, look: (piece: EditorCabinet, y: number) => {
+    room.cabinets = [piece, { ...at(2, 0, { ...wardrobe(), w: 60 }), z: -200 }];
+    camera.position.set(0, y, 500); layer.frame(camera, 60);
+    return layer.hiddenIds().includes(1);
+  } };
+};
+/** The outline on the floor, and from which heights the piece is out of the way. */
+const outline: Draw = (...designs) => {
+  const { scene, look } = view();
+  for (const design of designs) look(at(1, 0, design), 30);
+  const last = at(1, 0, designs.at(-1)!);
+  return [parts(scene), Array.from({ length: 100 }, (_, i) => look(last, 30 + i * 10))];
 };
 
 /** A cabinet with a sink and a hob in its worktop. */
@@ -74,6 +82,37 @@ const PICTURES: Record<string, { draw: Draw; piece: (key: Setting) => (() => Edi
     shows: ['w', 'h', 'd', 'construction'],
   },
 };
+
+/** The layers that put a piece in the room, drawn after it stood at each of these places one after the other. */
+type Place = Pick<EditorCabinet, 'x' | 'y' | 'z' | 'angle'>;
+const placed: Record<string, (...places: readonly Place[]) => unknown[]> = {
+  "the lights in a wardrobe's sections": (...places) => {
+    const scene = new THREE.Scene(), layer = createWardrobeLamps(PLATFORM_STUDIO, scene);
+    for (const place of places) layer.sync([{ ...at(1, 0, wardrobe()), ...place }], true);
+    return parts(scene);
+  },
+  'what a kitchen run shares': (...places) => {
+    const { scene, layer } = kitchenRun();
+    for (const place of places) layer.sync([{ ...at(1, 0, cooking()), ...place }]);
+    return parts(scene);
+  },
+  'a piece that stepped out of the view': (...places) => {
+    const { scene, look } = view();
+    for (const place of places) look({ ...at(1, 0, wardrobe()), ...place }, 30);
+    return parts(scene);
+  },
+};
+for (const [what, draw] of Object.entries(placed)) {
+  test(`${what}: drawn where the piece stands now`, () => {
+    const start = { x: 0, y: 0, z: 0, angle: 0 };
+    // The outline is on the floor, however high the piece hangs.
+    for (const change of [{ x: 10 }, { z: 10 }, { angle: 20 }, ...what.startsWith('a piece') ? [] : [{ y: 10 }]]) {
+      const after = draw({ ...start, ...change });
+      assert.ok(isDeepStrictEqual(draw(start, { ...start, ...change }), after), `an old picture after ${JSON.stringify(change)}`);
+      assert.ok(!isDeepStrictEqual(draw(start), after), `${JSON.stringify(change)} shows`);
+    }
+  });
+}
 
 for (const [what, { draw, piece, shows }] of Object.entries(PICTURES)) {
   test(`${what}: kept is what would be drawn new, and it shows the settings said here and no others`, () => {
@@ -95,7 +134,7 @@ test('a light stands in every section, also after a section is added and after a
   assert.notDeepEqual(lamps(moved), lamps(two));
 });
 
-test('what a kitchen run shares stays as it is while only a piece itself changes', () => {
+test('what a kitchen run shares stays as it is while no setting changes that is drawn in it', () => {
   const { layer } = kitchenRun(), drawn = (design: EditorState) => { layer.sync(inKitchens(design)); return [...layer.group.children]; };
   const first = drawn(cooking());
   assert.ok(first.length);

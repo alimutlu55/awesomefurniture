@@ -147,7 +147,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             renderState.Gr.updateMatrixWorld(true);
             return;
         }
-        addFloorShadow(getRenderDesign(), renderState.Gr, resources.contact.material.clone(), renderState.renderCabinet.y || 0);
+        addFloorShadow(getRenderDesign(), renderState.Gr, resources.contact.material.clone());
         const rd = getRenderDesign(), { w, h, d, n } = rd, fd = fittingDepthOf(studioCtx, rd), pd = partitionDepthOf(studioCtx, rd, partitionInside(studioCtx, rd)), materials = createCabinetMaterials(studioCtx, resources, rd), { panel: mp, back: md, hardware: mh } = materials, ws = geometry.widths(), iy = interiorFloorOf(studioCtx, rd), V = THREE.Vector3, panel = panelBuilder(box, prism), shaped = !isRegularShape(rd.shape) || hasRoundedCorner(rd);
         const mf = materials.front, ma = materials.accessory;
         addCabinetLighting(getRenderDesign(), renderState.Gr);

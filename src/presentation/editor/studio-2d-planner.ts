@@ -3,6 +3,7 @@ import { overlayInsets } from './studio-2d-overlays';
 import { renderFixtures } from './studio-2d-fixtures';
 import { createPlanRotation, rotationHandle } from './studio-2d-rotate';
 import { renderFurnishings } from './studio-2d-furnishings';
+import { createFurniturePlan } from './studio-2d-furniture';
 import { createPlanPieces } from './studio-2d-pieces';
 import { selectedPiece } from '../../domain/pieces/pieces';
 import { STUDIO_LIMITS, studioBounds, wallLine, type Studio } from '../../domain/studio/studio';
@@ -10,8 +11,9 @@ import { splitWall } from '../../domain/studio/studio-edit';
 import { stepStudioWall } from '../../domain/studio/studio-plan';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import type { RoomSelection } from '../viewport/studio-renderer';
-import { buildDefsSvg, createFurniturePlan, createTransform, renderHandles, renderOpenings, renderOverlays, renderRooms, renderWalls, type ViewportTransform } from './studio-2d-canvas';
-import { createStudio2DGestures } from './studio-2d-gestures';
+import { buildDefsSvg, createTransform, renderHandles, renderOpenings, renderOverlays, renderRooms, renderWalls, type ViewportTransform } from './studio-2d-canvas';
+import { createStudio2DGestures, type WallDraft } from './studio-2d-gestures';
+import type { Guide } from './studio-drag';
 import { layoutPlanLabels, renderPlanLabels, type LabelRect } from './studio-2d-labels';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 export interface Studio2DPlannerPorts {
@@ -212,7 +214,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     utilitiesGroup.innerHTML = renderUtilities(studio ?? null, sel, transform.zoom);
   }
   /** What a drag shows: the lines it keeps to, and the wall being drawn. */
-  function drawDrag(guides: ReturnType<typeof gestures.getGuides>, drawState: ReturnType<typeof gestures.getWallDrawState>) {
+  function drawDrag(guides: readonly Guide[], drawState: WallDraft | null) {
     guidesGroup.innerHTML = guides.map(g => `
         <line x1="${g.a.x}" y1="${g.a.z}" x2="${g.b.x}" y2="${g.b.z}" class="sp2d-guide-line" vector-effect="non-scaling-stroke"/>
       `).join('');

@@ -1,3 +1,6 @@
+import { esc } from './editor-format.js';
+import type { Guide } from './studio-drag';
+import type { WallDraft } from './studio-2d-gestures';
 import { utilityMarkers } from './studio-2d-utilities';
 import { dimensionSvg, fixtureBoxes, createStudio2dDimensions } from './studio-2d-dimensions';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
@@ -14,16 +17,14 @@ export interface PlanLabel {
   x: number; y: number; width: number; height: number; angle: number; scale: number; box: LabelRect;
   wallId?: string; anchor?: Point2D; dimension?: { a: Point2D; b: Point2D }; accent?: boolean;
 }
-type Guide = { a: Point2D; b: Point2D; label: string };
 interface Options {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
   studio: Studio | null; wardrobes: readonly EditorCabinet[]; transform: ViewportTransform;
   selection: RoomSelection; activeCabinet?: number | null; exclusions?: readonly LabelRect[]; guides?: readonly Guide[];
-  drawing?: { start: Point2D; current: Point2D } | null;
+  drawing?: WallDraft | null;
   measureText?: (text: string) => number;
 }
-const escape = (text: string) => text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const pad = (r: LabelRect, gap: number): LabelRect => ({ x: r.x - gap, y: r.y - gap, width: r.width + gap * 2, height: r.height + gap * 2 });
 const rectPoints = (r: LabelRect): Point2D[] => [{ x: r.x, z: r.y }, { x: r.x + r.width, z: r.y }, { x: r.x + r.width, z: r.y + r.height }, { x: r.x, z: r.y + r.height }];
 export const rectanglesOverlap = (a: LabelRect, b: LabelRect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -203,12 +204,12 @@ export function renderPlanLabels(labels: readonly PlanLabel[]): string {
       leaders.push(dimensionSvg(a, b, offset, label.accent));
     }
     return `<g class="sp2d-plan-label sp2d-${label.kind}-label${label.accent ? ' sp2d-accent' : ''}"
-      data-label-kind="${label.kind}" data-label-id="${escape(label.id)}" transform="translate(${label.x},${label.y}) rotate(${label.angle})">
+      data-label-kind="${label.kind}" data-label-id="${esc(label.id)}" transform="translate(${label.x},${label.y}) rotate(${label.angle})">
       ${label.kind === 'dimension' ? '' : `<rect x="${-label.width / 2}" y="${-label.height / 2}" width="${label.width}" height="${label.height}" rx="${6 * label.scale}" class="sp2d-dim-bg"/>`}
       ${label.kind === 'dimension' ? `<text aria-hidden="true" x="0" y="${4 * label.scale}" class="sp2d-text-halo"
-        style="font-size:${12 * label.scale}px;stroke-width:${4 * label.scale}px">${escape(label.text)}</text>` : ''}
-      <text x="0" y="${(label.detail ? -4 : 4) * label.scale}" class="sp2d-dim-text" style="font-size:${12 * label.scale}px">${escape(label.text)}</text>
-      ${label.detail ? `<text x="0" y="${14 * label.scale}" class="sp2d-room-area" style="font-size:${11 * label.scale}px">${escape(label.detail)}</text>` : ''}
+        style="font-size:${12 * label.scale}px;stroke-width:${4 * label.scale}px">${esc(label.text)}</text>` : ''}
+      <text x="0" y="${(label.detail ? -4 : 4) * label.scale}" class="sp2d-dim-text" style="font-size:${12 * label.scale}px">${esc(label.text)}</text>
+      ${label.detail ? `<text x="0" y="${14 * label.scale}" class="sp2d-room-area" style="font-size:${11 * label.scale}px">${esc(label.detail)}</text>` : ''}
     </g>`;
   }).join('');
   return leaders.join('') + badges;

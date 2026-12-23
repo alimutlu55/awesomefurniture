@@ -5,10 +5,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SAMPLES, SETTINGS as KEYS, type Setting, changed, kitchen, wardrobe } from '../helpers/design-setting-samples';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { DESIGN_SETTINGS, drawnSettings, savedAsIs, toldChanges, type DesignSetting } from '../../src/domain/design/design-settings';
+import { DESIGN_SETTINGS, designKey, drawnSettings, savedAsIs, toldChanges, type DesignSetting } from '../../src/domain/design/design-settings';
 import { diffScenes } from '../../src/domain/engine/scene-diff';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
+import { sceneKey } from '../../src/application/projects/scene-key';
+import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createProject } from '../../src/domain/project/project';
@@ -92,4 +94,32 @@ test('a wardrobe put from its plinth on the floor is told in the Changes tab, an
   };
   assert.deepEqual(told('floor').filter(text => text.includes('stands')), ['Piece: how it stands changed']);
   assert.deepEqual(told('plinth').filter(text => text.includes('stands')), ['Piece: how it stands changed']);
+});
+
+test('a design written down changes with every setting, and not with what is chosen or shown open in it', () => {
+  for (const key of KEYS) {
+    const [before, after] = changed(key);
+    assert.notEqual(designKey(before), designKey(after), key);
+  }
+  const state = wardrobe();
+  assert.equal(designKey({ ...state, sel: 1, item: 2, divider: 0, space: { i: 0, y: 10 }, open: true } as unknown as EditorState), designKey(state));
+});
+
+test('a scene written down changes with everything in it but what is chosen or shown open in a piece', () => {
+  const scene = { ...sceneOf(wardrobe()), maxReach: 200 }, [piece] = scene.wardrobes, key = sceneKey(scene);
+  const other = [{ maxReach: 190 }, { activeWardrobe: 9 }, { studio: rectangleStudio(300, 300) },
+    ...[{ x: 1 }, { y: 1 }, { z: 1 }, { angle: 1 }, { name: 'Other' }, { state: changed('w')[1] }].map(change => ({ wardrobes: [{ ...piece!, ...change }] }))];
+  for (const change of other) assert.notEqual(sceneKey({ ...scene, ...change }), key, JSON.stringify(Object.keys(change)));
+  assert.equal(sceneKey({ ...scene, wardrobes: [{ ...piece!, state: { ...piece!.state, sel: 1, item: 2, open: true } }] }), key);
+});
+
+test('the chosen piece is drawn again for everything that is chosen or shown in it', () => {
+  const state = wardrobe(), key = (selection: object, interaction: object = {}, chosen: object = {}) =>
+    wardrobeDesignFingerprint({ id: 1, state: { ...state, ...chosen } }, 1, { focusOn: true, ...selection }, interaction);
+  const plain = key({});
+  for (const selection of [{ focusOn: false }, { shapeEditing: true }, { showDimensions: true }, { placingDoors: true }, { editingSize: 'w' }, { deep: true }, { pillOn: true }, { leaf: { key: 'a' } }, { board: 'b' }]) {
+    assert.notEqual(key(selection), plain, JSON.stringify(selection));
+  }
+  assert.notEqual(key({}, { moveMode: true }), plain);
+  for (const chosen of [{ sel: 1 }, { item: 1 }, { divider: 0 }, { space: { i: 0 } }]) assert.notEqual(key({}, {}, chosen), plain, JSON.stringify(chosen));
 });

@@ -6,6 +6,7 @@ import { drawnSettings } from '../../domain/design/design-settings';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { isKitchen } from '../../domain/furniture/furniture';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
+import { placedKey } from '../../application/projects/scene-key';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /** A time of day: the room's light, how much the surroundings light the surfaces (`env`) and how bright glowing
@@ -104,7 +105,7 @@ export function createWardrobeLamps(studioCtx: StudioContext, scene: THREE.Scene
   }
   /** Lights the wardrobes, or puts the lights out. Cheap when nothing changed. */
   function sync(cabinets: readonly EditorCabinet[], on: boolean) {
-    const next = on ? JSON.stringify(cabinets.map(c => [c.x, c.y ?? 0, c.z, c.angle, drawnSettings(c.state)])) : '';
+    const next = on ? placedKey(cabinets, drawnSettings) : '';
     if (next === key) return;
     key = next;
     clear();

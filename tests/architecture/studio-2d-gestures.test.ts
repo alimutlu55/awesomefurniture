@@ -10,7 +10,8 @@ import { cornerDegree, wallLine, type Studio } from '../../src/domain/studio/stu
 import { studioProblems } from '../../src/domain/studio/studio-validation';
 import { createStudio2DGestures } from '../../src/presentation/editor/studio-2d-gestures';
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
-import { createFurniturePlan, createTransform } from '../../src/presentation/editor/studio-2d-canvas';
+import { createTransform } from '../../src/presentation/editor/studio-2d-canvas';
+import { createFurniturePlan } from '../../src/presentation/editor/studio-2d-furniture';
 import type { RoomSelection } from '../../src/presentation/viewport/studio-renderer';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';

@@ -3,7 +3,7 @@ import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port
 import { createSectionChangePlan } from './section-change-plan';
 import type { SectionChangePlan } from './section-change-plan';
 import type { PlannerProposal } from '../../domain/planner/wardrobe-planner';
-import { selectStorageLayouts,scoreLayout } from '../../domain/planner/selection-planner';
+import { selectStorageLayouts } from '../../domain/planner/selection-planner';
 import { buildDemand } from '../../domain/planner/selection-config';
 import { withStrongShelves } from '../../domain/engine/physics/thicker-shelves';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
@@ -99,17 +99,16 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         effects.changed();
     }
     /** Puts a planned change in as one step of the history; false, with nothing changed, where the piece cannot be so. */
-    function applySectionChange(plan:SectionChangePlan, p:PlannerProposal) {
-        const width=p.sections.reduce((n,s)=>n+s.width,0)+(p.sections.length+1)*wardrobePanelThickness(studioCtx, getDesign());
-        const valid=scoreLayout(p.sections,rules.plannerConfig(),p.dividers??[]).metrics.valid;
-        if(!valid||p.sections.length!==plan.count||Math.abs(width-getDesign().w)>.03)return false;
-        const floors = floorsAfter(plan.count-getDesign().n, plan.selected);
-        const candidate = { ...structuredClone(getDesign()), n: p.sections.length,
-            wt: p.sections.map(s=>s.width).concat(Array(6).fill(100)).slice(0,6),
-            secs: p.sections.map(s=>structuredClone(s.items)).concat([[],[],[],[],[],[]]).slice(0,6),
-            dividers: structuredClone(p.dividers??[]), sel: plan.selected, item: -1, divider: -1, space: null, proposal: null };
+    function applySectionChange(selected:number, { sections, dividers }:NonNullable<SectionChangePlan['layout']>) {
+        const n=sections.length, delta=n-getDesign().n, width=sections.reduce((sum,s)=>sum+s.width,0)+(n+1)*wardrobePanelThickness(studioCtx, getDesign());
+        // Bays saved off the millimetre grid may not add up to the piece again.
+        if(Math.abs(width-getDesign().w)>.03)return false;
+        const floors = floorsAfter(delta, selected);
+        const candidate = { ...structuredClone(getDesign()), n, wt: sections.map(s=>s.width).concat(Array(6).fill(100)).slice(0,6),
+            secs: sections.map(s=>structuredClone(s.items)).concat([[],[],[],[],[],[]]).slice(0,6),
+            dividers: structuredClone([...dividers]), sel: selected, item: -1, divider: -1, space: null, proposal: null };
         setOpenFloors(candidate, floors.openFloors);
-        hangOnBays(studioCtx, getDesign(), candidate, bayChange(plan.count-getDesign().n, plan.selected));
+        hangOnBays(studioCtx, getDesign(), candidate, bayChange(delta, selected));
         const geometry = createWardrobeGeometry(studioCtx, ()=>candidate);
         if(!candidate.secs.slice(0,candidate.n).every((_,i)=>geometry.sectionLayoutValid(i)) ||
             !candidate.dividers.every((d,i)=>geometry.dividerValid(d,i)))return false;
@@ -125,8 +124,8 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         if(getDesign().secs.some(items=>items.length)||getDesign().dividers.length){
             const plan=planSectionChange(getDesign(),delta,rules.plannerConfig());
             if(!plan){effects.report('No room for this section count');return;}
-            if(!plan.proposal){effects.report('This section change cannot preserve your fittings. Move or resize them first.');return;}
-            if(!applySectionChange(plan,plan.proposal)) effects.report('This section change cannot preserve your fittings under the wardrobe top. Move or resize them first.');
+            if(!plan.layout){effects.report('This section change cannot preserve your fittings. Move or resize them first.');return;}
+            if(!applySectionChange(plan.selected,plan.layout)) effects.report('This section change cannot preserve your fittings under the wardrobe top. Move or resize them first.');
             return;
         }
         const n=getDesign().n+delta;

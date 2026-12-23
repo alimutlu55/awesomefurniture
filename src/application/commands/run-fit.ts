@@ -60,14 +60,15 @@ export function createRunFit({ studioCtx }: { readonly studioCtx: StudioContext 
     return left + right < .1 ? null : { left, right, pieces: kitchenAlong(scene.wardrobes, piece).length };
   }
   /** The room the selected unit's kitchen leaves to its walls where Fit to wall would fit it, with a key of the kitchen as
-   * it stands; null where it reaches the walls or cannot be fitted. Whether it can is worked out once until the scene
-   * changes, so this can be asked on every redraw: nothing is offered that would be refused. */
+   * it stands; null where it reaches the walls or cannot be fitted. Whether it can is worked out once for a kitchen until
+   * the scene changes, so this can be asked on every redraw: nothing is offered that would be refused. */
   function fittableGap(scene: EditorScene): (RunGap & { readonly key: string }) | null {
     const gap = runGap(scene);
     if (!gap) return null;
     // What stands where: a suggestion put away stays away until a piece moves or changes its width.
     const key = [gap.left, gap.right, ...scene.wardrobes.map(piece => [piece.id, piece.state.w, Math.round(piece.x * 10), Math.round(piece.z * 10), piece.angle].join('/'))].join(':');
-    const now = sceneKey(scene);
+    // Whichever of its units is chosen, it is one kitchen: it goes by the first of its row.
+    const chosen = scene.wardrobes.find(w => w.id === scene.activeWardrobe)!, now = sceneKey({ ...scene, activeWardrobe: rowOf(scene, chosen)[0]!.id });
     let known = fittable.get(scene);
     if (known?.key !== now) fittable.set(scene, known = { key: now, can: fitRunToWall(scene).ok });
     return known.can ? { ...gap, key } : null;
