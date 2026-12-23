@@ -10,7 +10,7 @@
     "src/domain/geometry/wardrobe-rules/costing.js": 1,
     "src/domain/geometry/wardrobe-rules/dividers.js": 1,
     "src/domain/geometry/wardrobe-rules/measurements.js": 1,
-    "src/domain/geometry/wardrobe-rules/movement.js": 5,
+    "src/domain/geometry/wardrobe-rules/movement.js": 1,
     "src/domain/geometry/wardrobe-rules/spaces.js": 1,
     "src/domain/planner/board-schedule.ts": 1,
     "src/domain/planner/design-archetypes.ts": 1,
