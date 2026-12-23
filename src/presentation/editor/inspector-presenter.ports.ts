@@ -1,7 +1,7 @@
 import type { StudioContext } from '../../domain/catalog/studio-context';
 /** Explicit dependencies consumed by this module. */
 export interface CreateInspectorPresenterPorts {
-  /** The studio's items, by id, which the lookups read; its catalog also holds the Size panel's probed resizes (B78). */
+  /** The studio's items, by id, which the lookups read; the resizes the Size panel probes keep to its catalog (B78). */
   readonly studioCtx: StudioContext;
 readonly dom: ReturnType<typeof import('./editor-dom.js').createEditorDom>;
 readonly elements: Pick<ReturnType<typeof import('./editor-dom.js').getEditorElements>, 'app'>;

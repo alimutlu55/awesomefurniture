@@ -1,5 +1,5 @@
 // The type check skips every declaration file (`skipLibCheck`), so a type that cannot be found in one silently becomes
-// `any`. The project's own types live in `.ts` files, and a `.d.ts` under src is left only for what has no source to type.
+// `any`. The project's own types live in `.ts` files, and a `.d.ts` under src is left only for what no `.ts` can hold.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -7,8 +7,8 @@ import ts from 'typescript';
 
 /** The declaration files that cannot be `.ts`, each with why. */
 const ALLOWED: Readonly<Record<string, string>> = {
-  'src/domain/planner/wardrobe-planner.d.ts': 'types wardrobe-planner.js, which is hash locked and stays JavaScript',
-  'src/log-level.d.ts': "declares __LOG_LEVEL__, a name Vite's define puts in at build time: no module holds it",
+  'src/domain/planner/wardrobe-planner.d.ts': 'only types wardrobe-planner.js, which is hash locked (tests/migration.test.cjs) and stays JavaScript',
+  'src/log-level.d.ts': "declares __LOG_LEVEL__, which Vite's define (vite.config.ts) replaces with a text: no module holds it",
 };
 
 const under = (ending: string): string[] => readdirSync('src', { recursive: true, encoding: 'utf8' })
