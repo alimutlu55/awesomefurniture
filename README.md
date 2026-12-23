@@ -68,8 +68,8 @@ tapping the handle changes its height. Mouse, keyboard, and touch remain support
 The code is divided by job first, then by layer: `src/<module>/<layer>`.
 [modules.json](scripts/architecture/modules.json) names the 25 modules, each with its one
 job, from the lowest to the highest. A module uses only the modules named before it, which
-`npm run check:boundaries` enforces; `known-leaks.json` beside it holds the connections
-still to be mended, and only gets shorter.
+`npm run check:boundaries` enforces. What it needs from a later one is handed to it: it
+declares a small port of its own (`*.ports.ts`), and the editor or the app connects the two.
 
 | Directory | Responsibility |
 | --- | --- |

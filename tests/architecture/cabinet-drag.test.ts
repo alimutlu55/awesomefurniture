@@ -12,7 +12,6 @@ import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-
 import { wallLine, type Studio } from '../../src/design/domain/studio/studio';
 import { flushAgainst } from '../../src/room/domain/studio/studio-placement';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
-import { placeDrawn } from '../../src/view-3d/presentation/cabinet-accents';
 import { createCabinetDrag } from '../../src/editor/presentation/cabinet-drag.js';
 import { createInteractionState } from '../../src/editing/presentation/interaction-state.js';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
@@ -40,7 +39,7 @@ function piece(axis: 'floor' | 'x' | 'y' | 'z', { from = 'above', hung, beside, 
     picking: { screenPoint: (p: THREE.Vector3) => ({ x: p.x * across + p.z * near, y: p.z * tilt - p.y * 4 }), cast: () => null,
       groundPoint: (e: { clientX: number; clientY: number }) => view.offFloor ? null : { x: e.clientX / 4, z: e.clientY / 2 } },
     sceneCommands: createSceneCommands(() => model.scene, { studioCtx: PLATFORM_STUDIO, checkpoint() {}, report() {} }), cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes),
-    callbacks: { cancelMovement() {}, wallGuide: (line: object | null) => { shown.wall = line; }, assist: (sides: string[] | null) => { shown.gaps = sides; }, placeDrawn },
+    callbacks: { cancelMovement() {}, wallGuide: (line: object | null) => { shown.wall = line; }, assist: (sides: string[] | null) => { shown.gaps = sides; } },
   } as unknown as Parameters<typeof createCabinetDrag>[0]);
   const at = (clientX: number, clientY: number, { touch = false, ...held }: At = {}) => ({ clientX, clientY, pointerType: touch ? 'touch' : 'mouse', shiftKey: false, altKey: false, ...held }) as unknown as PointerEvent;
   drag.beginWardrobeDrag(at(0, 0), axis);

@@ -1,9 +1,7 @@
-// The guard of the module order: a module uses only the modules below it, and the connections that still go against the
-// order are on a list that only gets shorter.
+// The guard of the module order: a module uses only the modules below it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { connections, leaks, moduleIssues, moduleOf } from '../../scripts/architecture/module-guard.mjs';
-import knownLeaks from '../../scripts/architecture/known-leaks.json';
+import { connections, moduleIssues, moduleOf } from '../../scripts/architecture/module-guard.mjs';
 import modules from '../../scripts/architecture/modules.json';
 
 const three = [
@@ -18,29 +16,19 @@ test('a file belongs to the module whose folder it is in', () => {
   assert.equal(moduleOf('furniture/domain/door.ts'), 'furniture');
 });
 
-test('a leak is a connection to a module that stands above', () => {
-  assert.deepEqual(leaks([down, up, ['furniture/domain/door.ts', 'basics/domain/box.ts'], ['build/domain/boards.ts', 'build/domain/joints.ts']], three), ['furniture/domain/door.ts -> build/domain/boards.ts']);
-});
-
-test('a new leak is refused, and says which module stands above which', () => {
-  const issues = moduleIssues({ modules: three, files, connections: [down, up], known: [] });
+test('a connection to a module that stands above is refused, and says which stands above which', () => {
+  const issues = moduleIssues({ modules: three, files, connections: [down, up] });
   assert.equal(issues.length, 1);
   assert.match(issues[0]!, /furniture\/domain\/door\.ts uses build\/domain\/boards\.ts: .* build stands above furniture/);
 });
 
-test('a known leak passes, and must leave the list once it is closed', () => {
-  assert.deepEqual(moduleIssues({ modules: three, files, connections: [down, up], known: ['furniture/domain/door.ts -> build/domain/boards.ts'] }), []);
-  assert.match(moduleIssues({ modules: three, files, connections: [down], known: ['furniture/domain/door.ts -> build/domain/boards.ts'] })[0]!, /is closed/);
-});
-
-test('the list of known leaks only gets shorter', () => {
-  const most = 183;
-  assert.ok(knownLeaks.length <= most, `${knownLeaks.length} known leaks, at most ${most}: a new connection to a module above is mended, not listed`);
+test('a connection to a module below, or inside a module, is fine', () => {
+  assert.deepEqual(moduleIssues({ modules: three, files, connections: [down, ['furniture/domain/door.ts', 'basics/domain/box.ts'], ['build/domain/boards.ts', 'build/domain/joints.ts']] }), []);
 });
 
 test('every folder of src/ is a module, and every module has its folder', () => {
-  assert.match(moduleIssues({ modules: three, files: [...files, 'paint/domain/red.ts'], connections: [], known: [] })[0]!, /src\/paint is no module/);
-  assert.match(moduleIssues({ modules: three, files: files.slice(0, 2), connections: [], known: [] })[0]!, /build has no folder/);
+  assert.match(moduleIssues({ modules: three, files: [...files, 'paint/domain/red.ts'], connections: [] })[0]!, /src\/paint is no module/);
+  assert.match(moduleIssues({ modules: three, files: files.slice(0, 2), connections: [] })[0]!, /build has no folder/);
 });
 
 test('an import is followed to its file: with and without its ending, a .js that is a .ts, and one with a query', () => {
