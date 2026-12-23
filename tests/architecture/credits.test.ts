@@ -145,8 +145,10 @@ test('an AI image reserves its credits, keeps them when the image arrives and re
   assert.equal((await service.wallet(buyer)).balance, cost + 2);
   await charge.giveBack(failed.spendId, 'PROVIDER_ERROR'); await charge.giveBack(kept.spendId, 'TIMEOUT');
   assert.equal((await service.wallet(buyer)).balance, cost + 2, 'a hold is settled once, the way it was settled first');
-  await assert.rejects(charge.begin(request('image-attempt-1')), /already received/, 'a retried request never runs the provider twice');
-  await charge.begin(request('image-attempt-3'));
+  const again = async (key: string) => { const { spendId, earlier, balance } = await charge.begin(request(key)); return [spendId, earlier, balance]; };
+  assert.deepEqual([await again('image-attempt-1'), await again('image-attempt-2')], [[kept.spendId, 'settled', cost + 2], [failed.spendId, 'settled', cost + 2]], 'a request that is sent again is not charged again');
+  const { spendId, earlier } = await charge.begin(request('image-attempt-3'));
+  assert.deepEqual([earlier, await again('image-attempt-3')], [null, [spendId, 'open', 2]]);
   await assert.rejects(charge.begin(request('image-attempt-4')), (e: CreditError) => e.code === 'INSUFFICIENT_CREDITS');
   await assert.rejects(charge.begin(new Request('https://app.test/api/design-images')), (e: CreditError) => e.code === 'SIGN_IN_REQUIRED');
   await assert.rejects(featureCharge(null, 'ai-image').begin(request('image-attempt-5')), (e: CreditError) => e.code === 'CREDITS_UNAVAILABLE');

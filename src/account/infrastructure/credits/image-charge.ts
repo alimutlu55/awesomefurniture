@@ -6,8 +6,11 @@ interface ChargeHold {
   readonly spendId: string;
   readonly balance: number;
   readonly cost: number;
+  /** For a request that was here before, known by its key: whether that hold is still open. Null for a new one. */
+  readonly earlier: 'open' | 'settled' | null;
 }
-/** Charges one use of a feature whose result can fail. `begin` throws CreditError when it cannot be paid for. A hold is
+/** Charges one use of a feature whose result can fail. `begin` throws CreditError when it cannot be paid for; the same
+ * request sent again is not charged again, and must not have its result made again (`earlier`). A hold is
  * settled once: settling it again changes nothing, and one never settled is given back by the schedule. */
 export interface FeatureCharge {
   authorize(request: Request): Promise<string>;
@@ -42,9 +45,7 @@ export function featureCharge(runtime: CreditRuntime | null, feature: string): F
       const header = request.headers.get('idempotency-key');
       const key = header && KEY.test(header) ? header : crypto.randomUUID();
       const held = await ledger().service.reserve(user, feature, key);
-      // The same attempt arriving twice (a retried request) must not run the provider twice.
-      if (held.replay) throw new CreditError('INVALID_REQUEST', 'This request was already received.');
-      return { spendId: held.spendId!, balance: held.balance, cost: held.cost };
+      return { spendId: held.spendId!, balance: held.balance, cost: held.cost, earlier: !held.replay ? null : held.status === 'reserved' ? 'open' : 'settled' };
     },
     keep: async (spendId, usage) => ledger().service.settle(spendId, 'captured', usage),
     giveBack: async (spendId, reason) => ledger().service.settle(spendId, 'released', { reason }),

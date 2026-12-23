@@ -27,6 +27,8 @@ export type ImageEnding = { readonly status: 'ready'; readonly mimeType: Generat
 export interface ImageRecords {
   add(job: ImageJob): Promise<void>;
   read(id: string): Promise<ImageJob | null>;
+  /** The job these credits are held for. */
+  paidBy(spendId: string): Promise<ImageJob | null>;
   /** The owner's images, newest first. */
   of(owner: ImageOwner): Promise<ImageJob[]>;
   /** Ends a job that is still being made and settles the credits held for it, both or neither: kept for an image that is

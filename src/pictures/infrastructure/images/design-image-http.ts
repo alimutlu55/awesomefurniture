@@ -47,7 +47,8 @@ async function readDesign(request: Request): Promise<unknown> {
   try { return JSON.parse(text); } catch { throw new RequestBodyError(400, 'The design request contains invalid JSON.'); }
 }
 
-/** Takes an order: the credits are held and the image is started, not waited for. */
+/** Takes an order: the credits are held and the image is started, not waited for. The same order sent again, because its
+ * answer was lost, is answered with the image it started. */
 async function order(request: Request, { jobs, ordering, charge, limiter, business, orderFrom }: DesignImageDesk): Promise<Response> {
   if (request.headers.get('content-type')?.split(';')[0]?.trim() !== 'application/json') return failure(415, 'INVALID_CONTENT_TYPE', 'Send the design as JSON.');
   if (!ordering) return imagesUnavailable();
@@ -57,12 +58,13 @@ async function order(request: Request, { jobs, ordering, charge, limiter, busine
   if (!(await limiter.limit({ key: 'user:' + userId })).success) return limited();
   const written = orderFrom(await readDesign(request));
   if (!written) return failure(400, 'INVALID_DESIGN', 'A valid design specification and three distinct reference views are required.');
-  const { spendId, balance, cost } = await charge.begin(request);
-  const job = await jobs.order({ owner: { userId, business }, spendId, ...written }).catch(async (error: unknown) => {
+  const { spendId, balance, cost, earlier } = await charge.begin(request);
+  const job = earlier ? await jobs.ordered(spendId) : await jobs.order({ owner: { userId, business }, spendId, ...written }).catch(async (error: unknown) => {
     // A ledger that is down as well gives them back later, as it does with every forgotten hold.
     await charge.giveBack(spendId, 'NOT_STARTED').catch(() => undefined);
     throw error;
   });
+  if (!job) return earlier === 'open' ? failure(409, 'ORDER_PENDING', 'This order is still being taken.') : failure(409, 'NOT_STARTED', 'This order could not be started.');
   return json({ image: view(job), credits: { balance, cost } } satisfies DesignImageOrdered, 202);
 }
 

@@ -41,6 +41,8 @@ type Phase = 'closed' | 'select' | 'generating' | 'result' | 'images';
 /** The heading that names the window in each view; the image being made has a dialog of its own. */
 const TITLES = { select: 'ai-dialog-title', generating: 'ai-dialog-title', result: 'ai-result-title', images: 'ai-images-title' } as const;
 
+const IMAGE_READY = 'Your AI image is ready. Open “AI image” to see it.';
+
 const TOOLBAR_SPARKLE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'
   + '<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5ZM20 2v4m-2-2h4"/></svg>';
 
@@ -128,6 +130,8 @@ export function bindDesignImageViewer(ports: Ports) {
   let watched: { id: string | null } | null = null;
   /** An image that got ready while the window did not wait for it, and has not been looked at. */
   let unseen: DesignImageView | null = null;
+  /** The images the person has heard about: that each is ready, or could not be made. */
+  const told = new Set<string>();
   /** The orders of this page that are being made. */
   const runs = new Map<string, ReturnType<typeof funnel.started>>();
   let prepared: DesignImageRequest | null = null;
@@ -202,6 +206,8 @@ export function bindDesignImageViewer(ports: Ports) {
 
   /** Closes the window. An image being made goes on: the person hears when it is ready. */
   function close() {
+    // What the screen of an image being made covers is said on the page instead.
+    const covered = phase !== 'generating' ? null : !notice.hidden ? notice.textContent : unseen && IMAGE_READY;
     preparationLoading.stop();
     preparation++;
     prepared = null;
@@ -214,6 +220,7 @@ export function bindDesignImageViewer(ports: Ports) {
     showError(null);
     page.body.style.overflow = originalOverflow;
     previouslyFocused?.focus();
+    if (covered) toast(covered);
   }
 
   function openModal() {
@@ -230,17 +237,18 @@ export function bindDesignImageViewer(ports: Ports) {
 
   /** An image is ready, or could not be made: shown to who waits for it, said to who does not. */
   function finished(image: DesignImageView) {
-    const ran = runs.get(image.id), watching = watched?.id === image.id;
+    const ran = runs.get(image.id), watching = watched?.id === image.id, error = image.status === 'failed' ? new DesignImageUserError(image.failure) : null;
     runs.delete(image.id);
-    if (image.status === 'failed') {
-      const error = new DesignImageUserError(image.failure);
-      ran?.failed(error); pay.refresh();
+    if (error) { ran?.failed(error); pay.refresh(); } else ran?.completed();
+    // The list can tell of it before its order is answered: it is said once.
+    if (told.has(image.id) && !watching) return;
+    told.add(image.id);
+    if (error) {
       if (watching) refuse(error); else say('An AI image could not be created. Your credits are back.');
       return;
     }
-    ran?.completed();
     if (watching) showImage(image); else if (phase !== 'images') { unseen = image; count(); }
-    if (phase === 'closed') toast('Your AI image is ready. Open “AI image” to see it.'); else status.textContent = 'Your image is ready.';
+    if (phase === 'closed') toast(IMAGE_READY); else status.textContent = 'Your image is ready.';
   }
 
   images.subscribe(() => {
@@ -298,10 +306,10 @@ export function bindDesignImageViewer(ports: Ports) {
     await new Promise<void>(resolve => lifetime.frame(() => lifetime.frame(() => resolve())));
     loading.rendering();
     try {
-      const { image, credits: left } = await images.order(input);
+      const ordered = await images.order(input), { image } = ordered;
       order.id = image.id;
       runs.set(image.id, ran);
-      pay.paid(left);
+      pay.paid(ordered);
       if (image.status !== 'making') finished(image);
     } catch (error) {
       if (lifetime.disposed) return;

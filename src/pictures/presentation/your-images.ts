@@ -5,6 +5,11 @@ import { DesignImageUserError, designImageErrorMessage } from './design-image-er
 
 /** How often the server is asked while an image is being made. It answers one address 60 times a minute, all requests together. */
 const ASK_EVERY = 4_000;
+/** An order without an answer is sent again after 4 seconds, then after twice as long each time, up to a minute (the server
+ * takes three a minute); after ten minutes it is given up, so that nobody pays for one they have forgotten. */
+const MOST_WAIT = 60_000, ORDER_FOR = 600_000;
+/** What the server says to an order sent again without telling what became of it. To a new order they are a refusal. */
+const UNDECIDED = new Set<string | null>(['ORDER_PENDING', 'RATE_LIMITED', 'CREDITS_UNAVAILABLE', 'GENERATION_FAILED']);
 
 /** A fetched picture: an address the page can show and save it from, and what kind it is. */
 export interface Picture { readonly url: string; readonly type: string }
@@ -55,20 +60,6 @@ export function createYourImages({ requests, lifetime, finished }: Ports) {
     if (!lifetime.disposed && mine === asked) take(next, trouble);
   }
 
-  /** The image of an order whose answer was lost, once the server can be asked: it may be making it, and be paid for it.
-   * `before`: the images there were, when that is known. When there is no new one the order failed with `error`. */
-  async function lookFor(before: ReadonlySet<string> | null, error: unknown): Promise<DesignImageView> {
-    for (;;) {
-      await new Promise<void>(resolve => { lifetime.timeout(resolve, ASK_EVERY); });
-      const next = await requests.list().catch((refused: unknown) => { if (refused instanceof DesignImageUserError) throw refused; return null; });
-      if (!next || lifetime.disposed) continue;
-      take(next);
-      const image = next.find(one => before ? !before.has(one.id) : one.status === 'making');
-      if (!image) throw error;
-      return image;
-    }
-  }
-
   function forget(id: string) {
     void pictures.get(id)?.then(({ url }) => URL.revokeObjectURL(url), () => undefined);
     pictures.delete(id);
@@ -83,18 +74,21 @@ export function createYourImages({ requests, lifetime, finished }: Ports) {
     get problem() { return problem; },
     subscribe(listener: () => void) { listeners.add(listener); },
     refresh,
-    /** Orders an image; answers it with what it left of the credits, null when that answer was lost. Fails only when there is
-     * no such order, so asking again never pays twice. */
-    async order(input: DesignImageRequest): Promise<{ image: DesignImageView; credits: DesignImageOrdered['credits'] | null }> {
-      const before = known ? new Set(images.map(image => image.id)) : null;
-      try {
-        const ordered = await requests.order(input);
-        take([ordered.image, ...images.filter(image => image.id !== ordered.image.id)]);
-        return ordered;
-      } catch (error) {
-        // With a code the server itself said no.
-        if (error instanceof DesignImageUserError && error.code) throw error;
-        return { image: await lookFor(before, error), credits: null };
+    /** Orders an image. An order whose answer is lost may have been taken, and is being paid for: it is sent again as the same
+     * order until the server says what became of it. Fails when it was refused, or when nobody could say for too long. */
+    async order(input: DesignImageRequest): Promise<DesignImageOrdered> {
+      const key = crypto.randomUUID(), until = Date.now() + ORDER_FOR;
+      for (let again = 0; ; again++) {
+        try {
+          const ordered = await requests.order(input, key);
+          take([ordered.image, ...images.filter(image => image.id !== ordered.image.id)]);
+          return ordered;
+        } catch (error) {
+          if (error instanceof DesignImageUserError && !(again && UNDECIDED.has(error.code))) throw error;
+          await new Promise<void>(resolve => { lifetime.timeout(resolve, Math.min(ASK_EVERY * 2 ** again, MOST_WAIT)); });
+          // By the clock: a computer that was asleep does not order this morning what was asked for last night.
+          if (Date.now() > until) throw error;
+        }
       }
     },
     async remove(id: string) {

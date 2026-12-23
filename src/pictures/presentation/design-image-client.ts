@@ -21,8 +21,9 @@ export type RequestHeaders = (more?: Record<string, string>) => Promise<Record<s
 /** What the page asks the server about AI images. A refusal is thrown as a DesignImageUserError; a lost connection, or a
  * server that is away or busy, as any other error: the same can be asked again. */
 export interface DesignImageRequests {
-  /** Orders an image: its credits are taken and the server starts on it. */
-  order(input: DesignImageRequest): Promise<DesignImageOrdered>;
+  /** Orders an image: its credits are taken and the server starts on it. By its `key` the server knows an order that is
+   * sent again: it is never charged, or made, twice. */
+  order(input: DesignImageRequest, key: string): Promise<DesignImageOrdered>;
   /** The person's images, the newest first. */
   list(): Promise<DesignImageView[]>;
   picture(id: string): Promise<Blob>;
@@ -43,12 +44,13 @@ export function createDesignImageRequests(headers: RequestHeaders, signal: Abort
     throw await refusal(response);
   }
   return {
-    async order(input) {
-      // Each order has a key of its own, so a request that is repeated on the way is never charged twice.
+    async order(input, key) {
       const response = await fetch(DESIGN_IMAGES, { method: 'POST', body: JSON.stringify(input), signal,
-        headers: await headers({ 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID(), ...(isDebugMode() ? { 'X-Debug-Mode': 'true' } : {}) }) });
-      if (!response.ok) throw await refusal(response);
-      return await response.json() as DesignImageOrdered;
+        headers: await headers({ 'Content-Type': 'application/json', 'Idempotency-Key': key, ...(isDebugMode() ? { 'X-Debug-Mode': 'true' } : {}) }) });
+      if (response.ok) return await response.json() as DesignImageOrdered;
+      const refused = await refusal(response);
+      // A server in trouble that gives no reason of its own does not say what became of the order.
+      throw response.status >= 500 && !refused.code ? new Error(`The server answered ${response.status}.`) : refused;
     },
     list: async () => (await (await ask()).json() as { images: DesignImageView[] }).images,
     picture: async id => (await ask(`/${id}/file`)).blob(),

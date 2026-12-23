@@ -31,6 +31,7 @@ export function createSupabaseImageRecords(client: SupabaseClient): ImageRecords
   }
   return {
     read: async id => (await jobs(images().select(FIELDS).eq('id', id)))[0] ?? null,
+    paidBy: async spendId => (await jobs(images().select(FIELDS).eq('spend_id', spendId)))[0] ?? null,
     async add(job) {
       const { error } = await images().insert({ id: job.id, user_id: job.owner.userId, business_id: job.owner.business, spend_id: job.spendId,
         style: job.style, status: job.status, failure: job.failure, mime_type: job.mimeType, created_at: job.createdAt, expires_at: job.expiresAt });

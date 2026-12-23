@@ -82,7 +82,7 @@ function site(t: TestContext, { without = [] as (keyof WorkerEnvironment)[] } = 
   const order = async () => { const response = await ask('', { method: 'POST', body: DESIGN }); return { response, id: response.status === 202 ? (await response.json() as DesignImageOrdered).image.id : '' }; };
   const image = async (id: string) => (await (await ask()).json() as { images: DesignImageView[] }).images.find(image => image.id === id)!;
   const schedule = async () => { const work: Promise<unknown>[] = []; await worker.scheduled(null, env, { waitUntil: promise => { work.push(promise); } }); await Promise.all(work); };
-  return { env, journal, rows, started, bucket, request, ask, order, image, schedule };
+  return { env, journal, rows, started, answers, bucket, request, ask, order, image, schedule };
 }
 /** A Workflow's step as Cloudflare runs one that succeeds: once, its answer kept as JSON. */
 const steps = () => {
@@ -116,6 +116,17 @@ test('an order is seen through to its start even when the person leaves in the m
   assert.deepEqual(before, [], 'Cloudflare is told before any credits are held');
   await work[0];
   assert.deepEqual([journal, started.length], [['credits_spend', 'POST image'], 1]);
+});
+
+test('an order sent again finds the image its credits are held for', async t => {
+  const { rows, started, answers, ask } = site(t), send = async () => await (await ask('', { method: 'POST', body: DESIGN })).json() as DesignImageOrdered & { error?: { code: string } };
+  const { image: { id } } = await send();
+  rows.unshift({ ...rows[0]!, id: 'another', spend_id: 'other' });
+  answers.credits_spend = { ...answers.credits_spend as object, replay: true };
+  assert.equal((await send()).image.id, id);
+  assert.deepEqual([rows.length, started.length], [2, 1]);
+  rows.length = 0;
+  assert.equal((await send()).error!.code, 'ORDER_PENDING');
 });
 
 test('where images are not set up nobody is charged and nothing is asked of Google; the rest of the schedule still runs', async t => {

@@ -24,13 +24,10 @@ function server(t: TestContext, answer: () => Response, signal = new AbortContro
 }
 const caught = (work: Promise<unknown>) => work.then(() => assert.fail('it was refused'), (error: unknown) => error);
 
-test('an order is sent with a key of its own, so a repeated request is never charged twice', async t => {
+test('an order is sent with its key, by which the server knows it when it is sent again', async t => {
   const ordered = { image: { id: ID }, credits: { balance: 30, cost: 10 } }, { asked, sent, requests } = server(t, () => Response.json(ordered, { status: 202 }));
-  assert.deepEqual(await requests.order(DESIGN), ordered);
-  await requests.order(DESIGN);
-  assert.deepEqual(asked, ['POST /api/design-images', 'POST /api/design-images']);
-  const [first, second] = sent.map(headers => headers.get('Idempotency-Key'));
-  assert.ok(first && second && first !== second);
+  assert.deepEqual(await requests.order(DESIGN, 'order-1'), ordered);
+  assert.deepEqual([asked, sent[0]!.get('Idempotency-Key')], [['POST /api/design-images'], 'order-1']);
 });
 
 test('each request goes to its own address, with a fresh token', async t => {
@@ -56,11 +53,15 @@ test('a page that is left ends its requests', async t => {
 });
 
 test('a refused order says why in the page\'s own words, never the server\'s, and what is missing of the credits', async t => {
-  const refused = async (answer: () => Response) => await caught(server(t, answer).requests.order(DESIGN)) as DesignImageUserError;
+  const refused = async (answer: () => Response) => await caught(server(t, answer).requests.order(DESIGN, 'order-1')) as DesignImageUserError;
   for (const code of ['NOT_CONFIGURED', 'PROVIDER_CONFIGURATION', 'PROVIDER_LIMIT', 'UNKNOWN_INTERNAL_FAILURE', 'constructor']) {
     assert.equal(designImageErrorMessage(await refused(() => refusal(503, code))), UNAVAILABLE);
   }
-  assert.equal(designImageErrorMessage(await refused(() => new Response('not JSON', { status: 500 }))), UNAVAILABLE);
+  const blocked = await refused(() => new Response('<h1>403</h1>', { status: 403 }));
+  assert.deepEqual([blocked instanceof DesignImageUserError, designImageErrorMessage(blocked)], [true, UNAVAILABLE]);
+  // Cloudflare's own page for a server in trouble does not say what became of the order.
+  const trouble = await refused(() => new Response('<h1>502</h1>', { status: 502 }));
+  assert.deepEqual([trouble instanceof DesignImageUserError, designImageErrorMessage(trouble)], [false, UNAVAILABLE]);
   assert.equal(designImageErrorMessage(await refused(() => refusal(429, 'RATE_LIMITED'))), 'Please wait a minute before creating another image.');
   assert.deepEqual((await refused(() => refusal(402, 'INSUFFICIENT_CREDITS', { cost: 10, balance: 4 }))).credits, { cost: 10, balance: 4 });
 });

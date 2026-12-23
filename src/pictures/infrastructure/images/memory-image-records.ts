@@ -7,6 +7,7 @@ export function createMemoryImageRecords(credits: Pick<FeatureCharge, 'keep' | '
   return {
     async add(job) { jobs.set(job.id, job); },
     async read(id) { return jobs.get(id) ?? null; },
+    async paidBy(spendId) { return [...jobs.values()].find(job => job.spendId === spendId) ?? null; },
     async of(owner) {
       return [...jobs.values()].filter(job => job.owner.userId === owner.userId && job.owner.business === owner.business)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));

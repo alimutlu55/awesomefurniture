@@ -24,6 +24,8 @@ const delivered = () => Response.json({ status: 'completed', usage: { total_inpu
   steps: [{ type: 'model_output', content: [{ type: 'image', mime_type: 'image/png', data: PICTURE }] }] });
 const PATH = 'https://design.example/api/design-images';
 
+const HOLD = { spendId: 'hold', balance: 30, cost: 10, earlier: null };
+
 /** What happens in place of the call the journal names (`gemini`, `keep`, `begin` ...). */
 type At = Readonly<Record<string, () => unknown>>;
 function service(t: TestContext, at: At = {}, mocked = false) {
@@ -32,7 +34,7 @@ function service(t: TestContext, at: At = {}, mocked = false) {
   const step = async <T>(name: string, said: string, value: T): Promise<T> => { journal.push(said ? `${name} ${said}` : name); const other = at[name]; return other ? await other() as T : value; };
   const desk = imageDesk({ mocked, ...(at.start ? { start: () => step('start', '', undefined) } : {}), fetcher: () => step('gemini', '', delivered()),
     env: { GEMINI_API_KEY: 'server-secret', AI_MOCK_DELAY_MS: 0, AI_RATE_LIMITER: { limit: ({ key }) => step('limit', key, { success: true }) } },
-    charge: { authorize: request => step('authorize', '', request.headers.get('x-person') ?? 'person'), begin: () => step('begin', '', { spendId: 'hold', balance: 30, cost: 10 }),
+    charge: { authorize: request => step('authorize', '', request.headers.get('x-person') ?? 'person'), begin: () => step('begin', '', HOLD),
       keep: (spendId, usage) => step('keep', `${spendId} ${JSON.stringify(usage)}`, undefined), giveBack: (spendId, reason) => step('give back', `${spendId} ${reason}`, undefined) } });
   const ask = (path = '', init: RequestInit = {}) => handleDesignImages(new Request(PATH + path, init), desk);
   const order = async (body: unknown = DESIGN, signal?: AbortSignal) => {
@@ -86,6 +88,30 @@ test('an order that cannot be started gives the credits back, and the person hea
   const both = service(t, { start: fails(Object.assign(new Error(), { name: 'NoRunner' })), 'give back': fails(new Error('ledger down')) });
   assert.equal((await both.order()).status, 502);
   assert.deepEqual(both.logs.map(({ event, error }) => [event, error]), [['design_image_request_failed', { type: 'NoRunner' }]]);
+});
+
+test('an order sent again, because its answer was lost, is answered with the image it started: one image, paid for once', async t => {
+  let earlier: 'open' | 'settled' | null = null;
+  const { order, journal, settled } = service(t, { begin: () => ({ ...HOLD, earlier }) });
+  // The first request holds the credits, but has not written its image down yet: nobody can say what becomes of it.
+  earlier = 'open';
+  assert.deepEqual([(await order()).status, (await order()).code], [409, 'ORDER_PENDING']);
+  earlier = null;
+  const { id } = await order();
+  earlier = 'open';
+  const again = await order();
+  assert.deepEqual([again.status, again.id, again.answer.credits], [202, id, { balance: 30, cost: 10 }]);
+  await settled();
+  earlier = 'settled';
+  assert.deepEqual([(await order()).answer.image!.id, (await order()).answer.image!.status], [id, 'ready']);
+  assert.equal(journal.filter(line => line === 'gemini').length, 1);
+  assert.equal(settlements(journal).length, 1);
+});
+
+test('an order sent again that could not be started the first time is not started now: its credits went back', async t => {
+  const { order, journal } = service(t, { begin: () => ({ ...HOLD, earlier: 'settled' }) });
+  assert.deepEqual([(await order()).status, (await order()).code], [409, 'NOT_STARTED']);
+  assert.deepEqual(journal, [...LET_IN, ...LET_IN]);
 });
 
 test('an image the provider does not make gives the credits back once, and says why in a code, never in the provider\'s words', async t => {

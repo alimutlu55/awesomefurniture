@@ -41,8 +41,7 @@ export function bindImageCredits({ credits, dialog, lifetime, reopen }: Ports) {
       return true;
     },
     headers: async (more: Record<string, string> = {}) => credits ? credits.client.headers(more) : more,
-    /** An image was ordered: shows what it left, or asks when that is not known. */
-    paid(left: DesignImageOrdered['credits'] | null) { if (left) credits?.client.balance(left.balance); else this.refresh(); },
+    paid({ credits: { balance } }: DesignImageOrdered) { credits?.client.balance(balance); },
     /** After an image that failed: its credits are back. */
     refresh() { void credits?.client.refresh().catch(() => undefined); },
     /** True when the server refused for lack of credits or of an account: the wallet or sign-in opens, no error shows. */

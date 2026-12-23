@@ -30,15 +30,24 @@ const drawn = async () => { await page.pause(20); await page.pause(20); };
 /** The editor's page with the window's button, and a server that keeps `images`. `answer` stands in for one request. */
 async function editor(t: TestContext, images: DesignImageView[] = [], { guest = false, design = EMPTY_ROOM } = {}) {
   page.open('/editor/', '<div id="app"><div id="topright"></div></div>');
-  const server = { images, asked: [] as string[], answer: null as null | ((asked: string) => Response | Promise<Response> | undefined), texture: texture as () => Response | Promise<Response> };
+  const server = { images, asked: [] as string[], answer: null as null | ((asked: string) => Response | Promise<Response> | undefined), texture: texture as () => Response | Promise<Response>,
+    /** Takes the order that was just sent; the same one sent again is still one image. */
+    take() {
+      if (!orders.has(key)) { const ordered = making(server.images.length + 1); orders.set(key, ordered.id); server.images = [ordered, ...server.images]; }
+      return server.images.find(one => one.id === orders.get(key))!;
+    } };
+  /** The orders the server has taken, by the key they came with. */
+  const orders = new Map<string, string>();
+  let key = '';
   t.mock.method(page.window, 'fetch', async (path: string, init: RequestInit = {}) => {
     if (!path.startsWith('/api/')) return server.texture();
     const asked = `${init.method ?? 'GET'} ${path.replace('/api/design-images', '').replace(/a0000000-.*-0*(\d)/, '$1') || '/'}`;
     server.asked.push(asked);
+    if (asked === 'POST /') key = new Headers(init.headers).get('Idempotency-Key')!;
     init.signal?.throwIfAborted();
     const instead = await server.answer?.(asked);
     if (instead) return instead;
-    if (asked === 'POST /') { const ordered = making(server.images.length + 1); server.images = [ordered, ...server.images]; return Response.json({ image: ordered, credits: { balance: 20, cost: 10 } }, { status: 202 }); }
+    if (asked === 'POST /') return Response.json({ image: server.take(), credits: { balance: 20, cost: 10 } }, { status: 202 });
     if (asked === 'GET /') return Response.json({ images: server.images });
     const one = server.images.find(kept => path.includes(kept.id));
     if (!one) return refusal(404, 'NOT_FOUND');
@@ -175,30 +184,87 @@ test('a lost connection or a busy server only delays an image that is being made
   assert.equal(desk.shows, 'result');
 });
 
-test('an order whose answer is lost on the way is looked for at the server, so nobody orders and pays again', async t => {
-  const desk = await editor(t, [image(1)]);
-  let offline = 2;
-  desk.server.answer = asked => {
-    if (asked === 'POST /') { desk.server.images = [making(2), ...desk.server.images]; throw new TypeError('Failed to fetch'); }
-    if (asked === 'GET /' && desk.server.asked.includes('POST /') && offline-- > 0) throw new TypeError('Failed to fetch');
-    return undefined;
-  };
+test('an order whose answer is lost on the way is sent again, and the server knows it: one image, paid for once', async t => {
+  const desk = await editor(t, [image(1)]), lost = () => { throw new TypeError('Failed to fetch'); };
+  // The first is taken and its answer lost; then the connection is gone; then the server is busy, and still writing the first one down.
+  const answers = [() => { desk.server.take(); return lost(); }, lost, () => refusal(429, 'RATE_LIMITED'), () => refusal(409, 'ORDER_PENDING'), () => refusal(503, 'CREDITS_UNAVAILABLE'), () => refusal(502, 'GENERATION_FAILED')];
+  desk.server.answer = asked => asked === 'POST /' ? answers.shift()?.() : undefined;
   await desk.start();
-  await page.pause(12_000);
-  assert.deepEqual([desk.shows, desk.paid], ['generating', ['refresh']]);
+  await page.pause(150_000);
+  assert.deepEqual([desk.shows, desk.paid, answers.length], ['generating', [], 0]);
+  await page.pause(60_000);
+  assert.deepEqual([desk.shows, desk.paid, desk.server.images.length], ['generating', ['balance 20'], 2]);
   desk.ends(image);
   await page.pause(4000);
-  assert.deepEqual([desk.shows, desk.server.asked.filter(asked => asked === 'POST /').length], ['result', 1]);
+  assert.equal(desk.shows, 'result');
   assert.ok(desk.server.asked.includes('GET /2/file'), 'the new image, not the one that was there');
 });
 
-test('an order that never reached the server, or that a server in trouble did not take, can be made again', async t => {
-  const desk = await editor(t, [image(1)]);
-  desk.server.answer = asked => asked === 'POST /' ? new Response('<h1>502</h1>', { status: 502 }) : undefined;
-  await desk.start();
-  assert.equal(desk.shows, 'generating');
+test('an order that never arrived is taken when it is sent again; one the server then refuses says why', async t => {
+  const desk = await editor(t);
+  let first = true;
+  desk.server.answer = asked => { if (asked !== 'POST /' || !first) return undefined; first = false; throw new TypeError('Failed to fetch'); };
+  await desk.start(); await page.pause(4000);
+  assert.deepEqual([desk.shows, desk.paid, desk.server.images.length], ['generating', ['balance 20'], 1]);
+
+  for (const [code, said] of [['NOT_STARTED', 'Image generation is temporarily unavailable. Please try again later.'], ['SIGN_IN_REQUIRED', 'Your session has ended. Reload the page and try again.']] as const) {
+    const refused = await editor(t), answers = [() => new Response('<h1>502</h1>', { status: 502 }), () => refusal(409, code)];
+    refused.server.answer = asked => asked === 'POST /' ? answers.shift()!() : undefined;
+    await refused.start(); await page.pause(4000);
+    assert.deepEqual([refused.shows, refused.error, refused.paid], ['select', said, ['refresh']]);
+  }
+});
+
+test('after ten minutes without an answer an order is not sent any more, nor by a computer that wakes the next day', async t => {
+  let asleep = 0;
+  t.mock.method(Date, 'now', () => performance.now() + asleep);
+  const unanswered = async () => {
+    const desk = await editor(t);
+    desk.server.answer = asked => { if (asked === 'POST /') throw new TypeError('Failed to fetch'); return undefined; };
+    await desk.start(); await page.press('Close');
+    return { said: desk.said, get orders() { return desk.server.asked.filter(asked => asked === 'POST /').length; } };
+  };
+  const offline = await unanswered();
+  await page.pause(9 * 60_000);
+  assert.deepEqual(offline.said, []);
+  await page.pause(2 * 60_000);
+  const { orders } = offline;
+  assert.deepEqual(offline.said, ['Image generation is temporarily unavailable. Please try again later.']);
+  await page.pause(10 * 60_000);
+  assert.equal(offline.orders, orders);
+
+  const overnight = await unanswered();
+  asleep = 8 * 3_600_000;
   await page.pause(4000);
-  assert.deepEqual([desk.shows, desk.error], ['select', 'Image generation is temporarily unavailable. Please try again later.']);
+  assert.deepEqual([overnight.orders, overnight.said.length], [1, 1]);
+});
+
+test('an image that is ready before its lost order is answered is said to be ready once, and shown to who waits for it', async t => {
+  /** The server takes the order, and two answers are lost: the third comes after 12 seconds. */
+  const lost = async (images: DesignImageView[] = []) => {
+    const desk = await editor(t, images);
+    let answers = 2;
+    desk.server.answer = asked => { if (asked !== 'POST /' || !answers) return undefined; answers--; desk.server.take(); throw new TypeError('Failed to fetch'); };
+    await desk.start();
+    return { ...desk, get shows() { return desk.shows; }, get orders() { return desk.server.asked.filter(asked => asked === 'POST /').length; } };
+  };
+  for (const [how, line] of [[image, 'Your AI image is ready. Open “AI image” to see it.'], [failed, 'An AI image could not be created. Your credits are back.']] as const) {
+    const away = await lost();
+    await page.press('Close', 100); await page.press('Generate image with AI', 100); await page.press(/^Your images/, 100); await page.press('Close dialog', 100);
+    away.ends(how);
+    await page.pause(4500);
+    assert.deepEqual([away.said, away.orders], [[line], 2], 'the list told it first');
+    await page.pause(12_000);
+    assert.deepEqual([away.said, away.orders], [[line], 3]);
+  }
+  // While another one is being made the list is asked all the time, and knows this one's end before its order is answered.
+  for (const others of [[], [making(1)]]) {
+    const waiting = await lost(others);
+    await page.pause(4500);
+    waiting.ends(image);
+    await page.pause(8000);
+    assert.deepEqual([waiting.shows, waiting.orders], ['result', 3]);
+  }
 });
 
 test('one press orders one image: not a second for a press more, and none once the window was closed', async t => {
@@ -267,6 +333,13 @@ test('a slow deletion does not open a closed window, nor take the place of what 
   await page.key('Escape');
   answers.shift()!(); await page.pause(100);
   assert.deepEqual([desk.shows, desk.server.images.map(one => one.id)], ['nothing', [id(1)]]);
+
+  // Opened again meanwhile, the window shows it still, from a newer list; then it is gone.
+  await desk.open(); await remove(/^Realistic photo/);
+  await page.press('Close dialog'); await desk.open(); await page.press(/^Your images/); await page.press(/^Realistic photo/);
+  assert.equal(desk.shows, 'result');
+  answers.shift()!(); await page.pause(100);
+  assert.deepEqual([desk.shows, desk.cards], ['images', []]);
 });
 
 test('an image that gets ready while the window is open on something else is announced there, and is the next one shown', async t => {
@@ -306,6 +379,19 @@ test('an open window says on itself what a closed one says on the page', async t
   next.ends(image);
   await page.pause(4000);
   assert.deepEqual([next.shows, next.find('.ai-notice').hidden], ['result', false]);
+  await page.press('Close dialog');
+  assert.deepEqual(next.said, [], 'it has been read');
+
+  // Who closes that screen instead is told on the page.
+  for (const [how, line] of [[failed, 'An AI image could not be created. Your credits are back.'], [image, 'Your AI image is ready. Open “AI image” to see it.']] as const) {
+    const leaving = await editor(t);
+    await leaving.start(); await page.press('Close'); await leaving.start();
+    leaving.server.images = [leaving.server.images[0]!, how(1)];
+    await page.pause(4000);
+    assert.deepEqual([leaving.shows, leaving.said], ['generating', []]);
+    await page.press('Close');
+    assert.deepEqual(leaving.said, [line]);
+  }
 });
 
 test('an answer that is out of date by the time it comes changes nothing', async t => {

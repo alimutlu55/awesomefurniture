@@ -72,7 +72,7 @@ export function createImageResult({ page, lifetime, images, again, saved, remove
     const failed = await images.remove(image.id).then(() => false, () => true);
     remove.disabled = false;
     // By now another image may be shown.
-    if (shown !== image) return;
+    if (shown?.id !== image.id) return;
     if (failed) { ask(false); say('The image could not be deleted. Please try again.'); } else { shown = null; removed(); }
   });
 

@@ -29,7 +29,7 @@ export const FURNIDRAW_BUSINESS: RequestBusiness = requestBusiness({
 export const FURNIDRAW_KNOWN = studioContext(FURNIDRAW_BUSINESS.catalog);
 
 /** Charges nothing: for tests about the image itself. */
-const FREE: FeatureCharge = { authorize: async () => 'person', begin: async () => ({ spendId: 'free', balance: 0, cost: 0 }), keep: async () => {}, giveBack: async () => {} };
+const FREE: FeatureCharge = { authorize: async () => 'person', begin: async () => ({ spendId: 'free', balance: 0, cost: 0, earlier: null }), keep: async () => {}, giveBack: async () => {} };
 
 interface ImageDeskSet { env: ImageMakerEnvironment & { AI_RATE_LIMITER: RequestLimiter }; fetcher?: typeof fetch; charge?: FeatureCharge; mocked?: boolean; studioCtx?: StudioContext; start?: () => Promise<void> }
 /** What `/api/design-images` is served with on furnidraw.com, kept in memory; `settled` waits for the images being made. */

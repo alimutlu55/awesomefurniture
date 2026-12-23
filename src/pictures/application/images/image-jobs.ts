@@ -94,6 +94,8 @@ export function createImageJobs({ records, files, make, start, now = () => new D
 
   return {
     order, run,
+    /** The job an order started that is sent again; null while it is not written down, or when it could not be started. */
+    ordered: (spendId: string): Promise<ImageJob | null> => records.paidBy(spendId),
     list: (owner: ImageOwner): Promise<ImageJob[]> => records.of(owner),
     async open(owner: ImageOwner, id: string): Promise<ImageFile | null> {
       const job = await find(owner, id);
