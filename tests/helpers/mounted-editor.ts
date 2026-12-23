@@ -125,10 +125,10 @@ async function runEntry(t: TestContext, shown: ReturnType<typeof openPage>, expe
 }
 
 /** The app's workspace (the editor, and the person's designs beside it) as the entry makes it for someone with an account,
- * whose designs a repository in memory keeps. It opens on `starter`. */
-export async function openWorkspace(t: TestContext, starter: StarterDesign) {
+ * whose designs a repository in memory keeps. It opens on `starter`, or on what `address` asks for. */
+export async function openWorkspace(t: TestContext, starter: StarterDesign, address = '/editor/') {
   const { createDesignWorkspace } = await import('../../src/app/design-workspace');
-  const shown = openPage(t, '/editor/'), { catalog, drafts, root } = shown, { document, expected } = starting(catalog, starter);
+  const shown = openPage(t, address), { catalog, drafts, root } = shown, { document, expected } = starting(catalog, starter);
   const repository = new MemoryProjectRepository(catalog.studioCtx);
   const session = { page: catalog, client: null, user: null, repository, drafts, draft: { document, expectedRevision: null }, saved: false, deferCreation: true,
     warning: null, handover: { status: 'none' }, sharedSession: null, switched: () => false } as unknown as SessionPlatform;
@@ -139,7 +139,7 @@ export async function openWorkspace(t: TestContext, starter: StarterDesign) {
   t.after(close);
   await workspace.start();
   await page.pause();
-  shown.assertOpened(editor);
+  if (!address.includes('view=')) shown.assertOpened(editor);
   return { ...shown, expected, close, get editor() { return editor; },
     /** The designs the repository keeps, in the order of their names. */
     async kept() {

@@ -198,7 +198,7 @@ test('a design come back to: what the page says of it, its menus and dialogs, th
     assert.ok(shows('dialog', 'Design check'));
     await page.press('Close');
     const asked = t.mock.method(page.window, 'fetch', async () => Response.json({ images: [] }));
-    await page.press('Generate image with AI');
+    await page.press('AI image');
     await page.press('Close dialog');
     assert.deepEqual(asked.mock.calls.map(call => call.arguments[0]), ['/api/design-images'], 'the window asks what images there are');
     asked.mock.restore();

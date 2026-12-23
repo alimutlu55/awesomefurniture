@@ -1,21 +1,28 @@
-// The AI image window, used in a page as a person uses it. An image that was started is always there for the person (ALi,
-// 23 December 2026: "we should give the image to users anyways even if they cancelled, and we save it somewhere so they can
-// reach"): whoever closes the window hears when it is ready, and finds it under "Your images" for 7 days.
+// AI images, used in a page as a person uses them. An image that was started is always there for the person (ALi, 23 December
+// 2026: "we should give the image to users anyways even if they cancelled, and we save it somewhere so they can reach"): the
+// window closes as soon as it is ordered, they go on with their design, hear when it is ready, and find it on the page "Your
+// images" for 7 days.
 import '../helpers/vite-imports';
 import { page } from '../helpers/browser-page';
 import { readFileSync } from 'node:fs';
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import type { DesignImageRequest, DesignImageView } from '../../src/pictures/application/projects/design-image';
-import { bindDesignImageViewer } from '../../src/pictures/presentation/design-image-viewer';
+import { createDesignImageRequests } from '../../src/pictures/presentation/design-image-client';
+import { DesignImageUserError } from '../../src/pictures/presentation/design-image-errors';
+import { bindDesignImages } from '../../src/pictures/presentation/design-images';
+import { createYourImages } from '../../src/pictures/presentation/your-images';
 import { createEditorLifetime } from '../../src/kit/presentation/viewport/editor-lifetime.js';
 import { setLanguage } from '../../src/kit/presentation/i18n/language';
 import { APP_LANGUAGES } from '../../src/kit/presentation/i18n/languages';
 import { translateMessage } from '../../src/kit/presentation/i18n/message';
 import { PLATFORM_STUDIO as studioCtx } from '../helpers/platform-catalog';
+// It brings its stylesheet with it, which Node reads only once the helper above has run.
+const { createYourImagesView } = await import('../../src/pictures/presentation/your-images-view');
 
-const EMPTY_ROOM = { specification: { design: { furniture: [] } }, references: [] } as unknown as DesignImageRequest;
+const WARDROBE = { specification: { design: { furniture: [] } }, references: [] } as unknown as DesignImageRequest;
 const OAK_WARDROBE = { specification: { design: { furniture: [{ product: 'wardrobe', fin: 'Oak' }] } }, references: [] } as unknown as DesignImageRequest;
+const DRAWN = 'data:image/jpeg;base64,ZGVzaWdu';
 const texture = () => new Response('oak', { headers: { 'Content-Type': 'image/webp' } });
 const id = (n: number) => `a0000000-0000-4000-8000-00000000000${n}`;
 const image = (n: number, more: Partial<DesignImageView> = {}): DesignImageView =>
@@ -23,19 +30,28 @@ const image = (n: number, more: Partial<DesignImageView> = {}): DesignImageView 
 const making = (n: number) => image(n, { status: 'making', availableUntil: null });
 const failed = (n: number) => image(n, { status: 'failed', failure: 'PROVIDER_ERROR', availableUntil: null });
 const refusal = (status: number, code: string) => Response.json({ error: { code, message: 'Set GEMINI_API_KEY on the server.' } }, { status });
+const lost = () => { throw new TypeError('Failed to fetch'); };
+const READY = 'Your image is ready', FAILED = 'An AI image could not be created. Your credits are back.';
 
-/** The window lets the page be drawn twice before it takes pictures of the design, and before it orders. */
+/** The window lets the page be drawn twice before it takes pictures of the design. */
 const drawn = async () => { await page.pause(20); await page.pause(20); };
+/** What is written on an element, each text apart from the next. */
+const words = (element: Node | null): string => !element || (element as Element).localName === 'style' ? ''
+  : (element.nodeType === 3 ? element.textContent! : [...element.childNodes].map(words).join(' ')).replace(/\s+/g, ' ').trim();
 
-/** The editor's page with the window's button, and a server that keeps `images`. `answer` stands in for one request. */
-async function editor(t: TestContext, images: DesignImageView[] = [], { guest = false, design = EMPTY_ROOM } = {}) {
-  page.open('/editor/', '<div id="app"><div id="topright"></div></div>');
+/** The app's page: an editor with a design in it, or the person's images; and a server that keeps `images`. `answer` stands
+ * in for one request. */
+async function visit(t: TestContext, images: DesignImageView[] = [], { guest = false, credits: balance = 30, design = (): DesignImageRequest => WARDROBE } = {}) {
+  page.open('/editor/', '<div id="app"></div><div id="page"></div>');
   const server = { images, asked: [] as string[], answer: null as null | ((asked: string) => Response | Promise<Response> | undefined), texture: texture as () => Response | Promise<Response>,
+    get orders() { return this.asked.filter(asked => asked === 'POST /').length; },
     /** Takes the order that was just sent; the same one sent again is still one image. */
     take() {
       if (!orders.has(key)) { const ordered = making(server.images.length + 1); orders.set(key, ordered.id); server.images = [ordered, ...server.images]; }
       return server.images.find(one => one.id === orders.get(key))!;
-    } };
+    },
+    /** Ends the newest image that is being made. */
+    ends(how: (n: number) => DesignImageView) { const ended = server.images.find(one => one.status === 'making')!; server.images = server.images.map(one => one === ended ? how(Number(one.id.at(-1))) : one); } };
   /** The orders the server has taken, by the key they came with. */
   const orders = new Map<string, string>();
   let key = '';
@@ -54,487 +70,481 @@ async function editor(t: TestContext, images: DesignImageView[] = [], { guest = 
     if (asked.startsWith('DELETE')) { server.images = server.images.filter(kept => kept !== one); return new Response(null, { status: 204 }); }
     return new Response('picture ' + one.id, { headers: { 'Content-Type': 'image/jpeg' } });
   });
-  const app = page.window.document.querySelector<HTMLElement>('#app')!, lifetime = createEditorLifetime(), said: string[] = [], paid: string[] = [], tracked: string[] = [];
-  const credits = { needsAccount: () => { if (guest) said.push('sign in'); return guest; }, resume() {}, open() {}, client: {
-    feature: () => ({ cost: 10 }), wallet: { balance: 30 }, subscribe: () => () => {}, headers: async (more = {}) => ({ ...more, Authorization: 'Bearer token' }),
-    balance: (now: number) => { paid.push('balance ' + now); }, refresh: async () => { paid.push('refresh'); } } };
-  bindDesignImageViewer({ studioCtx, lifetime: lifetime as never, capture: () => design, credits: credits as never, toast: message => { said.push(message); },
-    dom: { host: app, $: (selector: string) => page.window.document.querySelector(selector) } as never,
-    analytics: { track: (event: string) => { tracked.push(event); }, summary: () => ({ product: 'wardrobe', pieces: 1 }) } as never });
-  t.after(async () => { lifetime.dispose(); await page.pause(0); });
-  const find = <T extends Element = HTMLElement>(selector: string) => app.querySelector<T>(selector)!;
-  return {
-    server, said, paid, tracked, find, lifetime,
-    /** What the window shows: the choice of a look, the image being made, a picture, or the person's images. */
-    get shows() { return find('.ai-overlay').hidden ? 'nothing' : find('.ai-dialog').dataset.state; },
+  const { document } = page.window, $ = (selector: string) => document.querySelector<HTMLElement>(selector)!;
+  /** What the credits' own windows were asked, and what became of the balance. */
+  const wallet: string[] = [], tracked: string[] = [], track = ((event: string) => { tracked.push(event); }) as never;
+  const lifetime = createEditorLifetime(), left = new AbortController();
+  const yours = createYourImages({ requests: createDesignImageRequests(async more => ({ ...more, Authorization: 'Bearer token' }), left.signal), lifetime: lifetime as never, track });
+  const view = createYourImagesView({ page: document, lifetime: lifetime as never, images: yours, track });
+  $('#page').append(view.element);
+  let editor: ReturnType<typeof createEditorLifetime> | null = null;
+  const credits = { needsAccount: () => { if (guest) wallet.push('sign in'); return guest; }, resume() {}, open: () => { wallet.push('buy credits'); }, client: {
+    feature: () => ({ cost: 10 }), wallet: { balance }, subscribe: (listener: () => void) => { listener(); return () => {}; }, balance: (now: number) => { wallet.push('balance ' + now); }, refresh: async () => { wallet.push('refresh'); } } };
+  const on = {
+    server, wallet, tracked, $,
+    /** Goes to the design: a new editor, as the app opens one each time. */
+    toDesign() {
+      view.shown(false); $('#page').hidden = true; $('#app').innerHTML = '<div id="view-modes"></div><div id="topright"></div>'; $('#app').hidden = false;
+      editor = createEditorLifetime();
+      bindDesignImages({ studioCtx, lifetime: editor as never, images: { images: yours, show: on.toImages }, credits: credits as never, track,
+        dom: { host: $('#app'), $: (selector: string) => $(selector) } as never, capture: () => ({ request: design(), picture: DRAWN }),
+        summary: () => ({ product: 'wardrobe', pieces: 1 }), addFurniture: () => { wallet.push('add furniture'); } });
+    },
+    /** Leaves the design, for the page with the person's designs, or their images. */
+    leave() { editor?.dispose(); editor = null; $('#app').replaceChildren(); $('#app').hidden = true; },
+    toImages() { on.leave(); $('#page').hidden = false; view.shown(true); },
+    get window() { return !!document.querySelector('.ai-overlay:not([hidden])'); },
+    /** The button's own words, and what the bar under it says. */
+    get button() { return words($('.ai-image-button')); },
+    get bar() { return words($('.ai-news p')); },
+    get error() { const error = $('.ai-sheet .ai-error'); return error.hidden ? null : error.textContent; },
+    /** Whether something new waits on "Your images". */
+    get waiting() { return view.waiting; },
     /** The cards of "Your images", each in its own words. */
-    get cards() { return [...app.querySelectorAll('.ai-card')].map(card => card.textContent!.replace(/\s+/g, ' ').trim()); },
-    get error() { const { hidden, textContent } = find('.ai-select-view .ai-error'); return hidden ? null : textContent; },
-    /** The server ends the newest image that is being made. */
-    ends(how: (n: number) => DesignImageView) { const ended = server.images.find(one => one.status === 'making')!; server.images = server.images.map(one => one === ended ? how(Number(one.id.at(-1))) : one); },
-    async open() { await page.press('Generate image with AI', 100); await drawn(); },
-    async start() { await this.open(); await page.press(/^Generate image/, 100); await drawn(); },
+    get cards() { return [...document.querySelectorAll('.ai-card')].map(words); },
+    /** The image that is shown large. */
+    get large() { return document.querySelector<HTMLDialogElement>('.ai-one[open]'); },
+    async open() { await page.press('AI image', 100); await drawn(); },
+    async start() { if (on.button) await page.press(/^(AI image|Creating…)$/, 100); await drawn(); await page.press(/^Create image/, 100); },
+    leaveSite() { left.abort(); lifetime.dispose(); },
   };
+  on.toDesign();
+  t.after(async () => { editor?.dispose(); on.leaveSite(); await page.pause(0); });
+  return on;
 }
 
-test('an image is ordered, waited for and shown, with the day until which it is kept', async t => {
-  const desk = await editor(t);
-  await desk.start();
-  assert.deepEqual([desk.shows, desk.paid], ['generating', ['balance 20']]);
-  await page.pause(8000);
-  assert.equal(desk.shows, 'generating');
-  desk.ends(image);
-  await page.pause(4000);
-  assert.equal(desk.shows, 'result');
-  assert.match(desk.find('.ai-result-view').textContent!, /Here until December 30 · Save it to keep it longer\./);
-  const save = desk.find<HTMLAnchorElement>('.ai-download');
-  assert.deepEqual([save.download, save.href], ['design-ai.jpg', desk.find<HTMLImageElement>('.ai-result-figure img').src]);
-  assert.match(save.href, /^blob:/);
-  assert.equal(desk.server.asked.filter(asked => asked === 'POST /').length, 1);
-  assert.deepEqual(desk.tracked, ['ai_image_dialog_opened', 'ai_image_generation_started', 'ai_image_generation_completed']);
-  const { length } = desk.server.asked;
-  await page.pause(60_000);
-  assert.equal(desk.server.asked.length, length, 'with no image being made nothing is asked any more');
-});
-
-test('who closes the window while an image is made hears when it is ready, and finds it on opening the window again', async t => {
-  const desk = await editor(t);
-  await desk.start();
-  assert.match(desk.find('.light-orbit-caption').textContent!, /You can close this: your image will wait in “Your images” for 7 days\./);
-  await page.press('Close');
-  assert.deepEqual([desk.shows, desk.said], ['nothing', []]);
-  desk.ends(image);
-  await page.pause(4000);
-  assert.deepEqual([desk.shows, desk.said], ['nothing', ['Your AI image is ready. Open “AI image” to see it.']]);
-  await desk.open();
-  assert.equal(desk.shows, 'result');
-  assert.match(desk.find<HTMLImageElement>('.ai-result-figure img').src, /^blob:/);
-  assert.deepEqual(desk.tracked.filter(event => /generation/.test(event)), ['ai_image_generation_started', 'ai_image_generation_completed']);
-});
-
-test('who closes it before the server has answered the order gets the image as well', async t => {
-  const desk = await editor(t);
-  let take = () => {};
-  desk.server.answer = asked => asked === 'POST /' ? new Promise(resolve => { take = () => resolve(undefined as never); }) : undefined;
-  await desk.start();
+test('the window shows the person\'s own design, the three looks and what it costs', async t => {
+  const on = await visit(t);
+  await on.open();
+  assert.equal(on.window, true);
+  assert.equal(on.$('.ai-sheet').getAttribute('aria-labelledby') && words(on.$('.ai-sheet h2')), 'Choose a look');
+  assert.deepEqual([(on.$('.ai-design img') as HTMLImageElement).src, words(on.$('.ai-design'))], [DRAWN, 'Your design']);
+  const looks = () => [...page.window.document.querySelectorAll('.ai-look')].map(look => `${words(look)}${look.getAttribute('aria-checked') === 'true' ? ' chosen' : ''}`);
+  assert.deepEqual(looks(), ['Realistic chosen', 'Studio', 'Concept']);
+  await page.press('Studio', 0);
+  await page.key('ArrowRight', {}, 0);
+  assert.deepEqual(looks(), ['Realistic', 'Studio', 'Concept chosen']);
+  await page.the('button', 'Create image 10');
+  assert.deepEqual(on.tracked, ['ai_image_dialog_opened']);
   await page.key('Escape');
-  assert.equal(desk.shows, 'nothing');
+  assert.equal(on.window, false);
+});
+
+test('a design without furniture is offered some, in place of an image that cannot be made', async t => {
+  let furniture = false;
+  const on = await visit(t, [], { design: () => { if (furniture) return WARDROBE; throw new DesignImageUserError('EMPTY_DESIGN'); } });
+  await on.open();
+  assert.deepEqual([on.error, page.all('button', /^Create image/).length], ['Add furniture to your design before creating an image.', 0]);
+  await page.press('Add furniture');
+  assert.deepEqual([on.window, on.wallet], [false, ['add furniture']]);
+  furniture = true;
+  await on.open();
+  assert.equal(on.error, null);
+  await page.the('button', /^Create image/);
+});
+
+test('the window closes as soon as an image is ordered; the button says it is being made, and a bar that it is ready until that is tapped', async t => {
+  const on = await visit(t);
+  await on.start();
+  assert.deepEqual([on.window, on.button, on.bar, on.wallet], [false, 'Creating…', '', ['balance 20']]);
+  await page.pause(8000);
+  assert.deepEqual([on.button, on.bar], ['Creating…', '']);
+  on.server.ends(image);
+  await page.pause(4000);
+  assert.deepEqual([on.button, on.bar], ['AI image', READY]);
+  assert.match((on.$('.ai-news img') as HTMLImageElement).src, /^blob:/);
+  const { length } = on.server.asked;
+  await page.pause(60_000);
+  assert.deepEqual([on.bar, on.server.asked.length], [READY, length], 'it stays, and with no image being made nothing is asked any more');
+  await page.press('View');
+  assert.deepEqual([on.cards, on.server.orders], [['New Realistic Until December 30'], 1]);
+  on.toDesign();
+  assert.equal(on.bar, '', 'it has been seen');
+  assert.deepEqual(on.tracked, ['ai_image_dialog_opened', 'ai_image_generation_started', 'ai_image_generation_completed']);
+});
+
+test('the bar can be closed: it does not come back, and the image is still marked as new', async t => {
+  const on = await visit(t);
+  await on.start(); on.server.ends(image); await page.pause(4000);
+  await page.press('Dismiss');
+  assert.equal(on.bar, '');
+  on.leave(); on.toDesign();
+  assert.equal(on.bar, '');
+  on.toImages(); await page.pause();
+  assert.deepEqual(on.cards, ['New Realistic Until December 30']);
+  on.toDesign(); on.toImages(); await page.pause();
+  assert.deepEqual(on.cards, ['Realistic Until December 30'], 'new once');
+});
+
+test('who has left the design hears of the image on their page of designs, and in the next design they open', async t => {
+  const on = await visit(t);
+  await on.start(); on.leave();
+  assert.equal(on.waiting, false);
+  on.server.ends(image);
+  await page.pause(4000);
+  assert.equal(on.waiting, true);
+  on.toDesign(); await page.pause();
+  assert.deepEqual([on.button, on.bar], ['AI image', READY]);
+  on.toImages(); on.toDesign();
+  assert.equal(on.waiting, false);
+});
+
+test('who leaves the design before the server has answered the order gets the image as well', async t => {
+  const on = await visit(t);
+  let take = () => {};
+  on.server.answer = asked => asked === 'POST /' ? new Promise(resolve => { take = () => resolve(undefined as never); }) : undefined;
+  await on.start();
+  assert.equal(on.button, 'Creating…', 'at once');
+  on.leave(); on.toDesign();
+  assert.equal(on.button, 'Creating…', 'in the next design too');
   take();
   await page.pause(100);
-  assert.deepEqual([desk.paid, desk.server.images.length], [['balance 20'], 1]);
-  desk.ends(image);
+  on.server.ends(image);
   await page.pause(4000);
-  assert.equal(desk.said.length, 1);
+  assert.deepEqual([on.bar, on.server.images.length], [READY, 1]);
 });
 
 test('an image the list knows before its order is answered is there once, and is said to be ready once', async t => {
-  const desk = await editor(t);
+  const on = await visit(t);
   let answer = () => {};
-  desk.server.answer = asked => asked === 'POST /' ? new Promise(resolve => {
-    desk.server.images = [making(1)];
+  on.server.answer = asked => asked === 'POST /' ? new Promise(resolve => {
+    on.server.images = [making(1)];
     answer = () => resolve(Response.json({ image: making(1), credits: { balance: 20, cost: 10 } }, { status: 202 }));
   }) : undefined;
-  await desk.start(); await page.press('Close'); await desk.open(); await page.press(/^Your images/);
+  await on.start(); on.toImages(); await page.pause(100);
   answer(); await page.pause(100);
-  assert.equal(desk.cards.length, 1);
-  await page.press('Close dialog');
-  desk.ends(image);
+  assert.deepEqual(on.cards, ['Realistic Being created…']);
+  on.server.ends(image);
   await page.pause(4000);
-  assert.equal(desk.said.length, 1);
+  assert.deepEqual(on.cards, ['New Realistic Until December 30']);
 });
 
-test('an image that is gone while it is waited for leaves the person with the images there are', async t => {
-  const desk = await editor(t);
-  await desk.start();
-  desk.server.images = [];
+test('an image that is gone while it is waited for is not waited for any more', async t => {
+  const on = await visit(t);
+  await on.start();
+  on.server.images = [];
   await page.pause(4000);
-  assert.deepEqual([desk.shows, desk.cards], ['images', []]);
+  assert.deepEqual([on.button, on.bar], ['AI image', '']);
 });
 
-test('an image that cannot be made says so, where the person is, and shows the credits that are back', async t => {
-  const watching = await editor(t);
-  await watching.start();
-  watching.ends(failed);
+test('an image that cannot be made says so, and that the credits are back', async t => {
+  const on = await visit(t);
+  await on.start();
+  on.server.ends(failed);
   await page.pause(4000);
-  assert.deepEqual([watching.shows, watching.error, watching.paid], ['select', 'We couldn’t create your image. Please try again.', ['balance 20', 'refresh']]);
+  assert.deepEqual([on.button, on.bar, on.wallet], ['AI image', FAILED, ['balance 20', 'refresh']]);
+  assert.deepEqual(page.all('button', 'View'), []);
+  await page.press('Dismiss');
+  assert.equal(on.bar, '');
 
-  const away = await editor(t);
-  await away.start(); await page.press('Close');
-  away.ends(failed);
+  const away = await visit(t);
+  await away.start(); away.leave();
+  away.server.ends(failed);
   await page.pause(4000);
-  assert.deepEqual([away.said, away.paid], [['An AI image could not be created. Your credits are back.'], ['balance 20', 'refresh']]);
+  assert.equal(away.waiting, false, 'there is no image to look at');
+  away.toDesign();
+  assert.equal(away.bar, FAILED);
 });
 
-test('an order the server refuses is an error on the page, in the page\'s own words', async t => {
-  const desk = await editor(t);
-  desk.server.answer = asked => asked === 'POST /' ? refusal(429, 'RATE_LIMITED') : undefined;
-  await desk.start();
-  assert.deepEqual([desk.shows, desk.error], ['select', 'Please wait a minute before creating another image.']);
+test('what was said first is there again when the later one is closed', async t => {
+  const on = await visit(t);
+  await on.start(); on.server.ends(image); await page.pause(4000);
+  await on.start(); on.server.ends(failed); await page.pause(4000);
+  assert.equal(on.bar, FAILED);
+  await page.press('Dismiss');
+  assert.equal(on.bar, READY);
+});
+
+test('an order the server refuses says why, in the page\'s own words; one that credits or an account would help opens those', async t => {
+  const refused = async (status: number, code: string, more = {}) => {
+    const on = await visit(t, [], more);
+    on.server.answer = asked => asked === 'POST /' ? refusal(status, code) : undefined;
+    await on.start();
+    return [on.window, on.button, on.bar, on.wallet];
+  };
+  assert.deepEqual(await refused(429, 'RATE_LIMITED'), [false, 'AI image', 'Please wait a minute before creating another image.', ['refresh']]);
+  assert.deepEqual(await refused(402, 'INSUFFICIENT_CREDITS'), [false, 'AI image', '', ['refresh', 'buy credits']]);
+  // Without enough credits, or an account, nothing is ordered, and the window stays for afterwards.
+  assert.deepEqual(await refused(402, 'INSUFFICIENT_CREDITS', { credits: 5 }), [true, 'AI image', '', ['buy credits']]);
+  assert.deepEqual(await refused(403, 'ACCOUNT_REQUIRED', { guest: true }), [true, 'AI image', '', ['sign in']]);
 });
 
 test('a lost connection or a busy server only delays an image that is being made', async t => {
-  const desk = await editor(t);
-  await desk.start();
-  const trouble = [() => { throw new TypeError('Failed to fetch'); }, () => refusal(429, 'RATE_LIMITED'), () => new Response('<h1>502</h1>', { status: 502 })];
-  desk.server.answer = asked => asked === 'GET /' ? trouble.shift()?.() : undefined;
-  desk.ends(image);
+  const on = await visit(t);
+  await on.start();
+  const trouble = [lost, () => refusal(429, 'RATE_LIMITED'), () => new Response('<h1>502</h1>', { status: 502 })];
+  on.server.answer = asked => asked === 'GET /' ? trouble.shift()?.() : undefined;
+  on.server.ends(image);
   await page.pause(12_000);
-  assert.deepEqual([desk.shows, trouble.length], ['generating', 0]);
+  assert.deepEqual([on.button, on.bar, trouble.length], ['Creating…', '', 0]);
   await page.pause(4000);
-  assert.equal(desk.shows, 'result');
+  assert.deepEqual([on.button, on.bar], ['AI image', READY]);
 });
 
 test('an order whose answer is lost on the way is sent again, and the server knows it: one image, paid for once', async t => {
-  const desk = await editor(t, [image(1)]), lost = () => { throw new TypeError('Failed to fetch'); };
+  const on = await visit(t, [image(1)]);
   // The first is taken and its answer lost; then the connection is gone; then the server is busy, and still writing the first one down.
-  const answers = [() => { desk.server.take(); return lost(); }, lost, () => refusal(429, 'RATE_LIMITED'), () => refusal(409, 'ORDER_PENDING'), () => refusal(503, 'CREDITS_UNAVAILABLE'), () => refusal(502, 'GENERATION_FAILED')];
-  desk.server.answer = asked => asked === 'POST /' ? answers.shift()?.() : undefined;
-  await desk.start();
+  const answers = [() => { on.server.take(); return lost(); }, lost, () => refusal(429, 'RATE_LIMITED'), () => refusal(409, 'ORDER_PENDING'), () => refusal(503, 'CREDITS_UNAVAILABLE'), () => refusal(502, 'GENERATION_FAILED')];
+  on.server.answer = asked => asked === 'POST /' ? answers.shift()?.() : undefined;
+  await on.start();
   await page.pause(150_000);
-  assert.deepEqual([desk.shows, desk.paid, answers.length], ['generating', [], 0]);
+  assert.deepEqual([on.button, on.wallet, answers.length], ['Creating…', [], 0]);
   await page.pause(60_000);
-  assert.deepEqual([desk.shows, desk.paid, desk.server.images.length], ['generating', ['balance 20'], 2]);
-  desk.ends(image);
+  assert.deepEqual([on.button, on.wallet, on.server.images.length], ['Creating…', ['balance 20'], 2]);
+  on.server.ends(image);
   await page.pause(4000);
-  assert.equal(desk.shows, 'result');
-  assert.ok(desk.server.asked.includes('GET /2/file'), 'the new image, not the one that was there');
+  assert.equal(on.bar, READY);
+  assert.ok(on.server.asked.includes('GET /2/file'), 'the new image, not the one that was there');
 });
 
 test('an order that never arrived is taken when it is sent again; one the server then refuses says why', async t => {
-  const desk = await editor(t);
+  const on = await visit(t);
   let first = true;
-  desk.server.answer = asked => { if (asked !== 'POST /' || !first) return undefined; first = false; throw new TypeError('Failed to fetch'); };
-  await desk.start(); await page.pause(4000);
-  assert.deepEqual([desk.shows, desk.paid, desk.server.images.length], ['generating', ['balance 20'], 1]);
+  on.server.answer = asked => { if (asked !== 'POST /' || !first) return undefined; first = false; return lost(); };
+  await on.start(); await page.pause(4000);
+  assert.deepEqual([on.button, on.wallet, on.server.images.length], ['Creating…', ['balance 20'], 1]);
 
   for (const [code, said] of [['NOT_STARTED', 'Image generation is temporarily unavailable. Please try again later.'], ['SIGN_IN_REQUIRED', 'Your session has ended. Reload the page and try again.']] as const) {
-    const refused = await editor(t), answers = [() => new Response('<h1>502</h1>', { status: 502 }), () => refusal(409, code)];
+    const refused = await visit(t), answers = [() => new Response('<h1>502</h1>', { status: 502 }), () => refusal(409, code)];
     refused.server.answer = asked => asked === 'POST /' ? answers.shift()!() : undefined;
     await refused.start(); await page.pause(4000);
-    assert.deepEqual([refused.shows, refused.error, refused.paid], ['select', said, ['refresh']]);
+    assert.deepEqual([refused.button, refused.bar, refused.wallet], ['AI image', said, ['refresh']]);
   }
 });
 
 test('after ten minutes without an answer an order is not sent any more, nor by a computer that wakes the next day', async t => {
   let asleep = 0;
   t.mock.method(Date, 'now', () => performance.now() + asleep);
+  const UNANSWERED = 'We could not find out whether your image was ordered. Look in “Your images” before you order it again.';
   const unanswered = async () => {
-    const desk = await editor(t);
-    desk.server.answer = asked => { if (asked === 'POST /') throw new TypeError('Failed to fetch'); return undefined; };
-    await desk.start(); await page.press('Close');
-    return { said: desk.said, get orders() { return desk.server.asked.filter(asked => asked === 'POST /').length; } };
+    const on = await visit(t);
+    on.server.answer = asked => asked === 'POST /' ? lost() : undefined;
+    await on.start();
+    return on;
   };
   const offline = await unanswered();
   await page.pause(9 * 60_000);
-  assert.deepEqual(offline.said, []);
+  assert.deepEqual([offline.button, offline.bar], ['Creating…', '']);
   await page.pause(2 * 60_000);
-  const { orders } = offline;
-  assert.deepEqual(offline.said, ['We could not find out whether your image was ordered. Look in “Your images” before you order it again.']);
+  const { orders } = offline.server;
+  assert.deepEqual([offline.button, offline.bar], ['AI image', UNANSWERED]);
   await page.pause(10 * 60_000);
-  assert.equal(offline.orders, orders);
+  assert.equal(offline.server.orders, orders);
 
   const overnight = await unanswered();
   asleep = 8 * 3_600_000;
   await page.pause(4000);
-  assert.deepEqual([overnight.orders, overnight.said.length], [1, 1]);
+  assert.deepEqual([overnight.server.orders, overnight.bar], [1, UNANSWERED]);
 
-  // It was taken after all: the window says to look before ordering again, and has the image.
-  const desk = await editor(t);
-  desk.server.answer = asked => { if (asked !== 'POST /') return undefined; desk.server.take(); desk.ends(image); throw new TypeError('Failed to fetch'); };
-  await desk.start();
+  // It was taken after all: the page says to look before ordering again, and has the image.
+  const on = await visit(t);
+  on.server.answer = asked => { if (asked !== 'POST /') return undefined; on.server.take(); on.server.ends(image); return lost(); };
+  await on.start();
   asleep += 3_600_000;
   await page.pause(4000);
-  assert.deepEqual([desk.shows, desk.error], ['select', 'We could not find out whether your image was ordered. Look in “Your images” before you order it again.']);
-  await page.press(/^Your images 1$/);
-  assert.equal(desk.cards.length, 1);
+  assert.equal(on.bar, UNANSWERED);
+  on.toImages(); await page.pause();
+  assert.equal(on.cards.length, 1);
 });
 
-test('an image that is ready before its lost order is answered is said to be ready once, and shown to who waits for it', async t => {
-  /** The server takes the order, and two answers are lost: the third comes after 12 seconds. */
-  const lost = async (images: DesignImageView[] = []) => {
-    const desk = await editor(t, images);
+test('an image that is ready before its lost order is answered is said to be ready once', async t => {
+  for (const [how, line] of [[image, READY], [failed, FAILED]] as const) {
+    // The server takes the order, and two answers are lost: the third comes after 12 seconds. Another image is being made, so
+    // the list is asked all the time, and knows this one's end before its order is answered.
+    const on = await visit(t, [making(1)]);
     let answers = 2;
-    desk.server.answer = asked => { if (asked !== 'POST /' || !answers) return undefined; answers--; desk.server.take(); throw new TypeError('Failed to fetch'); };
-    await desk.start();
-    return { ...desk, get shows() { return desk.shows; }, get error() { return desk.error; }, get orders() { return desk.server.asked.filter(asked => asked === 'POST /').length; } };
-  };
-  for (const [how, line] of [[image, 'Your AI image is ready. Open “AI image” to see it.'], [failed, 'An AI image could not be created. Your credits are back.']] as const) {
-    const away = await lost();
-    await page.press('Close', 100); await page.press('Generate image with AI', 100); await page.press(/^Your images/, 100); await page.press('Close dialog', 100);
-    away.ends(how);
+    on.server.answer = asked => { if (asked !== 'POST /' || !answers) return undefined; answers--; on.server.take(); return lost(); };
+    await on.start(); await page.pause(4500);
+    on.server.ends(how);
     await page.pause(4500);
-    assert.deepEqual([away.said, away.orders], [[line], 2], 'the list told it first');
+    assert.deepEqual([on.bar, on.server.orders], [line, 2], 'the list told it first');
+    await page.press('Dismiss', 0);
     await page.pause(12_000);
-    assert.deepEqual([away.said, away.orders], [[line], 3]);
+    assert.deepEqual([on.bar, on.server.orders], ['', 3]);
+    assert.equal(on.tracked.filter(event => /completed|failed/.test(event)).length, 1);
   }
-  // While another one is being made the list is asked all the time, and knows this one's end before its order is answered.
-  for (const others of [[], [making(1)]]) {
-    const waiting = await lost(others);
-    await page.pause(4500);
-    waiting.ends(image);
-    await page.pause(8000);
-    assert.deepEqual([waiting.shows, waiting.orders], ['result', 3]);
-  }
-  const failing = await lost([making(1)]);
-  await page.pause(4500);
-  failing.ends(failed);
-  await page.pause(8000);
-  assert.deepEqual([failing.shows, failing.error, failing.find('.ai-notice').hidden], ['select', 'We couldn’t create your image. Please try again.', true], 'said once');
 });
 
-test('one press orders one image: not a second for a press more, and none once the window was closed', async t => {
-  /** An image on show and "Create another" pressed while the textures of the design's oak are slow to come; any later one is quick. */
-  const pressed = async () => {
-    const desk = await editor(t, [image(1)], { design: OAK_WARDROBE }), slow: (() => void)[] = [];
-    desk.server.texture = () => new Promise(resolve => { slow.push(() => resolve(texture())); });
-    await desk.open(); await page.press(/^Your images/); await page.press(/^Realistic photo/);
-    await page.press(/^Create another/, 0); await drawn();
-    desk.server.texture = texture;
-    return { open: desk.open, rest: async () => { await drawn(); slow.forEach(come => come()); await drawn(); await page.pause(100); },
-      get outcome() { return [desk.shows, desk.server.asked.filter(asked => asked === 'POST /').length]; } };
-  };
-  const twice = await pressed();
-  await page.press(/^Create another/, 0); await twice.rest();
-  assert.deepEqual(twice.outcome, ['generating', 1]);
-  const closed = await pressed();
-  await page.press('Close dialog', 0); await closed.open(); await closed.rest();
-  assert.deepEqual(closed.outcome, ['result', 0]);
+test('one press orders one image: none for a press before the design is ready, and none once the window was closed', async t => {
+  const on = await visit(t, [], { design: () => OAK_WARDROBE }), slow: (() => void)[] = [];
+  on.server.texture = () => new Promise(resolve => { slow.push(() => resolve(texture())); });
+  const come = async () => { slow.splice(0).forEach(now => now()); await drawn(); await page.pause(100); };
+  await on.open();
+  await assert.rejects(page.press(/^Create image/), /cannot be pressed now/);
+  await page.press('Close dialog', 0); await come();
+  assert.deepEqual([on.window, on.server.orders], [false, 0]);
+  await on.open(); await come();
+  const create = page.the('button', /^Create image/);
+  create.click(); create.click();
+  await page.pause(100);
+  assert.deepEqual([on.window, on.server.orders], [false, 1]);
 });
 
 test('a session that has ended ends the waiting, and says why', async t => {
-  const desk = await editor(t);
-  await desk.start();
-  desk.server.answer = () => refusal(401, 'SIGN_IN_REQUIRED');
+  const on = await visit(t);
+  await on.start();
+  on.server.answer = () => refusal(401, 'SIGN_IN_REQUIRED');
   await page.pause(4000);
-  assert.deepEqual([desk.shows, desk.error], ['select', 'Your session has ended. Reload the page and try again.']);
+  assert.deepEqual([on.button, on.bar], ['AI image', 'Your session has ended. Reload the page and try again.']);
+  const { length } = on.server.asked;
+  await page.pause(60_000);
+  assert.equal(on.server.asked.length, length);
 });
 
 test('"Your images" shows what is there, until when, what is being made, and what could not be', async t => {
-  const desk = await editor(t, [making(3), image(2, { style: 'studio' }), failed(1)]);
-  await desk.open();
-  await page.press(/^Your images/);
-  assert.equal(desk.shows, 'images');
-  assert.deepEqual(desk.cards, ['Realistic photo Being created…', 'Studio look Here until December 30', 'Realistic photo Could not be created. Your credits are back. Remove']);
-  assert.match(desk.find<HTMLImageElement>('.ai-card:nth-child(2) img').src, /^blob:/);
+  const on = await visit(t, [making(3), image(2, { style: 'studio' }), failed(1)]);
+  await on.open(); await page.press('Your images');
+  assert.match(words(on.$('#page')), /^Kept for 7 days, then deleted/);
+  assert.deepEqual(on.cards, ['Realistic Being created…', 'Studio Until December 30', 'Realistic Could not be created. Your credits are back. Remove']);
+  assert.match(page.window.document.querySelector<HTMLImageElement>('.ai-card:nth-child(2) img')!.src, /^blob:/);
   // It goes on by itself: an image begun elsewhere, or before the page was reloaded, is waited for too.
-  desk.ends(image);
+  on.server.ends(image);
   await page.pause(4000);
-  assert.equal(desk.cards[0], 'Realistic photo Here until December 30');
-  assert.deepEqual(desk.server.asked.filter(asked => asked.endsWith('/file')).sort(), ['GET /2/file', 'GET /3/file'], 'each picture is fetched once');
+  assert.equal(on.cards[0], 'New Realistic Until December 30');
+  assert.deepEqual(on.server.asked.filter(asked => asked.endsWith('/file')).sort(), ['GET /2/file', 'GET /3/file'], 'each picture is fetched once');
 });
 
-test('an image opens large from "Your images", and is deleted only when that is said twice', async t => {
-  const desk = await editor(t, [image(2, { style: 'studio' }), image(1)]);
-  await desk.open();
-  await page.press(/^Your images/); await page.press(/^Studio look/);
-  assert.equal(desk.shows, 'result');
-  await page.press('Delete'); await page.press('Keep it');
-  assert.equal(desk.server.images.length, 2);
-  await page.press('Delete'); await page.press('Delete for good');
-  assert.deepEqual([desk.shows, desk.cards, desk.server.images.map(one => one.id)], ['images', ['Realistic photo Here until December 30'], [id(1)]]);
-  await page.press('Close dialog'); await desk.open();
-  assert.equal(desk.shows, 'select', 'a deleted image is not shown again');
+test('an image opens on the whole screen, to save it or to delete it; that is asked twice', async t => {
+  const on = await visit(t, [image(2, { style: 'studio' }), image(1)]);
+  on.toImages(); await page.pause();
+  await page.press(/^Studio/);
+  assert.match(words(on.large), /^Studio Kept until December 30/);
+  const save = on.large!.querySelector<HTMLAnchorElement>('a[download]')!;
+  assert.deepEqual([words(save), save.download, save.href], ['Save image', 'design-ai.jpg', on.large!.querySelector('img')!.src]);
+  assert.match(save.href, /^blob:/);
+  save.click();
+  assert.deepEqual(on.tracked, ['ai_image_downloaded']);
+  await page.press('Delete image'); await page.press('Keep it');
+  assert.equal(on.server.images.length, 2);
+  await page.press('Delete image'); await page.press('Delete for good');
+  assert.deepEqual([on.large, on.cards, on.server.images.map(one => one.id)], [null, ['Realistic Until December 30'], [id(1)]]);
+  await page.press(/^Realistic/); await page.press('Close');
+  assert.equal(on.large, null);
 });
 
-test('a slow deletion does not open a closed window, nor take the place of what the person looks at by then', async t => {
-  const desk = await editor(t, [image(3, { style: 'concept' }), image(2, { style: 'studio' }), image(1)]), answers: (() => void)[] = [];
-  desk.server.answer = asked => asked.startsWith('DELETE') ? new Promise(resolve => { answers.push(() => resolve(undefined as never)); }) : undefined;
-  const remove = async (title: RegExp) => { await page.press(/^Your images/); await page.press(title); await page.press('Delete'); await page.press('Delete for good'); };
-  await desk.open(); await remove(/^Studio look/);
-  await page.press(/^Your images/); await page.press(/^Realistic photo/);
-  answers.shift()!(); await page.pause(100);
-  assert.equal(desk.shows, 'result', 'the other image stays');
-  await remove(/^Concept render/);
-  await page.key('Escape');
-  answers.shift()!(); await page.pause(100);
-  assert.deepEqual([desk.shows, desk.server.images.map(one => one.id)], ['nothing', [id(1)]]);
-
-  // Opened again meanwhile, the window shows it still, from a newer list; then it is gone.
-  await desk.open(); await remove(/^Realistic photo/);
-  await page.press('Close dialog'); await desk.open(); await page.press(/^Your images/); await page.press(/^Realistic photo/);
-  assert.equal(desk.shows, 'result');
-  answers.shift()!(); await page.pause(100);
-  assert.deepEqual([desk.shows, desk.cards], ['images', []]);
-});
-
-test('an image that gets ready while the window is open on something else is announced there, and is the next one shown', async t => {
-  const desk = await editor(t, [image(1, { style: 'studio' })]);
-  await desk.open(); await page.press(/^Your images/); await page.press(/^Studio look/);
-  await page.press(/^Create another/, 100); await drawn(); await page.press('Close'); await desk.open();
-  desk.ends(image);
-  await page.pause(4000);
-  assert.deepEqual([desk.shows, desk.said], ['result', []]);
-  await page.press('Close dialog'); await desk.open();
-  assert.ok(desk.server.asked.includes('GET /2/file'), 'the new image, not the older one');
-  assert.throws(() => page.the('button', 'Your image is ready. Open it'), 'it has been seen');
-
-  const choosing = await editor(t);
-  await choosing.start(); await page.press('Close'); await choosing.open();
-  choosing.ends(image);
-  await page.pause(4000);
-  assert.equal(choosing.shows, 'select');
-  await page.press('Your image is ready. Open it');
-  assert.equal(choosing.shows, 'result');
-});
-
-test('an open window says on itself what a closed one says on the page', async t => {
-  const desk = await editor(t);
-  await desk.start(); await page.press('Close'); await desk.open();
-  desk.ends(failed);
-  await page.pause(4000);
-  assert.deepEqual([desk.find('.ai-notice').hidden, desk.find('.ai-notice').textContent, desk.said], [false, 'An AI image could not be created. Your credits are back.', []]);
-  await page.press(/^Your images/);
-  assert.equal(desk.find('.ai-notice').hidden, true, 'the list says it now');
-
-  // While the next one is being made its screen covers the window: the line waits for the view after it.
-  const next = await editor(t);
-  await next.start(); await page.press('Close'); await next.start();
-  next.server.images = [next.server.images[0]!, failed(1)];
-  await page.pause(4000);
-  next.ends(image);
-  await page.pause(4000);
-  assert.deepEqual([next.shows, next.find('.ai-notice').hidden], ['result', false]);
-  await page.press('Close dialog');
-  assert.deepEqual(next.said, [], 'it has been read');
-
-  // Who closes that screen instead is told on the page.
-  for (const [how, line] of [[failed, 'An AI image could not be created. Your credits are back.'], [image, 'Your AI image is ready. Open “AI image” to see it.']] as const) {
-    const leaving = await editor(t);
-    await leaving.start(); await page.press('Close'); await leaving.start();
-    leaving.server.images = [leaving.server.images[0]!, how(1)];
-    await page.pause(4000);
-    assert.deepEqual([leaving.shows, leaving.said], ['generating', []]);
-    await page.press('Close');
-    assert.deepEqual(leaving.said, [line]);
-  }
-
-  // One that was announced before is not announced for the one that is being made now.
-  const known = await editor(t);
-  await known.start(); await page.press('Close'); await known.open();
-  known.ends(image);
-  await page.pause(4000);
-  await page.the('button', 'Your image is ready. Open it');
-  await page.press(/^Generate image/, 100); await drawn(); await page.press('Close');
-  assert.deepEqual(known.said, []);
+test('a slow deletion does not close another image that is looked at by then', async t => {
+  const on = await visit(t, [image(3, { style: 'concept' }), image(2, { style: 'studio' })]);
+  let answer = () => {};
+  on.server.answer = asked => asked.startsWith('DELETE') ? new Promise(resolve => { answer = () => resolve(undefined as never); }) : undefined;
+  on.toImages(); await page.pause();
+  await page.press(/^Studio/); await page.press('Delete image'); await page.press('Delete for good');
+  await page.press('Close'); await page.press(/^Concept/);
+  assert.equal(page.all('button', 'Delete image').length, 1, 'nothing is asked of this one');
+  answer(); await page.pause(100);
+  assert.match(words(on.large), /^Concept/);
+  assert.deepEqual(on.cards, ['Concept Until December 30']);
 });
 
 test('an answer that is out of date by the time it comes changes nothing', async t => {
-  const held = (desk: Awaited<ReturnType<typeof editor>>) => {
-    const before = desk.server.images; let answer = () => {};
-    desk.server.answer = asked => { if (asked !== 'GET /') return undefined; desk.server.answer = null; return new Promise(resolve => { answer = () => resolve(Response.json({ images: before })); }); };
+  const held = (on: Awaited<ReturnType<typeof visit>>) => {
+    const before = on.server.images; let answer = () => {};
+    on.server.answer = asked => { if (asked !== 'GET /') return undefined; on.server.answer = null; return new Promise(resolve => { answer = () => resolve(Response.json({ images: before })); }); };
     return () => answer();
   };
-  const ordering = await editor(t), late = held(ordering);
+  const ordering = await visit(t), late = held(ordering);
   await ordering.start();
   late(); await page.pause(100);
-  ordering.ends(image);
+  assert.equal(ordering.button, 'Creating…', 'the order is not forgotten');
+  ordering.server.ends(image);
   await page.pause(4000);
-  assert.equal(ordering.shows, 'result', 'the order is not forgotten');
+  assert.equal(ordering.bar, READY);
 
-  const deleting = await editor(t, [image(2, { style: 'studio' }), image(1)]);
-  await deleting.open(); await page.press(/^Your images/); await page.press(/^Studio look/);
+  const deleting = await visit(t, [image(2, { style: 'studio' }), image(1)]);
+  deleting.toImages(); await page.pause(); deleting.toDesign();
   const stale = held(deleting);
-  await page.press(/^Your images/); await page.press(/^Studio look/); await page.press('Delete'); await page.press('Delete for good');
+  deleting.toImages(); await page.pause(100);
+  await page.press(/^Studio/); await page.press('Delete image'); await page.press('Delete for good');
   stale(); await page.pause(100);
   assert.equal(deleting.cards.length, 1, 'the deleted image does not come back');
 });
 
 test('a picture is given back when its image is deleted, and one that did not come is asked for again', async t => {
-  const desk = await editor(t, [image(1)]), revoked = t.mock.method(URL, 'revokeObjectURL');
-  desk.server.answer = asked => asked.endsWith('/file') ? new Response('', { status: 502 }) : undefined;
-  await desk.open(); await page.press(/^Your images/); await page.press(/^Realistic photo/);
-  assert.match(desk.find('.ai-result-view .ai-error').textContent!, /could not be loaded/);
-  desk.server.answer = null;
-  await page.press('Close dialog'); await desk.open();
-  assert.match(desk.find<HTMLImageElement>('.ai-result-figure img').src, /^blob:/);
+  const on = await visit(t, [image(1)]), revoked = t.mock.method(URL, 'revokeObjectURL');
+  on.server.answer = asked => asked.endsWith('/file') ? new Response('', { status: 502 }) : undefined;
+  on.toImages(); await page.pause();
+  await page.press(/^Realistic/);
+  assert.match(words(on.large), /could not be loaded/);
+  on.server.answer = null;
+  await page.press('Close'); await page.press(/^Realistic/);
+  assert.match(on.large!.querySelector('img')!.src, /^blob:/);
   // Another page deleted it first: it is gone either way.
-  desk.server.images = [];
-  await page.press('Delete'); await page.press('Delete for good');
-  assert.deepEqual([desk.shows, desk.cards, revoked.mock.callCount()], ['images', [], 1]);
+  on.server.images = [];
+  await page.press('Delete image'); await page.press('Delete for good');
+  assert.deepEqual([on.cards, revoked.mock.callCount()], [[], 1]);
 });
 
-test('the keyboard stays where it was when the cards change, and each view has its own name', async t => {
-  const desk = await editor(t, [making(3), image(2), failed(1)]);
-  const at = () => { const { activeElement } = page.window.document; return activeElement?.closest<HTMLElement>('.ai-card')?.dataset.id ?? activeElement?.className; };
-  const name = () => page.window.document.getElementById(desk.find('.ai-dialog').getAttribute('aria-labelledby')!)!.textContent;
-  await desk.open();
-  assert.equal(name(), 'Generate image');
-  await page.press(/^Your images/);
-  assert.equal(name(), 'Your images');
-  desk.find(`.ai-card[data-id="${id(2)}"] button`).focus();
-  desk.ends(image);
+test('the keyboard stays where it was when the cards change, and goes to the next one when its own is gone', async t => {
+  const on = await visit(t, [making(3), image(2), failed(1)]);
+  const at = () => page.window.document.activeElement?.closest<HTMLElement>('.ai-card')?.dataset.id;
+  on.toImages(); await page.pause();
+  page.the('button', /^Realistic Until/).focus();
+  on.server.ends(image);
   await page.pause(4000);
   assert.equal(at(), id(2));
   await page.press('Remove');
-  assert.match(at()!, /ai-back/);
-  await page.press(/^Realistic photo/);
-  assert.equal(name(), 'Your design, brought to life');
-});
-
-test('an image that could not be made is taken off the list by its owner', async t => {
-  const desk = await editor(t, [failed(1)]);
-  await desk.open(); await page.press(/^Your images/); await page.press('Remove');
-  assert.deepEqual([desk.cards, desk.server.images], [[], []]);
-  assert.match(desk.find('.ai-images-view').textContent!, /An image you create waits here for 7 days\./);
+  assert.equal(at(), id(3));
+  assert.deepEqual([on.cards.length, on.server.images.length], [2, 2]);
 });
 
 test('images that cannot be fetched now, or deleted, say so and can be asked for again', async t => {
-  const desk = await editor(t, [image(1)]);
-  desk.server.answer = () => new Response('', { status: 502 });
-  await desk.open(); await page.press(/^Your images/);
-  assert.match(desk.find('.ai-images-view').textContent!, /Your images could not be loaded\./);
-  desk.server.answer = null;
+  const on = await visit(t, [image(1)]);
+  on.server.answer = () => new Response('', { status: 502 });
+  on.toImages(); await page.pause();
+  assert.match(words(on.$('#page')), /Your images could not be loaded\./);
+  on.server.answer = null;
   await page.press('Try again');
-  assert.deepEqual(desk.cards, ['Realistic photo Here until December 30']);
-  await page.press(/^Realistic photo/);
-  desk.server.answer = asked => asked.startsWith('DELETE') ? new Response('', { status: 502 }) : undefined;
-  await page.press('Delete'); await page.press('Delete for good');
-  assert.equal(desk.shows, 'result');
-  assert.match(desk.find('.ai-result-view .ai-error').textContent!, /could not be deleted/);
+  assert.deepEqual(on.cards, ['Realistic Until December 30']);
+  await page.press(/^Realistic/);
+  on.server.answer = asked => asked.startsWith('DELETE') ? new Response('', { status: 502 }) : undefined;
+  await page.press('Delete image'); await page.press('Delete for good');
+  assert.match(words(on.large), /could not be deleted/);
 });
 
-test('a guest who asks for their images is asked to sign in', async t => {
-  const desk = await editor(t, [], { guest: true });
-  desk.server.answer = () => refusal(403, 'ACCOUNT_REQUIRED');
-  await desk.open();
-  assert.deepEqual([desk.shows, desk.error, desk.said], ['select', null, []]);
-  await page.press(/^Your images/);
-  assert.deepEqual(desk.said, ['sign in']);
+test('without images the page says how to make one; a guest who asks for theirs is asked to sign in', async t => {
+  const on = await visit(t);
+  await on.open(); await page.press('Your images');
+  assert.deepEqual([on.cards, on.$('.ai-none').hidden, words(on.$('.ai-none'))], [[], false, 'No images yet. Open a design and tap “AI image” to create one.']);
+  const guest = await visit(t, [], { guest: true });
+  await guest.open(); await page.press('Your images');
+  assert.deepEqual(guest.wallet, ['sign in']);
 });
 
 test('the day follows the language of the page', async t => {
-  const desk = await editor(t, [image(1)]);
+  const on = await visit(t, [image(1)]);
   t.after(() => setLanguage('en', false));
   await setLanguage('de', false);
-  await desk.open(); await page.press(/^Your images/);
-  assert.match(desk.cards[0]!, /30\. Dezember/);
+  on.toImages(); await page.pause();
+  assert.match(on.cards[0]!, /30\. Dezember/);
 });
 
-test('everything the window says is there in each language', async t => {
-  const desk = await editor(t, [making(3), image(2), failed(1)]);
-  await desk.start(); await page.press('Close'); await desk.open(); await page.press(/^Your images/); await page.press(/^Realistic photo Here/);
-  const says = new Set(['Your AI image is ready. Open “AI image” to see it.', 'An AI image could not be created. Your credits are back.', 'Your images could not be loaded.',
+test('everything that is said about images is there in each language', async t => {
+  const says = new Set([READY, FAILED, 'Creating…', 'Creating your image. This usually takes about a minute.', 'Your images could not be loaded.',
     'The picture could not be loaded. Close this and open it again.', 'The image could not be deleted. Please try again.']);
-  const read = (node: Node) => {
-    if (node.nodeType === 3) says.add(node.textContent!.trim());
-    else if (!(node as Element).matches?.('svg, .demo-preview-actions, .ai-reference-preview, [translate="no"], .ai-cost')) {
-      const label = (node as Element).getAttribute?.('aria-label'); if (label) says.add(label);
-      node.childNodes.forEach(read);
-    }
+  const read = (node: Node, sense = '') => {
+    const add = (text: string) => { if (/\p{L}/u.test(text)) says.add(sense ? `${text.trim()} (${sense})` : text.trim()); };
+    if (node.nodeType === 3) { add(node.textContent!); return; }
+    const element = node as HTMLElement;
+    if (element.matches('svg, style, .ai-reference-preview, .ai-cost')) return;
+    const label = element.getAttribute('aria-label') ?? element.getAttribute('alt'); if (label) says.add(label);
+    node.childNodes.forEach(child => { read(child, element.dataset.i18nSense ?? sense); });
   };
-  read(desk.find('.ai-overlay'));
+  const on = await visit(t, [making(3), image(2), failed(1)]);
+  await on.start(); on.server.ends(image); await page.pause(4000);
+  read(on.$('#app'));
+  on.toImages(); await page.pause(); await page.press(/^New Realistic/);
+  read(on.$('#page'));
   assert.ok(says.size > 35, `${says.size} texts`);
   for (const { code } of APP_LANGUAGES.filter(language => language.code !== 'en')) {
     const messages = JSON.parse(readFileSync(`src/kit/presentation/i18n/locales/${code}.json`, 'utf8')) as Record<string, string>;
-    assert.deepEqual([...says].filter(text => /\p{L}/u.test(text) && !Object.hasOwn(messages, text) && translateMessage(text, messages) === text), [], code);
+    assert.deepEqual([...says].filter(text => !Object.hasOwn(messages, text) && translateMessage(text, messages) === text), [], code);
   }
 });
 
 test('a page that is left asks nothing more and keeps no picture', async t => {
-  const desk = await editor(t, [making(2), image(1)]), revoked = t.mock.method(URL, 'revokeObjectURL');
-  await desk.open(); await page.press(/^Your images/);
-  const { length } = desk.server.asked;
-  desk.lifetime.dispose();
+  const on = await visit(t, [making(2), image(1)]), revoked = t.mock.method(URL, 'revokeObjectURL');
+  on.toImages(); await page.pause();
+  const { length } = on.server.asked;
+  on.leaveSite();
   await page.pause(20_000);
-  assert.deepEqual([desk.server.asked.length, revoked.mock.callCount()], [length, 1]);
+  assert.deepEqual([on.server.asked.length, revoked.mock.callCount()], [length, 1]);
 });

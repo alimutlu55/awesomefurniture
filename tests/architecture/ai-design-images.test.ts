@@ -10,7 +10,7 @@ import { IMAGE_VIEWS, type DesignImageRequest } from '../../src/pictures/applica
 import { handleFurnidrawImage as handleDesignImage } from './furnidraw-business';
 import { MAX_REQUEST_BYTES, generatedImageData, imageData } from '../../src/pictures/infrastructure/gemini/design-image-contract';
 import { modelSpecification } from '../../src/pictures/application/projects/design-image-model-specification';
-import { photoGeometry } from '../../src/pictures/presentation/viewport/capture-design-references';
+import { photoGeometry } from '../../src/pictures/presentation/viewport/design-photo';
 import worker from '../../src/app/worker';
 import { designImageErrorMessage, DesignImageUserError } from '../../src/pictures/presentation/design-image-errors';
 import { buildSystemInstruction } from '../../src/pictures/infrastructure/gemini/design-image-prompt';

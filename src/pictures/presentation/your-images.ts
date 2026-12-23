@@ -1,5 +1,7 @@
 import type { createEditorLifetime } from '../../kit/presentation/viewport/editor-lifetime.js';
-import type { DesignImageOrdered, DesignImageRequest, DesignImageView } from '../application/projects/design-image';
+import { noopAnalytics, type TrackEvent } from '../../usage/application/analytics-port';
+import type { DesignImageOrdered, DesignImageRequest, DesignImageView, RenderPromptConfig, RenderStyle } from '../application/projects/design-image';
+import { countImages } from './design-image-analytics';
 import type { DesignImageRequests } from './design-image-client';
 import { DesignImageUserError, designImageErrorMessage } from './design-image-errors';
 
@@ -14,29 +16,60 @@ const UNDECIDED = new Set<string | null>(['RATE_LIMITED', 'CREDITS_UNAVAILABLE',
 /** A fetched picture: an address the page can show and save it from, and what kind it is. */
 export interface Picture { readonly url: string; readonly type: string }
 
+/** An image as it is ordered: the design, and the look that was chosen for it. */
+export type DesignImageOrder = DesignImageRequest & { renderConfig: RenderPromptConfig & { style: RenderStyle } };
+
+/** Something the person has to hear, until they say that they have. `image`: the one it is about, if it is about one. */
+export interface ImageNews { readonly text: string; readonly image: DesignImageView | null }
+
 interface Ports {
   readonly requests: DesignImageRequests;
+  /** The page's: an image is made, and waited for, whatever becomes of the editor it was ordered in. */
   readonly lifetime: Pick<ReturnType<typeof createEditorLifetime>, 'timeout' | 'cancelTimeout' | 'cleanup' | 'disposed'>;
-  /** An image that was being made is ready, or could not be made. */
-  finished(image: DesignImageView): void;
+  readonly track?: TrackEvent;
 }
 
 /**
- * The person's images as this page knows them. While one of them is being made the server is asked now and then, whether or
- * not the window is open; each picture is fetched once, when it is first shown.
+ * The person's images as this page knows them, for as long as the page is open. While one of them is being made the server is
+ * asked now and then; what comes of it is kept as news, and as new, until the person has seen it. Each picture is fetched
+ * once, when it is first shown.
  */
-export function createYourImages({ requests, lifetime, finished }: Ports) {
+export function createYourImages({ requests, lifetime, track = noopAnalytics.track }: Ports) {
   let images: readonly DesignImageView[] = [], known = false, problem: string | null = null, asked = 0;
   let timer: ReturnType<typeof lifetime.timeout> = 0;
-  const listeners = new Set<() => void>(), pictures = new Map<string, Promise<Picture>>();
+  /** The orders the server has not answered yet. */
+  let unanswered = 0;
+  let news: readonly ImageNews[] = [];
+  const changed = new Set<() => void>(), ended = new Set<(image: DesignImageView) => void>(), pictures = new Map<string, Promise<Picture>>();
+  /** The images of this visit that are over, and of those the ones that are ready and have not been seen. The list can tell
+   * that one is over before its order is answered: it is told once. */
+  const told = new Set<string>(), unseen = new Set<string>();
+  /** What is counted of each image that is being made for an order of this visit. */
+  const count = countImages(track), counted = new Map<string, ReturnType<typeof count>>();
   const making = () => images.filter(image => image.status === 'making');
+  const notify = () => changed.forEach(listener => listener());
+  const listen = <Listener>(listeners: Set<Listener>) => (listener: Listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+
+  function tell(text: string, image: DesignImageView | null = null) { news = [...news, { text, image }]; notify(); }
 
   function set(next: readonly DesignImageView[], trouble: string | null = null) {
     const same = known && trouble === problem && JSON.stringify(next) === JSON.stringify(images);
     images = next; problem = trouble; known = true;
-    if (!same) listeners.forEach(listener => listener());
+    if (!same) notify();
     lifetime.cancelTimeout(timer);
     if (making().length && !problem) timer = lifetime.timeout(() => { void refresh(); }, ASK_EVERY);
+  }
+
+  /** An image is ready, or could not be made. */
+  function end(image: DesignImageView) {
+    const error = image.status === 'failed' ? new DesignImageUserError(image.failure) : null, mine = counted.get(image.id);
+    counted.delete(image.id);
+    if (error) mine?.failed(error); else mine?.completed();
+    if (told.has(image.id)) return;
+    told.add(image.id);
+    if (!error) unseen.add(image.id);
+    tell(error ? 'An AI image could not be created. Your credits are back.' : 'Your image is ready', image);
+    ended.forEach(listener => listener(image));
   }
 
   /** Takes the server's list, and tells of each image that was being made and is not any more. */
@@ -44,7 +77,7 @@ export function createYourImages({ requests, lifetime, finished }: Ports) {
     asked++;
     const waited = new Set(making().map(image => image.id));
     set(next, trouble);
-    for (const image of next) if (waited.has(image.id) && image.status !== 'making') finished(image);
+    for (const image of next) if (waited.has(image.id) && image.status !== 'making') end(image);
   }
 
   /** Asks the server for the images. While one is being made a lost connection or a busy server only delays it. */
@@ -57,7 +90,24 @@ export function createYourImages({ requests, lifetime, finished }: Ports) {
       else if (!making().length) trouble = 'Your images could not be loaded.';
     }
     // Something was ordered or deleted since, or asked again: this answer is out of date.
-    if (!lifetime.disposed && mine === asked) take(next, trouble);
+    if (lifetime.disposed || mine !== asked) return;
+    if (trouble && making().length) tell(trouble);
+    take(next, trouble);
+  }
+
+  /** Sends an order. One whose answer is lost may have been taken, and is being paid for: it is sent again as the same order
+   * until the server says what became of it. */
+  async function send(input: DesignImageOrder): Promise<DesignImageOrdered> {
+    const key = crypto.randomUUID(), until = Date.now() + ORDER_FOR;
+    for (let again = 0; ; again++) {
+      try { return await requests.order(input, key); }
+      catch (error) {
+        if (error instanceof DesignImageUserError && error.code !== 'ORDER_PENDING' && !(again && UNDECIDED.has(error.code))) throw error;
+        await new Promise<void>(resolve => { lifetime.timeout(resolve, Math.min(ASK_EVERY * 2 ** again, MOST_WAIT)); });
+        // By the clock: a computer that was asleep does not order this morning what was asked for last night.
+        if (Date.now() > until) { void refresh(); throw new DesignImageUserError('UNANSWERED'); }
+      }
+    }
   }
 
   function forget(id: string) {
@@ -72,24 +122,33 @@ export function createYourImages({ requests, lifetime, finished }: Ports) {
     get known() { return known; },
     /** Why the images are not up to date, in the page's words. */
     get problem() { return problem; },
-    subscribe(listener: () => void) { listeners.add(listener); },
-    refresh,
-    /** Orders an image. An order whose answer is lost may have been taken, and is being paid for: it is sent again as the same
-     * order until the server says what became of it. Fails when it was refused, or when nobody could say for too long. */
-    async order(input: DesignImageRequest): Promise<DesignImageOrdered> {
-      const key = crypto.randomUUID(), until = Date.now() + ORDER_FOR;
-      for (let again = 0; ; again++) {
-        try {
-          const ordered = await requests.order(input, key);
-          take([ordered.image, ...images.filter(image => image.id !== ordered.image.id)]);
-          return ordered;
-        } catch (error) {
-          if (error instanceof DesignImageUserError && error.code !== 'ORDER_PENDING' && !(again && UNDECIDED.has(error.code))) throw error;
-          await new Promise<void>(resolve => { lifetime.timeout(resolve, Math.min(ASK_EVERY * 2 ** again, MOST_WAIT)); });
-          // By the clock: a computer that was asleep does not order this morning what was asked for last night.
-          if (Date.now() > until) { void refresh(); throw new DesignImageUserError('UNANSWERED'); }
-        }
-      }
+    /** Whether an image is being made, or is on its way to be. */
+    get making() { return unanswered > 0 || (!problem && making().length > 0); },
+    /** What the person has not heard yet, the latest last. */
+    get news() { return news; },
+    /** Whether an image got ready in this visit and has not been seen. */
+    isNew: (id: string) => unseen.has(id),
+    /** Hears each time anything here changes; answers with what ends that. */
+    subscribe: listen(changed),
+    /** Hears of each image that is ready, or could not be made. */
+    onEnd: listen(ended),
+    refresh, tell,
+    /** The person has heard this. */
+    heard(one: ImageNews) { news = news.filter(other => other !== one); notify(); },
+    /** The person has seen the images there are, and with them what became of each. */
+    seen() { unseen.clear(); news = news.filter(({ image }) => !image); notify(); },
+    /** Orders an image. Fails when it was refused, or when nobody could say what became of it for too long. */
+    async order(input: DesignImageOrder): Promise<DesignImageOrdered> {
+      const mine = count(input.renderConfig.style, input.renderConfig.category);
+      unanswered++; notify();
+      try {
+        const ordered = await send(input), { image } = ordered;
+        counted.set(image.id, mine);
+        take([image, ...images.filter(({ id }) => id !== image.id)]);
+        if (image.status !== 'making') end(image);
+        return ordered;
+      } catch (error) { mine.failed(error); throw error; }
+      finally { unanswered--; notify(); }
     },
     async remove(id: string) {
       await requests.remove(id).catch((error: unknown) => { if (!(error instanceof DesignImageUserError && error.code === 'NOT_FOUND')) throw error; });

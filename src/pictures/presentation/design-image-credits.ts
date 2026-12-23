@@ -40,7 +40,6 @@ export function bindImageCredits({ credits, dialog, lifetime, reopen }: Ports) {
       need(feature.cost, wallet.balance);
       return true;
     },
-    headers: async (more: Record<string, string> = {}) => credits ? credits.client.headers(more) : more,
     paid({ credits: { balance } }: DesignImageOrdered) { credits?.client.balance(balance); },
     /** After an image that failed: its credits are back. */
     refresh() { void credits?.client.refresh().catch(() => undefined); },

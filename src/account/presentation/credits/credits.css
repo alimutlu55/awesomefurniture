@@ -193,10 +193,6 @@
 .cr-confirm-head h3 { margin: 4px 0 6px; font-size: 19px; }
 .cr-confirm-head p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--cr-mute); }
 .cr-confirm-go .cr-coin { --cr-size: 17px; }
-.ai-cost { display: inline-flex; align-items: center; gap: 4px; margin-left: 2px; padding: 3px 8px 3px 6px; border-radius: 999px;
-  background: rgba(255, 255, 255, .18); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ai-cost .cr-coin { --cr-size: 14px; }
-.ai-cost[hidden] { display: none; }
 
 .cr-wait > .ui-placeholder{width:100%;max-width:340px}.cr-packs > .ui-placeholder{grid-column:1/-1;width:100%}
 

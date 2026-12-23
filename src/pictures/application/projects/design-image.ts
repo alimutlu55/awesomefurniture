@@ -6,7 +6,7 @@ export const DESIGN_REFERENCE_HEIGHT = 768;
 export const DESIGN_REFERENCE_JPEG_QUALITY = .97;
 
 export const IMAGE_VIEWS = ['front', 'left', 'right'] as const;
-/** The looks a customer picks in the Generate image dialog; each has its own prompt (src/pictures/infrastructure/gemini/design-image-styles.ts). */
+/** The looks an image can have, which the person chooses from; each has its own prompt (src/pictures/infrastructure/gemini/design-image-styles.ts). */
 export const RENDER_STYLES = ['realistic', 'studio', 'concept'] as const;
 export type RenderStyle = typeof RENDER_STYLES[number];
 /** The look of an image nobody chose one for. */

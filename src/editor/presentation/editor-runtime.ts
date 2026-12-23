@@ -22,8 +22,9 @@ import { createEditorMapper } from '../../saving/application/editor-mapper';
 import { createViewportResources } from '../../view-3d/presentation/viewport-resources.js';
 import { capturePreview } from '../../view-3d/presentation/capture-preview';
 import { createCaptureDesignReferences } from '../../pictures/presentation/viewport/capture-design-references';
+import { createCaptureDesignPicture } from '../../pictures/presentation/viewport/capture-design-picture';
 import { createImageSpecifications } from '../../pictures/application/projects/image-design-specification';
-import { bindDesignImageViewer } from '../../pictures/presentation/design-image-viewer';
+import { bindDesignImages, type ImagesPage } from '../../pictures/presentation/design-images';
 import { bindCreditWallet } from '../../account/presentation/credits/credit-wallet';
 import type { CreditsPlatform } from '../../account/presentation/credits/credits.ports';
 import { bindLegalMenu } from './legal-menu';
@@ -90,7 +91,7 @@ import { storagePieceSize } from '../../furniture/domain/catalog/stamp';
 import type { FeaturesPort } from '../../setup/domain/features/feature-on';
 /** Composition root: construct services, connect explicit ports, then mount the UI. */
 export function startEditor(initialScene: EditorScene | undefined, dom: ReturnType<typeof createEditorDom>, shareLink: ((scene: EditorScene) => Promise<string>) | undefined,
-    creditsPlatform: CreditsPlatform | undefined, accountPlatform: AccountPlatform | undefined, cameraPerspective: 'front' | 'scene' | undefined, track: TrackEvent = () => {},
+    creditsPlatform: CreditsPlatform | undefined, images: ImagesPage | undefined, accountPlatform: AccountPlatform | undefined, cameraPerspective: 'front' | 'scene' | undefined, track: TrackEvent = () => {},
     onDesignEdit: ((pieceCount: number) => void) | undefined, cards: VisitCards, features: FeaturesPort,
     studio: StudioSettings, specOffered: SpecOffer, { planInBackground, buildInBackground }: BackgroundWork, designId?: string, legalPages = false) {
     // The editor's catalog is its spec offer's port (B79): the lists and the welcome read one catalog.
@@ -267,18 +268,19 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             currency, setCurrency: next => { currency = next; }, priceEstimates: priceEstimatesOn,
             fix: createInsightFixes({ model, studioCtx: catalog, commands, sceneCommands, makeCommands, selectionState, history, shell }) }) : null;
         const { imageDesignSpecification } = createImageSpecifications({ studioCtx: specOffered.studioCtx });
-        if (features.on('ai-images')) bindDesignImageViewer({ studioCtx: specOffered.studioCtx, dom, lifetime, credits,
-            analytics: { track, summary: () => sceneSummary(model.scene) }, addFurniture: () => dom.$('#add-furniture-btn').click(), toast: message => shell.toast(message, undefined, 8000), capture: () => experience.neutral(() => {
-            const design = structuredClone(model.scene);
-            if (!design.wardrobes.length) throw new DesignImageUserError('EMPTY_DESIGN');
-            const specification = imageDesignSpecification(design);
-            const references = createCaptureDesignReferences({ studioCtx: specOffered.studioCtx }).captureDesignReferences({
-                renderer: resources.R, scene: resources.scene, document: dom.host.ownerDocument,
-                groups: renderState.wardrobeGroups, ground: resources.ground, settling: renderState.settling,
-                design,
-            });
-            return { specification, references };
-        }) });
+        if (features.on('ai-images') && images) bindDesignImages({ studioCtx: specOffered.studioCtx, dom, lifetime, images, credits, track,
+            summary: () => sceneSummary(model.scene), addFurniture: () => dom.$('#add-furniture-btn').click(), capture: () => experience.daylight(() => {
+                const design = structuredClone(model.scene);
+                if (!design.wardrobes.length) throw new DesignImageUserError('EMPTY_DESIGN');
+                const specification = imageDesignSpecification(design), photographed = {
+                    renderer: resources.R, scene: resources.scene, document: dom.host.ownerDocument,
+                    groups: renderState.wardrobeGroups, ground: resources.ground, settling: renderState.settling,
+                    design,
+                };
+                const references = createCaptureDesignReferences({ studioCtx: specOffered.studioCtx }).captureDesignReferences(photographed);
+                const picture = createCaptureDesignPicture({ studioCtx: specOffered.studioCtx }).captureDesignPicture(photographed, references[0]!.camera);
+                return { request: { specification, references }, picture };
+            }) });
         function editWardrobe(size = false) {
             if (!model.scene.wardrobes.length) return;
             inspector.selectCabinet(model.scene.activeWardrobe);
