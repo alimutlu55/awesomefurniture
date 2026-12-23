@@ -57,12 +57,15 @@ export function createCabinetGeometry(studioCtx, getCabinets, getObstacles = () 
     /** Whether any cabinet collides where it stands: `cabinetCollides` for each of them, their panels and strips worked out once. */
     function anyCollides() {
         const all = bodies(), parts = automaticInstallationParts(studioCtx, all), room = getObstacles();
+        // What each of them stands as beside the others is the same whichever cabinet is held against the rest.
+        const own = new Map([...all, ...parts, ...room].map(p => [p, installationCollisionSolids(studioCtx, [p], all)]));
+        const solid = (poses, guardTargets) => [...poses.flatMap(p => own.get(p)), ...cornerSweepSolids(studioCtx, poses, guardTargets)];
         return getCabinets().some(({ id }) => {
             const body = all.find(p => p.id === id);
             if (!body) return false;
             const mine = [body, ...parts.filter(p => p.ownerId === id)], rest = [...all.filter(p => p.id !== id), ...parts.filter(p => p.ownerId !== id)];
-            const moving = [...solidParts(mine, all), ...overhead(mine)];
-            const fixed = [...solidParts([...rest, ...room], all, [body]), ...overhead(rest)];
+            const moving = [...solid(mine, all), ...overhead(mine)];
+            const fixed = [...solid([...rest, ...room], [body]), ...overhead(rest)];
             return moving.some(part => fixed.some(other => installationPair(part, other) && cabinetOverlaps(part, other)));
         });
     }
