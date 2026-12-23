@@ -56,7 +56,7 @@ test('empty wardrobes change immediately without engaging Auto design',()=>{
 test('section planning never writes live geometry or silently drops custom dividers',()=>{
  const state=createEditorState(platform);state.dividers=[{i:0,orientation:'horizontal',y:80,x0:0,x1:196.4}];
  const before=structuredClone(state),g=createWardrobeGeometry(PLATFORM_STUDIO, ()=>state);
- const plan=planSectionChange(state,1, g.plannerConfig());assert.ok(plan);assert.equal(plan.proposal,null);assert.deepEqual(state,before);
+ const plan=planSectionChange(state,1, g.plannerConfig());assert.ok(plan);assert.equal(plan.layout,null);assert.deepEqual(state,before);
  const {commands,history}=setup(state);commands.changeSections(1);
  assert.deepEqual(state,before);assert.equal(history.length,0);
 });

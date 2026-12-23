@@ -9,10 +9,10 @@ import { snapTurn } from '../../domain/pieces/piece-motion';
 import { sweptAngle } from './turn-gesture';
 import { createWorktopRiders } from './worktop-riders';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
-/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'camera' | 'inspector' | 'model' | 'picking' | 'interactionState' | 'cameraState' | 'resources' | 'sceneCommands' | 'renderState' | 'history' | 'cabinetGeometry'> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> & { wallGuide(segment: { a: { x: number; z: number }; b: { x: number; z: number } } | null): void; assist(sides: import('../../domain/studio/scene-gaps').GapSide[] | null): void } }} ports */
+/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'camera' | 'inspector' | 'model' | 'picking' | 'interactionState' | 'cameraState' | 'resources' | 'sceneCommands' | 'renderState' | 'history' | 'cabinetGeometry'> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> & { wallGuide(segment: { a: { x: number; z: number }; b: { x: number; z: number } } | null): void; assist(sides: import('../../domain/studio/scene-gaps').GapSide[] | null): void; placeDrawn(group: import('three').Object3D, at: import('../../domain/pieces/piece-model').Pose): void } }} ports */
 export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, picking, interactionState, cameraState, resources, sceneCommands, renderState, history, cabinetGeometry, callbacks }) {
     requireStudioCtx(studioCtx, 'createCabinetDrag');
-    const { cabinetSmartGuides } = createSceneSmartGuides({ studioCtx }), riders = createWorktopRiders({ studioCtx, model, renderState });
+    const { cabinetSmartGuides } = createSceneSmartGuides({ studioCtx }), riders = createWorktopRiders({ studioCtx, model, renderState, placeDrawn: callbacks.placeDrawn });
     function beginRotation(e, handle) {
         if (inspector.inside()) return;
         callbacks.cancelMovement();
@@ -44,8 +44,7 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
         const raw = sweptAngle({ angle: g.original, centre: { x: w.x, z: w.z }, polar: g.polar, x: g.x, spatial: g.spatial }, p, e.clientX);
         sceneCommands.previewRotation(w.id, snapTurn(raw, e.shiftKey), g.from);
         g.moved = g.moved || Math.abs(raw - g.original) > 2;
-        renderState.Gr.rotation.y = w.angle * Math.PI / 180;
-        renderState.Gr.updateMatrixWorld(true);
+        callbacks.placeDrawn(renderState.Gr, w);
         riders.follow(w);
         g.handle.querySelector('span').textContent = Math.round(w.angle) + '°';
     }
@@ -173,14 +172,7 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
         const sides = g.axis === 'x' ? ['left', 'right'] : g.axis === 'z' ? ['back', 'front'] : g.axis === 'y' ? ['top', 'bottom']
             : (pieceOf(studioCtx, w).mobility === 'on-wall' || (w.y || 0) > .5) ? ['left', 'right', 'top', 'bottom', 'back', 'front'] : ['left', 'right', 'back', 'front'];
         callbacks.assist(/** @type {import('../../domain/studio/scene-gaps').GapSide[]} */ (sides));
-        renderState.Gr.rotation.y = w.angle * Math.PI / 180;
-        renderState.Gr.position.set(w.x, w.y, w.z);
-        renderState.Gr.children.forEach(o => {
-            if (o.userData.floorShadow) {
-                o.position.y = .12 - w.y;
-            }
-        });
-        renderState.Gr.updateMatrixWorld(true);
+        callbacks.placeDrawn(renderState.Gr, w);
         riders.follow(w);
     }
     function finishWardrobeDrag(cancel = false) {

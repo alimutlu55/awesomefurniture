@@ -320,8 +320,9 @@ test('19 mm commands & interactions: section split/merge, accordion shelves, div
   const splitState = { ...createEditorState(platformPort), ...make19mmWardrobe({ w: 120, n: 1, wt: [100, 100, 100, 100, 100, 100] }) };
   const geo = createWardrobeGeometry(PLATFORM_STUDIO, () => splitState);
   const plan = planSectionChange(splitState, 1, geo.plannerConfig());
-  assert.ok(plan && plan.widths.length === 2);
-  near(plan.widths[0]! + plan.widths[1]! + 3 * 1.9, 120, 1e-4, '19 mm split preserves outer width');
+  const [left, right, ...more] = plan!.layout!.sections.map(section => section.width);
+  assert.deepEqual(more, []);
+  near(left! + right! + 3 * 1.9, 120, 1e-4, '19 mm split preserves outer width');
 
   // Accordion shelf at 19 mm
   const accState = { ...createEditorState(platformPort), ...make19mmWardrobe({ w: 100, n: 1 }) };

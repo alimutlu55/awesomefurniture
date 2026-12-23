@@ -1,5 +1,6 @@
 import { createAlignTargets } from './align-commands';
 import type { EditorScene } from '../projects/editor-scene';
+import { sceneKey } from '../projects/scene-key';
 import { createSceneCommands } from './scene-commands';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { setCabinetWidths } from '../../domain/kitchen/kitchen-fit';
@@ -16,8 +17,8 @@ export function createCabinetSizeRange(studioCtx: StudioContext, getScene: () =>
     return () => {
         const scene = getScene(), cabinet = scene.wardrobes.find(c => c.id === scene.activeWardrobe);
         if (!cabinet) return null;
-        // Selection does not alter constraints. Cache across selection and UI refreshes.
-        const nextKey = JSON.stringify(scene, (name, value) => ['sel', 'item', 'divider', 'space'].includes(name) ? undefined : value);
+        // What is chosen in a piece does not alter what it can become.
+        const nextKey = sceneKey(scene);
         if (cached && nextKey === key) return cached;
         const original = structuredClone(scene);
         let probe = original;

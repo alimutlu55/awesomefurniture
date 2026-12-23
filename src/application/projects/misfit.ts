@@ -1,3 +1,4 @@
+import { designKey } from '../../domain/design/design-settings';
 import { derivingOnce } from '../../domain/drawings/derive-once';
 import { placedOnce } from '../../domain/drawings/room-pieces';
 import { fitDefects } from '../../domain/fit/fit-proof';
@@ -32,8 +33,6 @@ export interface Misfit {
 interface Fault { readonly rule: string; readonly what: string }
 /** The same fault whatever its size: an old one that measures a little different is not new. */
 const faultOf = (d: Fault) => d.rule + '|' + d.what.replace(/[\d.]+/g, '#');
-/** A piece's design without what is only being looked at (the chosen bay, fitting and board, its doors shown open). */
-const designKey = (c: EditorCabinet) => JSON.stringify({ ...c.state, sel: 0, item: -1, divider: -1, space: null, open: false, proposal: null });
 
 /** A new fit fault found in an edit, under the studio's items. */
 export function createMisfit({ studioCtx }: { readonly studioCtx: StudioContext }) {
@@ -64,7 +63,7 @@ export function createMisfit({ studioCtx }: { readonly studioCtx: StudioContext 
    * covers differently at a corner; null when all is well. With no `before`, any fault at all (a design being opened). */
   function newMisfit(before: EditorScene | null, after: EditorScene): Misfit | null {
     const old = new Map(before?.wardrobes.map(c => [c.id, c]) ?? []);
-    const changed = after.wardrobes.filter(c => { const was = old.get(c.id); return !was || designKey(was) !== designKey(c) || frontKey(was, before!) !== frontKey(c, after); });
+    const changed = after.wardrobes.filter(c => { const was = old.get(c.id); return !was || designKey(was.state) !== designKey(c.state) || frontKey(was, before!) !== frontKey(c, after); });
     if (!changed.length) return null;
     for (const piece of changed) { const what = builtFault(piece); if (what && !builtFault(old.get(piece.id))) return { piece, what }; }
     const now = faults(after, new Set(changed.map(c => c.id))), wrong = changed.filter(c => now.get(c.id)?.length);

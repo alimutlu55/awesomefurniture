@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { LIGHT_UNITS } from './three-compat';
 import type { LightSetting } from './scene-lighting';
 import { MIDDAY_LIGHT } from './scene-lighting';
+import { drawnSettings } from '../../domain/design/design-settings';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { isKitchen } from '../../domain/furniture/furniture';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
+import { placedKey } from '../../application/projects/scene-key';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /** A time of day: the room's light, how much the surroundings light the surfaces (`env`) and how bright glowing
@@ -30,7 +32,6 @@ export const TIMES_OF_DAY = [
     light: { direction: [1.2, 2.4, 1.4], sun: [0x9fb6ff, .14], sky: [0x334674, 0x0f0c0a, .2], fill: [0x6a78a8, .1], ambient: [0x1c2442, .08] },
   },
 ] as const satisfies readonly TimeOfDay[];
-export type TimeOfDayId = typeof TIMES_OF_DAY[number]['id'];
 export const timeOfDay = (id: string): TimeOfDay => (TIMES_OF_DAY as readonly TimeOfDay[]).find(t => t.id === id) ?? TIMES_OF_DAY[0];
 
 /** A moment of the day dial: the time of day at `hour`, blended from TIMES_OF_DAY. */
@@ -104,7 +105,7 @@ export function createWardrobeLamps(studioCtx: StudioContext, scene: THREE.Scene
   }
   /** Lights the wardrobes, or puts the lights out. Cheap when nothing changed. */
   function sync(cabinets: readonly EditorCabinet[], on: boolean) {
-    const next = on ? JSON.stringify(cabinets.map(c => [c.x, c.y ?? 0, c.z, c.angle, c.state.w, c.state.h, c.state.d, c.state.shape ?? null, c.state.secs?.length])) : '';
+    const next = on ? placedKey(cabinets, drawnSettings) : '';
     if (next === key) return;
     key = next;
     clear();

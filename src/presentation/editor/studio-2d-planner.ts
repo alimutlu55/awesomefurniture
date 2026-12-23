@@ -3,15 +3,17 @@ import { overlayInsets } from './studio-2d-overlays';
 import { renderFixtures } from './studio-2d-fixtures';
 import { createPlanRotation, rotationHandle } from './studio-2d-rotate';
 import { renderFurnishings } from './studio-2d-furnishings';
+import { createFurniturePlan } from './studio-2d-furniture';
 import { createPlanPieces } from './studio-2d-pieces';
 import { selectedPiece } from '../../domain/pieces/pieces';
-import { STUDIO_LIMITS, studioBounds, wallLine } from '../../domain/studio/studio';
+import { STUDIO_LIMITS, studioBounds, wallLine, type Studio } from '../../domain/studio/studio';
 import { splitWall } from '../../domain/studio/studio-edit';
 import { stepStudioWall } from '../../domain/studio/studio-plan';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import type { RoomSelection } from '../viewport/studio-renderer';
-import { buildDefsSvg, createTransform, renderFurniture, renderHandles, renderOpenings, renderOverlays, renderRooms, renderWalls, type ViewportTransform } from './studio-2d-canvas';
-import { createStudio2DGestures } from './studio-2d-gestures';
+import { buildDefsSvg, createTransform, renderHandles, renderOpenings, renderOverlays, renderRooms, renderWalls, type ViewportTransform } from './studio-2d-canvas';
+import { createStudio2DGestures, type WallDraft } from './studio-2d-gestures';
+import type { Guide } from './studio-drag';
 import { layoutPlanLabels, renderPlanLabels, type LabelRect } from './studio-2d-labels';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 export interface Studio2DPlannerPorts {
@@ -39,7 +41,7 @@ export interface Studio2DPlannerPorts {
 }
 export function createStudio2DPlanner({ dom, model, sceneCommands, history, selectionState, callbacks, listen, observe, studioCtx }: Studio2DPlannerPorts) {
   requireStudioCtx(studioCtx, 'createStudio2DPlanner');
-  const { $, document } = dom;
+  const { $, document } = dom, renderFurniture = createFurniturePlan(studioCtx);
   let transform: ViewportTransform = { panX: 0, panZ: 0, zoom: 0.9, width: 800, height: 600 };
   const root = document.createElement('div');
   root.id = 'studio-2d-planner';
@@ -157,32 +159,41 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
   }
   let lastStudioSnapshot = '', fitted = false;
   let lastSelectionKey = '';
-  let lastWardrobesSnapshot = '';
+  let lastFurniture = '';
   let lastHandleZoom = 0;
   let lastHandlesStudio = '';
   let lastHandlesSelection = '';
-  function render() {
-    updateSize();
-    const studio = model.scene.studio;
-    const sel = selectionState.room ?? null;
-    const actCab = selectionState.focusOn && !sel ? model.scene.activeWardrobe : null;
-    // Fast GPU transform update on world group
+  /** The part of the room that is looked at: the world and its grid moved and scaled, the compass, the scale bar and the zoom. */
+  function drawView() {
     const cx = transform.width / 2, cz = transform.height / 2;
     worldGroup.setAttribute('transform', `translate(${cx}, ${cz}) scale(${transform.zoom}) translate(${-transform.panX}, ${-transform.panZ})`);
-    // Shift GPU background grid pattern with 0 DOM node creation
     if (patMajor) {
       const offsetX = ((cx - transform.panX * transform.zoom) % (100 * transform.zoom) + 100 * transform.zoom) % (100 * transform.zoom);
       const offsetZ = ((cz - transform.panZ * transform.zoom) % (100 * transform.zoom) + 100 * transform.zoom) % (100 * transform.zoom);
       patMajor.setAttribute('patternTransform', `translate(${offsetX}, ${offsetZ}) scale(${transform.zoom})`);
     }
-    // Update screen overlays (Compass & Scale bar)
     overlaysGroup.innerHTML = renderOverlays(transform, overlayInsets(svg.getBoundingClientRect(), $('#toolbar').getBoundingClientRect(), $('#topright').getBoundingClientRect()));
     const ze = dom.document?.getElementById('zoom-val') ?? root.ownerDocument?.getElementById('zoom-val');
     if (ze) ze.textContent = `${Math.round(transform.zoom * 100)}%`;
-    // Only rebuild geometry DOM when studio, selection, or wardrobes change
+  }
+  /** Where the page's controls stand over the plan: no label is put there. */
+  function coveredByControls(): LabelRect[] {
+    const viewport = svg.getBoundingClientRect();
+    // The format selector is a child of the editing tabs, outside the planner root.
+    const controls = [$('#view-modes'), $('#topright'), $('#toolbar'), $('#left'), pillEl, rotationGroup,
+      ...svg.querySelectorAll('.sp2d-compass,.sp2d-scale-bar'), $('#view-modes').querySelector('.studio-format-seg')];
+    return controls.flatMap(control => {
+      if (!control) return [];
+      const style = root.ownerDocument.defaultView?.getComputedStyle(control);
+      if (style?.display === 'none' || style?.visibility === 'hidden' || style?.opacity === '0') return [];
+      const r = control.getBoundingClientRect();
+      return r.width && r.height ? [{ x: r.left - viewport.left, y: r.top - viewport.top, width: r.width, height: r.height }] : [];
+    });
+  }
+  /** The room, its handles and the furniture. Each is put on the page again only when it changed. */
+  function drawPlan(studio: Studio | undefined, sel: RoomSelection, activeCabinet: number | null) {
     const studioSnap = JSON.stringify(studio);
     const selKey = sel ? `${sel.kind}_${sel.id}` : 'none';
-    const wardSnap = `${actCab}_${model.scene.wardrobes.map(w => `${w.id}_${w.x}_${w.z}_${w.angle}_${w.state.w}_${w.state.d}`).join(';')}`;
     if (studioSnap !== lastStudioSnapshot || selKey !== lastSelectionKey) {
       lastStudioSnapshot = studioSnap;
       lastSelectionKey = selKey;
@@ -198,25 +209,15 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
       lastHandleZoom = transform.zoom;
       handlesGroup.innerHTML = studio ? renderHandles(studio, sel, transform.zoom) : '';
     }
-    if (wardSnap !== lastWardrobesSnapshot) {
-      lastWardrobesSnapshot = wardSnap;
-      furnGroup.innerHTML = renderFurniture(model.scene.wardrobes, actCab);
-    }
+    const furniture = renderFurniture(model.scene.wardrobes, activeCabinet);
+    if (furniture !== lastFurniture) furnGroup.innerHTML = lastFurniture = furniture;
     utilitiesGroup.innerHTML = renderUtilities(studio ?? null, sel, transform.zoom);
-    const piece = activePiece();
-    const turningBed = turningPiece();
-    rotationGroup.innerHTML = piece ? rotationHandle(piece, transform, rotation.active()) : turningBed ? rotationHandle(turningBed, transform, pieceRotation.active()) : '';
-    // Dynamic guides during drag
-    const guides = planPieces.active() ? planPieces.guides() : gestures.getGuides();
-    if (guides.length) {
-      guidesGroup.innerHTML = guides.map(g => `
+  }
+  /** What a drag shows: the lines it keeps to, and the wall being drawn. */
+  function drawDrag(guides: readonly Guide[], drawState: WallDraft | null) {
+    guidesGroup.innerHTML = guides.map(g => `
         <line x1="${g.a.x}" y1="${g.a.z}" x2="${g.b.x}" y2="${g.b.z}" class="sp2d-guide-line" vector-effect="non-scaling-stroke"/>
       `).join('');
-    } else {
-      guidesGroup.innerHTML = '';
-    }
-    // Dynamic wall drawing rubber band line
-    const drawState = gestures.getWallDrawState();
     if (drawState) {
       const s1 = drawState.start, s2 = drawState.current;
       drawPreviewGroup.innerHTML = `
@@ -227,44 +228,39 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     } else {
       drawPreviewGroup.innerHTML = '';
     }
-    // Offer additions at the tapped position, rather than a fixed midpoint.
-    const actionTarget = gestures.getWallActionTarget();
-    if (sel?.kind === 'wall' && studio && actionTarget?.wallId === sel.id) {
-      const w = studio.walls.find(x => x.id === sel.id);
-      const line = w && wallLine(studio, w);
-      if (line) {
-        const { toScreen } = createTransform(transform);
-        const scr = toScreen({ x: line.a.x + line.ux * actionTarget.at, z: line.a.z + line.uz * actionTarget.at });
-        const canInsert = actionTarget.at >= STUDIO_LIMITS.minWallLength && line.length - actionTarget.at >= STUDIO_LIMITS.minWallLength;
-        const canStep = canInsert && stepStudioWall(studio, w.id, 50, actionTarget.at / line.length) !== null;
-        pillEl.innerHTML = `
+  }
+  /** The buttons that add a step or a point to the chosen wall, at the place that was tapped and not in its middle. */
+  function offerWallPoint(studio: Studio | undefined, sel: RoomSelection) {
+    const target = gestures.getWallActionTarget(), wall = sel?.kind === 'wall' && target?.wallId === sel.id ? studio?.walls.find(w => w.id === sel.id) : undefined;
+    const line = studio && wall && wallLine(studio, wall);
+    pillEl.hidden = !line;
+    if (!line || !target) return;
+    const { at } = target, scr = createTransform(transform).toScreen({ x: line.a.x + line.ux * at, z: line.a.z + line.uz * at });
+    const canInsert = at >= STUDIO_LIMITS.minWallLength && line.length - at >= STUDIO_LIMITS.minWallLength;
+    const canStep = canInsert && stepStudioWall(studio, wall.id, 50, at / line.length) !== null;
+    pillEl.innerHTML = `
           <button type="button" data-sp2d-act="step" ${!canStep ? 'disabled' : ''}>+ Step</button>
           <button type="button" data-sp2d-act="point" ${!canInsert ? 'disabled' : ''}>+ Point</button>
         `;
-        pillEl.style.left = `${Math.max(90, Math.min(transform.width - 90, scr.x))}px`;
-        pillEl.style.top = `${Math.max(65, Math.min(transform.height - 35, scr.z - 36))}px`;
-        pillEl.hidden = false;
-      } else {
-        pillEl.hidden = true;
-      }
-    } else {
-      pillEl.hidden = true;
-    }
-    const viewport = svg.getBoundingClientRect();
-    const controls: (Element | null)[] = [$('#view-modes'), $('#topright'), $('#toolbar'), $('#left'),
-      pillEl, rotationGroup,
-      ...svg.querySelectorAll('.sp2d-compass,.sp2d-scale-bar')];
-    // The format selector is a child of the editing tabs, outside the planner root.
-    controls.push($('#view-modes').querySelector('.studio-format-seg'));
-    const exclusions: LabelRect[] = controls.flatMap(control => {
-      if (!control) return [];
-      const style = root.ownerDocument.defaultView?.getComputedStyle(control);
-      if (style?.display === 'none' || style?.visibility === 'hidden' || style?.opacity === '0') return [];
-      const r = control.getBoundingClientRect();
-      return r.width && r.height ? [{ x: r.left - viewport.left, y: r.top - viewport.top, width: r.width, height: r.height }] : [];
-    });
+    pillEl.style.left = `${Math.max(90, Math.min(transform.width - 90, scr.x))}px`;
+    pillEl.style.top = `${Math.max(65, Math.min(transform.height - 35, scr.z - 36))}px`;
+  }
+  function render() {
+    updateSize();
+    const studio = model.scene.studio;
+    const sel = selectionState.room ?? null;
+    const actCab = selectionState.focusOn && !sel ? model.scene.activeWardrobe : null;
+    drawView();
+    drawPlan(studio, sel, actCab);
+    const piece = activePiece();
+    const turningBed = turningPiece();
+    rotationGroup.innerHTML = piece ? rotationHandle(piece, transform, rotation.active()) : turningBed ? rotationHandle(turningBed, transform, pieceRotation.active()) : '';
+    const guides = planPieces.active() ? planPieces.guides() : gestures.getGuides();
+    const drawState = gestures.getWallDrawState();
+    drawDrag(guides, drawState);
+    offerWallPoint(studio, sel);
     const markup = renderPlanLabels(layoutPlanLabels({ studioCtx, studio: studio ?? null, wardrobes: model.scene.wardrobes,
-      transform, selection: sel, activeCabinet: actCab, guides, drawing: drawState, exclusions,
+      transform, selection: sel, activeCabinet: actCab, guides, drawing: drawState, exclusions: coveredByControls(),
       ...(textMeasure ? { measureText: (text: string) => textMeasure.measureText(text).width } : {}),
     }));
     if (textLabels.innerHTML !== markup) textLabels.innerHTML = markup;

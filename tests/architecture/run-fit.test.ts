@@ -132,3 +132,11 @@ test('Fit to wall is offered only where it would work, and found once for each s
   assert.equal(createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }).fittableGap(short)!.key, gap.key, 'the same kitchen, the same answer');
   assert.equal(createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }).fittableGap(kitchen(400, true)), null, 'a kitchen at its walls is offered nothing');
 });
+
+test('Fit to wall is not offered any more once what is in the cabinets keeps them at their width', () => {
+  const { fittableGap, fitRunToWall } = createRunFit({ studioCtx: PLATFORM_OFFER.studioCtx }), scene = kitchen(400, false);
+  assert.ok(fittableGap(scene));
+  for (const { state } of scene.wardrobes) state.secs = [[{ k: 'oven', h: 60, y: 10 }], [], [], [], [], []];
+  assert.equal(fitRunToWall(scene).ok, false, 'an oven is made to a width');
+  assert.equal(fittableGap(scene), null);
+});

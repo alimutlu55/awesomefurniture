@@ -2,57 +2,26 @@ import * as THREE from "three";
 import { collectRenderAssets, disposeCabinetGroup } from './render-disposal';
 import { drawnSettings } from '../../domain/design/design-settings';
 
-/** Structural fingerprint of all wardrobes in the scene including active selection scope. Excludes floor pose. */
+/** What the selection adds to the drawing of the piece it is in. */
+const selectionKey = (state, selection, interaction) => [
+    !!selection?.focusOn, !!selection?.shapeEditing, !!selection?.showDimensions, !!interaction?.moveMode, !!selection?.placingDoors, !!selection?.editingSize,
+    selection?.deep, selection?.pillOn, selection?.leaf?.key, selection?.board, state.sel, state.item, state.divider, state.space
+];
+
+/** All pieces of a scene as drawn, and what is selected in the active one. A piece's place on the floor is left out. */
 export function sceneGeometryFingerprint(scene, selectionState, interactionState) {
-    if (!scene || !scene.wardrobes) return '';
-    const active = scene.activeWardrobe;
-    const focus = selectionState?.focusOn ?? false;
-    const shape = selectionState?.shapeEditing ?? false;
-    const dims = selectionState?.showDimensions ?? false;
-    const move = interactionState?.moveMode ? 'm' : '';
-    return JSON.stringify([
-        active, focus, shape, dims, move,
-        scene.wardrobes.map(w => {
-            const s = w.state, isAct = w.id === active;
-            return [
-                w.id, drawnSettings(s),
-                isAct ? [focus, shape, dims, move, selectionState?.deep, selectionState?.pillOn, s.sel, s.item, s.divider, s.space, selectionState?.leaf?.key, selectionState?.board,
-                    selectionState?.placingDoors] : null
-            ];
-        })
-    ]);
+    if (!scene?.wardrobes) return '';
+    const { activeWardrobe: active, wardrobes } = scene;
+    return JSON.stringify([active, wardrobes.map(({ id, state }) =>
+        [id, drawnSettings(state), id === active ? selectionKey(state, selectionState, interactionState) : null])]);
 }
 
-/** Per-wardrobe design fingerprint including active selection scope. */
-export function wardrobeDesignFingerprint(w, activeId, selectionState, interactionState) {
+/** One piece as drawn, and what is selected in it. */
+export function wardrobeDesignFingerprint({ id, state }, activeId, selectionState, interactionState) {
     // Without focus the former active piece already has the plain, unselected layout.
-    const s = w.state, isAct = w.id === activeId && (selectionState?.focusOn || selectionState?.shapeEditing ||
-        selectionState?.editingSize || selectionState?.placingDoors || selectionState?.leaf || selectionState?.board || interactionState?.moveMode);
-    return JSON.stringify([
-        w.id,
-        isAct ? [
-            selectionState?.focusOn ?? false,
-            selectionState?.shapeEditing ?? false,
-            selectionState?.showDimensions ?? false,
-            interactionState?.moveMode ? 'm' : '',
-            selectionState?.deep, selectionState?.pillOn, s.sel, s.item, s.divider, s.space, selectionState?.leaf?.key, selectionState?.board, selectionState?.placingDoors
-        ] : null,
-        drawnSettings(s)
-    ]);
-}
-
-export function createCvRectCache(cv) {
-    return function getCvRect() {
-        return cv?.getBoundingClientRect?.() ?? { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
-    };
-}
-
-export function createLabelDimMeasurer() {
-    return function labelDim(l) {
-        const scale = l.canvasScale ?? 1;
-        // CSS can change with viewport, focus and inline editing without changing the text.
-        return { w: (l.el.offsetWidth || 30) * scale, h: (l.el.offsetHeight || 18) * scale };
-    };
+    const selected = id === activeId && (selectionState?.focusOn || selectionState?.shapeEditing || selectionState?.editingSize
+        || selectionState?.placingDoors || selectionState?.leaf || selectionState?.board || interactionState?.moveMode);
+    return JSON.stringify([id, drawnSettings(state), selected ? selectionKey(state, selectionState, interactionState) : null]);
 }
 
 export function createCabinetBuildCache({ resources, boards, clothes, bags, trousers }) {
@@ -103,34 +72,10 @@ export function createCabinetBuildCache({ resources, boards, clothes, bags, trou
 
     function pruneExcept(activeIds, sharedMaterials, sharedGeometries) {
         const active = new Set(activeIds);
-        for (const [id, entry] of cache) {
-            if (!active.has(id)) {
-                resources.scene.remove(entry.Gr);
-                disposeCabinetGroup(entry.Gr, sharedMaterials, sharedGeometries);
-                entry.labs?.forEach(l => {
-                    if (!l.el?.classList?.contains('shape-handle') && !l.el?.classList?.contains('array-grip')) {
-                        l.el?.remove();
-                    }
-                    l.rulerNode?.remove();
-                });
-                cache.delete(id);
-            }
-        }
+        for (const id of [...cache.keys()]) if (!active.has(id)) disposeWardrobe(id, sharedMaterials, sharedGeometries);
     }
 
-    function disposeAll(sharedMaterials, sharedGeometries) {
-        for (const [, entry] of cache) {
-            resources.scene.remove(entry.Gr);
-            disposeCabinetGroup(entry.Gr, sharedMaterials, sharedGeometries);
-            entry.labs?.forEach(l => {
-                if (!l.el?.classList?.contains('shape-handle') && !l.el?.classList?.contains('array-grip')) {
-                    l.el?.remove();
-                }
-                l.rulerNode?.remove();
-            });
-        }
-        cache.clear();
-    }
+    const disposeAll = (sharedMaterials, sharedGeometries) => pruneExcept([], sharedMaterials, sharedGeometries);
 
     return {
         get,

@@ -2,6 +2,7 @@ import { createLegOffer, type LegOffer } from '../../application/commands/leg-of
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 import { frameSilhouette, LEG_FORMS, legSilhouette, type LegFormKey } from '../../domain/hardware/leg-shapes';
 import type { LegFinishKey } from '../../domain/hardware/leg-finishes';
+import { designKey } from '../../domain/design/design-settings';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { LegsChange } from '../../domain/wardrobe/legs-change';
 import { choiceRow, markBlockedChoices, syncChoiceRow } from './choice-row';
@@ -36,7 +37,7 @@ export function createLegFields({ studioCtx }: { readonly studioCtx: StudioConte
 
   /** Shows the rows for the chosen piece. What it offers is worked out again only when the piece changed. */
   function syncLegFields(root: HTMLElement, design: EditorDesign) {
-    const key = JSON.stringify({ ...design, sel: 0, item: -1, open: false });
+    const key = designKey(design);
     if (key !== read || !offer) { read = key; offer = legOffer(design); }
     const { styles, heights, finishes } = offer, row = root.querySelector<HTMLElement>('[data-leg-style-row]')!, cards = row.querySelector<HTMLElement>('div')!, shown = styles.map(s => s.key).join();
     row.hidden = !styles.length;

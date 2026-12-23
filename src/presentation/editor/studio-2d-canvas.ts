@@ -1,7 +1,6 @@
 import { planScale } from './studio-2d-overlays';
 import type { Studio } from '../../domain/studio/studio';
 import { cornerDegree, wallLine } from '../../domain/studio/studio';
-import type { EditorCabinet } from '../../application/projects/editor-scene';
 import { detectRooms, door2DPlan, wall2DPlan, window2DPlan, type Point2D } from '../../domain/studio/studio-plan';
 export type { Point2D };
 import { isWallUtility, openingNoun } from '../../domain/studio/wall-utilities';
@@ -120,38 +119,6 @@ export function renderOpenings(studio: Studio, selection: RoomSelection): string
         <text x="0" y="3" class="sp2d-util-icon">${openingNoun(o.kind).slice(0, 1).toUpperCase()}</text>
       </g>`);
     }
-  }
-  return out.join('');
-}
-
-/** Renders furniture / wardrobe footprints with bay lines and front orientation. */
-export function renderFurniture(wardrobes: readonly EditorCabinet[], activeId: number | null): string {
-  const out: string[] = [];
-  for (const c of wardrobes) {
-    const isAct = c.id === activeId;
-    const rad = (c.angle * Math.PI) / 180;
-    const cos = Math.cos(rad), sin = Math.sin(rad);
-    const hw = c.state.w / 2, hd = c.state.d / 2;
-    const corners: Point2D[] = [
-      { x: c.x - hw * cos - hd * sin, z: c.z + hw * sin - hd * cos },
-      { x: c.x + hw * cos - hd * sin, z: c.z - hw * sin - hd * cos },
-      { x: c.x + hw * cos + hd * sin, z: c.z - hw * sin + hd * cos },
-      { x: c.x - hw * cos + hd * sin, z: c.z + hw * sin + hd * cos },
-    ];
-    const pts = corners.map(p => `${p.x},${p.z}`).join(' ');
-    const bays = Math.max(1, c.state.n || 1);
-    const bayLines: string[] = [];
-    for (let i = 1; i < bays; i++) {
-      const frac = i / bays;
-      const b1 = { x: corners[0]!.x + (corners[1]!.x - corners[0]!.x) * frac, z: corners[0]!.z + (corners[1]!.z - corners[0]!.z) * frac };
-      const b2 = { x: corners[3]!.x + (corners[2]!.x - corners[3]!.x) * frac, z: corners[3]!.z + (corners[2]!.z - corners[3]!.z) * frac };
-      bayLines.push(`<line x1="${b1.x}" y1="${b1.z}" x2="${b2.x}" y2="${b2.z}" class="sp2d-furn-bay" vector-effect="non-scaling-stroke"/>`);
-    }
-    out.push(`<g class="sp2d-furniture-item ${isAct ? 'active' : ''}" data-cabinet-id="${c.id}">
-      <polygon points="${pts}" class="sp2d-furn-body" vector-effect="non-scaling-stroke"/>
-      <line x1="${corners[3]!.x}" y1="${corners[3]!.z}" x2="${corners[2]!.x}" y2="${corners[2]!.z}" class="sp2d-furn-front" vector-effect="non-scaling-stroke"/>
-      ${bayLines.join('')}
-    </g>`);
   }
   return out.join('');
 }
