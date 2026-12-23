@@ -235,6 +235,9 @@ test('without an identity the design stays in this browser: said, and only a des
   assert.deepEqual(seen(await open()), { ...UNTITLED, name: 'Design local', deferCreation: false, warning });
   await inBrowser('guest', 'second', null, 'Second', false);
   assert.deepEqual(seen(await open('?session=second')), { ...UNTITLED, name: 'Second', deferCreation: false, warning });
+  // A copy that cannot be read is what the person has to know first.
+  browser.kept.set('wardrobe:draft:guest:local', '{"document":{}}');
+  assert.deepEqual(seen(await open()), { ...UNTITLED, warning: 'The previous browser draft could not be read. It is still stored.' });
   await assert.rejects(open('?session=elsewhere'), /^Error: This design is not available in this browser while cloud saving is unavailable\.$/);
 });
 
