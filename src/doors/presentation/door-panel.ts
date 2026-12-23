@@ -21,7 +21,7 @@ export const doorsState = (piece: EditorDesign | undefined): unknown[] => [piece
  */
 export function createDoorPanel(studioCtx: StudioContext, ports: DoorPanelPorts) {
   requireStudioCtx(studioCtx, 'createDoorPanel');
-  const { lifetime } = ports, slot = ports.panel(), doc = slot?.ownerDocument, win = doc?.defaultView, doorChoiceArt = createDoorChoiceArt({ studioCtx });
+  const { lifetime, settings, edits, several } = ports, slot = ports.panel(), doc = slot?.ownerDocument, doorChoiceArt = createDoorChoiceArt({ studioCtx });
   if (!slot || !doc) return;
   // The column's row stands where the types' does, under the same heading: its name gives way to the way back to the whole piece.
   const cards = doc.createElement('div'), back = doc.createElement('button');
@@ -30,9 +30,7 @@ export function createDoorPanel(studioCtx: StudioContext, ports: DoorPanelPorts)
   // Said under the doors' type while one of them is refused: why.
   const why = doc.createElement('p');
   why.className = 'hp-note hp-why'; why.hidden = true;
-  /** Whether the panel speaks for several pieces now (doors-scope.ts), which then keeps the doors' type itself. */
-  const several = () => !!slot.closest<HTMLElement>('.hp')?.dataset.scope;
-  let frame = 0, seen: unknown[] = [];
+  let seen: unknown[] = [];
 
   function render() {
     const piece = ports.piece(), row = slot!.querySelector<HTMLElement>('[data-door-type]');
@@ -73,13 +71,12 @@ export function createDoorPanel(studioCtx: StudioContext, ports: DoorPanelPorts)
     }));
     why.hidden = marked || !said.length;
   }
-  /** Keeps the row on show true to the piece and the column chosen after any change (an undo too). */
-  function watch() {
-    if (slot!.closest<HTMLElement>('.hp')?.offsetParent) {
-      const now = [...doorsState(ports.piece()), several(), ports.column()];
-      if (now.some((v, i) => v !== seen[i])) { seen = now; render(); }
-    }
-    frame = win?.requestAnimationFrame(watch) ?? 0;
+  /** Keeps the row on show true to the piece and the column chosen after any change (an undo too). Drawn again only when its
+   * doors are others: a card being pressed or pointed at stays the card it is. */
+  function sync() {
+    if (!settings.shows('handles')) return;
+    const now = [...doorsState(ports.piece()), several(), ports.column()];
+    if (now.some((v, i) => v !== seen[i])) { seen = now; render(); }
   }
   lifetime.listen(cards, 'click', e => {
     const card = (e.target as Element).closest<HTMLElement>('[data-column-doors]'), column = ports.column();
@@ -94,6 +91,7 @@ export function createDoorPanel(studioCtx: StudioContext, ports: DoorPanelPorts)
     e.stopPropagation();
     if (type.dataset.d !== 'none' && doorOffers(studioCtx, piece, ports.widths()).offers.length) ports.commands.putAllDoors();
   }, true);
-  frame = win?.requestAnimationFrame(watch) ?? 0;
-  lifetime.cleanup(() => { if (frame) win?.cancelAnimationFrame(frame); frame = 0; for (const el of [cards, back, why]) el.remove(); });
+  settings.listen(sync);
+  const deaf = edits.listen(sync);
+  lifetime.cleanup(() => { deaf(); for (const el of [cards, back, why]) el.remove(); });
 }

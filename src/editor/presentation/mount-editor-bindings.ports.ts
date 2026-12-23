@@ -12,6 +12,7 @@ readonly cameraState: ReturnType<typeof import('../../view-3d/presentation/camer
 readonly interactionState: ReturnType<typeof import('../../editing/presentation/interaction-state.js').createInteractionState>;
 readonly renderState: ReturnType<typeof import('../../view-3d/presentation/render-state.js').createRenderState>;
 readonly changes: import('../../editing/application/changes').Changes;
+readonly redraws: import('../../editing/application/redraws').Redraws;
 readonly itemMenus: ReturnType<typeof import('./item-menus.js').createItemMenus>;
 readonly selectionState: import('../../editing/application/selection').Selection;
 readonly plannerState: ReturnType<typeof import('../../editing/presentation/planner-state.js').createPlannerState>;

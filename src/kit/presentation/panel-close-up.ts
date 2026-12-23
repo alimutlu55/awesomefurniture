@@ -1,11 +1,10 @@
+import type { SettingsPanel } from './settings-panel';
+
 /** A view of the camera: where it looks from and at (camera-controller.js camNow). */
 interface Pose { az: number; el: number; dist: number; x: number; y: number; z: number }
 
 export interface PanelCloseUpPorts {
-  /** The editor's root, which carries `props-open` while the settings panel is open. */
-  readonly app: HTMLElement;
-  /** The settings panel, which names its section in `data-context-section`. */
-  readonly panel: HTMLElement;
+  readonly settings: SettingsPanel;
   /** The canvas the model is drawn on: a drag on it is the person moving the view. */
   readonly canvas: HTMLElement;
   readonly camera: {
@@ -39,8 +38,8 @@ const BUTTONS = 66;
  * view: then the view steps back until it is whole again. Once the person moves the view themselves it is theirs: it stays as they left it. Every other panel
  * leaves the view alone, as before.
  */
-export function createPanelCloseUp({ app, panel, canvas, camera, cameraState, applies, piece, frontScreen, lifetime }: PanelCloseUpPorts) {
-  const win = app.ownerDocument.defaultView;
+export function createPanelCloseUp({ settings, canvas, camera, cameraState, applies, piece, frontScreen, lifetime }: PanelCloseUpPorts) {
+  const win = canvas.ownerDocument.defaultView;
   let before: (Pose & { vs: number; vz: number; height: number }) | null = null, moved = false, shown: number | undefined, down: { x: number; y: number } | null = null, frameId = 0;
   /** The view's height: the camera keeps what it shows the same size as a sheet makes the view shorter (camera-controller.js
    * keepScreenSize), so a distance kept across the panel opening and closing is kept per pixel of height. */
@@ -60,7 +59,7 @@ export function createPanelCloseUp({ app, panel, canvas, camera, cameraState, ap
     const across = Math.max(w, d, LEAST);
     camera.frameBox({ x: p.x, z: p.z, w: across, d: across, h: Math.max(h, LEAST), y }, turn + .2, .16, 1.2, false, false, true);
   }
-  const open = () => app.classList.contains('props-open') && panel.dataset.contextSection === 'handles';
+  const open = () => settings.shows('handles');
   /** Whether the piece's front stands whole in the view, clear of the buttons over it. */
   function whole() {
     const p = piece(), view = canvas.getBoundingClientRect();
@@ -83,10 +82,7 @@ export function createPanelCloseUp({ app, panel, canvas, camera, cameraState, ap
     camera.cameraFlyTo({ ...back, dist: back.dist * height() / back.height }, true);
     cameraState.vsT = back.vs; cameraState.vzT = back.vz;
   }
-  const Observer = app.ownerDocument.defaultView?.MutationObserver;
-  const watcher = Observer ? new Observer(() => { if (before && !open()) leave(); }) : null;
-  watcher?.observe(app, { attributes: true, attributeFilter: ['class'] });
-  watcher?.observe(panel, { attributes: true, attributeFilter: ['data-context-section'] });
+  settings.listen(() => { if (before && !open()) leave(); });
   lifetime.listen(canvas, 'pointerdown', e => { if (before) down = { x: (e as PointerEvent).clientX, y: (e as PointerEvent).clientY }; });
   lifetime.listen(canvas, 'pointermove', e => {
     if (before && down && Math.hypot((e as PointerEvent).clientX - down.x, (e as PointerEvent).clientY - down.y) > DRAG) moved = true;
@@ -105,6 +101,6 @@ export function createPanelCloseUp({ app, panel, canvas, camera, cameraState, ap
     frameId = win!.requestAnimationFrame(() => { frameId = 0; if (moved || !open()) return; if (before) frame(); else enter(); });
   }) : null;
   sized?.observe(canvas);
-  lifetime.cleanup(() => { watcher?.disconnect(); sized?.disconnect(); if (frameId) win?.cancelAnimationFrame(frameId); });
+  lifetime.cleanup(() => { sized?.disconnect(); if (frameId) win?.cancelAnimationFrame(frameId); });
   return { enter };
 }
