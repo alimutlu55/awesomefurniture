@@ -31,6 +31,21 @@ test('switching from an unfocused piece reuses it without leaving a hover highli
     assert.equal(hover.visible, false);
 });
 
+test('a piece that could not be drawn does not stop the others', t => {
+    const { model, renderer, renderState } = roomRenderFixture(t, { wardrobes: 2 }), [first, second] = model.scene.wardrobes, height = second.state.h + 1;
+    let fails = true;
+    renderState.renderCabinet = null;
+    // Its height can be read by everyone but, once, by the drawing itself.
+    Object.defineProperty(second.state, 'h', { enumerable: true, get() {
+        if (fails && renderState.renderCabinet === second) { fails = false; throw new Error('cannot be drawn'); }
+        return height;
+    } });
+    assert.throws(() => renderer.build(), /cannot be drawn/);
+    first.x += 10;
+    renderer.build();
+    assert.equal(renderState.wardrobeGroups[0].position.x, first.x);
+});
+
 test('the clothes on a rail are drawn again when their owner hangs them closer together', t => {
     const { model, renderer, renderState } = roomRenderFixture(t, { wardrobes: 1 }), { state } = model.scene.wardrobes[0];
     state.n = 4; state.secs[0] = [{ k: 'short', h: 100 }];

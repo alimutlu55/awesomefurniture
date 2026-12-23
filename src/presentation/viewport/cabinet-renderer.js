@@ -301,6 +301,13 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         renderState.renderActive = true;
         renderState.moveIcons = [];
     }
+    /** Puts the kept pieces where they stand now. One that could not be drawn is not kept, and waits for the next change. */
+    function placeKept() {
+        for (const cabinet of model.scene.wardrobes) {
+            const piece = buildCache.get(cabinet.id);
+            if (piece) place(piece, cabinet);
+        }
+    }
     /** Marks what is chosen in the active piece, on a picture that is kept. */
     function markChosen() {
         const { sel, item, divider } = renderDesign, active = model.scene.activeWardrobe;
@@ -329,7 +336,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         studio?.select(studioEditor?.valid() ?? null);
         const drawn = readScene(), selected = model.activeCabinet(), same = drawn === lastSceneFingerprint && !!buildCache.get(selected.id);
         lastSceneFingerprint = drawn;
-        if (same) model.scene.wardrobes.forEach(cabinet => place(buildCache.get(cabinet.id), cabinet)); else drawPieces();
+        if (same) placeKept(); else drawPieces();
         kitchenRuns?.sync(model.scene.wardrobes);
         renderDesign = selected.state;
         ({ Gr: renderState.Gr, hits: renderState.hits, outs: renderState.outs, ihits: renderState.ihits, itemGroups: renderState.itemGroups, dividerVisuals: renderState.dividerVisuals } =
