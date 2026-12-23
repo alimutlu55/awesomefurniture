@@ -117,8 +117,9 @@ function fittingFinish(tools: Pick<FittingTools, 'studioCtx' | 'resources' | 'gr
   return { panel, front: panel, box: ownBox ?? piece.box, boxBottom: ownBox ?? piece.boxBottom };
 }
 
-/** Works out a fitting's place; `piece` is what the piece's own boards, fronts and drawer boxes are made of. `overlayFrontOver` finds the front over the carcass that Make cuts for a drawer between
- * these heights, by its span from the piece's left face. */
+/** Works out a fitting's place; `piece` is what the piece's own boards, fronts and drawer boxes are made of.
+ * `overlayFrontOver` finds the front over the carcass that Make cuts for a drawer between these heights, by its span from the
+ * piece's left face. */
 export function fittingPlace(tools: Pick<FittingTools, 'studioCtx' | 'design' | 'getRenderDesign' | 'resources' | 'group' | 'box' | 'd'>, piece: FittingFinish, spot: FittingSpot,
   overlayFrontOver: (x0: number, x1: number, y0: number, y1: number) => DrawerFrontBoard | undefined): FittingPlace {
   const { studioCtx, design, getRenderDesign, box, d } = tools, { it, cx, y, sw, support, cut, frontSpan } = spot;

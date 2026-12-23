@@ -4,5 +4,5 @@
  */
 import type { MakePiece } from './make-parts';
 
-/** The same of a piece taken apart, which keeps it where it is not its own size. */
+/** The size over all of a piece taken apart: the one it keeps where that is not its own size, else its own. */
 export const overallOf = (mp: Pick<MakePiece, 'size' | 'overall'>): MakePiece['size'] => mp.overall ?? mp.size;
