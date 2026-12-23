@@ -1,5 +1,7 @@
 # The other tangled functions: implementation plan for stage 4
 
+**Paused:** tasks 27, 28 and 30 are in. The rest is paused by the owner's decision of 2026-12-23, until the files are in their modules.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** no function in `src` has more than 30 decisions of its own, except where the report of its task says why it reads better whole; nothing the app does is different.
