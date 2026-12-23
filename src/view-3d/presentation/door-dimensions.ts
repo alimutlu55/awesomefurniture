@@ -4,7 +4,7 @@ import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/stu
 import { doorFace } from '../../furniture/domain/drawings/fronts';
 import { decorateMeasurementBadge } from '../../kit/presentation/components/measurement-badge';
 import { lengthText, unitSuffix } from '../../kit/presentation/length-unit-state';
-import { chosenLeaf, type createSelectionState } from '../../editing/presentation/selection-state.js';
+import { chosenLeaf, type Selection } from '../../editing/application/selection';
 import { doorFrontKey, type FrontMotionState } from './front-motion-state';
 
 interface Label { visible?: boolean }
@@ -13,7 +13,7 @@ interface Ports {
   /** A ruler between two points of the piece with its text (cabinet-layout-renderer.js). */
   readonly dimLine: (a: Vector3, b: Vector3, text: string, cls: string, axis: string) => HTMLElement;
   readonly renderState: { readonly labs: Label[]; readonly frontMotion: Pick<FrontMotionState, 'label'> };
-  readonly selectionState: ReturnType<typeof createSelectionState>;
+  readonly selectionState: Selection;
 }
 
 /** A chosen door's own width and height, on its edges, as a chosen drawer shows its own: never the room behind it. They

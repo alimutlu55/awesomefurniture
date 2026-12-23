@@ -5,6 +5,7 @@ import type { createSceneCommands } from '../../layout/application/commands/scen
 import { createHeightFit, heightRefusal } from '../../layout/application/commands/height-fit';
 import type { DesignHistory } from '../../editing/application/history/design-edits';
 import type { EditorScene } from '../../editing/application/projects/editor-scene';
+import type { Selection } from '../../editing/application/selection';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import type { FixAction } from '../domain/rules/engine-rules';
 import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
@@ -15,13 +16,13 @@ export interface InsightFixPorts {
   readonly commands: PieceDesignCommands;
   readonly sceneCommands: ReturnType<typeof createSceneCommands>;
   readonly makeCommands: ReturnType<typeof createMakeCommands>;
-  readonly inspector: { update(keep?: boolean): void };
+  readonly selectionState: Pick<Selection, 'toFurniture'>;
   readonly history: Pick<DesignHistory, 'replaceWith'>;
   readonly shell: { toast(message: string): void };
 }
 
 /** A finding's fix applied with the editor's own commands (engine-fixes.ts): one undo step each. */
-export const createInsightFixes = ({ model, studioCtx, commands, sceneCommands, makeCommands, inspector, history, shell }: InsightFixPorts) => {
+export const createInsightFixes = ({ model, studioCtx, commands, sceneCommands, makeCommands, selectionState, history, shell }: InsightFixPorts) => {
   const heights = createHeightFit({ studioCtx });
   /** The kitchen, the desk or the bench piece `id` belongs to, made `to` cm high as one undo step, or why it cannot be. */
   function fitHeight(id: number, to: number): boolean {
@@ -33,7 +34,7 @@ export const createInsightFixes = ({ model, studioCtx, commands, sceneCommands, 
     return true;
   }
   return (action: FixAction): boolean => applyFix(action, {
-    scene: () => model.scene, select: id => { model.scene.activeWardrobe = id; inspector.update(false); },
+    scene: () => model.scene, select: id => selectionState.toFurniture({ piece: id }),
     splitSelectedBay: () => commands.splitBay(), thickerShelves: makeCommands.thickerShelves,
     topThickness: mm => sceneCommands.setTop({ thicknessMm: mm }),
     setConstruction: makeCommands.setConstruction,

@@ -19,6 +19,7 @@ import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
+import { selectionOf } from '../helpers/selection';
 const { renderCabinetFrame } = createFrameGeometry({ studioCtx: PLATFORM_STUDIO });
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
@@ -34,7 +35,7 @@ function fixture(room = true) {
   commands.followCeilings();
   let point = { x: -80, y: model.activeCabinet().state.h };
   const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom: {} as never, model, sceneCommands: commands,
-    picking: { frontPoint: () => point }, selectionState: { focusOn: true }, callbacks: { rebuild() {}, refresh() {} }, offer: furnitureOffer(platformPort) });
+    picking: { frontPoint: () => point }, selectionState: selectionOf(model, { focusOn: true }), callbacks: { rebuild() {}, refresh() {} }, offer: furnitureOffer(platformPort) });
   const target = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;
   const event = (pointerType: string) => ({ pointerId: 1, pointerType, preventDefault() {}, stopPropagation() {} }) as PointerEvent;
   return { model, commands, inspector, target, event, checkpoints, messages, move: (y: number) => { point = { ...point, y }; }, state: () => model.activeCabinet().state };

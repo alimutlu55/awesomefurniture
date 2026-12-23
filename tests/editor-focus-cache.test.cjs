@@ -11,16 +11,16 @@ test('switching empty spaces in the same bay rebuilds its Add button and space r
     const f = roomRenderFixture(t), state = f.model.activeCabinet().state;
     state.secs = Array.from({ length: 6 }, () => []);
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: 156.4, y: 90 }];
-    Object.assign(f.selectionState, { focusOn: true, deep: false, room: null });
+    f.selectionState.change({ focusOn: true, deep: false, room: null });
     f.renderer.build();
     const whole = f.renderState.Gr;
-    f.selectionState.deep = true;
-    f.model.choose({ space: { i: 0, x: 20, y: 50 } });
+    f.selectionState.change({ deep: true });
+    f.selectionState.change({ inside: { space: { i: 0, x: 20, y: 50 } } });
     f.renderer.build();
     assert.notEqual(f.renderState.Gr, whole, 'entering an empty space leaves the whole-piece cache');
     const low = f.renderState.labs.find(l => l.el.classList.contains('add'));
     const lowerGroup = f.renderState.Gr;
-    f.model.choose({ space: { i: 0, x: 20, y: 140 } });
+    f.selectionState.change({ inside: { space: { i: 0, x: 20, y: 140 } } });
     f.renderer.build();
     const high = f.renderState.labs.find(l => l.el.classList.contains('add'));
     assert.notEqual(f.renderState.Gr, lowerGroup);
@@ -54,7 +54,7 @@ test('transparent hit volumes do not count as the visible furniture frame', () =
 
 test('divider slider values remain centimetres when measurement badges use millimetres', t => {
     const f = roomRenderFixture(t), state = f.model.activeCabinet().state;
-    state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: 156.4, y: 90 }]; f.model.choose({ divider: 0 });
+    state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: 156.4, y: 90 }]; f.selectionState.change({ inside: { divider: 0 } });
     const { createWardrobeGeometry } = require('../src/furniture/domain/geometry/wardrobe-geometry.js');
     const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state), Node = f.nodes.app.constructor;
     const dom = { $: selector => f.nodes[selector.slice(1)] ??= new Node(), document: { querySelector: () => null } };

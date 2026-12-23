@@ -1,5 +1,6 @@
 import type { ShapeTemplateId, WardrobeShape } from '../../design/domain/wardrobe/shape/outline';
 import type { ShapeEdits } from '../application/shape-edits';
+import type { Selection } from '../../editing/application/selection';
 import { wardrobePanelThickness } from '../domain/wardrobe/carcass';
 import { addStep, MIN_SEGMENT, removePoint, resolveShape, setPanelAngle, setStepRise, shapePanels, splitPanel } from '../domain/wardrobe/shape/wardrobe-shape';
 import { shapeTemplates, createShapeArt } from './shape-art';
@@ -21,7 +22,7 @@ interface ShapeInspectorPorts {
     model: ShapeHandlePorts['model'];
     sceneCommands: ShapeEdits;
     picking: ShapeHandlePorts['picking'];
-    selectionState: { shapeEditing?: boolean; focusOn: boolean };
+    selectionState: Pick<Selection, 'shapeEditing' | 'focusOn' | 'change'>;
     callbacks: { refresh(): void; rebuild(): void; report?(message: string): void };
     /** The shapes the business offers, under its names (B24). */
     offer: Pick<FurnitureOffer, 'shapes' | 'offersShape'>;
@@ -61,14 +62,10 @@ export function createShapeInspector({ dom, model, sceneCommands, picking, selec
         const active = state().shape?.template ?? 'regular';
         // Choosing the shape already in use just reopens its editing session.
         if (id === active && id !== 'custom') {
-            selectionState.shapeEditing = true;
-            callbacks.refresh();
+            selectionState.change({ shapeEditing: true });
             return;
         }
-        if (sceneCommands.applyShapeTemplate(id)) {
-            selectionState.shapeEditing = true;
-            callbacks.refresh();
-        }
+        if (sceneCommands.applyShapeTemplate(id)) selectionState.change({ shapeEditing: true });
     }
 
     function field(label: string, data: Record<string, string | number>, value: number, opts: { min?: number; max?: number; step?: number; unit?: string } = {}) {
@@ -196,9 +193,7 @@ export function createShapeInspector({ dom, model, sceneCommands, picking, selec
         listen(dom.$('#shape-templates'), 'focusout', restoreCaption);
         listen(dom.$('#shape-fold'), 'toggle', () => {
             const open = dom.$<HTMLDetailsElement>('#shape-fold').open;
-            if (open === !!selectionState.shapeEditing) return;
-            selectionState.shapeEditing = open;
-            callbacks.rebuild();
+            if (open !== selectionState.shapeEditing) selectionState.change({ shapeEditing: open });
         });
     }
 

@@ -1,6 +1,6 @@
 import { INTERIOR_SNAP_CM, snapArmed, snapToleranceCm } from '../../basics/domain/geometry/alignment';
-/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'dom' | 'resources' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'rendering' | 'history' | 'inspector'>} ports */
-export function createDividerDrag({ dom, resources, model, picking, camera, cameraState, interactionState, commands, rendering, history, inspector }) {
+/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'dom' | 'changes' | 'resources' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'rendering' | 'history' | 'inspector'>} ports */
+export function createDividerDrag({ dom, resources, model, picking, camera, cameraState, interactionState, commands, rendering, history, changes, inspector }) {
     function beginDividerDrag(e, index, target = resources.cv) {
         const cabinet = model.activeCabinet();
         const d = cabinet.state.dividers?.[index], point = picking.frontPoint(e);
@@ -61,7 +61,7 @@ export function createDividerDrag({ dom, resources, model, picking, camera, came
         if (g.target.hasPointerCapture(g.pointer)) {
             g.target.releasePointerCapture(g.pointer);
         }
-        inspector.update(true);
+        changes.tell();
         if (!g.moved && !cancel && !g.shelf) {
             inspector.showPop(null, '#pop4');
         }

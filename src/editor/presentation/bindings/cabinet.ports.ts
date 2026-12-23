@@ -1,9 +1,8 @@
 /** Explicit dependencies consumed by ./cabinet.js. */
 export interface BindCabinetDimensionsPorts {
 readonly dom: ReturnType<typeof import('../../../kit/presentation/editor-dom.js').createEditorDom>;
-readonly rendering: Readonly<Pick<ReturnType<typeof import('../../../view-3d/presentation/cabinet-renderer.js').createCabinetRenderer>, 'build'>>;
-readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'update'>>;
-readonly selectionState: Pick<ReturnType<typeof import('../../../editing/presentation/selection-state.js').createSelectionState>, 'editingSize'>;
+readonly changes: Pick<import('../../../editing/application/changes').Changes, 'tell'>;
+readonly selectionState: Pick<import('../../../editing/application/selection').Selection, 'change' | 'toFurniture'>;
 readonly model: Pick<import('../../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet' | 'snapshot' | 'restore' | 'scene'>;
 readonly history: Readonly<Pick<ReturnType<typeof import('../../../editing/application/history/scene-history.js').createSceneHistory>, 'checkpoint'>>;
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../../layout/application/commands/scene-commands.js').createSceneCommands>, 'setCabinetSize' | 'setCabinetPose' | 'previewTranslation' | 'fillSpace' | 'setKitchenConstruction'>>;
@@ -47,9 +46,8 @@ readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-present
 
 export interface BindResetAllPorts {
 readonly dom: ReturnType<typeof import('../../../kit/presentation/editor-dom.js').createEditorDom>;
-readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'hidePop' | 'update'>>;
-readonly shell: Readonly<Pick<ReturnType<typeof import('../editor-shell.js').createEditorShell>, 'toast'>>;
+readonly selectionState: Pick<import('../../../editing/application/selection').Selection, 'toFurniture'>;
+readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'hidePop'>>;
 readonly plannerState: Pick<ReturnType<typeof import('../../../editing/presentation/planner-state.js').createPlannerState>, 'emptyDismissed'>;
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../../layout/application/commands/scene-commands.js').createSceneCommands>, 'resetCabinet'>>;
-readonly model: Pick<import('../../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet'>;
 }

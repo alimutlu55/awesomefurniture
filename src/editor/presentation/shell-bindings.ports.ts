@@ -92,10 +92,10 @@ readonly elements: Pick<ReturnType<typeof import('../../kit/presentation/editor-
 export interface BindRemoveWardrobePorts {
 readonly dom: ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>;
 readonly interactions: Readonly<Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement' | 'finishRotation' | 'finishWardrobeDrag'>>;
-readonly inspector: Readonly<Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'hidePop' | 'update'>>;
-readonly shell: Readonly<Pick<ReturnType<typeof import('./editor-shell.js').createEditorShell>, 'toast'>>;
+readonly inspector: Readonly<Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'hidePop'>>;
 readonly interactionState: Pick<ReturnType<typeof import('../../editing/presentation/interaction-state.js').createInteractionState>, 'rotationGesture' | 'wardrobeGesture'>;
-readonly selectionState: Pick<ReturnType<typeof import('../../editing/presentation/selection-state.js').createSelectionState>, 'deep' | 'pillOn' | 'shapeEditing'>;
+readonly changes: Pick<import('../../editing/application/changes').Changes, 'together'>;
+readonly selectionState: Pick<import('../../editing/application/selection').Selection, 'toFurniture'>;
 readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'scene'>;
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../layout/application/commands/scene-commands.js').createSceneCommands>, 'removeCabinet'>>;
 }

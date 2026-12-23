@@ -1,11 +1,10 @@
 /** What a key does to the piece in view: R turns it, Shift and an arrow moves what is chosen in it, an arrow walks through
  * it, Backspace and Delete take out, and a letter adds its fitting. Each answers whether the key was its own, so that a key
  * one of them leaves goes on to the next (keyboard.js). */
-import { boardHeld } from '../../../furniture/presentation/board-focus';
 import { quarterTurnCabinet } from '../../../layout/application/commands/cabinet-turn';
 import { cabinetPiece } from '../../../layout/domain/pieces/pieces';
 import { MODS } from '../../../furniture/domain/wardrobe/catalog.js';
-import { chosenLeaf } from '../../../editing/presentation/selection-state.js';
+import { boardHeld, chosenLeaf } from '../../../editing/application/selection';
 import { takeOffDoor } from '../front-actions';
 import { nextStanding } from '../../../design/domain/interior/chosen-part';
 
@@ -13,10 +12,10 @@ import { nextStanding } from '../../../design/domain/interior/chosen-part';
 
 /** R: a quarter turn of the whole piece, one undo step. With no piece chosen, in the plan, with a part of the room chosen or
  * in Make, R is a fitting's letter instead.
- * @param {Pick<Ports, 'studioCtx' | 'dom' | 'interactionState' | 'selectionState' | 'model' | 'sceneCommands' | 'history' | 'inspector' | 'make'>} ports
+ * @param {Pick<Ports, 'studioCtx' | 'dom' | 'interactionState' | 'selectionState' | 'model' | 'sceneCommands' | 'history' | 'changes' | 'make'>} ports
  * @param {KeyboardEvent} e */
 export function turnKey(ports, e) {
-    const { selectionState, model, sceneCommands, history, inspector, make } = ports;
+    const { selectionState, model, sceneCommands, history, changes, make } = ports;
     if (e.key.toLowerCase() !== 'r' || selectionState.studioView === '2d' || !selectionState.focusOn || selectionState.room || make?.active) return false;
     if (handElsewhere(ports, e)) return true;
     const cabinet = pieceToTurn(ports);
@@ -25,7 +24,7 @@ export function turnKey(ports, e) {
     if (e.repeat) return true;
     const snapshot = model.snapshot();
     if (quarterTurnCabinet(cabinet, sceneCommands)) history.checkpoint(snapshot);
-    inspector.update(true);
+    changes.tell();
     return true;
 }
 
@@ -81,14 +80,12 @@ function nudgeBoard(commands, state, index, key) {
 }
 
 /** An arrow: left and right to the next bay, round from the last to the first; up and down the bay over the things in it.
- * @param {Pick<Ports, 'model' | 'selectionState' | 'inspector'>} ports
+ * @param {Pick<Ports, 'model' | 'selectionState'>} ports
  * @param {KeyboardEvent} e */
-export function walkKey({ model, selectionState, inspector }, e) {
+export function walkKey({ model, selectionState }, e) {
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         const { state: { n }, chosen } = model.activeCabinet();
-        model.choose({ bay: (chosen.bay + (e.key === 'ArrowRight' ? 1 : n - 1)) % n, item: -1 });
-        selectionState.deep = selectionState.pillOn = true;
-        inspector.update();
+        selectionState.toFurniture({ inside: { bay: (chosen.bay + (e.key === 'ArrowRight' ? 1 : n - 1)) % n, item: -1 }, deep: true });
         return true;
     }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -96,8 +93,7 @@ export function walkKey({ model, selectionState, inspector }, e) {
         const { state, chosen } = model.activeCabinet(), items = state.secs[chosen.bay];
         if (items.length) {
             // A space is not a thing in the bay (chosen-part.ts).
-            model.choose({ item: nextStanding(items, chosen.item, e.key === 'ArrowUp' ? 1 : -1) });
-            inspector.update();
+            selectionState.toFurniture({ inside: { item: nextStanding(items, chosen.item, e.key === 'ArrowUp' ? 1 : -1) } });
         }
         return true;
     }
@@ -106,14 +102,14 @@ export function walkKey({ model, selectionState, inspector }, e) {
 
 /** Backspace and Delete take out what is chosen, and only that: a door, a divider or loose shelf, a shelf board as the board it
  * is, a fitting. With nothing chosen in the bay Backspace takes its topmost fitting, and Delete is not the piece's.
- * @param {Pick<Ports, 'model' | 'selectionState' | 'inspector' | 'commands' | 'redraw'>} ports
+ * @param {Pick<Ports, 'model' | 'selectionState' | 'changes' | 'inspector' | 'commands'>} ports
  * @param {KeyboardEvent} e */
 export function deleteKey(ports, e) {
     const { model, selectionState, inspector, commands } = ports, { chosen } = model.activeCabinet();
     const door = chosenLeaf(selectionState, model.scene.activeWardrobe, chosen);
     if (e.key !== 'Backspace' && !(e.key === 'Delete' && (door || chosen.divider >= 0 || chosen.item >= 0))) return false;
     e.preventDefault();
-    if (!selectionState.focusOn) inspector.update();
+    if (!selectionState.focusOn) selectionState.toFurniture();
     else if (door) takeOffDoor(door, ports);
     else if (chosen.divider >= 0) commands.removeDivider();
     else if (boardHeld(selectionState, model.scene.activeWardrobe, chosen)) inspector.itemAction('del');

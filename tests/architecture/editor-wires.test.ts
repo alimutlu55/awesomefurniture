@@ -237,3 +237,18 @@ test('a design come back to: what the page says of it, its menus and dialogs, th
     assert.deepEqual(saved().wardrobes, []);
   });
 });
+
+test('a fitting taken out from its panel leaves the doors open, so the place it left is seen', { timeout }, async t => {
+  const open = await openAgain(t, { kind: 'wardrobe', width: 100, shape: 'regular' }, ({ does }) => { does(({ piece }) => { piece.setDoors('hinged'); piece.addMod('folded'); }); });
+  const tapDoor = () => open.tap(open.editor!, -20, 120, 30);
+  await open.tap(open.editor!, 0, 100, 30);
+  await tapDoor();
+  assert.ok(page.all('button', 'Open or close this door').length, 'shut to begin with');
+  await page.key('Escape');
+  await page.key('ArrowUp');
+  await page.press('Size');
+  await page.press('Remove folded shelf');
+  assert.ok(!page.all('button', 'Close item settings').length, 'its panel closes');
+  await tapDoor();
+  assert.ok(page.all('button', 'Close').length, 'the door stands open');
+});

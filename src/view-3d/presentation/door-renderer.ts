@@ -37,7 +37,7 @@ import { styledPanel } from './front-style-geometry';
 import { createRunningFigure } from './running-figure';
 import { boardSeed } from './board-geometry';
 import { decorateFront, frameMetal } from './front-surface';
-import { chosenLeaf, type createSelectionState } from '../../editing/presentation/selection-state.js';
+import { chosenLeaf, type Selection } from '../../editing/application/selection';
 import { createSlidingDoorRenderer } from './sliding-door-renderer';
 import { slides } from '../../furniture/domain/wardrobe/sliding-doors';
 import { clipToFaceWidths } from '../../furniture/domain/kitchen/owned-fronts';
@@ -56,7 +56,7 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
   const { runningFigure } = createRunningFigure({ studioCtx });
   /** Render door leaves and identify each moving front in its cabinet's closed frame. */
   function renderCabinetDoors(design: EditorDesign, widths: readonly number[], group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Parameters<typeof createDecorMaterial>[0], panel: Material, hardware: Material,
-      picked?: { selection: ReturnType<typeof createSelectionState>; piece: Pick<EditorCabinet, 'id' | 'chosen'> | null },
+      picked?: { selection: Selection; piece: Pick<EditorCabinet, 'id' | 'chosen'> | null },
       items: readonly { readonly it: { readonly k: string }; readonly group: Object3D; readonly hit?: Object3D }[] = [],
       /** A kitchen unit's widths along its face as it stands in a corner (corner-widths.ts): a door a return covers is a fixed panel there. */
       faceWidths: readonly FaceWidth[] = [],

@@ -25,7 +25,7 @@ test('switching from an unfocused piece reuses it without leaving a hover highli
     const first = renderState.wardrobeGroups[0], hover = renderState.outs[0];
     hover.visible = true;
     model.select(2);
-    selectionState.focusOn = true;
+    selectionState.change({ focusOn: true });
     renderer.build();
     assert.equal(renderState.wardrobeGroups[0] === first, true);
     assert.equal(hover.visible, false);
@@ -82,7 +82,7 @@ test('a door by a wall is drawn stopped square, and opens all the way again once
 test('the reach line follows the reach the project sets, and is not drawn without one', t => {
     const { model, renderer, renderState, selectionState } = roomRenderFixture(t, { wardrobes: 1 });
     const line = () => renderState.labs.filter(l => l.reachFrom).map(l => l.el.innerHTML || l.el.textContent);
-    selectionState.focusOn = true;
+    selectionState.change({ focusOn: true });
     renderer.build();
     assert.deepEqual(line(), []);
     model.scene.maxReach = 190;
@@ -96,7 +96,7 @@ test('the reach line follows the reach the project sets, and is not drawn withou
 test('the reach line stays at its height while the piece is hung higher', t => {
     const { model, renderer, renderState, selectionState } = roomRenderFixture(t, { wardrobes: 1 });
     const [piece] = model.scene.wardrobes, height = () => renderState.labs.filter(l => l.reachFrom).map(l => piece.y + l.reachFrom.y);
-    selectionState.focusOn = true; model.scene.maxReach = 190;
+    selectionState.change({ focusOn: true }); model.scene.maxReach = 190;
     renderer.build();
     assert.deepEqual(height(), [190]);
     piece.y = 40;
@@ -129,7 +129,7 @@ test('the sizes on a piece are written in the unit that is set now', t => {
     t.after(() => setLengthUnit('cm'));
     const { renderer, renderState, selectionState } = roomRenderFixture(t, { wardrobes: 1 });
     const width = () => renderState.labs.map(l => l.el.innerHTML || l.el.textContent).find(text => /^W /.test(text));
-    selectionState.focusOn = true;
+    selectionState.change({ focusOn: true });
     renderer.build();
     assert.match(width(), /^W 156.4 cm$/);
     setLengthUnit('mm');
@@ -141,7 +141,7 @@ test('a board that is moved shows it on the chosen piece, also after only its ne
     const { model, renderer, renderState, selectionState, inspector } = roomRenderFixture(t, { wardrobes: 2 }), [piece, other] = model.scene.wardrobes;
     inspector.editableDividerClearance = () => {};
     piece.state.dividers = [{ i: 0, orientation: 'vertical', x: 80, y0: 0, y1: 100 }];
-    model.choose({ bay: 0, divider: 0 }); selectionState.focusOn = true;
+    selectionState.change({ inside: { bay: 0, divider: 0 } }); selectionState.change({ focusOn: true });
     renderer.build();
     const board = renderState.dividerVisuals[0];
     assert.ok(board);
