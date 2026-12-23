@@ -2,6 +2,7 @@ import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { isWorktopFixture, type WorktopFixture } from '../../../design/domain/kitchen/kitchen-units';
 import type { KitchenSpan } from '../../../furniture/domain/kitchen/kitchen-runs';
 import type { LetInBody } from '../../../furniture/domain/placed-piece';
+import { sectionOrigins, sectionWidths } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { bodySeenFrom, hasBowl, openedFor, type WorktopCutout, worktopCutouts } from './worktop-cutouts';
 import { type WorktopUnit, worktopsOf } from './on-worktop';
 
@@ -33,6 +34,9 @@ export function hangingIn(cuts: readonly WorktopCutout[], units: readonly Workto
 }
 /** What hangs in each of these pieces from the worktops over them. */
 export const letInBodies = (studioCtx: StudioContext, tops: readonly KitchenSpan[], units: readonly WorktopUnit[]): Hanging => hangingIn(worktopCutouts(studioCtx, tops, units), units);
-/** Whether a sink's bowl hangs in this piece: one let into the worktop over it. */
-export const holdsBowl = (studioCtx: StudioContext, units: readonly WorktopUnit[], unit: WorktopUnit): boolean =>
-  hangingIn(worktopCutouts(studioCtx, worktopsOf(studioCtx, units), units).filter(cut => hasBowl(cut.of)), [unit]).size > 0;
+/** Whether a sink's bowl hangs in bay `bay` of this piece: one let into the worktop over it, or built into it. */
+export function holdsBowl(studioCtx: StudioContext, units: readonly WorktopUnit[], unit: WorktopUnit, bay: number): boolean {
+  const from = sectionOrigins(studioCtx, unit.state)[bay]!, to = from + sectionWidths(studioCtx, unit.state)[bay]!;
+  const bowls = worktopCutouts(studioCtx, worktopsOf(studioCtx, units), units).filter(cut => hasBowl(cut.of));
+  return (hangingIn(bowls, [unit]).get(unit.id) ?? []).some(({ x0, x1 }) => x1 > from && x0 < to);
+}

@@ -42,7 +42,7 @@ export const FILL_STEP: SpecStepDef = {
   tools: ['piece:add-item'], hand: 'Drawers, shelves or a pull-out added one by one to an empty cabinet and dragged to their heights.', room: true,
   applies: (design, offer) => isFixture(design) || rulesOf(offer, design).ih(0) <= 0 ? 'It keeps nothing: fill the cabinet under it or beside it.' : true,
   fits: (design, at, offer, stands) => holds(design, at.bay)
-    ?? (stands && holdsBowl(offer.studioCtx, stands.scene.wardrobes, stands.cabinet) ? 'It stands under the sink: it stays empty for the bowl and the pipes. Keep this in the cabinet beside it.' : true),
+    ?? (stands && holdsBowl(offer.studioCtx, stands.scene.wardrobes, stands.cabinet, at.bay) ? 'It stands under the sink: it stays empty for the bowl and the pipes. Keep this in the cabinet beside it.' : true),
   run: step => {
     const { design, offer, at, commands, piece } = step, purpose = step.value.purpose as Purpose;
     const doorIn = () => cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).find(d => d.of > 0 && d.openings.some(o => o.bay === at.bay)), hung = doorIn();

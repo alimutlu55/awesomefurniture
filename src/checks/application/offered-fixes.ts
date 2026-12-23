@@ -37,10 +37,10 @@ export function createOfferedFixes({ studioCtx }: { readonly studioCtx: StudioCo
    * tried once. */
   function offered(input: DrawingInput, evaluation: Evaluation): Evaluation {
     const tried = new Map<string, string | null>();
-    const splitRefused = (action: Extract<FixAction, { kind: 'split-bay' }>) => {
+    const splitRefused = (action: Extract<FixAction, { kind: 'split-bay' }>): string | null => {
       const bay = `${action.piece}.${action.bay}`;
       if (!tried.has(bay)) tried.set(bay, whyNotSplit(input, action));
-      return tried.get(bay)!;
+      return tried.get(bay) ?? null;
     };
     /** A finding with this fix as it can be made. A `why` that ends in a full stop names the strip already. */
     const asOffered = (finding: EngineFinding, fix: Fix): EngineFinding => {

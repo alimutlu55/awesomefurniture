@@ -163,16 +163,20 @@ test('with its cabinet taken out, a sink goes to the nearest cabinet that holds 
 });
 
 test('an edit that leaves the bowl no room is refused, and takes no sink out that its cabinet can carry still', async () => {
-  const e = editor([60, 60, 60], 'bins'), [first, second, third] = e.pieces('base') as [EditorCabinet, EditorCabinet, EditorCabinet];
-  for (const piece of [first, third]) piece.state.secs = [[fill('oven', 74)]];
-  createSceneCommands(() => e.model.scene, { studioCtx }).addKitchenUnit('sink-top', { size: { w: 50 } });
-  e.pieces('sink-top')[0]!.x = second.x + 4;
-  assert.equal(newMisfit(null, e.model.scene), null, 'its cabinet has room for it as it stands');
-  await e.edit(() => e.commands.setCabinetSize('h', second.state.h - 10, true, second));
-  assert.deepEqual([e.refused, e.pieces('sink-top').length], [["lid over the bins stands 12 mm into the sink's bowl"], 1]);
-  // Too shallow for it, the cabinet carries it no longer: the sink goes, and no cabinet beside it is blamed.
-  await e.edit(() => e.commands.setCabinetSize('d', 40, true, e.pieces('base')[1]!));
-  assert.deepEqual([e.refused.length, e.pieces('sink-top').length, e.said.at(-1)], [1, 0, 'The sink is taken out: no worktop has room for it any more.']);
+  // With an end panel closing the run too: that one is part of the worktop, and no piece of the design.
+  for (const panel of [0, 1.8]) {
+    const e = editor([60, 60, 60], 'bins'), [first, second, third] = e.pieces('base') as [EditorCabinet, EditorCabinet, EditorCabinet];
+    for (const piece of [first, third]) piece.state.secs = [[fill('oven', 74)]];
+    third.state.rightPanelThickness = panel;
+    createSceneCommands(() => e.model.scene, { studioCtx }).addKitchenUnit('sink-top', { size: { w: 50 } });
+    e.pieces('sink-top')[0]!.x = second.x + 4;
+    assert.equal(newMisfit(null, e.model.scene), null, 'its cabinet has room for it as it stands');
+    await e.edit(() => e.commands.setCabinetSize('h', second.state.h - 10, true, second));
+    assert.deepEqual([e.refused, e.pieces('sink-top').length], [["lid over the bins stands 12 mm into the sink's bowl"], 1]);
+    // Too shallow for it, the cabinet carries it no longer: the sink goes, and no cabinet beside it is blamed.
+    await e.edit(() => e.commands.setCabinetSize('d', 40, true, e.pieces('base')[1]!));
+    assert.deepEqual([e.refused.length, e.pieces('sink-top').length, e.said.at(-1)], [1, 0, 'The sink is taken out: no worktop has room for it any more.']);
+  }
 });
 
 test('a cabinet beside an old sink that never had room can still be taken out', async () => {
@@ -362,11 +366,15 @@ test('an assistant is offered what can be done under a sink, with an example tha
   assert.equal(notNow.find(one => one.do === 'split-bay')?.why, "It would not work that way: partition stands 18 mm into the sink's bowl.");
 });
 
-test('a cabinet is kept empty for the sink exactly where the bowl hangs in it, not beside it', () => {
+test('a bay is kept empty for the sink exactly where the bowl hangs in it, not beside it', () => {
   // The sink's rim lies 1.5 cm over the next cabinet; its bowl hangs in the first alone.
   const scene = sceneOf(spec({ room: { width: 400, depth: 300 }, kitchen: [{ unit: 'base', against: 1, from: 0, width: 80 }, { unit: 'base', width: 80 }, { unit: 'sink-top', width: 50, against: 1, from: 31.5 }] }));
   const fill = (piece: number) => spec({ edit: [{ piece, steps: [{ do: 'fill', bay: 1, purpose: 'food' }] }] }, { onto: scene });
   const [under, beside] = [fill(1), fill(2)];
   assert.match(under.ok ? '' : under.problems[0]!.message, /^It stands under the sink: it stays empty for the bowl and the pipes\./);
   assert.ok(beside.ok, JSON.stringify(beside));
+  // Nor is the bay beside a sink that is built into the same cabinet.
+  const steps = [{ do: 'split-bay', bay: 1 }, { do: 'place-fitting', bay: 1, kind: 'sink' }, { do: 'fill', bay: 2, purpose: 'food' }];
+  const own = spec({ room: { width: 400, depth: 300 }, kitchen: [{ unit: 'base', against: 1, from: 0, width: 100, steps }] });
+  assert.ok(own.ok, JSON.stringify(own));
 });

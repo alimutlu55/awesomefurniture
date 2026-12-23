@@ -38,8 +38,9 @@ function carried(piece: Pose, from: UnitPose, to: UnitPose): Pose {
  * Every edit passes here (build/application/projects/after-edit.ts, spec/application/build-from-spec.ts): a
  * sink or hob stays with its worktop, whatever was done to the kitchen. It goes along with the cabinet under its middle;
  * where the worktop no longer holds it, it goes to the nearest place that does and has room under it (`roomUnder`), a sink
- * made narrower where that needs it; where none does, it is taken out with it. One the edit itself puts where the
- * cabinet has no room for it goes over the middle of that cabinet; where that is no better, it stays, for the editor to refuse.
+ * made narrower where that needs it; where none does, it stays over its own cabinet for the editor to refuse the edit, and is
+ * taken out where that one is deleted or carries it no longer. One the edit itself puts where the cabinet has no room for it
+ * goes over the middle of that cabinet; where that is no better, it stays, for the editor to refuse.
  * One that stood off a worktop before the edit is left alone: an old project opens and is changed as it was, and Design
  * check names it (engine/rules/on-worktop.ts). A hood then goes along with its hob (hood-following.ts).
  */
@@ -75,8 +76,8 @@ export function createWorktopSettling({ studioCtx, roomUnder }: { readonly studi
       if (!was || !stood || !onWorktop(stood)) return [];
       const under = unitUnder(oldTops, before.wardrobes, was), now = under && after.wardrobes.find(unit => unit.id === under.id);
       const goes = under && now && !moved(was, piece) && (moved(under, now) || under.state.d !== now.state.d);
-      // A cabinet taken out of its worktop is no edit to refuse: what that leaves no room for goes with it.
-      const whole = stood.top!.units.every(id => after.wardrobes.some(unit => unit.id === id));
+      // To delete a cabinet of its worktop is no edit to refuse: what that leaves no room for goes with it.
+      const whole = before.wardrobes.every(unit => !stood.top!.units.includes(unit.id) || after.wardrobes.some(({ id }) => id === unit.id));
       return [{ piece, old: was, under, own: whole ? now?.id : undefined, from: { x: piece.x, y: piece.y, z: piece.z, angle: piece.angle }, was: surfaceOf(stood)!, fine: hasBoardRound(stood), byHand: moved(was, piece), aim: goes ? carried(piece, under, now) : null }];
     });
     /** How one ended up that did not stay as the edit left it. */
