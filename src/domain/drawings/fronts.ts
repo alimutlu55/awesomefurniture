@@ -18,6 +18,7 @@ import { furnitureTraits } from '../furniture/furniture-traits';
 import { frontOwn } from '../wardrobe/made-fronts';
 import { FRONT_TYPES, fittingFrontType, type FrontMotionKind, type FrontTypeKey } from '../wardrobe/front-types';
 import { type FaceWidth } from '../kitchen/corner-widths';
+import { derivedOf } from './derive-once';
 import { kitchenFittingFronts, type FittingFront, type FrontBay, type FrontLists } from './kitchen-piece-fronts';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -95,11 +96,11 @@ export type CargoPulloutDetail = CargoPullout & {
 };
 
 export interface PiecefrontsResult {
-  readonly fronts: Front[];
-  readonly inside: Inside[];
+  readonly fronts: readonly Front[];
+  readonly inside: readonly Inside[];
   readonly covered: boolean;
-  readonly cornerPullouts: CornerPullout[];
-  readonly cargoPullouts: CargoPulloutDetail[];
+  readonly cornerPullouts: readonly CornerPullout[];
+  readonly cargoPullouts: readonly CargoPulloutDetail[];
   readonly invalidFridgeSplit?: boolean;
 }
 
@@ -163,8 +164,16 @@ const slidingFronts = (studioCtx: StudioContext, design: EditorDesign): Front[] 
  * its door leaves, hinged on the side nearer its end, over its fittings, shelves, partitions and rails. An open
  * wardrobe: those fittings, nothing over them. A kitchen unit: each fitting's own front where it is built (overlay
  * fronts), a wide door as two leaves, a tall fridge as fridge over freezer, with the cupboards' shelves behind.
+ * A drawing or a check asks for one piece's a dozen times: read once a pass (derive-once.ts) for one face, and frozen.
  */
 export function piecefronts(studioCtx: StudioContext, design: EditorDesign, faceWidths: readonly FaceWidth[] = []): PiecefrontsResult {
+  return derivedOf('fronts ' + JSON.stringify(faceWidths), design, () => {
+    const read = readFronts(studioCtx, design, faceWidths);
+    for (const list of [read.fronts, read.inside, read.cornerPullouts, read.cargoPullouts]) Object.freeze(list).forEach(front => Object.freeze(front));
+    return Object.freeze(read);
+  });
+}
+function readFronts(studioCtx: StudioContext, design: EditorDesign, faceWidths: readonly FaceWidth[]): PiecefrontsResult {
   // The rules read a design being edited; nothing is selected in a drawing.
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing), widths = geometry.widths();
   const found: FrontLists = { fronts: [], inside: [], cornerPullouts: [], cargoPullouts: [] }, overlay = overlaysFronts(design), stock = wardrobePanelThickness(studioCtx, design);
