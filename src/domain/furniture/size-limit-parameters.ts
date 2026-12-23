@@ -1,7 +1,7 @@
 import { defineParameter, nameInSentence, type ParameterAssignContext, type ParameterDesign, type ParameterRange } from '../construction/parameter-registry';
 import { constructionOf, type Construction, type SizeLimitsMm } from '../make/make-construction';
 import { lowestHeightOf, SIZE_AXES, SIZE_KINDS, type SizeAxis, type SizeKind, type SizeKindKey, type SizeSide } from './size-kinds';
-import { appliesToKind } from './size-kind-parameters';
+import { appliesToSizeKind } from './size-kind-parameters';
 import { savedSizeLimitMm } from './size-limit-values';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -47,7 +47,7 @@ function sizeLimitParameter<const Kind extends SizeKindKey, const Side extends S
   const key = keyOf(kind.key, side, axis);
   const [lo, hi] = kind.platform[axis];
   const platform = { min: lo * 10, max: hi * 10, step: 1 };
-  const appliesTo = appliesToKind(kind);
+  const appliesTo = appliesToSizeKind(kind);
   const range = pairRange(kind, axis, side);
   const assign = (studioCtx: StudioContext, design: ParameterDesign, mm: number, context?: ParameterAssignContext): ParameterDesign | null => {
     if (!appliesTo(design, studioCtx)) return null;

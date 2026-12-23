@@ -14,7 +14,7 @@ import { handlePlacement, type resolveLeafHandle } from '../../domain/wardrobe/h
 import { frontMadeStyle } from '../../domain/wardrobe/made-fronts';
 import { trayFrontHeight } from '../../domain/wardrobe/shoe-tray';
 import { drawerSlide } from './drawer-slide';
-import type { DrawerFrontBoard, FittingFront, FittingPlace, FittingTools } from './fitting-place';
+import type { DrawerFrontBoard, FrontSpot, FittingPlace, FittingTools } from './fitting-place';
 import { styledPanel } from './front-style-geometry';
 import { handleMesh } from './hardware';
 import type { RunningFigure } from './running-figure';
@@ -47,7 +47,7 @@ function besideBox({ sides, sw }: Pick<FittingPlace, 'sides' | 'sw'>, spacers: B
 
 /** The drawer's open box and its runners (drawer-mechanism.ts), and the part of it that travels: the boards over and under it
  * and the runners' cabinet members stay with the carcass. */
-function drawBox(tools: DrawerTools, place: FittingPlace, front: FittingFront, spacers: Beside): THREE.Group {
+function drawBox(tools: DrawerTools, place: FittingPlace, front: FrontSpot, spacers: Beside): THREE.Group {
   const { studioCtx, design, box, group, d, runner, metal } = tools;
   const { y, core, base, shelf, frontStock, finish } = place, taken = besideBox(place, spacers);
   const capped = y + place.it.h < place.ceiling - .05 && place.topSpans.length > 0;
@@ -58,7 +58,7 @@ function drawBox(tools: DrawerTools, place: FittingPlace, front: FittingFront, s
 
 /** A drawer's front as it is drawn: its middle and width across, the board Make cuts it from where it is on show and whole,
  * the style it is made in, and whether a door covers it. */
-interface DrawnFront extends FittingFront {
+interface DrawnFront extends FrontSpot {
   readonly cx: number; readonly w: number;
   readonly behind: boolean;
   readonly board: DrawerFrontBoard | undefined;
@@ -66,7 +66,7 @@ interface DrawnFront extends FittingFront {
 }
 /** A drawer's front on show is made in the piece's front style (made-fronts.ts); behind a door that covers it, it is a plain
  * board with a finger grip: a handle would reach through the door (D4). Decided drawer by drawer. */
-function drawnFront(tools: DrawerTools, { cx, sw, fit, overlay, cut }: FittingPlace, { y0, y1, centre }: FittingFront, spacers: Beside): DrawnFront {
+function drawnFront(tools: DrawerTools, { cx, sw, fit, overlay, cut }: FittingPlace, { y0, y1, centre }: FrontSpot, spacers: Beside): DrawnFront {
   const { studioCtx, getRenderDesign, drawerFrontAt } = tools, design = getRenderDesign(), half = design.w / 2;
   const across = overlay ? { w: overlay.x1 - overlay.x0, cx: (overlay.x0 + overlay.x1) / 2 - half }
     : { w: sw - spacers.left - spacers.right - 2 * fit.side, cx: cx + (spacers.left - spacers.right) / 2 };

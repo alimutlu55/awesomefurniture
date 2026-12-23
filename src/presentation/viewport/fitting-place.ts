@@ -55,7 +55,7 @@ export interface FittingSpot {
 /** What a fitting's boards, its own front and its box are made of. */
 export interface FittingFinish { readonly panel: THREE.Material; readonly front: THREE.Material; readonly box: THREE.Material; readonly boxBottom: THREE.Material }
 /** A fitting's own front: its height and the z of its middle. */
-export interface FittingFront { readonly y0: number; readonly y1: number; readonly centre: number }
+export interface FrontSpot { readonly y0: number; readonly y1: number; readonly centre: number }
 export interface FittingPlace extends FittingSpot {
   readonly finish: FittingFinish;
   /** How thick the boards over and under it are, and a front of its own inside the carcass. */
@@ -65,7 +65,7 @@ export interface FittingPlace extends FittingSpot {
   readonly fit: InnerFrontFit;
   readonly inside: number;
   /** A front of its own: where it stands, and the board it is where it lies over the carcass. */
-  readonly front: FittingFront | null;
+  readonly front: FrontSpot | null;
   readonly overlay: DrawerFrontBoard | undefined;
   /** How deep the boards over and under it are, and their middle. */
   readonly board: { readonly depth: number; readonly centre: number };
