@@ -7,10 +7,6 @@ import type { ExperienceDocument, ExperienceLifetime } from './lifetime.ports';
 export interface DayDialPorts {
   /** Where its button goes (the top bar's right group). */
   readonly bar: HTMLElement;
-  /** The item of the ⋮ menu it goes before, and the menu's button: on phones the bar has no room for its own. */
-  readonly menuAnchor: HTMLElement;
-  readonly menuButton: HTMLElement;
-  closeMenu(): void;
   /** The editor's own element: the dial floats in it, above the toolbar. */
   readonly container: HTMLElement;
   readonly document: ExperienceDocument;
@@ -44,20 +40,15 @@ const knob = (hour: number) => {
 /**
  * The day dial: one slim bar over the view, above the toolbar. Drag the sun through the day (6:00 to 23:00) and the room's
  * light follows live: the sun through the window, the sky, and after sunset the lamps. The bulb changes the room's lamp
- * (automatic, a colour temperature, or off); the dot is the viewer's time now. The sun button in the top bar, on phones the
- * item of the ⋮ menu, opens and closes it and shows the time.
+ * (automatic, a colour temperature, or off); the dot is the viewer's time now. The sun button in the top bar opens and
+ * closes it and shows the time.
  */
 export function createDayDial(ports: DayDialPorts) {
   const { document: doc, lifetime } = ports;
   const button = doc.createElement('button');
   button.type = 'button'; button.className = 'tb xp-mood-button xp-day-button';
-  button.title = 'Light';
+  button.setAttribute('aria-expanded', 'false'); button.title = 'Light';
   ports.bar.prepend(button);
-  const item = doc.createElement('button');
-  item.type = 'button'; item.className = 'mi xp-light-item'; item.setAttribute('role', 'menuitem');
-  ports.menuAnchor.before(item);
-  const openers = [button, item];
-  for (const opener of openers) opener.setAttribute('aria-expanded', 'false');
   const dial = doc.createElement('div');
   dial.className = 'xp-dial'; dial.hidden = true;
   dial.setAttribute('role', 'group'); dial.setAttribute('aria-label', 'Time of day and room light');
@@ -72,9 +63,7 @@ export function createDayDial(ports: DayDialPorts) {
 
   function render() {
     const m = ports.mood(), hour = clampHour(m.hour), lamp = roomLamp(m.lamp), lit = litLamp(m.lamp, hour);
-    const sky = icon(hour >= 20.5 ? MOON : SUN);
-    button.innerHTML = sky + `<span>${clockTime(hour)}</span>`;
-    item.innerHTML = sky + `<span data-i18n-sense="in the room">Light</span><b>${clockTime(hour)}</b>`;
+    button.innerHTML = icon(hour >= 20.5 ? MOON : SUN) + `<span>${clockTime(hour)}</span>`;
     button.setAttribute('aria-label', `Light: ${clockTime(hour)}`);
     if (doc.activeElement !== range) range.value = String(MINUTES(hour));
     range.style.setProperty('--knob', knob(hour));
@@ -98,19 +87,18 @@ export function createDayDial(ports: DayDialPorts) {
   }
   function toggle(show: boolean = dial.hidden === true) {
     dial.hidden = !show;
-    for (const opener of openers) opener.setAttribute('aria-expanded', String(show));
+    button.setAttribute('aria-expanded', String(show));
     button.classList.toggle('on', show);
     if (show) { place(); render(); }
   }
   const hourOf = () => Number(range.value) / 60;
   lifetime.listen(button, 'click', () => toggle(dial.hidden === true));
-  lifetime.listen(item, 'click', () => { ports.closeMenu(); toggle(dial.hidden === true); });
   lifetime.listen(range, 'input', () => { ports.change({ hour: hourOf() }, false); render(); });
   lifetime.listen(range, 'change', () => { ports.change({ hour: hourOf() }, true); render(); });
   lifetime.listen(now, 'click', () => { ports.change({ hour: clampHour(ports.now()) }, true); render(); });
   lifetime.listen(bulb, 'click', () => { ports.change({ lamp: nextLamp(ports.mood().lamp) }, true); render(); });
-  lifetime.listen(dial, 'keydown', e => { if ((e as KeyboardEvent).key === 'Escape') { toggle(false); button.focus(); if (doc.activeElement !== button) ports.menuButton.focus(); } });
+  lifetime.listen(dial, 'keydown', e => { if ((e as KeyboardEvent).key === 'Escape') { toggle(false); button.focus(); } });
   if (ports.view) lifetime.listen(ports.view, 'resize', () => { if (!dial.hidden) place(); });
   render();
-  return { render, toggle, open: () => !dial.hidden, dispose() { button.remove(); item.remove(); dial.remove(); } };
+  return { render, toggle, open: () => !dial.hidden, dispose() { button.remove(); dial.remove(); } };
 }
