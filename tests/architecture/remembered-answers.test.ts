@@ -125,7 +125,9 @@ test('what a few fittings hold is the planner\'s own answer for each configurati
 
 test('a Make report, its drawings and a door\'s facts follow a piece that is changed in place', () => {
   const offer = createSpecOffer(PLATFORM_STUDIO), room = starterLayouts(offer, true).find(r => r.item.spec.wardrobes?.length)!;
-  const scene = createEditorMapper({ studioCtx: PLATFORM_STUDIO }).projectToScene(buildFromSpec({ ...room.item.spec, name: 'x' }, 'x', { offer }).project);
+  const built = buildFromSpec({ ...room.item.spec, name: 'x' }, 'x', { offer });
+  assert.ok(built.ok);
+  const scene = createEditorMapper({ studioCtx: PLATFORM_STUDIO }).projectToScene(built.project)!;
   const { makeReport } = createMakeReport({ studioCtx: PLATFORM_STUDIO }), piece = scene.wardrobes[0]!;
   const read = (s: EditorScene) => unasked([makeReport(s), technicalDrawings(PLATFORM_STUDIO, drawingInputOf(s)), pieceDoorFacts(PLATFORM_STUDIO, drawingInputOf(s), piece.id)]);
   const said = [JSON.stringify(read(scene))];
