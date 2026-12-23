@@ -85,7 +85,7 @@ const DRAWN = KEYS.filter(key => setting(key).drawn);
 
 /** A copy of the settings saved as they are, without those that are not set: from a design to be saved, or from a saved one. */
 export function savedAsIs(from: Pick<EditorDesign, SavedAsIs>): Pick<EditorDesign, SavedAsIs> {
-  return Object.fromEntries(SAVED_AS_IS.flatMap(key => from[key] === undefined ? [] : [[key, structuredClone(from[key])]]));
+  return Object.fromEntries(SAVED_AS_IS.flatMap(key => from[key] == null ? [] : [[key, structuredClone(from[key])]]));
 }
 
 /** What the 3D view draws of a design: while it stays the same, the piece is not built again. */

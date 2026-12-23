@@ -31,7 +31,7 @@ const inputOf = (scene: EditorScene) =>
 
 /** A piece and the same piece with one setting changed to another value a person could give it. */
 const SAMPLES: { readonly [K in Setting]-?: readonly [piece: () => EditorState, value: (design: EditorState) => EditorDesign[K]] } = {
-  construction: [wardrobe, d => ({ ...d.construction!, wallStripOverMm: 20 })],
+  construction: [wardrobe, () => ({ joints: 'dowel', back: 'grooved', wallStripOverMm: 20 })],
   plinthHeight: [kitchen, () => 12],
   plinthSetback: [kitchen, () => 5],
   stands: [wardrobe, () => 'floor'],
@@ -66,7 +66,8 @@ const SAMPLES: { readonly [K in Setting]-?: readonly [piece: () => EditorState, 
   reachLine: [wardrobe, () => true],
   shape: [wardrobe, d => ({ template: 'custom', top: [{ x: 0, y: d.h - 60 }, { x: 1, y: d.h }] })],
   corners: [wardrobe, () => ({ topLeft: true })],
-  product: [wardrobe, () => 'kitchen'],
+  // The save format takes a unit only with its product, so the piece without it has everything else of a kitchen unit.
+  product: [() => { const { product: _, ...rest } = kitchen(); return rest; }, () => 'kitchen'],
   unit: [kitchen, () => 'upper'],
   unitType: [kitchen, () => 'b:studio:base-60'],
   piecePreset: [wardrobe, () => 'bookcase'],
@@ -85,6 +86,7 @@ test('what is saved as it is leaves out what is not set and shares nothing with 
   const saved = savedAsIs({ plinthHeight: 0, cornerStrip: undefined, wallStrips: { left: 5 }, endPanelSides: [1] });
   assert.deepEqual(saved, { plinthHeight: 0, wallStrips: { left: 5 }, endPanelSides: [1] });
   assert.ok(!('cornerStrip' in saved), 'a setting that is there but not set is not saved');
+  assert.deepEqual(savedAsIs({ shape: null } as unknown as Parameters<typeof savedAsIs>[0]), {}, 'an empty value is not set either: the save format would refuse the whole design for it');
   const design = { wallStrips: { left: 5 }, construction: { joints: 'dowels', back: 'grooved', methods: { base: 'legs' } } as EditorDesign['construction'] };
   const copy = savedAsIs(design);
   assert.notEqual(copy.wallStrips, design.wallStrips);
@@ -100,21 +102,14 @@ test('every setting is there again after the design is saved and opened', () => 
   }
 });
 
-test('the save format knows every setting saved as it is', () => {
-  let kept = 0;
+test('the save format knows every setting saved as it is, and takes its value', () => {
   for (const key of KEYS.filter(k => entry(k).saved === 'as-is')) {
     const [, after] = changed(key), project = sceneToProject(createProject('p', 'P'), sceneOf(after));
-    let state: EditorState;
-    try { state = projectToScene(deserializeProject(serializeProject(project)))!.wardrobes[0]!.state; } catch (error) {
-      // One setting alone need not make a piece that can be built; the format must still know its name.
-      const issues = (error as { issues?: { code: string; message: string }[] }).issues;
-      assert.ok(issues, `${key}: ${error}`);
-      assert.deepEqual(issues.filter(i => i.code === 'unrecognized_keys'), [], key);
-      continue;
-    }
-    assert.deepEqual(state[key], after[key], key); kept++;
+    const opened = () => projectToScene(deserializeProject(serializeProject(project)))!.wardrobes[0]!.state[key];
+    // The platform has no unit type of a business: the format knows the setting, and looks its value up in the catalog.
+    if (key === 'unitType') assert.throws(opened, /Unknown kitchen-units id/);
+    else assert.deepEqual(opened(), after[key], key);
   }
-  assert.ok(kept >= 15, `only ${kept} settings were saved and opened`);
 });
 
 test('the 3D view builds a piece again when a setting it draws changes, and only then', () => {
@@ -123,7 +118,9 @@ test('the 3D view builds a piece again when a setting it draws changes, and only
     const [before, after] = changed(key), was = keys(before), is = keys(after);
     assert.deepEqual(was.map((text, i) => text !== is[i]), [entry(key).drawn, entry(key).drawn], key);
   }
-  assert.equal(drawnSettings(wardrobe()).length, KEYS.filter(k => entry(k).drawn).length);
+  // Named here as well: a setting that is drawn and not marked so would leave an old picture on the screen.
+  assert.deepEqual(KEYS.filter(key => !entry(key).drawn).sort(), ['piecePreset', 'proposal', 'reachLine', 'unitType']);
+  assert.equal(drawnSettings(wardrobe()).length, KEYS.length - 4);
 });
 
 test('the Changes tab tells a change of every setting that is not left out on purpose', () => {
