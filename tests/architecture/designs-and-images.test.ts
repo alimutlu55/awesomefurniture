@@ -53,6 +53,18 @@ test('the page has two tabs, the designs and the images, and a way back to the d
   assert.deepEqual(on.at, ['Your designs', 'designs']);
 });
 
+test('the tools of the designs come and go with them, and make room for what can be done with a chosen one', { timeout }, async t => {
+  const on = await open(t, [image(1)]), tools = () => [page.all('button', 'New design').length, page.all('field', 'Find a design').length, page.all('button', 'Rename').length];
+  await on.toImages();
+  assert.deepEqual([tools(), page.all('button', 'Select').length], [[0, 0, 0], 0]);
+  await page.press('Your designs');
+  assert.deepEqual(tools(), [1, 1, 0]);
+  await page.press('Select');
+  assert.deepEqual(tools(), [0, 0, 1]);
+  await page.press('Done');
+  assert.deepEqual(tools(), [1, 1, 0]);
+});
+
 test('the browser\'s Back leads from the two pages to the design, and Forward to the images again', { timeout }, async t => {
   const on = await open(t, [image(1)]);
   await on.toImages(); await page.press('Your designs'); await page.press('Your images');

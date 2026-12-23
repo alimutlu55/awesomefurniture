@@ -1,5 +1,6 @@
 import { currentLanguage, onLanguageChange, translate } from '../../../kit/presentation/i18n/language';
 import { bindLocalizedUi } from '../../../kit/presentation/i18n/localized-ui';
+import { bindPageViewport } from '../../../kit/presentation/page-viewport';
 import type { ProjectSummary } from '../../application/ports/project-repository';
 import { createDesignDialog } from './name-dialog';
 import { createLibraryTabs, type LibraryPage, type PageBeside } from './library-tabs';
@@ -25,8 +26,12 @@ interface LibraryActions {
   turned(page: LibraryPage): void;
 }
 
-/** Parent destination only. It never mutates the live editor or owns persistence. With a page `beside` the designs, the two
- * share it: tabs stand where the heading is without one, under the way back to the current design. */
+const icon = (path: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${path}</svg>`;
+const BACK = icon('<path d="M12.2 4.4 6.6 10l5.6 5.6"/>'), FIND = icon('<circle cx="8.8" cy="8.8" r="5.6"/><path d="m13 13 4 4"/>'), ADD = icon('<path d="M10 3v14M3 10h14"/>');
+const SELECT = icon('<path d="m2.6 5.4 1.5 1.5 2.7-3M2.6 13.2l1.5 1.5 2.7-3M10.2 5.6h7.2M10.2 13.6h7.2"/>'), DONE = icon('<path d="m4.4 10.6 3.8 3.8 7.6-8.6"/>');
+
+/** Parent destination only. It never mutates the live editor or owns persistence. At the top the way back to the current
+ * design and the heading; with a page `beside` the designs, the tabs of the two in its place. The tools float at the bottom. */
 export function mountDesignLibrary(document: Document, actions: LibraryActions, beside: PageBeside | null = null) {
   const host = document.createElement('div'); host.id = 'design-library'; host.hidden = true;
   host.dataset.theme = document.documentElement.dataset.theme ?? 'light';
@@ -38,11 +43,11 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
   const page = el('section', 'page'); page.setAttribute('aria-label', 'Your designs');
   const content = el('div', 'content'), header = el('header');
   const heading = el('h1', '', 'Your designs'); heading.tabIndex = -1;
-  const select = el('button', 'select', 'Select'); select.setAttribute('aria-pressed', 'false');
-  const add = el('button', 'new', '＋'); add.setAttribute('aria-label', 'New design');
-  const sort = el('p', 'sort', 'Recently edited');
-  header.append(beside ? sort : heading, select, add);
+  const back = el('button', 'back glass'); back.innerHTML = BACK; back.setAttribute('data-i18n-preserve-attributes', 'aria-label');
+  const tools = el('div', 'tools'), select = el('button', 'select glass'), find = el('label', 'find glass');
+  const add = el('button', 'new'); add.innerHTML = ADD; add.setAttribute('aria-label', 'New design');
   const search = el('input', 'search'); search.type = 'search'; search.placeholder = 'Find a design'; search.setAttribute('aria-label', 'Find a design');
+  find.innerHTML = FIND; find.append(search);
   const message = el('p', 'message'); message.setAttribute('role', 'status');
   const retry = el('button', 'retry', 'Retry'); retry.hidden = true;
   const status = el('div', 'status'); status.setAttribute('role', 'status');
@@ -53,16 +58,19 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
   empty.append(el('h2', '', 'A place for your ideas.'), el('p', '', 'Start a design for your room.'));
   const emptyNew = el('button', 'primary', 'New design'); empty.append(emptyNew);
   const note = el('p', 'note');
-  const bar = el('div', 'managebar'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Selected design actions');
+  const bar = el('div', 'managebar glass'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Selected design actions');
   const rename = el('button', '', 'Rename'), duplicate = el('button', '', 'Duplicate'), remove = el('button', 'danger', 'Delete');
-  bar.append(rename, duplicate, remove);
-  const designs = el('div'), back = el('button', 'back'); back.hidden = true; back.setAttribute('data-i18n-preserve-attributes', 'aria-label');
-  designs.append(header, ...(beside ? [] : [sort]), search, message, retry, status, placeholder, list, empty, note);
+  bar.append(rename, duplicate, remove); tools.append(select, find, add, bar);
+  const designs = el('div');
+  designs.append(tools, message, retry, status, placeholder, list, empty, note);
   const tabs = beside && createLibraryTabs(document, designs, beside, turned => { if (selecting) choose(false); actions.turned(turned); });
-  content.append(...(beside && tabs ? [back, tabs.element, designs, beside.element] : [designs])); page.append(content); shadow.append(page, bar);
+  header.append(back, tabs ? tabs.element : heading);
+  content.append(header, designs, ...(beside ? [beside.element] : [])); page.append(content); shadow.append(page);
   const dialog = createDesignDialog(document, shadow);
   document.body.append(host);
   const stopTranslation = bindLocalizedUi(shadow);
+  // The tools stay above the keyboard of a phone, and what was found stays in sight.
+  const freeViewport = bindPageViewport(host, document.defaultView!);
   let state: LibraryState = { items: [], currentId: null, warning: null, localOnly: true };
   let selecting = false, selected: string | null = null, busy = false, generation = 0;
   let fetching = false, loaded = false, activeId: string | null = null;
@@ -88,11 +96,11 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
   function choose(on: boolean) { selecting = on; selected = null; render(); }
   function selectedRow() { return state.items.find(item => item.id === selected); }
   function controls() {
-    select.textContent = selecting ? 'Done' : 'Select'; select.setAttribute('aria-pressed', String(selecting));
+    select.innerHTML = selecting ? DONE : SELECT; select.setAttribute('aria-label', selecting ? 'Done' : 'Select'); select.setAttribute('aria-pressed', String(selecting));
     const waiting = busy || fetching || !loaded;
     select.disabled = waiting; add.disabled = waiting; emptyNew.disabled = waiting;
     retry.disabled = waiting; search.disabled = waiting; back.disabled = waiting;
-    bar.hidden = !selecting;
+    bar.hidden = !selecting; add.hidden = selecting; find.hidden = selecting || !state.items.length;
     for (const button of [rename, duplicate, remove]) button.disabled = waiting || !selectedRow();
     for (const row of list.querySelectorAll<HTMLButtonElement>('button')) {
       row.disabled = waiting;
@@ -124,17 +132,12 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
       const date = new Date(item.updatedAt);
       const edited = Number.isNaN(date.valueOf()) ? 'Saved in this browser' : 'Edited ' + new Intl.DateTimeFormat(currentLanguage(), { dateStyle: 'medium' }).format(date);
       copy.append(name, el('small', '', edited));
-      if (item.id === state.currentId) copy.append(el('span', 'badge', 'Current design'));
       row.append(frame, copy); list.append(row); observer.observe(row);
     }
     const current = state.items.find(item => item.id === state.currentId);
     back.hidden = !current;
-    if (current) {
-      const name = el('span', '', current.name); name.setAttribute('translate', 'no');
-      back.replaceChildren(name); back.setAttribute('aria-label', translate('Open') + ' ' + current.name);
-    }
-    select.hidden = !state.items.length; search.hidden = state.items.length <= 8;
-    sort.hidden = !state.items.length; empty.hidden = !!state.items.length;
+    if (current) back.setAttribute('aria-label', translate('Open') + ' ' + current.name);
+    select.hidden = !state.items.length; empty.hidden = !!state.items.length;
     if (!items.length && state.items.length) list.append(el('p', 'message', 'No designs match your search.'));
     note.textContent = state.localOnly ? 'Saved for your next visit in this browser.' : 'Your designs are saved. This browser holds your access.';
     note.hidden = !state.items.length;
@@ -210,6 +213,6 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
     show(page: LibraryPage = 'designs') { host.dataset.theme = document.documentElement.dataset.theme ?? 'light'; host.hidden = false; tabs?.show(page); start(); },
     hide() { host.hidden = true; tabs?.show(null); selecting = false; selected = null; search.value = ''; },
     error(text: string) { loaded = true; message.textContent = text; message.classList.add('error'); retry.hidden = false; controls(); },
-    dispose() { tabs?.dispose(); stopDates(); stopTranslation(); observer.disconnect(); dialog.dispose(); host.remove(); },
+    dispose() { tabs?.dispose(); freeViewport(); stopDates(); stopTranslation(); observer.disconnect(); dialog.dispose(); host.remove(); },
   };
 }
