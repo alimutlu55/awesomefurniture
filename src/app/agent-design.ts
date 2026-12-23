@@ -1,5 +1,6 @@
 import { mendedCode } from './link-code';
-import { type AlsoDone, buildFromSpec, createSpecOffer } from '../application/spec/build-from-spec';
+import { type AlsoDone, buildFromSpec } from '../application/spec/build-from-spec';
+import { createSpecOffer } from '../application/spec/spec-offer';
 import type { EditorScene } from '../application/projects/editor-scene';
 import { planningProblems } from '../application/spec/agent-planning';
 import { createPresetWidths } from '../application/spec/preset-width';

@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { handleAgentMcp } from '../../src/app/agent-mcp';
 import { AGENT_MCP_PATH } from '../../src/infrastructure/business/entry-serving';
 import { memoryDesignStores } from '../../src/application/spec/agent-design-store';
-import { createSpecOffer } from '../../src/application/spec/build-from-spec';
+import { createSpecOffer } from '../../src/application/spec/spec-offer';
 import { COMMANDS_WITHOUT_STEP, ROOM_EDITS_WITHOUT_STEP } from '../../src/application/spec/agent-reach';
 import { SPEC_STEPS } from '../../src/application/spec/spec-steps';
 import { ROOM_STEPS } from '../../src/application/spec/room-steps';

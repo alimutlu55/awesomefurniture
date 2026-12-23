@@ -13,7 +13,7 @@ import { createEditorMapper, startingScene } from '../../src/application/project
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { agentCatalog } from '../../src/app/agent-catalog';
 import { partActions } from '../../src/app/agent-actions';
-import { createSpecOffer } from '../../src/application/spec/build-from-spec';
+import { createSpecOffer } from '../../src/application/spec/spec-offer';
 import { createPieceDescriber } from '../../src/application/spec/describe-piece';
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import { studioContext, type StudioContext } from '../../src/domain/catalog/studio-context';

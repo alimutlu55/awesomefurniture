@@ -18,7 +18,7 @@ import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { createEditorState } from '../projects/editor-state';
 import type { EditorScene } from '../projects/editor-scene';
-import type { SpecOffer } from './build-from-spec';
+import type { SpecOffer } from './spec-offer';
 import { wallId } from './spec-walls';
 
 /**

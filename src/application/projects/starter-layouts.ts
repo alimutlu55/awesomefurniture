@@ -6,7 +6,7 @@ import type { RoomTemplate, RoomTemplateId } from '../../domain/rooms/room-templ
 import type { SketchNode } from '../../domain/sketch/sketch';
 import { pieceRefusal, roomIsPlanned } from '../../domain/sets/set-requirements';
 import { createStudio, type BuiltInStudioId } from '../../domain/studio/studio-templates';
-import type { SpecOffer } from '../spec/build-from-spec';
+import type { SpecOffer } from '../spec/spec-offer';
 import { buildRoom } from '../spec/build-spec-plan';
 import { setEntries } from '../spec/build-spec-sets';
 import { BUILT_IN_LAYOUTS } from './built-in-layouts';

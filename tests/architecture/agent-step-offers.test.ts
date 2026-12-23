@@ -4,7 +4,7 @@ import { partActions, type PartRef } from '../../src/app/agent-actions';
 import { changeSpec, type AgentAction } from '../../src/app/agent-apply';
 import { checkSpecFor } from '../../src/app/agent-design';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { createSpecOffer } from '../../src/application/spec/build-from-spec';
+import { createSpecOffer } from '../../src/application/spec/spec-offer';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
 
 /**

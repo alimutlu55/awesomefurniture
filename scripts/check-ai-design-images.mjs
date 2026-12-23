@@ -21,7 +21,8 @@ const fixture = '.ai-image-review.html';
 await writeFile(fixture, `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
 <main id="fixture" style="height:100dvh;width:100%"></main><script type="module">
 import { mountEditor } from '/src/presentation/editor/mount-editor.ts'; import { platformMount } from '/scripts/lib/platform-mount.mjs';
-import { buildFromSpec, specOffer } from '/src/application/spec/build-from-spec.ts';
+import { buildFromSpec } from '/src/application/spec/build-from-spec.ts';
+import { specOffer } from '/src/application/spec/spec-offer.ts';
 import { platformCatalog } from '/src/domain/catalog/platform-catalog.ts';
 const offer = specOffer(platformCatalog());
 import { createEditorMapper } from '/src/application/projects/editor-mapper.ts';

@@ -1,4 +1,5 @@
-import { buildFromSpec, type SpecBuild, type SpecOffer } from '../spec/build-from-spec';
+import { buildFromSpec, type SpecBuild } from '../spec/build-from-spec';
+import type { SpecOffer } from '../spec/spec-offer';
 import { buildRoom } from '../spec/build-spec-plan';
 import { setFootprints, type SetFootprint } from '../spec/build-spec-sets';
 import { DESIGN_SPEC_VERSION, type DesignSpec, type SpecSet } from '../../domain/spec/design-spec';

@@ -7,7 +7,7 @@ import { resolveHandle, type HandleFinish } from '../../domain/wardrobe/handles'
 import { SLIDING_START_CARRIAGE, slidingStart, slidingSystem } from '../../domain/wardrobe/sliding-doors';
 import { createDesignCommands } from '../commands/design-commands';
 import type { EditorCabinet } from '../projects/editor-scene';
-import type { SpecOffer } from './build-from-spec';
+import type { SpecOffer } from './spec-offer';
 import type { AskedPiece } from './spec-piece-checks';
 
 /**

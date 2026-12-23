@@ -1,5 +1,6 @@
 import { catalogFromSource, type CatalogSource } from '../../domain/catalog/catalog-source';
-import { buildFromSpec, specOffer } from '../../application/spec/build-from-spec';
+import { buildFromSpec } from '../../application/spec/build-from-spec';
+import { specOffer } from '../../application/spec/spec-offer';
 import type { Catalog } from '../../domain/catalog/resolve-catalog';
 import type { DesignSpec } from '../../domain/spec/design-spec';
 import type { EditorScene } from '../../application/projects/editor-scene';

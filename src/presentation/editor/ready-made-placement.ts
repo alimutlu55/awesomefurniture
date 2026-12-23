@@ -1,5 +1,5 @@
 import { starterLayouts } from '../../application/projects/starter-layouts';
-import type { SpecOffer } from '../../application/spec/build-from-spec';
+import type { SpecOffer } from '../../application/spec/spec-offer';
 import type { ProjectDocument } from '../../domain/project/project';
 import type { FeaturesPort } from '../../domain/features/feature-on';
 import { buildInBackground } from '../experience/spec-worker-client';

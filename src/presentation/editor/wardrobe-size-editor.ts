@@ -7,7 +7,7 @@ import { furnitureTraits } from '../../domain/furniture/furniture-traits';
 export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, listen, callbacks, offer, allowed, studioCtx: known }: Omit<WardrobeSizeBackendPorts, 'rebuild' | 'report'> & {
   dom: ReturnType<typeof import('./editor-dom').createEditorDom>;
   sceneCommands: WardrobeSizeBackendPorts['sceneCommands'] & SurfaceShapeEditorPorts['sceneCommands'];
-  offer: import('../../application/spec/build-from-spec').SpecOffer;
+  offer: import('../../application/spec/spec-offer').SpecOffer;
   allowed(state: import('../../application/projects/editor-scene').EditorState): boolean;
   listen: SurfaceShapeEditorPorts['listen'];
   callbacks: SurfaceShapeEditorPorts['callbacks'];

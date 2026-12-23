@@ -34,7 +34,7 @@ test('the page plans and builds in place once its worker fails', async t => {
   const { PLATFORM_STUDIO } = await import('../helpers/platform-catalog');
   const { createEditorState } = await import('../../src/application/projects/editor-state');
   const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
-  const { createSpecOffer } = await import('../../src/application/spec/build-from-spec');
+  const { createSpecOffer } = await import('../../src/application/spec/spec-offer');
   const { planInBackground } = await import('../../src/presentation/editor/planner-worker-client');
   const { buildInBackground } = await import('../../src/presentation/experience/spec-worker-client');
   // A worker whose catalog does not resolve: it takes the source, then fires its error event on the page.

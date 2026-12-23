@@ -15,7 +15,7 @@ import { homeBody } from '../src/presentation/marketing/home-page';
 import { homeCopy } from '../src/presentation/marketing/home-copy';
 import { seoHead, escapeHtml } from '../src/presentation/marketing/seo';
 import { agentGuide } from '../src/app/agent-api';
-import { specOffer } from '../src/application/spec/build-from-spec';
+import { specOffer } from '../src/application/spec/spec-offer';
 import { siteEntry } from './lib/site-entry';
 import { studioContext } from '../src/domain/catalog/studio-context';
 

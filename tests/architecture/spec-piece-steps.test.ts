@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
+import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { specOffer } from '../../src/application/spec/spec-offer';
 import { plannedByApp } from '../../src/application/spec/spec-piece-layout';
 import { whichRoomPiece } from '../../src/application/spec/spec-room-piece-checks';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';

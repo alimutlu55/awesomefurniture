@@ -1,6 +1,6 @@
 import { createSceneCommands } from './scene-commands';
 import { createDesignCommands } from './design-commands';
-import type { SpecOffer } from '../spec/build-from-spec';
+import type { SpecOffer } from '../spec/spec-offer';
 import type { EditorScene } from '../projects/editor-scene';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
 import { withoutFittingFrontSettings } from '../../domain/kitchen/fitting-fronts';

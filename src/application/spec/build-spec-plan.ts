@@ -6,7 +6,7 @@ import { addOpening, setDoorOperation, setOpeningSize, setWallSize } from '../..
 import { createStudio, rectangleStudio, studioTemplate } from '../../domain/studio/studio-templates';
 import { studioProblems } from '../../domain/studio/studio-validation';
 import { newWallClash } from '../../domain/studio/wall-solids';
-import type { SpecOffer } from './build-from-spec';
+import type { SpecOffer } from './spec-offer';
 import { wallId } from './spec-walls';
 
 /** The room from its spec: a built-in one or a rectangle, its wall height and thickness, then its openings. */

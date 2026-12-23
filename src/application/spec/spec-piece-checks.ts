@@ -10,7 +10,7 @@ import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
 import type { ShapeTemplateId } from '../../domain/wardrobe/shape/wardrobe-shape';
 import type { EditorCabinet, EditorState } from '../projects/editor-scene';
 import { createEditorState } from '../projects/editor-state';
-import type { SpecOffer } from './build-from-spec';
+import type { SpecOffer } from './spec-offer';
 import type { RoomBuild } from './build-spec-room';
 import { createPiecePlacing, placePose, standAt } from './place-piece';
 import { createPlaceRefusal } from './place-refusal';

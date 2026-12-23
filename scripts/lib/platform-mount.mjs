@@ -3,7 +3,7 @@
 // page's entry (B86: every page Vite serves carries it). Its spec offer carries the platform's studio context
 // (`specOffer.studioCtx`), which the script passes where it builds anything itself (B87). Served by Vite: import it
 // in the page as '/scripts/lib/platform-mount.mjs'. Nothing in src/ hands these to a caller that left them out.
-import { specOffer } from '../../src/application/spec/build-from-spec.ts';
+import { specOffer } from '../../src/application/spec/spec-offer.ts';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog.ts';
 import { featuresPort } from '../../src/domain/features/feature-on.ts';
 import { readBusinessCatalogSource } from '../../src/app/business-entry.ts';

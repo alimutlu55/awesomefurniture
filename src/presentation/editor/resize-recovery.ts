@@ -2,7 +2,7 @@ import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry'
 import { esc, zoneColor, zoneText } from './editor-format';
 import { previewRefit } from '../../application/commands/preview-refit';
 import { createSceneDescriber } from '../../application/spec/describe-scene';
-import type { SpecOffer } from '../../application/spec/build-from-spec';
+import type { SpecOffer } from '../../application/spec/spec-offer';
 import { generateDesignedLayouts } from '../../domain/planner/wardrobe-composer';
 import { isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { furnitureTraits } from '../../domain/furniture/furniture-traits';

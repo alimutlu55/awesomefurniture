@@ -10,7 +10,8 @@ import type { EditorScene, EditorState } from '../../src/application/projects/ed
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { starterLayouts } from '../../src/application/projects/starter-layouts';
-import { buildFromSpec, createSpecOffer } from '../../src/application/spec/build-from-spec';
+import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { createSpecOffer } from '../../src/application/spec/spec-offer';
 import { createMakeReport } from '../../src/application/spec/make-report';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { firstNewDesignFor, withNewDesigns } from '../../src/domain/catalog/new-designs';

@@ -10,7 +10,7 @@ import { isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { underCarcassTop } from '../../domain/wardrobe/top-change';
 import { createDesignCommands } from '../commands/design-commands';
 import type { EditorCabinet } from '../projects/editor-scene';
-import type { SpecOffer } from './build-from-spec';
+import type { SpecOffer } from './spec-offer';
 import type { AskedPiece } from './spec-piece-checks';
 
 /**

@@ -2,7 +2,7 @@ import type { WardrobeJourney } from './welcome';
 import { startOptions } from './start-options';
 import type { createEditorLifetime } from '../viewport/editor-lifetime.js';
 import type { FurnitureOffer } from '../../domain/furniture/furniture-offer';
-import type { SpecOffer } from '../../application/spec/build-from-spec';
+import type { SpecOffer } from '../../application/spec/spec-offer';
 import type { ProjectDocument } from '../../domain/project/project';
 import { starterLayouts } from '../../application/projects/starter-layouts';
 import { buildInBackground } from './spec-worker-client';

@@ -7,7 +7,7 @@ import type { DesignFronts } from '../../src/domain/wardrobe/front-styles';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { appStudio } from '../../src/app/audience';
 import { featuresPort } from '../../src/domain/features/feature-on';
-import { specOffer } from '../../src/application/spec/build-from-spec';
+import { specOffer } from '../../src/application/spec/spec-offer';
 import type { MountEditorOptions } from '../../src/presentation/editor/mount-editor';
 import type { WorkspaceOptions } from '../../src/app/design-workspace';
 

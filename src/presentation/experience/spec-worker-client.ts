@@ -1,7 +1,8 @@
 import type { CatalogSource } from '../../domain/catalog/catalog-source';
 import type { DesignSpec } from '../../domain/spec/design-spec';
 import type { EditorScene } from '../../application/projects/editor-scene';
-import { buildFromSpec, type SpecBuild, type SpecOffer } from '../../application/spec/build-from-spec';
+import { buildFromSpec, type SpecBuild } from '../../application/spec/build-from-spec';
+import type { SpecOffer } from '../../application/spec/spec-offer';
 
 /** Builds design specs in a Web Worker (spec-worker.ts), one worker for the page, each spec once per offer: asking
  * again for a spec already built (or being built) under the same offer answers from memory, so the welcome can build

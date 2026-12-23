@@ -1,4 +1,5 @@
-import { buildFromSpec, type SpecOffer } from '../../application/spec/build-from-spec';
+import { buildFromSpec } from '../../application/spec/build-from-spec';
+import type { SpecOffer } from '../../application/spec/spec-offer';
 import { createEditorMapper } from '../../application/projects/editor-mapper';
 import { drawingInputOf } from '../../application/engine/scene-input';
 import { placePieces, type PlacedPiece } from '../../domain/drawings/room-pieces';

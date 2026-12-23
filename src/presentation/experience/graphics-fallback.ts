@@ -1,5 +1,5 @@
 import type { FurnitureOffer } from '../../domain/furniture/furniture-offer';
-import type { SpecOffer } from '../../application/spec/build-from-spec';
+import type { SpecOffer } from '../../application/spec/spec-offer';
 import { starterLayouts } from '../../application/projects/starter-layouts';
 import { gallery, type Layout } from './gallery';
 import css from './first-visit.css?raw';

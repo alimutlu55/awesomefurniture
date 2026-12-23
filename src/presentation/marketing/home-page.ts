@@ -11,7 +11,7 @@ import { pagesInLanguage } from './translated-pages';
 import { hookFields, hookSketch, wardrobeStartHref } from './wardrobe-hero';
 import { DOOR_STUDY, doorSwing } from './door-swing';
 import { FIGURE_FACTS, doorSvg, elevationSvg, figureSize } from './home-figures';
-import type { SpecOffer } from '../../application/spec/build-from-spec';
+import type { SpecOffer } from '../../application/spec/spec-offer';
 
 /**
  * The home page: the Sketch drawing as its one hook (type a size, draw, Build it in 3D), then the same by asking an AI

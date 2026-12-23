@@ -17,7 +17,7 @@ import { createEditorMapper, startingScene } from '../../src/application/project
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createStudioCommands } from '../../src/application/commands/studio-commands';
-import { specOffer } from '../../src/application/spec/build-from-spec';
+import { specOffer } from '../../src/application/spec/spec-offer';
 import { createGuestWork } from '../../src/application/account/guest-work';
 import { createProject } from '../../src/domain/project/project';
 import { createStudio } from '../../src/domain/studio/studio-templates';

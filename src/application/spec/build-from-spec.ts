@@ -11,13 +11,9 @@ import { addCeiling, flipCeiling, setCeilingDepth } from '../../domain/studio/st
 import { studioProblems } from '../../domain/studio/studio-validation';
 import { laidOutEqual } from '../../domain/wardrobe/equal-doors';
 import type { PieceCorners } from '../../domain/wardrobe/shape/piece-corners';
-import type { CatalogForKnownItems } from '../../domain/catalog/known-items';
-import { type StudioContext, studioContext, type CatalogForStudio } from '../../domain/catalog/studio-context';
-import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { createCornerChanges } from '../commands/corner-commands';
 import { narrowSizes } from '../../domain/furniture/size-limit-values';
 import { createEditorState } from '../projects/editor-state';
-import { furnitureOffer, type FurnitureOffer } from '../../domain/furniture/furniture-offer';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { createSpecSteps, hangOverPlan, hangWhereTooTall, runSpecSteps } from './spec-steps';
 import { buildRoom, withOpenings } from './build-spec-plan';
@@ -34,35 +30,7 @@ import { createSpecStrips } from './spec-strips';
 import { type AskedPiece, type NewWardrobe, type PieceEntry, addAskedPiece, askedPiece, askedPieceProblems, fillsStretch, putWhereAsked } from './spec-piece-checks';
 import { dressFronts, frontsNotOffered, readFronts } from './spec-piece-fronts';
 import { plannedByApp, setOut } from './spec-piece-layout';
-
-/** What a business offers that a spec is held to (B23), and the items it knows (B67): its own hinges, styles and decors
- * pass the fronts checks, and their texts name what it offers. Made by `specOffer`, from one catalog. */
-export type SpecOffer = Pick<FurnitureOffer, 'offersKind' | 'offersShape' | 'offersFitting' | 'fittingLimit' | 'offersPreset' | 'storagePresets' | 'kitchenPresets' | 'offersKitchenPreset' | 'furnitureSets' | 'roomTemplates'> & {
-  /** The studio context: the build's scene commands and new pieces are made under it (B78). */
-  readonly studioCtx: StudioContext;
-  /** What the business allows each setting to be (B69): a spec's reveal keeps to it, as the editor's commands do. */
-  readonly limits: ParameterLimits;
-};
-
-const specOffers = new WeakMap<object, SpecOffer>();
-
-/** What a spec is held to under `catalog`: its offer (B23) and the items it knows, from the same catalog. */
-export function specOffer(catalog: CatalogForStudio & CatalogForKnownItems): SpecOffer {
-  const existing = specOffers.get(catalog);
-  if (existing) return existing;
-  const offer = createSpecOffer(studioContext(catalog));
-  specOffers.set(catalog, offer);
-  return offer;
-}
-
-/** The same, from a catalog's port: the page's, which carries the source its workers resolve their own catalog from. */
-export function createSpecOffer(studioCtx: StudioContext): SpecOffer {
-  const existing = specOffers.get(studioCtx);
-  if (existing) return existing;
-  const offer: SpecOffer = Object.freeze({ ...furnitureOffer(studioCtx), studioCtx, limits: studioCtx.limits });
-  specOffers.set(studioCtx, offer);
-  return offer;
-}
+import type { SpecOffer } from './spec-offer';
 
 /** What building a spec did that it did not ask for (a cabinet brought with a sink), by the
  * piece's number: in the report among the piece's warnings, and told in the answer to a change. */

@@ -2,7 +2,7 @@ import type { StudioContext } from '../domain/catalog/studio-context';
 import type { StudioSettings } from '../domain/catalog/business-profile';
 import { featuresPort, type FeaturesPort } from '../domain/features/feature-on';
 import type { FeatureKey } from '../domain/features/feature-registry';
-import { createSpecOffer, type SpecOffer } from '../application/spec/build-from-spec';
+import { createSpecOffer, type SpecOffer } from '../application/spec/spec-offer';
 import type { PageCatalog } from './page-catalog';
 import { sessionAudience } from './session-audience';
 
