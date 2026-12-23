@@ -319,7 +319,7 @@ test('equal doors · several pieces are made equal in one step; one that cannot 
   });
   const states = () => ids.map(id => scene.wardrobes.find(w => w.id === id)!.state as EditorDesign), one = JSON.stringify(states()[2]);
   steps = 0;
-  assert.equal(commands.paintWith(ids, piece => piece.makeDoorsEqual()), 2);
+  assert.equal(commands.changePieces(ids, piece => createDesignCommands(S, () => piece, {}, { fittings: undefined, items: S, limits: S.limits }).makeDoorsEqual()), 2);
   assert.equal(steps, 1);
   for (const state of states().slice(0, 2)) assert.deepEqual(leavesAt(state), [548, 548, 548, 548]);
   assert.equal(JSON.stringify(states()[2]), one);

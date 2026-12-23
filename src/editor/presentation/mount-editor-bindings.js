@@ -71,7 +71,7 @@ export function mountEditorBindings(ports) {
     observeViewportSize({ dom, camera, lifetime });
     const touch = createTouchCamera({ dom, camera, cameraState, lifetime, picking });
     // The tools of More and what is done to several pieces (editor-tools.ts): while one is on, a tap on the furniture is its own.
-    const tools = createEditorTools({ dom, model, history, studioCtx, lifetime, picking, selectionState, changes, inspector, shell, paintWith: (ids, paint) => sceneCommands.paintWith(ids, paint),
+    const tools = createEditorTools({ dom, model, history, studioCtx, lifetime, picking, selectionState, changes, inspector, shell, changePieces: (ids, change) => sceneCommands.changePieces(ids, change),
         finishPicker: { start: load => finishPicker.start(load), active: () => finishPicker.active(), tap: e => finishPicker.tap(e) },
         openPanel: (section, title) => { openControls(section); leftTitle.textContent = title; }, openAdd: () => shellBindings.openSceneAdd({ dom, inspector, shell }, 'furniture'), share: () => $('#share-menu').click(),
         feel: () => { if (!dom.matchMedia('(prefers-reduced-motion: reduce)').matches) try { dom.navigator.vibrate?.(5); } catch { /* Optional hardware capability. */ } } });
