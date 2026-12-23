@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
+import { plannedByApp } from '../../src/application/spec/spec-piece-layout';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import type { DesignSpec, SpecProblem, SpecRoom, SpecStorage, SpecWardrobe } from '../../src/domain/spec/design-spec';
 import { completeProfile } from '../helpers/complete-profile';
@@ -188,4 +189,9 @@ test('a drawn layout’s doors follow its spaces: "hinged" hangs none, "glass" g
     return projectToScene(built.project)!.wardrobes[0]!.state.doors;
   };
   assert.deepEqual([doors('open', 'hinged'), doors('open', 'glass'), doors('door', 'hinged'), doors('door', 'glass')], ['none', 'none', 'hinged', 'glass']);
+});
+test('the app plans a piece that says what it should hold, or asks for it, and never a drawn one', () => {
+  const holds = { for: { shirts: 5 } }, layout = { fill: 'shelves', front: 'open' } as const;
+  const planned = ([{}, holds, { ...holds, autoDesign: false }, { autoDesign: true }, { ...holds, layout }, { autoDesign: true, layout }] as SpecWardrobe[]).map(w => plannedByApp({ w }));
+  assert.deepEqual(planned, [false, true, false, true, false, false]);
 });
