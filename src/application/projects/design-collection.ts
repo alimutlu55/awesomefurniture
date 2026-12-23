@@ -5,11 +5,11 @@ import { createProject } from '../../domain/project/project';
 import { renameProject } from '../commands/rename-project';
 import { createEditorMapper } from './editor-mapper';
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import { copySaved, tryCopy, type BrowserCopies } from './browser-copy';
 
-export interface DesignDraftStore {
+export interface DesignDraftStore extends BrowserCopies {
   list(): readonly ProjectSummary[];
   read(id?: string): SessionDraft | null;
-  write(draft: SessionDraft, activate?: boolean): Promise<void>;
   deleted(id: string): boolean;
   remove(id: string): void;
 }
@@ -23,17 +23,21 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export function createDesignCollection(studioCtx: StudioContext, repository: ProjectRepository | null, drafts: DesignDraftStore, newId: () => string) {
   const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx });
   async function persist(draft: SessionDraft): Promise<OpenDesign> {
-    await drafts.write(draft, false);
-    if (!repository) return { draft, saved: false };
+    const uncopied = await tryCopy(drafts, draft);
+    if (!repository) {
+      if (uncopied) throw uncopied;
+      return { draft, saved: false };
+    }
     let stored;
     try { stored = await repository.save(draft.document, draft.expectedRevision); }
     catch (error) {
       if (error instanceof ProjectConflictError) throw error;
+      if (uncopied) throw uncopied;
       // A complete browser draft is sufficient for working offline.
       return { draft, saved: false };
     }
     const next = { document: stored.document, expectedRevision: stored.revision };
-    await drafts.write(next, false);
+    await copySaved(drafts, next);
     return { draft: next, saved: true };
   }
   async function list() {
@@ -77,7 +81,8 @@ export function createDesignCollection(studioCtx: StudioContext, repository: Pro
       await persist({ document: { ...local.document, id: newId(), name }, expectedRevision: null });
     }
     const draft = local?.expectedRevision === stored.revision ? local : remote;
-    await drafts.write(draft, false);
+    // The browser already holds its own draft: with no room to write it again, that one stays.
+    if (draft === remote) await copySaved(drafts, draft); else await tryCopy(drafts, draft);
     return { draft, saved: same(draft.document, stored.document) };
   }
   return {
