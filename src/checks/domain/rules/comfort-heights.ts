@@ -53,7 +53,7 @@ const storageHeight = (what: HeightFor): ComfortRule => ({
 /** Each bay as one sits at it: how wide it is, how far down what is over the knees comes over the room's floor, and
  * whether it is empty. */
 function kneeBays({ studioCtx }: ComfortContext, design: EditorDesign) {
-  const geometry = createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })), widths = geometry.widths() as number[];
+  const geometry = createWardrobeGeometry(studioCtx, () => design), widths = geometry.widths() as number[];
   const floor = interiorFloorOf(studioCtx, design), open = openFloorsOf(design);
   return widths.map((width, bay) => {
     const places = geometry.computeLayout(bay) as { y0: number }[], over = design.secs[bay]!.flatMap((item, j) => fitting(item.k)?.nature === 'space' ? [] : [places[j]!.y0]);
@@ -77,7 +77,7 @@ function kneeFix(context: ComfortContext, piece: BuiltPiece, bays: readonly Knee
   }
   for (const { bay, width } of bays.filter(b => b.open && b.width < WIDE - .05).sort((a, b) => b.width - a.width)) {
     const by = WIDE - width, beside = bays.filter(b => Math.abs(b.bay - bay) === 1).sort((a, b) => b.width - a.width).map(b => b.bay);
-    const { bayMinW } = createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
+    const { bayMinW } = createWardrobeGeometry(studioCtx, () => design);
     for (const from of [beside.slice(0, 1), ...beside.length > 1 ? [beside] : []]) {
       const widths = bays.map(b => Math.round((b.bay === bay ? WIDE : from.includes(b.bay) ? b.width - by / from.length : b.width) * 100) / 100), next = { ...design, wt: [...widths, ...design.wt.slice(widths.length)] };
       if (from.length && from.every(b => widths[b]! >= bayMinW(b) - .01) && works(next)) return { label: `Make it ${cmText(WIDE)} wide`, action: { kind: 'set-bay-widths', piece: id, widths, moved: { bay, from } } };

@@ -11,7 +11,7 @@ import { createSceneCommands } from '../../src/layout/application/commands/scene
 import { BUILT_IN_LAYOUTS } from '../../src/ideas/application/projects/built-in-layouts';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -40,7 +40,7 @@ const { projectToScene } = createEditorMapper({ studioCtx: platform });
 const { parseDesignSpec } = createDesignSpecCodec({ studioCtx: platform });
 export interface FitCase { readonly group: string; readonly name: string; readonly input: () => DrawingInput | null }
 
-const sceneOf = (state: EditorDesign) => ({ wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...state } }], activeWardrobe: 1, nextWardrobeId: 2 }) as unknown as EditorScene;
+const sceneOf = (state: EditorDesign): EditorScene => ({ wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...state }, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 });
 const inputOf = (scene: EditorScene): DrawingInput => ({ studio: scene.studio,
   pieces: scene.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state })) }) as never;
 /** One editor for every piece: what the studio offers is worked out once. */

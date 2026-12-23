@@ -5,6 +5,7 @@ const {designAll,selectSpecialists}=require('../src/planner/domain/selection-pla
 const {modulesFor}=require('../src/planner/domain/selection-modules.ts');
 const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
+const { nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 const platform = studioContext(platformCatalog());
 const base={w:80,h:180,d:60,reach:150,growth:0,upper:'none',needs:{short:0,long:0,pants:0,folded:0,shoes:0,small:0}};
 test('Best Overall prioritizes coverage among partial layouts',()=>{
@@ -55,7 +56,7 @@ test('shoe-heavy inventory fits completely without filler and still applies vali
  const {createDesignCommands}=require('../src/planner/application/commands/design-commands.ts');
  const {createWardrobeGeometry}=require('../src/furniture/domain/geometry/wardrobe-geometry.js');
  const state=createEditorState(platform);Object.assign(state,{w:cfg.w,h:cfg.h,d:cfg.d});state.profile={...state.profile,...cfg};
- createDesignCommands(PLATFORM_STUDIO, ()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p);
+ createDesignCommands(PLATFORM_STUDIO, ()=>({state,chosen:nothingChosen()}), {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p);
  const geometry=createWardrobeGeometry(PLATFORM_STUDIO, ()=>state);
  for(let i=0;i<state.n;i++)assert.ok(geometry.sectionLayoutValid(i));
 });

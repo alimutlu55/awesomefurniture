@@ -2,15 +2,24 @@ import { type BuiltInStudioId, createStudio, DEFAULT_STARTING_ROOM } from '../..
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import type { Studio } from '../../../design/domain/studio/studio';
 
-/** Editing context is transient and is stripped by the document mapper. */
-export interface EditorSelectionContext {
- sel: number; item: number; divider: number;
- space: { i: number; x: number; y: number } | null;
- open: boolean;
+/** What is chosen inside a piece while it is worked on: a bay, and in it a fitting (its place in `secs`), a loose board (its
+ * place in `dividers`) or an open space; -1 and null: none of them. It is never saved and builds nothing. */
+export interface ChosenInside {
+  readonly bay: number; readonly item: number; readonly divider: number;
+  readonly space: { readonly i: number; readonly x: number; readonly y: number } | null;
 }
-export type EditorState = EditorDesign & EditorSelectionContext;
+export const nothingChosen = (): ChosenInside => ({ bay: 0, item: -1, divider: -1, space: null });
+/** The same bay, with nothing chosen in it. */
+export const bayAlone = ({ bay }: Pick<ChosenInside, 'bay'>): ChosenInside => ({ ...nothingChosen(), bay });
+/** A piece as it is worked on: its design, where it stands, and what is chosen in it now. */
 export interface EditorCabinet {
-  id: number; name: string; x: number; y: number; z: number; angle: number; state: EditorState;
+  id: number; name: string; x: number; y: number; z: number; angle: number; state: EditorDesign; chosen: ChosenInside;
+}
+/** What the commands of one piece work on. */
+export type WorkedPiece = Pick<EditorCabinet, 'state' | 'chosen'>;
+/** Chooses inside a piece: what `change` names, the rest as it was. */
+export function chooseInside(piece: Pick<EditorCabinet, 'chosen'>, change: Partial<ChosenInside>): void {
+  piece.chosen = { ...piece.chosen, ...change };
 }
 export interface EditorScene {
   wardrobes: EditorCabinet[]; activeWardrobe: number; nextWardrobeId: number;

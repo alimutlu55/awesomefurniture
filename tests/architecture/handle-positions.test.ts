@@ -1,4 +1,5 @@
 import type { HandleSize } from '../../src/design/domain/wardrobe/material-choices';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +12,6 @@ import { handleHeightOf } from '../../src/furniture/domain/wardrobe/front-values
 import { HANDLE_HEIGHT_MM } from '../../src/catalogue/domain/hardware/handles-hardware';
 import { parameter } from '../../src/furniture/domain/construction/parameters';
 import { createDoorRenderer } from '../../src/view-3d/presentation/door-renderer';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
@@ -20,12 +20,12 @@ const platform = studioContext(platformCatalog());
 /** Handle positions (P1-09): one function places every handle; the doors of a piece share a handle line, and Make drills
  * where the 3D view draws. */
 
-function wardrobe(change: Partial<EditorState> = {}) {
+function wardrobe(change: Partial<EditorDesign> = {}) {
   const s = createEditorState(platform);
   Object.assign(s, { w: 200, n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'hinged', dividers: [], secs: [[], [], [], [], [], []] }, change);
   return s;
 }
-const made = (s: EditorState) => makePiece(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: s }] }, 1)!;
+const made = (s: EditorDesign) => makePiece(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: s }] }, 1)!;
 
 test('the doors of a piece share one handle height', () => {
   const s = wardrobe(), handles = made(s).fittings.filter(f => f.kind === 'handle');
@@ -40,7 +40,7 @@ test('the doors of a piece share one handle height', () => {
 });
 
 /** Every handle the 3D view draws on the doors, in piece coordinates (x from the left outer face, y from the floor). */
-function drawn(s: EditorState) {
+function drawn(s: EditorDesign) {
   const group = new THREE.Group(), mat = new THREE.MeshStandardMaterial();
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, parent: THREE.Object3D = group) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent.add(mesh); return mesh;
@@ -50,7 +50,7 @@ function drawn(s: EditorState) {
 }
 
 test('B49: the piece\'s handle height moves every door handle, in Make and in 3D; a kitchen keeps 100 cm', () => {
-  const s = wardrobe(), low = parameter('handleHeight').assign!(s, 900, PLATFORM_STUDIO) as EditorState;
+  const s = wardrobe(), low = parameter('handleHeight').assign!(s, 900, PLATFORM_STUDIO) as EditorDesign;
   assert.equal(handleHeightOf(low), 90);
   const handles = made(low).fittings.filter(f => f.kind === 'handle');
   assert.equal(handles.length, 4);

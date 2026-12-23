@@ -1,4 +1,5 @@
 import type { SlidingFronts } from '../../../design/domain/wardrobe/front-settings';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { depthForFitting } from '../../domain/wardrobe/carcass';
 import { minHangingDepthOf } from '../../domain/wardrobe/interior-values';
 import { fittingDepthOf } from '../../domain/wardrobe/door-fit';
@@ -7,14 +8,13 @@ import { panelHeights, slides, slidingDepth, slidingProblem, slidingSetup, slidi
 import { pulloutNotice, slidingAccess, slidingRemedies, type PulloutAccess, type SlidingRemedy } from '../../domain/geometry/wardrobe-rules/sliding-access';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import type { CommandEffects } from '../../../editing/application/commands/command-effects';
-import type { EditorState } from '../../../editing/application/projects/editor-scene';
 import { offeredItem, type ItemOffer } from '../../../catalogue/domain/offered-item';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 
 type Ports = {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
-    getDesign(): EditorState;
+    getDesign(): EditorDesign;
     run(fn: () => void): void;
     effects: Pick<Required<CommandEffects>, 'report' | 'changed' | 'checkpoint' | 'milestone'> & Pick<CommandEffects, 'resizeCabinet'>;
     /** What the business offers: a leaf or panel decor, a leaf build, a sliding system or a panel layout it does not offer
@@ -42,7 +42,7 @@ export function createSlidingCommands({ getDesign, run, effects, items, moveSide
         return offer.ok;
     };
     /** The design as it would be with these sliding settings. */
-    const next = (change: SlidingFronts | null): EditorState => {
+    const next = (change: SlidingFronts | null): EditorDesign => {
         const d = getDesign();
         if (change === null) return { ...d, fronts: { ...d.fronts, sliding: undefined } };
         const sliding = { ...d.fronts?.sliding, ...change };
@@ -50,7 +50,7 @@ export function createSlidingCommands({ getDesign, run, effects, items, moveSide
         if (sliding.tracks === 3 && change.leaves !== undefined && change.leaves !== 3) delete sliding.tracks;
         return { ...d, doors: d.doors === 'none' ? 'hinged' : d.doors, fronts: { ...d.fronts, sliding } };
     };
-    const hangs = (d: EditorState) => d.secs.slice(0, d.n).some(items => items.some(it => hasTrait(it.k, 'hanging') && !it.front));
+    const hangs = (d: EditorDesign) => d.secs.slice(0, d.n).some(items => items.some(it => hasTrait(it.k, 'hanging') && !it.front));
     /** After the doors start sliding: says what their tracks take from the depth and, if hangers no longer fit, offers to
      * deepen the piece. */
     function sayDepth() {
@@ -94,7 +94,6 @@ export function createSlidingCommands({ getDesign, run, effects, items, moveSide
             const design = getDesign();
             design.doors = target.doors;
             design.fronts = target.fronts;
-            design.open = false;
         });
         if (change !== null && !was) sayDepth();
         else if (change !== null) warnBlocked(blocked);

@@ -65,7 +65,7 @@ try {
       const { createKitchenDesign } = await import('/src/furniture/domain/kitchen/kitchen-design.ts'); const studioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
       const { createEditorMapper } = await import('/src/saving/application/editor-mapper.ts');
       const scene = { wardrobes: [{ id: 1, name: 'Persistent separator test', x: 0, y: 0, z: 0, angle: 0,
-        state: { ...createKitchenDesign(studioCtx, 'base'), sel: 0, item: -1, divider: -1, space: null, open: false } }], activeWardrobe: 1, nextWardrobeId: 2 };
+        state: createKitchenDesign(studioCtx, 'base') }], activeWardrobe: 1, nextWardrobeId: 2 };
       window.separatorEditor.replaceDesign(sceneToProject({ schemaVersion: 1, id: 'pane-qa', name: 'Pane QA', units: 'cm', wardrobes: [] }, scene));
       window.selectSeparatorCabinet(1);
     });
@@ -88,7 +88,7 @@ try {
       const { createKitchenDesign } = await import('/src/furniture/domain/kitchen/kitchen-design.ts'); const studioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
       const { createEditorMapper } = await import('/src/saving/application/editor-mapper.ts');
       const box = (id, x, unit) => ({ id, name: unit, x, y: 0, z: 0, angle: 0,
-        state: { ...createKitchenDesign(studioCtx, unit), sel: 0, item: -1, divider: -1, space: null, open: false } });
+        state: createKitchenDesign(studioCtx, unit) });
       const scene = { wardrobes: [box(1, 0, 'base'), box(2, 30.9, 'end-panel')], activeWardrobe: 1, nextWardrobeId: 3 };
       window.separatorEditor.replaceDesign(sceneToProject({ schemaVersion: 1, id: 'explicit-qa', name: 'Explicit pane', units: 'cm', wardrobes: [] }, scene));
       window.selectSeparatorCabinet(1);

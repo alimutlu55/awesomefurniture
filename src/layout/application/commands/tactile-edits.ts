@@ -100,7 +100,7 @@ export function createTactileEdits({ model, checkpoint, studioCtx }: Ports) {
             model.scene.activeWardrobe = g.id;
             let applied = 0;
             for (let n = 0; n < Math.min(8, Math.abs(Math.trunc(count))); n++) {
-                if (!changeAccordionShelf(model.activeCabinet().state, g.section, g.x, g.y, Math.sign(count))) break;
+                if (!changeAccordionShelf(model.activeCabinet(), g.section, g.x, g.y, Math.sign(count))) break;
                 applied += Math.sign(count);
             }
             g.applied = applied; return applied;

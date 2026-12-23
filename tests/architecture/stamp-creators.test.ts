@@ -8,11 +8,11 @@ type Creation = 'stamps' | 'copy' | 'check only';
 const sites: Record<string, Creation> = {
   'furniture/application/projects/editor-state.ts:const piece = preset === undefined ? undefined : createPresetDesign(studioCtx, preset);': 'stamps',
   'furniture/application/projects/editor-state.ts:const fresh = { ...piece ?? createInitialDesign(), materials: defaultMaterials() };': 'stamps',
-  'furniture/application/projects/editor-state.ts:const defaults = design ? { ...design, ...initialSelection } : initialDesign(preset);': 'stamps',
+  'furniture/application/projects/editor-state.ts:const defaults = design ?? initialDesign(preset);': 'stamps',
   // The spare shown with no piece: a detached empty design that no command saves.
   'layout/application/commands/scene-commands.ts:const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= emptyCabinet(createEditorState(studioCtx));': 'check only',
   'ideas/application/projects/session-start.ts:return createSceneModel(scene, { spare: () => emptyCabinet(createEditorState(studioCtx)), newId });': 'check only',
-  "ideas/application/projects/build-starter-design.ts:const scene: EditorScene = { wardrobes: [{ id: 1, name: `${preset?.name ?? 'Wardrobe'} 1`, x: 0, y: 0, z: 0, angle: 0, state: createEditorState(studioCtx, preset?.id) }],": 'stamps',
+  "ideas/application/projects/build-starter-design.ts:const scene: EditorScene = { wardrobes: [{ id: 1, name: `${preset?.name ?? 'Wardrobe'} 1`, x: 0, y: 0, z: 0, angle: 0, state: createEditorState(studioCtx, preset?.id), chosen: nothingChosen() }],": 'stamps',
   // The construction a reset piece is laid out on: a new one's, before its preset's layout.
   'furniture/application/projects/editor-state.ts:const base = state.construction === defaults.construction ? { ...state, construction: initialDesign(preset, true).construction } : state;': 'stamps',
   // The layout Sketch's catalogue draws for a storage piece; the piece itself is made by addCabinet.
@@ -22,7 +22,7 @@ const sites: Record<string, Creation> = {
   'layout/application/commands/kitchen-commands.ts:const design = endPanelDesign(studioCtx, anchor.state, side, width);': 'copy',
   'layout/application/commands/kitchen-commands.ts:: stampNewPiece(studioCtx, createKitchenDesign(studioCtx, preset.unit, preset.key), kitchenUnitStart(studioCtx, preset).own).design.w;': 'stamps',
   'layout/application/commands/kitchen-commands.ts:const raw = createKitchenDesign(studioCtx, preset.unit, preset.key, empty);': 'stamps',
-  'layout/application/commands/kitchen-commands.ts:const state = { ...createKitchenFiller(studioCtx, neighbour.state), ...(fresh.state.unitType ? { unitType: fresh.state.unitType } : {}), ...unselected };': 'copy',
+  'layout/application/commands/kitchen-commands.ts:const state = { ...createKitchenFiller(studioCtx, neighbour.state), ...(fresh.state.unitType ? { unitType: fresh.state.unitType } : {}) };': 'copy',
   'layout/application/commands/kitchen-commands.ts:? createKitchenFiller(studioCtx, end.state, coverW)': 'copy',
   'layout/application/commands/kitchen-commands.ts:: createKitchenCover(studioCtx, end.state, coverW);': 'copy',
   'layout/application/commands/kitchen-commands.ts:const id = getScene().nextWardrobeId, state = copyOf(original);': 'copy',

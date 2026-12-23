@@ -22,14 +22,13 @@ import { makePiece } from '../../src/build/domain/make-parts';
 import { resolveHinge } from '../../src/furniture/domain/wardrobe/hinges';
 import { verifyPiece } from '../../src/build/domain/make-verify';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 const platform = studioContext(platformCatalog());
 import { alone, goldenWardrobes } from './rule-fixtures';
 const { leafFrontTypes } = createLeafFrontTypes({ studioCtx: PLATFORM_STUDIO });
 
-const widths = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null }) as never).widths() as number[];
+const widths = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => d).widths() as number[];
 const withType = (d: EditorDesign, key: string, type: FrontTypeKey): EditorDesign => {
   const [bay, row] = key.split('.').map(Number) as [number, number];
   return { ...d, fronts: { ...d.fronts, leaves: { ...d.fronts?.leaves, [leafKey(bay, row)]: { ...d.fronts?.leaves?.[leafKey(bay, row)], type } } } };
@@ -98,7 +97,7 @@ test('a wardrobe opening 40 cm high takes a lift-up front; one 120 cm high canno
 });
 
 test('a 60 cm wall cabinet door made lift-up: one undo step, it tilts up, the lift fitting is listed instead of hinges; a fixed panel has no handle or motion', () => {
-  const state = shortWall() as EditorState;
+  const state = shortWall() as EditorDesign;
   const key = piecefronts(PLATFORM_STUDIO, state).fronts.find(f => f.leaf && !f.item)!.leaf!;
   let steps = 0;
   const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => widths(state), run: (fn: () => void) => { steps++; fn(); }, report: (m: string) => assert.fail(m), items: platform, limits: platform.limits } as never);
@@ -136,7 +135,7 @@ test('a chosen door\'s Style panel offers how it opens: the ways the carcass\'s 
 });
 
 test('a kitchen wall cabinet\'s door made glass with the tool a wardrobe door uses: one undo step, hinges still by resolveHinge', () => {
-  const state = closedKitchen('upper', PLATFORM_STUDIO, 'upper') as EditorState;
+  const state = closedKitchen('upper', PLATFORM_STUDIO, 'upper') as EditorDesign;
   const key = piecefronts(PLATFORM_STUDIO, state).fronts.find(f => f.leaf && !f.item)!.leaf!, glass = 'agc-glass-planibel-grey-float';
   let steps = 0;
   const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => widths(state), run: (fn: () => void) => { steps++; fn(); }, report: (m: string) => assert.fail(m), items: platform, limits: platform.limits } as never);

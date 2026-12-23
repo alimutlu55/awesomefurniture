@@ -186,7 +186,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
   const { w, d } = design, lift = plinthOf(design), out: MountedBoard[] = [];
   const stock = wardrobePanelThickness(studioCtx, design), back = wardrobeBackThickness(studioCtx, design);
   const sidesFrom = pieceSidesFrom(design), part = baseDepthOf(studioCtx, design), inside = frontInside(studioCtx, design), fit = fittingDepthOf(studioCtx, design);
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing), widths = geometry.widths(), iy = lift + stock;
+  const geometry = createWardrobeGeometry(studioCtx, () => design), widths = geometry.widths(), iy = lift + stock;
   const lines = partitionLines(widths, stock), materials = resolveMaterials(design), carcass = materials.carcassDecorId, shelfDecor = materials.shelfDecorId;
   const innerFit = innerFrontFit(design), sheet = stockSheetOf(design);
   // The drawers a door covers, drawer by drawer: one in a space with no door is on show, whatever the rest has.
@@ -319,7 +319,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
     }
     // A loose board in the bay, a kitchen unit's included: a divider is what a door between two spaces hinges on.
     for (const q of geometry.sectionDividers(i)) {
-      const r = geometry.visibleRect(q), cutFor = { divider: editing.dividers.indexOf(q) }, shelf = q.orientation === 'horizontal', z1 = behindInnerFronts({ x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1 }, fit.z1, out);
+      const r = geometry.visibleRect(q), cutFor = { divider: design.dividers.indexOf(q) }, shelf = q.orientation === 'horizontal', z1 = behindInnerFronts({ x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1 }, fit.z1, out);
       const dividerDecor = partStockDecorId(studioCtx, q, shelf ? shelfDecor : undefined);
       // A loose shelf on pins rests between the boards beside it, clear of them and of the front as a kitchen shelf is.
       if (shelf && q.held === 'pins') {
@@ -329,7 +329,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
         continue;
       }
       // A shelf someone made shorter than its run stands on a board at one end only.
-      const run = shelf ? geometry.boardRun(editing.dividers.indexOf(q)) : null, stored = geometry.dividerRect(q);
+      const run = shelf ? geometry.boardRun(design.dividers.indexOf(q)) : null, stored = geometry.dividerRect(q);
       const openEnds = run ? [...(stored.x0 > run.lo + .05 ? ['left' as const] : []), ...(stored.x1 < run.hi - .05 ? ['right' as const] : [])] : [];
       out.push(board(shelf ? 'Shelf' : 'Divider', 'carcass', shelf ? 'shelf' : 'partition',
         { x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1, z0: fit.z0, z1 }, 'L1', shelf ? 'x' : 'y',

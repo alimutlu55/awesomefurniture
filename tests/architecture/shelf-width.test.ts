@@ -8,15 +8,17 @@ import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
 import { dividerBoardRect } from '../../src/furniture/domain/wardrobe/carcass';
+import { pieceOf, worked } from '../helpers/worked';
+import { chooseInside } from '../../src/editing/application/projects/editor-scene';
 
 const port = studioContext(PLATFORM_CATALOG);
 const wardrobe = (back: 'nailed' | 'grooved' = 'nailed') => {
-  const state = { ...createEditorState(port), n: 1, w: 100, h: 220, d: 60, doors: 'none', open: true, item: -1, dividers: [], secs: [[]] } as ReturnType<typeof createEditorState>;
+  const state = { ...createEditorState(port), n: 1, w: 100, h: 220, d: 60, doors: 'none', dividers: [], secs: [[]] } as ReturnType<typeof createEditorState>;
   state.construction = { ...(state.construction ?? {}), back } as typeof state.construction;
-  const said: string[] = [];
-  const cmds = createDesignCommands(PLATFORM_STUDIO, () => state, { report: m => { said.push(m); } }, { fittings: undefined, items: port, limits: port.limits });
+  const said: string[] = [], piece = pieceOf(state);
+  const cmds = createDesignCommands(PLATFORM_STUDIO, () => piece, { report: m => { said.push(m); } }, { fittings: undefined, items: port, limits: port.limits });
   cmds.addShelfBoard();
-  state.divider = 0;
+  chooseInside(piece, { divider: 0 });
   return { state, cmds, said };
 };
 
@@ -72,7 +74,7 @@ test('a shorter shelf keeps its width when it is moved up', () => {
 test('a preview step takes no undo step', () => {
   let checkpoints = 0;
   const { state } = wardrobe();
-  const cmds = createDesignCommands(PLATFORM_STUDIO, () => state, { checkpoint: () => { checkpoints++; } }, { fittings: undefined, items: port, limits: port.limits });
+  const cmds = createDesignCommands(PLATFORM_STUDIO, worked(() => state), { checkpoint: () => { checkpoints++; } }, { fittings: undefined, items: port, limits: port.limits });
   assert.equal(cmds.setShelfWidth(0, 50, undefined, { preview: true }), true);
   assert.equal(checkpoints, 0);
   assert.equal(cmds.setShelfWidth(0, 40), true);

@@ -12,7 +12,7 @@ import { createChangeReader } from '../../spec/application/change-reading';
 import { createDesignReader, shortDesign, wholeDesign } from '../../spec/application/read-design';
 import { practiceReview } from '../../checks/domain/practice/practice-rules';
 import { createMakeReport } from '../../spec/application/make-report';
-import { designInput } from '../../checks/application/engine-service';
+import { drawingInputOf } from '../../layout/application/scene-input';
 import { createEngineReport } from '../../spec/application/engine-report';
 import { keptDesignId, KeptDesignConflict, type AgentDesignStore, type KeptDesign } from '../../spec/application/agent-design-store';
 import { checkSpecFor, specFromLink, type InspectCurrency } from './agent-design';
@@ -188,7 +188,7 @@ export async function checkKept(ctx: DesignContext, args: Readonly<Record<string
   const kept = await load(ctx, args.design);
   if (isAnswer(kept)) return kept;
   const scene = sceneOf(ctx.studioCtx, kept.document);
-  const report = scene?.wardrobes.length ? createEngineReport({ studioCtx: ctx.studioCtx }).engineReport(designInput(scene), currency, { includePrices, asActions: true }) : null;
+  const report = scene?.wardrobes.length ? createEngineReport({ studioCtx: ctx.studioCtx }).engineReport(drawingInputOf(scene), currency, { includePrices, asActions: true }) : null;
   if (!scene || !report) return problem('design', 'The design has no piece of furniture to check.');
   // What view_design warns of piece by piece (room to open, what it holds, a style not made, a step in the worktop): here too.
   const warnings = createSceneDescriber({ studioCtx: ctx.studioCtx }).describeScene(scene).wardrobes.filter(w => w.warnings.length).map(w => ({ piece: w.wardrobe, warnings: w.warnings }));

@@ -1,4 +1,5 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
@@ -7,22 +8,21 @@ import { cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
 import { doorOffers, leafCountProblem, putDoors } from '../../src/doors/domain/door-offers';
 import { leafKey } from '../../src/furniture/domain/wardrobe/front-styles';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 
 /** What Fronts shows on a piece (door-offers.ts): the doors each opening would get, the openings doors do not fit and why,
  * and the doors a changed size has made too large. Nothing here changes a piece: only `putDoors` does, for what is tapped. */
 
-const widths = (s: EditorState) => createWardrobeGeometry(PLATFORM_STUDIO, () => s).widths();
-const piece = (over: Partial<EditorState> = {}): EditorState => ({ ...createEditorState(PLATFORM_STUDIO), w: 160, h: 220, d: 60, n: 2, doors: 'none', secs: [[], [], [], [], [], []], dividers: [], ...over });
-const offersOf = (s: EditorState) => doorOffers(PLATFORM_STUDIO, s, widths(s));
-const hung = (s: EditorState) => cabinetDoors(PLATFORM_STUDIO, s, widths(s)).filter(d => d.of > 0).map(d => d.openings.map(o => leafKey(o.bay, o.row)).join('+') + ': ' + d.of);
-function put(s: EditorState, keys?: readonly string[]): EditorState {
+const widths = (s: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => s).widths();
+const piece = (over: Partial<EditorDesign> = {}): EditorDesign => ({ ...createEditorState(PLATFORM_STUDIO), w: 160, h: 220, d: 60, n: 2, doors: 'none', secs: [[], [], [], [], [], []], dividers: [], ...over });
+const offersOf = (s: EditorDesign) => doorOffers(PLATFORM_STUDIO, s, widths(s));
+const hung = (s: EditorDesign) => cabinetDoors(PLATFORM_STUDIO, s, widths(s)).filter(d => d.of > 0).map(d => d.openings.map(o => leafKey(o.bay, o.row)).join('+') + ': ' + d.of);
+function put(s: EditorDesign, keys?: readonly string[]): EditorDesign {
   const made = putDoors(PLATFORM_STUDIO, s, widths(s), keys);
   assert.ok(!('reason' in made), 'reason' in made ? made.reason : '');
   return { ...s, fronts: made.fronts, doors: made.doors };
 }
 /** Fixed shelves across bay `i` at these heights. */
-const shelves = (s: EditorState, i: number, ys: readonly number[]) => ys.map(y => ({ i, orientation: 'horizontal' as const, x0: 0, x1: widths(s)[i]!, y }));
+const shelves = (s: EditorDesign, i: number, ys: readonly number[]) => ys.map(y => ({ i, orientation: 'horizontal' as const, x0: 0, x1: widths(s)[i]!, y }));
 
 test('every opening of a piece without doors offers the doors it would get: one up to 60 cm, else a pair', () => {
   const s = piece({ w: 150, wt: [45, 100, 100, 100, 100, 100] }), { offers, misfits, faults } = offersOf(s);
@@ -82,7 +82,7 @@ test('a space drawers close with their own fronts offers nothing', () => {
 });
 
 test('doors a wider piece has made too wide are marked, and stay as they are', () => {
-  const s = put(piece({ w: 200 })), wider: EditorState = { ...s, w: 300 };
+  const s = put(piece({ w: 200 })), wider: EditorDesign = { ...s, w: 300 };
   const { faults, offers } = offersOf(wider);
   assert.deepEqual(faults.map(f => [f.key, f.problem, f.leaves, Math.round(f.size)]), [['0.0', 'wide', 2, 75], ['1.0', 'wide', 2, 75]]);
   assert.deepEqual(offers, []);
@@ -103,10 +103,10 @@ test('one door where it would be wider than 60 cm is refused with its width; a p
 });
 
 test('one door over a wide kitchen cabinet is not called too wide: the row round a corner may cover part of it', () => {
-  const s = { ...piece(), ...createKitchenDesign(PLATFORM_STUDIO, 'upper', undefined, true), w: 80, doors: 'hinged', fronts: { leaves: { '0.0': { leaves: 1 } } } } as EditorState;
+  const s = { ...piece(), ...createKitchenDesign(PLATFORM_STUDIO, 'upper', undefined, true), w: 80, doors: 'hinged', fronts: { leaves: { '0.0': { leaves: 1 } } } } as EditorDesign;
   assert.deepEqual(hung(s), ['0.0: 1']);
   assert.deepEqual(offersOf(s).faults, []);
   assert.equal(leafCountProblem(PLATFORM_STUDIO, { ...s, fronts: {} }, widths(s), '0.0.0', 1), undefined);
-  const wide = { ...s, w: 140, fronts: {} } as EditorState;
+  const wide = { ...s, w: 140, fronts: {} } as EditorDesign;
   assert.deepEqual(offersOf(wide).faults.map(f => [f.problem, f.leaves]), [['wide', 2]], 'a pair too wide is too wide everywhere');
 });

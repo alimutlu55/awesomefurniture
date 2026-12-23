@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { param, parameter } from '../../src/furniture/domain/construction/parameters';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { kitchenSpans } from '../../src/furniture/domain/kitchen/kitchen-runs';
@@ -23,7 +23,7 @@ const platform = studioContext(platformCatalog());
 
 /** B52 in the public app: the worktop overhang is 2 cm wherever no unit saves one, units with different overhangs are two
  * worktops, a saved overhang survives save and load, and a sink stands on the worktop under it. */
-const stateOf = (design: EditorDesign) => ({ ...design, sel: 0, item: -1, divider: -1, space: null, open: false });
+const stateOf = (design: EditorDesign) => ({ ...design });
 const withOverhang = (design: EditorDesign, mm: number) => {
   const next = parameter('worktopOverhang').assign!(design, mm, PLATFORM_STUDIO);
   assert.ok(next, `an overhang of ${mm} mm`);
@@ -59,7 +59,7 @@ test('worktop overhang · units with different overhangs are two worktops; equal
 
 test('worktop overhang · a saved overhang survives save and load; a project with none reads 2 cm', () => {
   const roundTrip = (design: EditorDesign) => {
-    const scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state: stateOf(design) }] };
+    const scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state: stateOf(design), chosen: nothingChosen() }] };
     return projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'Worktop'), scene))))!.wardrobes[0]!.state;
   };
   const saved = roundTrip(withOverhang(createKitchenDesign(PLATFORM_STUDIO, 'base'), 25));

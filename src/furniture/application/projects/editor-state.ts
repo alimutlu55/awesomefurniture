@@ -1,4 +1,5 @@
 import { withoutFittingFrontSettings } from '../../domain/kitchen/fitting-fronts';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { stampNewPiece, storagePieceStart } from '../../domain/catalog/stamp';
 import { hangOnBays } from '../../domain/wardrobe/bay-fronts';
 import { furnitureOffer } from '../../domain/furniture-offer';
@@ -6,7 +7,7 @@ import { buildStoragePiece, type PresetAsk, withPresetLayout } from '../../domai
 import { installationKind, isCoverUnit } from '../../../design/domain/kitchen/kitchen-units';
 import { isStockBacked } from '../../../catalogue/domain/make/board-values';
 import { createInitialDesign, createPresetDesign } from '../../domain/wardrobe/default-design';
-import type { EditorCabinet, EditorState } from '../../../editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet } from '../../../editing/application/projects/editor-scene';
 import { defaultMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import { furnitureModule } from '../../domain/furniture';
 import { emptyCarcass, piecePreset, type PiecePreset } from '../../domain/piece-presets';
@@ -23,18 +24,18 @@ export function createCabinetStates({ studioCtx }: { readonly studioCtx: StudioC
   /** Reset design defaults inside the original cabinet envelope. A storage piece is stamped as itself; one whose preset
    * nothing knows is reset as a plain design and keeps its preset, size and kind. An own preset's layout (B74) is laid out
    * again at the size the piece keeps; where it does not fit that size, the reset is refused with the reason. */
-  function resetCabinetState(current: EditorState, initialDesign: (preset?: string, empty?: boolean) => EditorState): EditorState | { readonly refused: string } {
+  function resetCabinetState(current: EditorDesign, initialDesign: (preset?: string, empty?: boolean) => EditorDesign): EditorDesign | { readonly refused: string } {
     const fresh = furnitureModule(current).reset?.(studioCtx, current);
     const inherits = installationKind(current) || isCoverUnit(current);
     const design = fresh && (inherits ? { ...fresh, fin: current.fin, materials: current.materials } : stampNewPiece(studioCtx, fresh).design);
     const preset = piecePreset(studioCtx, current.piecePreset) ? current.piecePreset : undefined;
-    const defaults = design ? { ...design, ...initialSelection } : initialDesign(preset);
+    const defaults = design ?? initialDesign(preset);
     const { w, h, d, shape } = current;
     // Steps in a fitted top can follow the partitions between sections.
     const fittedSections = shape ? { n: current.n, wt: current.wt } : {};
     // The fronts the old fittings hung go with them (kitchen/fitting-fronts.ts).
     const state = { ...withoutFittingFrontSettings(studioCtx, current), ...defaults, w, h, d, shape, ...fittedSections,
-      openFloors: defaults.openFloors, hobKind: defaults.hobKind, open: false };
+      openFloors: defaults.openFloors, hobKind: defaults.hobKind };
     // What was set on the doors of a section the piece no longer has goes with it.
     if (!defaults.fronts) hangOnBays(studioCtx, current, state, 'anew');
     // The reset finish and its stock-backed construction are one choice, including an unset construction.
@@ -58,14 +59,12 @@ export function createCabinetStates({ studioCtx }: { readonly studioCtx: StudioC
   return { offeredMaterials, resetCabinetState, openingLayout };
 }
 
-const initialSelection = { sel: 0, item: -1, divider: -1, space: null, open: false };
-
 /** A new piece, stamped: a wardrobe, or the storage piece `preset` names, as itself at its own starting size. A preset
  * nothing knows gives a plain wardrobe. A business's own preset then opens with its layout, front style and handle
  * (B74), applied once to the stamped piece at its stamped size, with the fittings the business offers. `catalog`: the
  * business's, which stamps the piece and offers the fittings (B78). `asked`: a storage piece asked for at another width
  * than it starts at, or for another use than its preset's: laid out for them. */
-export function createEditorState(studioCtx: StudioContext, preset?: string, empty = false, asked?: PresetAsk): EditorState {
+export function createEditorState(studioCtx: StudioContext, preset?: string, empty = false, asked?: PresetAsk): EditorDesign {
   const { offeredMaterials } = createCabinetStates({ studioCtx });
   const piece = preset === undefined ? undefined : createPresetDesign(studioCtx, preset);
   const fresh = { ...piece ?? createInitialDesign(), materials: defaultMaterials() };
@@ -74,9 +73,8 @@ export function createEditorState(studioCtx: StudioContext, preset?: string, emp
   // Every preset opens built as the one preset builder makes it (its layout, stand and drawer fronts), then its own front
   // style and handle (new-storage-piece.ts withPresetLayout).
   // `empty`: its empty carcass, which every category offers, standing as its preset does, with nothing in it.
-  const opened = own ? withPresetLayout(studioCtx, stamped, empty ? emptyCarcass(own) : own, furnitureOffer(studioCtx).offersFitting, offeredMaterials(), asked) : stamped;
-  return { ...opened, ...initialSelection };
+  return own ? withPresetLayout(studioCtx, stamped, empty ? emptyCarcass(own) : own, furnitureOffer(studioCtx).offersFitting, offeredMaterials(), asked) : stamped;
 }
 
 /** What the editor shows when every wardrobe is removed: a detached piece of the new design given, which no command saves. */
-export const emptyCabinet = (state: EditorState): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0, z: 0, angle: 0, state });
+export const emptyCabinet = (state: EditorDesign): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() });

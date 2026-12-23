@@ -3,7 +3,6 @@
  * front of its own, the core its working parts have under a sloped or stepped top, and how high its contents stand.
  */
 import type * as THREE from 'three';
-import type { EditorState } from '../../editing/application/projects/editor-scene';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import type { drawerFronts } from '../../furniture/domain/drawings/drawer-fronts';
 import type { PullOutSlides } from '../../catalogue/domain/hardware/runner-geometry';
@@ -11,7 +10,7 @@ import { defaultMaterials } from '../../catalogue/domain/materials/configured-ma
 import { getDecor } from '../../catalogue/domain/materials/decor-catalog';
 import { backFaceOf, besideInnerFrontDepth, innerFront, wardrobeShelfThickness } from '../../furniture/domain/wardrobe/carcass';
 import { fittingDepthOf, frontInside } from '../../furniture/domain/wardrobe/door-fit';
-import type { EditorItem } from '../../design/domain/wardrobe/editor-design';
+import type { EditorDesign, EditorItem } from '../../design/domain/wardrobe/editor-design';
 import { fitting } from '../../design/domain/wardrobe/fittings';
 import { innerFrontFit, type InnerFrontFit, innerFrontThickness } from '../../furniture/domain/wardrobe/front-values';
 import { createDecorMaterial } from './cabinet-materials';
@@ -86,8 +85,8 @@ type Resources = ReturnType<typeof createViewportResources>;
 export interface FittingTools {
   readonly studioCtx: StudioContext;
   /** The piece its renderer was made for, and the piece as it stands now. */
-  readonly design: EditorState;
-  getRenderDesign(): EditorState;
+  readonly design: EditorDesign;
+  getRenderDesign(): EditorDesign;
   readonly resources: Pick<Resources, 'M' | 'wood' | 'shade'> & Partial<Pick<Resources, 'fabric'>>;
   readonly box: BoxBuilder;
   readonly group: THREE.Group;

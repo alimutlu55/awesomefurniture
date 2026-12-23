@@ -59,7 +59,7 @@ export function parameterDesigns(catalog: Catalog = PLATFORM_CATALOG): Record<st
 }
 
 /** A design as the editor holds it in a scene. */
-export const editorState = (design: EditorDesign) => ({ ...design, sel: 0, item: -1, divider: -1, space: null, open: false });
+export const editorState = (design: EditorDesign) => ({ ...design });
 
 /** Saved values written by hand into a project file (the first unit, the first wardrobe) to see what the codec does with them. */
 export const CODEC_CASES: readonly { name: string; on: 'unit:base' | 'wardrobe:default'; field: string; value: number }[] = [

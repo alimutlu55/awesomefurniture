@@ -21,7 +21,7 @@ const b45 = (w?: number, shelves = 0) => sceneWith(commands => {
   assert.equal(added.state.w, 45);
   if (w !== undefined) added.state.w = w;
   const port = studioContext(testCatalog), said: string[] = [];
-  const design = createDesignCommands(testStudio, () => added.state, { report: (message: string) => said.push(message) }, { fittings: undefined, items: port, limits: port.limits });
+  const design = createDesignCommands(testStudio, () => added, { report: (message: string) => said.push(message) }, { fittings: undefined, items: port, limits: port.limits });
   for (let i = 0; i < shelves; i++) { design.addMod('shelf'); assert.ok(design.setDividerHold(i, 'pins'), said.join('; ')); }
   assert.equal(added.state.dividers.length, shelves, said.join('; '));
 }, testCatalog).input();

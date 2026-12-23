@@ -16,6 +16,7 @@ import {storageHeightLimits} from '../src/planner/domain/storage-fitting-limits.
 import {MODS} from '../src/furniture/domain/wardrobe/catalog.js';
 import {carcassOf,interiorHeightOf} from '../src/furniture/domain/planner/planner-carcass.ts';
 import { siteEntry } from './lib/site-entry.ts';
+import { nothingChosen } from '../src/editing/application/projects/editor-scene.ts';
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
 const testStudio = studioContext(testCatalog);
@@ -31,8 +32,8 @@ for(const [name,cfg] of cases){
   const mirrorScore=scoreLayout(mirrors,cfg,mirrorBoards);
   if(JSON.stringify(mirrorScore.breakdown)!==JSON.stringify(p.breakdown))finding('error',name,p.title,'mirroring changes the shared score');
   // Check rendered/application geometry, rather than merely trusting the planner scorer.
-  const state=createEditorState(platform);state.w=cfg.w;state.h=cfg.h;state.d=cfg.d;state.profile={...state.profile,...cfg};
-  createDesignCommands(testStudio, ()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p);
+  const state=createEditorState(platform);state.w=cfg.w;state.h=cfg.h;state.d=cfg.d;state.profile={...state.profile,...cfg};const piece={state,chosen:nothingChosen()};
+  createDesignCommands(testStudio, ()=>piece, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p);
   const geometry=createWardrobeGeometry(testStudio, ()=>state);
   for(let i=0;i<state.n;i++)if(!geometry.sectionLayoutValid(i))finding('error',name,p.title,'applied geometry invalid in bay '+i);
   const width=p.sections.reduce((n,s)=>n+s.width,0)+(p.sections.length+1)*carcassOf(cfg).panel;

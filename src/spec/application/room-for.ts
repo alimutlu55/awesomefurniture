@@ -1,5 +1,5 @@
-import type { EditorState } from '../../editing/application/projects/editor-scene';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { furnitureTraits } from '../../design/domain/furniture/furniture-traits';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import { WardrobePlanner } from '../../furniture/domain/planner/wardrobe-planner.js';
@@ -21,7 +21,7 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 
 export function createRoomCounter({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createRoomCounter');
-  const countRoom = (state: EditorState): RoomFor => {
+  const countRoom = (state: EditorDesign): RoomFor => {
     if (!furnitureTraits(state).autoDesign) return {};
     const geometry = createWardrobeGeometry(studioCtx, () => state), config = geometry.plannerConfig(), sections = geometry.currentLayout();
     const counted = Object.entries(WardrobePlanner.analyze(sections, config).capacities).map(([key, n]) => [key, Math.floor(Number(n))] as const).filter(([key, n]) => n > 0 && TOLD.has(key));

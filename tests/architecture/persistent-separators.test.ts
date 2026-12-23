@@ -19,7 +19,7 @@ import { placePieces } from '../../src/layout/domain/room-pieces';
 import { planLevelRows } from '../../src/documents/domain/plan-levels';
 import { sceneGeometryFingerprint, wardrobeDesignFingerprint } from '../../src/view-3d/presentation/cabinet-build-cache.js';
 import { handleless } from '../helpers/handleless';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -31,7 +31,7 @@ const platform = studioContext(platformCatalog());
 const cabinet = (id: number, x: number, unit: 'base' | 'tall' | 'upper' | 'end-panel' = 'base', extra = {}) => ({
   id, name: 'Cabinet ' + id, x, y: 0, z: 29, angle: 0,
   state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, unit), secs: [[], [], [], [], [], []],
-    ...(unit === 'end-panel' ? {} : { leftPanelThickness: 1.8, rightPanelThickness: 1.8 }), ...extra },
+    ...(unit === 'end-panel' ? {} : { leftPanelThickness: 1.8, rightPanelThickness: 1.8 }), ...extra }, chosen: nothingChosen(),
 });
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-5, `${a} != ${b}`);
 const sceneOf = (wardrobes: ReturnType<typeof cabinet>[]): EditorScene => ({ wardrobes, activeWardrobe: wardrobes[0]!.id, nextWardrobeId: 100 });

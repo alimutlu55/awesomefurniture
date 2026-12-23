@@ -1,5 +1,5 @@
 import type { DoorPanelPorts } from './door-mode.ports';
-import type { EditorState } from '../../editing/application/projects/editor-scene';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { columnChoices, doorColumns, type ColumnDoors } from '../domain/door-choices';
 import { hangDoorsProblem, takesNoDoors } from '../domain/door-plans';
 import { doorOffers } from '../domain/door-offers';
@@ -9,7 +9,7 @@ import { createDoorChoiceArt } from './door-choice-art';
 import { icon } from '../../kit/presentation/editor-format.js';
 
 /** What decides a piece's doors: a change to any of it draws what shows them again. */
-export const doorsState = (piece: EditorState | undefined): unknown[] => [piece, piece?.fronts, piece?.doors, piece?.dividers, piece?.w, piece?.h, piece?.d, piece?.n, piece?.wt?.join(), piece?.openFloors?.join(),
+export const doorsState = (piece: EditorDesign | undefined): unknown[] => [piece, piece?.fronts, piece?.doors, piece?.dividers, piece?.w, piece?.h, piece?.d, piece?.n, piece?.wt?.join(), piece?.openFloors?.join(),
   piece?.construction, piece?.materials, piece?.doorHang, piece?.corners,
   // What a door closes decides too (door-contents.ts): the fittings, by kind, height and place.
   piece?.secs.map(bay => bay.map(it => [it.k, it.h, it.y ?? '', it.x ?? '', it.w ?? ''].join(':')).join()).join('|')];
@@ -55,7 +55,7 @@ export function createDoorPanel(studioCtx: StudioContext, ports: DoorPanelPorts)
     if (!column && !several()) refusals(piece, widths, closed, misfits.length > 0);
   }
   /** Hinged and Glass faint where the piece takes none, and why under the row unless the space itself says it (`marked`). */
-  function refusals(piece: EditorState, widths: readonly number[], closed: boolean, marked: boolean) {
+  function refusals(piece: EditorDesign, widths: readonly number[], closed: boolean, marked: boolean) {
     const said: [name: string, problem: string][] = [];
     for (const button of slot!.querySelectorAll<HTMLButtonElement>('[data-d]')) {
       const kind = button.dataset.d;

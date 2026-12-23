@@ -49,7 +49,7 @@ export function frontsNotOffered(offer: SpecOffer, cabinet: EditorCabinet, { w, 
 /** Puts a piece's doors and handles on with the editor's own commands, then its fronts' settings, or says what is wrong
  * with those. */
 export function dressFronts(offer: SpecOffer, cabinet: EditorCabinet, { w, path }: Asked, { wrong, start }: ReadFronts): readonly SpecProblem[] {
-  const design = createDesignCommands(offer.studioCtx, () => cabinet.state, {}, { fittings: offer.fittingLimit, items: offer.studioCtx, limits: offer.limits });
+  const design = createDesignCommands(offer.studioCtx, () => cabinet, {}, { fittings: offer.fittingLimit, items: offer.studioCtx, limits: offer.limits });
   // A drawn layout's doors follow its spaces; "glass" still glazes them.
   if (w.doors && (!w.layout || (w.doors === 'glass' && cabinet.state.doors !== 'none'))) cabinet.state.doors = w.doors;
   // A size alone keeps the handle the wardrobe has (the studio's, or the platform's bar).

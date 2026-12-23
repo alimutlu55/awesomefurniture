@@ -8,7 +8,7 @@ import { createDesignCommands } from '../../src/planner/application/commands/des
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createMakeCommands } from '../../src/build/application/commands/make-commands';
 import { applyFix } from '../../src/checks/application/engine-fixes';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createCabinetStates, createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
@@ -35,6 +35,7 @@ import { closedKitchen } from '../helpers/closed-kitchen';
 import { underCarcassTop } from '../../src/furniture/domain/wardrobe/top-change';
 import { designToSketch } from '../../src/furniture/domain/sketch/sketch-read';
 import { sketchToDesign } from '../../src/furniture/domain/sketch/sketch-design';
+import { worked } from '../helpers/worked';
 
 const PRESETS: readonly PiecePreset[] = PIECE_PRESETS;
 const shelvesOf = (design: EditorDesign) => design.secs.slice(0, design.n).flat().filter(it => it.k === 'shelf');
@@ -217,7 +218,7 @@ test('a storage piece added, reset or drawn in Sketch at a width is laid out acr
 test('Auto design gives a bay whose open shelves would bend too far thicker boards, and leaves the plan as it is', () => {
   const design = (doors: 'none' | 'hinged') => ({ ...createEditorState(PLATFORM_STUDIO), doors });
   const apply = (state: ReturnType<typeof design>, plan: unknown) => {
-    createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits }).applyProposal(plan as never);
+    createDesignCommands(PLATFORM_STUDIO, worked(() => state), {}, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits }).applyProposal(plan as never);
     return state;
   };
   const plans = (state: ReturnType<typeof design>) => generateDesignedLayouts(PLATFORM_STUDIO, createWardrobeGeometry(PLATFORM_STUDIO, () => state).plannerConfig());
@@ -235,7 +236,7 @@ test('Auto design gives a bay whose open shelves would bend too far thicker boar
 });
 
 /** A piece as it was saved before its preset was built for what it keeps: one bay 80 cm wide, its shelves 18 mm. */
-const saved = (preset: 'bookcase' | 'bookcase-cupboard', purpose: 'accessories' | 'books'): EditorState => {
+const saved = (preset: 'bookcase' | 'bookcase-cupboard', purpose: 'accessories' | 'books'): EditorDesign => {
   const shelf = (y: number, h: number) => ({ k: 'shelf' as const, h, purpose, x: 0, w: 76.4, y });
   const cupboard = preset === 'bookcase-cupboard';
   return { ...createEditorState(PLATFORM_STUDIO, preset), w: 80, h: 200, d: 35, n: 1, wt: [764, 100, 100, 100, 100, 100],
@@ -244,11 +245,11 @@ const saved = (preset: 'bookcase' | 'bookcase-cupboard', purpose: 'accessories' 
     doors: cupboard ? 'hinged' : 'none', fronts: cupboard ? { leaves: { '0.0': { leaves: 2 }, '0.1': { leaves: 0 } } } : undefined };
 };
 /** The piece in a room of its own, with Design check's findings about its shelves and a tap on one of their fixes. */
-const checked = (state: EditorState) => {
-  const scene = { wardrobes: [{ id: 7, name: 'P', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 7, nextWardrobeId: 8 };
+const checked = (state: EditorDesign) => {
+  const scene = { wardrobes: [{ id: 7, name: 'P', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 7, nextWardrobeId: 8 };
   let steps = 0;
   const said: string[] = [], checkpoint = () => { steps++; }, report = (message: string) => { said.push(message); };
-  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { checkpoint, report }, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
+  const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => state), { checkpoint, report }, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
   const make = createMakeCommands(PLATFORM_STUDIO, () => scene, { checkpoint, report, limits: PLATFORM_STUDIO.limits, materials: PLATFORM_STUDIO.offered('materials').map(m => m.item), methods: PLATFORM_STUDIO });
   const findings = () => evaluate(PLATFORM_STUDIO, buildModel(PLATFORM_STUDIO, { pieces: [{ id: 7, name: 'P', x: 0, y: 0, z: 0, angle: 0, design: state }] })).findings.filter(f => f.id.startsWith('engineering:shelf-sag'));
   const tap = (label: string) => applyFix(findings()[0]!.fixes.find(f => f.label === label)!.action, { scene: () => scene, select: () => {}, splitSelectedBay: () => { commands.splitBay(); }, thickerShelves: make.thickerShelves,
@@ -258,7 +259,7 @@ const checked = (state: EditorState) => {
 
 test('a shelf over its limit offers thicker shelves first, then a split bay; each is one undo step and clears the finding', () => {
   const labels = (piece: ReturnType<typeof checked>) => [...new Set(piece.findings().map(f => f.fixes.map(x => x.label).join(', ')))];
-  const boards = (state: EditorState) => cabinetBoards(PLATFORM_STUDIO, state).filter(b => b.name === 'Shelf');
+  const boards = (state: EditorDesign) => cabinetBoards(PLATFORM_STUDIO, state).filter(b => b.name === 'Shelf');
   assert.deepEqual(labels(checked(saved('bookcase', 'accessories'))), ['Thicker shelves, Split the bay, Show']);
 
   const thick = checked(saved('bookcase', 'accessories')), before = structuredClone(thick.state);

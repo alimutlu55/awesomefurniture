@@ -9,7 +9,7 @@ import { cornerReturnJoints } from '../../src/furniture/domain/kitchen/corner-wi
 import { placePieces } from '../../src/layout/domain/room-pieces';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorCabinet } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const platformPort = studioContext(platformCatalog());
@@ -17,9 +17,9 @@ const platform = studioContext(platformCatalog());
 
 const layout = (z = 100): EditorCabinet[] => [
   { id: 1, name: 'Blind', x: 0, z: 0, y: 0, angle: 0,
-    state: { ...createEditorState(platform), ...handleless(createKitchenDesign(PLATFORM_STUDIO, 'base', 'corner')), w: 102 } },
+    state: { ...createEditorState(platform), ...handleless(createKitchenDesign(PLATFORM_STUDIO, 'base', 'corner')), w: 102 }, chosen: nothingChosen() },
   { id: 2, name: 'Return', x: 22, z, y: 0, angle: 270,
-    state: { ...createEditorState(platform), ...handleless(createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo')) } },
+    state: { ...createEditorState(platform), ...handleless(createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo')) }, chosen: nothingChosen() },
 ];
 
 test('short and large pointer jumps stop at the same full corner allowance in either hand and at any room angle', () => {
@@ -111,7 +111,7 @@ test('an open L keeps both configured strips instead of sliding one leg through 
 
 test('a corner guard tests only corner fronts: a tall unit beside a base run pushes back past the worktop overhang', () => {
   const unit = (id: number, x: number, z: number, angle: number, kind: 'base' | 'tall'): EditorCabinet => ({ id, name: 'Unit', x, z, y: 0, angle,
-    state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, kind) } });
+    state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_STUDIO, kind) }, chosen: nothingChosen() });
   // A base unit with its worktop (2 cm overhang), a tall unit 2 cm forward beside it, and a perpendicular run that gives
   // the tall unit corner guards at its front corners.
   const tall = unit(2, 60, -37, 0, 'tall'), scene = { wardrobes: [unit(1, 0, -39, 0, 'base'), tall, unit(3, -200, 100, 90, 'base')],

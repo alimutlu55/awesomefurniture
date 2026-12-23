@@ -12,10 +12,11 @@ import { createDesignCommands } from '../../src/planner/application/commands/des
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createAddSuggestions } from '../../src/editor/presentation/add-suggestions.js';
 import { PANEL } from '../fixtures/platform-carcass';
-import type { EditorCabinet, EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import type { ItemKind } from '../../src/design/domain/wardrobe/wardrobe';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 const platformPort = studioContext(platformCatalog());
 
 /**
@@ -29,12 +30,12 @@ const madeWidth = (def: FittingDef) => Math.min(def.fits.maxWidth ?? 56.4, Math.
 function unitScene(unitKey: KitchenUnitKey, w: number, h?: number) {
   // The plain unit: it starts empty, ready for Add item.
   const design = createKitchenDesign(PLATFORM_STUDIO, unitKey, unitKey);
-  const state = { ...design, w, h: h ?? design.h, sel: 0, item: -1, divider: -1, space: null, open: false };
-  const cabinet: EditorCabinet = { id: 1, name: 'U1', x: 0, y: kitchenUnit(unitKey).elevation, z: 0, angle: 0, state };
+  const state = { ...design, w, h: h ?? design.h };
+  const cabinet: EditorCabinet = { id: 1, name: 'U1', x: 0, y: kitchenUnit(unitKey).elevation, z: 0, angle: 0, state, chosen: nothingChosen() };
   const scene: EditorScene = { wardrobes: [cabinet], activeWardrobe: 1, nextWardrobeId: 2 };
   const reports: string[] = [];
   const scenes = createSceneCommands(() => scene, { studioCtx: platformPort, report: m => reports.push(m) });
-  const commands = { design: createDesignCommands(PLATFORM_STUDIO, () => state, { report: m => reports.push(m) }, { fittings: undefined, items: platformPort, limits: platformPort.limits }), setCabinetSize: scenes.setCabinetSize };
+  const commands = { design: createDesignCommands(PLATFORM_STUDIO, worked(() => state), { report: m => reports.push(m) }, { fittings: undefined, items: platformPort, limits: platformPort.limits }), setCabinetSize: scenes.setCabinetSize };
   return { state, commands, reports, inside: () => kitchenInside(state.h, unitKey) };
 }
 const filled = (state: { secs: { h: number }[][] }) => Math.round(state.secs[0]!.reduce((s, it) => s + it.h, 0) * 100) / 100;
@@ -111,7 +112,7 @@ test('kitchen fit · Add fitting offers what goes inside the unit, and leaves ou
   const cards = (unitKey: KitchenUnitKey, w: number) => {
     const { state } = unitScene(unitKey, w);
     const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state as never, () => 0);
-    return createAddSuggestions(PLATFORM_STUDIO, () => state as never, geometry as never, PLATFORM_OFFER.offersFitting).addSuggestions().list.map(x => x.k);
+    return createAddSuggestions(PLATFORM_STUDIO, worked(() => state as never), geometry as never, PLATFORM_OFFER.offersFitting).addSuggestions().list.map(x => x.k);
   };
   assert.deepEqual(cards('base', 60), ['drawer', 'bins', 'basket', 'shelf', 'divider'], 'an empty base unit: drawers, waste bins, a basket, a shelf board, a divider');
   assert.deepEqual(cards('upper', 60), ['shelf', 'divider'], 'a wall unit: no pull-out above reach');

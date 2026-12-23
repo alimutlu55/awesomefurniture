@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -113,8 +113,8 @@ test('the add command refuses a Sink unit the business does not offer, and a sav
 /** Add item's intent line in a unit of `unit`, under a business that retires `retired`. */
 const intentOf = (unit: KitchenUnitKey, retired: string[]) => {
   const offer = furnitureOffer(retired.length ? studioContext(resolved({ collections: { fittings: { retired } } })) : platformPort);
-  const state = { ...createEditorState(platformPort), ...createKitchenDesign(PLATFORM_STUDIO, unit), sel: 0, item: -1, space: null } as never;
-  return kitchenSuggestions(state, createWardrobeGeometry(PLATFORM_STUDIO, () => state), offer.offersFitting).intent;
+  const state = { ...createEditorState(platformPort), ...createKitchenDesign(PLATFORM_STUDIO, unit) } as never;
+  return kitchenSuggestions(state, nothingChosen(), createWardrobeGeometry(PLATFORM_STUDIO, () => state), offer.offersFitting).intent;
 };
 
 test('Add item\'s intent line names no worktop appliance: a sink or hob is set in the worktop as its own unit, never added inside', () => {

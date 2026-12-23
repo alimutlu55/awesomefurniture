@@ -5,7 +5,8 @@
  * modules (`settleWidth`).
  */
 import type { WardrobeShape } from '../../../design/domain/wardrobe/shape/outline';
-import type { EditorCabinet, EditorState } from '../../../editing/application/projects/editor-scene';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
+import { chooseInside, type EditorCabinet } from '../../../editing/application/projects/editor-scene';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 import { resizedBayWeights } from '../../../furniture/domain/preset-builder';
 import type { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry';
@@ -29,7 +30,7 @@ interface AskedSize {
   readonly asked: number; readonly requested: number;
 }
 /** What a piece was before its new size: what it is taken back to. */
-interface BeforeSize { readonly state: EditorState; readonly pose: Spot; /** The inside widths of its bays. */ readonly widths: readonly number[] }
+interface BeforeSize { readonly state: EditorDesign; readonly pose: Spot; /** The inside widths of its bays. */ readonly widths: readonly number[] }
 /** A piece's top at its new size, and where the piece stands with it. */
 interface TopAtSize { readonly shape: WardrobeShape | undefined; readonly pose: Spot }
 
@@ -51,7 +52,7 @@ export function takeBackSize(cabinet: EditorCabinet, { state, pose }: BeforeSize
 
 /** What a new width made of a slope, which it scales: its longest panel's angle now. Undefined for a piece with no top of its
  * own, or one that follows the ceiling. */
-export function slopeNote({ shape, w }: EditorState): string | undefined {
+export function slopeNote({ shape, w }: EditorDesign): string | undefined {
   if (!shape || shape.template === 'room') return undefined;
   const longest = shapePanels(shape).filter(p => p.kind === 'top').sort((a, b) => b.length - a.length)[0];
   return longest && 'Width ' + w + ' cm · top panel now ' + Math.round(longest.angle) + '°';
@@ -88,13 +89,13 @@ export function createCabinetResize({ studioCtx, report, ceilings, growFrontShap
   }
 
   /** Why a piece cannot be built with that top at its new width; undefined where it can. */
-  function topProblem(state: EditorState, { key, requested }: AskedSize, shape: WardrobeShape | undefined): string | undefined {
+  function topProblem(state: EditorDesign, { key, requested }: AskedSize, shape: WardrobeShape | undefined): string | undefined {
     if (!shape || key === 'd') return undefined;
     return shapeProblems(toppedShape({ ...state, shape }, shape), key === 'w' ? requested : state.w, wardrobePanelThickness(studioCtx, state), plinthOf(state))[0];
   }
 
   /** The new width kept wide enough for the modules, the skeleton and the bays following it. */
-  function settleWidth(state: EditorState, previous: EditorState, geometry: Geometry) {
+  function settleWidth(state: EditorDesign, previous: EditorDesign, geometry: Geometry) {
     const minimum = geometry.minTotal();
     if (state.w < minimum) {
       state.w = minimum;
@@ -113,14 +114,14 @@ export function createCabinetResize({ studioCtx, report, ceilings, growFrontShap
     // The skeleton's tallest point is the cabinet height.
     if (state.shape) state.h = maxHeight(state.shape);
     state.n = Math.min(state.n, geometry.maxN());
-    state.sel = Math.min(state.sel, state.n - 1);
+    chooseInside(cabinet, { bay: Math.min(cabinet.chosen.bay, state.n - 1) });
     if (key === 'w') settleWidth(state, before.state, geometry);
     // Preview and commit use the same fitted top at the new footprint and pose.
     if (state.shape?.template === 'room' && key === 'h') state.shape.template = 'custom';
   }
 
   /** What is in the piece fitted to its new size: the bay with something in the way of it, if any. */
-  function refitInside(state: EditorState, key: AskedSize['key'], before: BeforeSize, design: Pick<PieceDesignCommands, 'refitAfterSize'>, geometry: Geometry): number | undefined {
+  function refitInside(state: EditorDesign, key: AskedSize['key'], before: BeforeSize, design: Pick<PieceDesignCommands, 'refitAfterSize'>, geometry: Geometry): number | undefined {
     const previous = before.state;
     // Doors that were equal stay so: the bays and the boards behind are set out for them, then refitted as at any width.
     const equal = key === 'w' ? keepDoorsEqual(studioCtx, previous, state) : null;

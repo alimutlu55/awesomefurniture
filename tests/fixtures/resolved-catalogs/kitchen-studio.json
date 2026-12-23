@@ -9424,12 +9424,7 @@
       "materials.linkedDecors": false,
       "materials.handleKind": "edge",
       "materials.handleSize": 128,
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:sideboard": {
       "w": 180,
@@ -9510,12 +9505,7 @@
       "drawerFronts": "overlay",
       "fronts.leaves.0.0.leaves": 0,
       "fronts.leaves.1.0.leaves": 2,
-      "fronts.leaves.2.0.leaves": 2,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.2.0.leaves": 2
     },
     "piece:tv-unit": {
       "w": 200,
@@ -9591,12 +9581,7 @@
       "drawerFronts": "overlay",
       "construction.joints": "confirmat",
       "construction.back": "nailed",
-      "construction.topThicknessMm": 25,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "construction.topThicknessMm": 25
     },
     "piece:shoe-cabinet": {
       "w": 80,
@@ -9671,12 +9656,7 @@
       "materials.handleKind": "edge",
       "materials.handleSize": 128,
       "drawerFronts": "overlay",
-      "fronts.leaves.0.0.leaves": 2,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.0.0.leaves": 2
     },
     "piece:dressing-hanging": {
       "w": 100,
@@ -9757,12 +9737,7 @@
       "materials.internalAccessoryFinish": "anodized_champagne",
       "materials.linkedDecors": false,
       "materials.handleKind": "edge",
-      "materials.handleSize": 128,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "materials.handleSize": 128
     },
     "piece:dressing-double": {
       "w": 100,
@@ -9842,12 +9817,7 @@
       "materials.internalAccessoryFinish": "anodized_champagne",
       "materials.linkedDecors": false,
       "materials.handleKind": "edge",
-      "materials.handleSize": 128,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "materials.handleSize": 128
     },
     "piece:dressing-drawers": {
       "w": 60,
@@ -9946,12 +9916,7 @@
       "materials.internalAccessoryFinish": "anodized_champagne",
       "materials.linkedDecors": false,
       "materials.handleKind": "edge",
-      "materials.handleSize": 128,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "materials.handleSize": 128
     },
     "piece:dressing-shoes": {
       "w": 60,
@@ -10062,12 +10027,7 @@
       "materials.internalAccessoryFinish": "anodized_champagne",
       "materials.linkedDecors": false,
       "materials.handleKind": "edge",
-      "materials.handleSize": 128,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "materials.handleSize": 128
     },
     "piece:bookcase": {
       "w": 80,
@@ -10175,12 +10135,7 @@
       "materials.internalAccessoryFinish": "anodized_champagne",
       "materials.linkedDecors": false,
       "materials.handleKind": "edge",
-      "materials.handleSize": 128,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "materials.handleSize": 128
     },
     "piece:bookcase-cupboard": {
       "w": 80,
@@ -10299,12 +10254,7 @@
       "fronts.leaves.0.1.leaves": 0,
       "fronts.leaves.1.0.leaves": 1,
       "fronts.leaves.1.0.hinge": "right",
-      "fronts.leaves.1.1.leaves": 0,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.1.1.leaves": 0
     },
     "piece:wall-shelves": {
       "w": 80,
@@ -10365,12 +10315,7 @@
       "materials.linkedDecors": false,
       "materials.handleKind": "edge",
       "materials.handleSize": 128,
-      "stands": "wall",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "stands": "wall"
     },
     "piece:wall-cupboard": {
       "w": 80,
@@ -10430,12 +10375,7 @@
       "construction.back": "nailed",
       "construction.shelfThicknessMm": 25,
       "stands": "wall",
-      "fronts.leaves.0.0.leaves": 2,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.0.0.leaves": 2
     },
     "piece:display-cabinet": {
       "w": 80,
@@ -10512,12 +10452,7 @@
       "construction.joints": "confirmat",
       "construction.back": "nailed",
       "construction.shelfThicknessMm": 25,
-      "fronts.leaves.0.0.leaves": 2,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.0.0.leaves": 2
     },
     "piece:drinks-cabinet": {
       "w": 100,
@@ -10637,12 +10572,7 @@
       "fronts.leaves.0.1.hinge": "left",
       "fronts.leaves.1.0.leaves": 0,
       "fronts.leaves.1.1.leaves": 1,
-      "fronts.leaves.1.1.hinge": "right",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.1.1.hinge": "right"
     },
     "piece:desk": {
       "w": 140,
@@ -10729,12 +10659,7 @@
       "materials.handleSize": 128,
       "stands": "floor",
       "drawerFronts": "overlay",
-      "openFloors[0]": 1,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "openFloors[0]": 1
     },
     "piece:storage-bench": {
       "w": 120,
@@ -10810,12 +10735,7 @@
       "drawerFronts": "overlay",
       "construction.joints": "confirmat",
       "construction.back": "nailed",
-      "construction.topThicknessMm": 25,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "construction.topThicknessMm": 25
     },
     "piece:window-seat": {
       "w": 160,
@@ -10902,12 +10822,7 @@
       "drawerFronts": "overlay",
       "construction.joints": "confirmat",
       "construction.back": "nailed",
-      "construction.topThicknessMm": 25,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "construction.topThicknessMm": 25
     },
     "piece:lockers": {
       "w": 120,
@@ -10981,12 +10896,7 @@
       "materials.handleKind": "edge",
       "materials.handleSize": 128,
       "fronts.leaves.0.0.leaves": 1,
-      "fronts.leaves.1.0.leaves": 1,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.1.0.leaves": 1
     },
     "piece:tall-cupboard": {
       "w": 60,
@@ -11066,12 +10976,7 @@
       "materials.linkedDecors": false,
       "materials.handleKind": "edge",
       "materials.handleSize": 128,
-      "fronts.leaves.0.0.leaves": 1,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.0.0.leaves": 1
     },
     "piece:toy-storage": {
       "w": 120,
@@ -11136,12 +11041,7 @@
       "materials.internalAccessoryFinish": "anodized_champagne",
       "materials.linkedDecors": false,
       "materials.handleKind": "edge",
-      "materials.handleSize": 128,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "materials.handleSize": 128
     },
     "piece:changing-unit": {
       "w": 80,
@@ -11215,12 +11115,7 @@
       "materials.linkedDecors": false,
       "materials.handleKind": "edge",
       "materials.handleSize": 128,
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:bathroom-tall": {
       "w": 40,
@@ -11295,12 +11190,7 @@
       "materials.handleKind": "edge",
       "materials.handleSize": 128,
       "stands": "wall",
-      "fronts.leaves.0.0.leaves": 1,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.0.0.leaves": 1
     },
     "piece:mirror-cabinet": {
       "w": 60,
@@ -11363,12 +11253,7 @@
       "materials.handleKind": "edge",
       "materials.handleSize": 128,
       "stands": "wall",
-      "fronts.leaves.0.0.leaves": 2,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.0.0.leaves": 2
     }
   }
 }

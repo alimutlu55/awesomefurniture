@@ -62,7 +62,7 @@ function runsOf(geometry: Geometry, items: readonly EditorItem[], bay: number, l
 export function frontStacks(studioCtx: StudioContext, design: EditorDesign, form: DrawerFrontForm = 'overlay'): FrontStack[] {
   const kitchen = fittingsShowFronts(design);
   if (kitchen ? form === 'inner' : overlaysDrawers(design) !== (form === 'overlay')) return [];
-  const geometry = createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })), widths = geometry.widths() as number[];
+  const geometry = createWardrobeGeometry(studioCtx, () => design), widths = geometry.widths() as number[];
   if (kitchen) {
     const rects = kitchenItemFrontRects(studioCtx, design), gap = frontRevealOf(design);
     return widths.flatMap((_, bay) => {

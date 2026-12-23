@@ -11,7 +11,7 @@ export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, l
   sceneCommands: WardrobeSizeBackendPorts['sceneCommands'] & SurfaceShapeEditorPorts['sceneCommands'];
   offer: import('../../spec/application/spec-offer').SpecOffer;
   planInBackground: import('./background-work.ports').BackgroundWork['planInBackground'];
-  allowed(state: import('../../editing/application/projects/editor-scene').EditorState): boolean;
+  allowed(state: import('../../design/domain/wardrobe/editor-design').EditorDesign): boolean;
   listen: SurfaceShapeEditorPorts['listen'];
   callbacks: SurfaceShapeEditorPorts['callbacks'];
 }) {

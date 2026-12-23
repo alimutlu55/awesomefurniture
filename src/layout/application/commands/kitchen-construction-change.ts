@@ -5,7 +5,8 @@
  * recorded is the command's (kitchen-construction.ts).
  */
 import { unitAxes } from '../../../basics/domain/geometry/turned';
-import type { EditorCabinet, EditorScene, EditorState } from '../../../editing/application/projects/editor-scene';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
+import type { EditorCabinet, EditorScene } from '../../../editing/application/projects/editor-scene';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 import type { LimitRefusal } from '../../../catalogue/domain/parameter-limits-port';
 import { parameter } from '../../../furniture/domain/construction/parameters';
@@ -50,17 +51,17 @@ const panelKey = (side: -1 | 1) => side < 0 ? 'leftPanelThickness' : 'rightPanel
 const refusalSaid = (key: KitchenConstructionKey, { reason, limitedBy, message }: LimitRefusal) => reason === 'cannot-be-built' && key === 'plinthHeight' && !limitedBy
   ? message.replace(/\.$/, ' while the unit stays a height it is made in.') : message;
 /** Whether the unit has that plinth or corner allowance already. */
-const hasAlready = (state: EditorState, key: KitchenConstructionKey, requested: number) => key === 'plinthHeight' && Math.abs(requested - plinthOf(state)) < 1e-8
+const hasAlready = (state: EditorDesign, key: KitchenConstructionKey, requested: number) => key === 'plinthHeight' && Math.abs(requested - plinthOf(state)) < 1e-8
   || key === 'cornerStrip' && requested === state.cornerStrip;
 
 /** Whether a unit's side takes a shared panel's new thickness over: a panel it has there in any way does; one taken off goes
  * only where nothing but the older list of sides names it. */
-function followsPanel(state: EditorState, side: -1 | 1, requested: number) {
+function followsPanel(state: EditorDesign, side: -1 | 1, requested: number) {
   const thick = state[panelKey(side)] !== undefined || state.endPanelThickness !== undefined, listed = state.endPanelSides?.includes(side);
   return requested > 0 ? thick || listed : !thick && listed;
 }
 /** The unit's side of a shared panel made `requested` thick; 0 takes it off. The older setting for both sides goes with it. */
-function takePanel(state: EditorState, side: -1 | 1, requested: number) {
+function takePanel(state: EditorDesign, side: -1 | 1, requested: number) {
   state[panelKey(side)] = requested;
   if (requested === 0 && state.endPanelSides) state.endPanelSides = state.endPanelSides.filter(s => s !== side);
   if (state.endPanelThickness !== undefined) state.endPanelThickness = requested;
@@ -69,11 +70,11 @@ function takePanel(state: EditorState, side: -1 | 1, requested: number) {
 /** The steps of a construction change, under the studio's items. */
 export function createConstructionChange({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createConstructionChange');
-  const topOf = (state: EditorState) => state.h + worktopThickness(studioCtx, state);
+  const topOf = (state: EditorDesign) => state.h + worktopThickness(studioCtx, state);
 
   /** The thickness of an end panel set on the unit. For one side, the other side says its own from now on and the older setting
    * for both goes; the older setting is said by each side too. */
-  function setSidePanels(state: EditorState, key: PanelKey, requested: number) {
+  function setSidePanels(state: EditorDesign, key: PanelKey, requested: number) {
     if (key === 'endPanelThickness') {
       state.endPanelThickness = requested;
       state.leftPanelThickness = requested;
@@ -90,7 +91,7 @@ export function createConstructionChange({ studioCtx }: { readonly studioCtx: St
   }
 
   /** The setting put on `state` as its parameter puts it, or why its stock does not allow it. */
-  function assignSetting(state: EditorState, key: KitchenConstructionKey, requested: number): NotChanged | undefined {
+  function assignSetting(state: EditorDesign, key: KitchenConstructionKey, requested: number): NotChanged | undefined {
     const assign = parameter(key).assign;
     if (!assign) {
       if (isPanelKey(key)) setSidePanels(state, key, requested); else state[key] = requested;
@@ -108,7 +109,7 @@ export function createConstructionChange({ studioCtx }: { readonly studioCtx: St
   }
 
   /** Whether the unit has a fridge, and its front is taller than the lower door is asked to be. */
-  function fridgeSplitFits(state: EditorState, requested: number) {
+  function fridgeSplitFits(state: EditorDesign, requested: number) {
     const rules = createWardrobeGeometry(studioCtx, () => state), stock = wardrobePanelThickness(studioCtx, state);
     let found = false, valid = true;
     for (let i = 0; i < state.n; i++) rules.computeLayout(i).forEach((pos, j) => {

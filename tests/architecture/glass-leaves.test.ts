@@ -1,4 +1,5 @@
 import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,7 +20,7 @@ import { hinge } from '../../src/furniture/domain/wardrobe/hinge-rules';
 import { buildHingeConfig } from '../../src/furniture/domain/wardrobe/hinge-kinematics';
 import { createHingeAssembly3D } from '../../src/view-3d/presentation/hinge-3d';
 import { Box3, MeshBasicMaterial } from 'three';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -31,10 +32,10 @@ const platform = studioContext(platformCatalog());
  * doors open as they were. */
 
 const MIRROR = 'agc-glass-mirox-silver-mnge';
-const scene = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
+const scene = (state: EditorDesign): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 });
 const save = (s: EditorScene) => createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), s));
-const input = (design: EditorState): DrawingInput => ({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] });
-function wardrobe(change: Partial<EditorState> = {}) {
+const input = (design: EditorDesign): DrawingInput => ({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] });
+function wardrobe(change: Partial<EditorDesign> = {}) {
   const s = createEditorState(platform);
   Object.assign(s, { w: 200, n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'hinged', secs: [[], [], [], [], [], []] }, change);
   return s;

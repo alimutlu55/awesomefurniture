@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/planner/application/commands/design-commands';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { practiceAgent } from '../helpers/practice-designs';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { worked } from '../helpers/worked';
 
 /**
  * What an agent is offered can be done, what cannot be done says why, and what a piece carries and shows is told where the
@@ -40,11 +41,11 @@ test('the editor\'s own divider: never a board of no height, and with no space c
   const shelf = (y: number) => ({ i: 0, orientation: 'horizontal', y, x0: 0, x1: 96.4 });
   /** A bay 100 cm wide with shelves at these heights over its inside floor, a divider added to it: what stands in it now and what was said. */
   const add = (shelves: number[], chosen?: number) => {
-    const state = { ...createEditorState(PLATFORM_STUDIO), w: 100, h: 200, d: 60, n: 1, sel: 0, item: -1, doors: 'none', dividers: shelves.map(shelf) } as unknown as EditorState, said: string[] = [];
+    const state = { ...createEditorState(PLATFORM_STUDIO), w: 100, h: 200, d: 60, n: 1, doors: 'none', dividers: shelves.map(shelf) } as unknown as EditorDesign, said: string[] = [];
     state.secs[0] = [];
     const rules = createWardrobeGeometry(PLATFORM_STUDIO, () => state), top = rules.ih(0) as number;
-    if (chosen !== undefined) state.space = { i: 0, x: 50, y: rules.interiorFloor() + chosen };
-    createDesignCommands(PLATFORM_STUDIO, () => state, { report: m => { said.push(m); } }, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits }).addSpaceDivider();
+    const space = chosen === undefined ? null : { i: 0, x: 50, y: rules.interiorFloor() + chosen };
+    createDesignCommands(PLATFORM_STUDIO, worked(() => state, { space }), { report: m => { said.push(m); } }, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits }).addSpaceDivider();
     const upright = (state.dividers ?? []).filter(d => d.orientation !== 'horizontal');
     return { said, top, upright: upright.map(d => [d.y0 ?? 0, d.y1 ?? top] as const) };
   };

@@ -1,4 +1,5 @@
 import type { ShapeTemplateId } from '../../design/domain/wardrobe/shape/outline';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { SpecProblem, SpecStorage, SpecWardrobe } from '../domain/design-spec';
 import type { FurnitureModule } from '../../furniture/domain/furniture-module';
 import type { PiecePreset } from '../../furniture/domain/piece-presets';
@@ -8,7 +9,7 @@ import type { Studio } from '../../design/domain/studio/studio';
 import { studioObstacles } from '../../room/domain/studio-obstacles';
 import { hasTrait } from '../../design/domain/wardrobe/fittings';
 import { SHAPE_TEMPLATES } from '../../furniture/domain/wardrobe/shape/shape-templates';
-import type { EditorCabinet, EditorState } from '../../editing/application/projects/editor-scene';
+import type { EditorCabinet } from '../../editing/application/projects/editor-scene';
 import { createEditorState } from '../../furniture/application/projects/editor-state';
 import type { SpecOffer } from './spec-offer';
 import type { RoomBuild } from './build-spec-room';
@@ -33,7 +34,7 @@ export interface AskedPiece {
   /** Its entry, and where that is in the spec. */
   readonly w: PieceEntry; readonly path: string;
   /** The storage preset it is built from, and the piece that preset starts as: a wardrobe has neither. */
-  readonly preset: PiecePreset | undefined; readonly fresh: EditorState | undefined;
+  readonly preset: PiecePreset | undefined; readonly fresh: EditorDesign | undefined;
   /** What a refusal calls it, and the sizes it may have. */
   readonly noun: string; readonly dimensions: PieceSizes;
   /** Made as wide as there is room for: a wardrobe with neither a width nor a place. */

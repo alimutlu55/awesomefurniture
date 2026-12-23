@@ -17,10 +17,11 @@ import { createEditorState } from '../../src/furniture/application/projects/edit
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createProject } from '../../src/design/domain/project/project';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
@@ -135,8 +136,8 @@ test('duplicating a unit independently preserves every preset, appliance and fit
 
 test('a kitchen unit saves and reopens as the same unit; a wardrobe saves without a product', () => {
   const scene: EditorScene = { activeWardrobe: 1, nextWardrobeId: 3, wardrobes: [
-    { id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platformPort) },
-    { id: 2, name: 'Wall cabinet 2', x: 200, y: 142, z: 0, angle: 0, state: { ...createKitchenDesign(PLATFORM_STUDIO, 'upper' as KitchenUnitKey), sel: 0, item: -1, divider: -1, space: null, open: false } },
+    { id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platformPort), chosen: nothingChosen() },
+    { id: 2, name: 'Wall cabinet 2', x: 200, y: 142, z: 0, angle: 0, state: { ...createKitchenDesign(PLATFORM_STUDIO, 'upper' as KitchenUnitKey) }, chosen: nothingChosen() },
   ] };
   const document = sceneToProject(createProject('p', 'Kitchen'), scene);
   assert.equal('product' in document.wardrobes[0]!, false, 'wardrobes save as before');
@@ -162,9 +163,9 @@ test('kitchen Add item · every kitchen fitting that goes inside is offered in a
   for (const unit of KITCHEN_UNIT_KEYS) for (const w of [kitchenUnit(unit).w, 30, 100]) {
     if (w > kitchenUnit(unit).sizes.w[1] || w < kitchenUnit(unit).sizes.w[0]) continue;
     // The plain unit of each kind (its preset has the unit's key): empty.
-    const design = { ...createKitchenDesign(PLATFORM_STUDIO, unit, unit), w, sel: 0, item: -1, divider: -1, space: null, open: false };
+    const design = { ...createKitchenDesign(PLATFORM_STUDIO, unit, unit), w };
     assert.equal(design.secs[0]!.length, 0);
-    const { list, intent } = kitchenSuggestions(design, createWardrobeGeometry(PLATFORM_STUDIO, () => design), PLATFORM_OFFER.offersFitting);
+    const { list, intent } = kitchenSuggestions(design, nothingChosen(), createWardrobeGeometry(PLATFORM_STUDIO, () => design), PLATFORM_OFFER.offersFitting);
     assert.match(intent, /Inside the/);
     for (const card of list) {
       if (card.k === 'divider' || card.k === 'shelf') continue; // a board: a divider, or a shelf (divider-commands.ts addShelfBoard)
@@ -211,7 +212,7 @@ test('built-in appliances · each has a unit prepared for it', async () => {
 test('a wall unit has no plinth: its bottom board is its lower edge, a floor unit keeps the 8 cm plinth', async () => {
   const { createWardrobeGeometry } = await import('../../src/furniture/domain/geometry/wardrobe-geometry.js');
   const { plinthOf } = await import('../../src/furniture/domain/wardrobe/carcass');
-  const floor = (unit: KitchenUnitKey, preset?: string) => { const d = { ...createKitchenDesign(PLATFORM_STUDIO, unit, preset), sel: 0, item: -1, divider: -1, space: null, open: false }; return { d, g: createWardrobeGeometry(PLATFORM_STUDIO, () => d) }; };
+  const floor = (unit: KitchenUnitKey, preset?: string) => { const d = { ...createKitchenDesign(PLATFORM_STUDIO, unit, preset) }; return { d, g: createWardrobeGeometry(PLATFORM_STUDIO, () => d) }; };
   const wall = floor('upper', 'lift'), base = floor('base', 'cargo');
   assert.equal(plinthOf(wall.d), 0); assert.equal(plinthOf(base.d), 8);
   assert.equal(wall.g.interiorFloor(), 1.8); assert.equal(base.g.interiorFloor(), 9.8);
@@ -237,8 +238,8 @@ test('a sink and a hob are placed on their own on a worktop, sized by themselves
   assert.ok(shelf.elevation > 0 && shelf.sizes.w[1] === 400 && shelf.sizes.d[0] <= 15, 'hangs on the wall, wide and shallow when wanted');
   assert.equal(KITCHEN_PRESETS.filter(p => p.unit === 'shelf').length, 1, 'one card');
   assert.ok(!isFixture(createKitchenDesign(PLATFORM_STUDIO, 'base')));
-  const base = { id: 1, name: 'B', x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign(PLATFORM_STUDIO, 'base'), sel: 0, item: -1, divider: -1, space: null, open: false } };
-  const sink = { id: 2, name: 'S', x: 0, y: 90, z: 0, angle: 0, state: { ...createKitchenDesign(PLATFORM_STUDIO, 'sink-top'), sel: 0, item: -1, divider: -1, space: null, open: false } };
+  const base = { id: 1, name: 'B', x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign(PLATFORM_STUDIO, 'base') }, chosen: nothingChosen() };
+  const sink = { id: 2, name: 'S', x: 0, y: 90, z: 0, angle: 0, state: { ...createKitchenDesign(PLATFORM_STUDIO, 'sink-top') }, chosen: nothingChosen() };
   assert.deepEqual(kitchenSpans(PLATFORM_STUDIO, [base, sink] as never).filter(s => s.kind === 'worktop').map(s => s.units), [[1]], 'the worktop belongs to the cabinet, not the sink');
   assert.equal(KITCHEN_PRESETS.filter(p => (p.parts as readonly (readonly [string, number])[]).some(([k]) => k === 'sink' || k === 'hob')).length, 0, 'no cabinet comes with a sink or hob');
 });
@@ -251,7 +252,7 @@ test("door and handle side · wardrobe doorHang and a kitchen leaf's hinge contr
   const THREE = await import('three');
   const wardrobe = createEditorState(platformPort);
   wardrobe.w = 60; wardrobe.n = 1; wardrobe.doors = 'hinged';
-  const wCmd = createDesignCommands(PLATFORM_STUDIO, () => wardrobe, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
+  const wCmd = createDesignCommands(PLATFORM_STUDIO, worked(() => wardrobe), {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
   assert.equal(piecefronts(PLATFORM_STUDIO, wardrobe).fronts[0]!.hinge, 'left', 'single wardrobe door defaults to left hinge');
   wCmd.setDoorHang('right');
   assert.equal(wardrobe.doorHang, 'right');
@@ -267,8 +268,8 @@ test("door and handle side · wardrobe doorHang and a kitchen leaf's hinge contr
     { dir: -1, angle: 110 * Math.PI / 180 }, 'the right-hung leaf registers its 110° swing');
 
   // A kitchen unit's door is a leaf as a wardrobe's is: the cabinet's doorHang, then the leaf's own side.
-  const base = { ...closedKitchen('base', PLATFORM_STUDIO), sel: 0, item: -1, divider: -1, space: null, open: false };
-  const kCmd = createDesignCommands(PLATFORM_STUDIO, () => base, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
+  const base = { ...closedKitchen('base', PLATFORM_STUDIO) };
+  const kCmd = createDesignCommands(PLATFORM_STUDIO, worked(() => base), {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
   const door = () => piecefronts(PLATFORM_STUDIO, base).fronts.find(f => f.name === 'Door')!;
   assert.equal(door().hinge, 'left', 'a 60 cm base door hinges on the left by default');
   kCmd.setDoorHang('right');
@@ -278,8 +279,8 @@ test("door and handle side · wardrobe doorHang and a kitchen leaf's hinge contr
 
   // Persistence round-trip for both wardrobe doorHang and kitchen item hinge:
   const scene: EditorScene = { activeWardrobe: 1, nextWardrobeId: 3, wardrobes: [
-    { id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: wardrobe },
-    { id: 2, name: 'Base 2', x: 150, y: 0, z: 0, angle: 0, state: base },
+    { id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: wardrobe, chosen: nothingChosen() },
+    { id: 2, name: 'Base 2', x: 150, y: 0, z: 0, angle: 0, state: base, chosen: nothingChosen() },
   ] };
   const reopened = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'Hinges'), scene))))!;
   assert.equal(reopened.wardrobes[0]!.state.doorHang, 'right');
@@ -293,7 +294,7 @@ test('corner pull-out and filler cover · blind panel + hinged door, kidney mech
   const { piecefronts } = await import('../../src/furniture/domain/drawings/fronts');
   const { hardwareList } = await import('../../src/build/domain/drawings/hardware-list');
   const { placePieces } = await import('../../src/layout/domain/room-pieces');
-  const corner = { ...createKitchenDesign(PLATFORM_STUDIO, 'base', 'corner'), sel: 0, item: 0, divider: -1, space: null, open: false };
+  const corner = { ...createKitchenDesign(PLATFORM_STUDIO, 'base', 'corner') };
   assert.equal(corner.w, 100, 'corner pull-out preset is 100 cm wide');
   assert.equal(corner.secs[0]![0]!.k, 'corner');
   const frontsLeft = piecefronts(PLATFORM_STUDIO, corner).fronts;
@@ -304,7 +305,7 @@ test('corner pull-out and filler cover · blind panel + hinged door, kidney mech
   assert.deepEqual(frontsRight.map(f => [f.opens, f.hinge]), [['fixed', undefined], ['side', 'left']]);
   assert.ok(frontsRight[0]!.x0 < frontsRight[1]!.x0, 'when hinged on the right, the blind panel sits on the left half');
 
-  const cover = { ...createKitchenCover(PLATFORM_STUDIO, corner, 15), sel: 0, item: -1, divider: -1, space: null, open: false };
+  const cover = { ...createKitchenCover(PLATFORM_STUDIO, corner, 15) };
   assert.equal(isCoverUnit(cover), true);
   assert.equal(cover.w, 15);
   assert.deepEqual(furnitureModule(cover).sizes(PLATFORM_STUDIO, cover).w, [5, 150], 'a cover unit can narrow down to 5 cm');

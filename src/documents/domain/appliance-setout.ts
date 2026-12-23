@@ -21,7 +21,7 @@ export interface ApplianceAllocation {
 /** Modeled fitting allocations, never manufacturer appliance/niche sizes. Centimetres from the cabinet's left/base. */
 export function applianceAllocations(studioCtx: StudioContext, p: PlacedPiece): ApplianceAllocation[] {
   if (!isKitchen(p.design) || p.fixture) return [];
-  const geometry = createWardrobeGeometry(studioCtx, () => ({ ...p.design, sel: 0, item: -1, divider: -1, space: null }));
+  const geometry = createWardrobeGeometry(studioCtx, () => p.design);
   const stock = wardrobePanelThickness(studioCtx, p.design);
   const out: ApplianceAllocation[] = []; let left = stock;
   geometry.widths().forEach((width, bay) => {

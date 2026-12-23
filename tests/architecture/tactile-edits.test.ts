@@ -68,10 +68,10 @@ test('shelf edits preserve other sections, fittings and their positions, and sto
     state.n = 2; state.wt = [1, 1, 1, 1, 1, 1]; state.secs[0] = [{ k: 'shelf', h: 45 }];
     state.shape = { template: 'sloped', top: [{ x: 0, y: 180 }, { x: 200, y: 80 }] }; state.h = 180;
     const items = structuredClone(state.secs), rules = createWardrobeGeometry(PLATFORM_STUDIO, () => state), layout = JSON.stringify(rules.computeLayout(0));
-    for (let n = 0; n < 10; n++) changeAccordionShelf(state, 0, 30, 100, 1);
+    for (let n = 0; n < 10; n++) changeAccordionShelf(f.model.activeCabinet(), 0, 30, 100, 1);
     assert.deepEqual(state.secs, items); assert.equal(JSON.stringify(rules.computeLayout(0)), layout);
     assert.ok(state.dividers.every((d, k) => d.i === 0 && rules.dividerValid(d, k)));
-    assert.equal(changeAccordionShelf(state, 1, 500, 100, 1), false);
+    assert.equal(changeAccordionShelf(f.model.activeCabinet(), 1, 500, 100, 1), false);
 });
 test('an accordion in another visible wardrobe edits that wardrobe and undo restores the previous selection', () => {
     const f = fixture(), second = structuredClone(f.model.activeCabinet()); second.id = 2; second.x = 250;

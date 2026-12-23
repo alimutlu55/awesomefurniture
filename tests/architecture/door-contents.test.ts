@@ -31,6 +31,7 @@ import { sketchToDesign } from '../../src/furniture/domain/sketch/sketch-design'
 import { sketchProblems } from '../../src/furniture/domain/sketch/sketch-rules';
 import { newSketch, type Sketch } from '../../src/design/domain/sketch/sketch';
 import { PLATFORM_OFFER } from './platform-offer';
+import { worked } from '../helpers/worked';
 const platform = studioContext(platformCatalog());
 
 /** What a door closes (wardrobe/door-contents.ts): every opening is closed once, so a space that holds drawers alone
@@ -126,8 +127,8 @@ test('a tap, a drag and Separate doors leave drawers alone without a door, with 
 });
 
 test('Hinged and Glass on a piece without doors hang one door over each opening that takes one, in one undo step', () => {
-  const s = chest() as never as Parameters<typeof createDesignCommands>[1] extends () => infer S ? S : never;
-  const c = createDesignCommands(PLATFORM_STUDIO, () => s, {}, { fittings: undefined, items: platform, limits: platform.limits });
+  const s = chest() as never as EditorDesign;
+  const c = createDesignCommands(PLATFORM_STUDIO, worked(() => s), {}, { fittings: undefined, items: platform, limits: platform.limits });
   c.setDoors('hinged');
   assert.equal(s.doors, 'hinged');
   assert.deepEqual(hung(s), ['0.1+0.2'], 'one door over the shelf; the drawer\'s space stays open');

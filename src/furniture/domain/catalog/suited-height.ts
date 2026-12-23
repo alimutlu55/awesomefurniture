@@ -68,7 +68,7 @@ export function hungAt(studioCtx: StudioContext, design: EditorDesign, elevation
  * shoulder. */
 export function hungUnderShoulder(studioCtx: StudioContext, design: EditorDesign, elevation: number): number {
   if (!design.secs.some(items => items.some(item => fitting(item.k)?.works === 'hot'))) return elevation;
-  const geometry = createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
+  const geometry = createWardrobeGeometry(studioCtx, () => design);
   const feet = design.secs.slice(0, design.n).flatMap((items, bay) => (geometry.computeLayout(bay) as { y0: number }[]).filter((_, j) => fitting(items[j]!.k)?.works === 'hot').map(place => place.y0));
   return Math.min(elevation, hungAt(studioCtx, design, SHOULDER - Math.max(...feet)));
 }

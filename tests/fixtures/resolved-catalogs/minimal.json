@@ -9425,12 +9425,7 @@
       "construction.back": "nailed",
       "construction.stockBacked[0]": "drawer",
       "fronts.style": "shaker",
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:sideboard": {
       "w": 180,
@@ -9517,12 +9512,7 @@
       "fronts.leaves.0.0.leaves": 0,
       "fronts.leaves.1.0.leaves": 2,
       "fronts.leaves.2.0.leaves": 2,
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:tv-unit": {
       "w": 200,
@@ -9602,12 +9592,7 @@
       "construction.stockBacked[0]": "drawer",
       "construction.topThicknessMm": 25,
       "fronts.style": "shaker",
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:shoe-cabinet": {
       "w": 80,
@@ -9688,12 +9673,7 @@
       "construction.stockBacked[0]": "drawer",
       "fronts.style": "shaker",
       "fronts.leaves.0.0.leaves": 2,
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:dressing-hanging": {
       "w": 100,
@@ -9780,12 +9760,7 @@
       "construction.joints": "confirmat",
       "construction.back": "nailed",
       "construction.stockBacked[0]": "drawer",
-      "fronts.style": "shaker",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.style": "shaker"
     },
     "piece:dressing-double": {
       "w": 100,
@@ -9871,12 +9846,7 @@
       "construction.joints": "confirmat",
       "construction.back": "nailed",
       "construction.stockBacked[0]": "drawer",
-      "fronts.style": "shaker",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.style": "shaker"
     },
     "piece:dressing-drawers": {
       "w": 60,
@@ -9981,12 +9951,7 @@
       "construction.joints": "confirmat",
       "construction.back": "nailed",
       "construction.stockBacked[0]": "drawer",
-      "fronts.style": "shaker",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.style": "shaker"
     },
     "piece:dressing-shoes": {
       "w": 60,
@@ -10103,12 +10068,7 @@
       "construction.joints": "confirmat",
       "construction.back": "nailed",
       "construction.stockBacked[0]": "drawer",
-      "fronts.style": "shaker",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.style": "shaker"
     },
     "piece:bookcase": {
       "w": 80,
@@ -10222,12 +10182,7 @@
       "construction.joints": "confirmat",
       "construction.back": "nailed",
       "construction.stockBacked[0]": "drawer",
-      "fronts.style": "shaker",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.style": "shaker"
     },
     "piece:bookcase-cupboard": {
       "w": 80,
@@ -10352,12 +10307,7 @@
       "fronts.leaves.0.1.leaves": 0,
       "fronts.leaves.1.0.leaves": 1,
       "fronts.leaves.1.0.hinge": "right",
-      "fronts.leaves.1.1.leaves": 0,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.1.1.leaves": 0
     },
     "piece:wall-shelves": {
       "w": 80,
@@ -10424,12 +10374,7 @@
       "construction.back": "nailed",
       "construction.stockBacked[0]": "drawer",
       "fronts.style": "shaker",
-      "stands": "wall",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "stands": "wall"
     },
     "piece:wall-cupboard": {
       "w": 80,
@@ -10493,12 +10438,7 @@
       "construction.stockBacked[0]": "drawer",
       "fronts.style": "shaker",
       "fronts.leaves.0.0.leaves": 2,
-      "stands": "wall",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "stands": "wall"
     },
     "piece:display-cabinet": {
       "w": 80,
@@ -10579,12 +10519,7 @@
       "construction.shelfThicknessMm": 25,
       "construction.stockBacked[0]": "drawer",
       "fronts.style": "shaker",
-      "fronts.leaves.0.0.leaves": 2,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.0.0.leaves": 2
     },
     "piece:drinks-cabinet": {
       "w": 100,
@@ -10710,12 +10645,7 @@
       "fronts.leaves.1.0.leaves": 0,
       "fronts.leaves.1.1.leaves": 1,
       "fronts.leaves.1.1.hinge": "right",
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:desk": {
       "w": 140,
@@ -10808,12 +10738,7 @@
       "fronts.style": "shaker",
       "stands": "floor",
       "drawerFronts": "overlay",
-      "openFloors[0]": 1,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "openFloors[0]": 1
     },
     "piece:storage-bench": {
       "w": 120,
@@ -10893,12 +10818,7 @@
       "construction.stockBacked[0]": "drawer",
       "construction.topThicknessMm": 25,
       "fronts.style": "shaker",
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:window-seat": {
       "w": 160,
@@ -10989,12 +10909,7 @@
       "construction.stockBacked[0]": "drawer",
       "construction.topThicknessMm": 25,
       "fronts.style": "shaker",
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:lockers": {
       "w": 120,
@@ -11074,12 +10989,7 @@
       "construction.stockBacked[0]": "drawer",
       "fronts.style": "shaker",
       "fronts.leaves.0.0.leaves": 1,
-      "fronts.leaves.1.0.leaves": 1,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.1.0.leaves": 1
     },
     "piece:tall-cupboard": {
       "w": 60,
@@ -11165,12 +11075,7 @@
       "construction.back": "nailed",
       "construction.stockBacked[0]": "drawer",
       "fronts.style": "shaker",
-      "fronts.leaves.0.0.leaves": 1,
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.leaves.0.0.leaves": 1
     },
     "piece:toy-storage": {
       "w": 120,
@@ -11241,12 +11146,7 @@
       "construction.joints": "confirmat",
       "construction.back": "nailed",
       "construction.stockBacked[0]": "drawer",
-      "fronts.style": "shaker",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "fronts.style": "shaker"
     },
     "piece:changing-unit": {
       "w": 80,
@@ -11326,12 +11226,7 @@
       "construction.back": "nailed",
       "construction.stockBacked[0]": "drawer",
       "fronts.style": "shaker",
-      "drawerFronts": "overlay",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "drawerFronts": "overlay"
     },
     "piece:bathroom-tall": {
       "w": 40,
@@ -11412,12 +11307,7 @@
       "construction.stockBacked[0]": "drawer",
       "fronts.style": "shaker",
       "fronts.leaves.0.0.leaves": 1,
-      "stands": "wall",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "stands": "wall"
     },
     "piece:mirror-cabinet": {
       "w": 60,
@@ -11486,12 +11376,7 @@
       "construction.stockBacked[0]": "drawer",
       "fronts.style": "shaker",
       "fronts.leaves.0.0.leaves": 2,
-      "stands": "wall",
-      "sel": 0,
-      "item": -1,
-      "divider": -1,
-      "space": null,
-      "open": false
+      "stands": "wall"
     }
   }
 }

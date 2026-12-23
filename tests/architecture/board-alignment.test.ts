@@ -10,6 +10,7 @@ import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/ward
 import { PANEL as T } from '../fixtures/platform-carcass';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 const platformPort = studioContext(platformCatalog());
 
 /** Boards (shelf boards and dividers) line up through the shared alignment rule while they are dragged. */
@@ -48,11 +49,11 @@ test('a divider lines up with a divider across a shelf, a fitting side above or 
 });
 
 function twoBays() {
-  const state = { ...createEditorState(platformPort), w: 200, h: 240, n: 2, sel: 0 };
+  const state = { ...createEditorState(platformPort), w: 200, h: 240, n: 2 };
   state.secs = [[], [], [], [], [], []];
   const ws = createWardrobeGeometry(PLATFORM_STUDIO, () => state).widths();
   state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: ws[0]!, y: 100 }, { i: 1, orientation: 'horizontal', x0: 0, x1: ws[1]!, y: 120 }] as typeof state.dividers;
-  return { state, commands: createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }), rules: createWardrobeGeometry(PLATFORM_STUDIO, () => state), ws };
+  return { state, commands: createDesignCommands(PLATFORM_STUDIO, worked(() => state), {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }), rules: createWardrobeGeometry(PLATFORM_STUDIO, () => state), ws };
 }
 
 test('dragged near the shelf next door, a shelf board lands exactly level with it and shows one guide across both', () => {

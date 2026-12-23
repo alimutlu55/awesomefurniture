@@ -1,4 +1,4 @@
-import type { EditorState } from '../../../editing/application/projects/editor-scene';
+import { chooseInside, type WorkedPiece } from '../../../editing/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
 import { createKeepFronts } from './keep-fronts';
 import { horizontalDividerCenterOffset, interiorFloorOf, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
@@ -11,9 +11,9 @@ export function createAccordionShelves({ studioCtx }: { readonly studioCtx: Stud
 
   /** Add an independent shelf in open space, or remove the nearest shelf board.
    * Existing fittings and their positions must survive unchanged. */
-  function changeAccordionShelf(state: EditorState, section: number, x: number, y: number, direction: number): boolean {
-      const geometry = createWardrobeGeometry(studioCtx, () => state), before = state.dividers;
-      const selected = () => { state.sel = section; state.item = -1; state.divider = -1; state.space = null; state.proposal = null; };
+  function changeAccordionShelf(piece: WorkedPiece, section: number, x: number, y: number, direction: number): boolean {
+      const state = piece.state, geometry = createWardrobeGeometry(studioCtx, () => state), before = state.dividers;
+      const selected = () => { chooseInside(piece, { bay: section, item: -1, divider: -1, space: null }); state.proposal = null; };
       const layouts = () => JSON.stringify(geometry.computeLayout(section).map(q => [q.x0, q.x1, q.relY0, q.relY1]));
       const originalLayout = layouts(), thickness = wardrobeShelfThickness(studioCtx, state), centerOffset = horizontalDividerCenterOffset(thickness);
       if (direction > 0) {
@@ -45,6 +45,6 @@ export function createAccordionShelves({ studioCtx }: { readonly studioCtx: Stud
       }
       return false;
   }
-  return { changeAccordionShelf: (state: EditorState, section: number, x: number, y: number, direction: number): boolean =>
-      createKeepFronts({ studioCtx, getDesign: () => state })(() => changeAccordionShelf(state, section, x, y, direction)) };
+  return { changeAccordionShelf: (piece: WorkedPiece, section: number, x: number, y: number, direction: number): boolean =>
+      createKeepFronts({ studioCtx, getDesign: () => piece.state })(() => changeAccordionShelf(piece, section, x, y, direction)) };
 }

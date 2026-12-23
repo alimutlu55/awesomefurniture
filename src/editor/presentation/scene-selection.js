@@ -67,7 +67,7 @@ export function createSceneSelection({ studioCtx, dom, picking, renderState, ins
         }
         const m = inspector.inside() ? picking.cast(e, renderState.ihits) : null, h = m ? m.object : null, i = h ? -1 : inspector.inside() ? picking.hitAt(e) : -1;
         renderState.outs.forEach((o, j) => {
-            o.visible = j === i && (!selectionState.focusOn || j !== model.activeCabinet().state.sel);
+            o.visible = j === i && (!selectionState.focusOn || j !== model.activeCabinet().chosen.bay);
             if (o.userData.label) {
                 o.userData.label.dataset.active = String(j === i);
             }
@@ -107,7 +107,7 @@ function inWardrobe(groups, { object, point }) {
  * @param {Pick<Ports, 'inspector' | 'selectionState' | 'model'>} ports @param {NonNullable<ReturnType<Ports['picking']['leafAt']>>} door */
 function chooseDoor({ inspector, selectionState, model }, door) {
     inspector.hidePop();
-    Object.assign(model.activeCabinet().state, { sel: door.bay, item: -1, divider: -1, space: null });
+    model.choose({ bay: door.bay, item: -1, divider: -1, space: null });
     selectionState.leaf = door;
     selectionState.deep = selectionState.pillOn = true;
     inspector.update();
@@ -130,8 +130,7 @@ function choosePiece({ inspector, model, renderState }, h) {
     // Where it was tapped is the space the person means, not the section's top: Add item ranks for it.
     const u = h.object.userData, at = h.point ? inWardrobe(renderState.wardrobeGroups, h) : null;
     inspector.selectCabinet(u.wardrobe, false);
-    model.activeCabinet().state.sel = u.i;
-    model.activeCabinet().state.space = null;
+    model.choose({ bay: u.i, space: null });
     if (at) inspector.selectSpaceAt(u.i, at);
     inspector.update();
 }
@@ -141,7 +140,7 @@ function choosePiece({ inspector, model, renderState }, h) {
 function chooseSpace({ inspector, selectionState, model, renderState }, h) {
     const bay = h.object.userData.i;
     inspector.hidePop();
-    Object.assign(model.activeCabinet().state, { sel: bay, item: -1, divider: -1, space: null });
+    model.choose({ bay, item: -1, divider: -1, space: null });
     const at = h.point ? inWardrobe(renderState.wardrobeGroups, h) : null;
     if (at) inspector.selectSpaceAt(bay, at);
     selectionState.deep = true;
@@ -153,7 +152,7 @@ function chooseSpace({ inspector, selectionState, model, renderState }, h) {
  * @param {Pick<Ports, 'inspector' | 'selectionState' | 'model'>} ports @param {Hit} m */
 function chooseDivider({ inspector, selectionState, model }, m) {
     const { divider, i } = m.object.userData;
-    Object.assign(model.activeCabinet().state, { divider, sel: i, item: -1 });
+    model.choose({ divider, bay: i, item: -1 });
     selectionState.deep = true;
     selectionState.pillOn = false;
     inspector.update();
@@ -164,15 +163,13 @@ function chooseDivider({ inspector, selectionState, model }, m) {
  * @param {Pick<Ports, 'inspector' | 'selectionState' | 'model' | 'picking'> & Pick<ReturnType<typeof createBoardFocus>, 'boardUnder'>} ports
  * @param {PointerEvent} e @param {Hit} m */
 function chooseFitting({ inspector, selectionState, model, picking, boardUnder }, e, m) {
-    const { i, j } = m.object.userData, { state } = model.activeCabinet();
-    state.divider = -1;
+    const { i, j } = m.object.userData;
     selectionState.deep = true;
     selectionState.pillOn = false;
-    state.sel = i;
     // On the board an opening brings with it, the board is what is chosen (board-focus.ts), not the room.
     // A Shelves fitting is taken only on a shelf: the one it was met on (scene-picking.js drawnUnder).
-    const at = picking.frontPoint(e), board = m.board ?? (at ? boardUnder(state, i, at) : null);
-    state.item = board ? board.item : j;
+    const at = picking.frontPoint(e), board = m.board ?? (at ? boardUnder(model.activeCabinet().state, i, at) : null);
+    model.choose({ bay: i, item: board ? board.item : j, divider: -1 });
     selectionState.board = board ? { ...board, wardrobe: model.scene.activeWardrobe } : null;
     inspector.update();
     return '#pop3';

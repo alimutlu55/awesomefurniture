@@ -1,3 +1,4 @@
+import { nothingChosen } from '../../editing/application/projects/editor-scene';
 import type { DrawingInput } from '../../furniture/domain/placed-piece';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 import type { EngineFinding, Evaluation, Fix, FixAction } from '../domain/rules/engine-rules';
@@ -15,7 +16,7 @@ export function createOfferedFixes({ studioCtx }: { readonly studioCtx: StudioCo
   /** Whether the editor puts this strip on the piece as the design stands. */
   function takesStrip({ pieces, studio }: DrawingInput, { piece, side, width }: Extract<FixAction, { kind: 'wall-strip' }>): boolean {
     const scene = structuredClone({ studio, activeWardrobe: piece, nextWardrobeId: 0,
-      wardrobes: pieces.map(({ design, ...at }) => ({ ...at, state: { ...design, sel: 0, item: -1, divider: -1, space: null, open: false } })) });
+      wardrobes: pieces.map(({ design, ...at }) => ({ ...at, state: design, chosen: nothingChosen() })) });
     return createSceneCommands(() => scene, { studioCtx }).setWallStrip(side, width);
   }
   /** A finding with this fix in words only. A `why` that is the rule alone, without a full stop, does not say it yet. */

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import type { EditorCabinet, EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
 import { checkParameterChoice } from '../../src/setup/domain/business-profile';
@@ -35,7 +35,7 @@ const platformPort = studioContext(platformCatalog());
 
 /** B15: each size kind's limits as generated parameters, saved as one `sizeLimitsMm` record and read by `narrowSizes`. */
 
-const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Sizes'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
+const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Sizes'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d), chosen: nothingChosen() }] });
 const withLimits = (d: EditorDesign, sizeLimitsMm: unknown): EditorDesign =>
   ({ ...d, construction: { ...d.construction, sizeLimitsMm } } as EditorDesign);
 const cabinetUnits = (KITCHEN_UNITS as readonly KitchenUnitDef[]).filter(unit => !unit.fixture && !unit.installation);
@@ -323,7 +323,7 @@ test('size limits · a profile that offers a kitchen preset outside its own limi
 
 test('size limits · the public app fills an 80 cm base unit to 110 cm between walls 110 cm apart', () => {
   const unit: EditorCabinet = { id: 1, name: 'Base', x: 0, y: 0, z: 29.5, angle: 0,
-    state: { ...createKitchenDesign(PLATFORM_STUDIO, 'base'), w: 80, sel: 0, item: -1, divider: -1, space: null, open: false } };
+    state: { ...createKitchenDesign(PLATFORM_STUDIO, 'base'), w: 80 }, chosen: nothingChosen() };
   const scene: EditorScene = { wardrobes: [unit], activeWardrobe: 1, nextWardrobeId: 2, studio: rectangleStudio(110, 200) };
   const commands = createSceneCommands(() => scene, { studioCtx: platformPort });
   assert.equal(commands.fillableSpace(), 30);

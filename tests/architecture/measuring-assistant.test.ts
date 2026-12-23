@@ -5,7 +5,7 @@ import { moveCorner, translateStudio } from '../../src/room/domain/studio-edit';
 import { alignments, gapsAround, nearerWallEnds, wallEndsAround, type PlacedBox } from '../../src/room/domain/scene-gaps';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { cornerAngle, snapCorner, wardrobeGap } from '../../src/room/presentation/studio-drag';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -72,8 +72,8 @@ test('what it lines up with: centred, flush, fronts in line, tops level', () => 
 
 function makeScene(): { scene: EditorScene; commands: ReturnType<typeof createSceneCommands> } {
   const scene: EditorScene = { activeWardrobe: 1, nextWardrobeId: 3, studio: bedroom(), wardrobes: [
-    { id: 1, name: 'W1', x: -80, y: 0, z: 0, angle: 0, state: createEditorState(platform) },
-    { id: 2, name: 'W2', x: 130, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), w: 120, n: 1 } }] };
+    { id: 1, name: 'W1', x: -80, y: 0, z: 0, angle: 0, state: createEditorState(platform), chosen: nothingChosen() },
+    { id: 2, name: 'W2', x: 130, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), w: 120, n: 1 }, chosen: nothingChosen() }] };
   return { scene, commands: createSceneCommands(() => scene, { studioCtx: platformPort }) };
 }
 

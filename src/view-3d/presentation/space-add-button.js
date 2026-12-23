@@ -6,18 +6,19 @@
  * (`seam`): there the pill is covered when the leaves either side of the gap are both shut.
  * @param {{ dom: { $: (selector: string) => HTMLElement, document: Document };
  *   geometry: Pick<ReturnType<typeof import('../../furniture/domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'ceilingIn' | 'computeLayout' | 'sectionDividers' | 'sectionSpaceMeasurements' | 'sectionSpaces' | 'spaceCentre'>;
- *   getRenderDesign: () => { space: { i: number, x: number, y: number } | null };
+ *   space: import('../../editing/application/projects/editor-scene').ChosenInside['space'];
+ *   chooseSpace: (space: { i: number, x: number, y: number }) => void;
  *   inspector: { openPillMenu: (button: HTMLElement) => void };
  *   renderState: { labs: object[], Gr: object };
  *   V: typeof import('three').Vector3;
  *   covered: (x: number, y: number) => boolean; seam: number;
  *   i: number; x: number; d: number; iy: number }} at Section `i`, its left inside face at `x`, the piece's depth `d` and
- *   interior floor `iy`; `covered`: whether a shut front covers a point on the piece's front (its frame, centimetres);
+ *   interior floor `iy`; `space`: the point tapped in the piece, if any; `covered`: whether a shut front covers a point on the piece's front (its frame, centimetres);
  *   `seam`: the reveal between two leaves, centimetres. */
-export function placeSpaceAddButton({ dom, geometry, getRenderDesign, inspector, renderState, V, covered, seam, i, x, d, iy }) {
+export function placeSpaceAddButton({ dom, geometry, space, chooseSpace, inspector, renderState, V, covered, seam, i, x, d, iy }) {
     const { $, document } = dom;
     /** @type {{ x0: number, x1: number, y0: number, y1: number, w: number, h: number } | undefined} */
-    let addSpace = geometry.sectionSpaceMeasurements(i);
+    let addSpace = geometry.sectionSpaceMeasurements(i, space);
     let fallbackSpace = false;
     // A tapped roof sliver must not hide Add while usable space remains in this section.
     if (addSpace.h < 15) {
@@ -40,7 +41,7 @@ export function placeSpaceAddButton({ dom, geometry, getRenderDesign, inspector,
         pressed = false;
         if (fallbackSpace) {
             const c = geometry.spaceCentre(i, addSpace);
-            getRenderDesign().space = { i, x: c.x, y: c.y };
+            chooseSpace({ i, x: c.x, y: c.y });
         }
         inspector.openPillMenu(ab);
     };

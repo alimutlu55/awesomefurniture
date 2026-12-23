@@ -130,7 +130,7 @@ function moved(studioCtx: StudioContext, design: EditorDesign, clear: readonly C
 
 /** Every hinged leaf of the piece, as cut. */
 const hungLeaves = (studioCtx: StudioContext, design: EditorDesign) => cabinetDoorLeaves(studioCtx, design, sectionWidths(studioCtx, design)).filter(isHinged(studioCtx, design));
-const rulesOf = (studioCtx: StudioContext, design: EditorDesign) => createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
+const rulesOf = (studioCtx: StudioContext, design: EditorDesign) => createWardrobeGeometry(studioCtx, () => design);
 const say = (n: number) => String(Math.round(n * 10) / 10);
 
 /** Why what stands in `after` does not take the widths it was given there, where it took those it had in `before`: the

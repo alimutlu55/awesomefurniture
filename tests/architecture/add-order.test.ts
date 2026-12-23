@@ -8,6 +8,7 @@ import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { categoriesForSpace, createAddSuggestions, orderForSpace } from '../../src/editor/presentation/add-suggestions.js';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /** The phone Add item sheet follows the selected space: products and category pills in the order that suits it. */
@@ -19,9 +20,8 @@ function sheetFor(cuts: number[]) {
   const geometry: any = createWardrobeGeometry(PLATFORM_STUDIO, () => state), width = geometry.widths()[0];
   // Shelf boards across the bay, at each cut.
   state.dividers = cuts.map(y => ({ i: 0, orientation: 'horizontal', x0: 0, x1: width, y }));
-  const add = createAddSuggestions(PLATFORM_STUDIO, () => state, geometry, PLATFORM_OFFER.offersFitting);
   return geometry.sectionSpaces(0).map((q: any) => {
-    state.sel = 0; state.space = { i: 0, x: (q.x0 + q.x1) / 2, y: (q.y0 + q.y1) / 2 };
+    const space = { i: 0, x: (q.x0 + q.x1) / 2, y: (q.y0 + q.y1) / 2 }, add = createAddSuggestions(PLATFORM_STUDIO, worked(() => state, { space }), geometry, PLATFORM_OFFER.offersFitting);
     const ordered = orderForSpace(add.addSuggestions().list);
     return { bottom: q.y0, pills: categoriesForSpace(ordered, ['storage', 'hanging', 'drawers', 'shelves']), first: ordered.filter(x => x.fit).map(x => x.k) };
   }).sort((a: any, c: any) => a.bottom - c.bottom);

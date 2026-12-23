@@ -10,6 +10,7 @@ const { createInteractionState } = require('../src/editing/presentation/interact
 const { createSceneSelection } = require('../src/editor/presentation/scene-selection.js');
 const { createCameraController } = require('../src/view-3d/presentation/camera-controller.js');
 const { bindCanvasPointerdown, bindCanvasPointerup } = require('../src/editor/presentation/bindings/canvas.js');
+const { chooseInside, nothingChosen } = require('../src/editing/application/projects/editor-scene.ts');
 
 const { studioContext } = require('../src/catalogue/domain/studio-context.ts');
 const { platformCatalog } = require('../src/setup/domain/platform-catalog.ts');
@@ -21,10 +22,11 @@ function fixture(t, width, studio = true) {
     const state = createEditorState(platform);
     state.secs[0] = [{ k: 'shelf', h: 30, x: 0, y: 100, w: 196.4 }];
     const wardrobes = [
-        { id: 1, x: -80, y: 0, z: 30, angle: 0, state },
-        { id: 2, x: 110, y: 0, z: 30, angle: 0, state: { ...createEditorState(platform), w: 100, h: 190 } }
+        { id: 1, x: -80, y: 0, z: 30, angle: 0, state, chosen: nothingChosen() },
+        { id: 2, x: 110, y: 0, z: 30, angle: 0, state: { ...createEditorState(platform), w: 100, h: 190 }, chosen: nothingChosen() }
     ];
-    const model = { scene: { wardrobes, activeWardrobe: 1, studio: studio ? createStudio('bedroom') : null }, activeCabinet: () => wardrobes[0] };
+    const model = { scene: { wardrobes, activeWardrobe: 1, studio: studio ? createStudio('bedroom') : null }, activeCabinet: () => wardrobes[0],
+        choose: change => chooseInside(wardrobes[0], change) };
     const selectionState = { focusOn: true, deep: true, pillOn: true, room: null };
     const interactionState = createInteractionState(), cameraState = createCameraState();
     const renderState = { allHits: [], allItemHits: [], ihits: [], outs: [], wardrobeGroups: [] };
@@ -36,7 +38,7 @@ function fixture(t, width, studio = true) {
         cast: (_e, objects) => objects === renderState.allHits ? hit : objects === roomObjects ? roomHit : null };
     const inspector = {
         inside: () => selectionState.deep, hidePop() {}, update() {}, selectCabinet() { selectionState.focusOn = true; }, showPop() {},
-        clearFocus() { selectionState.focusOn = selectionState.deep = selectionState.pillOn = false; state.item = state.divider = -1; height = 812; }
+        clearFocus() { selectionState.focusOn = selectionState.deep = selectionState.pillOn = false; wardrobes[0].chosen = nothingChosen(); height = 812; }
     };
     const camera = createCameraController({ studioCtx: PLATFORM_STUDIO, dom, inspector, picking, cameraState, interactionState, renderState,
         geometry: createWardrobeGeometry(PLATFORM_STUDIO, () => state), cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => wardrobes), resources, model,

@@ -31,7 +31,7 @@ import { drawKitchenFixture } from './kitchen-fixture-renderer';
 import { placeSpaceAddButton } from './space-add-button.js';
 import { decorateMeasurementBadge } from '../../kit/presentation/components/measurement-badge';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
-export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefined, getWidthSegments = () => [], getSideRoom = () => undefined, dom, createDividerClearances, renderState, geometry, resources, getRenderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag, trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState }) {
+export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefined, getWidthSegments = () => [], getSideRoom = () => undefined, dom, createDividerClearances, renderState, geometry, resources, getRenderDesign, getChosen, chooseSpace, box, prism, flatShape, shapeInspector, picking, label, garment, handbag, trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState }) {
     requireStudioCtx(studioCtx, 'createCabinetLayoutRenderer');
     const { roofDividerMesh } = createRoofDividerMesh({ studioCtx });
     const { renderPieceMethods } = createMethodModels({ studioCtx, resources }), { renderWallStrips } = createWallStripModels({ studioCtx });
@@ -40,7 +40,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
     const { addCabinetLighting, addFloorShadow } = createCabinetAccents({ studioCtx });
     const { chosenBoard } = createBoardFocus({ studioCtx });
     const minFittingDepth = () => fittingDepth(MIN_CABINET_DEPTH, 0, backFaceOf(studioCtx, getRenderDesign()), fittingSetbackOf(getRenderDesign())).depth; // in the shallowest cabinet
-    const boardFocus = () => chosenBoard(selectionState, renderState.renderCabinet?.id, getRenderDesign(), renderState.buildStamp);
+    const boardFocus = () => chosenBoard(selectionState, renderState.renderCabinet?.id, { state: getRenderDesign(), chosen: getChosen() }, renderState.buildStamp);
     const drawItemDims = createItemDimensions({ geometry, renderState, interactionState, inspector, label, bindRuler, dimensionStroke, minFittingDepth, boardFocus });
     const { $, document } = dom;
     const { shapeHandle, splitHandle, shapeHandlePool, splitPool } = createShapeHandleButtons({ document, shapeInspector });
@@ -56,7 +56,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
         if (!renderState.renderActive) {
             return;
         }
-        const editing = getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && shapeSheetOpen(), handles = editing ? shapeInspector.handles() : [], splits = editing ? shapeInspector.splitMarkers() : [], d = getRenderDesign().d;
+        const editing = getChosen().item < 0 && !(getChosen().divider >= 0) && shapeSheetOpen(), handles = editing ? shapeInspector.handles() : [], splits = editing ? shapeInspector.splitMarkers() : [], d = getRenderDesign().d;
         splits.forEach((q, n) => {
             const el = splitHandle(n);
             el.dataset.index = String(q.index);
@@ -173,7 +173,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
         ws.forEach((sw, i) => {
             // While the skeleton is edited on a phone, the model shows only the panels and their handles.
             const shapeFocus = shapeSheetOpen();
-            const selected = !shapeFocus && renderState.renderActive && selectionState.focusOn && i === getRenderDesign().sel;
+            const selected = !shapeFocus && renderState.renderActive && selectionState.focusOn && i === getChosen().bay;
             const cx = x + sw / 2, sel = selected && inspector.inside(), H = geometry.ih(i), foot = open.has(i) ? iy : 0; // open to the room's floor, it runs down to it
             const shade = foot ? Math.max(0, FOOT_ROOM_CM - iy) : 0, outline = sectionOutline(i, x, 0, sw, -foot); // its back, and the shade on it, start over the feet
             const aoMaterial = new THREE.MeshBasicMaterial({ map: resources.aoTexture, opacity: .48, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
@@ -222,7 +222,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             /** Flat or extruded outline of a fitting as cut by the top (highlight and picking). */
             const cutShape = (x0, x1, y0, y1) => geometry.cutOutline(i, x0, x1, y0, y1).map(poly => poly.map(p => ({ x: p.x + x, y: p.y })));
             getRenderDesign().secs[i].forEach((it, j) => {
-                const hh = it.h, isel = sel && getRenderDesign().item === j, pos = lay[j] || { y0: iy, w: WardrobePlanner.itemWidth(it, sw), off: undefined };
+                const hh = it.h, isel = sel && getChosen().item === j, pos = lay[j] || { y0: iy, w: WardrobePlanner.itemWidth(it, sw), off: undefined };
                 const iwd = pos.w, iy0 = pos.y0, ix = cx - sw / 2 + (pos.off !== undefined ? pos.off : (sw - iwd) / 2) + iwd / 2, start = renderState.Gr.children.length;
                 const localX = ix - x - iwd / 2;
                 const local = span => ({...span,x0:span.x0-localX,x1:span.x1-localX});
@@ -283,7 +283,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
                 hit.userData = { i, divider: j };
                 renderState.Gr.add(hit);
                 renderState.ihits.push(hit);
-                if (renderState.renderActive && selectionState.focusOn && getRenderDesign().divider === j) {
+                if (renderState.renderActive && selectionState.focusOn && getChosen().divider === j) {
                     const front = fd.z1 - d / 2, a = new V(x + vr.x0, iy + vr.y0, front), b = new V(x + vr.x1, iy + vr.y1, front), outline = dimensionStroke([a, new V(b.x, a.y, front), new V(b.x, a.y, front), b, b, new V(a.x, b.y, front), new V(a.x, b.y, front), a]);
                     const hor = q.orientation === 'horizontal', ra = hor ? new V(x + vr.x0, iy + vr.y0, front) : new V(x + vr.x1, iy + vr.y0, front), rb = hor ? new V(x + vr.x1, iy + vr.y0, front) : new V(x + vr.x1, iy + vr.y1, front);
                     const el = label(ra.clone().add(rb).multiplyScalar(.5), (hor ? 'W ' : 'H ') + measureNumber(hor ? vr.x1 - vr.x0 : vr.y1 - vr.y0) + unitSuffix(), 'lbl dim space-ruler item-dimension');
@@ -298,8 +298,8 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
                 }
             });
             // A chosen door is measured itself (door-dimensions.ts), never the room behind it.
-            const onDoor = sel && createDoorDimensions({ studioCtx, dimLine, renderState, selectionState })(getRenderDesign(), cabinet?.id);
-            const chosenSpace = sel && !onDoor && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !selectionState.placingDoors ? geometry.sectionSpaceMeasurements(i) : null;
+            const onDoor = sel && createDoorDimensions({ studioCtx, dimLine, renderState, selectionState })(cabinet);
+            const chosenSpace = sel && !onDoor && getChosen().item < 0 && !(getChosen().divider >= 0) && !selectionState.placingDoors ? geometry.sectionSpaceMeasurements(i, getChosen().space) : null;
             // A section its fittings fill has no opening to measure: the piece's own sizes show instead, never a 0.
             if (chosenSpace && (chosenSpace.w <= .1 || chosenSpace.h <= .1)) noFreeSpace = true;
             else if (chosenSpace) {
@@ -311,11 +311,11 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
                 dimLine(new V(hx, from, zf), new V(hx, space.y0 + tall.h, zf), 'H ' + (space.sloped ? f(space.hMin + under) + '–' : '') + f(tall.h + under) + unitSuffix(), cls, 'height');
                 dimLine(new V(sx, from, fd.z0 - d / 2), new V(sx, from, fd.z1 - d / 2), 'D ' + f(space.dep) + unitSuffix(), cls, 'depth');
             }
-            else if (!sel && getRenderDesign().item < 0) {
+            else if (!sel && getChosen().item < 0) {
                 ho.userData.label = label(new V(cx, iy + H + stock + 8, d / 2), 'W ' + measureNumber(sw) + unitSuffix(), 'lbl dim hover-dim net');
             }
-            if (selected && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !interactionState.moveMode && !selectionState.placingDoors)
-                placeSpaceAddButton({ dom, geometry, getRenderDesign, inspector, renderState, V, i, x, d, iy,
+            if (selected && getChosen().item < 0 && !(getChosen().divider >= 0) && !interactionState.moveMode && !selectionState.placingDoors)
+                placeSpaceAddButton({ dom, geometry, space: getChosen().space, chooseSpace, inspector, renderState, V, i, x, d, iy,
                     covered: (px, py) => !!cabinet && (picking.frontBlocks(cabinet, px, py) || picking.slidingCovers(cabinet, px, py)), seam: doorFit(studioCtx, getRenderDesign()).reveal });
             if (chosenSpace) {
                 const from = chosenSpace.y0 - chosenSpace.foot; let glow;
@@ -342,7 +342,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
                 x += stock;
             }
         });
-        if (renderState.renderActive && ((selectionState.showDimensions && !selectionState.placingDoors && selectionState.focusOn && getRenderDesign().item < 0 && (!inspector.inside() || noFreeSpace)) || selectionState.editingSize)) {
+        if (renderState.renderActive && ((selectionState.showDimensions && !selectionState.placingDoors && selectionState.focusOn && getChosen().item < 0 && (!inspector.inside() || noFreeSpace)) || selectionState.editingSize)) {
             const segments = getWidthSegments(), split = segments.length > 1;
             if (split) for (const s of segments) {
                 // Round the shared stops once, as the technical drawings do, so displayed mm add to the total.
@@ -377,7 +377,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             sceneMeasurementBadge(reachLabel, { kind: 'reach' }, 'Max reach height', reach, 'vertical', 100, 250);
             renderState.labs[renderState.labs.length - 1].reachFrom = new V(-w / 2 - 5, ry, d / 2 + 5);
         }
-        renderState.pivots = renderCabinetDoors(getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, wardrobe: renderState.renderCabinet?.id }, renderState.itemGroups, getWidthSegments(), getSideRoom(), boards);
+        renderState.pivots = renderCabinetDoors(getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, piece: renderState.renderCabinet }, renderState.itemGroups, getWidthSegments(), getSideRoom(), boards);
         placeShapeHandles();
         const design = getRenderDesign();
         productContact(renderState.Gr, null, new THREE.Vector3(0, design.h/2, 0), Math.max(100, design.w, design.h, design.d));
@@ -385,7 +385,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
     /** The insertion cursors are editor state, not the design: when only they moved, the build is skipped, so
      * their markers are moved here to where the shape inspector now puts them. */
     function moveSplitHandles() {
-        if (!renderState.renderActive || getRenderDesign().item >= 0 || getRenderDesign().divider >= 0 || !shapeSheetOpen()) return;
+        if (!renderState.renderActive || getChosen().item >= 0 || getChosen().divider >= 0 || !shapeSheetOpen()) return;
         const d = getRenderDesign().d;
         shapeInspector.splitMarkers().forEach((q, n) => {
             const entry = splitPool[n] && renderState.labs.find(l => l.el === splitPool[n]);

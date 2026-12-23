@@ -1,4 +1,5 @@
 import { unitAxes } from '../../basics/domain/geometry/turned';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { createCabinetGeometry } from '../../layout/domain/geometry/cabinet-geometry';
 import { studioObstacles, studioPlacementObstacles } from '../../room/domain/studio-obstacles';
 import { flushAgainst } from '../../room/domain/studio/studio-placement';
@@ -10,9 +11,9 @@ import { worktopsOf } from '../../layout/domain/kitchen/on-worktop';
 import { type FreeStretch, rowBetween, type RowPiece } from '../../checks/domain/practice/read-room';
 import { roomSolids } from '../../checks/domain/practice/room-solids';
 import { placeOnWall, r1, wallNumber } from '../../room/domain/wall-place';
-import { designInput } from '../../checks/application/engine-service';
+import { drawingInputOf } from '../../layout/application/scene-input';
 import type { SpecStorage } from '../domain/design-spec';
-import type { EditorCabinet, EditorState } from '../../editing/application/projects/editor-scene';
+import { nothingChosen, type EditorCabinet } from '../../editing/application/projects/editor-scene';
 import type { RoomBuild } from './build-spec-room';
 import { wallId } from './spec-walls';
 
@@ -64,7 +65,7 @@ export function createPlaceRefusal({ studioCtx }: { readonly studioCtx: StudioCo
   /** The wall at the asked heights with `itself` out of it, and what each piece on it is called. */
   function rowFor({ scene, numberOf }: Room, asked: Pick<AskedPlace, 'wall' | 'side' | 'bottom' | 'height'>, itself?: EditorCabinet) {
     const others = scene.wardrobes.filter(c => c !== itself);
-    const at = rowBetween(studioCtx, designInput({ ...scene, wardrobes: others }), asked.wall, asked.side ?? 'front', [asked.bottom, asked.bottom + asked.height]);
+    const at = rowBetween(studioCtx, drawingInputOf({ ...scene, wardrobes: others }), asked.wall, asked.side ?? 'front', [asked.bottom, asked.bottom + asked.height]);
     const called = (c: EditorCabinet | undefined) => {
       const number = c && numberOf(c.id);
       // Only the numbers of the design's text are an agent's: a piece of the same change has none yet.
@@ -205,9 +206,9 @@ export function createPlaceRefusal({ studioCtx }: { readonly studioCtx: StudioCo
   /** Why a piece a spec adds does not stand on its wall. Tried as it would have stood, in `state` at the size asked; one
    * with no width of its own takes what is free, so it is asked for at the narrowest it is made (`width`). */
   function whyNotAdded(room: Room, asked: Pick<SpecStorage, 'side' | 'from' | 'height' | 'depth' | 'bottom'> & { readonly against: number; readonly width: number }, refused: string,
-    { cabinet, state }: { readonly cabinet: EditorCabinet | null; readonly state: EditorState }): string {
+    { cabinet, state }: { readonly cabinet: EditorCabinet | null; readonly state: EditorDesign }): string {
     const size = { w: asked.width, h: asked.height ?? state.h, d: asked.depth ?? state.d };
-    const tried = cabinet ?? { id: room.scene.nextWardrobeId, name: '', x: 0, y: asked.bottom ?? 0, z: 0, angle: 0, state: { ...state, ...size } };
+    const tried = cabinet ?? { id: room.scene.nextWardrobeId, name: '', x: 0, y: asked.bottom ?? 0, z: 0, angle: 0, state: { ...state, ...size }, chosen: nothingChosen() };
     return whyNotThere(room, { wall: asked.against, side: asked.side, from: asked.from, width: size.w, bottom: tried.y || 0, height: size.h }, refused, tried);
   }
   /** Where a piece stands on its wall. */

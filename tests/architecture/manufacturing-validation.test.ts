@@ -20,6 +20,9 @@ import { createDesignCommands } from '../../src/planner/application/commands/des
 import { drawingFixture, drawingInput } from '../../scripts/professional-drawing-fixtures.mjs';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { worked } from '../helpers/worked';
+import { chooseInside, nothingChosen } from '../../src/editing/application/projects/editor-scene';
+import { drawingInputOf } from '../../src/layout/application/scene-input';
 const platform = studioContext(platformCatalog());
 
 /** Manufacturing validation: checked independently of the drawings, and failing closed. */
@@ -39,6 +42,13 @@ test('a sound design is ready for manufacture, against a stable revision', () =>
   const moved = { ...input, pieces: [wardrobe(1, 121), input.pieces[1]!] };
   assert.notEqual(modelRevision(moved), v.revision, 'any change to the model is a new revision');
   assert.equal(modelRevision({ ...input, pieces: [...input.pieces].reverse() }), v.revision, 'the order pieces are listed in is not a change');
+});
+
+test('choosing something in a piece is no new revision: a printed set does not go stale by a tap', () => {
+  const design = createInitialDesign(), scene = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 30, angle: 0, state: design, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 };
+  const before = modelRevision(drawingInputOf(scene));
+  chooseInside(scene.wardrobes[0]!, { bay: 1, item: 0 });
+  assert.equal(modelRevision(drawingInputOf(scene)), before);
 });
 
 test('two pieces in the same place block the export and are named', () => {
@@ -61,7 +71,7 @@ test('a piece taller than its room, or with no real size, blocks the export', ()
 
 test('assembly: fittings that overlap or bays that do not add up to the width block the export', () => {
   const state = createEditorState(platform);
-  createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: platform, limits: platform.limits });
+  createDesignCommands(PLATFORM_STUDIO, worked(() => state), {}, { fittings: undefined, items: platform, limits: platform.limits });
   state.secs[0] = [{ k: 'drawer', h: 40, y: 0 }, { k: 'drawer', h: 40, y: 20 }] as typeof state.secs[0];
   const overlap = critical(validateForManufacture(PLATFORM_STUDIO, { pieces: [wardrobe(1, 0, state)] }));
   assert.ok(overlap.some(f => f.id === 'fit:W1:0'), JSON.stringify(overlap));

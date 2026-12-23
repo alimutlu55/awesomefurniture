@@ -19,7 +19,7 @@ try {
       const { setLengthUnit } = await import('/src/kit/presentation/length-unit-state.ts');
       setLengthUnit('mm');
       window.zeroPaneEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: { wardrobes: [
-        { id: 1, name: 'Cabinet', x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign(studioCtx, 'base'), sel: 0, item: -1, divider: -1, space: null, open: false } }
+        { id: 1, name: 'Cabinet', x: 0, y: 0, z: 0, angle: 0, state: createKitchenDesign(studioCtx, 'base') }
       ], activeWardrobe: 1, nextWardrobeId: 2 } });
       window.zeroPaneRender = () => {
         const project = sceneToProject({ schemaVersion: 1, id: 'zero-pane', name: 'Zero pane', units: 'cm', wardrobes: [] }, window.zeroPaneEditor.scene());

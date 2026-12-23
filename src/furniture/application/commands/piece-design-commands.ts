@@ -1,4 +1,5 @@
 import type { CollectionKey } from '../../../catalogue/domain/collection-items';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { createKeepFronts } from './keep-fronts';
 import { createDividerCommands } from './divider-commands';
 import { createDividerAlign } from './divider-align';
@@ -11,11 +12,11 @@ import { createEqualDoorsCommands } from './equal-doors-commands';
 import { createBaySplitCommands } from './bay-split-commands';
 import { createBayFloorCommands } from './bay-floor-commands';
 import { createComfortCommands } from './comfort-commands';
+import { chooseInside, type ChosenInside, type WorkedPiece } from '../../../editing/application/projects/editor-scene';
 import { createCommandWorkflow } from '../../../editing/application/commands/command-workflow';
 import { createKitchenFitCommands } from './kitchen-fit-commands';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import type { BoardDecorSKU } from '../../../catalogue/domain/materials/decor-types';
-import type { EditorState } from '../../../editing/application/projects/editor-scene';
 import type { CommandEffects } from '../../../editing/application/commands/command-effects';
 import type { ItemEdit } from './command-types';
 import { MODS } from '../../domain/wardrobe/catalog.js';
@@ -44,7 +45,10 @@ export interface PieceCommandOptions {
  * the one design, what an edit does around it, its geometry and what the business offers. */
 export interface PieceWorkbench {
     readonly studioCtx: StudioContext;
-    readonly getDesign: () => EditorState;
+    readonly getDesign: () => EditorDesign;
+    /** What is chosen inside the piece: the commands that name no place work there. */
+    readonly chosen: () => ChosenInside;
+    readonly choose: (change: Partial<ChosenInside>) => void;
     readonly effects: ReturnType<typeof createCommandWorkflow>['effects'];
     readonly rules: ReturnType<typeof createWardrobeGeometry>;
     /** One undo step, after which the doors are put back over the openings they closed. */
@@ -58,17 +62,18 @@ export interface PieceWorkbench {
     /** The materials the business offers, for a drawer's stock (B78). */
     readonly materials: () => readonly BoardDecorSKU[];
 }
-export function createPieceWorkbench(studioCtx: StudioContext, getDesign: () => EditorState, supplied: CommandEffects, options: PieceCommandOptions): PieceWorkbench {
+export function createPieceWorkbench(studioCtx: StudioContext, piece: () => WorkedPiece, supplied: CommandEffects, options: PieceCommandOptions): PieceWorkbench {
+    const getDesign = () => piece().state;
     const { effects, run: step, batchChanges } = createCommandWorkflow(getDesign, supplied);
     const keepFronts = createKeepFronts({ studioCtx, getDesign });
-    return { studioCtx, getDesign, effects, step, batchChanges, keepFronts, options, run: mutate => step(() => keepFronts(mutate)),
+    return { studioCtx, getDesign, chosen: () => piece().chosen, choose: change => { chooseInside(piece(), change); }, effects, step, batchChanges, keepFronts, options, run: mutate => step(() => keepFronts(mutate)),
         rules: createWardrobeGeometry(studioCtx, getDesign, effects.getBudget, { fittings: options.fittings }),
         materials: () => options.items.offered('materials').map(entry => entry.item) };
 }
 /** Every command a piece answers by itself: its size, boards, fittings and finish. */
-export function createPieceDesignCommands({ studioCtx, getDesign, effects, rules, run, step, batchChanges, keepFronts, options, materials }: PieceWorkbench) {
+export function createPieceDesignCommands({ studioCtx, getDesign, chosen, choose, effects, rules, run, step, batchChanges, keepFronts, options, materials }: PieceWorkbench) {
     const { items: offered, limits } = options;
-    const dividers = createDividerCommands({ studioCtx, getDesign, effects, rules, run, keepFronts });
+    const dividers = createDividerCommands({ studioCtx, getDesign, chosen, choose, effects, rules, run, keepFronts });
     const dividerAlign = createDividerAlign({ studioCtx, getDesign, rules, moveDividerTo: dividers.moveDividerTo });
     const setDividerClearance: typeof dividers.setDividerClearance = (index, side, value) => {
         if (!Number.isFinite(value) || value < 0 || side !== 'before' && side !== 'after') return false;
@@ -86,19 +91,19 @@ export function createPieceDesignCommands({ studioCtx, getDesign, effects, rules
     const sizing = createSizingCommands({ studioCtx, getDesign, effects, rules });
     const sliding = createSlidingCommands({ studioCtx, getDesign, run, effects, items: offered, moveSides: sizing.moveSides, sidesHeld: sizing.sidesHeld });
     // A fitting added, moved or resized behind sliding doors: say if the doors now stand in front of a drawer.
-    const items = createItemCommands({ studioCtx, getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard }, limits, materials });
+    const items = createItemCommands({ studioCtx, getDesign, chosen, choose, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard }, limits, materials });
     const comfort = createComfortCommands({ studioCtx, getDesign, effects, run: fn => sliding.watching(() => run(fn)) });
     const appearance = createAppearanceCommands({ studioCtx, getDesign, effects, run, items: offered, limits });
     const drawerSizing = createDrawerSizingCommands({ studioCtx, getDesign, run, effects });
     // Its rule hangs the doors itself: a set count may change with the bays (equal-doors.ts), so theirs are not put back.
     const equalDoors = createEqualDoorsCommands({ studioCtx, getDesign, run: step, effects });
-    const baySplit = createBaySplitCommands({ studioCtx, getDesign, effects });
+    const baySplit = createBaySplitCommands({ studioCtx, getDesign, chosen, choose, effects });
     const bayFloor = createBayFloorCommands({ studioCtx, getDesign, effects });
-    const kitchenFit = createKitchenFitCommands({ studioCtx, getDesign, rules, report: effects.report });
+    const kitchenFit = createKitchenFitCommands({ studioCtx, getDesign, chosen, choose, rules, report: effects.report });
     /** A fitting goes in only where it fits (fitting-fit.ts, D4: a sink needs a worktop over it, an oven its depth), and
      * only when the business offers it; a fitting keeps its own kind (`current`), offered or not, so a saved design edits. */
     const refused = (k: ItemKind, current?: string) => {
-        const fit = k === current ? { ok: true as const } : fittingFit(studioCtx, getDesign(), k, getDesign().sel);
+        const fit = k === current ? { ok: true as const } : fittingFit(studioCtx, getDesign(), k, chosen().bay);
         if (fit.ok === false) {
             effects.report(MODS[k].n + ': ' + fit.reason);
             return true;
@@ -118,7 +123,7 @@ export function createPieceDesignCommands({ studioCtx, getDesign, effects, rules
     };
     const addMod: typeof items.addMod = k => batchChanges(() => {
         if (refused(k)) return;
-        const i = getDesign().sel, before = (getDesign().secs[i] ?? []).map(it => JSON.stringify(it));
+        const i = chosen().bay, before = (getDesign().secs[i] ?? []).map(it => JSON.stringify(it));
         if (blocked(k)) return;
         items.addMod(k);
         if (kitchenFit.underWorktop(i, before)) effects.changed(true);

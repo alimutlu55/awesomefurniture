@@ -10,12 +10,13 @@ import { frontStyle, frontsProblems, madeStyle } from '../../src/furniture/domai
 import { getDecor } from '../../src/catalogue/domain/materials/decor-catalog';
 import { resolveHandle } from '../../src/catalogue/domain/wardrobe/handles';
 import { styleBlockReason, styleCard } from '../../src/furniture/presentation/front-style-cards';
+import { worked } from '../helpers/worked';
 
 function wardrobe() {
   const state = createEditorState(PLATFORM_STUDIO);
   Object.assign(state, { w: 100, n: 1, doors: 'hinged', materials: defaultMaterials(), secs: [[]] });
   let steps = 0;
-  const edit = createDesignCommands(PLATFORM_STUDIO, () => state, { checkpoint: () => { steps++; } }, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
+  const edit = createDesignCommands(PLATFORM_STUDIO, worked(() => state), { checkpoint: () => { steps++; } }, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
   return { state, edit, steps: () => steps };
 }
 

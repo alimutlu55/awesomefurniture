@@ -157,7 +157,7 @@ function withoutPage(catalog: PageCatalog, document: ProjectDocument) {
   const steps = { checkpoint: () => history.checkpoint(), discardCheckpoint: history.discardCheckpoint, report: (message: string) => { throw new Error('Refused: ' + message); } };
   const commands = {
     scene: createSceneCommands(() => model.scene, { studioCtx, startingRoom, ...steps }),
-    piece: createDesignCommands(studioCtx, () => model.activeCabinet().state, steps, { fittings: undefined, items: studioCtx, limits: studioCtx.limits }),
+    piece: createDesignCommands(studioCtx, () => model.activeCabinet(), steps, { fittings: undefined, items: studioCtx, limits: studioCtx.limits }),
     get cabinet() { return model.activeCabinet(); },
     undo: history.undo, redo: history.redo,
   };

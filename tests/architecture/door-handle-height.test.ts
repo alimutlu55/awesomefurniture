@@ -15,7 +15,7 @@ import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/ward
 import { wardrobePanelThickness } from '../../src/furniture/domain/wardrobe/carcass';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
-const ws = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null })).widths() as number[];
+const ws = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => d).widths() as number[];
 const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} against ${b}`);
 
 test("a wardrobe's doors take the piece's handle height", () => {
@@ -42,7 +42,7 @@ test("a plain 60 × 72 base unit's door is the front a fitting filling the unit 
   // A fitting with a front of its own (a drawer) over the whole inside: where its front stands is where the door stands.
   const h = kitchenInside(empty.h, 'base'), filled = { ...createKitchenDesign(PLATFORM_STUDIO, 'base'), secs: [[{ k: 'drawer', h }]] } as EditorDesign;
   assert.equal(h, 74.4, 'the unit\'s whole inside');
-  const stock = wardrobePanelThickness(PLATFORM_STUDIO, filled), pos = createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...filled, sel: 0, item: -1, divider: -1, space: null })).computeLayout(0)[0]!;
+  const stock = wardrobePanelThickness(PLATFORM_STUDIO, filled), pos = createWardrobeGeometry(PLATFORM_STUDIO, () => filled).computeLayout(0)[0]!;
   const r = kitchenItemFrontRect(PLATFORM_STUDIO, filled, stock, pos, h), gap = frontRevealOf(filled) / 2;
   close(leaf.x0, r.x0 + gap, 'left'); close(leaf.x1, r.x1 - gap, 'right'); close(leaf.y0, r.y0 + gap, 'bottom');
   close(Math.max(...doorTop(PLATFORM_STUDIO, empty, leaf.x0, leaf.x1).map(p => p.y)), r.y1 - gap, 'top');

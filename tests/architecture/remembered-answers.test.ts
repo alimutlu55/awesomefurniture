@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMakeCommands } from '../../src/build/application/commands/make-commands';
 import { drawingInputOf } from '../../src/layout/application/scene-input';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { starterLayouts } from '../../src/ideas/application/projects/starter-layouts';
@@ -28,7 +28,8 @@ import { bankAnalysis } from '../../src/planner/domain/bank-analysis';
 import { WardrobePlanner } from '../../src/furniture/domain/planner/wardrobe-planner.js';
 import { doorBuildProblem } from '../../src/doors/domain/door-build';
 import { doorLayout, doorLayouts, layDoors } from '../../src/doors/domain/door-plans';
-import type { EditorItem } from '../../src/design/domain/wardrobe/editor-design';
+import type { EditorDesign, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
+import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 
 /** A copy of a design that shares no object with it, so nothing can be remembered for it. */
 const unasked = <T>(value: T): T => JSON.parse(JSON.stringify(value));
@@ -36,7 +37,7 @@ const unasked = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const objectsIn = (value: unknown): object[] => typeof value === 'object' && value !== null ? [value, ...Object.values(value).flatMap(objectsIn)] : [];
 
 test('a piece\'s construction is read again when a command gives the piece another one', () => {
-  const state = createEditorState(PLATFORM_STUDIO), scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }] } as EditorScene;
+  const state = createEditorState(PLATFORM_STUDIO), scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }] } as EditorScene;
   const make = createMakeCommands(PLATFORM_STUDIO, () => scene, { checkpoint() {}, report() {}, limits: PLATFORM_STUDIO.limits,
     materials: PLATFORM_STUDIO.offered('materials').map(entry => entry.item), methods: PLATFORM_STUDIO });
   const before = constructionOf(state), said: Construction[] = [before];
@@ -52,7 +53,7 @@ test('a piece\'s construction is read again when a command gives the piece anoth
 });
 
 test('a piece without a construction of its own, or with one nothing knows, reads the defaults', () => {
-  const read = (construction: unknown) => constructionOf({ construction } as Pick<EditorState, 'construction'>);
+  const read = (construction: unknown) => constructionOf({ construction } as Pick<EditorDesign, 'construction'>);
   for (const nothing of [undefined, null, {}, 0, '', 'cam', { joints: 'glue', back: 'none', shelfThicknessMm: 18, stockBacked: [], methods: {}, hardware: null }]) {
     assert.deepEqual(read(nothing), DEFAULT_CONSTRUCTION, JSON.stringify(nothing));
   }
@@ -71,21 +72,21 @@ test('a construction handed out cannot be changed, nor what is saved on the piec
   assert.equal(constructionOf({ construction: saved }).methods?.corner, 'mitre');
 });
 
-const widthsOf = (state: EditorState) => createWardrobeGeometry(PLATFORM_STUDIO, () => state).widths();
+const widthsOf = (state: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => state).widths();
 /** A piece two bays wide with three boards in each: eight spaces to hang doors on. */
-function shelved(): EditorState {
-  const state: EditorState = { ...createEditorState(PLATFORM_STUDIO), w: 100, h: 140, d: 40, n: 2, doors: 'none' }, widths = widthsOf(state);
+function shelved(): EditorDesign {
+  const state: EditorDesign = { ...createEditorState(PLATFORM_STUDIO), w: 100, h: 140, d: 40, n: 2, doors: 'none' }, widths = widthsOf(state);
   state.dividers = [0, 1].flatMap(i => [30, 62, 94].map(y => ({ i, orientation: 'horizontal' as const, x0: 0, x1: widths[i]!, y })));
   return state;
 }
 
-test('a piece\'s doors are proved again when the piece changes, and are the same doors whatever is picked', () => {
+test('a piece\'s doors are proved again when the piece changes', () => {
   const state = shelved(), hung = layDoors(PLATFORM_STUDIO, state, widthsOf(state), 'bay');
   assert.ok(!('reason' in hung));
   Object.assign(state, { fronts: hung.fronts, doors: hung.doors });
   // A studio of its own has proved nothing yet.
   const anew = () => doorBuildProblem(studioContext(platformCatalog()), unasked(state)), said: (string | undefined)[] = [];
-  for (const change of [{}, { w: 260 }, { w: 100 }, { h: 250 }, { sel: 1 }, { item: 0, divider: 2 }, { h: 140, d: 12 }] as Partial<EditorState>[]) {
+  for (const change of [{}, { w: 260 }, { w: 100 }, { h: 250 }, { h: 140, d: 12 }] as Partial<EditorDesign>[]) {
     Object.assign(state, change);
     const now = doorBuildProblem(PLATFORM_STUDIO, state);
     assert.equal(now, anew(), JSON.stringify(change));
@@ -94,16 +95,14 @@ test('a piece\'s doors are proved again when the piece changes, and are the same
   }
   assert.equal(said[0], undefined);
   assert.ok(new Set(said).size > 2, 'the changes are not all proved alike');
-  assert.equal(said[4], said[3]);
-  assert.equal(said[5], said[3]);
 });
 
 test('one door layout asked for by itself is the one the whole list has, or neither has it', () => {
-  const plain = shelved(), wide: EditorState = { ...shelved(), w: 250 }, tall: EditorState = { ...shelved(), h: 250, dividers: [] }, bays: EditorState = { ...shelved(), dividers: [] };
+  const plain = shelved(), wide: EditorDesign = { ...shelved(), w: 250 }, tall: EditorDesign = { ...shelved(), h: 250, dividers: [] }, bays: EditorDesign = { ...shelved(), dividers: [] };
   const hung = layDoors(PLATFORM_STUDIO, plain, widthsOf(plain), 'split');
   assert.ok(!('reason' in hung));
   let missing = 0;
-  for (const state of [plain, wide, tall, bays, { ...plain, fronts: hung.fronts, doors: hung.doors }] as EditorState[]) {
+  for (const state of [plain, wide, tall, bays, { ...plain, fronts: hung.fronts, doors: hung.doors }] as EditorDesign[]) {
     const widths = widthsOf(state), all = doorLayouts(PLATFORM_STUDIO, state, widths);
     for (const id of ['none', 'bay', 'split', 'lower', 'space', 'no such layout']) {
       const listed = all.find(layout => layout.id === id);
@@ -137,7 +136,7 @@ test('a Make report, its drawings and a door\'s facts follow a piece that is cha
   const { makeReport } = createMakeReport({ studioCtx: PLATFORM_STUDIO }), piece = scene.wardrobes[0]!;
   const read = (s: EditorScene) => unasked([makeReport(s), technicalDrawings(PLATFORM_STUDIO, drawingInputOf(s)), pieceDoorFacts(PLATFORM_STUDIO, drawingInputOf(s), piece.id)]);
   const said = [JSON.stringify(read(scene))];
-  for (const change of [{ w: piece.state.w - 7 }, { d: piece.state.d - 5 }, { construction: { ...piece.state.construction, joints: 'cam' } }] as Partial<EditorState>[]) {
+  for (const change of [{ w: piece.state.w - 7 }, { d: piece.state.d - 5 }, { construction: { ...piece.state.construction, joints: 'cam' } }] as Partial<EditorDesign>[]) {
     Object.assign(piece.state, change);
     const now = read(scene);
     assert.deepEqual(now, read(unasked(scene)), JSON.stringify(change));

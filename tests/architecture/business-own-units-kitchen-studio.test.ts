@@ -1,10 +1,11 @@
 import { catalogFromSource } from '../../src/setup/domain/catalog-source';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import type { CollectionChoice } from '../../src/setup/domain/resolve-collection';
@@ -42,7 +43,7 @@ const addB45 = () => {
   const { scene, said, commands } = kitchen();
   const added = commands.addKitchenUnit(OWN_ID);
   assert.ok(added, said.join('; '));
-  return { scene, added, state: added.state as EditorState };
+  return { scene, added, state: added.state as EditorDesign };
 };
 
 test('kitchen-studio · offer.kitchenPresets holds a Base 45 card: a plain preset of its base unit', () => {

@@ -1,4 +1,5 @@
 import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { test } from 'node:test';
@@ -6,7 +7,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
-import type { EditorScene, EditorState } from '../../src/editing/application/projects/editor-scene';
+import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createProject } from '../../src/design/domain/project/project';
 import { frontRevealOf } from '../../src/furniture/domain/wardrobe/front-values';
@@ -28,10 +29,10 @@ const platform = studioContext(platformCatalog());
 /** B49: the reveal round each front is the piece's own (front-values.ts), and every place that saves, draws or makes a
  * front reads it. A kitchen's reveal falls back to the hinge entry's 3 mm, a wardrobe's to 2 mm. */
 
-const kitchen = (unit = 'base') => Object.assign(createEditorState(platform), closedKitchen(unit as never, PLATFORM_STUDIO)) as EditorState;
-const scene = (state: EditorState): EditorScene =>
-  ({ wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-const reload = (state: EditorState) =>
+const kitchen = (unit = 'base') => Object.assign(createEditorState(platform), closedKitchen(unit as never, PLATFORM_STUDIO)) as EditorDesign;
+const scene = (state: EditorDesign): EditorScene =>
+  ({ wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 });
+const reload = (state: EditorDesign) =>
   projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), scene(state)))))!.wardrobes[0]!.state;
 const M = (color: string, options?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), ...options });
 
@@ -60,7 +61,7 @@ test('a front style alone writes no reveal (a kitchen kept its 3 mm)', () => {
 });
 
 /** The widest front panel the 3D view draws for a kitchen base unit, by its fronts' material. */
-function frontPanelWidth(state: EditorState) {
+function frontPanelWidth(state: EditorDesign) {
   const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state), group = new THREE.Group(), widths: number[] = [];
   const materials = createCabinetMaterials(PLATFORM_STUDIO, { M }, state);
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material, parent?: THREE.Object3D) => {
@@ -82,14 +83,14 @@ function frontPanelWidth(state: EditorState) {
 
 test('3D: a handleless kitchen base draws its fronts at the unit\'s 3 mm reveal (was 2 mm)', () => {
   // The fronts a kitchen base unit's fittings own (its drawers): its doors are the door system's, below.
-  const drawers = () => Object.assign(createEditorState(platform), closedKitchen('base', PLATFORM_STUDIO, 'drawers')) as EditorState;
+  const drawers = () => Object.assign(createEditorState(platform), closedKitchen('base', PLATFORM_STUDIO, 'drawers')) as EditorDesign;
   const plain = drawers(), handleless = drawers();
   handleless.materials = { ...handleless.materials!, handleFinish: 'handleless_tip_on' };
   assert.ok(Math.abs(frontPanelWidth(plain) - 59.7) < 1e-9, `with handles: ${frontPanelWidth(plain)}`);
   assert.ok(Math.abs(frontPanelWidth(handleless) - 59.7) < 1e-9, `handleless: ${frontPanelWidth(handleless)}`);
 });
 
-const input = (...designs: EditorState[]) =>
+const input = (...designs: EditorDesign[]) =>
   ({ pieces: designs.map((design, i) => ({ id: i + 1, name: 'K' + (i + 1), x: i * 60, y: 0, z: 0, angle: 0, design })) });
 
 test('a default kitchen base: doorFit, Make\'s hinges and the drawings all read its 3 mm reveal (Make read 2 mm)', () => {
@@ -106,7 +107,7 @@ test('a default kitchen base: doorFit, Make\'s hinges and the drawings all read 
 });
 
 test('D1 names the units\' reveal and is drawn once for each; D2 and D3 name it only when the kitchens differ', () => {
-  const titles = (...designs: EditorState[]) => constructionDetails(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, input(...designs))).flat().map(v => v.title);
+  const titles = (...designs: EditorDesign[]) => constructionDetails(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, input(...designs))).flat().map(v => v.title);
   const plain = kitchen(), tight = kitchen();
   tight.fronts = { reveal: 2 };
   const one = titles(plain);

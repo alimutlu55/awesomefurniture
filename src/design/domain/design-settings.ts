@@ -90,7 +90,7 @@ export function savedAsIs(from: Pick<EditorDesign, SavedAsIs>): Pick<EditorDesig
   return Object.fromEntries(SAVED_AS_IS.flatMap(key => from[key] == null ? [] : [[key, structuredClone(from[key])]]));
 }
 
-/** A design written down: the same text until one of its settings changes, whatever is chosen or shown open in the editor. */
+/** A design written down: the same text until one of its settings changes. */
 export const designKey = (design: EditorDesign): string => JSON.stringify(KEYS.map(key => design[key]));
 /** The settings the 3D view draws in a piece. What is drawn of it also follows its place, its neighbours and the selection. */
 export const drawnSettings = (design: EditorDesign): unknown[] => DRAWN.map(key => design[key]);

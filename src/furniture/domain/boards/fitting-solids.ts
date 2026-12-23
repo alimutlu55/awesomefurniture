@@ -27,7 +27,7 @@ export interface FittingSolids {
  * clear of a fitting (a door's hinges, the fit proof) reads it here. */
 export function fittingSolids(studioCtx: StudioContext, design: EditorDesign, boards: readonly Board[]): FittingSolids[] {
   if (installationKind(design) || !design.secs?.length) return [];
-  const geometry = createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }) as never), stock = wardrobePanelThickness(studioCtx, design);
+  const geometry = createWardrobeGeometry(studioCtx, () => design as never), stock = wardrobePanelThickness(studioCtx, design);
   const floor = interiorFloorOf(studioCtx, design), showsFront = fittingsShowFronts(design), out: FittingSolids[] = [];
   const front = Math.min(design.d + .2, ...boards.filter(b => b.stock === 'front' && b.z0 >= design.d - .01).map(b => b.z0));
   let left = stock;

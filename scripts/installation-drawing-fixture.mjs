@@ -1,4 +1,5 @@
 import { PLATFORM_STUDIO } from '../tests/helpers/platform-catalog.ts';
+import { nothingChosen } from '../src/editing/application/projects/editor-scene.ts';
 import { decorCatalog } from '../src/catalogue/domain/materials/decor-catalog.ts';
 import { createKitchenDesign, kitchenPreset } from '../src/furniture/domain/kitchen/kitchen-design.ts';
 import { PUSH_TO_OPEN } from '../src/catalogue/domain/wardrobe/handles.ts';
@@ -9,11 +10,10 @@ export function installationDrawingFixture() {
   let next = 1;
   const cabinets = [];
   const add = (preset, x, z, angle, w, extra = {}) => {
-    const state = { ...createKitchenDesign(PLATFORM_STUDIO, kitchenPreset(preset).unit, preset), w, plinthHeight: 10, frontThickness: preset === 'upper' ? 1.9 : 1.8, worktopThickness: 2,
-      sel: 0, item: -1, divider: -1, space: null, open: false, ...extra };
+    const state = { ...createKitchenDesign(PLATFORM_STUDIO, kitchenPreset(preset).unit, preset), w, plinthHeight: 10, frontThickness: preset === 'upper' ? 1.9 : 1.8, worktopThickness: 2, ...extra };
     // Its 40 mm corner is for fronts with nothing standing out of them: a bar handle there needs 50 (cornerLeast).
     state.materials = { ...state.materials, handleFinish: PUSH_TO_OPEN };
-    const cabinet = { id: next++, name: preset, x, y: 0, z, angle, state };
+    const cabinet = { id: next++, name: preset, x, y: 0, z, angle, state, chosen: nothingChosen() };
     cabinets.push(cabinet); return cabinet;
   };
   add('corner', 31.5, 51, 90, 102, { h: 88, d: 53, cornerStrip: 4 });

@@ -3,7 +3,6 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createItemCommands } from '../../src/furniture/application/commands/item-commands';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { makePiece } from '../../src/build/domain/make-parts';
@@ -15,10 +14,11 @@ import { createFittingRenderer } from '../../src/view-3d/presentation/fitting-re
 import type { EditorDesign, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
 import { alone } from './rule-fixtures';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
+import { choosing, pieceOf } from '../helpers/worked';
 const platform = studioContext(platformCatalog());
 
 /** B14's rail piece: a 100 cm wardrobe, two bays, hinged doors, a short hang in bay 1 and a long hang in bay 2. */
-export const railsBehindDoors = (state: EditorState): EditorState => Object.assign(state, {
+export const railsBehindDoors = (state: EditorDesign): EditorDesign => Object.assign(state, {
   w: 100, n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'hinged',
   secs: [[{ k: 'short', h: 100 }], [{ k: 'long', h: 170 }], [], [], [], []],
 });
@@ -27,7 +27,7 @@ const round = (v: number) => Math.round(v * 1000) / 1000;
 
 /** How far each hanging rail hangs below the top of its fitting's space, as the drawings draw it, the wardrobe rules'
  * clearances measure it, Make sets it out and the 3D view draws it, in bay order (cm). `radius` is the 3D rail's. */
-export function railDrops(state: EditorState, known: StudioContext = PLATFORM_STUDIO) {
+export function railDrops(state: EditorDesign, known: StudioContext = PLATFORM_STUDIO) {
   const geometry = createWardrobeGeometry(known, () => state), stock = wardrobePanelThickness(known, state);
   const spaces: { i: number; j: number; top: number }[] = [];
   geometry.widths().forEach((_, i) => geometry.computeLayout(i).forEach((pos, j) => {
@@ -80,9 +80,8 @@ export function railDrops(state: EditorState, known: StudioContext = PLATFORM_ST
 export function addItem(design: EditorDesign, k: 'short' | 'long', known: StudioContext = PLATFORM_STUDIO): EditorItem {
   const rules = createWardrobeGeometry(known, () => design as never);
   const effects = { changed: () => {}, report: () => {} };
-  const commands = createItemCommands({ studioCtx: known, materials: () => platform.offered('materials').map(entry => entry.item), getDesign: () => design as never, run: fn => fn(), effects: effects as never, rules: rules as never,
+  const commands = createItemCommands({ studioCtx: known, materials: () => platform.offered('materials').map(entry => entry.item), ...choosing(pieceOf(design)), run: fn => fn(), effects: effects as never, rules: rules as never,
     callbacks: { addShelfBoard: () => {} } as never, limits: platform.limits });
-  Object.assign(design, { sel: 0, item: -1, space: null });
   commands.addMod(k);
   const added = design.secs[0]!.find(it => it.k === k);
   assert.ok(added, `Add item added a ${k}`);

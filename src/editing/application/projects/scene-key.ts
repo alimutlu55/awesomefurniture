@@ -9,5 +9,5 @@ interface Placed { readonly id: number | string; readonly x: number; readonly y?
 export const placedKey = (pieces: readonly Placed[], read: (design: EditorDesign) => unknown = () => null): string =>
   JSON.stringify(pieces.map(({ id, x, y, z, angle, state }) => [id, x, y || 0, z, angle, read(state)]));
 
-/** A scene written down: the same text until something in it changes. What is chosen or shown open in a piece is left out. */
-export const sceneKey = ({ wardrobes, ...rest }: EditorScene): string => JSON.stringify([rest, wardrobes.map(({ state, ...piece }) => [piece, designKey(state)])]);
+/** A scene written down: the same text until something in it changes. What is chosen in a piece is left out. */
+export const sceneKey = ({ wardrobes, ...rest }: EditorScene): string => JSON.stringify([rest, wardrobes.map(({ state, chosen: _chosen, ...piece }) => [piece, designKey(state)])]);

@@ -1,4 +1,5 @@
 import { pieceBoards } from '../../src/furniture/domain/boards/piece-boards';
+import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import type { DesignFronts } from '../../src/design/domain/wardrobe/front-settings';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
@@ -7,12 +8,11 @@ import { cabinetOpenings } from '../../src/furniture/domain/wardrobe/door-layout
 import { PANEL, PLINTH } from '../fixtures/platform-carcass';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
-import type { EditorState } from '../../src/editing/application/projects/editor-scene';
 
 /** Door leaves: where their edges fall on the carcass, for every overlay and reveal. Centimetres. */
 
 const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} ≠ ${b}`);
-function doors(change: Partial<EditorState> = {}) {
+function doors(change: Partial<EditorDesign> = {}) {
   const state = createEditorState(platformPort);
   Object.assign(state, { doors: 'hinged', dividers: [] }, change);
   return { state, areas: cabinetOpenings(PLATFORM_STUDIO, state, createWardrobeGeometry(PLATFORM_STUDIO, () => state).widths()) };

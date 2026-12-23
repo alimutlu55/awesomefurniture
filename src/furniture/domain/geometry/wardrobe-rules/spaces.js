@@ -92,19 +92,22 @@ export function createSpacesRules(ctx, deps) {
         }
         return { x: sx / area, y: sy / area };
     }
-    /** The open space the chosen point lies in, in section i; null when no point is chosen there or it lies on a fitting
-     * (a tap remembers where it was, so a tap on a kitchen unit's Shelves chooses the bay their room gives way in). */
-    function chosenSpace(i) {
-        const point = getDesign().space?.i === i ? getDesign().space : null;
-        return (point && sectionSpaces(i).find(q => point.x >= q.x0 - .01 && point.x <= q.x1 + .01 && point.y >= q.y0 - q.foot - .01 && point.y <= q.y1 + .01)) || null;
+    /** The open space `point` lies in, in section i; null when it is none, lies in another section or on a fitting (a tap
+     * remembers where it was, so a tap on a kitchen unit's Shelves chooses the bay their room gives way in).
+     * @param {number} i @param {{ i: number, x: number, y: number } | null} point */
+    function spaceAt(i, point) {
+        return (point?.i === i && sectionSpaces(i).find(q => point.x >= q.x0 - .01 && point.x <= q.x1 + .01 && point.y >= q.y0 - q.foot - .01 && point.y <= q.y1 + .01)) || null;
     }
-    function sectionSpaceMeasurements(i) {
-        const spaces = sectionSpaces(i), selected = chosenSpace(i);
+    /** The open space of section i that `point` lies in, or without one there its highest; of no height where all is taken.
+     * @param {number} i @param {{ i: number, x: number, y: number } | null} point */
+    function sectionSpaceMeasurements(i, point) {
+        const spaces = sectionSpaces(i), selected = spaceAt(i, point);
         const top = floor() + ih(i), none = { x0: 0, x1: widths()[i] || 0, w: widths()[i] || 0, h: 0, hMin: 0, sloped: false, dep: fittingDepthOf(studioCtx, getDesign()).depth, y0: top, y1: top, foot: 0 };
         return selected || spaces.sort((a, b) => b.y1 - a.y1 || b.w * b.h - a.w * a.h)[0] || none;
     }
-    function edgeGap(k) {
-        const i = getDesign().sel, bw = widths()[i], mn = effectiveMin(k), front = railFacesFront(studioCtx, getDesign(), k), minW = Math.max(25, front ? frontRailNeeds().width : MODS[k].w), lay = computeLayout(i);
+    /** The room beside the fittings of section i, on its wider side, where a fitting of kind `k` can stand. */
+    function edgeGap(i, k) {
+        const bw = widths()[i], mn = effectiveMin(k), front = railFacesFront(studioCtx, getDesign(), k), minW = Math.max(25, front ? frontRailNeeds().width : MODS[k].w), lay = computeLayout(i);
         if (ih(i) < mn - .01 || !lay.some(p => p.w < bw - .05)) {
             return null;
         }
@@ -158,5 +161,5 @@ export function createSpacesRules(ctx, deps) {
         const q = spans[0], w = Math.floor(Math.min(p.w, q.x1 - q.x0) * 10) / 10, x = Math.max(q.x0, Math.min(q.x1 - w, p.x0));
         return { w, x: Math.round(x * 100) / 100, y: Math.round(p.relY0 * 100) / 100 };
     }
-    return { sectionSpaces, spaceCentre, chosenSpace, sectionSpaceMeasurements, spaceSpan, narrowToFit, edgeGap, itemFreeAbove };
+    return { sectionSpaces, spaceCentre, spaceAt, sectionSpaceMeasurements, spaceSpan, narrowToFit, edgeGap, itemFreeAbove };
 }
