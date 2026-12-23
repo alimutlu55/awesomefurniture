@@ -237,7 +237,7 @@
     "src/domain/drawings/plan-symbols.ts": 1,
     "src/domain/drawings/room-pieces.ts": 2,
     "src/domain/drawings/unit-detail.ts": 3,
-    "src/domain/furniture/furniture-module.ts": 1,
+    "src/domain/furniture/furniture-traits.ts": 1,
     "src/domain/furniture/size-kinds.ts": 1,
     "src/domain/geometry/wardrobe-rules/sizes.js": 2,
     "src/domain/hardware/piece-hardware.ts": 1,
