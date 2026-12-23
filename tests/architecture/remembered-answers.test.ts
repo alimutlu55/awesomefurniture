@@ -13,10 +13,14 @@ import { starterLayouts } from '../../src/application/projects/starter-layouts';
 import { buildFromSpec, createSpecOffer } from '../../src/application/spec/build-from-spec';
 import { createMakeReport } from '../../src/application/spec/make-report';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { firstNewDesignFor, withNewDesigns } from '../../src/domain/catalog/new-designs';
 import { studioContext } from '../../src/domain/catalog/studio-context';
+import { METHODS } from '../../src/domain/construction/methods';
+import { PARAMETERS } from '../../src/domain/construction/parameters';
 import { pieceDoorFacts } from '../../src/domain/drawings/door-facts';
 import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { type Construction, constructionOf, DEFAULT_CONSTRUCTION } from '../../src/domain/make/make-construction';
 import { bankAnalysis } from '../../src/domain/planner/bank-analysis';
 import { WardrobePlanner } from '../../src/domain/planner/wardrobe-planner.js';
@@ -138,4 +142,12 @@ test('a Make report, its drawings and a door\'s facts follow a piece that is cha
     said.push(JSON.stringify(now));
   }
   assert.equal(new Set(said).size, said.length, 'each change is seen');
+});
+
+test('the new piece a parameter is tried on is the one it finds by itself, whatever was asked before it', () => {
+  const modules = [furnitureModule({}), furnitureModule({ product: 'kitchen' })], asked = PARAMETERS.filter((_, i) => i % 9 === 0);
+  const together = withNewDesigns(() => PARAMETERS.flatMap(p => modules.map(m => [p.key, firstNewDesignFor(p, m, METHODS, PLATFORM_STUDIO)] as const)).filter(([key]) => asked.some(p => p.key === key)));
+  const alone = asked.flatMap(p => modules.map(m => [p.key, firstNewDesignFor(p, m, METHODS, PLATFORM_STUDIO)] as const));
+  assert.deepEqual(together, alone);
+  assert.ok(alone.some(([, piece]) => piece) && alone.some(([, piece]) => !piece), 'some apply and some do not');
 });
