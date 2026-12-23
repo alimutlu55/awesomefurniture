@@ -50,129 +50,150 @@ function visitOf(at: number, parts: number, resumed: boolean) {
     via: { canvas: 0, list: 0, step: 0, finding: 0 }, findings: 0, hardware: 0, band: false, construction: 0, touches: 0, zoomed: false,
     studioOpens: 0, studioMs: 0, gateBlocks: 0, price: false, drawings: false, check: false, requested: 0, saved: 0, last: resumed ? 'resumed' : 'open' };
 }
+type Visit = ReturnType<typeof visitOf>;
 function assemblyStudioOf(at: number, parts: number, entry: AssemblyEntry | 'resumed') {
   return { at, parts, entry, plays: 0, pauses: 0, reversed: false, steps: 0, chapters: 0, scrubbed: false, speed: false, explore: false,
     inspected: new Set<number>(), connections: 0, chapterList: false, guide: false };
 }
+type StudioVisit = ReturnType<typeof assemblyStudioOf>;
+
+/** Make as it is being used: the visit that is open, the Assembly Studio open in it, and where their events go. */
+interface Usage {
+  readonly track: TrackEvent;
+  readonly product: () => Product;
+  readonly now: () => number;
+  visit: Visit | null;
+  studio: StudioVisit | null;
+  /** Set when the person leaves Make for something it opened (the price, Design check): the Done that follows says so. */
+  leavingFor: MakeExit | null;
+  /** What was open when the page was hidden, for when it is shown again. */
+  suspended: { readonly parts: number; readonly studio: AssemblyEntry | 'resumed' | null } | null;
+}
+type Note<K extends MakeNote['kind']> = Extract<MakeNote, { kind: K }>;
+
+function closeVisit(use: Usage, exit: MakeExit) {
+  if (!use.visit) return;
+  const v = use.visit; use.visit = null;
+  const summary: MakeVisitSummary = {
+    duration_ms: Math.max(0, use.now() - v.at), exit: exit === 'done' && use.leavingFor ? use.leavingFor : exit, resumed: v.resumed, part_count: v.parts,
+    tools_used: [...v.tools], tool_uses: v.toolUses, panel_opened: v.panel, tabs_viewed: [...v.tabs],
+    parts_picked: v.picked.size, part_picks: v.picks, picks_canvas: v.via.canvas, picks_list: v.via.list, picks_step: v.via.step,
+    findings_opened: v.findings, hardware_rows_opened: v.hardware, edge_band_changed: v.band, construction_changes: v.construction,
+    canvas_touches: v.touches, zoomed: v.zoomed, assembly_opens: v.studioOpens, assembly_ms: v.studioMs, gate_blocks: v.gateBlocks,
+    price_opened: v.price, drawings_opened: v.drawings, design_check_opened: v.check, exports_requested: v.requested, exports_saved: v.saved,
+    last_action: v.last,
+  };
+  use.leavingFor = null;
+  use.track('make_closed', summary);
+}
+function closeStudio(use: Usage, exit: AssemblyExit, film: FilmFacts) {
+  if (!use.studio) return;
+  const s = use.studio; use.studio = null;
+  const ms = Math.max(0, use.now() - s.at);
+  if (use.visit) use.visit.studioMs += ms;
+  const summary: AssemblyVisitSummary = {
+    duration_ms: ms, exit, entry: s.entry, part_count: s.parts, steps_total: film.steps, furthest_step: film.steps ? film.furthestStep + 1 : 0,
+    at_step: film.steps ? film.atStep + 1 : 0, finished: film.finished, watched_ratio: film.duration > 0 ? film.watched / film.duration : 0,
+    play_presses: s.plays, pauses: s.pauses, reversed: s.reversed, steps_stepped: s.steps, chapters_jumped: s.chapters, scrubbed: s.scrubbed,
+    speed_changed: s.speed, explore_used: s.explore, parts_inspected: s.inspected.size, connections_shown: s.connections,
+    chapter_list_opened: s.chapterList, guide_opened: s.guide,
+  };
+  use.track('assembly_studio_closed', summary);
+}
+
+const stepped = (s: StudioVisit) => { s.steps++; }, jumped = (s: StudioVisit) => { s.chapters++; }, explored = (s: StudioVisit) => { s.explore = true; };
+/** What each control of Assembly Studio counts as, by its action; one that is not here counts for nothing. */
+const CONTROLS = new Map<string, (s: StudioVisit) => void>([
+  ['play', s => { s.plays++; }], ['reverse', s => { s.plays++; s.reversed = true; }], ['pause', s => { s.pauses++; }],
+  ['previous', stepped], ['next', stepped], ['chapter', jumped], ['part-stage', jumped],
+  ['seek', s => { s.scrubbed = true; }], ['speed', s => { s.speed = true; }], ['mode', explored], ['part', explored], ['fit', explored],
+  ['connection', s => { s.connections++; }], ['chapters', s => { s.chapterList = true; }], ['guide', s => { s.guide = true; }],
+]);
+function studioAction(s: StudioVisit, { action, value }: Note<'studio'>) {
+  if (action === 'part' && value !== undefined && value > 0) s.inspected.add(value);
+  CONTROLS.get(action)?.(s);
+}
+
+/** Make opens, over a visit that was not closed if there is one. */
+function open(use: Usage, n: Note<'opened'>) {
+  if (use.visit) closeVisit(use, 'editor_closed');
+  use.visit = visitOf(use.now(), n.parts, false); use.leavingFor = null; use.suspended = null;
+  use.track('make_opened', { product: use.product(), part_count: n.parts, finding_count: n.findings });
+}
+/** The page is hidden: what is open is summed up now, as it may never be shown again. */
+function suspend(use: Usage, v: Visit, film: FilmFacts | null) {
+  const entry = use.studio ? use.studio.entry : null;
+  if (film) closeStudio(use, 'page_hidden', film);
+  use.suspended = { parts: v.parts, studio: entry };
+  closeVisit(use, 'page_hidden');
+}
+/** The page is shown again: what was open goes on, counted anew. */
+function resume(use: Usage, studioShown: boolean) {
+  if (!use.suspended || use.visit) return;
+  use.visit = visitOf(use.now(), use.suspended.parts, true);
+  if (studioShown && use.suspended.studio) use.studio = assemblyStudioOf(use.now(), use.suspended.parts, 'resumed');
+  use.suspended = null;
+}
+function openStudio(use: Usage, v: Visit, n: Note<'studio_opened'>) {
+  if (use.studio) return;
+  use.studio = assemblyStudioOf(use.now(), n.parts, n.entry); v.studioOpens++; v.last = 'assembly';
+  use.track('assembly_studio_opened', { part_count: n.parts, direct: n.direct, entry: n.entry, start_step: n.step + 1 });
+}
+/** A file asked for, and what came of it: saved, or what stopped it. */
+function exported(use: Usage, v: Visit, n: Note<'export'>) {
+  const format = n.format === 'parts' ? 'parts_csv' : n.format;
+  if (n.outcome === 'requested') { v.requested++; v.last = 'export:' + format; return; }
+  v.last = 'export:' + format + ':' + n.outcome;
+  if (n.outcome === 'saved') { v.saved++; use.track('make_export_saved', { format, part_count: n.parts }); }
+  else use.track('make_export_stopped', { format, reason: n.outcome });
+}
+
+/** What a note counts as while Make is open, and what is told of it at once. A new kind of note does not compile without
+ * a line here, but for the three that are heard without a visit (`handle`). */
+const IN_MAKE: { readonly [K in Exclude<MakeNote['kind'], 'opened' | 'shown' | 'studio_closed'>]: (use: Usage, v: Visit, n: Note<K>) => void } = {
+  hidden: (use, v, n) => suspend(use, v, n.film),
+  closed: (use, _v, n) => closeVisit(use, n.exit),
+  tool: (_use, v, n) => { const tool = n.key.replace(/^make-/, ''); v.tools.add(tool); v.toolUses++; v.last = 'tool:' + tool; },
+  panel: (_use, v, n) => { v.panel = true; if (n.mode === 'list') v.tabs.add(n.tab); },
+  tab: (use, v, n) => { v.tabs.add(n.tab); v.last = 'tab:' + n.tab; use.track('make_tab_viewed', { tab: n.tab }); },
+  pick: (_use, v, n) => { v.picked.add(n.part); v.picks++; v.via[n.via]++; v.last = 'pick'; },
+  touch: (_use, v, n) => { if (n.zoom) v.zoomed = true; else v.touches++; },
+  finding: (_use, v) => { v.findings++; v.last = 'finding'; },
+  hardware: (_use, v) => { v.hardware++; v.last = 'hardware'; },
+  price: (use, v) => { v.price = true; v.last = 'price'; use.leavingFor = 'price'; use.track('make_price_opened', { product: use.product() }); },
+  drawings: (_use, v) => { v.drawings = true; v.last = 'drawings'; },
+  construction: (use, v, n) => {
+    if (n.setting === 'edge_band_mm') v.band = true; else v.construction++;
+    v.last = 'construction:' + n.setting;
+    use.track('make_construction_changed', { setting: n.setting, value: n.value });
+  },
+  gate: (use, v, n) => {
+    v.gateBlocks++; v.last = 'gate:' + n.wanted;
+    use.track('make_gate_blocked', { wanted: n.wanted, blocker_count: n.blockers, note_count: n.notes, blocking_packs: n.packs, blocking_rules: n.rules });
+  },
+  gate_action: (use, v, n) => {
+    if (n.action === 'open_check') { v.check = true; use.leavingFor = 'design_check'; }
+    v.last = 'gate:' + n.action;
+    use.track('make_gate_action', { action: n.action, wanted: n.wanted, now_open: n.open });
+  },
+  export: exported,
+  studio_opened: openStudio,
+  studio: (use, _v, n) => { if (use.studio) studioAction(use.studio, n); },
+};
+
+function handle(use: Usage, n: MakeNote) {
+  if (n.kind === 'opened') return open(use, n);
+  if (n.kind === 'shown') return resume(use, n.studio);
+  if (n.kind === 'studio_closed') { closeStudio(use, n.exit, n.film); if (use.visit) use.visit.last = 'assembly_closed'; return; }
+  // The table's line for this kind takes this note, which the compiler cannot follow through the lookup.
+  if (use.visit) (IN_MAKE[n.kind] as (use: Usage, v: Visit, n: MakeNote) => void)(use, use.visit, n);
+}
 
 export function createMakeUsage(deps: { readonly track: TrackEvent; product(): Product; now?: () => number }) {
-  const now = deps.now ?? Date.now, track = deps.track;
-  let visit: ReturnType<typeof visitOf> | null = null, studio: ReturnType<typeof assemblyStudioOf> | null = null;
-  // Set when the person leaves Make for something it opened (the price, Design check): the Done that follows says so.
-  let leavingFor: MakeExit | null = null, suspended: { parts: number; studio: AssemblyEntry | 'resumed' | null } | null = null;
-
-  function closeVisit(exit: MakeExit) {
-    if (!visit) return;
-    const v = visit; visit = null;
-    const summary: MakeVisitSummary = {
-      duration_ms: Math.max(0, now() - v.at), exit: exit === 'done' && leavingFor ? leavingFor : exit, resumed: v.resumed, part_count: v.parts,
-      tools_used: [...v.tools], tool_uses: v.toolUses, panel_opened: v.panel, tabs_viewed: [...v.tabs],
-      parts_picked: v.picked.size, part_picks: v.picks, picks_canvas: v.via.canvas, picks_list: v.via.list, picks_step: v.via.step,
-      findings_opened: v.findings, hardware_rows_opened: v.hardware, edge_band_changed: v.band, construction_changes: v.construction,
-      canvas_touches: v.touches, zoomed: v.zoomed, assembly_opens: v.studioOpens, assembly_ms: v.studioMs, gate_blocks: v.gateBlocks,
-      price_opened: v.price, drawings_opened: v.drawings, design_check_opened: v.check, exports_requested: v.requested, exports_saved: v.saved,
-      last_action: v.last,
-    };
-    leavingFor = null;
-    track('make_closed', summary);
-  }
-  function closeStudio(exit: AssemblyExit, film: FilmFacts) {
-    if (!studio) return;
-    const s = studio; studio = null;
-    const ms = Math.max(0, now() - s.at);
-    if (visit) visit.studioMs += ms;
-    const summary: AssemblyVisitSummary = {
-      duration_ms: ms, exit, entry: s.entry, part_count: s.parts, steps_total: film.steps, furthest_step: film.steps ? film.furthestStep + 1 : 0,
-      at_step: film.steps ? film.atStep + 1 : 0, finished: film.finished, watched_ratio: film.duration > 0 ? film.watched / film.duration : 0,
-      play_presses: s.plays, pauses: s.pauses, reversed: s.reversed, steps_stepped: s.steps, chapters_jumped: s.chapters, scrubbed: s.scrubbed,
-      speed_changed: s.speed, explore_used: s.explore, parts_inspected: s.inspected.size, connections_shown: s.connections,
-      chapter_list_opened: s.chapterList, guide_opened: s.guide,
-    };
-    track('assembly_studio_closed', summary);
-  }
-  function studioAction(action: string, value?: number) {
-    const s = studio;
-    if (!s) return;
-    if (action === 'part' && value !== undefined && value > 0) s.inspected.add(value);
-    if (action === 'play' || action === 'reverse') { s.plays++; if (action === 'reverse') s.reversed = true; }
-    else if (action === 'pause') s.pauses++;
-    else if (action === 'previous' || action === 'next') s.steps++;
-    else if (action === 'chapter' || action === 'part-stage') s.chapters++;
-    else if (action === 'seek') s.scrubbed = true;
-    else if (action === 'speed') s.speed = true;
-    else if (action === 'mode' || action === 'part' || action === 'fit') s.explore = true;
-    else if (action === 'connection') s.connections++;
-    else if (action === 'chapters') s.chapterList = true;
-    else if (action === 'guide') s.guide = true;
-  }
-
-  function handle(n: MakeNote) {
-    if (n.kind === 'opened') {
-      if (visit) closeVisit('editor_closed');
-      visit = visitOf(now(), n.parts, false); leavingFor = null; suspended = null;
-      track('make_opened', { product: deps.product(), part_count: n.parts, finding_count: n.findings });
-      return;
-    }
-    if (n.kind === 'shown') {
-      if (!suspended || visit) return;
-      visit = visitOf(now(), suspended.parts, true);
-      if (n.studio && suspended.studio) studio = assemblyStudioOf(now(), suspended.parts, 'resumed');
-      suspended = null;
-      return;
-    }
-    if (n.kind === 'studio_closed') { closeStudio(n.exit, n.film); if (visit) visit.last = 'assembly_closed'; return; }
-    const v = visit;
-    if (!v) return;
-    if (n.kind === 'hidden') {
-      const entry = studio ? studio.entry : null;
-      if (n.film) closeStudio('page_hidden', n.film);
-      suspended = { parts: v.parts, studio: entry };
-      closeVisit('page_hidden');
-    }
-    else if (n.kind === 'closed') closeVisit(n.exit);
-    else if (n.kind === 'tool') {
-      const tool = n.key.replace(/^make-/, '');
-      v.tools.add(tool); v.toolUses++; v.last = 'tool:' + tool;
-    }
-    else if (n.kind === 'panel') { v.panel = true; if (n.mode === 'list') v.tabs.add(n.tab); }
-    else if (n.kind === 'tab') { v.tabs.add(n.tab); v.last = 'tab:' + n.tab; track('make_tab_viewed', { tab: n.tab }); }
-    else if (n.kind === 'pick') { v.picked.add(n.part); v.picks++; v.via[n.via]++; v.last = 'pick'; }
-    else if (n.kind === 'touch') { if (n.zoom) v.zoomed = true; else v.touches++; }
-    else if (n.kind === 'finding') { v.findings++; v.last = 'finding'; }
-    else if (n.kind === 'hardware') { v.hardware++; v.last = 'hardware'; }
-    else if (n.kind === 'price') { v.price = true; v.last = 'price'; leavingFor = 'price'; track('make_price_opened', { product: deps.product() }); }
-    else if (n.kind === 'drawings') { v.drawings = true; v.last = 'drawings'; }
-    else if (n.kind === 'construction') {
-      if (n.setting === 'edge_band_mm') v.band = true; else v.construction++;
-      v.last = 'construction:' + n.setting;
-      track('make_construction_changed', { setting: n.setting, value: n.value });
-    }
-    else if (n.kind === 'gate') {
-      v.gateBlocks++; v.last = 'gate:' + n.wanted;
-      track('make_gate_blocked', { wanted: n.wanted, blocker_count: n.blockers, note_count: n.notes, blocking_packs: n.packs, blocking_rules: n.rules });
-    }
-    else if (n.kind === 'gate_action') {
-      if (n.action === 'open_check') { v.check = true; leavingFor = 'design_check'; }
-      v.last = 'gate:' + n.action;
-      track('make_gate_action', { action: n.action, wanted: n.wanted, now_open: n.open });
-    }
-    else if (n.kind === 'export') {
-      const format = n.format === 'parts' ? 'parts_csv' : n.format;
-      if (n.outcome === 'requested') { v.requested++; v.last = 'export:' + format; return; }
-      v.last = 'export:' + format + ':' + n.outcome;
-      if (n.outcome === 'saved') { v.saved++; track('make_export_saved', { format, part_count: n.parts }); }
-      else track('make_export_stopped', { format, reason: n.outcome });
-    }
-    else if (n.kind === 'studio_opened') {
-      if (studio) return;
-      studio = assemblyStudioOf(now(), n.parts, n.entry); v.studioOpens++; v.last = 'assembly';
-      track('assembly_studio_opened', { part_count: n.parts, direct: n.direct, entry: n.entry, start_step: n.step + 1 });
-    }
-    else if (n.kind === 'studio') studioAction(n.action, n.value);
-  }
+  const use: Usage = { track: deps.track, product: () => deps.product(), now: deps.now ?? Date.now, visit: null, studio: null, leavingFor: null, suspended: null };
   return {
     /** Never throws: analytics must not break Make. */
-    note(n: MakeNote) { try { handle(n); } catch { /* analytics only */ } },
+    note(n: MakeNote) { try { handle(use, n); } catch { /* analytics only */ } },
   };
 }
 export type MakeUsage = ReturnType<typeof createMakeUsage>;
