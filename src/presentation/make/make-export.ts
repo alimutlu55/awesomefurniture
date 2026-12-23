@@ -5,7 +5,7 @@ import { partRoute } from '../../domain/make/contour-parts';
 import { formedProduction } from '../../domain/make/formed-parts';
 import { flatOutline } from '../../domain/make/make-assembly';
 import type { CutLayout } from '../../domain/make/make-cut-layout';
-import { overallOf } from '../../domain/drawings/overall-size';
+import { overallOf } from '../../domain/make/overall-of';
 import { cutOnSite, cutWithBand, type MakePart, type MakePiece } from '../../domain/make/make-parts';
 import { thinAxis } from '../../domain/make/make-measures';
 import { box, type Mark, type Pt, shape, words } from '../drawings/paper-marks';

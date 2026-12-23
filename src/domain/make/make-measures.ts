@@ -1,6 +1,6 @@
 import type { Board } from '../drawings/cabinet-boards';
 import { plinthOf } from '../wardrobe/carcass';
-import { overallOf } from '../drawings/overall-size';
+import { overallOf } from './overall-of';
 import type { MakePart, MakePiece } from './make-parts';
 
 /** A point in the piece's frame (centimetres: x from its left face, y up from the floor, z from its back). */

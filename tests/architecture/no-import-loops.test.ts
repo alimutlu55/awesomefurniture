@@ -8,14 +8,12 @@ import { join } from 'node:path';
 import { runtimeLoops } from '../helpers/runtime-imports';
 
 const STILL_LOOPED = new Set<string>([
-  'domain/drawings/cabinet-boards.ts', 'domain/drawings/hinge-posts.ts', 'domain/drawings/overall-size.ts', 'domain/fit/cargo-body.ts', 'domain/fit/fitting-bodies.ts', 'domain/fit/fitting-solids.ts',
-  'domain/geometry/wardrobe-geometry.js', 'domain/geometry/wardrobe-rules/ceiling.js', 'domain/geometry/wardrobe-rules/clearances.js', 'domain/geometry/wardrobe-rules/dividers.js',
-  'domain/geometry/wardrobe-rules/measurements.js', 'domain/geometry/wardrobe-rules/movement.js', 'domain/geometry/wardrobe-rules/sizes.js', 'domain/geometry/wardrobe-rules/spaces.js',
-  'domain/kitchen/kitchen-fronts.ts', 'domain/kitchen/owned-fronts.ts', 'domain/make/back-construction.ts', 'domain/make/drawer-film.ts', 'domain/make/drawer-installation.ts',
-  'domain/make/front-motions.ts', 'domain/make/leg-places.ts', 'domain/make/make-hardware.ts', 'domain/make/make-joints.ts', 'domain/make/make-measures.ts', 'domain/make/make-timeline.ts',
-  'domain/make/method-parts.ts', 'domain/make/piece-hinges.ts', 'domain/wardrobe/door-columns.ts', 'domain/wardrobe/door-groups.ts', 'domain/wardrobe/door-hinges.ts', 'domain/wardrobe/door-layout.ts',
-  'domain/wardrobe/door-room.ts', 'domain/wardrobe/drawer-fronts.ts', 'domain/wardrobe/front-styles.ts', 'domain/wardrobe/hinge-spacers.ts', 'domain/wardrobe/hinges.ts',
-  'domain/wardrobe/interior-values.ts', 'domain/wardrobe/made-fronts.ts', 'domain/wardrobe/sliding-doors.ts',
+  'domain/drawings/hinge-posts.ts', 'domain/fit/cargo-body.ts', 'domain/fit/fitting-bodies.ts', 'domain/fit/fitting-solids.ts', 'domain/geometry/wardrobe-geometry.js',
+  'domain/geometry/wardrobe-rules/ceiling.js', 'domain/geometry/wardrobe-rules/clearances.js', 'domain/geometry/wardrobe-rules/dividers.js', 'domain/geometry/wardrobe-rules/measurements.js',
+  'domain/geometry/wardrobe-rules/movement.js', 'domain/geometry/wardrobe-rules/sizes.js', 'domain/geometry/wardrobe-rules/spaces.js', 'domain/kitchen/kitchen-fronts.ts',
+  'domain/kitchen/owned-fronts.ts', 'domain/make/front-motions.ts', 'domain/make/leg-places.ts', 'domain/make/make-hardware.ts', 'domain/make/method-parts.ts', 'domain/make/piece-hinges.ts',
+  'domain/wardrobe/door-columns.ts', 'domain/wardrobe/door-groups.ts', 'domain/wardrobe/door-layout.ts', 'domain/wardrobe/door-room.ts', 'domain/wardrobe/drawer-fronts.ts',
+  'domain/wardrobe/front-styles.ts', 'domain/wardrobe/hinges.ts', 'domain/wardrobe/interior-values.ts', 'domain/wardrobe/made-fronts.ts', 'domain/wardrobe/sliding-doors.ts',
 ]);
 
 function folder(t: TestContext, files: Record<string, string>): string {
