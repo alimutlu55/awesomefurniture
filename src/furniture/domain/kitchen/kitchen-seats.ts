@@ -1,4 +1,4 @@
-import { fitting, hasTrait } from '../../../design/domain/wardrobe/fittings';
+import { builtWith, hasTrait } from '../../../design/domain/wardrobe/fittings';
 import { interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import type { EditorDesign, EditorItem } from '../../../design/domain/wardrobe/editor-design';
 import { cargoMount, isTallCargo } from './cargo-sizes';
@@ -25,7 +25,7 @@ export const takesSeat = (kind: string | undefined, y0: number, floor: number): 
 export const seatHeight = (kind: string | undefined, y0: number, floor: number, thickness: number): number => takesSeat(kind, y0, floor) ? thickness : 0;
 
 /** Whether a fitting is a pull-out frame (a cargo or a pantry pull-out): its front and baskets ride on the cargo mechanism. */
-export const onCargoFrame = (kind: string | undefined): boolean => !!fitting(kind)?.hardware?.includes('cargoMechanism');
+export const onCargoFrame = (kind: string | undefined): boolean => builtWith(kind, 'cargoMechanism');
 /** A pull-out frame's room in its unit, and the fixed boards it brings for its runners. */
 export interface PulloutRoom { readonly y0: number; readonly y1: number; readonly boards: readonly { readonly y0: number; readonly y1: number }[] }
 /** The room of the pull-out `j` of a bay, from the bay's fittings as laid out (`lay`): what stands over it is read there. */

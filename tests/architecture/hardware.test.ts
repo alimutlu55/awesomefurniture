@@ -1,5 +1,3 @@
-import type { FittingKind } from '../../src/catalogue/domain/hardware/placed-hardware';
-import { FITTING_HARDWARE_KEYS } from '../../src/catalogue/domain/hardware/fitting-hardware';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,6 +10,7 @@ import {
   RAIL_ENTRY,
   hardware,
   hardwareByCategory,
+  isPlaced,
   requireHardware,
   resolveAssemblyStages,
 } from '../../src/catalogue/domain/hardware/hardware-registry';
@@ -34,7 +33,7 @@ import { placePieces } from '../../src/layout/domain/room-pieces';
 import { createInitialDesign } from '../../src/furniture/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { hardwareModel3d } from '../../src/view-3d/presentation/hardware';
-import { FITTING_NAMES, fittingIcon, createMakePanelTabs } from '../../src/documents/presentation/make/make-panel-tabs';
+import { fittingIcon, createMakePanelTabs } from '../../src/documents/presentation/make/make-panel-tabs';
 import { COLLECTIONS } from '../../src/setup/domain/collections';
 import type { AnyCollection } from '../../src/catalogue/domain/collection-registry';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
@@ -66,8 +65,6 @@ const platformPort = studioContext(platformCatalog());
  *
  * A missing or inconsistent piece fails with `<entry.key>: <step>` named.
  */
-
-const MAKE_FITTING_KINDS = new Set<string>(Object.keys(FITTING_NAMES));
 
 function meshCountAndBounds(root: THREE.Object3D): { meshes: number; box: THREE.Box3 } {
   root.updateMatrixWorld(true);
@@ -176,9 +173,8 @@ test('hardware registry · every entry passes domain, drilling, editor 3D, Make 
     assert.ok(line.label.length > 0, `${entry.key}: lists — listLine.label must be non-empty`);
     assert.equal(line.unit, entry.unit, `${entry.key}: lists — listLine.unit must match entry.unit`);
     assert.ok(line.defaultSpec.length > 0, `${entry.key}: lists — listLine.defaultSpec must be non-empty`);
-    if (MAKE_FITTING_KINDS.has(entry.key)) {
-      const kind = entry.key as FittingKind;
-      const disp = hardwareDisplay({ kind, size: line.defaultSpec });
+    if (isPlaced(entry)) {
+      const kind = entry.key, disp = hardwareDisplay({ kind, size: line.defaultSpec });
       assert.ok(disp.name.length > 0, `${entry.key}: lists — hardwareDisplay name must be non-empty`);
       assert.match(fittingIcon(kind), /^<svg\b.*<path d="[^"]+"\/>/, `${entry.key}: lists — fittingIcon SVG path must be defined`);
     }
@@ -218,12 +214,9 @@ test('hardware registry · every entry passes domain, drilling, editor 3D, Make 
 });
 
 test('hardware registry · fittings, studio fixtures, planner limits, exclusions, and save/load are wired to the registry', () => {
-  // Every fitting hardware tag maps to a registered HardwareEntry
+  // Every fitting's hardware is a registered HardwareEntry
   for (const f of FITTINGS as readonly FittingDef[]) {
-    for (const tag of f.hardware ?? []) {
-      const mappedKey = FITTING_HARDWARE_KEYS[tag];
-      assert.ok(mappedKey && hardware(mappedKey), `${f.key}: fitting hardware tag '${tag}' must resolve to a registered HardwareEntry`);
-    }
+    for (const key of f.hardware) assert.ok(hardware(key), `${f.key}: fitting hardware '${key}' must be a registered HardwareEntry`);
   }
 
   // Every studio fixture type declares its mounting hardware in the registry

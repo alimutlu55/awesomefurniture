@@ -1,4 +1,4 @@
-import type { FittingKind } from '../../../catalogue/domain/hardware/placed-hardware';
+import type { PlacedKind } from '../../../catalogue/domain/hardware/hardware-registry';
 import type { Vec3 } from '../../../basics/domain/geometry/vec3';
 import { slidingFilm } from '../../../build/domain/sliding-film';
 import { cargoFittedAt } from '../../../build/domain/cargo-installation';
@@ -142,7 +142,7 @@ export function createMakePlayer() {
         const from: Vec3 = where([e.at[0] - e.dir[0] * WAIT, e.at[1] - e.dir[1] * WAIT, e.at[2] - e.dir[2] * WAIT], b);
         return [{ from, to: where(e.at, b), seen: seenAt(tl!, ph, i), go: fittedAt(tl!, ph, i, p.fittings[i]!.kind) ?? 0 }];
       });
-      const counts = new Map<string, { kind: FittingKind; size?: string; qty: number }>();
+      const counts = new Map<string, { kind: PlacedKind; size?: string; qty: number }>();
       for (const i of now.items) {
         const f = p.fittings[i]!, key = `${f.kind} ${f.size ?? ''}`, c = counts.get(key) ?? { kind: f.kind, ...f.size ? { size: f.size } : {}, qty: 0 };
         c.qty++;
@@ -165,5 +165,5 @@ export interface Fixing {
   readonly lines: readonly { readonly from: Vec3; readonly to: Vec3; readonly seen: number; readonly go: number }[];
   /** The holes the joint's hardware goes into, by their place in the piece's hole list. */
   readonly holes: readonly number[];
-  readonly hardware: readonly { readonly kind: FittingKind; readonly size?: string; readonly qty: number }[];
+  readonly hardware: readonly { readonly kind: PlacedKind; readonly size?: string; readonly qty: number }[];
 }

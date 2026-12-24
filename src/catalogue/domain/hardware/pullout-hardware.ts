@@ -85,6 +85,7 @@ export const PULL_DOWN_RAIL_ENTRY = withOwnProducts({
       unit: 'set',
       defaultSpec: 'telescopic, damped return',
     },
+    make: { icon: 'M4 6h16M6 6v9a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V6', name: 'Pull-down rail' },
   },
   source: 'Counterbalanced wardrobe lift on System 32 side housings — common practice; check the maker\'s template.',
 } satisfies HardwareEntry);
@@ -162,6 +163,7 @@ export const TROUSER_RACK_ENTRY = withOwnProducts({
       unit: 'set',
       defaultSpec: 'on full-extension runners',
     },
+    make: { icon: 'M4 7h16M7 7v10M11 7v10M15 7v10M19 7v10', name: 'Trouser rack' },
   },
   source: 'Pull-out trouser frame on System 32 side runners — common practice; check the maker\'s template.',
 } satisfies HardwareEntry);
@@ -239,6 +241,7 @@ export const WIRE_BASKET_ENTRY = withOwnProducts({
       unit: 'set',
       defaultSpec: 'with side runners',
     },
+    make: { icon: 'M4 8h16l-2 10H6zM9 8v10M15 8v10', name: 'Pull-out basket' },
   },
   source: 'Pull-out wire basket on System 32 side runners — common practice; check the maker\'s template.',
 } satisfies HardwareEntry);

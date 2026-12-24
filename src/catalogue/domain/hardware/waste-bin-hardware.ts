@@ -90,6 +90,7 @@ export const WASTE_BINS_ENTRY = {
     },
     drawingMark: { symbol: 'runner-dashed', strokeDash: [4, 3], label: 'Waste bins' },
     listLine: { label: 'Waste bins on a pull-out frame', unit: 'set', defaultSpec: 'on its own soft-close runners' },
+    make: { icon: 'M4 9h7v11H4zM13 9h7v11h-7zM3 9h18M3 5h18', name: 'Waste bins' },
   },
   source: 'Makers\' pages for Hailo AS Euro Cargo and AS Cargo and Vauth-Sagel VS ENVI Space Pro (addresses in waste-bin-hardware.ts); check the maker\'s template.',
 } satisfies HardwareEntry;

@@ -61,6 +61,7 @@ export const RAIL_ENTRY = withOwnProducts({
       unit: 'pc',
       defaultSpec: 'cut 4 mm under clear bay width',
     },
+    make: { icon: 'M3 10h18v4H3z', name: 'Hanging rail' },
   },
   source: 'Oval hanging rail 60 mm below top board, 530 mm minimum clear hanging depth, 1200 mm max span (900 mm for heavy coats) — common practice; check the maker\'s template.',
 } satisfies HardwareEntry);
@@ -121,6 +122,7 @@ export const RAIL_SUPPORT_ENTRY = {
       unit: 'pc',
       defaultSpec: 'for oval rail',
     },
+    make: { icon: 'M8 6v8a4 4 0 0 0 8 0V6', name: 'Rail support' },
   },
   source: RAIL_ENTRY.source,
 } satisfies HardwareEntry;
@@ -199,6 +201,7 @@ export const SHELF_PIN_ENTRY = withOwnProducts({
       unit: 'pc',
       defaultSpec: 'Ø5 mm plug-in pin',
     },
+    make: { icon: 'M9 6h6v5H9zM12 11v8', name: 'Shelf pin' },
   },
   source: 'System 32 Ø5 × 10 mm shelf pin rows on 37 mm setback lines; max shelf span 800 mm for 18 mm board, 1000 mm for 25 mm board — common practice; check the maker\'s template.',
 } satisfies HardwareEntry);

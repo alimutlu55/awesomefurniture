@@ -1,5 +1,5 @@
 import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
-import { FITTING_HARDWARE_KEYS } from '../../../catalogue/domain/hardware/fitting-hardware';
+import { fittingHardware } from '../../../catalogue/domain/hardware/fitting-hardware';
 import { hangsOnWall } from '../../../design/domain/furniture/piece-stand';
 import { piecefronts, type PiecefrontsResult } from '../drawings/fronts';
 import { installationKind, kitchenUnit } from '../../../design/domain/kitchen/kitchen-units';
@@ -13,7 +13,7 @@ import { DRAWER_BOX, drawerBoxMakingOf } from '../../../catalogue/domain/constru
 import { methodHardware, pieceMethods } from '../construction/piece-methods';
 import { METHODS } from '../construction/methods';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
-import { fitting } from '../../../design/domain/wardrobe/fittings';
+import { builtWith, fitting } from '../../../design/domain/wardrobe/fittings';
 import { resolveLeafHandle } from '../../../catalogue/domain/wardrobe/handles';
 import { frontThicknessOf } from '../wardrobe/front-values';
 import { hingesByThickness } from '../wardrobe/hinges';
@@ -61,11 +61,11 @@ export function pieceHardware(studioCtx: StudioContext, design: EditorDesign, la
 
   const items = design.secs.flat();
   for (const item of items) {
-    for (const key of fitting(item.k)?.hardware ?? []) entries.add(requireHardware(FITTING_HARDWARE_KEYS[key]));
+    for (const entry of fittingHardware(item.k)) entries.add(entry);
   }
   if (entries.has(RAIL_ENTRY) || entries.has(CARGO_MECHANISM_ENTRY)) entries.add(RAIL_SUPPORT_ENTRY);
   if (entries.has(CARGO_MECHANISM_ENTRY)) entries.add(RAIL_ENTRY).add(RUNNER_ENTRY).add(PLATE_ENTRY);
-  if (items.some(item => fitting(item.k)?.hardware?.includes('runners'))) {
+  if (items.some(item => builtWith(item.k, 'runner'))) {
     // What holds them on their runners, where that is bought beside the pair (runner-geometry.ts).
     const { lockedBy } = mountingOf(pieceRunner(studioCtx, design));
     if (lockedBy) entries.add(requireHardware(lockedBy));

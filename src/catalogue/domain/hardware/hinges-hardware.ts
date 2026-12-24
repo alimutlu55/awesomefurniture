@@ -269,6 +269,7 @@ export const HINGE_ENTRY = {
       unit: 'pc',
       defaultSpec: '35 mm cup',
     },
+    make: { icon: 'M7 12a4 4 0 1 0 .01 0zM11 12h9M16 9v6', name: 'Hinge' },
   },
   source: 'common practice; check the maker\'s template',
 } satisfies HardwareEntry;
@@ -348,6 +349,7 @@ export const PLATE_ENTRY = {
       unit: 'pc',
       defaultSpec: 'System 32 (37 mm line)',
     },
+    make: { icon: 'M5 8h14v8H5zM9 12h.01M15 12h.01', name: 'Hinge plate' },
   },
   source: HINGE_ENTRY.source,
 } satisfies HardwareEntry;

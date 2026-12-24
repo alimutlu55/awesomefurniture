@@ -252,7 +252,13 @@ export interface HardwareDisplaySpec {
     readonly label: string;
     readonly unit: 'pair' | 'pc' | 'set' | 'm';
     readonly defaultSpec: string;
+    /** A hardware list writes the spec after the label: the size beside it is one of the product's own, not the spec. */
+    readonly specInName?: true;
   };
+  /** How Make shows it where it is set out in a piece: a 24 px line icon path, and a short name where the list's label is
+   * longer. Null for what Make never sets out as one thing (a grille, a cabinet light; a cargo frame, set out part by
+   * part): such an entry is no `PlacedKind` (hardware-registry.ts). */
+  readonly make: { readonly icon: string; readonly name?: string } | null;
 }
 
 interface DrilledHole { readonly dMm: number; readonly depthMm: number }
@@ -355,7 +361,9 @@ export interface SlidingTrackGeometry {
 }
 
 export interface HardwareEntry {
-  readonly key: string;
+  /** One camelCase word (hardware.test.ts). `Uncapitalize` rather than `string` so that every entry's type keeps its own word: the types that name
+   * hardware (hardware-registry.ts `HardwareKey`, `PlacedKind`) are read from them. */
+  readonly key: Uncapitalize<string>;
   readonly category: HardwareCategory;
   readonly name: string;
   readonly unit: 'pair' | 'pc' | 'set' | 'm';

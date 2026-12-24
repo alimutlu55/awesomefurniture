@@ -52,8 +52,8 @@ test('every item of the catalog is named in every language', () => {
   assert.deepEqual([...texts].filter(text => !said(text)), []);
 });
 
-test('every piece of hardware says how it is fitted in every language', () => {
-  const texts = new Set(HARDWARE.flatMap(({ name, assembly: { cue, cutWith, tightenWith, instructions } }) =>
-    [name, cue, cutWith, tightenWith, instructions?.title, instructions?.fix ?? instructions?.place ?? instructions?.summary].flatMap(text => text ?? [])));
+test('every piece of hardware says what it is and how it is fitted in every language', () => {
+  const texts = new Set(HARDWARE.flatMap(({ name, display: { listLine, make }, assembly: { cue, cutWith, tightenWith, instructions } }) =>
+    [name, listLine.label, make?.name, cue, cutWith, tightenWith, instructions?.title, instructions?.fix ?? instructions?.place ?? instructions?.summary].flatMap(text => text ?? [])));
   assert.deepEqual([...texts].filter(text => !said(text)), []);
 });

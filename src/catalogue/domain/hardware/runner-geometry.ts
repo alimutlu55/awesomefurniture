@@ -1,4 +1,4 @@
-import type { Hole, PlacedHardware } from './placed-hardware';
+import type { Hole, PlacedPart } from './placed-hardware';
 import type { BoxStepWords } from '../construction/drawer-box-methods';
 import type { BottomSeatKey } from '../make/drawer-bottom';
 import type { MotionMemberSpec } from './hardware-types';
@@ -74,10 +74,11 @@ interface BoxBoard { readonly x0: number; readonly x1: number; readonly y0: numb
 /** The box on one of its two runners: the side over it, and the back, the bottom and the front that side meets. */
 export interface BoxOnRunner { readonly side: BoxBoard; readonly back: BoxBoard; readonly bottom: BoxBoard; readonly front: BoxBoard; readonly left: boolean }
 type HeldPart = { readonly on: 'back' | 'bottom' | 'front' };
-/** What holds the box to one runner: the holes bored in it, and the parts fitted to it. */
+/** What holds the box to one runner: the holes bored in it, and the parts fitted to it, by their `HARDWARE` key (not by
+ * `PlacedKind`: the registry's own runner is described with these types). */
 export interface RunnerHold {
   readonly holes: readonly (HeldPart & Omit<Hole, 'board' | 'of'>)[];
-  readonly fittings: readonly (HeldPart & PlacedHardware)[];
+  readonly fittings: readonly (HeldPart & PlacedPart<'drawerLock' | 'drawerCatch'>)[];
 }
 
 /** One of a runner's rails, in millimetres: from the face the runner is screwed to towards the middle of the drawer, and up
