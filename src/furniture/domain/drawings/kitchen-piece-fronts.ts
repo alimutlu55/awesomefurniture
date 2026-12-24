@@ -4,7 +4,7 @@
  * as one panel. Centimetres from the unit's left face and its bottom.
  */
 import type { EditorDesign, EditorItem } from '../../../design/domain/wardrobe/editor-design';
-import { fitting, hasTrait } from '../../../design/domain/wardrobe/fittings';
+import { builtWith, hasTrait } from '../../../design/domain/wardrobe/fittings';
 import { leafKey, resolveFronts } from '../wardrobe/front-styles';
 import { setIn } from '../wardrobe/fitting-sets';
 import { cargoPulloutGeometry } from '../kitchen/cargo-pullout';
@@ -141,7 +141,7 @@ function wholeFront(studioCtx: StudioContext, design: EditorDesign, f: FittingFr
   const body = set && wasteBinsBody(set, { x0, x1: x0 + pos.w, floor: pos.y0, depth: design.d });
   for (const s of body?.moving ?? []) if (s.name === 'Bin') found.inside.push({ kind: 'bin', x0: s.x0, x1: s.x1, y0: s.y0, y1: s.y1 });
   found.fronts.push({ ...f.rect, ...about, ...f.look, ...(row === undefined ? {} : hungLeaf(studioCtx, design, leafKey(bay.index, row))),
-    ...(about.opens === 'pull' && !fitting(item.k)!.hardware?.includes('runners') ? { drawerBox: false as const } : {}), ...(set ? { pullsOut: setTravel(set) } : {}) });
+    ...(about.opens === 'pull' && !builtWith(item.k, 'runner') ? { drawerBox: false as const } : {}), ...(set ? { pullsOut: setTravel(set) } : {}) });
 }
 
 /** Writes what a fitting shows and what is behind it. `faceWidths`: the unit's face where it stands in a corner. */

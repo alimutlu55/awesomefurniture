@@ -26,18 +26,8 @@ export interface Hole {
   readonly slot?: { readonly length: number; readonly along: Axis; readonly bores?: readonly number[] | undefined } | undefined;
 }
 
-/** Bought hardware, where it goes and the boards it joins or sits on. */
-export type FittingKind = 'confirmat' | 'dowel' | 'domino' | 'biscuit' | 'cabineo' | 'clamex' | 'cam' | 'bolt' | 'screw' | 'nail' | 'pin' | 'hinge' | 'plate' | 'runner' | 'handle' | 'rail' | 'support' | 'leg' | 'plinthClip' | 'hanger'
-  | 'bracket' | 'drawerLock' | 'drawerCatch'
-  /** Sets bought whole and mounted by their maker's template: each is its hardware registry entry's key. */
-  | 'pullDownRail' | 'trouserRack' | 'basket' | 'wasteBins' | 'liftFitting' | 'cornerMechanism' | 'applianceKit' | 'shelfBracket'
-  /** Sliding doors: the gear (head and bottom tracks with rollers or hangers), a soft-close damper, a length of frame profile. */
-  | 'slidingTrack' | 'slidingDamper' | 'slidingProfile'
-  /** A leg in sight under the piece, or the frame it stands on (leg-places.ts). */
-  | 'furnitureLeg';
-
-/** Bought hardware where it goes in a piece: what it is, where, which way, for what. */
-export interface PlacedHardware {
+/** Bought hardware where it goes in a piece: what it is (`Kind`, of the registry's `PlacedKind`), where, which way, for what. */
+export interface PlacedPart<Kind extends string> {
   /** Installation purpose separates drawer and cargo hardware from structural cabinet connections. */
   readonly purpose?: 'runner-mount' | 'drawer-front' | 'front-fixing' | 'cargo-lock'
     /** A drawer box's own joints, in the order it goes together: bolts into the front, sides, back, the bottom's screws; then
@@ -51,7 +41,7 @@ export interface PlacedHardware {
     | 'strip-fixing'
     /** Concealed hinge cranking application derived from actual overlay on the upright. */
     | 'full-overlay' | 'half-overlay' | 'inset';
-  readonly kind: FittingKind;
+  readonly kind: Kind;
   readonly at: Vec3;
   readonly axis: Axis;
   /** Its size as sold, millimetres ("7 × 50", "550"); absent when it has one size. */

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadImage } from './arriving-images';
 
 /** How many scans no board uses any more stay on the GPU, so switching back and forth between decors costs no upload. */
 const KEEP_UNUSED = 6;
@@ -17,9 +18,8 @@ export function createDecorTextureLoader(document: Document, anisotropy = 1) {
   function load(url: string): Scan {
     const scan: Scan = { texture: null, users: 0, failed: false, waiting: new Set() };
     scans.set(url, scan);
-    const image = new document.defaultView!.Image();
-    image.decoding = 'async';
-    image.onload = () => {
+    loadImage(document, url, image => {
+      if (!image) { scan.failed = true; for (const w of scan.waiting) w.failed?.(); scan.waiting.clear(); return; }
       if (scans.get(url) !== scan) return;
       const texture = new THREE.Texture(image);
       texture.colorSpace = THREE.SRGBColorSpace;
@@ -31,9 +31,7 @@ export function createDecorTextureLoader(document: Document, anisotropy = 1) {
       scan.texture = texture;
       for (const w of scan.waiting) w.ready(texture);
       scan.waiting.clear();
-    };
-    image.onerror = () => { scan.failed = true; for (const w of scan.waiting) w.failed?.(); scan.waiting.clear(); };
-    image.src = url;
+    });
     return scan;
   }
   const pixels = (url: string) => { const image = scans.get(url)?.texture?.image as { width?: number; height?: number } | undefined; return (image?.width || 0) * (image?.height || 0); };

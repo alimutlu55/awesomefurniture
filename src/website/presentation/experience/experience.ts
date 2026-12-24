@@ -38,7 +38,7 @@ export interface ExperiencePorts {
   readonly lifetime: ExperienceLifetime;
   readonly resources: {
     readonly scene: THREE.Scene; readonly cam: THREE.PerspectiveCamera; readonly R: THREE.WebGLRenderer; readonly cv: HTMLCanvasElement;
-    readonly lighting: { set(setting: LightSetting): void; setLamp(setting: LampSetting | null): void; setBoards(tint: number, exposure: number): void }; readonly frameHooks: Set<(camera: THREE.PerspectiveCamera, dt: number) => void>;
+    readonly lighting: { set(setting: LightSetting): void; setLamp(setting: LampSetting | null): void; setBoards(tint: number, exposure: number): void }; readonly frameHooks: Set<(camera: THREE.PerspectiveCamera, dt: number) => boolean>;
     readonly ground?: THREE.Object3D | undefined; readonly aoTexture?: THREE.Texture | undefined;
   };
   readonly renderState: {
@@ -333,10 +333,11 @@ export function createExperience({ studioCtx }: { readonly studioCtx: StudioCont
       lamps.sync(now.wardrobes, timeAt(mood.hour).lamps && mood.look !== 'workshop');
       relight();
       looks.frame();
-      lens.frame(camera, cameraState.tgt, dt, reduced());
+      const focusing = lens.frame(camera, cameraState.tgt, dt, reduced());
       framing.frame(camera, dt);
       // Shadows are redrawn once the parts have landed, not while they fly: a shadow map is costly on phones.
       if (moved && !assembly.busy()) resources.R.shadowMap.needsUpdate = true;
+      return moved || assembly.busy() || !!waiting || focusing;
     });
     applyMood(false);
 

@@ -1,6 +1,7 @@
 import { icon } from '../../kit/presentation/editor-format.js';
 import { levelOnEdge, MEASURE_LEAST, MEASURE_ON, offEdge, offSurface, pointMeasure, straightened, type Point3 } from '../../basics/domain/geometry/space-measure';
 import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
+import type { ViewFollowers } from '../../kit/presentation/view-followers';
 import { createMeasureLoupe } from '../../kit/presentation/measure-loupe';
 import { createMeasureMarks, type DrawnMeasure, type MeasureAim, type ScreenLine } from '../../furniture/presentation/measure-marks';
 
@@ -23,6 +24,7 @@ export interface MeasureToolPorts {
     screenLine(from: Point3, to: Point3): ScreenLine | null;
     viewCopy(into: HTMLCanvasElement): number;
   };
+  readonly followers: ViewFollowers;
   /** Closes the settings panel, so the room can be reached. */
   closePanel(): void;
   /** A short tap felt in the hand, where the device gives one: a corner or an edge took the point, a measure was kept. */
@@ -57,7 +59,7 @@ interface Live {
  * Undo takes back the last thing done to the measures (one drawn, an end moved, Clear), one step at a time. A tap
  * measures nothing; a press off every surface, and two fingers, still move the view. Nothing is changed or saved.
  */
-export function createMeasureTool({ view, keys, lifetime, picking, closePanel, feel = () => { /* no haptics */ } }: MeasureToolPorts) {
+export function createMeasureTool({ view, keys, lifetime, picking, followers, closePanel, feel = () => { /* no haptics */ } }: MeasureToolPorts) {
   const doc = view.ownerDocument, win = doc.defaultView;
   const bar = doc.createElement('div');
   bar.className = 'piece-picker tool-mode'; bar.hidden = true; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Measure');
@@ -68,7 +70,7 @@ export function createMeasureTool({ view, keys, lifetime, picking, closePanel, f
   const marks = createMeasureMarks({ view, screenAt: picking.screenAt, screenLine: picking.screenLine, text: lengthWithUnit });
   const loupe = createMeasureLoupe({ view, viewCopy: picking.viewCopy });
   view.append(bar);
-  let active = false, frame = 0, count = 0, kept: Kept[] = [], live: Live | null = null, hover: MeasureAim | null = null;
+  let active = false, count = 0, kept: Kept[] = [], live: Live | null = null, hover: MeasureAim | null = null;
   let pending: PointerEvent | null = null, queued = 0;
   /** The measures as they stood before each thing done to them, the latest last: what Undo goes back to. */
   let past: Kept[][] = [];
@@ -121,13 +123,11 @@ export function createMeasureTool({ view, keys, lifetime, picking, closePanel, f
     loupe.show({ finger: { x: now.at.clientX - box.left, y: now.at.clientY - box.top }, centre, lines, snapped: !!now.aim.snap,
       caption: now.moved ? lengthWithUnit(pointMeasure(now.fixed, now.moving).length) : '' });
   }
-  function tick() { marks.place(); frame = win?.requestAnimationFrame(tick) ?? 0; }
   function render() {
     bar.hidden = marks.layer.hidden = !active;
     view.classList.toggle('picking', active);
     view.classList.toggle('measuring', active);
-    if (active && win && !frame) frame = win.requestAnimationFrame(tick);
-    if (!active && frame) { win?.cancelAnimationFrame(frame); frame = 0; }
+    if (active) followers.add(marks.place); else followers.delete(marks.place);
   }
   function reset() { kept = []; past = []; live = null; hover = null; pending = null; show(); }
   /** Clear: every measure goes, and Undo brings them back. */

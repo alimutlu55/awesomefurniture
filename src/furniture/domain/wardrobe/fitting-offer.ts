@@ -1,5 +1,4 @@
-import { FITTING_HARDWARE_KEYS } from '../../../catalogue/domain/hardware/fitting-hardware';
-import { hardware } from '../../../catalogue/domain/hardware/hardware-registry';
+import { fittingHardware } from '../../../catalogue/domain/hardware/fitting-hardware';
 import { fitting, type FittingKind } from '../../../design/domain/wardrobe/fittings';
 
 /** Whether a fitting kind is offered: asked by every place that creates a fitting (B23). */
@@ -30,9 +29,8 @@ export type OfferedItems = (collection: string) => readonly unknown[] | undefine
 /** Whether the business offers what a fitting is built with: every alternatives entry it names that has a collection
  *  offers at least one item. Parts and sizes have no collection and come with their set (B48). */
 export function fittingHardwareOffered(kind: string, offered: OfferedItems): boolean {
-  return (fitting(kind)?.hardware ?? []).every(name => {
-    const entry = hardware(FITTING_HARDWARE_KEYS[name]);
-    if (entry?.variantChoice !== 'alternatives' || !entry.collection) return true;
+  return fittingHardware(kind).every(entry => {
+    if (entry.variantChoice !== 'alternatives' || !entry.collection) return true;
     const items = offered(entry.collection.key);
     return items === undefined || items.length > 0;
   });

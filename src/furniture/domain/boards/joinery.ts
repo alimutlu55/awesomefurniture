@@ -3,10 +3,11 @@ import type { Vec3 } from '../../../basics/domain/geometry/vec3';
 import type { HandleFinish } from '../../../design/domain/wardrobe/material-choices';
 import type { CargoPullout } from '../kitchen/cargo-pullout';
 import type { PlacedLeg } from '../make/leg-places';
-import type { Axis, PlacedHardware } from '../../../catalogue/domain/hardware/placed-hardware';
+import type { PlacedKind } from '../../../catalogue/domain/hardware/hardware-registry';
+import type { Axis, PlacedPart } from '../../../catalogue/domain/hardware/placed-hardware';
 
 /** Bought hardware on its boards: which it joins or sits on, and what some kinds carry with them. */
-export interface Fitting extends PlacedHardware {
+export interface Fitting extends PlacedPart<PlacedKind> {
   /** A furniture leg's own: its shape, its height, the way its foot stands and where its screws go (leg-places.ts). */
   readonly leg?: PlacedLeg;
   readonly cargo?: CargoPullout;

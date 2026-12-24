@@ -1,5 +1,8 @@
 import type { HardwareEntry } from './hardware-types';
 
+/** A threaded fastener from the side, as Make draws both the connector screw and the plain one. */
+const SCREW_ICON = 'M8 4h8M12 4v14l-2 2M12 7l3 1-6 2 6 2-6 2 6 2';
+
 /**
  * One-piece Ø7 × 50 mm cabinet connector screw (confirmat).
  * Screwed through a Ø7 mm face clearance bore into a Ø5 × 45 mm end pilot hole.
@@ -62,6 +65,7 @@ export const CONFIRMAT_ENTRY = {
     },
     drawingMark: { symbol: 'connector-cross', label: 'Confirmat' },
     listLine: { label: 'Connector screw', unit: 'pc', defaultSpec: '7 × 50' },
+    make: { icon: SCREW_ICON },
   },
   source: 'One-piece cabinet connector screw Ø7 × 50 mm (Ø7 mm face through-bore, Ø5 × 45 mm end pilot bore, 50 mm edge inset, max 300 mm spacing) — generic European panel-joinery practice.',
 } satisfies HardwareEntry;
@@ -127,6 +131,7 @@ export const CAM_ENTRY = {
     },
     drawingMark: { symbol: 'connector-cross', label: 'Cam' },
     listLine: { label: 'Cam connector', unit: 'pc', defaultSpec: '15 mm' },
+    make: { icon: 'M12 4a8 8 0 1 0 .01 0zM8 12h8' },
   },
   source: 'Eccentric cam lock housing Ø15 × 12.5 mm for 18 mm board, 34 mm drilling distance from joint edge (Ø8 × 34 mm edge bore) — generic System 32 Knock-Down (KD) fitting practice.',
 } satisfies HardwareEntry;
@@ -188,6 +193,7 @@ export const BOLT_ENTRY = {
     },
     drawingMark: { symbol: 'connector-cross', label: 'Cam bolt' },
     listLine: { label: 'Cam bolt', unit: 'pc', defaultSpec: '34' },
+    make: { icon: 'M9 3h6M12 3v18M10 8l4 1M10 11l4 1M10 14l4 1M10 17l4 1' },
   },
   source: CAM_ENTRY.source,
 } satisfies HardwareEntry;
@@ -273,6 +279,7 @@ export const DOWEL_ENTRY = {
     },
     drawingMark: { symbol: 'connector-cross', label: 'Dowel' },
     listLine: { label: 'Dowel', unit: 'pc', defaultSpec: '8 × 35' },
+    make: { icon: 'M5 10h14v4H5zM8 10v4M11 10v4M14 10v4' },
   },
   source: 'Fluted hardwood dowel pins Ø8 × 35 mm (12 mm face bore + 25 mm edge bore) and Ø6 × 30 mm for shallow sloped-top joints (10 mm + 22 mm); '
     + 'Ø8 × 30 mm expanding plastic dowels hammered through a knock-down drawer back into its sides — DIN 68150 / generic joinery practice.',
@@ -340,6 +347,7 @@ export const SCREW_ENTRY = {
     },
     drawingMark: { symbol: 'connector-cross', label: 'Screw' },
     listLine: { label: 'Screw', unit: 'pc', defaultSpec: '4 × 40' },
+    make: { icon: SCREW_ICON },
   },
   source: 'Countersunk and pan-head chipboard screws Ø4 × 12–40 mm (Ø4 mm clearance bore, Ø2.5 mm pilot bore) and M4 × 6 mm machine screws — generic cabinetmaking practice.',
 } satisfies HardwareEntry;
@@ -388,6 +396,7 @@ export const NAIL_ENTRY = {
     },
     drawingMark: { symbol: 'pin-tick', label: 'Nail' },
     listLine: { label: 'Nail', unit: 'pc', defaultSpec: '1.6 × 20' },
+    make: { icon: 'M8 4h8M12 4v16' },
   },
   source: 'Back panel pin nail Ø1.6 × 20 mm driven at 150 mm centres into rear rebate or drawer box bottom — generic cabinetmaking practice.',
 } satisfies HardwareEntry;

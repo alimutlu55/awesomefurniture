@@ -13,6 +13,7 @@ import { getDecor } from '../../catalogue/domain/materials/decor-catalog';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { createMeasureTool, type MeasureToolPorts } from './measure-tool';
 import { createPieceMarks } from '../../kit/presentation/piece-marks';
+import type { ViewFollowers } from '../../kit/presentation/view-followers';
 import { createDoorKinds, hasFronts } from '../../doors/presentation/doors-scope';
 
 type PieceCommands = ReturnType<typeof createDesignCommands>;
@@ -26,6 +27,8 @@ export interface EditorToolsPorts {
   readonly studioCtx: StudioContext;
   readonly lifetime: MeasureToolPorts['lifetime'] & { cleanup(dispose: () => void): void };
   readonly picking: MeasureToolPorts['picking'] & { pieceAt(event: PointerEvent): number | undefined; pieceScreen(id: number): { x: number; y: number } | null };
+  /** What the ticks and the measures are put in place with. */
+  readonly followers: ViewFollowers;
   readonly selectionState: { viewMode: string; focusOn: boolean };
   readonly changes: Pick<Changes, 'tell'>;
   readonly inspector: { clearFocus(): void };
@@ -59,13 +62,13 @@ const FRONT_CHOICES: ReadonlySet<PanelChoice> = new Set(['setHandleFinish', 'set
  * lines them up, copies them, or opens Finish and Doors for them. With nothing selected the same two panels are for every
  * piece: `scope` says whose a panel's choice is.
  */
-export function createEditorTools({ dom, model, history, studioCtx, lifetime, picking, selectionState, changes, inspector, shell, finishPicker, commandsOf, changePieces, openPanel, openAdd, share, feel }: EditorToolsPorts) {
+export function createEditorTools({ dom, model, history, studioCtx, lifetime, picking, followers, selectionState, changes, inspector, shell, finishPicker, commandsOf, changePieces, openPanel, openAdd, share, feel }: EditorToolsPorts) {
   requireStudioCtx(studioCtx, 'createEditorTools');
   const { lineUpPieces, duplicatePieces } = createSeveralCommands({ studioCtx });
   const { takesDoorKind } = createDoorKinds({ studioCtx });
   const view = dom.$('#view'), toast = (message: string) => shell.toast(message);
-  const measure = createMeasureTool({ view, keys: dom.window, lifetime, picking, closePanel: () => dom.$('#left-close')?.click(), feel });
-  const marks = createPieceMarks(view, id => picking.pieceScreen(id));
+  const measure = createMeasureTool({ view, keys: dom.window, lifetime, picking, followers, closePanel: () => dom.$('#left-close')?.click(), feel });
+  const marks = createPieceMarks(view, id => picking.pieceScreen(id), followers);
   lifetime.cleanup(() => { measure.dispose(); marks.dispose(); });
   /** The pieces picked with Select several, in the order picked; null while it is off. Never saved. */
   let picked: number[] | null = null;

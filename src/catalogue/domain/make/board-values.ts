@@ -5,7 +5,7 @@ import { installationKind, isFixture } from '../../../design/domain/kitchen/kitc
 import { resolveMaterials } from '../materials/configured-materials';
 import { findDecor } from '../materials/decor-catalog';
 import type { EditorDivider } from '../../../design/domain/wardrobe/editor-design';
-import { fitting, hasTrait } from '../../../design/domain/wardrobe/fittings';
+import { builtWith, fitting, hasTrait } from '../../../design/domain/wardrobe/fittings';
 import { DEFAULT_BOARD_MM, validBoardMillimetres, validDrawerWallMillimetres } from '../../../design/domain/make/board-stock';
 import { validShelfThickness, type BoardStockRole, type Construction } from '../../../design/domain/make/make-construction';
 
@@ -26,7 +26,7 @@ const LEGACY_KITCHEN_SHELF_MM = 16;
 /** Whether a fitting kind builds a wooden drawer box in Make (wardrobe drawers and kitchen pull-out drawers, excluding cargo/pantry). */
 export function isDrawerBoxFitting(kind: string | undefined): boolean {
   const def = fitting(kind);
-  return !!def && (!!def.innerFront || (def.opens === 'pull' && !!def.hardware?.includes('runners') && !def.hardware.includes('cargoMechanism')));
+  return !!def && (!!def.innerFront || (def.opens === 'pull' && builtWith(kind, 'runner') && !builtWith(kind, 'cargoMechanism')));
 }
 
 /** Whether a piece currently contains any fitting that builds a drawer box in Make. */
@@ -39,7 +39,7 @@ export function hasDrawers(design: { n?: number | undefined; secs?: readonly (re
 /** Whether Make builds any box on runners in a piece: its drawers', and the tray of a shoe pull-out, which has no drawer front
  * but runs as a low drawer does (wardrobe/shoe-tray.ts). */
 export const hasRunnerBoxes = (design: Parameters<typeof hasDrawers>[0]): boolean =>
-  hasDrawers(design) || (design.secs ?? []).slice(0, design.n ?? design.secs?.length).some(bay => bay.some(({ k }) => hasTrait(k, 'drawerBox') && !!fitting(k)?.hardware?.includes('runners')));
+  hasDrawers(design) || (design.secs ?? []).slice(0, design.n ?? design.secs?.length).some(bay => bay.some(({ k }) => hasTrait(k, 'drawerBox') && builtWith(k, 'runner')));
 
 /** Whether a piece has a structural carcass (wardrobes, storage pieces, and kitchen cabinets — not fixtures or slabs). */
 export const hasCarcass = (design: Pick<PanelStockDesign, 'product' | 'unit'>): boolean =>

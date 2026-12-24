@@ -1,4 +1,4 @@
-import type { FittingKind } from '../../../catalogue/domain/hardware/placed-hardware';
+import type { PlacedKind } from '../../../catalogue/domain/hardware/hardware-registry';
 import { TOOLS } from '../../../catalogue/domain/hardware/tools';
 import { drawerHand, type StepNotes } from '../../../build/domain/make-instructions';
 import type { MakePart, MakePiece } from '../../../build/domain/make-parts';
@@ -14,7 +14,7 @@ export function createAssemblyNotes({ studioCtx }: { readonly studioCtx: StudioC
   const { hardwareDisplay } = createMakePanelTabs({ studioCtx });
 
   /** A hardware count as a step lists it, in the page's language: name, size, how many. */
-  const countText = (c: { kind: FittingKind; size?: string; item?: string; qty: number }) => `${hardwareWords(hardwareDisplay(c))} ×${c.qty}`;
+  const countText = (c: { kind: PlacedKind; size?: string; item?: string; qty: number }) => `${hardwareWords(hardwareDisplay(c))} ×${c.qty}`;
 
   /**
    * The step's notes as the Studio's guidance shows them, the way a flat-pack manual frames each step: the tools first,

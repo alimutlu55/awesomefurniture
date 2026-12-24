@@ -3,7 +3,7 @@ import { centre, frontOf, heightsAt, thinAxis } from '../../furniture/domain/boa
 import type { Fitting, Groove } from '../../furniture/domain/boards/joinery';
 import type { Hole } from '../../catalogue/domain/hardware/placed-hardware';
 import type { Vec3 } from '../../basics/domain/geometry/vec3';
-import { FITTING_HARDWARE_KEYS } from '../../catalogue/domain/hardware/fitting-hardware';
+import { fittingHardware } from '../../catalogue/domain/hardware/fitting-hardware';
 import { hangsOnWall } from '../../design/domain/furniture/piece-stand';
 import { FRONT_TYPES, frontHangsOn } from '../../furniture/domain/wardrobe/front-types';
 import { FIXED_PANEL_SCREW_SIZE } from '../../catalogue/domain/hardware/fixed-panel-screw';
@@ -17,11 +17,11 @@ import { getDecor } from '../../catalogue/domain/materials/decor-catalog';
 import {
   APPLIANCE_KIT_ENTRY, CABINET_HANGER_ENTRY, CARGO_MECHANISM_ENTRY, HANDLE_ENTRY, HINGE_ENTRY, SCREW_ENTRY,
   RAIL_ENTRY, SHELF_BRACKET_ENTRY,
-  SHELF_PIN_ENTRY, WALL_BRACKET_ENTRY, hardware as hardwareEntry,
+  SHELF_PIN_ENTRY, WALL_BRACKET_ENTRY, isPlaced,
 } from '../../catalogue/domain/hardware/hardware-registry';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import { hasPlinth, wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
-import { fitting, hasTrait, type FittingHardware } from '../../design/domain/wardrobe/fittings';
+import { hasTrait } from '../../design/domain/wardrobe/fittings';
 import { setIn } from '../../furniture/domain/wardrobe/fitting-sets';
 import { uprightsAround } from '../../furniture/domain/boards/door-hinges';
 import { handleFittingSize, handlePlacement, resolveHandle, resolveLeafHandle } from '../../catalogue/domain/wardrobe/handles';
@@ -56,9 +56,6 @@ function inTheWay(boards: readonly Board[], holes: readonly Hole[], post: { b: B
   return !boreIsClear(boards, holes, { board: post.i, kind, at, axis: 0, sign, d: hole.d, depth: hole.depth });
 }
 
-/** Whether a fitting's hardware is a set bought whole and mounted as one thing (the registry sells it as a set). The
- * cargo mechanism is one too, but Make sets it out part by part above. */
-const isSet = (key: FittingHardware) => key !== 'cargoMechanism' && hardwareEntry(FITTING_HARDWARE_KEYS[key])?.unit === 'set';
 /** Where a fixed panel's screws go: two rows up its length, 5 cm in from each end and no more than 30 cm apart, on
  * the lines a quarter of its width in from each long edge (one row down the middle of a strip under 10 cm wide). */
 function fixedPanelStations(b: Board): Vec3[] {
@@ -271,9 +268,10 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
   if (!installationKind(design) && !piece.fixture) geometry.widths().forEach((sw: number, i: number) => {
     geometry.computeLayout(i).forEach((pos: { off: number; w: number; y0: number }, j: number) => {
       const it = design.secs[i]?.[j];
-      for (const key of (it ? fitting(it.k)?.hardware ?? [] : []) as readonly FittingHardware[]) {
-        if (!isSet(key)) continue;
-        const kind = FITTING_HARDWARE_KEYS[key] as Fitting['kind'];
+      for (const entry of fittingHardware(it?.k)) {
+        // A cargo frame is sold as a set too, but Make sets it out part by part above.
+        if (entry.unit !== 'set' || !isPlaced(entry)) continue;
+        const kind = entry.key;
         const x = bayLeft + pos.off + pos.w / 2, y = pos.y0 + (it?.h ?? 0) / 2, { left, right } = uprightsAround(boards, x, y, h);
         const front = boards.findIndex(b => b.stock === 'front' && b.x0 <= x && b.x1 >= x && b.y0 <= y && b.y1 >= y);
         const base = boards.findIndex(b => b.name === 'Base');

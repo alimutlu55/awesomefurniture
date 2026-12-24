@@ -29,7 +29,7 @@ import { cornerDoorSide } from '../../furniture/domain/kitchen/kitchen-fronts';
 import { kitchenShelfSpan } from '../../furniture/domain/kitchen/kitchen-shelves';
 import { frontRevealOf } from '../../furniture/domain/wardrobe/front-values';
 
-import { fitting, hasTrait } from '../../design/domain/wardrobe/fittings';
+import { fitting, hasTrait, isWardrobeKind, type WardrobeKind } from '../../design/domain/wardrobe/fittings';
 import type { FaceWidth } from '../../furniture/domain/kitchen/corner-widths';
 import { frontMadeStyle } from '../../furniture/domain/wardrobe/made-fronts';
 import { createRunningFigure, type RunningFigure } from './running-figure';
@@ -38,7 +38,6 @@ import { drawerFronts } from '../../furniture/domain/drawings/drawer-fronts';
 import { piecefronts } from '../../furniture/domain/drawings/fronts';
 import { type Board, cabinetBoards, type MountedBoard } from '../../furniture/domain/boards/cabinet-boards';
 import { setIn } from '../../furniture/domain/wardrobe/fitting-sets';
-import { isShoeTray } from '../../furniture/domain/wardrobe/shoe-tray';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 interface FittingRendererPorts {
   /** The studio's items, by id: what the lookups read. */
@@ -149,13 +148,13 @@ export function createFittingRenderer({ resources, mp, md, mb = md, mf = mp, doo
         }
         // A kitchen fitting in a wardrobe or storage piece (a cargo pull-out in a sideboard, an oven in a tall cupboard) stands
         // behind the piece's doors: its body, a mechanism's frame or an appliance's casing, in the space it takes.
-        if (!kitchen && ofKitchen && !ofKitchen.inWardrobes) {
+        if (!isWardrobeKind(it.k)) {
             box(Math.max(2, sw - 1), Math.max(2, it.h - 1), Math.max(2, d - 8), cx, y + it.h / 2, -1, hasTrait(it.k, 'appliance') ? mh : mp);
             return;
         }
         const place = fittingPlace(tools, pieceFinish, spot, overlayFrontOver);
         drawBoards(place, interiorFloorOf(studioCtx, getRenderDesign()));
-        drawContents(tools, place);
+        CONTENTS[it.k](tools, place);
     }
     return { mod };
 }
@@ -177,12 +176,11 @@ function drawBoards({ it, cx, y, sw, ceiling, topSpans, bottomSpans, slab, shelf
     if (!(y + it.h >= ceiling - .05)) lay(topSpans, y + it.h);
     if (!hasTrait(it.k, 'hanging') && y > floor + .05) lay(bottomSpans, y + shelf);
 }
-/** What is in a fitting, by its kind: a kind on no list here hangs from a rail, and free space is empty. */
-function drawContents(tools: DrawerTools & ShelfTools & HangingTools, place: FittingPlace) {
-    const { k } = place.it;
-    if (k === 'drawer' || k === 'sdrawer') drawDrawer(tools, place);
-    else if (isShoeTray(k)) drawShoePullOut(tools, place);
-    else if (['shelf', 'folded', 'seasonal', 'shoe', 'basket'].includes(k)) drawShelfContents(tools, place);
-    else if (k === 'pants') drawTrouserPullOut(tools, place);
-    else if (k !== 'void') drawHanging(tools, place);
-}
+/** What is in a fitting, by its kind: every kind that suits a wardrobe, so one without its drawing does not compile. */
+const CONTENTS: Readonly<Record<WardrobeKind, (tools: DrawerTools & ShelfTools & HangingTools, place: FittingPlace) => void>> = {
+    long: drawHanging, short: drawHanging, lift: drawHanging,
+    pants: drawTrouserPullOut,
+    drawer: drawDrawer, sdrawer: drawDrawer, shoepull: drawShoePullOut,
+    shelf: drawShelfContents, folded: drawShelfContents, seasonal: drawShelfContents, shoe: drawShelfContents, basket: drawShelfContents,
+    void: () => {},
+};

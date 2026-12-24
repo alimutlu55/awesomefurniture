@@ -1,6 +1,7 @@
 import type { DoorArea } from '../../furniture/domain/wardrobe/door-leaf';
 import type { DoorColumn } from '../domain/door-choices';
 import type { ScreenPoint } from './door-mode.ports';
+import type { ViewFollowers } from '../../kit/presentation/view-followers';
 import { icon } from '../../kit/presentation/editor-format.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -16,6 +17,7 @@ export interface DoorMarksShown { readonly columns: readonly ColumnMark[]; reado
 
 export interface DoorMarksPorts {
   readonly view: HTMLElement;
+  readonly followers: ViewFollowers;
   frontScreen(x: number, y: number, inward?: number): ScreenPoint;
   /** The piece's width and depth. */
   size(): { readonly w: number; readonly h: number; readonly d: number };
@@ -36,17 +38,17 @@ const FACE = -2;
 /**
  * What Fronts draws over the chosen piece: the outline of each column still open, and the column chosen lit; on a space too
  * large for doors its size and what helps; on a door grown too large, red; and a board while it is placed. The
- * marks lie on the piece's front and follow it as the view turns (`place` runs each frame and does nothing while nothing
- * moved); seen from behind they are gone.
+ * marks lie on the piece's front and follow it as the view turns (`place` runs after each drawing and does nothing while
+ * nothing moved); seen from behind they are gone.
  */
 export function createDoorMarks(ports: DoorMarksPorts) {
-  const { view } = ports, doc = view.ownerDocument, win = doc.defaultView;
+  const { view, followers } = ports, doc = view.ownerDocument;
   const layer = doc.createElement('div'), svg = doc.createElementNS(NS, 'svg');
   layer.className = 'door-marks'; layer.hidden = true;
   layer.append(svg); view.append(layer);
   const grip = doc.createElement('button');
   grip.type = 'button'; grip.className = 'fd-grip'; grip.setAttribute('role', 'slider');
-  let shown: DoorMarksShown | null = null, drawn = '', last = '', hovered: string | null = null, frame = 0, placers: (() => void)[] = [], held = false;
+  let shown: DoorMarksShown | null = null, drawn = '', last = '', hovered: string | null = null, placers: (() => void)[] = [], held = false;
 
   const text = (tag: string, cls: string, words: string) => { const el = doc.createElement(tag); el.className = cls; el.textContent = words; return el; };
   const path = (cls: string) => { const el = doc.createElementNS(NS, 'path'); el.setAttribute('class', cls); svg.append(el); return el; };
@@ -157,18 +159,19 @@ export function createDoorMarks(ports: DoorMarksPorts) {
     });
     return tags;
   }
-  function follow() { frame = win?.requestAnimationFrame(follow) ?? 0; place(); }
+  /** Puts the marks on the piece as the view shows it; answers whether they stand elsewhere than before. */
   function place() {
-    if (!shown) return;
+    if (!shown) return false;
     const { w, h } = ports.size(), quad = [[0, 0], [w, 0], [w, h], [0, h]].map(([x, y]) => ports.frontScreen(x!, y!));
     const [a, b, , c] = quad as [ScreenPoint, ScreenPoint, ScreenPoint, ScreenPoint];
     // Turned away: the corners run round the other way on screen.
     const faces = !quad.some(p => p.behind) && (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < -40;
     const now = quad.map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join() + faces + ports.foot() + drawn;
-    if (now === last) return;
+    if (now === last) return false;
     last = now;
     layer.classList.toggle('away', !faces);
     if (faces) for (const run of placers) run();
+    return true;
   }
   const light = () => { for (const el of layer.querySelectorAll<HTMLElement | SVGElement>('[data-key]')) el.classList.toggle('lit', el.dataset.key === hovered); };
   grip.onpointerdown = e => { if (e.button) return; e.preventDefault(); e.stopPropagation(); held = true; grip.setPointerCapture(e.pointerId); };
@@ -186,11 +189,11 @@ export function createDoorMarks(ports: DoorMarksPorts) {
       const key = next ? JSON.stringify(next) : '';
       if (key === drawn) return;
       drawn = key; last = '';
-      if (next) { draw(next); light(); place(); if (!frame) follow(); }
-      else { svg.replaceChildren(); for (const child of [...layer.children]) if (child !== svg) child.remove(); placers = []; if (frame) win?.cancelAnimationFrame(frame); frame = 0; }
+      if (next) { draw(next); light(); place(); followers.add(place); }
+      else { svg.replaceChildren(); for (const child of [...layer.children]) if (child !== svg) child.remove(); placers = []; followers.delete(place); }
     },
     /** The column pointed at: its outline stands out. */
     hover(key: string | null) { if (key !== hovered) { hovered = key; light(); } },
-    dispose() { if (frame) win?.cancelAnimationFrame(frame); frame = 0; layer.remove(); },
+    dispose() { followers.delete(place); layer.remove(); },
   };
 }

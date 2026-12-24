@@ -56,7 +56,7 @@ test('the connector caps wardrobe stock, and assignments refuse thicker boards',
 });
 
 test('conflicting hardware limits keep both entries and the empty range', () => {
-  const entries = [{ ...CONFIRMAT_ENTRY, key: 'thick-only',
+  const entries = [{ ...CONFIRMAT_ENTRY, key: 'thick-only' as const,
     rules: { ...CONFIRMAT_ENTRY.rules, boardThicknessMm: { min: 30, max: 40, standard: [30] } } }, CONFIRMAT_ENTRY];
   const registry = parameterRegistry([parameter('carcassThickness')], () => entries);
   assert.deepEqual(registry.parameterRange(PLATFORM_STUDIO, wardrobe({}), 'carcassThickness'),

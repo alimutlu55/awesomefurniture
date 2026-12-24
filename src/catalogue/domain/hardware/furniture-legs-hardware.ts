@@ -81,6 +81,7 @@ export const FURNITURE_LEG_ENTRY = withOwnProducts({
     model3d: { family: 'cabinet-leg', primitives: [{ shape: 'cylinder', sizeMm: [46, 150, 46], offsetMm: [0, 75, 0], axis: 'y', lod: 'all' }], approachVector: [0, -1, 0] },
     drawingMark: { symbol: 'leg-foot', label: 'Leg' },
     listLine: { label: 'Furniture leg', unit: 'pc', defaultSpec: '150' },
+    make: { icon: 'M5 4h14v2H5zM8 6h7L13 21h-2z' },
   },
   source: 'Bought furniture legs with a screwed plate, 100, 150 and 200 mm, and a welded frame of 20 mm square steel tube: common retail practice; '
     + 'loads from bauhaus.at, shop.hettich.com and prettypegs.com where a leg of that kind has one.',

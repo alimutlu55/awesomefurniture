@@ -88,14 +88,23 @@ export function createViewportResources(cv) {
     const fabric = c => M(c, { map: cloth, roughness: .95, envMapIntensity: .25 });
     const softArea = (w, h, d, opacity) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: 0xfff3d9, transparent: true, opacity, depthWrite: false }));
     const shade = (c, f) => '#' + new THREE.Color(c).multiplyScalar(f).getHexString();
-    /** Per-frame work of the scene's moods (light, looks, assembly): run after the camera moves, before the frame is drawn.
-     * @type {Set<(camera: THREE.PerspectiveCamera, dt: number) => void>} */
+    /** Per-frame work of the scene's moods (light, looks, assembly): run after the camera moves, before the frame is drawn. Each
+     * answers whether what it moves goes on moving, or the view would rest before it stands (draw-pace.ts).
+     * @type {Set<(camera: THREE.PerspectiveCamera, dt: number) => boolean>} */
     const frameHooks = new Set();
+    /** @type {Set<Parameters<import('../../kit/presentation/view-followers').ViewFollowers['add']>[0]>} */
+    const followers = new Set();
     // The soft shade of corners and contacts, laid over each frame once the scene is drawn.
     const ambientShade = createAmbientShade(R, scene, cam);
     // Not yet on phones and tablets (their graphics chips are untried with it), nor where the shade cannot be drawn.
     ambientShade.set(!coarse
         && (R.extensions.has('EXT_color_buffer_float') || R.extensions.has('EXT_color_buffer_half_float')));
+    // Whatever else is drawn with this renderer (a picture of the design, the first cloth) leaves its own picture on the canvas,
+    // or none: whoever draws the view hears of it and draws it again.
+    /** @type {Set<() => void>} */
+    const hearing = new Set(), render = R.render;
+    R.render = (shown, eye) => { render.call(R, shown, eye); for (const heard of hearing) heard(); };
+    const renders = { /** @param {() => void} heard */ listen(heard) { hearing.add(heard); return () => { hearing.delete(heard); }; } };
     /** Draws the scene as the editor shows it. */
     const draw = () => {
         // A shadow redrawn means something in the scene moved: the shade is found again with it.
@@ -113,5 +122,5 @@ export function createViewportResources(cv) {
         R.dispose();
         R.forceContextLoss();
     }
-    return { cv, R, scene, cam, draw, ambientShade, contact, aoTexture, HM, M, wood, decorTexture, boardLight: lighting.boardLight, fabric, softArea, shade, lighting, ground: stage.mesh, stage, frameHooks, dispose };
+    return { cv, R, scene, cam, draw, ambientShade, contact, aoTexture, HM, M, wood, decorTexture, boardLight: lighting.boardLight, fabric, softArea, shade, lighting, ground: stage.mesh, stage, frameHooks, followers, renders, dispose };
 }
