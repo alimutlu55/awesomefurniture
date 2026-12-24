@@ -6,7 +6,7 @@ import { chosenBoard } from '../../catalogue/domain/materials/material-stocks';
 import { drawerBoards } from '../../furniture/domain/make/drawer-stock';
 import { isSingleBoardUnit } from '../../design/domain/kitchen/kitchen-units';
 import { offeredPalettes } from '../../catalogue/domain/materials/designer-palettes';
-import { createMaterialPanel } from '../../furniture/presentation/material-panel';
+import { createMaterialPanel, type MaterialPanelPorts } from '../../furniture/presentation/material-panel';
 import { createHandlesPanel } from '../../furniture/presentation/handles-panel';
 import { appendDecorBrowser } from '../../furniture/presentation/decor-browser';
 import { appendDoorStyle, createDoorStylePicker } from './door-style-picker';
@@ -22,7 +22,7 @@ import { createSlidingDoorsPanel, syncSlidingDoors, type SlidingPanelCommands } 
 type Commands = Pick<PieceDesignCommands & DoorCommands, 'setDecor' | 'finishCabinet' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
   | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal' | 'setDrawerSizing' | 'setDrawerFronts' | 'makeDoorsEqual'> & SlidingPanelCommands;
 /** Select in the panels: the pieces a person picks take the shown finish (piece-picker.ts). */
-export interface AllPorts { pick(load: PickLoad): void; pieces(): number }
+export interface AllPorts extends Pick<MaterialPanelPorts, 'pieces' | 'several'> { pick(load: PickLoad): void }
 /** The Finish panel's decor picker, offering the studio's materials. */
 export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createDecorPicker');
@@ -52,6 +52,7 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
       palette: id => commands.applyDesignerPalette(id),
       palettes: visiblePalettes,
       pieces: () => all?.pieces() ?? 1,
+      several: () => all?.several() ?? null,
       materials,
       ...(all ? { pick: part => all.pick(decorPick(part.zone, part.id)) } : {}),
     });

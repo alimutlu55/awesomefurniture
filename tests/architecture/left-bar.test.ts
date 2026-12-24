@@ -12,8 +12,9 @@ test('every tool of the left bar is a tool a person has, and opens one section',
   const mine = LEFT_BAR_SECTIONS.flatMap(section => section.tools), known = new Set(personTools().map(tool => tool.split(':')[1]));
   assert.equal(new Set(mine).size, mine.length, 'no tool opens two sections');
   assert.deepEqual(mine.filter(tool => !known.has(tool)), [WORKSHOP], 'only the page of Make is no tool of its own: it holds tools');
-  const held = LEFT_BAR_SECTIONS.flatMap(({ page }) => page ? [page.card, ...page.lines] : []);
-  assert.deepEqual(held.filter(tool => !known.has(tool) || mine.includes(tool) || !onSectionPage(tool)), []);
+  const pages = LEFT_BAR_SECTIONS.flatMap(({ page }) => page ?? []);
+  assert.deepEqual(pages.filter(({ card }) => !known.has(card)), []);
+  assert.deepEqual(pages.flatMap(({ card, lines }) => [card, ...lines]).filter(tool => mine.includes(tool) || !onSectionPage(tool)), []);
   for (const section of LEFT_BAR_SECTIONS) assert.ok(section.icon in ICONP, section.icon + ' is an icon');
 });
 

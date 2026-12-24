@@ -2,6 +2,7 @@ import { FITTING_GROUPS, fitting } from '../../design/domain/wardrobe/fittings';
 import { shelfPossession } from '../../design/domain/wardrobe/possessions';
 import { MODS } from '../../furniture/domain/wardrobe/catalog.js';
 import { fittingPicture } from '../../furniture/presentation/fitting-picture';
+import { esc } from '../../kit/presentation/editor-format.js';
 import type { ProductGroup } from '../../kit/presentation/product-page';
 import { menuGroup, type SuggestionCard } from './add-suggestions.js';
 
@@ -14,7 +15,7 @@ const BOARDS: Readonly<Record<string, { readonly name: string; readonly note: st
 export const fittingName = ({ k, label }: Pick<SuggestionCard, 'k' | 'label'>): string =>
   label ?? BOARDS[k]?.name ?? shelfPossession(k)?.label ?? fitting(k)?.menu?.label ?? (MODS as Record<string, { n: string }>)[k]!.n;
 /** What its press does, as bindings/add-menu.js reads it. */
-export const fittingAttributes = ({ k }: Pick<SuggestionCard, 'k'>): string => BOARDS[k]?.attributes ?? (shelfPossession(k) ? `data-possession="${k}"` : `data-m="${k}"`);
+export const fittingAttributes = ({ k }: Pick<SuggestionCard, 'k'>): string => BOARDS[k]?.attributes ?? (shelfPossession(k) ? `data-possession="${esc(k)}"` : `data-m="${esc(k)}"`);
 
 /** The chosen place in a piece that can be open to the floor, and whether it is (knee-space-card.ts). */
 export interface KneeSpace { readonly open: boolean }
@@ -31,5 +32,7 @@ export function fittingGroups(cards: readonly SuggestionCard[], kneeSpace?: Knee
   ] })).filter(group => group.products.length);
 }
 
-/** Whether not one fitting goes in any more, though a board still may. */
-export const isFull = (cards: readonly SuggestionCard[]) => !cards.some(({ k, fit }) => fit && !BOARDS[k]);
+/** What a person is told where not one fitting goes in, though a board still may; `holds`: something is inside already. */
+export const noRoomWord = (cards: readonly SuggestionCard[], holds: boolean): string | undefined =>
+  cards.some(({ k, fit }) => fit && !BOARDS[k]) ? undefined
+    : holds ? 'It is full. Press a fitting in the room to change it or take it out.' : 'It is too small for a fitting. Make the piece larger under Size.';

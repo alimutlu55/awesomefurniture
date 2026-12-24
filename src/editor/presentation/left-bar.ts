@@ -118,11 +118,15 @@ export function createLeftBar({ document, app, hide, show, wide, panels, head, c
   function settle() {
     if (opening) return;
     if (!stands()) { if (app.dataset.leftBar) panels.close(); draw(); return; }
+    // The bar has just come, the window being wide enough now: what is open was a sheet, and opens again as a section.
+    const came = !app.dataset.leftBar;
+    if (came) draw();
     const now = choice.now(), before = was, other = now.key !== before.key || now.kind !== before.kind, added = edits() !== seen, at = panels.section();
     was = now; seen = edits();
     // A panel that something else opened is for what is chosen now.
     if (at && at !== last) { last = at; openedFor = now.kind; }
-    if (remembered.hidden) { if (other) panels.close(); }
+    if (came && at) open(at, false);
+    else if (remembered.hidden) { if (other) panels.close(); }
     else if (other || (!panels.any() && nothingFor !== nameOf(now))) {
       // A panel that went away by itself was let go of: what was chosen before keeps its section, not the tap in the room it changed.
       const id = nextSection({ showing: at ?? last, before: other ? before.tools : [], tools: now.key === null ? null : now.tools, added, home: now.home });

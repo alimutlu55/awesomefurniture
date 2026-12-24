@@ -85,7 +85,7 @@ export function mountEditorBindings(ports) {
         feel: () => { if (!dom.matchMedia('(prefers-reduced-motion: reduce)').matches) try { dom.navigator.vibrate?.(5); } catch { /* Optional hardware capability. */ } } });
     bindFitToRoomFields({ dom, model, sceneCommands, lifetime, shell, track });
     const panelCommands = tools.scoped(commands), picker = tools.picker, measure = tools.measuring;
-    const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, picking, followers: resources.followers, lifetime, studioCtx });
+    const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, scope: tools.scope, picking, followers: resources.followers, lifetime, studioCtx });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
     const piece = () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined, widths = () => geometry.widths();
     // The Fronts panel. The inspector draws it for one piece; then each of these hears, in this order: the doors' row, what
@@ -351,6 +351,7 @@ export function mountEditorBindings(ports) {
         return leafContext(selectionState) ?? (doors.placing() ? 'placing' : partContext(model.activeCabinet()));
     };
     const makePage = createMakePage({ document, frame: $('#left-panel'), workshop, furnished: () => model.scene.wardrobes.length > 0 });
+    lifetime.cleanup(changes.listen(makePage.sync));
     /** Runs a tool of what is chosen, from the toolbar or the left bar. @param {string} key @param {HTMLElement} [trigger] */
     const runTool = (key, trigger) => {
         // The room as a whole, whatever is chosen in it: Measure, Add, Share, its plan and every front in it.

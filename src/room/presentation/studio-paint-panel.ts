@@ -15,7 +15,7 @@ interface PaintPanelPorts {
     whole?(): boolean;
 }
 /** One colour as a card shows it; `on`: the walls have it. A maker's paint has an `id`. */
-export interface PaintSample { readonly id?: string | undefined; readonly color: string; readonly name: string; readonly line: string; readonly on: boolean }
+export interface PaintSample { readonly id?: string | undefined; readonly color: string; readonly name: string; readonly on: boolean }
 
 /** A closed row shows two lines of three; an open one grows a page at a time, so a family of hundreds stays quick. */
 const ROW_PREVIEW = 6, PAGE = 60;
@@ -163,12 +163,18 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         $<HTMLButtonElement>('[data-mp-cancel]').onclick = () => searching(false);
         listen(search, 'input', () => { shown.delete('results'); render(); });
     }
-    let requested = false;
-    /** The makers' colours load once; what could not load is asked for again the next time. */
-    function load(then: () => void, failed: () => void) {
-        if (requested) return;
-        requested = true;
-        loadPaints().then(all => { paints = all; then(); }, () => { requested = false; failed(); });
+    /** Who waits for the makers' colours: what they do once those are there, and what if they do not come. */
+    const waiting = new Map<() => void, () => void>();
+    /** The makers' colours load once, for everyone who asks meanwhile; what could not load is asked for again the next time. */
+    function load(then: () => void, failed: () => void = () => {}) {
+        if (paints) return;
+        const first = !waiting.size;
+        waiting.set(then, failed);
+        if (first) void loadPaints().then(all => { paints = all; }, () => {}).then(() => {
+            const told = [...waiting];
+            waiting.clear();
+            for (const [there, missing] of told) (paints ? there : missing)();
+        });
     }
     return {
         root,
@@ -177,11 +183,11 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         samples(count: number, loaded: () => void): PaintSample[] {
             const wall = getStudio()?.walls[0];
             if (!wall) return [];
-            if (!paints) load(() => { loaded(); if (body) render(); }, () => {});
-            const look = wallAppearance(wall), line = (paint: PaintColour | undefined) => paint ? paintLabel(paint).line : '';
+            load(loaded);
+            const look = wallAppearance(wall);
             const others = popularByFamily(paints ?? []).filter(paint => paint.id !== look.paint && paint.hex !== look.color);
-            return [{ id: look.paint, color: look.color, name: nameOf(wall), line: line(byId(look.paint)), on: true },
-                ...others.slice(0, count - 1).map(paint => ({ id: paint.id, color: paint.hex, name: paintLabel(paint).name, line: line(paint), on: false }))];
+            return [{ id: look.paint, color: look.color, name: nameOf(wall), on: true },
+                ...others.slice(0, count - 1).map(paint => ({ id: paint.id, color: paint.hex, name: paintLabel(paint).name, on: false }))];
         },
         /** Gives every wall a paint, as one undo step. */
         paintRoom(id: string) {

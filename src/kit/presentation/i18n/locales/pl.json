@@ -5770,5 +5770,7 @@
   "Floor to ceiling": "Od podłogi do sufitu",
   "Pipes or a cistern": "Rury lub spłuczka",
   "Steps down from the ceiling": "Schodzi stopniami od sufitu",
-  "Splits the room": "Dzieli pomieszczenie"
+  "Splits the room": "Dzieli pomieszczenie",
+  "{0:n} kinds": "Rodzaje: {0}",
+  "It is too small for a fitting. Make the piece larger under Size.": "Jest tu za mało miejsca na wyposażenie. Powiększ mebel w sekcji Wymiary."
 }

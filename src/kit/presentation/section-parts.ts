@@ -12,11 +12,11 @@ export interface HeroCard {
   readonly text: string;
   /** What kind of thing it is, or the size it is about. */
   readonly tag?: string;
-  readonly action: { readonly attributes: string; readonly icon: string; readonly label: string; readonly off?: boolean };
+  readonly action: { readonly attributes: string; readonly icon: string; readonly label: string };
 }
 /** The one thing worth doing first in a section. */
 export const heroCard = ({ art, title, text, tag, action }: HeroCard) => `<div class="bar-hero bar-only">${art}<div><b>${esc(title)}</b><p>${esc(text)}</p>`
-  + `<div>${tag ? `<small>${esc(tag)}</small>` : ''}<button type="button" class="bar-do" ${action.attributes}${action.off ? ' disabled' : ''}>${icon(action.icon)}<span>${esc(action.label)}</span></button></div></div></div>`;
+  + `<div>${tag ? `<small>${esc(tag)}</small>` : ''}<button type="button" class="bar-do" ${action.attributes}>${icon(action.icon)}<span>${esc(action.label)}</span></button></div></div></div>`;
 
 /** What a group of cards is called, how many there are, and what else its line holds. */
 export const groupHeading = (title: string, count?: number, tools = '') => `<div class="bar-head bar-only"><b>${esc(title)}</b>${count === undefined ? '' : `<small>${count}</small>`}${tools}</div>`;
@@ -46,12 +46,11 @@ export interface Card {
   readonly off?: boolean;
   /** Its name is a maker's own, and the same in every language. */
   readonly asWritten?: boolean;
-  readonly classes?: string;
 }
 /** What a card's press does, as its corner or its foot says it; a thing that cannot be put in says only why. */
 const pressMark = (press: Card['press'], off: Card['off']) => press === 'add' ? (off ? '' : `<i class="bar-plus" aria-hidden="true">${icon('plus')}</i>`)
   : press ? `<i class="bar-use" aria-hidden="true">${icon(press.icon)}<span>${esc(press.label)}</span></i>` : '';
-export const card = ({ attributes, art, name, note, press, on, off, asWritten, classes }: Card) => `<button type="button" class="bar-card${classes ? ' ' + classes : ''}${off ? ' no' : ''}" ${attributes}`
+export const card = ({ attributes, art, name, note, press, on, off, asWritten }: Card) => `<button type="button" class="bar-card${off ? ' no' : ''}" ${attributes}`
   + `${press === 'add' || on === undefined ? '' : ` aria-pressed="${on}"`}${off ? ' aria-disabled="true"' : ''} title="${esc(note ? name + ' · ' + note : name)}">${art}<b${asWritten ? ' translate="no"' : ''}>${esc(name)}</b>${note ? `<small>${esc(note)}</small>` : ''}`
   + `${pressMark(press, off)}</button>`;
 export const cardGrid = (cards: readonly string[], classes = '') => `<div class="bar-cards${classes ? ' ' + classes : ''}">${cards.join('')}</div>`;
@@ -60,10 +59,10 @@ export const framed = (picture: string) => `<i class="bar-pic" aria-hidden="true
 /** The picture of a colour or a wood: its colour, and over it its sample where it has one. */
 export const swatch = (color: string, picture = '') => `<i class="bar-pic" aria-hidden="true" style="background:${esc(color)}">${picture}</i>`;
 
-export interface Row { readonly attributes: string; readonly icon: string; readonly title: string; readonly note?: string | undefined; readonly tag?: string | undefined }
+export interface Row { readonly attributes: string; readonly icon: string; readonly title: string; readonly note?: string | undefined }
 /** One line that opens something: what it is, and what a person finds there. */
-export const row = ({ attributes, icon: sign, title, note, tag }: Row) => `<button type="button" class="bar-row" ${attributes}><i aria-hidden="true">${icon(sign)}</i><span><b>${esc(title)}</b>${note ? `<small>${esc(note)}</small>` : ''}</span>`
-  + `${tag ? `<em>${esc(tag)}</em>` : ''}${icon('next')}</button>`;
+export const row = ({ attributes, icon: sign, title, note }: Row) => `<button type="button" class="bar-row" ${attributes}><i aria-hidden="true">${icon(sign)}</i><span><b>${esc(title)}</b>${note ? `<small>${esc(note)}</small>` : ''}</span>`
+  + `${icon('next')}</button>`;
 
 /** A line on what follows it. */
 export const about = (text: string) => `<p class="bar-about bar-only">${esc(text)}</p>`;

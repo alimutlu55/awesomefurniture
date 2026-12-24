@@ -7,8 +7,8 @@ export interface AddPagesPorts {
   readonly document: Document;
   /** The Add sheet, which holds them. */
   readonly sheet: HTMLElement;
-  /** What goes in the chosen place of the chosen piece, and whether that place is full. */
-  fittings(): { readonly groups: readonly ProductGroup[]; readonly full: boolean };
+  /** What goes in the chosen place of the chosen piece, and a word on it where nothing does. */
+  fittings(): { readonly groups: readonly ProductGroup[]; readonly word: string | undefined };
   /** Whether Auto design can plan the chosen piece, and its start. */
   plans(): boolean;
   plan(): void;
@@ -28,9 +28,9 @@ export function createAddPages({ document, sheet, fittings, plans, plan, room }:
     start.querySelector<HTMLElement>('[data-plan-inside]')!.onclick = plan;
     const page = createProductPage({ document, id: 'fittings-filter', search: 'Search fittings…', over: [start] });
     return { host: page.host, start: page.start, render() {
-      const { groups, full } = fittings();
+      const { groups, word } = fittings();
       start.hidden = !plans();
-      page.show(groups, full ? 'It is full. Press a fitting in the room to change it or take it out.' : undefined);
+      page.show(groups, word);
     } };
   }
   const pageOf = (context: string | undefined): AddPage | undefined => context === undefined ? inside ??= fittingsPage() : context === 'studio' || context === 'wall' ? room : undefined;

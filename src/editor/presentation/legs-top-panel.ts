@@ -9,6 +9,7 @@ import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { catalogPhoto } from '../../furniture/presentation/catalog-art';
 import { choiceRow, syncChoiceRow } from '../../kit/presentation/choice-row';
 import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
+import { keepFocus } from '../../kit/presentation/keep-focus';
 import { card, cardGrid, groupHeading } from '../../kit/presentation/section-parts';
 import { createLegFields, legRows, legsEditOf } from '../../furniture/presentation/leg-fields';
 import { bindPanelTabs } from '../../kit/presentation/panel-tabs';
@@ -70,10 +71,7 @@ export function createLegsTopPanel({ studioCtx, dom, model, sceneCommands, lifet
     const markup = stands.length < 2 ? '' : cardGrid(stands.map(stand => card({ attributes: `data-stand="${stand}"`, art: catalogPhoto(STAND_CARDS[stand].picture), name: STANDS[stand],
       note: stand === now && raised ? `${lengthWithUnit(raised)} high` : STAND_CARDS[stand].note, on: stand === now })));
     if (markup === drawn) return;
-    // A press draws the cards again: the person stays on the one they pressed.
-    const at = (cards.getRootNode() as Document | ShadowRoot).activeElement?.closest<HTMLElement>('[data-stand]')?.dataset.stand;
-    cards.innerHTML = drawn = markup;
-    if (at) cards.querySelector<HTMLElement>(`[data-stand="${at}"]`)?.focus({ preventScroll: true });
+    keepFocus(cards, () => { cards.innerHTML = drawn = markup; });
   }
 
   /** Shows the chosen piece's, while the panel is open: what it offers takes a design built for each choice. */

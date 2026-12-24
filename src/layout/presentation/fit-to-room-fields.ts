@@ -1,6 +1,7 @@
 import { furnitureKind } from '../../design/domain/furniture/furniture-traits';
 import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
 import { catalogPhoto } from '../../furniture/presentation/catalog-art';
+import { keepFocus } from '../../kit/presentation/keep-focus';
 import { heroCard, row } from '../../kit/presentation/section-parts';
 import type { FillOffer } from '../application/commands/fill-commands';
 import type { HeightFit } from '../application/commands/wall-fit';
@@ -55,5 +56,5 @@ export function syncFitToRoomFields(dom: BindFitToRoomPorts['dom']) {
   if (up) ceiling.textContent = 'refused' in up ? 'Up to the ceiling' : 'Up to the ceiling · ' + lengthWithUnit(up.height);
   ceiling.setAttribute('aria-disabled', String(!!up && 'refused' in up));
   const cards = root.querySelector<HTMLElement>('.fit-cards')!, now = fitCards(fill, up);
-  if (held.cards !== now) { held.cards = now; cards.innerHTML = now; }
+  if (held.cards !== now) { held.cards = now; keepFocus(root, () => { cards.innerHTML = now; }); }
 }

@@ -114,7 +114,7 @@ export function furnitureCatalog(studioCtx: StudioContext, offer: FurnitureOffer
 }
 
 /** What a piece in the room is told by: what it was made from, and what stands in it. */
-export type StandingPiece = Pick<EditorDesign, 'piecePreset' | 'unit' | 'unitType' | 'shape' | 'secs'>;
+type StandingPiece = Pick<EditorDesign, 'piecePreset' | 'unit' | 'unitType' | 'shape' | 'secs'>;
 /** The piece of the catalogue that one in the room looks like most: made from the same thing, and of a kitchen's units, which
  * keep no name, the one whose fittings it has. Undefined: the business no longer offers anything like it. */
 export function catalogPieceLike({ pages }: FurnitureCatalog, piece: StandingPiece): CatalogPiece | undefined {

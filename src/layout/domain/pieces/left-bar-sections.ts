@@ -28,6 +28,9 @@ export interface LeftBarSection {
 
 /** The page of what a workshop needs: about the design as it stands, whatever of the furniture is chosen. */
 export const WORKSHOP = 'workshop';
+/** What is made of a design for the workshop, in the order it stands on that page (make-page.ts says how each looks). */
+export const WORKSHOP_TOOLS = ['check', 'storage', 'drawings', 'cutting-list', 'pictures', 'share'] as const;
+export type WorkshopToolId = typeof WORKSHOP_TOOLS[number];
 
 /** The tools that change what a tap in the room does: Fronts of a piece chooses its columns. They open only when they are
  * asked for, and stay on for another piece that has the same tool. */
@@ -47,7 +50,7 @@ export const LEFT_BAR_SECTIONS: readonly LeftBarSection[] = [
   { id: 'fronts', label: 'Fronts', icon: 'doors', of: 'part', about: 'Doors, their style and their handles', tools: ['handles', 'leaf-front', 'drawer-front', 'all-doors'] },
   { id: 'legs', label: 'Legs & top', icon: 'legs-top', of: 'part', about: 'What it stands on, its top and its sides', tools: ['legs-top'] },
   { id: 'make', label: 'Make', icon: 'make', of: 'making', about: 'Everything a workshop needs to build it', tools: ['make-parts', WORKSHOP],
-    page: { card: 'make', lines: ['drawings'] } },
+    page: { card: 'make', lines: WORKSHOP_TOOLS } },
 ];
 
 /** The sections a part just chosen opens on: the first of these it has. */

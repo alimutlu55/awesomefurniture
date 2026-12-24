@@ -28,6 +28,10 @@ export function createPaletteRail({ studioCtx, document, palettes, use }: Palett
     return `<span style="background-color:${esc(sku.pbr.baseHex)}">${picture ? `<img src="${esc(picture)}" alt="" loading="lazy" decoding="async">` : ''}</span>`;
   };
   const board = (materials: ReturnType<typeof paletteMaterials>) => [materials.carcassDecorId, materials.frontDecorId];
+  function has(piece: EditorDesign, palette: DesignerPalette) {
+    const now = resolveMaterials(piece), its = paletteMaterials(palette, piece);
+    return board(its).join() === board(now).join() && its.handleFinish === now.handleFinish;
+  }
   function draw(design: EditorDesign) {
     host.replaceChildren(createCardRail(document, { title: 'Palettes', about: 'Body, fronts and metal chosen to go together', cards: palettes.map(palette => {
       const materials = paletteMaterials(palette, design);
@@ -41,15 +45,14 @@ export function createPaletteRail({ studioCtx, document, palettes, use }: Palett
   });
   return {
     host,
-    /** The palettes as this piece takes them, with the one it has marked. */
-    render(design: EditorDesign, wanted: boolean) {
+    /** The palettes as this piece takes them, with the one marked that all of `pieces` have: those a press goes to. */
+    render(design: EditorDesign, pieces: readonly EditorDesign[], wanted: boolean) {
       host.hidden = !wanted || !palettes.length;
       if (host.hidden) return;
       if (drawn !== (design.product ?? '')) { drawn = design.product ?? ''; draw(design); }
-      const now = resolveMaterials(design);
-      for (const palette of palettes) {
-        const its = paletteMaterials(palette, design);
-        host.querySelector(`[data-palette="${palette.id}"]`)?.setAttribute('aria-pressed', String(board(its).join() === board(now).join() && its.handleFinish === now.handleFinish));
+      for (const shown of host.querySelectorAll<HTMLElement>('[data-palette]')) {
+        const palette = palettes.find(({ id }) => id === shown.dataset.palette)!;
+        shown.setAttribute('aria-pressed', String(pieces.length > 0 && pieces.every(piece => has(piece, palette))));
       }
     },
   };

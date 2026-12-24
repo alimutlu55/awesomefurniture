@@ -1,6 +1,8 @@
 import { searchFor } from '../../basics/domain/language/word-search';
 import { translate } from './i18n/language';
 import { createFindBar } from './find-bar';
+import { esc } from './editor-format.js';
+import { keepFocus } from './keep-focus';
 import { about, card, chip, groupHeading, lookToggle, nothingHere, type Card } from './section-parts';
 
 /** One thing to put in or to choose: a card. Its `attributes` say what a press does, and who shows the page hears it. */
@@ -46,19 +48,21 @@ export function createProductPage({ document, id, search, over = [], under = [] 
     for (const part of over) part.classList.toggle('bar-away', !!question);
     for (const part of under) part.classList.toggle('bar-away', !!question || !!only);
     chips.hidden = !!question || there.length < 2;
-    const lines = [{ id: ALL, label: 'Everything' }, ...there].map(group => chip({ attributes: `data-group="${group.id}"`, label: group.label, on: group.id === (only?.id ?? ALL) })).join('');
+    const lines = [{ id: ALL, label: 'Everything' }, ...there].map(group => chip({ attributes: `data-group="${esc(group.id)}"`, label: group.label, on: group.id === (only?.id ?? ALL) })).join('');
     const cards = shown.map((group, i) => groupHeading(group.label, group.products.length, i ? '' : lookToggle(asList)) + group.products.map(card).join('')).join('');
     // As it was drawn it stays: a person keeps their place in it, and the button they are on.
     const now = lines + cards + question + word;
     if (now === drawn) return;
     drawn = now;
-    chips.innerHTML = lines;
-    body.innerHTML = cards ? (word && !question ? about(word) : '') + `<div class="bar-cards">${cards}</div>` : nothingHere(question ? 'Nothing was found. Try a shorter word.' : 'Nothing fits here now.');
+    keepFocus(host, () => {
+      chips.innerHTML = lines;
+      body.innerHTML = cards ? (word && !question ? about(word) : '') + `<div class="bar-cards">${cards}</div>` : nothingHere(question ? 'Nothing was found. Try a shorter word.' : 'Nothing fits here now.');
+    });
   }
   host.addEventListener('click', event => {
     const { group, look } = (event.target as HTMLElement).closest<HTMLElement>('button')?.dataset ?? {};
-    if (group !== undefined) { chosen = group; draw(); chips.querySelector<HTMLElement>(`[data-group="${group}"]`)?.focus({ preventScroll: true }); }
-    else if (look !== undefined) { asList = look === 'list'; draw(); body.querySelector<HTMLElement>(`[data-look="${look}"]`)?.focus({ preventScroll: true }); }
+    if (group !== undefined) chosen = group; else if (look !== undefined) asList = look === 'list'; else return;
+    draw();
   });
   return {
     host,

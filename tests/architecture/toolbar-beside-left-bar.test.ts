@@ -33,6 +33,7 @@ test('no tool of the bar or of its More opens a section of the left bar, and non
     assert.deepEqual(shown.filter(key => opensSection(key, has) || onSectionPage(key)), [], selection);
     assert.equal(new Set(shown).size, shown.length, `${selection}: ${shown.join(', ')}`);
   }
+  assert.ok(!keys(beside('all').more).includes('share') && keys(moreActionsFor('all', all)).includes('share'), 'Share is a line of Make beside the bar, and in More on a phone');
 });
 
 test('a phone has every tool a wider screen has in its left bar and toolbar together, and no tool of a phone is lost there', () => {

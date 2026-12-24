@@ -1,6 +1,6 @@
 import { createKneeSpaceCard } from './knee-space-card';
 import { createAddPages } from './add-pages';
-import { fittingAttributes, fittingGroups, fittingName, isFull } from './fitting-cards';
+import { fittingAttributes, fittingGroups, fittingName, noRoomWord } from './fitting-cards';
 import { fittingPicture } from '../../furniture/presentation/fitting-picture';
 import { categoriesForSpace, createAddSuggestions, menuGroup, orderForSpace } from './add-suggestions.js';
 import { FURNITURE } from '../../furniture/domain/furniture';
@@ -57,7 +57,8 @@ export function createAddMenuPresenter({ studioCtx, $, model, geometry, addCabin
         document: $('#pop2').ownerDocument, sheet: $('#pop2'), room: roomPage,
         fittings() {
             const cards = [...addMenu.addSuggestions().list, ...moreCards()];
-            return { groups: fittingGroups(cards, kneeSpace(model.activeCabinet())), full: isFull(cards) };
+            const piece = model.activeCabinet();
+            return { groups: fittingGroups(cards, kneeSpace(piece)), word: noRoomWord(cards, piece.state.secs[piece.chosen.bay].length > 0) };
         },
         plans: () => allowAutoDesign(model.activeCabinet().state), plan: () => $('#launch-wizard').click(),
     });

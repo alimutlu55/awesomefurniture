@@ -1,4 +1,4 @@
-import { WORKSHOP } from '../../layout/domain/pieces/left-bar-sections';
+import { WORKSHOP, WORKSHOP_TOOLS, type WorkshopToolId } from '../../layout/domain/pieces/left-bar-sections';
 import { groupHeading, heroCard, nothingHere, row } from '../../kit/presentation/section-parts';
 import { catalogPhoto } from '../../furniture/presentation/catalog-art';
 
@@ -22,25 +22,23 @@ export interface MakePagePorts {
 }
 
 interface Line {
-  readonly tool: string;
+  readonly heading: string;
   readonly icon: string;
   readonly title: string;
   readonly note: string;
   /** It is there for a room without furniture too. */
   readonly bare?: boolean;
 }
-/** The lines of the page under their headings. A new thing to make of a design is one line here and its tool. */
-const LINES: readonly { readonly heading: string; readonly lines: readonly Line[] }[] = [
-  { heading: 'Check it', lines: [
-    { tool: 'check', icon: 'built', title: 'Design check', note: 'Weights, gaps and safety' },
-    { tool: 'storage', icon: 'stores', title: 'Storage and fit', note: 'How much it holds' }] },
-  { heading: 'Take it to the workshop', lines: [
-    { tool: 'drawings', icon: 'drawings', title: 'Technical drawings', note: 'PDF with every size', bare: true },
-    { tool: 'cutting-list', icon: 'parts', title: 'Parts and cutting list', note: 'Boards, edges, hardware' },
-    { tool: 'pictures', icon: 'camera', title: 'Export images & 3D', note: 'PNG and 3D files' }] },
-  { heading: 'Show it', lines: [
-    { tool: 'share', icon: 'share', title: 'Share', note: 'A link anyone can open', bare: true }] },
-];
+const CHECK = 'Check it', TAKE = 'Take it to the workshop', SHOW = 'Show it';
+/** How each tool stands on the page, and the heading it stands under. */
+const LINES: Readonly<Record<WorkshopToolId, Line>> = {
+  check: { heading: CHECK, icon: 'built', title: 'Design check', note: 'Weights, gaps and safety' },
+  storage: { heading: CHECK, icon: 'stores', title: 'Storage and fit', note: 'How much it holds' },
+  drawings: { heading: TAKE, icon: 'drawings', title: 'Technical drawings', note: 'PDF with every size', bare: true },
+  'cutting-list': { heading: TAKE, icon: 'parts', title: 'Parts and cutting list', note: 'Boards, edges, hardware' },
+  pictures: { heading: TAKE, icon: 'camera', title: 'Export images & 3D', note: 'PNG and 3D files' },
+  share: { heading: SHOW, icon: 'share', title: 'Share', note: 'A link anyone can open', bare: true },
+};
 
 /**
  * Make beside the room: what a workshop needs of the design, on one page. Its big card takes the chosen piece apart; its
@@ -56,7 +54,8 @@ export function createMakePage({ document, frame, workshop, furnished }: MakePag
     panel.setAttribute('aria-label', 'Make');
     /** What is about the furniture says so in its attributes, and is there only with some in the room. */
     const only = (furniture: boolean) => furniture ? ' data-furnished' : '';
-    const groups = LINES.map(({ heading, lines }) => ({ heading, lines: lines.filter(({ tool }) => workshop[tool]) })).filter(({ lines }) => lines.length);
+    const lines = WORKSHOP_TOOLS.filter(tool => workshop[tool]).map(tool => ({ tool, ...LINES[tool] }));
+    const groups = [...new Set(lines.map(({ heading }) => heading))].map(heading => ({ heading, lines: lines.filter(line => line.heading === heading) }));
     panel.innerHTML = (workshop.make ? '<div data-furnished>' + heroCard({ art: catalogPhoto('kitchen-bins'), title: 'See how it is built', text: 'Every part and joint, taken apart step by step',
       tag: 'ASSEMBLY', action: { attributes: 'data-tool="make"', icon: 'apart', label: 'Open' } }) + '</div>' : '')
       + '<div data-bare>' + nothingHere('There is no furniture in the room yet. Add a piece first.', '<button type="button" class="bar-do" data-tool="add">Add furniture</button>') + '</div>'
@@ -66,14 +65,20 @@ export function createMakePage({ document, frame, workshop, furnished }: MakePag
     return { panel, refresh: [...panel.querySelectorAll<HTMLElement>('.bar-row')].flatMap(line => workshop[line.dataset.tool!]!.tag?.(line) ?? []) };
   }
   let page: ReturnType<typeof build> | undefined;
+  /** Shows the design as it is now. */
+  function draw({ panel, refresh }: ReturnType<typeof build>) {
+    const there = furnished();
+    panel.querySelectorAll<HTMLElement>('[data-furnished]').forEach(part => { part.hidden = !there; });
+    panel.querySelector<HTMLElement>('[data-bare]')!.hidden = there;
+    for (const bring of refresh) bring();
+  }
   return {
     open() {
-      const { panel, refresh } = page ??= build(), there = furnished();
-      panel.querySelectorAll<HTMLElement>('[data-furnished]').forEach(part => { part.hidden = !there; });
-      panel.querySelector<HTMLElement>('[data-bare]')!.hidden = there;
-      for (const bring of refresh) bring();
-      panel.scrollTop = 0;
-      panel.classList.add('show');
+      draw(page ??= build());
+      page.panel.scrollTop = 0;
+      page.panel.classList.add('show');
     },
+    /** After any change of the design: an open page follows it. */
+    sync() { if (page?.panel.classList.contains('show')) draw(page); },
   };
 }

@@ -2,6 +2,8 @@ import { roomSizes, setRoomSize, type RoomSizeKey } from '../../room/domain/room
 import type { Studio } from '../../design/domain/studio/studio';
 import type { RoomSelection } from '../../editing/application/room-selection';
 import { createCardRail } from '../../kit/presentation/card-rail';
+import { esc } from '../../kit/presentation/editor-format.js';
+import { keepFocus } from '../../kit/presentation/keep-focus';
 import { createProductPage } from '../../kit/presentation/product-page';
 import { card, cardGrid, groupHeading, headingLink, heroCard, swatch } from '../../kit/presentation/section-parts';
 import { createSizeTiles } from '../../kit/presentation/size-tiles';
@@ -36,20 +38,20 @@ export function createRoomPage({ document, getStudio, getSelection, editStudio, 
   const page = createProductPage({ document, id: 'room-filter', over: [sizes.host, plan, first, walls], under: [last] });
   let painted = '', shaped: boolean | undefined;
 
-  /** The colour of the walls, and a few more a tap away. */
+  /** The colour of the walls, and a few more a tap away. A maker's colour keeps its name in every language; the app's own has a word. */
   function drawPaint(show: boolean) {
     const samples = show ? paints.samples(SAMPLES, render) : [], now = JSON.stringify(samples);
     if (now === painted) return;
     painted = now;
     walls.innerHTML = samples.length ? groupHeading('Wall paint', undefined, headingLink('data-tool="room-paint"', 'All paints'))
-      + cardGrid(samples.map(({ id, color, name, on }) => card({ attributes: id ? `data-room-paint="${id}"` : '', art: swatch(color), name, note: on ? 'Now' : 'Paint', on, asWritten: true })), 'three') : '';
+      + cardGrid(samples.map(({ id, color, name, on }) => card({ attributes: id ? `data-room-paint="${esc(id)}"` : '', art: swatch(color), name, note: on ? 'Now' : 'Paint', on, asWritten: !!id })), 'three') : '';
   }
   /** The shapes a room can have, once: they are the same for every room. */
   function drawShapes(room: boolean) {
     if (room === shaped) return;
     shaped = room;
     const rail = createCardRail(document, { title: 'Room shapes', about: room ? 'Add another room beside yours' : 'Start with the shape of your room',
-      cards: parts.rooms().map(({ id, name, description, art }) => card({ attributes: `data-studio="${id}"`, art, name, note: description, press: room ? { icon: 'plus', label: 'Add room' } : { icon: 'done', label: 'Use shape' } })) });
+      cards: parts.rooms().map(({ id, name, description, art }) => card({ attributes: `data-studio="${esc(id)}"`, art, name, note: description, press: room ? { icon: 'plus', label: 'Add room' } : { icon: 'done', label: 'Use shape' } })) });
     first.replaceChildren(...(room ? [] : [rail]));
     last.replaceChildren(...(room ? [rail] : []));
   }
@@ -57,9 +59,8 @@ export function createRoomPage({ document, getStudio, getSelection, editStudio, 
     const studio = getStudio(), whole = !!studio && getSelection()?.kind !== 'wall';
     sizes.render(whole ? roomSizes(studio) : []);
     plan.hidden = !whole;
-    drawPaint(whole);
-    drawShapes(!!studio);
     first.hidden = last.hidden = !!studio && !whole;
+    keepFocus(page.host, () => { drawPaint(whole); drawShapes(!!studio); });
     page.show(parts.groups());
   }
   page.host.addEventListener('click', event => {

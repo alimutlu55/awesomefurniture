@@ -60,6 +60,8 @@ export interface MaterialPanelPorts {
   /** Picks the pieces that take the shown part's finish (piece-picker.ts); absent or 1 piece: no Select. */
   pick?(part: { zone: TargetZone; id: string }): void;
   pieces(): number;
+  /** The pieces a finish goes to when it is not the shown one's alone: only what they share is marked. Null: the shown one. */
+  several(): readonly EditorDesign[] | null;
   /** The materials the business offers (its catalog's `materials`). */
   materials: readonly BoardDecorSKU[];
 }
@@ -122,7 +124,7 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
   /** A sample of the rows goes on what is chosen; one of the backsplash, listed under the worktop, on that. */
   function apply(zone: TargetZone, sku: BoardDecorSKU) {
     const all = part.id === 'whole';
-    if ((all ? ports.whole(sku.id) : ports.decor(zone, sku.id)) || wears(zone, sku.id)) {
+    if ((all ? ports.whole(sku.id) : ports.decor(zone, sku.id)) || worn(zone) === sku.id) {
       library.remember(sku.id);
       signal(all ? 'whole' : zone);
       if (shelf === 'recent') render(true);
@@ -147,13 +149,21 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
   }
   function choose(next: Part) { if (next !== part) { part = next; signal(means(next)); render(true); } }
   const zoneOf = () => part.zones[0];
-  const currentDecor = (zone: TargetZone) => {
+  const decorOf = (piece: Partial<EditorDesign>, zone: TargetZone) => {
     // The board its card is: a piece can be cut from another thickness of it (`chosenBoard`).
-    const id = resolveMaterials(design ?? {})[materialZoneFields[zone]];
+    const id = resolveMaterials(piece)[materialZoneFields[zone]];
     return id && chosenBoard(studioCtx, id);
   };
-  /** The sample is what the boards shown are cut from: all of them, where the whole piece is chosen. */
-  const wears = (zone: TargetZone, id: string | undefined) => (part.zones.includes(zone) ? part.zones : [zone]).every(one => currentDecor(one) === id);
+  const currentDecor = (zone: TargetZone) => decorOf(design ?? {}, zone);
+  /** The pieces a finish goes to. */
+  const pieces = (): readonly EditorDesign[] => ports.several() ?? (design ? [design] : []);
+  /** What the boards of a sample's row are cut from: all of them, where the whole piece is chosen, and in every piece that has
+   * them. Undefined where they differ. */
+  function worn(zone: TargetZone): string | undefined {
+    const zones = part.zones.includes(zone) ? part.zones : [zone];
+    const boards = new Set(pieces().flatMap(piece => { const has = boardFinishZones(piece); return zones.filter(one => has.includes(one)).map(one => decorOf(piece, one)); }));
+    return boards.size === 1 ? [...boards][0] : undefined;
+  }
   const paint = (pic: HTMLElement, sku: BoardDecorSKU | null) => {
     pic.style.backgroundColor = sku?.pbr.baseHex ?? '';
     pic.style.backgroundImage = sku && swatchPicture(sku) ? `url("${swatchPicture(sku)}")` : '';
@@ -284,7 +294,7 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
     }
     kept.value = shelf;
     find.show('Search by name or code…', shelf !== 'all');
-    palettes.render(design, part.id === 'whole' && shelf === 'all' && !question());
+    palettes.render(design, pieces(), part.id === 'whole' && shelf === 'all' && !question());
     const active = materials.find(s => s.id === currentDecor(zoneOf()));
     whole.hidden = single || part.id === 'worktop' || !active;
     whole.disabled = !active?.allowedZones.includes('carcass') || !active.allowedZones.includes('fronts');
@@ -297,12 +307,15 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
     }
     renderMatch();
     follows.hidden = !!currentDecor(zone) || zone === 'worktop';
+    const now = new Map<string | undefined, string | undefined>();
     for (const b of body.querySelectorAll<HTMLElement>('.mp-card')) {
-      const on = wears(b.dataset.decorZone as TargetZone, b.dataset.decorId);
+      const { decorZone, decorId } = b.dataset;
+      if (!now.has(decorZone)) now.set(decorZone, worn(decorZone as TargetZone));
+      const on = now.get(decorZone) === decorId;
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     }
-    const pick = $<HTMLButtonElement>('[data-mp-pick]'), pieces = ports.pieces();
-    pick.hidden = !ports.pick || pieces < 2;
+    const pick = $<HTMLButtonElement>('[data-mp-pick]');
+    pick.hidden = !ports.pick || ports.pieces() < 2;
     pick.setAttribute('aria-label', `Choose the pieces that take this ${(single && part.id !== 'worktop' ? 'board' : part.title.toLowerCase())} finish`);
     // The whole look of a piece is given with Copy finish, on the toolbar.
     $<HTMLElement>('[data-mp-others]').hidden = pick.hidden || part.id === 'whole' || !currentDecor(zone);

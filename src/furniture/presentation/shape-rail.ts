@@ -1,5 +1,7 @@
 import type { ShapeTemplateId } from '../../design/domain/wardrobe/shape/outline';
 import { createCardRail } from '../../kit/presentation/card-rail';
+import { esc } from '../../kit/presentation/editor-format.js';
+import { keepFocus } from '../../kit/presentation/keep-focus';
 import { card } from '../../kit/presentation/section-parts';
 import type { FurnitureOffer } from '../domain/furniture-offer';
 import { catalogPhoto } from './catalog-art';
@@ -9,7 +11,7 @@ import { shapeTemplates } from './shape-art';
  * longer offered (a saved sloped wardrobe keeps its card, under the registry's name), in the registry's order. */
 export function shapeCards(offer: Pick<FurnitureOffer, 'shapes' | 'offersShape'>, active: string): string[] {
   return shapeTemplates().filter(({ id }) => offer.offersShape(id) || id === active).map(({ id, name, note }) => card({
-    attributes: `data-template="${id}"`, art: catalogPhoto('shape-' + id), name: offer.shapes.find(entry => entry.id === id)?.label ?? name, note, on: id === active,
+    attributes: `data-template="${esc(id)}"`, art: catalogPhoto('shape-' + id), name: offer.shapes.find(entry => entry.id === id)?.label ?? name, note, on: id === active,
     press: id === active ? { icon: 'done', label: 'Now' } : { icon: 'plus', label: 'Use' },
   }));
 }
@@ -33,7 +35,7 @@ export function createShapeRail({ document, host, offer, active, choose }: {
       shown = now;
       // The row stays where a person paged it to.
       const row = () => host.querySelector('.rail-cards'), at = row()?.scrollLeft ?? 0;
-      host.replaceChildren(createCardRail(document, { title: 'Shape', cards }));
+      keepFocus(host, () => { host.replaceChildren(createCardRail(document, { title: 'Shape', cards })); });
       if (at) row()!.scrollLeft = at;
     },
   };
