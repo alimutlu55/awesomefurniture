@@ -18,7 +18,7 @@ import { createInteractionState } from '../../src/editing/presentation/interacti
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { editsOf } from '../helpers/edits';
 
-const WIDE = 1000, HIGH = 700;
+const WIDE = 1000, HIGH = 700, CANVAS = { left: 320, top: 64 };
 interface Piece { x: number; y?: number; z: number; angle?: number; state: object }
 const wallUnit = (x: number, z: number, y = 142, angle = 0): Piece => ({ x, y, z, angle, state: { ...createKitchenDesign(PLATFORM_STUDIO, 'upper'), w: 60, h: 70, d: 35 } });
 const tall = (x: number): Piece => ({ x, z: 29, state: { ...createKitchenDesign(PLATFORM_STUDIO, 'tall'), w: 60, d: 58, h: 215 } });
@@ -41,7 +41,7 @@ function room(hung: Piece, others: Piece[] = [], { studio = empty(), eye = [-20,
   const place = () => { Gr.position.set(one.x, one.y || 0, one.z); Gr.rotation.y = one.angle * Math.PI / 180; Gr.updateMatrixWorld(true); };
   place();
   const { history, steps } = editsOf(model), interactionState = createInteractionState(), renderState = { Gr, hits: [box], wardrobeGroups: [Gr] }, said: string[] = [];
-  const resources = { cam, cv: { style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: WIDE, height: HIGH }) } };
+  const resources = { cam, cv: { style: {}, getBoundingClientRect: () => ({ ...CANVAS, width: WIDE, height: HIGH }) } };
   const picking = createScenePicking({ studioCtx: PLATFORM_STUDIO, dom: {}, interactionState, renderState, resources, model } as never);
   const el = Math.asin((cam.position.y - look[1]!) / cam.position.distanceTo(new THREE.Vector3().fromArray(look)));
   const drag = createCabinetDrag({
@@ -54,7 +54,7 @@ function room(hung: Piece, others: Piece[] = [], { studio = empty(), eye = [-20,
   const held = () => { place(); return picking.screenPoint(Gr.localToWorld(new THREE.Vector3(w * .3, h * .15, d / 2))); };
   const at = () => ({ x: Math.round(one.x * 10) / 10, y: Math.round((one.y || 0) * 10) / 10, z: Math.round(one.z * 10) / 10 });
   let from = held(), now = { x: 0, y: 0 };
-  const event = (keys: object) => ({ clientX: from.x + now.x, clientY: from.y + now.y, pointerType: 'mouse', shiftKey: false, altKey: false, ...keys }) as unknown as PointerEvent;
+  const event = (keys: object) => ({ clientX: CANVAS.left + from.x + now.x, clientY: CANVAS.top + from.y + now.y, pointerType: 'mouse', shiftKey: false, altKey: false, ...keys }) as unknown as PointerEvent;
   return {
     at, held, steps, said, model,
     take() { from = held(); now = { x: 0, y: 0 }; drag.beginWardrobeDrag(event({}), 'floor'); },
@@ -145,15 +145,18 @@ test('added in the same place as another piece it comes out of it, up to where i
   }
 });
 
-test('seen from its side it is pushed on against a wall without running off along it or rising', () => {
-  for (const aside of [70, 80, 85]) {
-    const r = room(wallUnit(0, 90), [], view([0, 175, 60], aside, 15));
+test('seen from its side it stops at the wall it is pushed on against, never leaps, and comes back with the pointer', () => {
+  for (const aside of [60, 66, 70, 75, 85]) for (const [down, gap] of [[15, 40], [25, 15], [35, 15]] as const) {
+    const r = room(wallUnit(0, 17.5 + gap), [], view([0, 175, 17.5 + gap], aside, down)), way = Array.from({ length: 160 }, (_, k) => k + 1);
     r.take();
-    let x = 0;
-    while (r.at().z > 17.6 && x < 300) r.to(x += 4, 0);
-    assert.ok(x < 300, `${aside}: it reached the wall`);
-    const met = r.at(), on = r.to(x + 40, 0);
-    assert.ok(Math.abs(on.x - met.x) < 25 && on.y === 142, `${aside}: from ${JSON.stringify(met)} to ${JSON.stringify(on)}`);
+    let was = r.at(), met = false;
+    for (const px of [...way, ...way.slice(0, -1).reverse(), 0]) {
+      const now = r.to(px, px / 6, { altKey: true }), leap = Math.hypot(now.x - was.x, now.y - was.y, now.z - was.z);
+      assert.ok(leap < 10, `${aside} aside, ${down} down, pixel ${px}: from ${JSON.stringify(was)} to ${JSON.stringify(now)}`);
+      met ||= now.z < 17.6; was = now;
+    }
+    assert.ok(met, `${aside} aside, ${down} down: it reached the wall`);
+    assert.deepEqual(was, { x: 0, y: 142, z: 17.5 + gap }, `${aside} aside, ${down} down: back where it was`);
   }
 });
 

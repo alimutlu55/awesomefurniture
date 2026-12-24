@@ -56,11 +56,10 @@ const shown = (a: OnScreen, b: OnScreen) => a.x * b.y - a.y * b.x;
 const showsDepth = ({ along, out, y }: Shown) => Math.abs(shown(out, y)) > Math.abs(shown(along, y));
 
 /** Wall units: the pointer moves them in an upright plane: up or down, and along their wall or (`way` out) off it. `angle`: the
- * way it faces. A plane that shows less than `least` of itself, seen nearly edge on, shows no travel along it: there the
- * pointer only raises and lowers. */
-function travelUpright(projected: Shown, { x: dx, y: dy }: OnScreen, angle: number, way: 'along' | 'out' = 'along', least = .15): Travel {
+ * way it faces. A plane seen nearly edge on shows no travel along it: there the pointer only raises and lowers. */
+function travelUpright(projected: Shown, { x: dx, y: dy }: OnScreen, angle: number, way: 'along' | 'out' = 'along'): Travel {
   const u = projected[way], v = projected.y, det = shown(u, v), upright = v.x * v.x + v.y * v.y;
-  if (Math.abs(det) < least * upright) return { y: (dx * v.x + dy * v.y) / upright };
+  if (Math.abs(det) < .15 * upright) return { y: (dx * v.x + dy * v.y) / upright };
   if (Math.abs(det) > .01) {
     const far = (dx * v.y - dy * v.x) / det, axis = pieceAxes(angle)[way === 'along' ? 'u' : 'f'];
     return { x: far * axis.x, y: (u.x * dy - u.y * dx) / det, z: far * axis.z };
@@ -74,6 +73,12 @@ export function floorShows({ x, y, z }: Shown): boolean {
   return shown(x, z) >= .15 * (y.x * y.x + y.y * y.y);
 }
 
+/** Whether the view shows its front well enough to go on up a face it meets on its way across the floor. Seen from its side, a
+ * pointer pushed on past the face says neither along it nor up it: the piece stops there, and is taken up from there. */
+export function frontShows({ along, y }: Shown): boolean {
+  return Math.abs(shown(along, y)) >= .5 * (y.x * y.x + y.y * y.y);
+}
+
 /** Whether a piece carried across the floor to `goal` was stopped on its way back: it stands at `at`, the way it faces in
  * front of it. */
 export function stoppedBehind(goal: Place, at: Place, angle: number): boolean {
@@ -82,10 +87,9 @@ export function stoppedBehind(goal: Place, at: Place, angle: number): boolean {
 }
 
 /** How far the pointer carries a piece along and up the face it met, as on its wall. Null: it is not `catches` centimetres
- * above the place it met it at, so it goes across the floor; a drag that goes a little too far does not raise it. Pushed on
- * into a face seen from its side, the piece does not run off along it. */
+ * above the place it met it at, so it goes across the floor; a drag that goes a little too far does not raise it. */
 export function travelUpFace(face: Face, pointer: OnScreen, angle: number, catches: number): Travel | null {
-  const travel = travelUpright(face.projected, { x: pointer.x - face.x, y: pointer.y - face.y }, angle, 'along', .5);
+  const travel = travelUpright(face.projected, { x: pointer.x - face.x, y: pointer.y - face.y }, angle);
   return (travel.y ?? 0) > catches ? travel : null;
 }
 

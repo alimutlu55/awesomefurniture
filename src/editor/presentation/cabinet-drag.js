@@ -7,7 +7,7 @@ import { createSceneSmartGuides } from '../../layout/presentation/scene-smart-gu
 import { piecePoint, snapTurn } from '../../kit/domain/pieces/piece-motion';
 import { sweptAngle } from '../../layout/presentation/turn-gesture';
 import { createWorktopRiders } from '../../layout/presentation/worktop-riders';
-import { caughtPlace, floorShows, gapSides, pieceTravel, stoppedBehind, travelUpFace } from '../../layout/presentation/cabinet-travel';
+import { caughtPlace, floorShows, frontShows, gapSides, pieceTravel, stoppedBehind, travelUpFace } from '../../layout/presentation/cabinet-travel';
 import { snapToleranceCm } from '../../basics/domain/geometry/alignment';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'camera' | 'inspector' | 'model' | 'picking' | 'interactionState' | 'cameraState' | 'resources' | 'sceneCommands' | 'renderState' | 'history' | 'cabinetGeometry'> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> & { wallGuide(segment: { a: { x: number; z: number }; b: { x: number; z: number } } | null): void; assist(sides: import('../../room/domain/scene-gaps').GapSide[] | null): void; } }} ports */
@@ -109,7 +109,7 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
         let travel = up();
         if (!travel) {
             sceneCommands.previewTranslation(g.id, goal);
-            g.face = g.ground && stoppedBehind(goal, { x: w.x, y: w.y || 0, z: w.z }, w.angle) && planeOf(w, g.projected) === 'wall' ? faceBehind(g, w) : null;
+            g.face = g.ground && frontShows(g.projected) && stoppedBehind(goal, { x: w.x, y: w.y || 0, z: w.z }, w.angle) && planeOf(w, g.projected) === 'wall' ? faceBehind(g, w) : null;
             travel = up();
         }
         if (!travel) g.face = null;
