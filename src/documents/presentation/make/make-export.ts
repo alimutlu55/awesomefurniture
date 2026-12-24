@@ -211,7 +211,7 @@ const line = (a: Pt, b: Pt, pen: Parameters<typeof shape>[1] = 'thin') => shape(
 function frame(info: ExportInfo, piece: MakePiece, page: number, pages: number, heading: string): Mark[] {
   const y = PH - M - TITLE, { w, h, d } = overallOf(piece);
   return [box(M, M, PW - M, PH - M, 'frame'), line(P(M, y), P(PW - M, y), 'outline'),
-    words(P(M + 4, y + 9), info.title, 'project'), words(P(150, y + 9), translate(heading), 'heading'),
+    words(P(M + 4, y + 9), translate(info.title), 'project'), words(P(150, y + 9), translate(heading), 'heading'),
     words(P(270, y + 9), `${mm(w)} × ${mm(h)} × ${mm(d)} mm`, 'value'), words(P(PW - M - 4, y + 9), `${page} / ${pages}`, 'value', 'end')];
 }
 

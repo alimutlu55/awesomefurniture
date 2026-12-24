@@ -7,9 +7,10 @@ export const SLOT = '\u0001';
 /** The attributes a language is applied to (kit/presentation/i18n/localized-ui.ts). */
 const READ = 'aria-label|title|placeholder|data-tip|alt';
 const READ_PROPERTIES = new Set(['textContent', 'innerText', 'title', 'placeholder', 'alt', 'ariaLabel', 'tip']);
-/** Modules whose words no one reads in the app: the site has pages of its own per language, the assistants and the spec
- * speak English, pictures speaks to the image model and the planner to its own checks. */
-const ELSEWHERE = new Set(['website', 'assistants', 'spec', 'setup', 'usage', 'pictures', 'planner']);
+/** Files whose words no one reads in the app: the site has pages of its own per language (but its `experience` and
+ * `viewport` are drawn in the editor), the assistants and the spec speak English, the planner speaks to its own checks
+ * and pictures' `application` to the image model. */
+const ELSEWHERE = /^src\/(?:website\/(?!presentation\/(?:experience|viewport)\/)|assistants\/|spec\/|setup\/|planner\/|pictures\/application\/)/;
 /** Files that speak to someone else than the person at the editor: what a business can set in its profile, what a front, a
  * fitting or a finish is (told to the assistants), hardware (its shown texts are read from the registry itself), and the
  * planner's remarks, which the panel says in its own words (kit/presentation/storage-tags.js). */
@@ -58,7 +59,7 @@ const saidToDevelopers = node => ts.isThrowStatement(node) || ts.isNewExpression
 export function uiWords(directory = 'src') {
   const found = [];
   for (const file of sourceFiles(directory)) {
-    if (ELSEWHERE.has(file.split('/')[1]) || TO_OTHERS.test(file) || layerOf(file) === 'infrastructure') continue;
+    if (ELSEWHERE.test(file) || TO_OTHERS.test(file) || layerOf(file) === 'infrastructure') continue;
     const drawn = ['presentation', 'app'].includes(layerOf(file)), source = parseSource(file, readFileSync(file, 'utf8'));
     const add = (node, text) => {
       const words = text.replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();

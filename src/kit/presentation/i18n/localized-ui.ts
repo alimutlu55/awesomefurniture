@@ -31,7 +31,7 @@ export function bindLocalizedUi(root: Root): () => void {
       if (node.getAttribute('data-i18n-preserve-attributes')?.split(' ').includes(name)) continue;
       const value = node.getAttribute(name); if (value === null) continue;
       const old = saved.get(name), source = old && value === old.displayed ? old.source : value;
-      const displayed = translate(source); saved.set(name, { source, displayed });
+      const displayed = inSense(source, node); saved.set(name, { source, displayed });
       if (value !== displayed) node.setAttribute(name, displayed);
     }
   }

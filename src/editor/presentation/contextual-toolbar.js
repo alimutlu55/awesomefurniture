@@ -83,7 +83,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         ? furnitureMoreFor(selection, compactLayout?.matches, allowed, parts) ?? moreActionsFor(selection, allowed, parts)
         : key === 'replace' ? replacements() : key === 'make-view' ? makeViewActionsFor(allowed) : undefined;
     /** Front, a door's or drawer's, is another word than the front view in most languages (localized-ui.ts). */
-    const sense = (b, key) => { if (key === 'leaf-front' || key === 'drawer-front') b.dataset.i18nSense = 'door or drawer'; };
+    const sense = (b, key) => { b.dataset.i18nSense = key === 'leaf-front' || key === 'drawer-front' ? 'door or drawer' : 'tool'; };
     /** A tool the selected part can do but not now: disabled, saying why. */
     const block = (b, key) => {
         const reason = blockedReason(current.selection, current.parts, key);

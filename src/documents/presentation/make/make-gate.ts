@@ -109,14 +109,14 @@ export function createMakeGate(studioCtx: StudioContext, host: Host) {
           return;
         }
         if (kind === 'mpr' || kind === 'cix') {
-          const translate = kind === 'mpr' ? partProgramToMpr : partProgramToCix;
+          const programFile = kind === 'mpr' ? partProgramToMpr : partProgramToCix;
           for (const part of piece.parts) {
             const prog = compilePartProgram(studioCtx, piece, part, {
               partCode: `${piece.piece.mark}-P${part.n}`, datum: 'pre-edge',
               ...(typeof band === 'number' ? { bandOverrideMm: band } : {}),
             });
             if (prog.route === 'saw') continue;
-            const cam = translate(prog, name);
+            const cam = programFile(prog, name);
             await saveFile(doc, cam.file, new Blob([cam.content], { type: 'text/plain' }));
           }
           note('saved');
