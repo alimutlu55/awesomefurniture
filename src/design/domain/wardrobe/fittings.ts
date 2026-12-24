@@ -17,6 +17,7 @@
  * It compiles without these:
  *   - how one only for kitchen units is drawn in 3D: a plain front until kitchen-fitting-renderer.ts draws it;
  *   - its picture in the Add item menu, in room/presentation/picker-preview.ts (fitting-preview.test.ts asks for it);
+ *   - its names in the six languages, in kit/presentation/i18n/locales/ (untranslated-words.test.ts asks for them);
  *   - how many possessions it holds, in planner/wardrobe-planner.js (`capacitiesOf`), if it holds any.
  * Something that simply stands on a shelf (bags, hats...) is not a fitting: add it to possessions.ts.
  *

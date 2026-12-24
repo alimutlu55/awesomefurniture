@@ -7,8 +7,8 @@ export function doorFactsHtml(f: DoorFacts): string {
   const H = 132, k = H / f.height, W = Math.max(24, f.width * k), left = f.hinges.side === 'left';
   const hinges = f.hinges.at.map(y => `<rect x="${(left ? 2 : W - 8).toFixed(1)}" y="${(H - y * k - 3).toFixed(1)}" width="6" height="6" rx="3" fill="currentColor"/>`).join('');
   const handle = f.handle ? `<rect x="${(f.handle.x * k - 1.5).toFixed(1)}" y="${(H - f.handle.y * k - 9).toFixed(1)}" width="3" height="18" rx="1.5" fill="currentColor"/>` : '';
-  // Numbers and names stay as they are; words are the editor's to translate. Labels muted, values in ink.
-  const row = (label: string, value: string, literal = true) => `<span style="color:var(--mute,#7d725f)">${esc(label)}</span><b${literal ? ' translate="no"' : ''} style="font-weight:600">${esc(value)}</b>`;
+  // Labels muted, values in ink.
+  const row = (label: string, value: string) => `<span style="color:var(--mute,#7d725f)">${esc(label)}</span><b style="font-weight:600">${esc(value)}</b>`;
   const tone = { ok: ['#2f6b3c', '#2f6b3c1a'], warning: ['#8a5a00', '#c58a1a24'], critical: ['#a3271c', '#c4382a1f'] }[f.status.severity];
   const badge = f.status.severity === 'ok' ? 'OK' : f.status.severity === 'warning' ? 'Check' : 'Problem';
   const chip = `display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;color:${tone[0]};background:${tone[1]}`;
@@ -19,9 +19,9 @@ export function doorFactsHtml(f: DoorFacts): string {
     + `<rect x="0" y="0" width="${W.toFixed(1)}" height="${H}" rx="1.5" fill="var(--panel)" stroke="currentColor" stroke-width="1"/>${hinges}${handle}</svg>`
     + `<div style="display:grid;grid-template-columns:max-content 1fr;gap:7px 14px;font-size:12.5px;align-items:baseline;flex:1">`
     + row('Size', `${f.width} × ${f.height} × ${f.thickness} mm`) + row('Decor', f.decor)
-    + row('Hinges', `${f.hinges.count} × ${f.hinges.name}`) + row('Soft-close', f.hinges.softClose ? 'Yes' : 'No', false)
-    + row('Opens', `${f.hinges.angle}°`) + row('Hinged', f.hinges.side === 'left' ? 'Left' : 'Right', false)
-    + row('Handle', f.grip ?? f.handle?.label ?? 'Push-to-open', !!f.handle)
+    + row('Hinges', `${f.hinges.count} × ${f.hinges.name}`) + row('Soft-close', f.hinges.softClose ? 'Yes' : 'No')
+    + row('Opens', `${f.hinges.angle}°`) + row('Hinged', f.hinges.side === 'left' ? 'Left' : 'Right')
+    + row('Handle', f.grip ?? f.handle?.label ?? 'Push-to-open')
     + `<span style="color:var(--mute,#7d725f)">Rules</span><span><b data-status="${f.status.severity}" style="${chip}">${badge}</b></span>`
     + why + `</div></div>`;
 }

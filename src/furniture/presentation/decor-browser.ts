@@ -2,6 +2,7 @@ import type { TargetZone } from '../../design/domain/wardrobe/material-choices';
 import { decorBadge, type BoardDecorSKU } from '../../catalogue/domain/materials/decor-catalog';
 import { browseMaterials, materialFilters, type MaterialFilter } from '../../catalogue/domain/materials/material-browser';
 import { bindLoadingImage } from '../../kit/presentation/components/loading-image';
+import { translate } from '../../kit/presentation/i18n/language';
 
 /** A plywood's sample as the app draws it: its pale face over its edge, light and dark layers in turn. */
 const plySwatch = (hex: string) => `linear-gradient(${hex} 62%, transparent 62%), repeating-linear-gradient(to top, ${hex} 0 2.5px, #b3946b 2.5px 5px)`;
@@ -31,7 +32,7 @@ export function appendDecorBrowser(
     const items = materials();
     drawn = listed();
     for (const pill of pills.querySelectorAll<HTMLElement>('button')) pill.hidden = !browseMaterials(items, zone, '', pill.dataset.materialFilter as MaterialFilter).length;
-    for (const sku of browseMaterials(items, zone, search.value, filter)) {
+    for (const sku of browseMaterials(items, zone, search.value, filter, translate)) {
       const button = doc.createElement('button');
       button.type = 'button'; button.className = 'decor-option'; button.dataset.decorZone = zone; button.dataset.decorId = sku.id;
       button.title = `${sku.name} · ${decorBadge(sku)}`;
@@ -47,7 +48,7 @@ export function appendDecorBrowser(
         thumbnail.alt = ''; thumbnail.loading = 'lazy'; thumbnail.decoding = 'async';
         thumbnail.src = image; swatch.append(thumbnail); bindLoadingImage(thumbnail, swatch);
       }
-      const name = doc.createElement('span'); name.textContent = sku.name; name.setAttribute('translate', 'no');
+      const name = doc.createElement('span'); name.textContent = sku.name;
       const badge = doc.createElement('small'); badge.textContent = `${sku.manufacturer} · ${sku.code} ${sku.surfaceStructure}`;
       button.append(swatch, name, badge); button.onclick = () => select(zone, sku.id); grid.appendChild(button);
     }

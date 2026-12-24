@@ -171,7 +171,7 @@ export function createMakeMarks({ studioCtx }: { readonly studioCtx: StudioConte
     // The callout stands clear of the joint, beside it where the view has room, with a leader to the nearest fastener.
     const rows = fixing.hardware.map(h => {
       const disp = hardwareDisplay(h);
-      return { ...h, name: esc(translate(disp.name)), label: `×${h.qty}`, small: esc(disp.size) };
+      return { ...h, name: esc(translate(disp.name)), label: `×${h.qty}`, small: esc(translate(disp.size)) };
     });
     // How it goes in, as the manual's arrow says it: turned, tapped, hammered, by hand (the hardware registry's cue).
     const cue = esc(translate(fittingTools(fixing.hardware[0]!.kind, fixing.hardware[0]!.size).cue));

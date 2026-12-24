@@ -76,6 +76,10 @@
 @media(max-width:370px){
  .fv-gallery:not(.fv-start) header strong{font-size:0;gap:0}
 }
+/* Longer words on the buttons need the name's place on wider phones too; the house stays. */
+@media(max-width:430px){
+ .fv-gallery:is(:lang(de),:lang(es),:lang(fr),:lang(pt)):not(.fv-start) header strong{font-size:0;gap:0}
+}
 
 /* Keep the room mounted and the drafting paper visible until the start card closes. */
 #app:has(.fv-start) :is(#c,#labels,#item-resize-handles,#hint,#empty-scene){visibility:hidden}

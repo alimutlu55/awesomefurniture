@@ -47,7 +47,7 @@ export function createDayDial(ports: DayDialPorts) {
   const { document: doc, lifetime } = ports;
   const button = doc.createElement('button');
   button.type = 'button'; button.className = 'tb xp-mood-button xp-day-button';
-  button.setAttribute('aria-expanded', 'false'); button.title = 'Light';
+  button.setAttribute('aria-expanded', 'false'); button.title = 'Room light';
   ports.bar.prepend(button);
   const dial = doc.createElement('div');
   dial.className = 'xp-dial'; dial.hidden = true;

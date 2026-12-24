@@ -42,7 +42,7 @@ export function createMakePanelTabs({ studioCtx }: { readonly studioCtx: StudioC
     if (own) return { name: hardwareVariantName(own), size: pair ?? sold(b.size) };
     if (b.size?.includes('cargo frame') || (b.kind === 'support' && b.size?.includes('cargo'))) {
       const v = CARGO_MECHANISM_ENTRY.variants?.find(x => x.key === 'frame');
-      return { name: v?.name ?? 'Cargo pull-out frame', size: 'steel chassis + 4 slide brackets (2–3 pręt)' };
+      return { name: v?.name ?? 'Cargo pull-out frame', size: 'steel chassis + 4 slide brackets (rods 2–3)' };
     }
     if (b.size?.includes('cargo basket')) {
       const style = b.size.includes('solid') ? 'solid Arena' : 'wire';
@@ -83,7 +83,7 @@ export function createMakePanelTabs({ studioCtx }: { readonly studioCtx: StudioC
     const partOf = (board: number) => piece.parts.find(p => p.ids.includes(board))!;
     const checks = piece.findings.length
       ? piece.findings.slice(0, 6).map((f, k) => { const p = partOf(f.board); return `<button type="button" class="make-row make-check bad" data-n="${p.n}" data-finding="${k}">`
-        + `<span class="make-mark" aria-hidden="true">!</span><span class="make-n">${p.n}</span><span class="make-name" translate="no">${esc(p.name)}</span>`
+        + `<span class="make-mark" aria-hidden="true">!</span><span class="make-n">${p.n}</span><span class="make-name" data-i18n-sense="board">${esc(p.name)}</span>`
         + `<b><span>${FINDINGS[f.kind]}</span> · ${Math.abs(f.gap)} mm</b></button>`; }).join('')
       : '<div class="make-row make-check ok"><span class="make-mark" aria-hidden="true">✓</span><span></span><span class="make-name">Drilling checked</span><b></b></div>';
     // A back over the thickness a nail holds is not nailed.
@@ -92,7 +92,7 @@ export function createMakePanelTabs({ studioCtx }: { readonly studioCtx: StudioC
       + `<div class="make-rows">${piece.buy.map(b => {
       const disp = hardwareDisplay(b);
       const inner = `${fittingIcon(b.kind)}<span class="make-name">${esc(disp.name)}`
-        + `${disp.size ? ` <small translate="no">${esc(disp.size)}</small>` : ''}</span><b>×${b.qty}</b>`;
+        + `${disp.size ? ` <small>${esc(disp.size)}</small>` : ''}</span><b>×${b.qty}</b>`;
       return allowAssembly
         ? `<button type="button" class="make-row make-buy" data-hardware="${b.kind}" data-size="${esc(b.size ?? '')}" title="View assembly stages">${inner}</button>`
         : `<div class="make-row make-buy">${inner}</div>`;
@@ -139,10 +139,10 @@ export function cuttingTab(layout: CutLayout, stock: StockSheetSize, material: (
       g += `<rect class="make-stock-part" data-n="${p.n}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`;
       if (w > 14 && h > 10) g += `<text class="make-stock-n" x="${(x + w / 2).toFixed(1)}" y="${(y + h / 2 + 3.5).toFixed(1)}">${p.n}</text>`;
     }
-    return `<div class="make-line"><span translate="no">${esc(material(sheet.decorId))} · ${sheet.thickness} mm</span><span>${k}/${of} · ${Math.round(sheet.used * 100)}%</span></div>${g}</svg>`;
+    return `<div class="make-line"><span>${esc(material(sheet.decorId))} · ${sheet.thickness} mm</span><span>${k}/${of} · ${Math.round(sheet.used * 100)}%</span></div>${g}</svg>`;
   }).join('');
   const oversize = layout.oversize.length ? `<p class="make-sub">Longer than a sheet: ${[...new Set(layout.oversize)].join(', ')}</p>` : '';
-  const band = layout.band.map(b => `<div class="make-line"><span><span>Edge banding</span> · <span translate="no">${esc(material(b.decorId))}${b.boardMm ? ` · ${b.boardMm} mm` : ''}</span></span><b>${b.metres} m</b></div>`).join('');
+  const band = layout.band.map(b => `<div class="make-line"><span><span>Edge banding</span> · <span>${esc(material(b.decorId))}${b.boardMm ? ` · ${b.boardMm} mm` : ''}</span></span><b>${b.metres} m</b></div>`).join('');
   const exportButtons = allowDrawings
     ? '<div class="make-line make-steps"><button type="button" data-save="csv">Cut list</button><button type="button" data-save="pdf">Drawings</button>'
       + '<button type="button" data-save="job-csv" title="Order-level CutRite/Ardis CSV across all pieces in this design">Job CSV</button>'
