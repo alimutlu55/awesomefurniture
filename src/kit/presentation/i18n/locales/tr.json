@@ -5599,5 +5599,21 @@
   "No piece fits this filter. Make the space larger, or draw the piece yourself.": "Bu filtreye uyan mobilya yok. Alanı büyütün veya mobilyayı kendiniz çizin.",
   "Tap + to add, or drag a piece into the room": "Eklemek için + simgesine dokunun veya mobilyayı odaya sürükleyin",
   "Nothing was found. Try a shorter word, or draw the piece yourself.": "Sonuç yok. Daha kısa bir kelime deneyin veya mobilyayı kendiniz çizin.",
-  "Add {0:ui}": "Ekle: {0}"
+  "Add {0:ui}": "Ekle: {0}",
+  "Fill it for me": "Benim için doldur",
+  "See how it is built": "Nasıl yapıldığını gör",
+  "Change the style": "Stili değiştir",
+  "Change the front": "Ön paneli değiştir",
+  "Change the finish": "Yüzeyi değiştir",
+  "Add a window": "Pencere ekle",
+  "2D plan": "2B plan",
+  "3D room": "3B oda",
+  "Close doors": "Kapakları kapat",
+  "Pick a piece on the left, or drag it into the room.": "Soldan bir mobilya seçin veya odaya sürükleyin.",
+  "Pick a door, a window or a wall on the left.": "Soldan bir kapı, pencere veya duvar seçin.",
+  "Pick what goes in this wall on the left.": "Bu duvara ne geleceğini soldan seçin.",
+  "Pick what goes inside on the left.": "İçine ne geleceğini soldan seçin.",
+  "The room from above": "Odanın üstten görünümü",
+  "Open or close every front in the room": "Odadaki bütün ön panelleri aç veya kapat",
+  "Turn it a quarter": "Çeyrek tur döndür"
 }

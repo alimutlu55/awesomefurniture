@@ -24,7 +24,7 @@ import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { starterDesignFromUrl, starterDesignHref, STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH } from '../../src/ideas/domain/project/starter-design';
 import { designToSketch } from '../../src/furniture/domain/sketch/sketch-read';
 import {
-  contextualActions, furnitureMoreActionsFor, furnitureMoreFor, installationMoreActions, itemMoreActions,
+  besideTools, contextualActions, furnitureMoreFor, installationMoreActions, itemMoreActions,
   makeViewActions, makeViewActionsFor, studioMoreActions,
 } from '../../src/layout/domain/pieces/contextual-actions.js';
 import { businessProfileSchema, parseBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
@@ -39,20 +39,11 @@ const platformFeatures = featuresPort(platformCatalog(), 'clients');
 const publicSurfaces = JSON.parse(readFileSync('tests/fixtures/public-surfaces.json', 'utf8'));
 
 test('public catalog surfaces match the recorded public-surfaces fixture', () => {
-  for (const [selection, expected] of Object.entries(publicSurfaces.contextual) as [string, { wide: unknown; compact: unknown }][]) {
-    assert.deepEqual(contextualActions(selection, undefined, false), expected.wide, `${selection} wide`);
-    assert.deepEqual(contextualActions(selection, undefined, true), expected.compact, `${selection} compact`);
-  }
+  for (const [selection, expected] of Object.entries(publicSurfaces.contextual)) assert.deepEqual(contextualActions(selection), expected, selection);
 
-  for (const entry of publicSurfaces.roomPieces) {
-    assert.deepEqual(contextualActions(entry.selection, entry.capabilities, false), entry.wide, `${entry.selection} ${entry.label} wide`);
-    assert.deepEqual(contextualActions(entry.selection, entry.capabilities, true), entry.compact, `${entry.selection} ${entry.label} compact`);
-  }
+  for (const entry of publicSurfaces.roomPieces) assert.deepEqual(contextualActions(entry.selection, entry.capabilities), entry.tools, `${entry.selection} ${entry.label}`);
 
-  for (const module of FURNITURE) {
-    assert.deepEqual(furnitureMoreFor(module.key, false), publicSurfaces.furnitureMore[module.key].wide, `${module.key} more wide`);
-    assert.deepEqual(furnitureMoreFor(module.key, true), publicSurfaces.furnitureMore[module.key].compact, `${module.key} more compact`);
-  }
+  for (const module of FURNITURE) assert.deepEqual(furnitureMoreFor(module.key), publicSurfaces.furnitureMore[module.key], `${module.key} more`);
 
   assert.deepEqual({
     installationMore: installationMoreActions,
@@ -211,17 +202,19 @@ test('every surface filters disabled features through featuresPort and the regis
   const port = featuresPort(resolved.catalog, 'clients');
   const allowed = (actionKey: string) => port.action(actionKey);
 
-  const wardrobeKeys = (compact: boolean) => contextualActions('wardrobe', undefined, compact, allowed).map(([k]) => k);
-  assert.deepEqual(wardrobeKeys(false), ['add-item', 'resize', 'fronts', 'handles', 'legs-top', 'open-fronts', 'more', 'undo', 'redo']);
-  assert.deepEqual(wardrobeKeys(true), ['add-item', 'resize', 'fronts', 'handles', 'legs-top', 'more', 'undo', 'redo']);
-  assert.ok(!(furnitureMoreFor('wardrobe', true, allowed) ?? []).some(([k]) => k === 'auto'));
-  assert.deepEqual((furnitureMoreActionsFor('wardrobe', allowed) ?? []).map(([k]) => k), ['duplicate', 'reset', 'remove']);
-  assert.ok(!contextualActions('wall', undefined, false, allowed).some(([k]) => k === 'more'), 'a wall has no More: Split is on its bar, Remove on the bin');
+  const keys = (list: string[][] = []) => list.map(([k]) => k);
+  assert.deepEqual(keys(contextualActions('wardrobe', undefined, allowed)), ['add-item', 'resize', 'fronts', 'handles', 'legs-top', 'more', 'undo', 'redo']);
+  assert.deepEqual(keys(furnitureMoreFor('wardrobe', allowed)), ['duplicate', 'reset', 'remove']);
+  // Beside the left bar the same are gone: no drawings, no Auto design, no way into the plan of a room that is not offered.
+  const beside = besideTools('wardrobe', undefined, allowed);
+  assert.deepEqual([keys(beside.bar), keys(beside.more)], [['open-fronts', 'duplicate'], ['reset']]);
+  assert.deepEqual(keys(besideTools('all', undefined, allowed).bar), ['open-all']);
+  assert.ok(!contextualActions('wall', undefined, allowed).some(([k]) => k === 'more'), 'a wall has no More: Split is on its bar, Remove on the bin');
 
   const creditsOnlyOff = resolveCatalog(completeProfile({ features: { assembly: { clients: false }, make: { clients: true } } }), { business: 'biz' });
   assert.ok(creditsOnlyOff.ok);
   const noAssemblyPort = featuresPort(creditsOnlyOff.catalog, 'clients');
-  assert.ok(!contextualActions('make', undefined, false, k => noAssemblyPort.action(k)).some(([k]) => k === 'make-assembly'));
+  assert.ok(!contextualActions('make', undefined, k => noAssemblyPort.action(k)).some(([k]) => k === 'make-assembly'));
   assert.equal(makeViewActionsFor(k => noAssemblyPort.action(k)).length, makeViewActions.length);
 
   const tools: string[] = [];
@@ -253,7 +246,7 @@ test('every surface filters disabled features through featuresPort and the regis
   const customResolved = resolveCatalog(completeProfile({}, { features: testRegistry }), { business: 'biz', registries: { features: testRegistry } });
   assert.ok(customResolved.ok);
   const customPort = featuresPort(customResolved.catalog, 'clients', testRegistry);
-  assert.ok(!(furnitureMoreFor('wardrobe', false, k => customPort.action(k)) ?? []).some(([k]) => k === 'duplicate'));
+  assert.ok(!(furnitureMoreFor('wardrobe', k => customPort.action(k)) ?? []).some(([k]) => k === 'duplicate'));
 });
 
 test('architecture guard fails on unclassified action keys and panels', () => {

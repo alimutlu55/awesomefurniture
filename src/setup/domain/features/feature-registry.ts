@@ -141,6 +141,8 @@ export const CORE_ACTIONS: Readonly<Record<string, string>> = Object.freeze({
   measure: 'Measure between two points of the room: press, drag, let go; every measure stays until Done; read only',
   'copy-finish': "Give the selected piece's whole finish to the pieces tapped",
   'select-several': 'Pick several pieces to change together',
+  'several-done': 'Stop picking pieces with Select several',
+  'open-all': 'Open or close every front in the room (doors, flaps, drawers); a preview, never saved',
   'add-item': 'Add fittings into the selected section; basic interior editing needs it',
   resize: 'Size the selected piece, fitting or divider; dimensions are core to every design',
   more: 'Open the secondary actions menu for the current selection',
@@ -148,6 +150,7 @@ export const CORE_ACTIONS: Readonly<Record<string, string>> = Object.freeze({
   handles: 'Choose door type, front style and handles for the selected piece',
   'legs-top': 'Choose what the selected piece stands on, its top board and the filler strips beside it',
   duplicate: 'Copy the selected piece, fitting, divider or room item',
+  'turn-piece': 'Turn the selected piece a quarter, as the R key does',
   reset: 'Reset the selected piece back to its defaults',
   remove: 'Remove the selected piece, fitting, divider, opening, ceiling or room item',
   new: 'Open the Add sheet from an installation, fixture, wall or room selection',
@@ -266,7 +269,7 @@ export const {
     surfaces: {
       actions: [
         'wall-size', 'wall-paint', 'split', 'opening-size', 'ceiling-size', 'flip', 'room-size', 'room-paint', 'door-opens', 'slope-wall',
-        'fixture-type', 'furnishing-type', 'fixture-size', 'fixture-finish', 'turn',
+        'fixture-type', 'furnishing-type', 'fixture-size', 'fixture-finish', 'turn', 'plan',
       ],
       panels: ['studio'],
     },

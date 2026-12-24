@@ -131,12 +131,6 @@
 #app #toolbar .contextual-head .contextual-history{display:flex!important;flex:none!important;margin:0!important;padding:0!important;gap:0!important;width:auto!important}
 #app #toolbar .contextual-head .contextual-history::before,#app #toolbar .contextual-head .contextual-history-label{display:none!important}
 #toolbar .th-detail.bad{color:var(--bad);font-weight:600}
-/* The tool marked as the next thing to do. */
-@media(min-width:901px){
- #app #toolbar[data-context]{min-width:400px;padding:6px 8px!important}
- #app #toolbar:not([data-context="none"]) .contextual-actions{flex:1 1 auto!important;justify-content:space-around}
- #app #toolbar[data-context="none"] .contextual-defaults{flex:1 1 auto!important;justify-content:center}
-}
 @media(max-width:900px){
  #app #toolbar[data-context]{width:min(100% - 16px,560px);max-width:none!important;padding:5px 4px}
  #app #toolbar :is(.contextual-defaults,.contextual-actions) .tb{width:auto;justify-self:stretch}

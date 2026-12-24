@@ -1,4 +1,4 @@
-import { LEFT_BAR_SECTIONS, leftBarSection, nextSection, sectionTool, type LeftBarSection, type SectionId } from '../../layout/domain/pieces/left-bar-sections';
+import { LEFT_BAR_SECTIONS, leftBarSection, nextSection, sectionOf, sectionTool, type LeftBarSection, type SectionId } from '../../layout/domain/pieces/left-bar-sections';
 import { icon } from '../../kit/presentation/editor-format.js';
 import type { Choice, createLeftBarChoice } from './left-bar-choice';
 import type { createLeftBarPanels } from './left-bar-panels';
@@ -27,6 +27,8 @@ export interface LeftBarPorts {
   /** Chooses the piece the chosen part belongs to, as a whole. */
   toPiece(): void;
   report(message: string): void;
+  /** Another section is open now, or none is. */
+  turned(): void;
   /** Whether the person hid the panel, as this device remembers it. */
   readonly remembered: { hidden: boolean };
   readonly lifetime: { listen(target: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>, type: string, heard: (event: Event) => void): void; cleanup(dispose: () => void): void };
@@ -38,12 +40,14 @@ export interface LeftBarPorts {
  * panel and it stays hidden, whatever they choose, until they press a section; a panel something else opens meanwhile shows
  * until it is closed. The panels themselves are the editor's own (left-bar-panels.ts), opened by their own tools.
  */
-export function createLeftBar({ document, app, hide, show, wide, panels, choice, changes, edits, has, run, toDesign, toPiece, report, remembered, lifetime }: LeftBarPorts) {
+export function createLeftBar({ document, app, hide, show, wide, panels, choice, changes, edits, has, run, toDesign, toPiece, report, turned, remembered, lifetime }: LeftBarPorts) {
   const sections = LEFT_BAR_SECTIONS.filter(section => has(section.id)), buttons = new Map<SectionId, HTMLElement>();
   /** What was chosen, and how many edits there were, when the bar last looked. */
   let was: Choice = { key: null, kind: '', tools: [], home: 'add' }, seen = edits();
   /** The section last open, and the kind of part its panel was opened for. */
   let last: SectionId | null = null, openedFor = '';
+  /** The section that is marked. */
+  let marked: SectionId | null = null;
   /** A choice nothing opened for: it is not tried again. */
   let nothingFor: string | null = null;
   const nameOf = ({ key, kind }: Choice) => key ?? kind;
@@ -71,13 +75,13 @@ export function createLeftBar({ document, app, hide, show, wide, panels, choice,
   const usable = (id: SectionId, tools: readonly string[]) => leftBarSection(id).of === 'design' || !!sectionTool(id, tools) || !!sectionTool(id, choice.piece());
 
   function draw() {
-    if (!stands()) { delete app.dataset.leftBar; return; }
-    const open = !remembered.hidden || panels.any(), at = open && !panels.guest() ? panels.section() : null, { tools } = choice.now();
-    app.dataset.leftBar = open ? 'open' : 'hidden';
+    const there = stands(), open = there && (!remembered.hidden || panels.any()), at = open && !panels.guest() ? panels.section() : null, { tools } = choice.now();
+    if (there) app.dataset.leftBar = open ? 'open' : 'hidden'; else delete app.dataset.leftBar;
     for (const [id, b] of buttons) {
       b.setAttribute('aria-current', String(id === at));
       b.setAttribute('aria-disabled', String(!usable(id, tools)));
     }
+    if (at !== marked) { marked = at; turned(); }
   }
 
   /** Opens a section for what is chosen now. */
@@ -130,4 +134,17 @@ export function createLeftBar({ document, app, hide, show, wide, panels, choice,
   // The room has its place from the first frame on; the first section opens once the editor is whole.
   draw();
   queueMicrotask(settle);
+  return {
+    /** Whether the section that a tool opens is open now. */
+    shows: (tool: string) => marked !== null && sectionOf(tool)?.id === marked,
+    /** Opens the section of a tool of what is chosen. False: the tool is no section's, or there is no bar. */
+    open(tool: string): boolean {
+      const section = sectionOf(tool);
+      if (!section || !stands()) return false;
+      remembered.hidden = false;
+      open(section.id, true);
+      draw();
+      return true;
+    },
+  };
 }

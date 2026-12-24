@@ -97,6 +97,19 @@ export function createViewModes({ dom, selectionState, changes, inspector, shell
         }
     });
 
+    /** Where the plan was opened from by togglePlan. */
+    let planFrom = selectionState.viewMode;
+    /** The room from above, from wherever a person is; from there, back to where they were, or to the part of the room they chose. */
+    const togglePlan = () => {
+        if (selectionState.studioView === '2d') {
+            if (planFrom === 'furniture' && !selectionState.room) change('furniture'); else setStudioFormat('3d');
+            return;
+        }
+        planFrom = selectionState.viewMode;
+        change('studio');
+        setStudioFormat('2d');
+    };
+
     sync();
-    return { change, sync, setStudioFormat };
+    return { change, sync, setStudioFormat, togglePlan };
 }

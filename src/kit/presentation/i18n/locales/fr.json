@@ -5599,5 +5599,21 @@
   "No piece fits this filter. Make the space larger, or draw the piece yourself.": "Aucun meuble ne correspond à ce filtre. Agrandissez l’espace ou dessinez le meuble vous-même.",
   "Tap + to add, or drag a piece into the room": "Touchez + pour ajouter, ou glissez un meuble dans la pièce",
   "Nothing was found. Try a shorter word, or draw the piece yourself.": "Aucun résultat. Essayez un mot plus court ou dessinez le meuble vous-même.",
-  "Add {0:ui}": "Ajouter : {0}"
+  "Add {0:ui}": "Ajouter : {0}",
+  "Fill it for me": "Remplir pour moi",
+  "See how it is built": "Voir comment il est construit",
+  "Change the style": "Changer le style",
+  "Change the front": "Changer la façade",
+  "Change the finish": "Changer la finition",
+  "Add a window": "Ajouter une fenêtre",
+  "2D plan": "Plan 2D",
+  "3D room": "Pièce 3D",
+  "Close doors": "Fermer les portes",
+  "Pick a piece on the left, or drag it into the room.": "Choisissez un meuble à gauche ou glissez-le dans la pièce.",
+  "Pick a door, a window or a wall on the left.": "Choisissez à gauche une porte, une fenêtre ou un mur.",
+  "Pick what goes in this wall on the left.": "Choisissez à gauche ce qui va dans ce mur.",
+  "Pick what goes inside on the left.": "Choisissez à gauche ce qui va à l’intérieur.",
+  "The room from above": "La pièce vue de dessus",
+  "Open or close every front in the room": "Ouvrir ou fermer toutes les façades de la pièce",
+  "Turn it a quarter": "Tourner d’un quart de tour"
 }

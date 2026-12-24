@@ -1,0 +1,56 @@
+/* The toolbar beside the left bar (contextual-toolbar.js): one line over the room that says what is chosen, holds what is done
+   to it at once, Undo, Redo and the bin, and ends in the next step (toolbar-next-step.ts). Where one line is too long its tools
+   and the next step stand in a second (`two-lines`). A phone's bar is toolbar-layout.css's. */
+#toolbar .contextual-next{display:none}
+@media (min-width:901px){
+ #app #toolbar[data-context]{
+  --head:0px;position:absolute;z-index:40;left:calc(50% + var(--left-bar,0px)/2);right:auto;top:auto;bottom:20px;transform:translateX(-50%);
+  box-sizing:border-box;width:max-content;max-width:calc(100% - var(--left-bar,0px) - 24px);margin:0;padding:9px 10px 9px 14px;align-items:center;gap:0
+ }
+ #app #toolbar[data-context]::before{border-radius:28px}
+ #toolbar :is(.contextual-defaults,.contextual-suggestion){display:none!important}
+ /* The name line's parts stand among the bar's own. */
+ #toolbar .contextual-head{display:contents}
+ #app #toolbar .contextual-head .th-up{order:1;margin:0 0 0 -6px!important}
+ #toolbar .th-title{order:2;flex:none;max-width:236px;padding:0 14px 0 2px}
+ #toolbar .th-detail{font-size:12px;line-height:16px}
+ #toolbar .contextual-actions{order:3;display:flex;flex:none;gap:2px;padding:0 6px;border-left:1px solid var(--line)}
+ #toolbar .contextual-actions:empty{display:none}
+ #app #toolbar .contextual-head .contextual-history{order:4;padding:0 0 0 6px!important;border-left:1px solid var(--line)}
+ #app #toolbar .contextual-head .th-remove{order:5}
+ #app .contextual-control-popover{max-width:460px}
+ #toolbar .contextual-next:not([hidden]){order:6;display:block;flex:none;margin-left:8px}
+ #toolbar .door-row{order:7}
+
+ #app #toolbar .contextual-actions .tb{
+  flex:none;box-sizing:border-box;width:auto;min-width:66px;height:54px;min-height:54px;padding:0 9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  border:0;border-radius:12px;background:none;box-shadow:none;color:var(--ink);font:500 12px/14px system-ui
+ }
+ #app #toolbar .contextual-actions .tb[hidden]{display:none}
+ #app #toolbar .contextual-actions .tb>span{font:inherit;white-space:nowrap}
+ #app #toolbar .contextual-actions .tb .ic{flex:none;width:21px;height:21px}
+ #app #toolbar .contextual-actions .tb:enabled:not([aria-expanded="true"],[aria-pressed="true"],.on):hover{background:var(--seg)}
+ #app #toolbar .contextual-actions .tb:disabled{opacity:.35}
+
+ #toolbar .tn-step{
+  display:flex;align-items:center;gap:11px;height:54px;padding:0 18px 0 15px;border:0;border-radius:16px;background:var(--bar-on,#232320);color:var(--bar-on-ink,#fff);
+  text-align:left;white-space:nowrap;cursor:pointer
+ }
+ #toolbar .tn-step[hidden],#toolbar .tn-hint[hidden]{display:none}
+ #toolbar .tn-step:hover{background:color-mix(in srgb,var(--bar-on,#232320) 90%,var(--bar-on-ink,#fff))}
+ #toolbar .tn-icon,#toolbar .tn-icon .ic{display:block;width:21px;height:21px}
+ #toolbar .tn-step small{display:block;font:400 12px/14px system-ui;opacity:.78}
+ #toolbar .tn-step b{display:block;font:600 15px/18px system-ui}
+ #toolbar .tn-hint{box-sizing:border-box;width:214px;margin:0;padding:0 10px 0 6px;color:var(--bar-mute,var(--mute));font:400 13px/18px system-ui}
+ #toolbar :is(.contextual-actions .tb,.tn-step):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+ #app #toolbar.two-lines[data-context]{flex-wrap:wrap;width:min(640px,calc(100% - var(--left-bar,0px) - 24px));row-gap:7px;padding:7px 9px 9px 14px}
+ #toolbar.two-lines .th-title{flex:1 1 0;min-width:0;max-width:none}
+ #app #toolbar.two-lines .contextual-head .contextual-history{order:3;border:0}
+ #app #toolbar.two-lines .contextual-head .th-remove{order:4}
+ #toolbar.two-lines::after{content:"";order:5;flex:0 0 100%;height:1px;background:var(--line)}
+ /* The width of a tool at least, or it would still find room at the end of the line between the two. */
+ #toolbar.two-lines .contextual-actions{order:6;flex:1 1 56px;min-width:0;padding:0;border:0;overflow:hidden}
+ #app #toolbar.two-lines .contextual-actions .tb{flex:1 0 auto;min-width:56px;padding:0 6px}
+ #toolbar.two-lines .contextual-next:not([hidden]){order:7}
+}

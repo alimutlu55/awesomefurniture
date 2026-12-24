@@ -1,1055 +1,500 @@
 {
   "contextual": {
-    "none": {
-      "wide": [
-        [
-          "add",
-          "Add furniture"
-        ],
-        [
-          "more",
-          "More"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+    "none": [
+      [
+        "add",
+        "Add furniture"
       ],
-      "compact": [
-        [
-          "add",
-          "Add furniture"
-        ],
-        [
-          "more",
-          "More"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ]
-    },
-    "studio": {
-      "wide": [
-        [
-          "new",
-          "Add"
-        ],
-        [
-          "room-size",
-          "Size"
-        ],
-        [
-          "room-paint",
-          "Paint"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "more",
+        "More"
       ],
-      "compact": [
-        [
-          "new",
-          "Add"
-        ],
-        [
-          "room-size",
-          "Size"
-        ],
-        [
-          "room-paint",
-          "Paint"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ]
-    },
-    "wardrobe": {
-      "wide": [
-        [
-          "add-item",
-          "Fittings"
-        ],
-        [
-          "resize",
-          "Size"
-        ],
-        [
-          "make",
-          "Make",
-          "Make: every part, measured"
-        ],
-        [
-          "fronts",
-          "Finish"
-        ],
-        [
-          "handles",
-          "Fronts"
-        ],
-        [
-          "legs-top",
-          "Legs & top"
-        ],
-        [
-          "auto",
-          "Auto design"
-        ],
-        [
-          "sketch",
-          "Sketch",
-          "Redraw it as a sketch"
-        ],
-        [
-          "more",
-          "More"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "undo",
+        "Undo"
       ],
-      "compact": [
-        [
-          "add-item",
-          "Fittings"
-        ],
-        [
-          "resize",
-          "Size"
-        ],
-        [
-          "make",
-          "Make",
-          "Make: every part, measured"
-        ],
-        [
-          "fronts",
-          "Finish"
-        ],
-        [
-          "handles",
-          "Fronts"
-        ],
-        [
-          "more",
-          "More"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "redo",
+        "Redo"
       ]
-    },
-    "kitchen": {
-      "wide": [
-        [
-          "add-item",
-          "Fittings"
-        ],
-        [
-          "resize",
-          "Size"
-        ],
-        [
-          "make",
-          "Make",
-          "Make: every part, measured"
-        ],
-        [
-          "fronts",
-          "Finish"
-        ],
-        [
-          "handles",
-          "Fronts"
-        ],
-        [
-          "open-fronts",
-          "Open / close"
-        ],
-        [
-          "more",
-          "More"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+    ],
+    "studio": [
+      [
+        "new",
+        "Add"
       ],
-      "compact": [
-        [
-          "add-item",
-          "Fittings"
-        ],
-        [
-          "resize",
-          "Size"
-        ],
-        [
-          "make",
-          "Make",
-          "Make: every part, measured"
-        ],
-        [
-          "fronts",
-          "Finish"
-        ],
-        [
-          "handles",
-          "Fronts"
-        ],
-        [
-          "more",
-          "More"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ]
-    },
-    "installation": {
-      "wide": [
-        [
-          "new",
-          "Add cabinet"
-        ],
-        [
-          "resize",
-          "Size"
-        ],
-        [
-          "fronts",
-          "Finish"
-        ],
-        [
-          "more",
-          "More"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "room-size",
+        "Size"
       ],
-      "compact": [
-        [
-          "new",
-          "Add cabinet"
-        ],
-        [
-          "resize",
-          "Size"
-        ],
-        [
-          "fronts",
-          "Finish"
-        ],
-        [
-          "more",
-          "More"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ]
-    },
-    "fixture": {
-      "wide": [
-        [
-          "new",
-          "Add cabinet"
-        ],
-        [
-          "resize",
-          "Size"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "room-paint",
+        "Paint"
       ],
-      "compact": [
-        [
-          "new",
-          "Add cabinet"
-        ],
-        [
-          "resize",
-          "Size"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ]
-    },
-    "make": {
-      "wide": [
-        [
-          "make-done",
-          "Done"
-        ],
-        [
-          "make-assembly",
-          "Assembly"
-        ],
-        [
-          "make-fronts",
-          "Fronts"
-        ],
-        [
-          "make-measures",
-          "Sizes"
-        ],
-        [
-          "make-view",
-          "View"
-        ],
-        [
-          "make-parts",
-          "Parts"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "undo",
+        "Undo"
       ],
-      "compact": [
-        [
-          "make-done",
-          "Done"
-        ],
-        [
-          "make-assembly",
-          "Assembly"
-        ],
-        [
-          "make-fronts",
-          "Fronts"
-        ],
-        [
-          "make-measures",
-          "Sizes"
-        ],
-        [
-          "make-view",
-          "View"
-        ],
-        [
-          "make-parts",
-          "Parts"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "redo",
+        "Redo"
       ]
-    },
-    "item": {
-      "wide": [
-        [
-          "resize",
-          "Size"
-        ],
-        [
-          "drawer-front",
-          "Front",
-          "Style and handle for this front"
-        ],
-        [
-          "drawer-material",
-          "Finish",
-          "Finish for this front"
-        ],
-        [
-          "open-drawer",
-          "Open",
-          "Open or close this front"
-        ],
-        [
-          "stores",
-          "Stores",
-          "What it stores"
-        ],
-        [
-          "item-hinge",
-          "Hinge side",
-          "Hang on the other side"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+    ],
+    "wardrobe": [
+      [
+        "add-item",
+        "Fittings"
       ],
-      "compact": [
-        [
-          "resize",
-          "Size"
-        ],
-        [
-          "drawer-front",
-          "Front",
-          "Style and handle for this front"
-        ],
-        [
-          "drawer-material",
-          "Finish",
-          "Finish for this front"
-        ],
-        [
-          "open-drawer",
-          "Open",
-          "Open or close this front"
-        ],
-        [
-          "stores",
-          "Stores",
-          "What it stores"
-        ],
-        [
-          "more",
-          "More"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ]
-    },
-    "divider": {
-      "wide": [
-        [
-          "resize",
-          "Size"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "resize",
+        "Size"
       ],
-      "compact": [
-        [
-          "resize",
-          "Size"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ]
-    },
-    "leaf": {
-      "wide": [
-        [
-          "resize",
-          "Size"
-        ],
-        [
-          "leaf-front",
-          "Front",
-          "Style and handle for this door"
-        ],
-        [
-          "leaf-material",
-          "Finish",
-          "Finish for this door"
-        ],
-        [
-          "leaf-open",
-          "Open",
-          "Open or close this door"
-        ],
-        [
-          "more",
-          "More"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "make",
+        "Make",
+        "Make: every part, measured"
       ],
-      "compact": [
-        [
-          "resize",
-          "Size"
-        ],
-        [
-          "leaf-front",
-          "Front",
-          "Style and handle for this door"
-        ],
-        [
-          "leaf-material",
-          "Finish",
-          "Finish for this door"
-        ],
-        [
-          "leaf-open",
-          "Open",
-          "Open or close this door"
-        ],
-        [
-          "more",
-          "More"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ]
-    },
-    "wall": {
-      "wide": [
-        [
-          "new",
-          "Add"
-        ],
-        [
-          "wall-size",
-          "Size"
-        ],
-        [
-          "wall-paint",
-          "Paint"
-        ],
-        [
-          "split",
-          "Split"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "fronts",
+        "Finish"
       ],
-      "compact": [
-        [
-          "new",
-          "Add"
-        ],
-        [
-          "wall-size",
-          "Size"
-        ],
-        [
-          "wall-paint",
-          "Paint"
-        ],
-        [
-          "split",
-          "Split"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ]
-    },
-    "opening": {
-      "wide": [
-        [
-          "opening-size",
-          "Size"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "handles",
+        "Fronts"
       ],
-      "compact": [
-        [
-          "opening-size",
-          "Size"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ]
-    },
-    "ceiling": {
-      "wide": [
-        [
-          "ceiling-size",
-          "Size"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "more",
+        "More"
       ],
-      "compact": [
-        [
-          "ceiling-size",
-          "Size"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ]
-    },
-    "all": {
-      "wide": [
-        [
-          "add",
-          "Add furniture"
-        ],
-        [
-          "all-finish",
-          "Finish",
-          "Finish for every piece"
-        ],
-        [
-          "all-doors",
-          "Fronts",
-          "Fronts for every piece"
-        ],
-        [
-          "drawings",
-          "Drawings"
-        ],
-        [
-          "more",
-          "More"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "undo",
+        "Undo"
       ],
-      "compact": [
-        [
-          "add",
-          "Add furniture"
-        ],
-        [
-          "all-finish",
-          "Finish",
-          "Finish for every piece"
-        ],
-        [
-          "all-doors",
-          "Fronts",
-          "Fronts for every piece"
-        ],
-        [
-          "drawings",
-          "Drawings"
-        ],
-        [
-          "more",
-          "More"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "redo",
+        "Redo"
       ]
-    },
-    "run": {
-      "wide": [
-        [
-          "add",
-          "Add",
-          "Add a cabinet"
-        ],
-        [
-          "all-finish",
-          "Finish",
-          "Finish for every cabinet"
-        ],
-        [
-          "all-doors",
-          "Fronts",
-          "Fronts for every cabinet"
-        ],
-        [
-          "drawings",
-          "Drawings"
-        ],
-        [
-          "more",
-          "More"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+    ],
+    "kitchen": [
+      [
+        "add-item",
+        "Fittings"
       ],
-      "compact": [
-        [
-          "add",
-          "Add",
-          "Add a cabinet"
-        ],
-        [
-          "all-finish",
-          "Finish",
-          "Finish for every cabinet"
-        ],
-        [
-          "all-doors",
-          "Fronts",
-          "Fronts for every cabinet"
-        ],
-        [
-          "drawings",
-          "Drawings"
-        ],
-        [
-          "more",
-          "More"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ]
-    },
-    "several": {
-      "wide": [
-        [
-          "line-up",
-          "Line up",
-          "Line them up along the wall"
-        ],
-        [
-          "several-duplicate",
-          "Duplicate"
-        ],
-        [
-          "all-finish",
-          "Finish",
-          "Finish for these pieces"
-        ],
-        [
-          "all-doors",
-          "Fronts",
-          "Fronts for these pieces"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "resize",
+        "Size"
       ],
-      "compact": [
-        [
-          "line-up",
-          "Line up",
-          "Line them up along the wall"
-        ],
-        [
-          "several-duplicate",
-          "Duplicate"
-        ],
-        [
-          "all-finish",
-          "Finish",
-          "Finish for these pieces"
-        ],
-        [
-          "all-doors",
-          "Fronts",
-          "Fronts for these pieces"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ]
-    },
-    "door": {
-      "wide": [
-        [
-          "opening-size",
-          "Size"
-        ],
-        [
-          "door-opens",
-          "Opens"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "make",
+        "Make",
+        "Make: every part, measured"
       ],
-      "compact": [
-        [
-          "opening-size",
-          "Size"
-        ],
-        [
-          "door-opens",
-          "Opens"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ]
-    },
-    "stairs": {
-      "wide": [
-        [
-          "ceiling-size",
-          "Size"
-        ],
-        [
-          "flip",
-          "Flip"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "fronts",
+        "Finish"
       ],
-      "compact": [
-        [
-          "ceiling-size",
-          "Size"
-        ],
-        [
-          "flip",
-          "Flip"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ]
-    },
-    "slope": {
-      "wide": [
-        [
-          "ceiling-size",
-          "Size"
-        ],
-        [
-          "slope-wall",
-          "Other wall"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "handles",
+        "Fronts"
       ],
-      "compact": [
-        [
-          "ceiling-size",
-          "Size"
-        ],
-        [
-          "slope-wall",
-          "Other wall"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
+      [
+        "more",
+        "More"
+      ],
+      [
+        "undo",
+        "Undo"
+      ],
+      [
+        "redo",
+        "Redo"
       ]
-    }
+    ],
+    "installation": [
+      [
+        "new",
+        "Add cabinet"
+      ],
+      [
+        "resize",
+        "Size"
+      ],
+      [
+        "fronts",
+        "Finish"
+      ],
+      [
+        "more",
+        "More"
+      ],
+      [
+        "undo",
+        "Undo"
+      ],
+      [
+        "redo",
+        "Redo"
+      ]
+    ],
+    "fixture": [
+      [
+        "new",
+        "Add cabinet"
+      ],
+      [
+        "resize",
+        "Size"
+      ],
+      [
+        "duplicate",
+        "Duplicate"
+      ],
+      [
+        "undo",
+        "Undo"
+      ],
+      [
+        "redo",
+        "Redo"
+      ]
+    ],
+    "make": [
+      [
+        "make-done",
+        "Done"
+      ],
+      [
+        "make-assembly",
+        "Assembly"
+      ],
+      [
+        "make-fronts",
+        "Fronts"
+      ],
+      [
+        "make-measures",
+        "Sizes"
+      ],
+      [
+        "make-view",
+        "View"
+      ],
+      [
+        "make-parts",
+        "Parts"
+      ],
+      [
+        "undo",
+        "Undo"
+      ],
+      [
+        "redo",
+        "Redo"
+      ]
+    ],
+    "item": [
+      [
+        "resize",
+        "Size"
+      ],
+      [
+        "drawer-front",
+        "Front",
+        "Style and handle for this front"
+      ],
+      [
+        "drawer-material",
+        "Finish",
+        "Finish for this front"
+      ],
+      [
+        "open-drawer",
+        "Open",
+        "Open or close this front"
+      ],
+      [
+        "stores",
+        "Stores",
+        "What it stores"
+      ],
+      [
+        "more",
+        "More"
+      ],
+      [
+        "undo",
+        "Undo"
+      ],
+      [
+        "redo",
+        "Redo"
+      ]
+    ],
+    "divider": [
+      [
+        "resize",
+        "Size"
+      ],
+      [
+        "duplicate",
+        "Duplicate"
+      ],
+      [
+        "undo",
+        "Undo"
+      ],
+      [
+        "redo",
+        "Redo"
+      ]
+    ],
+    "leaf": [
+      [
+        "resize",
+        "Size"
+      ],
+      [
+        "leaf-front",
+        "Front",
+        "Style and handle for this door"
+      ],
+      [
+        "leaf-material",
+        "Finish",
+        "Finish for this door"
+      ],
+      [
+        "leaf-open",
+        "Open",
+        "Open or close this door"
+      ],
+      [
+        "more",
+        "More"
+      ],
+      [
+        "undo",
+        "Undo"
+      ],
+      [
+        "redo",
+        "Redo"
+      ]
+    ],
+    "wall": [
+      [
+        "new",
+        "Add"
+      ],
+      [
+        "wall-size",
+        "Size"
+      ],
+      [
+        "wall-paint",
+        "Paint"
+      ],
+      [
+        "split",
+        "Split"
+      ],
+      [
+        "undo",
+        "Undo"
+      ],
+      [
+        "redo",
+        "Redo"
+      ]
+    ],
+    "opening": [
+      [
+        "opening-size",
+        "Size"
+      ],
+      [
+        "duplicate",
+        "Duplicate"
+      ],
+      [
+        "undo",
+        "Undo"
+      ],
+      [
+        "redo",
+        "Redo"
+      ]
+    ],
+    "ceiling": [
+      [
+        "ceiling-size",
+        "Size"
+      ],
+      [
+        "duplicate",
+        "Duplicate"
+      ],
+      [
+        "undo",
+        "Undo"
+      ],
+      [
+        "redo",
+        "Redo"
+      ]
+    ],
+    "all": [
+      [
+        "add",
+        "Add furniture"
+      ],
+      [
+        "all-finish",
+        "Finish",
+        "Finish for every piece"
+      ],
+      [
+        "all-doors",
+        "Fronts",
+        "Fronts for every piece"
+      ],
+      [
+        "drawings",
+        "Drawings"
+      ],
+      [
+        "more",
+        "More"
+      ],
+      [
+        "undo",
+        "Undo"
+      ],
+      [
+        "redo",
+        "Redo"
+      ]
+    ],
+    "run": [
+      [
+        "add",
+        "Add",
+        "Add a cabinet"
+      ],
+      [
+        "all-finish",
+        "Finish",
+        "Finish for every cabinet"
+      ],
+      [
+        "all-doors",
+        "Fronts",
+        "Fronts for every cabinet"
+      ],
+      [
+        "drawings",
+        "Drawings"
+      ],
+      [
+        "more",
+        "More"
+      ],
+      [
+        "undo",
+        "Undo"
+      ],
+      [
+        "redo",
+        "Redo"
+      ]
+    ],
+    "several": [
+      [
+        "line-up",
+        "Line up",
+        "Line them up along the wall"
+      ],
+      [
+        "several-duplicate",
+        "Duplicate"
+      ],
+      [
+        "all-finish",
+        "Finish",
+        "Finish for these pieces"
+      ],
+      [
+        "all-doors",
+        "Fronts",
+        "Fronts for these pieces"
+      ],
+      [
+        "undo",
+        "Undo"
+      ],
+      [
+        "redo",
+        "Redo"
+      ]
+    ],
+    "door": [
+      [
+        "opening-size",
+        "Size"
+      ],
+      [
+        "door-opens",
+        "Opens"
+      ],
+      [
+        "duplicate",
+        "Duplicate"
+      ],
+      [
+        "undo",
+        "Undo"
+      ],
+      [
+        "redo",
+        "Redo"
+      ]
+    ],
+    "stairs": [
+      [
+        "ceiling-size",
+        "Size"
+      ],
+      [
+        "flip",
+        "Flip"
+      ],
+      [
+        "undo",
+        "Undo"
+      ],
+      [
+        "redo",
+        "Redo"
+      ]
+    ],
+    "slope": [
+      [
+        "ceiling-size",
+        "Size"
+      ],
+      [
+        "slope-wall",
+        "Other wall"
+      ],
+      [
+        "undo",
+        "Undo"
+      ],
+      [
+        "redo",
+        "Redo"
+      ]
+    ]
   },
   "roomPieces": [
     {
@@ -1063,34 +508,7 @@
         "finishable": true,
         "duplicable": true
       },
-      "wide": [
-        [
-          "fixture-type",
-          "Type",
-          "How it is fitted"
-        ],
-        [
-          "fixture-size",
-          "Size"
-        ],
-        [
-          "fixture-finish",
-          "Finish"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ],
-      "compact": [
+      "tools": [
         [
           "fixture-type",
           "Type",
@@ -1129,38 +547,7 @@
         "finishable": true,
         "duplicable": true
       },
-      "wide": [
-        [
-          "furnishing-type",
-          "Type",
-          "Its size"
-        ],
-        [
-          "fixture-size",
-          "Size"
-        ],
-        [
-          "fixture-finish",
-          "Finish"
-        ],
-        [
-          "turn",
-          "Turn"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ],
-      "compact": [
+      "tools": [
         [
           "furnishing-type",
           "Type",
@@ -1203,33 +590,7 @@
         "finishable": true,
         "duplicable": true
       },
-      "wide": [
-        [
-          "fixture-size",
-          "Size"
-        ],
-        [
-          "fixture-finish",
-          "Finish"
-        ],
-        [
-          "turn",
-          "Turn"
-        ],
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ],
-      "compact": [
+      "tools": [
         [
           "fixture-size",
           "Size"
@@ -1267,17 +628,7 @@
         "finishable": false,
         "duplicable": false
       },
-      "wide": [
-        [
-          "undo",
-          "Undo"
-        ],
-        [
-          "redo",
-          "Redo"
-        ]
-      ],
-      "compact": [
+      "tools": [
         [
           "undo",
           "Undo"
@@ -1290,82 +641,42 @@
     }
   ],
   "furnitureMore": {
-    "wardrobe": {
-      "wide": [
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "drawings",
-          "Drawings"
-        ],
-        [
-          "reset",
-          "Reset"
-        ],
-        [
-          "remove",
-          "Remove"
-        ]
+    "wardrobe": [
+      [
+        "duplicate",
+        "Duplicate"
       ],
-      "compact": [
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "drawings",
-          "Drawings"
-        ],
-        [
-          "reset",
-          "Reset"
-        ],
-        [
-          "remove",
-          "Remove"
-        ]
-      ]
-    },
-    "kitchen": {
-      "wide": [
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "drawings",
-          "Drawings"
-        ],
-        [
-          "reset",
-          "Reset"
-        ],
-        [
-          "remove",
-          "Remove"
-        ]
+      [
+        "drawings",
+        "Drawings"
       ],
-      "compact": [
-        [
-          "duplicate",
-          "Duplicate"
-        ],
-        [
-          "drawings",
-          "Drawings"
-        ],
-        [
-          "reset",
-          "Reset"
-        ],
-        [
-          "remove",
-          "Remove"
-        ]
+      [
+        "reset",
+        "Reset"
+      ],
+      [
+        "remove",
+        "Remove"
       ]
-    }
+    ],
+    "kitchen": [
+      [
+        "duplicate",
+        "Duplicate"
+      ],
+      [
+        "drawings",
+        "Drawings"
+      ],
+      [
+        "reset",
+        "Reset"
+      ],
+      [
+        "remove",
+        "Remove"
+      ]
+    ]
   },
   "menus": {
     "installationMore": [
