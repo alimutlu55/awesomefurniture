@@ -211,7 +211,7 @@ test('a cargo front\'s caption follows the film: screwed on, coupled, then adjus
 });
 
 test('a cargo pull-out going in says how it is locked while its screws go in', () => {
-  assert.equal(shown(CARGO, 'drawers', { fixing: ['screw'] }).caption, 'Lock all 4 basket slide brackets (2–3 & 16–17 pręt) to slides from above with 4 × M4×6 machine screws.');
+  assert.equal(shown(CARGO, 'drawers', { fixing: ['screw'] }).caption, 'Lock all 4 basket slide brackets (rods 2–3 & 16–17) to slides from above with 4 × M4×6 machine screws.');
   assert.equal(shown(CARGO, 'drawers', { place: .5 }).caption, CARGO_WORDS.drawers!.caption);
 });
 

@@ -1,6 +1,6 @@
 import { graphicsFallback } from '../website/presentation/experience/graphics-fallback';
 import { plannedRefused } from '../spec/domain/sets/set-requirements';
-import { initializeLanguage, setDocumentTitle } from '../kit/presentation/i18n/language';
+import { initializeLanguage, setDocumentTitle, translate } from '../kit/presentation/i18n/language';
 import { useFirstVisitLengthUnit } from '../kit/presentation/length-unit-state';
 import { startPage } from './page-install';
 import type { PageCatalog } from './page-catalog';
@@ -72,7 +72,8 @@ async function main(): Promise<void> {
  const offer = readyMadeOffer(appCatalog(here));
  const requestedStarter = starterDesignFromUrl(url, offer, key => appFeatures(here, null).link(key), plannedRefused(offer, appFeatures(here, null).on('auto-design')));
  // The starter is built under the same catalog's offer and items (B67).
- const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID(), appSpecOffer(here), studio.startingRoom, appFeatures(here, null).on('auto-design'));
+ const starterDesign = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID(), appSpecOffer(here), studio.startingRoom, appFeatures(here, null).on('auto-design'));
+ const starter = starterDesign && { ...starterDesign, name: translate(starterDesign.name) };
  const initialFeatures = appFeatures(here, null);
  platform=await prepareSession(here, url, starter, initialFeatures.link('design'), appAgrees(here, 'account'));
  const session=platform;

@@ -1,5 +1,6 @@
 import type { WardrobeJourney } from './welcome';
 import { startOptions } from './start-options';
+import { translate } from '../../../kit/presentation/i18n/language';
 import type { createEditorLifetime } from '../../../kit/presentation/viewport/editor-lifetime.js';
 import type { FurnitureOffer } from '../../../furniture/domain/furniture-offer';
 import type { SpecOffer } from '../../../spec/application/spec-offer';
@@ -81,7 +82,7 @@ export function firstVisit(p: Ports) {
     panel.inert = true;
     panel.setAttribute('aria-busy','true');
     const before = p.snapshot();
-    const result = await p.buildInBackground({ ...layout.item.spec, name: layout.label }, p.spec);
+    const result = await p.buildInBackground({ ...layout.item.spec, name: translate(layout.label) }, p.spec);
     panel.inert = false;
     panel.removeAttribute('aria-busy');
     if (lifetime.disposed || !panel.isConnected) return;

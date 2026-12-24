@@ -10,6 +10,7 @@ import { type ManufacturingFinding, type ManufacturingValidation, validateForMan
 import { type Mark } from './paper-marks';
 import { type SheetSetInfo, releaseStamp, sheetPresentation } from './sheet-marks';
 import { paginateDrawingSheets } from './table-marks';
+import { translatedSheet } from './translated-sheet';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 /** A drawing set ready to show or save: its pages, each as paper marks, made from one model revision and checked. */
@@ -43,7 +44,7 @@ export function createDrawingRelease({ studioCtx }: { readonly studioCtx: Studio
   const releaseDrawings = (scene: EditorScene, project: string, date: string): DrawingRelease => derivingOnce(() => released(scene, project, date));
 
   function released(scene: EditorScene, project: string, date: string): DrawingRelease {
-    const input = drawingInputOf(scene), revision = modelRevision(input), pages = paginateDrawingSheets(drawingSheets(input));
+    const input = drawingInputOf(scene), revision = modelRevision(input), pages = paginateDrawingSheets(drawingSheets(input).map(translatedSheet));
     // The check sheet's length depends on the findings, and the findings on the layout: lay out again if it grows.
     let checkPages = 1;
     // What the assembly gate blocks beyond the manufacturing check (drilling, buildability): the set fails closed on it too.
@@ -55,7 +56,7 @@ export function createDrawingRelease({ studioCtx }: { readonly studioCtx: Studio
         area: 'drawing' as const, marks: [], message: 'Sheet ' + pages[i]!.number + ' (' + pages[i]!.title + '): ' + l.warnings.length + ' labels could not be placed clear of the drawing',
         rule: 'No label overlaps or hides another mark' }] : []);
       const validation = validateForManufacture(studioCtx, input, [...drawing, ...blockers]);
-      const check = paginateDrawingSheets([checkSheet(validation)]).map((s, i) => ({ ...s, number: pages.length + i + 1 }));
+      const check = paginateDrawingSheets([translatedSheet(checkSheet(validation))]).map((s, i) => ({ ...s, number: pages.length + i + 1 }));
       if (check.length !== checkPages) { checkPages = check.length; continue; }
       const stamp = releaseStamp({ ready: validation.ready, revision, blocking: validation.findings.filter(f => f.severity === 'critical').length });
       const marks = [...laid.map(l => l.marks), ...check.map(s => sheetPresentation(s, info).marks)].map(m => [...m, ...stamp]);

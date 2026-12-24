@@ -64,7 +64,8 @@ export function createToolbarHead(document: Document, { undo, redo, up, remove }
       bin.disabled = !!removal?.blocked;
       if (!removal) { delete bin.dataset.action; return; }
       bin.dataset.action = removal.key;
-      bin.setAttribute('aria-label', removal.label + ' ' + next.name.toLowerCase());
+      // "Remove wall" already names what goes; a bare "Remove" does not.
+      bin.setAttribute('aria-label', removal.label.includes(' ') ? removal.label : `${removal.label} ${next.name.toLowerCase()}`);
       bin.title = removal.blocked ?? removal.label;
     },
   };

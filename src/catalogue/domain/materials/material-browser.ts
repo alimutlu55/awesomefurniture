@@ -1,3 +1,4 @@
+import { plainLetters } from '../../../basics/domain/language/plain-letters';
 import type { TargetZone } from '../../../design/domain/wardrobe/material-choices';
 import type { BoardDecorSKU } from './decor-catalog';
 import { boardChoices } from './material-stocks';
@@ -45,10 +46,17 @@ function priority(s: BoardDecorSKU, zone: TargetZone) {
   } else if (s.category === 'stone_mineral') return 0;
   return 3;
 }
-/** The boards of `items` for one part of a piece, each once (`boardChoices`), found by maker, code, structure or name. */
-export function browseMaterials(items: readonly BoardDecorSKU[], zone: TargetZone, query = '', filter: MaterialFilter = 'all') {
-  const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+/** Whether a board's maker, code, structure or name, in English or as shown, holds every one of `words`. */
+function foundBy(s: BoardDecorSKU, words: readonly string[], shown: (name: string) => string) {
+  if (!words.length) return true;
+  const said = plainLetters(`${s.manufacturer} ${s.code} ${s.surfaceStructure} ${s.name} ${shown(s.name)}`);
+  return words.every(word => said.includes(word));
+}
+/** The boards of `items` for one part of a piece, each once (`boardChoices`), found by maker, code, structure or name.
+ * `shown` is a name as the page writes it, which finds the board too. */
+export function browseMaterials(items: readonly BoardDecorSKU[], zone: TargetZone, query = '', filter: MaterialFilter = 'all', shown: (name: string) => string = name => name) {
+  const words = plainLetters(query).trim().split(/\s+/).filter(Boolean);
   return boardChoices(items).filter(s => s.allowedZones.includes(zone) && matchesMaterialFilter(s, filter)
-    && words.every(word => `${s.manufacturer} ${s.code} ${s.surfaceStructure} ${s.name}`.toLowerCase().includes(word)))
+    && foundBy(s, words, shown))
     .sort((a, b) => priority(a, zone) - priority(b, zone));
 }
