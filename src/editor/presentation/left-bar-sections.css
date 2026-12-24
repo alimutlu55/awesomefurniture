@@ -29,7 +29,7 @@
  #app[data-left-bar] #left-panel .resize-field-control .size-field input::-webkit-inner-spin-button{appearance:none;margin:0}
  #app[data-left-bar] #left-panel .resize-field-control .size-range{height:28px;margin:0}
  #app[data-left-bar] #left-panel .resize-field-control:has(.size-field input:focus-visible){outline:2px solid var(--acc);outline-offset:1px}
- #app[data-left-bar] #sliders,#app[data-left-bar] .construction-fields:not([hidden]){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+ #app[data-left-bar] #left:not([data-shaped],[data-run-size]) #sliders,#app[data-left-bar] .construction-fields:not([hidden]){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
  #app[data-left-bar] :is(#sliders,.construction-fields)>*{grid-column:1/-1;margin:0!important}
  #app[data-left-bar] #sliders>.resize-field-control{grid-column:span 2}
  #app[data-left-bar] #sliders>:not(.resize-field-control){order:1}
