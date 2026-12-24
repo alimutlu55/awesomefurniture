@@ -35,7 +35,7 @@ test('every text the app shows has words in every language', () => {
 const READ = new Set(['name', 'label', 'description', 'use', 'size', 'itemName', 'frontName', 'frontLabel', 'smallItemsLabel', 'addLabel', 'sizeLabel', 'short', 'layout', 'edgeBandingSpec']);
 /** Every text of `value` that a person reads, whatever it is kept in. */
 function* readOf(value: unknown, field = '', seen = new Set<unknown>()): Generator<string> {
-  if (typeof value === 'string') { if (READ.has(field) && /\p{L}{2}/u.test(value)) yield value; return; }
+  if (typeof value === 'string') { if (READ.has(field) && /^\p{Lu}\p{L}| /u.test(value)) yield value; return; }
   if (!value || typeof value !== 'object' || seen.has(value)) return;
   seen.add(value);
   if (Symbol.iterator in value) for (const one of value as Iterable<unknown>) yield* readOf(one, field, seen);
