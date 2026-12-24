@@ -3,7 +3,7 @@ import { textWidth } from './helvetica-metrics';
 import { annotationLayout, type AnnotationOffsets } from './annotation-layout';
 import { type Box, dimensionCorridor, dimensionMarks } from './dimension-marks';
 import { ARROW, LIST_ROW, PAPER, TITLE, type Paper, drawingArea, layoutSheet } from './sheet-layout';
-import { tableMarks } from './table-marks';
+import { tableMarks, wrapText } from './table-marks';
 import { type Mark, type Pen, type Pt, box, marksToSvg, shape, words } from './paper-marks';
 import { translate } from '../../kit/presentation/i18n/language';
 
@@ -73,6 +73,8 @@ function titleBlock(sheet: Sheet, scale: string, info: SheetSetInfo, strip: numb
   return out;
 }
 
+/** Width of the red release stamp at a sheet's top right; the lines under the heading end before it. */
+const STAMP = 104;
 /** One sheet as marks on A3 paper: frame, the title and scale, the views (lines first, then figures and marks, then the
  * notes placed clear of them, each view titled under it), a schedule, the list of pieces and the title block. */
 export function sheetPresentation(sheet: Sheet, info: SheetSetInfo, offsets: AnnotationOffsets = {}) {
@@ -81,7 +83,8 @@ export function sheetPresentation(sheet: Sheet, info: SheetSetInfo, offsets: Ann
     words({ x: area.x, y: PAPER.edge + 8 }, sheet.number + '  ' + sheet.title, 'heading')];
   if (!sheet.table) out.push(words({ x: area.x + 4 + sheet.title.length * 2.6 + 6, y: PAPER.edge + 8 }, ratio, 'scale'));
   const taken: Box[] = [], allGeometry: Mark[] = [], groups: { key: string; marks: Mark[]; at: Pt }[] = [];
-  sheet.legend?.slice(0, 2).forEach((l, k) => out.push(words({ x: area.x, y: PAPER.edge + 13 + k * 3.6 }, l, 'small')));
+  const beside = PAPER.w - PAPER.edge - 3 - STAMP - 4 - area.x;
+  sheet.legend?.slice(0, 2).flatMap(l => wrapText(l, beside, 2.4)).forEach((l, k) => out.push(words({ x: area.x, y: PAPER.edge + 13 + k * 3.3 }, l, 'small')));
   for (const { view, paper } of placed) {
     for (const i of view.items.filter(i => i.kind === 'line' || i.kind === 'arrow')) allGeometry.push(...item(i, paper, []));
     const dims = view.items.filter((i): i is Extract<Item, { kind: 'dims' }> => i.kind === 'dims');
@@ -113,8 +116,8 @@ export const sheetMarks = (sheet: Sheet, info: SheetSetInfo, offsets: Annotation
 export function releaseStamp(release: { readonly ready: boolean; readonly revision: string; readonly blocking: number }): Mark[] {
   const x1 = PAPER.w - PAPER.edge - 3, y0 = PAPER.edge + 3;
   if (release.ready) return [words({ x: x1, y: y0 + 4 }, translate('For manufacture · revision ' + release.revision), 'key', 'end')];
-  return [box(x1 - 104, y0, x1, y0 + 15, 'stamp', 'white'), words({ x: x1 - 52, y: y0 + 6.5 }, translate('NOT FOR MANUFACTURE'), 'stamp', 'middle'),
-    words({ x: x1 - 52, y: y0 + 12 }, translate(release.blocking + (release.blocking === 1 ? ' blocking finding' : ' blocking findings') + ' · see Manufacturing check'), 'check', 'middle')];
+  return [box(x1 - STAMP, y0, x1, y0 + 15, 'stamp', 'white'), words({ x: x1 - STAMP / 2, y: y0 + 6.5 }, translate('NOT FOR MANUFACTURE'), 'stamp', 'middle'),
+    words({ x: x1 - STAMP / 2, y: y0 + 12 }, translate(release.blocking + (release.blocking === 1 ? ' blocking finding' : ' blocking findings') + ' · see Manufacturing check'), 'check', 'middle')];
 }
 
 /** One sheet as a self-contained A3 SVG drawn in paper millimetres, to show on screen. */
