@@ -76,10 +76,10 @@ export function createLeftBar({ document, app, hide, show, wide, panels, head, c
 
   /** The whole view is free for the bar: wide enough, and not given to the film of a piece being put together. */
   const stands = () => wide.matches && !app.classList.contains('assembly-studio-on');
-  /** The sections that can be opened: those of the design as a whole, and those of what is chosen or the piece it is part of. */
+  /** The sections that can be opened: those about the design as a whole, and those of what is chosen or the piece it is part of. */
   function usable(): (id: SectionId) => boolean {
     const { tools } = choice.now(), piece = choice.piece();
-    return id => leftBarSection(id).of === 'design' || !!sectionTool(id, tools) || !!sectionTool(id, piece);
+    return id => leftBarSection(id).of !== 'part' || !!sectionTool(id, tools) || !!sectionTool(id, piece);
   }
 
   function draw() {
@@ -90,7 +90,7 @@ export function createLeftBar({ document, app, hide, show, wide, panels, head, c
       b.setAttribute('aria-disabled', String(!can(id)));
     }
     // With a panel of no section over it the head stays as it is: it is covered.
-    if (at) head.render(sectionHeading(at, panels.tool()), leftBarSection(at));
+    if (at) { const tool = panels.tool(); head.render(sectionHeading(at, tool), leftBarSection(at), tool); }
     if (at !== marked) { marked = at; turned(); }
   }
 
@@ -135,10 +135,11 @@ export function createLeftBar({ document, app, hide, show, wide, panels, head, c
   function press(id: SectionId) {
     if (!usable()(id)) { report(choice.piece().length ? 'This piece has nothing to set here.' : 'Choose a piece in the room first.'); return; }
     remembered.hidden = false;
+    const { of } = leftBarSection(id), has = !!sectionTool(id, choice.now().tools);
     opening = true;
     try {
-      if (leftBarSection(id).of === 'design') toDesign(id);
-      else if (!sectionTool(id, choice.now().tools)) toPiece();
+      if (of === 'design' || (of === 'making' && !has)) toDesign(id);
+      else if (!has) toPiece();
     } finally { opening = false; }
     open(id, true);
     draw();
@@ -162,8 +163,8 @@ export function createLeftBar({ document, app, hide, show, wide, panels, head, c
   draw();
   queueMicrotask(settle);
   return {
-    /** Whether the section that a tool opens is open now. */
-    shows: (tool: string) => marked !== null && sectionOf(tool)?.id === marked,
+    /** Whether the section that a tool opens, or that begins with it, is open now. */
+    shows: (tool: string) => marked !== null && (sectionOf(tool)?.id === marked || leftBarSection(marked).page?.card === tool),
     /** Opens the section of a tool of what is chosen. False: the tool is no section's, or there is no bar. */
     open(tool: string): boolean {
       const section = sectionOf(tool);

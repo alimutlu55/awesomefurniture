@@ -1,5 +1,5 @@
 import { usableTools } from '../../layout/domain/pieces/contextual-actions.js';
-import type { SectionId } from '../../layout/domain/pieces/left-bar-sections';
+import { WORKSHOP, type SectionId } from '../../layout/domain/pieces/left-bar-sections';
 import type { Selection } from '../../editing/application/selection';
 import type { EditorModel } from '../../editing/application/projects/editor-model';
 
@@ -50,7 +50,7 @@ export function createLeftBarChoice({ model, selectionState, selection, wholePie
       const name = selection(), picked = several(), about = name === 'placing' ? wholePiece() : name === 'several' && !picked?.length ? 'all' : name;
       const nothing = NOTHING[about], home = selectionState.viewMode === 'studio' ? 'room' : 'add';
       const whole = !nothing && !selectionState.room && !picked && about === wholePiece() ? model.activeCabinet().id : undefined;
-      return { key: nothing ? null : key(about), kind: nothing ?? about, tools: toolsOf(about), home, whole };
+      return { key: nothing ? null : key(about), kind: nothing ?? about, tools: [...toolsOf(about), ...(selectionState.viewMode === 'studio' ? [] : [WORKSHOP])], home, whole };
     },
     /** The tools there are for every piece at once: with several pieces, nothing chosen and none picked one by one. */
     all: (): readonly string[] => model.scene.wardrobes.length > 1 && selectionState.viewMode !== 'studio' && !several() ? toolsOf('all') : [],

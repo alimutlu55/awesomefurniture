@@ -7,9 +7,9 @@ import type { createLeftBarChoice } from './left-bar-choice';
 export interface LeftBarHeadPorts {
   readonly document: Pick<Document, 'createElement'>;
   readonly root: HTMLElement;
-  /** What is chosen, in the words of the toolbar, and its picture as markup (empty: it has none). */
-  describe(): ToolbarTitle;
-  picture(): string;
+  /** What the panel of a tool changes, in the words of the toolbar, and its picture as markup (empty: it has none). */
+  describe(tool: string): ToolbarTitle;
+  picture(tool: string): string;
   readonly choice: Pick<ReturnType<typeof createLeftBarChoice>, 'now' | 'all'>;
   /** The furniture in the room, one after the other. */
   pieces(): readonly { readonly id: number; readonly name: string; readonly state: { readonly w: number; readonly h: number; readonly d: number } }[];
@@ -50,12 +50,12 @@ export function createLeftBarHead({ document, root, describe, picture, choice, p
   return {
     /** Called with what to choose when a person takes something else from the menu. */
     listen(changed: (choose: () => void) => void) { heard = changed; },
-    render(heading: SectionHeading | undefined, section: LeftBarSection) {
+    render(heading: SectionHeading | undefined, section: LeftBarSection, tool: string) {
       root.hidden = !heading;
       if (!heading) return;
-      const now = choice.now(), every = now.key === null && now.kind === 'all', said = every ? { name: 'Every piece in the room', detail: 'Changes go to all of them' } : describe();
+      const now = choice.now(), every = now.key === null && now.kind === 'all', said = every ? { name: 'Every piece in the room', detail: 'Changes go to all of them' } : describe(tool);
       const list = choices(section, now, said.name), value = now.key === null ? ALL : now.whole === undefined ? PART : String(now.whole);
-      const drawn = section.of === 'part' ? every ? icon('several') : picture() : '', key = JSON.stringify([heading, section.of, said, drawn, list, value]);
+      const drawn = section.of === 'part' ? every ? icon('several') : picture(tool) : '', key = JSON.stringify([heading, section.of, said, drawn, list, value]);
       if (key === shown) return;
       shown = key;
       title.textContent = heading.title;

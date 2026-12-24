@@ -153,6 +153,7 @@
   border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card);box-shadow:0 1px 3px #2b20120f;color:var(--ink);font:inherit;text-align:left;cursor:pointer
  }
  #app .bar-row:hover{border-color:var(--bar-quiet)}
+ .bar-row>*{grid-row:1}
  .bar-row>i{grid-column:1;width:38px;height:38px;display:grid;place-items:center;border-radius:8px;background:var(--bar-tile);font-style:normal}
  .bar-row>i .ic{width:19px;height:19px}
  .bar-row>span{grid-column:2;min-width:0}

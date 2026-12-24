@@ -29,9 +29,9 @@ export interface LeftBarWiringPorts extends Pick<MountEditorBindingsPorts, 'dom'
   readonly viewModes: Pick<ReturnType<typeof import('./view-modes').createViewModes>, 'change'>;
   readonly tools: Pick<ReturnType<typeof import('./editor-tools').createEditorTools>, 'several' | 'leave'>;
   readonly allowStudio: boolean;
-  /** What is chosen, in words and as a picture. */
-  describe(): ToolbarTitle;
-  picture(): string;
+  /** What the panel of a tool changes, in words and as a picture. */
+  describe(tool: string): ToolbarTitle;
+  picture(tool: string): string;
   /** Runs a tool of what is chosen, as the toolbar does. */
   runTool(tool: string, trigger?: HTMLElement): void;
   /** Ends a tool whose bar stands in the toolbar's place (Measure, Copy finish, a board being placed). */
@@ -51,7 +51,7 @@ export function bindLeftBar({ dom, model, selectionState, history, changes, life
       choosePiece: id => { inspector.selectCabinet(id); }, chooseAll: () => { inspector.clearFocus(); } }),
     choice,
     changes, edits: () => history.edits, lifetime, remembered: rememberedHidden(), endTools,
-    has: section => section === 'room' ? allowStudio : section === 'make' ? !!make : true,
+    has: section => section !== 'room' || allowStudio,
     run(tool, asked) {
       const sheet = asked ? undefined : BESIDE[tool];
       if (sheet) openAddSheet({ dom, inspector }, sheet); else runTool(tool);

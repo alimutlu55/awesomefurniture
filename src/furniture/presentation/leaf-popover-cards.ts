@@ -1,4 +1,4 @@
-import { getDecor } from '../../catalogue/domain/materials/decor-catalog';
+import { getDecor, swatchPicture } from '../../catalogue/domain/materials/decor-catalog';
 import { browseMaterials, type MaterialFilter } from '../../catalogue/domain/materials/material-browser';
 import type { BoardDecorSKU } from '../../catalogue/domain/materials/decor-types';
 import { keptFirst } from '../../kit/presentation/kept-choice';
@@ -44,7 +44,7 @@ export const scopeBar = (own: boolean, noun = 'this door') => own
 
 export const decorCardHtml = (sku: BoardDecorSKU, currentId: string, dataAttr: string) => {
   const on = currentId === sku.id;
-  const media = sku.pbr.swatchUrl ? `<img src="${esc(sku.pbr.swatchUrl)}" alt="" loading="lazy">` : '';
+  const picture = swatchPicture(sku), media = picture ? `<img src="${esc(picture)}" alt="" loading="lazy">` : '';
   return `<button type="button" class="mp-card${on ? ' on' : ''}" ${dataAttr}="${esc(sku.id)}" aria-pressed="${on}">`
-    + `<i style="background:${sku.pbr.baseHex}">${media}</i><small>${esc(sku.manufacturer ?? '')}</small><b>${esc(sku.name)}</b></button>`;
+    + `<i style="background:${sku.pbr.baseHex}">${media}</i><small class="sheet-only">${esc(sku.manufacturer ?? '')}</small><small class="bar-only" translate="no">${esc(`${sku.code} ${sku.surfaceStructure}`)}</small><b>${esc(sku.name)}</b></button>`;
 };

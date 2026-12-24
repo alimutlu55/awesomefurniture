@@ -22,11 +22,16 @@ export interface LeftBarSection {
   readonly of: 'design' | 'part' | 'making';
   /** The tools whose panel it shows. For a selection that has several of them it opens with the first. */
   readonly tools: readonly string[];
+  /** The tools its page has besides: the one its big card runs, and those in its lines. They stand on no other bar beside it. */
+  readonly page?: { readonly card: string; readonly lines: readonly string[] };
 }
 
-/** The tools that change what a tap in the room does: Make takes the piece apart, Fronts of a piece chooses its columns.
- * They open only when they are asked for, and stay on for another piece that has the same tool. */
-const MODES: readonly string[] = ['make', 'handles'];
+/** The page of what a workshop needs: about the design as it stands, whatever of the furniture is chosen. */
+export const WORKSHOP = 'workshop';
+
+/** The tools that change what a tap in the room does: Fronts of a piece chooses its columns. They open only when they are
+ * asked for, and stay on for another piece that has the same tool. */
+const MODES: readonly string[] = ['handles'];
 
 export const LEFT_BAR_SECTIONS: readonly LeftBarSection[] = [
   { id: 'add', label: 'Add', icon: 'plus', of: 'design', tools: ['add'] },
@@ -41,7 +46,8 @@ export const LEFT_BAR_SECTIONS: readonly LeftBarSection[] = [
     called: { 'wall-paint': { title: 'Paint', about: 'Colours for the walls' }, 'fixture-finish': { title: 'Finish', about: 'What it is made of, and its colour' } } },
   { id: 'fronts', label: 'Fronts', icon: 'doors', of: 'part', about: 'Doors, their style and their handles', tools: ['handles', 'leaf-front', 'drawer-front', 'all-doors'] },
   { id: 'legs', label: 'Legs & top', icon: 'legs-top', of: 'part', about: 'What it stands on, its top and its sides', tools: ['legs-top'] },
-  { id: 'make', label: 'Make', icon: 'make', of: 'making', about: 'Everything a workshop needs to build it', tools: ['make', 'make-parts'] },
+  { id: 'make', label: 'Make', icon: 'make', of: 'making', about: 'Everything a workshop needs to build it', tools: ['make-parts', WORKSHOP],
+    page: { card: 'make', lines: ['drawings'] } },
 ];
 
 /** The sections a part just chosen opens on: the first of these it has. */
@@ -63,6 +69,8 @@ export function opensSection(tool: string, tools: readonly string[]): boolean {
   const section = sectionOf(tool);
   return !!section && sectionTool(section.id, tools) === tool;
 }
+/** Whether a section's page has the tool: beside it that is where a person finds it. */
+export const onSectionPage = (tool: string) => LEFT_BAR_SECTIONS.some(({ page }) => page && (page.card === tool || page.lines.includes(tool)));
 
 export interface Moment {
   /** The section that is open; null: none. */

@@ -381,10 +381,12 @@ export function createExperience({ studioCtx }: { readonly studioCtx: StudioCont
     }
     /** The same in the light a room has by day in the editor, whatever hour it shows now: captures for people to look at. */
     function daylight<T>(fn: () => T): T { return neutral(() => { lightRoom({ hour: REFERENCE_HOUR, lamp: 'auto' }); return fn(); }); }
-    if (moodsOn) mountProductPreview(ports, neutral);
+    const pictures = moodsOn ? mountProductPreview(ports, neutral) : null;
     let kept: { snapshot: string; scene: EditorScene } | null = null;
     return {
       playAssembly: play,
+      /** Pictures and a 3D file of the design to save; null: the business does not offer them. */
+      pictures,
       welcome: () => { if (!welcome) return; reveal?.hide(); welcome.open(); },
       /** The design as it was before the welcome, while the welcome previews spaces over it: what is saved. */
       persisted(): EditorScene | null {

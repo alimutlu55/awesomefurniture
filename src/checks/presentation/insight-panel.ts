@@ -34,7 +34,7 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
   const visibleTabs = showPrice ? TABS : TABS.filter(t => t !== 'price');
   const item = doc.createElement('button');
   item.className = 'mi insight-item'; item.type = 'button'; item.setAttribute('role', 'menuitem'); item.setAttribute('aria-haspopup', 'dialog');
-  item.innerHTML = ICON + '<span>Design check</span><b class="insight-count" hidden></b>';
+  item.innerHTML = ICON + '<span>Design check</span>';
   const group = menu.querySelector('[data-menu-group="design"]') ?? menu;
   group.insertBefore(item, group.querySelector('[data-editor-id="share-menu"]'));
 
@@ -57,13 +57,25 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
   function refresh(): boolean {
     return ports.scene().wardrobes.length ? engine.refresh(ports.scene()) : false;
   }
+  /** Where the count stands: in the menu, and at the end of another line that opens the check. */
+  const counts: HTMLElement[] = [];
   /** Only what stands in the way of building: advice (a comfort note) is a choice, and is left to the panel. */
   function badge() {
-    const e = engine.current()?.evaluation, count = item.querySelector<HTMLElement>('.insight-count')!;
-    const n = e ? e.counts.blocking || e.counts.warning : 0;
-    count.hidden = !e || !n;
-    count.textContent = String(n);
-    count.className = 'insight-count' + (e && e.counts.blocking ? ' bad' : '');
+    const e = engine.current()?.evaluation, n = e ? e.counts.blocking || e.counts.warning : 0;
+    for (const count of counts) {
+      count.hidden = !e || !n;
+      count.textContent = String(n);
+      count.className = 'insight-count' + (e && e.counts.blocking ? ' bad' : '');
+    }
+  }
+  /** Brings the counts up to date just after what shows one has opened (never delaying it). */
+  const recount = () => { lifetime.timeout(() => { refresh(); badge(); }, 0); };
+  /** Puts the count at the end of `line`; answers how to bring it up to date. */
+  function countIn(line: HTMLElement) {
+    const count = doc.createElement('b');
+    count.className = 'insight-count'; count.hidden = true;
+    line.append(count); counts.push(count);
+    return recount;
   }
   function draw() {
     const empty = !ports.scene().wardrobes.length, inspection = empty ? null : engine.current();
@@ -111,8 +123,7 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
   }
 
   lifetime.listen(item, 'click', () => open() ? hide() : show());
-  // Opening the menu brings its count up to date, just after the menu has opened (never delaying it).
-  lifetime.listen(dom.$('#menu-btn'), 'click', () => { lifetime.timeout(() => { refresh(); badge(); }, 0); });
+  lifetime.listen(dom.$('#menu-btn'), 'click', countIn(item));
   lifetime.listen(panel, 'click', (event: Event) => {
     const target = event.target as HTMLElement;
     if (target.closest('.insight-close')) { hide(); return; }
@@ -131,5 +142,5 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
   });
 
   /** Opens the panel, on `start` when given (Make opens it on Price). */
-  return { open: (start?: Tab) => { if (start) tab = start === 'price' && !showPrice ? 'check' : start; show(); }, close: hide, refresh: () => { if (refresh()) draw(); } };
+  return { count: countIn, open: (start?: Tab) => { if (start) tab = start === 'price' && !showPrice ? 'check' : start; show(); }, close: hide, refresh: () => { if (refresh()) draw(); } };
 }

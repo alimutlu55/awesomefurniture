@@ -48,16 +48,18 @@ import { createSettingsPanel } from '../../kit/presentation/settings-panel';
 import { createNextSteps } from './next-steps';
 import { roomToolAction } from './room-tool-actions.js';
 import { bindLeftBar } from './left-bar-wiring';
+import { createMakePage } from './make-page';
+import { WORKSHOP } from '../../layout/domain/pieces/left-bar-sections';
 import { createChosenPicture } from './chosen-picture';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
 export function mountEditorBindings(ports) {
-    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, commandsOf, sceneCommands, history, changes, redraws, itemMenus, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track } = ports;
+    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, commandsOf, sceneCommands, history, changes, redraws, itemMenus, lifetime, elements, room, kitchenArray, make, sketch, workshop, features, studioCtx, offer, studio , track } = ports;
     const { offersItemType } = createItemTypeChoices({ studioCtx });
     const { leafToolState, partCapabilitiesFor, leafControls } = createFrontActions({ studioCtx });
     const { partContext } = createPieceContext({ selectionState });
     const { $, document } = dom;
     bindTactileCanvas({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState,
-        renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, changes, itemMenus, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, offer, studioCtx });
+        renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, changes, itemMenus, lifetime, elements, room, kitchenArray, make, sketch, offer, studioCtx });
     bindSceneReset({ dom, selectionState, changes, interactionState, plannerState, shellState, inspector,
         interactions, planner, shell, camera, sceneCommands, lifetime });
     mountSizeControls({ dom, lifetime, history, changes,
@@ -348,15 +350,18 @@ export function mountEditorBindings(ports) {
         if (!selectionState.focusOn || !model.scene.wardrobes.length) return title.unselected();
         return leafContext(selectionState) ?? (doors.placing() ? 'placing' : partContext(model.activeCabinet()));
     };
+    const makePage = createMakePage({ document, frame: $('#left-panel'), workshop, furnished: () => model.scene.wardrobes.length > 0 });
     /** Runs a tool of what is chosen, from the toolbar or the left bar. @param {string} key @param {HTMLElement} [trigger] */
     const runTool = (key, trigger) => {
         // The room as a whole, whatever is chosen in it: Measure, Add, Share, its plan and every front in it.
         if (tools.act(key)) return;
+        if (key === WORKSHOP) { makePage.open(); return; }
+        if (workshop[key]) { workshop[key].open(trigger); return; }
         if (key === 'plan') { viewModes.togglePlan(); return; }
         if (key === 'open-all') { openAction(key, { model, frontMotion, studioCtx }); return; }
         if (roomToolAction(key, { dom, $, elements, room, selectionState, inspector, shell, leftTitle })) return;
         if (!selectionState.focusOn && model.scene.wardrobes.length && !make?.active) selectionState.toFurniture();
-        if (key === 'make' || key === 'sketch' || key === 'drawings') { if (key === 'make') make?.open(); else if (key === 'sketch') sketch?.openRedraw(); else openDrawings?.(trigger); return; }
+        if (key === 'sketch') { sketch?.openRedraw(); return; }
         if (make?.active) { make.act(key); return; }
         const { state, chosen } = model.activeCabinet();
         if (key === 'resize') {
@@ -382,9 +387,12 @@ export function mountEditorBindings(ports) {
         else if (doors.act(key)) { /* done */ }
         else if (!doorToolAction(key, { selectionState, changes, model, commands, openControls, $, frontMotion, studioCtx })) openControls(key);
     };
+    const wholePiece = () => furnitureKind(model.activeCabinet().state), chosenPicture = createChosenPicture({ studioCtx, offer, model, selectionState });
+    /** Whether the tool's panel changes the whole piece while a door of it is chosen: Size does. @param {string} tool */
+    const sizesPiece = tool => tool === 'resize' && !!leafContext(selectionState);
     const leftBar = bindLeftBar({ dom, model, selectionState, history, changes, lifetime, viewModes, inspector, tools, make, allowStudio, shell, runTool, endTools, turned: () => refreshContextualToolbar($('#toolbar')),
-        describe: () => title.describe(selectionNow()), picture: createChosenPicture({ studioCtx, offer, model, selectionState }),
-        selection: selectionNow, wholePiece: () => furnitureKind(model.activeCabinet().state), capabilities, allowed });
+        describe: tool => title.describe(sizesPiece(tool) ? wholePiece() : selectionNow()), picture: tool => chosenPicture(sizesPiece(tool)),
+        selection: selectionNow, wholePiece, capabilities, allowed });
     const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: () => doors.placing() ? [] : tools.tools(), sections: leftBar, suggest: createNextSteps({ model, studioCtx }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
         used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:toolState,
         allowed,

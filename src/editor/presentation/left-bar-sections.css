@@ -33,6 +33,9 @@
  #app[data-left-bar] #left .mp-more{min-height:30px;padding:0 6px;border-radius:8px;color:inherit;font-size:13px;font-weight:500}
  #app[data-left-bar] #left .mp-more:hover{background:var(--bar-round)}
  #app[data-left-bar] #left .mp-cards{gap:9px}
+ #app[data-left-bar] #left .mp-rowhead{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+ #app[data-left-bar] #left .mp-rowhead .mp-more{margin:0}
+ #app[data-left-bar] #left .lp-search{height:46px;padding:0 14px;border:1px solid var(--bar-field);border-radius:12px;background:var(--bar-card);color:var(--ink)}
  #app[data-left-bar] #left .mp-card{height:auto;block-size:auto;min-height:124px;contain-intrinsic-block-size:124px;padding:5px 5px 8px;border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card);box-shadow:0 1px 3px #2b20120f;color:var(--ink)}
  #app[data-left-bar] #left .mp-card:hover{border-color:var(--bar-quiet)}
  #app[data-left-bar] #left .mp-card.on{border-color:var(--bar-on);box-shadow:0 0 0 1px var(--bar-on);outline:none}
@@ -94,3 +97,7 @@
  .strip-group [aria-expanded="true"]>.ic{transform:rotate(90deg)}
  #app[data-left-bar] #left .strip-width{border:1px solid var(--bar-field);background:var(--bar-card)}
 }
+
+/* Make: what a line says of itself, how many things are still to fix or what it costs, stands before its arrow. */
+#app[data-left-bar] .make-page .bar-row>:is(.insight-count,.cr-badge:not([hidden])){grid-column:3;margin:0;font-size:11px}
+#app[data-left-bar] .make-page .bar-row>.insight-count{line-height:18px;text-align:center}
