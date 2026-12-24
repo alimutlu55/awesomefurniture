@@ -99,8 +99,8 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
     return pr;
   }
   /** Runs every frame while Make is open, after the camera has moved: eases the piece apart, and rewrites the marks
-   * when the view, the size or what is shown has changed. */
-  function frame(camera: THREE.PerspectiveCamera, dt: number) { if (!st.piece) return;
+   * when the view, the size or what is shown has changed. Answers whether any of it goes on moving. */
+  function frame(camera: THREE.PerspectiveCamera, dt: number) { if (!st.piece) return false;
     const reduce = reducedMotion.matches;
     const ease = (now: number, goal: number, rate: number) => reduce || Math.abs(goal - now) < .01 ? goal : now + (goal - now) * (1 - Math.exp(-dt * rate));
     if (st.apart !== (st.apartOn ? 1 : 0)) { st.apart = ease(st.apart, st.apartOn ? 1 : 0, 9); make3d.setApart(st.apart); }
@@ -118,11 +118,12 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
     make3d.setResolution(w, h);
     const key = camera.matrixWorld.elements.map(v => v.toFixed(2)).join() + camera.projectionMatrix.elements.slice(8, 10).map(v => v.toFixed(4)).join()
       + [w, h, st.apart.toFixed(3), st.open.toFixed(3), st.selected, st.measures, st.numbers, st.solidFronts, lengthText(100), [...st.building ?? []].join(':'), st.filming ? player.time.toFixed(2) : ''].join();
-    if (key === st.marks) return;
+    if (key === st.marks) return false;
     st.marks = key;
     overlay.setAttribute('viewBox', `0 0 ${w} ${h}`);
     const shown = { ...st, open: st.open > .02 ? st.open : 0, fixing: st.filming ? player.fixing() : null, adjusting: st.filming ? player.adjusting()?.gaps ?? null : null };
     overlay.innerHTML = marksSvg(st.piece, shown, projector(), b => make3d.offsetOf(b), length, { w, h, left: dockedLeft() });
+    return true;
   }
 
   function renderPanel() {

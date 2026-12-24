@@ -94,7 +94,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         overlay?.draw();
         positionLabels();
     }
-    const { loop } = createFrameRenderer({ studioCtx, dom, lifetime, renderState, camera, resources, cameraState, interactionState, picking, interactions, shellState, studio: sceneFrame, callbacks: { get positionLabels() {
+    const { frame } = createFrameRenderer({ studioCtx, dom, renderState, camera, resources, cameraState, interactionState, picking, interactions, shellState, studio: sceneFrame, callbacks: { get positionLabels() {
                 return positionLabels;
             } } });
     const {
@@ -360,7 +360,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         theme, box, prism, flatShape, label, rulerScreenPlacement, bindRuler, drawScreenRuler, dimensionStroke,
         garment, build, buildCabinet, dividerClearancePoints, clearanceSegments, createDividerClearances,
         refreshDividerVisual, holdOverlay, setPreviewLabel, dropPreviewLabels, drawClearances, updatePreviewOutlines,
-        clearPreview, clearSettling, positionLabels, loop, addRotationIndicator, updateMoveIcons,
+        clearPreview, clearSettling, positionLabels, frame, addRotationIndicator, updateMoveIcons,
         addWardrobeMoveHandles, drawSnapGuides, updateItemResizeHandles
     };
 }

@@ -18,6 +18,7 @@ readonly commands: Readonly<Pick<ReturnType<typeof import('../../../planner/appl
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../../layout/application/commands/scene-commands.js').createSceneCommands>, 'paintSomePieces'>>;
 readonly model: Pick<import('../../../editing/application/projects/editor-model.js').EditorModel, 'scene'>;
 readonly picking: Readonly<Pick<ReturnType<typeof import('../../../view-3d/presentation/scene-picking.js').createScenePicking>, 'pieceAt' | 'pieceScreen'>>;
+readonly followers: import('../../../kit/presentation/view-followers').ViewFollowers;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>, 'listen' | 'cleanup'>>;
 readonly studioCtx?: import('../../../catalogue/domain/studio-context').StudioContext;
 }

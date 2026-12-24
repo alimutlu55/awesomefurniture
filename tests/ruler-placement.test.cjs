@@ -90,6 +90,19 @@ test('overlap offsets reset every frame and the leader follows the final label w
   'measurements held hidden during a drag cannot displace its live figures');
 });
 
+test('the labels say when they stand elsewhere than the last time: they follow what moves on the page too, as the toolbar does', t => {
+ const f = roomRenderFixture(t);
+ let top = 720;
+ f.nodes.c.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1280, bottom: 720, width: 1280, height: 720 });
+ f.nodes.toolbar.getBoundingClientRect = () => ({ top, height: 720 - top });
+ f.selectionState.change({ focusOn: true, deep: false, room: null }); f.renderer.build();
+ f.renderer.positionLabels();
+ assert.equal(f.renderer.positionLabels(), false);
+ top = 300;
+ assert.equal(f.renderer.positionLabels(), true);
+ assert.equal(f.renderer.positionLabels(), false);
+});
+
 test('a gap figure with words stands beside the piece it is about, and one without stays on its line', () => {
  const { deconflictLabels } = require('../src/view-3d/presentation/label-deconflict.ts');
  const bounds = { left: 0, top: 0, right: 375, bottom: 700, width: 375, height: 700 };

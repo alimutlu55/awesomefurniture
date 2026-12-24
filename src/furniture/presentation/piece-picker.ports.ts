@@ -1,4 +1,5 @@
 import type { PaintChange } from '../application/finish-change';
+import type { ViewFollowers } from '../../kit/presentation/view-followers';
 
 /** What picking pieces for a finish needs: where it shows, which piece is under a tap and where each is, and how to paint. */
 export interface PiecePickerPorts {
@@ -11,6 +12,7 @@ export interface PiecePickerPorts {
   pieceAt(event: PointerEvent): number | undefined;
   /** Where a piece's middle is on screen, in canvas pixels, or null. */
   pieceScreen(id: number): { x: number; y: number } | null;
+  readonly followers: ViewFollowers;
   /** The selected piece: it is picked from the start. */
   activeId(): number | undefined;
   /** Paints the picked pieces in one undo step; how many changed. */
