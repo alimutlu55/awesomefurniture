@@ -102,7 +102,7 @@ export function createRoomPieceEditor({ model, sceneCommands, history, redraws, 
   function aimed(e: PointerEvent, g: Drag): Pose | null {
     const piece = studioPiece(studioCtx, g.original, g.key), b = piece?.body(g.original);
     if (!piece || !b) return null;
-    if (piece.dragsOn(g.original) === 'floor') {
+    if (piece.dragsOn(roomOf(studioCtx, g.original)) === 'floor') {
       const p = picking.groundPoint(e);
       return p && g.ground ? { x: b.x + p.x - g.ground.x, z: b.z + p.z - g.ground.z, angle: b.angle } : null;
     }
@@ -146,8 +146,9 @@ export function createRoomPieceEditor({ model, sceneCommands, history, redraws, 
   /** Slides the selected piece `across` centimetres along its width and `out` towards its front (a wall piece only along). */
   function nudge(across: number, out: number) {
     const studio = room(), key = selectedKey(), piece = selected(studio);
-    if (!studio || !key || !piece || (!across && (!out || piece.dragsOn(studio) !== 'floor'))) return false;
-    const b = piece.body(studio), to = { ...piecePoint(b, across, piece.dragsOn(studio) === 'floor' ? out : 0), angle: b.angle };
+    const free = piece?.dragsOn(roomOf(studioCtx, studio)) === 'floor';
+    if (!studio || !key || !piece || (!across && (!out || !free))) return false;
+    const b = piece.body(studio), to = { ...piecePoint(b, across, free ? out : 0), angle: b.angle };
     return sceneCommands.commitPiece(key, { action: 'move', to, free: true });
   }
 

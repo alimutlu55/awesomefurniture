@@ -16,7 +16,7 @@ const turned = (a: number, b: number) => Math.abs(((a - b) % 360 + 540) % 360 - 
 
 export abstract class FloorPiece<D> extends Piece<D> implements Turnable, Alignable, Movable {
   readonly mobility: Mobility = 'floor';
-  dragsOn(_studio?: unknown, _tilt?: number): DragPlane { return 'floor'; }
+  dragsOn(_room?: Room, _tilt?: number, _floorShows?: boolean): DragPlane { return 'floor'; }
   override get capabilities(): Capabilities { return { ...super.capabilities, turnable: true }; }
 
   /** Where it lines up along wall `wallId`: its middle on the wall's or a window's, its side against a wall end, and

@@ -106,13 +106,14 @@ export interface Resizable {
 }
 export interface Duplicable { copyPoses(room: Room): Pose[]; copyPose(room: Room, hint?: PlaceHint): Pose | null }
 export type Mobility = 'floor' | 'along-wall' | 'on-wall' | 'on-worktop';
-/** The plane a pointer moves a piece in where it is now: across the floor, or in its wall's face (along it, and up and down
- * for a piece that hangs). Every drag asks the piece; none decides it from the piece's kind. `tilt` is how far the view
- * looks down (radians: 0 level, a quarter turn straight down), given where the piece is drawn in 3D. */
+/** The plane a pointer moves a piece in where it is now: across the floor, or in the face of its wall or of what stands
+ * right behind it (along it, and up and down for a piece that hangs). Every drag asks the piece; none decides it from the
+ * piece's kind. Given where the piece is drawn in 3D: `tilt`, how far the view looks down (radians: 0 level, a quarter turn
+ * straight down), and `floorShows`, whether the floor at the piece's height shows a way into the room. */
 export type DragPlane = 'floor' | 'wall';
 /** The tilt from which a view looks from above: the floor faces it more squarely than a wall does. */
 export const FROM_ABOVE = Math.PI / 4;
-export interface Movable { readonly mobility: Mobility; dragsOn(studio: Studio | undefined, tilt?: number): DragPlane; move(room: Room, to: Pose, options?: MoveOptions): MoveOutcome }
+export interface Movable { readonly mobility: Mobility; dragsOn(room: Room, tilt?: number, floorShows?: boolean): DragPlane; move(room: Room, to: Pose, options?: MoveOptions): MoveOutcome }
 export interface Turnable { turn(room: Room, angle: number, free: boolean): Pose; quarterTurn(room: Room): Pose }
 export interface Alignable { targets(room: Room, wallId: string): PieceTarget[] }
 export interface Typed<D> { types(): readonly PieceType[]; withType(id: string): D | null }
