@@ -51,13 +51,12 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
     return `<button type="button" class="mp-card mp-handle" data-handle-kind="${esc(h.key)}">${pic}<b>${esc(h.name)}</b>${h.code ? `<small class="mp-hcode">${esc(h.code)}</small>` : ''}<small class="bar-only" data-comes-in></small></button>`;
   };
   panel.innerHTML = `<div class="hp-head"><div class="hp-tabs" role="tablist" aria-label="Fronts">
-      <button type="button" role="tab" id="hp-tab-doors" aria-controls="hp-doors" aria-selected="true">Doors</button>
+      <button type="button" role="tab" id="hp-tab-doors" data-doors-tab aria-controls="hp-doors" aria-selected="true">Doors</button>
       <button type="button" role="tab" id="hp-tab-drawers" data-drawers-tab aria-controls="hp-drawers" aria-selected="false" tabindex="-1" hidden>Drawers</button>
-      <button type="button" role="tab" id="hp-tab-style" aria-controls="hp-style" aria-selected="false" tabindex="-1">Style</button>
+      <button type="button" role="tab" id="hp-tab-style" data-style-tab aria-controls="hp-style" aria-selected="false" tabindex="-1">Style</button>
       <button type="button" role="tab" id="hp-tab-handles" aria-controls="hp-handles" aria-selected="false" tabindex="-1">Handles</button>
     </div></div>
     <div class="hp-doors" id="hp-doors" role="tabpanel" aria-labelledby="hp-tab-doors">
-      <p class="hp-empty">No doors</p>
     </div>
     <div class="hp-drawers" id="hp-drawers" role="tabpanel" aria-labelledby="hp-tab-drawers" hidden></div>
     <div class="hp-style" id="hp-style" role="tabpanel" aria-labelledby="hp-tab-style" hidden></div>
@@ -117,9 +116,8 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   function render() {
     if (!design) return;
     // Sliding leaves have no style: their look is set with them, under Doors. A piece its drawers close takes no doors.
-    styleTab.hidden = slides(design); doorsTab.hidden = !takesDoors;
-    // For several pieces their drawers are read together, and the tab with them (doors-scope.ts).
-    if (!panel.dataset.scope) drawersTab.hidden = !hasDrawers;
+    // For several pieces their fronts are read together, and the tabs with them (doors-scope.ts).
+    if (!panel.dataset.scope) { doorsTab.hidden = !takesDoors; drawersTab.hidden = !hasDrawers; styleTab.hidden = slides(design); }
     if (tabs.find(tab => tab.getAttribute('aria-selected') === 'true')?.hidden) showTab(tabs.findIndex(tab => !tab.hidden));
     const m = resolveMaterials(design), slid = slides(design), h = slid ? slidingPull(ports.studioCtx, design) : resolveHandle(ports.studioCtx, m);
     const grip = !slid && showsFronts(design) && styleGrips(madeStyle(ports.studioCtx, { ...design, materials: m }));

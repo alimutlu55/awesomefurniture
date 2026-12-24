@@ -31,7 +31,7 @@ export function createPaletteRail({ studioCtx, document, palettes, use }: Palett
   function draw(design: EditorDesign) {
     host.replaceChildren(createCardRail(document, { title: 'Palettes', about: 'Body, fronts and metal chosen to go together', cards: palettes.map(palette => {
       const materials = paletteMaterials(palette, design);
-      return card({ attributes: `data-palette="${palette.id}"`, name: palette.name, note: handleFinishDef(studioCtx, materials.handleFinish).name, on: false,
+      return card({ attributes: `data-palette="${esc(palette.id)}"`, name: palette.name, note: handleFinishDef(studioCtx, materials.handleFinish).name, on: false,
         art: framed(`<span class="palette-boards">${board(materials).map(id => id ? half(id) : '').join('')}</span>`), press: { icon: 'brush', label: 'Use palette' } });
     }) }));
   }

@@ -15,7 +15,7 @@ export interface FindBarPorts {
 /** The search of a section and, behind the button beside it, its filter. Escape empties the search. */
 export function createFindBar({ document, id, filter, typed, cleared }: FindBarPorts) {
   const host = document.createElement('div');
-  host.className = 'bar-finder';
+  host.className = 'bar-finder bar-only';
   host.innerHTML = `<div class="bar-find"><label>${icon('search')}<input type="search" autocomplete="off" enterkeyhint="search"></label>
     <button type="button" data-filter aria-label="Filter" title="Filter" aria-expanded="false" aria-controls="${id}">${icon('sliders')}</button></div>
     <div class="bar-filter" id="${id}" hidden>${filter}<button type="button" class="bar-clear" data-filter-clear>Clear the filter</button></div>`;
@@ -32,7 +32,7 @@ export function createFindBar({ document, id, filter, typed, cleared }: FindBarP
     question: () => question.trim(),
     /** Says what can be searched, and whether the filter leaves something out. */
     show(placeholder: string, filtered: boolean) {
-      if (search.placeholder !== placeholder) search.placeholder = placeholder;
+      if (search.placeholder !== placeholder) { search.placeholder = placeholder; search.setAttribute('aria-label', placeholder); }
       open.classList.toggle('on', filtered);
     },
     empty() { search.value = question = ''; },

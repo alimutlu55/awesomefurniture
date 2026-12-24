@@ -207,8 +207,6 @@
    and so does Select: the choices go to every piece in scope already. */
 .hp-mixed { margin-left:6px; padding:1px 7px; border-radius:8px; background:rgba(0,0,0,.07); font-size:11px; font-weight:600; color:var(--mute,#7d725f); }
 .hp[data-scope] :is(.hp-open, .hp-hang, .hp-corner, .hp-note, [data-d="none"], [data-d-sliding], [data-hp-pick]) { display:none; }
-.hp-empty { display:none; }
-.hp[data-scope] .hp-doors:has([data-door-type][hidden]):has([data-door-style][hidden]) .hp-empty { display:block; }
 .sd { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-top:12px; min-width:0; }
 .sd[hidden], .sd [hidden] { display:none; }
 .sd h5 { display:flex; align-items:baseline; gap:6px; margin:6px 0 -2px; font:700 12px -apple-system,system-ui,sans-serif; color:#2a2722; }

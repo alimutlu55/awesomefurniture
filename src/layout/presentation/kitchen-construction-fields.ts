@@ -37,7 +37,7 @@ export function bindKitchenConstruction(ports: BindKitchenConstructionPorts & { 
   const { syncKitchenConstruction } = createKitchenConstructionFields({ studioCtx });
   const root = dom.document.createElement('div');
   mounted.set(dom, { root, model, limits });
-  root.id = 'kitchen-construction'; root.hidden = true;
+  root.id = 'kitchen-construction'; root.className = 'construction-fields'; root.hidden = true;
   dom.$('#sliders').append(root);
   root.insertAdjacentHTML('beforeend', '<p class="corner-joint-summary" role="status" hidden></p>');
   for (const parameter of FIELDS) {

@@ -106,8 +106,9 @@
  #app .bar-card.no>:is(img,svg,b,span){opacity:.45}
  #app .bar-card>:is(img,svg.product-art,.bar-pic){display:block;grid-column:1/-1;width:100%;height:auto;max-width:none;aspect-ratio:1.6;object-fit:cover;padding:0;border-radius:8px;background:var(--bar-tile);filter:none;overflow:clip;pointer-events:none}
  #app .bar-card>svg.product-art{object-fit:contain}
- #app .bar-card>:is(b,span){grid-column:1/-1;margin:9px 4px 0 6px;font-size:13px;font-weight:600;line-height:1.25;letter-spacing:-.005em;white-space:normal;overflow-wrap:anywhere}
+ #app .bar-card>:is(b,span){grid-column:1/-1;margin:9px 4px 0 6px;font-size:13px;font-weight:600;line-height:1.25;letter-spacing:-.005em;white-space:normal}
  #app .bar-card>small{grid-column:1;margin:3px 0 2px 6px;font-size:12px;font-weight:400;line-height:1.35;color:var(--bar-mute);white-space:normal}
+ :is(.bar-card,.bar-row) :is(b,small){hyphens:auto;overflow-wrap:anywhere}
  #app .bar-card>small:last-child{grid-column:1/-1}
  #app .bar-plus{box-sizing:border-box;width:32px;height:32px;min-height:0;display:grid;place-items:center;padding:0;border:1px solid var(--bar-field);border-radius:50%;background:var(--bar-card);color:var(--ink)}
  .bar-plus .ic{width:16px;height:16px}
@@ -167,4 +168,6 @@
  .bar-hero{grid-template-columns:70px minmax(0,1fr)}
  .bar-hero small{display:none}
  #app .rail-cards:not(.expanded)>*{flex-basis:138px;width:138px}
+ .bar-card>.bar-use{justify-self:stretch;justify-content:center;margin:9px 0 0;padding:0 2px;gap:4px}
+ #app .bar-row{gap:9px;padding-inline:9px}
 }

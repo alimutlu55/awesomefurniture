@@ -88,7 +88,6 @@ export function createDoorsScope({ panel, scope, design, settings, edits, lifeti
       if (rows) row(rows, `[data-${name}]`, b => b.getAttribute(`data-${name}`) ?? undefined, values, rows.querySelector('h4'));
     }
     show(tab, sizings.length + seats.length > 0);
-    if (tab?.hidden && tab.getAttribute('aria-selected') === 'true') root.querySelector<HTMLElement>('[role="tab"]:not([hidden])')?.click();
   }
   function apply(root: HTMLElement, ids: readonly number[]) {
     const all = ids.map(design).filter((d): d is EditorDesign => !!d), fronted = all.filter(hasFronts), doored = all.filter(hasOwnDoors);
@@ -97,6 +96,7 @@ export function createDoorsScope({ panel, scope, design, settings, edits, lifeti
     // The doors' kind: among the pieces that have doors of their own.
     const takers = kindsTaken(doored), type = root.querySelector<HTMLElement>('[data-door-type]');
     show(type, doored.length > 0);
+    show(root.querySelector<HTMLElement>('[data-doors-tab]'), doored.length > 0);
     if (type) {
       row(type, '[data-d]', b => b.dataset.d, doored.map(d => d.doors), type.querySelector('h4'));
       for (const b of type.querySelectorAll<HTMLButtonElement>('[data-d="hinged"],[data-d="glass"]')) { const off = !takers[b.dataset.d as 'hinged' | 'glass']; if (b.disabled !== off) b.disabled = off; }
@@ -104,11 +104,14 @@ export function createDoorsScope({ panel, scope, design, settings, edits, lifeti
     // The fronts' style and the gap round them: among the pieces that have a front.
     const style = root.querySelector<HTMLElement>('[data-door-style]'), fronts = fronted.map(d => resolveFronts(studioCtx, d));
     show(style, fronted.length > 0);
+    show(root.querySelector<HTMLElement>('[data-style-tab]'), fronted.length > 0);
     if (style) {
       row(style, '[data-front-style]', b => b.dataset.frontStyle, fronts.map(f => f.style), style.querySelector('.door-hang:first-child > span'));
       row(style, '[data-front-reveal]', b => b.dataset.frontReveal, fronts.map(f => String(f.reveal)), style.querySelector('[data-front-row="front-reveal"] > span'));
     }
     drawers(root, fronted);
+    // The tab a person was on has gone: the first there is.
+    if (root.querySelector('[role="tab"][aria-selected="true"][hidden]')) root.querySelector<HTMLElement>('[role="tab"]:not([hidden])')?.click();
     // The handle, its colour and its size; a handle's colour and size are asked only of the pieces that have a handle.
     const materials = all.map(resolveMaterials), handles = fronted.map(d => resolveHandle(studioCtx, resolveMaterials(d))), gripped = handles.filter(h => !h.none);
     const head = (name: string) => root.querySelector(`[data-row="${name}"] h4`);
