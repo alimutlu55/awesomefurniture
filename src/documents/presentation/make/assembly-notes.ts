@@ -4,6 +4,7 @@ import { drawerHand, type StepNotes } from '../../../build/domain/make-instructi
 import type { MakePart, MakePiece } from '../../../build/domain/make-parts';
 import { createMakePanelTabs } from './make-panel-tabs';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
+import { hardwareWords } from './hardware-words';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -12,11 +13,8 @@ export function createAssemblyNotes({ studioCtx }: { readonly studioCtx: StudioC
   requireStudioCtx(studioCtx, 'createAssemblyNotes');
   const { hardwareDisplay } = createMakePanelTabs({ studioCtx });
 
-  /** A hardware count as a step lists it: name, size, how many. */
-  function countText(c: { kind: FittingKind; size?: string; item?: string; qty: number }) {
-    const d = hardwareDisplay(c);
-    return `${d.name}${d.size ? ' ' + d.size : ''} ×${c.qty}`;
-  }
+  /** A hardware count as a step lists it, in the page's language: name, size, how many. */
+  const countText = (c: { kind: FittingKind; size?: string; item?: string; qty: number }) => `${hardwareWords(hardwareDisplay(c))} ×${c.qty}`;
 
   /**
    * The step's notes as the Studio's guidance shows them, the way a flat-pack manual frames each step: the tools first,
@@ -24,7 +22,7 @@ export function createAssemblyNotes({ studioCtx }: { readonly studioCtx: StudioC
    */
   function notesHtml(notes: StepNotes): { tools: string; rest: string } {
     const tools = notes.tools.map(t => `<span title="${esc(TOOLS[t].name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TOOLS[t].icon}"/></svg>${esc(TOOLS[t].name)}</span>`).join('');
-    const kits = notes.kits.map(k => `<p class="as-kit"><b>${k.drawers > 1 ? `Each of ${k.drawers} drawers` : 'One drawer'}:</b> ${k.each.map(c => esc(countText(c))).join(' · ')}</p>`).join('');
+    const kits = notes.kits.map(k => `<p class="as-kit"><b>${k.drawers > 1 ? `Each of ${k.drawers} drawers` : 'One drawer'}:</b> <span translate="no">${k.each.map(c => esc(countText(c))).join(' · ')}</span></p>`).join('');
     const runners = notes.runners.length ? `<ul class="as-places">${notes.runners.map(r => `<li>${esc(runnerText(r))}</li>`).join('')}</ul>` : '';
     const avoid = notes.avoid.length ? `<ul class="as-avoid">${notes.avoid.map(a => `<li><span aria-hidden="true">✕</span>${esc(a)}</li>`).join('')}</ul>` : '';
     return { tools: tools ? `<div class="as-tools" aria-label="Tools">${tools}</div>` : '', rest: kits + runners + avoid };

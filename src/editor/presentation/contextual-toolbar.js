@@ -83,7 +83,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         ? furnitureMoreFor(selection, compactLayout?.matches, allowed, parts) ?? moreActionsFor(selection, allowed, parts)
         : key === 'replace' ? replacements() : key === 'make-view' ? makeViewActionsFor(allowed) : undefined;
     /** Front, a door's or drawer's, is another word than the front view in most languages (localized-ui.ts). */
-    const sense = (b, key) => { if (key === 'leaf-front' || key === 'drawer-front') b.dataset.i18nSense = 'door or drawer'; };
+    const sense = (b, key) => { b.dataset.i18nSense = key === 'leaf-front' || key === 'drawer-front' ? 'door or drawer' : 'tool'; };
     /** A tool the selected part can do but not now: disabled, saying why. */
     const block = (b, key) => {
         const reason = blockedReason(current.selection, current.parts, key);
@@ -178,7 +178,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     /** More, the bar's last tool: opens the drawer with what `options` lists when it opens, and closes it again. */
     function moreButton(options) {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'tb'; b.dataset.action = 'more'; b.dataset.label = 'More';
+        b.type = 'button'; b.className = 'tb'; b.dataset.action = 'more'; b.dataset.label = 'More'; sense(b, 'more');
         b.setAttribute('aria-label', 'More'); b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false');
         b.innerHTML = icons.more + '<span>More</span>';
         // A tap opens More without a focus ring on its first tile: only a key press moves the focus there.

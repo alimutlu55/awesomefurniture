@@ -52,8 +52,8 @@ test('a chest on the business\'s own runner is estimated with that runner\'s pri
     return { total: q.total, runners: q.lines.filter(l => l.group === 'hardware' && /runner/i.test(l.label)) };
   };
   const app = lines(chest), own = lines(withHardwareVariant(ctx, chest, 'runner', 'b:joinery:test-runner'));
-  assert.deepEqual(app.runners.map(l => [l.label, l.unitPrice]), [['Drawer runners, bottom-mounted 400', hardwareEur(ctx, 'runner')]]);
-  assert.deepEqual(own.runners.map(l => [l.label, l.qty, l.unitPrice, l.total]), [['Test runner · TEST-R30 410', app.runners[0]!.qty, 21.5, app.runners[0]!.qty * 21.5]]);
+  assert.deepEqual(app.runners.map(l => [l.label, l.size, l.unitPrice]), [['Drawer runners, bottom-mounted', '400', hardwareEur(ctx, 'runner')]]);
+  assert.deepEqual(own.runners.map(l => [l.label, l.size, l.qty, l.unitPrice, l.total]), [['Test runner · TEST-R30', '410', app.runners[0]!.qty, 21.5, app.runners[0]!.qty * 21.5]]);
 });
 
 test('the factory\'s purchasing list names a business\'s own runner', () => {

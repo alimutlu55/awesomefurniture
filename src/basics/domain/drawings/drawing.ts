@@ -68,6 +68,8 @@ export interface Table {
   readonly rows: readonly (readonly string[])[];
   /** Columns holding numbers, set right-aligned. */
   readonly numeric: readonly number[];
+  /** The column that names boards, where one does: its "Back" is a board's and not a side's. */
+  readonly boards?: number;
   readonly notes: readonly string[];
 }
 export interface DrawingIssue {

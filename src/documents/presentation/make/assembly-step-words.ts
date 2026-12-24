@@ -110,7 +110,7 @@ function cargoFrontCaption({ phase, way }: StepMoment): string {
 function cargoCaption(stage: Stage, moment: StepMoment): string | undefined {
   if (stage === 'fronts') return cargoFrontCaption(moment);
   if (stage !== 'drawers') return cargoCaptions[stage];
-  return moment.phase === 'fix' ? 'Lock all 4 basket slide brackets (2–3 & 16–17 pręt) to slides from above with 4 × M4×6 machine screws.'
+  return moment.phase === 'fix' ? 'Lock all 4 basket slide brackets (rods 2–3 & 16–17) to slides from above with 4 × M4×6 machine screws.'
     : 'Slide loaded cargo frame onto lower & upper slides (374 mm spacing), then lock with 4 × M4×6 screws.';
 }
 /** The caption over the film: a cargo pull-out's own, else the fronts' or the frame's, else the drawer's; '' where none is said. */

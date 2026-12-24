@@ -9,6 +9,7 @@ import type { CutLayout } from '../../../build/domain/make-cut-layout';
 import { overallOf } from '../../../build/domain/overall-of';
 import { cutOnSite, cutWithBand, type MakePart, type MakePiece } from '../../../build/domain/make-parts';
 import { box, type Mark, type Pt, shape, words } from '../paper-marks';
+import type { PdfLetters } from '../pdf-letters';
 import { marksToPdf, type PdfImage } from '../pdf-writer';
 import { PAPER } from '../sheet-layout';
 import { duration, createAssemblyPlanText } from './assembly-plan-text';
@@ -18,6 +19,8 @@ import { createMakeStepsPdf } from './make-steps-pdf';
 import type { StepPicture } from './make-pictures';
 import { drawnBanding, drillingSummary, holeSize, partDrilling } from './make-sheet';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
+import { hardwareWords } from './hardware-words';
+import { translate, translateInSense } from '../../../kit/presentation/i18n/language';
 
 /**
  * What Make saves: the piece's drawings as an A3 PDF (every part lying flat with its holes measured, the stock sheets
@@ -35,13 +38,18 @@ export interface ExportInfo {
   readonly pictures?: readonly StepPicture[];
   /** PDF Producer metadata (studio name). */
   readonly producer: string;
+  /** The letters a Polish or Turkish file carries (pdf-letters.ts). */
+  readonly letters?: PdfLetters | undefined;
 }
 
 const mm = (cm: number) => String(Number((cm*10).toPrecision(12)));
 /** The lists' last column where a part of the piece is still cut on site: what is cut away there. */
 const onSiteHead = (piece: MakePiece) => piece.parts.some(cutOnSite) ? ['On site'] : [];
-const onSiteCell = (piece: MakePiece, part: MakePart) => piece.parts.some(cutOnSite) ? [cutOnSite(part) ?? ''] : [];
+const onSiteCell = (piece: MakePiece, part: MakePart) => piece.parts.some(cutOnSite) ? [translate(cutOnSite(part) ?? '')] : [];
 const csvCell = (v: string | number) => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+/** A list as CSV: its columns named in the page's language, then its rows. */
+const csvOf = (head: readonly string[], rows: readonly (readonly (string | number)[])[]) =>
+  [head.map(translate), ...rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 
 /** Make's cut list and PDF, under the studio's items. */
 export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioContext }) {
@@ -61,18 +69,18 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
     const rows = piece.parts.map(p => {
       const cut = cutWithBand(studioCtx, p, bandMm), holes = drillingSummary(partDrilling(piece, p)).reduce((s, h) => s + h.qty, 0), b = p.boards[0]!;
       const formed = b.form ? formedProduction(studioCtx, b, piece.piece.design)?.label ?? '' : '';
-      return [p.n, p.name, p.boards.length, mm(p.cut.length), mm(p.cut.width), mm(p.cut.thickness), material(p.decorId), p.edges, mm(cut.length), mm(cut.width), 'length', holes, JSON.stringify(partOperations(piece, p)),
-        ...(rounded ? [b.form ? 'formed' : partRoute(b), formed] : []), ...(shaped ? [b.profile?.note ?? ''] : []), ...onSiteCell(piece, p)];
+      return [p.n, translateInSense(p.name, 'board'), p.boards.length, mm(p.cut.length), mm(p.cut.width), mm(p.cut.thickness), translate(material(p.decorId)), p.edges, mm(cut.length), mm(cut.width), translate('length'), holes, JSON.stringify(partOperations(piece, p)),
+        ...(rounded ? [translate(b.form ? 'formed' : partRoute(b)), translate(formed)] : []), ...(shaped ? [translate(b.profile?.note ?? '')] : []), ...onSiteCell(piece, p)];
     });
-    return [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+    return csvOf(head, rows);
   }
 
   /** One part lying flat in a cell: its face, banded edges heavy, holes (a dashed ring on the face under it), grooves,
    * its length and width, and every hole's distance from the corner. */
   function partCell(piece: MakePiece, part: MakePart, info: ExportInfo, x0: number, y0: number, cw: number, ch: number): Mark[] {
     const out: Mark[] = [], L = part.cut.length, W = part.cut.width, drill = partDrilling(piece, part), cut = cutWithBand(studioCtx, part, info.band);
-    out.push(words(P(x0, y0 + 5), `${part.n}  ${part.name}  ×${part.boards.length}`, 'caption'),
-      words(P(x0, y0 + 10), `${mm(L)} × ${mm(W)} × ${mm(part.cut.thickness)}  ·  ${info.material(part.decorId)}  ·  ${part.edges}  ·  cut ${mm(cut.length)} × ${mm(cut.width)}`, 'small'));
+    out.push(words(P(x0, y0 + 5), `${part.n}  ${translateInSense(part.name, 'board')}  ×${part.boards.length}`, 'caption'),
+      words(P(x0, y0 + 10), [`${mm(L)} × ${mm(W)} × ${mm(part.cut.thickness)}`, translate(info.material(part.decorId)), part.edges, translate(`cut ${mm(cut.length)} × ${mm(cut.width)}`)].join('  ·  '), 'small'));
     const s = Math.min((cw - 22) / L, (ch - 34) / W), fx = x0 + 14, fy = y0 + 20 + W * s, X = (u: number) => fx + u * s, Y = (v: number) => fy - v * s;
     const b = part.boards[0]!, outlined = b.outline && thinAxis(b) === 'z';
     if (outlined) {
@@ -105,11 +113,11 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
     // Overall sizes: length under, width to the right.
     out.push(line(P(X(0), fy + 4), P(X(L), fy + 4), 'dim'), words(P((X(0) + X(L)) / 2, fy + 3), mm(L), 'figure', 'middle'),
       line(P(X(L) + 4, Y(W)), P(X(L) + 4, Y(0)), 'dim'), words(P(X(L) + 3, (Y(W) + Y(0)) / 2), mm(W), 'figure', 'middle', -90));
-    const summary = drillingSummary(drill).map(h => `${holeSize(h, '×', ' through')} ×${h.qty}`).join('   ');
+    const summary = drillingSummary(drill).map(h => `${translate(holeSize(h, '×', ' through'))} ×${h.qty}`).join('   ');
     if (summary) out.push(words(P(x0, fy + 10), summary, 'small'));
     const says = cutOnSite(part);
-    if (says) out.push(words(P(x0, fy + (summary ? 14.5 : 10)), says, 'small'));
-    else if (b.profile) out.push(words(P(x0, fy + (summary ? 14 : 10)), b.profile.note, 'small'));
+    if (says) out.push(words(P(x0, fy + (summary ? 14.5 : 10)), translate(says), 'small'));
+    else if (b.profile) out.push(words(P(x0, fy + (summary ? 14 : 10)), translate(b.profile.note), 'small'));
     return out;
   }
 
@@ -119,10 +127,10 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
     const lines: { text: string; style: 'caption' | 'list' | 'small'; indent: number; gap: number }[] = [];
     const add = (text: string, style: 'caption' | 'list' | 'small', indent: number, gap = 0) => wrapChars(text, style === 'small' ? 150 - indent * 2 : 120 - indent * 2)
       .forEach((t, k) => lines.push({ text: t, style, indent: indent + (k ? 1 : 0), gap: k ? 0 : gap }));
-    add(`Before you start  ·  ${plan.people === 1 ? '1 person' : plan.people + ' people'}  ·  about ${duration(plan.minutes)}`, 'caption', 0);
-    add(plan.method.text, 'list', 0, 1);
-    for (const tool of plan.tools) add('– ' + tool, 'small', 1);
-    for (const before of plan.before) { add(before.title, 'caption', 0, 3); add(before.text, 'list', 1, 1); }
+    add(['Before you start', plan.people === 1 ? '1 person' : plan.people + ' people', `about ${duration(plan.minutes)}`].map(translate).join('  ·  '), 'caption', 0);
+    add(translate(plan.method.text), 'list', 0, 1);
+    for (const tool of plan.tools) add('– ' + translate(tool), 'small', 1);
+    for (const before of plan.before) { add(translate(before.title), 'caption', 0, 3); add(translate(before.text), 'list', 1, 1); }
     for (const step of plan.steps) for (const l of stepLines(step)) add(l.text, l.level === 0 ? 'caption' : l.level === 1 ? 'list' : 'small', l.level === 2 ? 3 : l.level, l.level === 0 ? 3 : l.level === 1 ? 1 : 0);
     const pitch = 4.2, top = M + 9, room = PH - M - TITLE - 6 - top, width = (PW - 2 * M - 16) / 2, out: { heading: string; marks: Mark[] }[] = [];
     let marks: Mark[] = [], column = 0, y = 0;
@@ -150,7 +158,7 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
       const marks: Mark[] = [], page = info.cut.sheets.slice(k, k + 2);
       page.forEach((sheet, i) => {
         const x0 = M + 4 + i * (sw + 8), y0 = M + 16, s = scale(sheet);
-        marks.push(words(P(x0, y0 - 4), `${info.material(sheet.decorId)} · ${sheet.thickness} mm · ${sheet.stock.length} × ${sheet.stock.width} · ${Math.round(sheet.used * 100)}%`, 'caption'),
+        marks.push(words(P(x0, y0 - 4), `${translate(info.material(sheet.decorId))} · ${sheet.thickness} mm · ${sheet.stock.length} × ${sheet.stock.width} · ${Math.round(sheet.used * 100)}%`, 'caption'),
           box(x0, y0, x0 + sw, y0 + sheet.stock.width * s, 'outline', 'laminated'));
         for (const p of sheet.parts) {
           const x = x0 + p.x * s, y = y0 + p.y * s;
@@ -162,24 +170,24 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
       if (k + 2 >= info.cut.sheets.length) {
         // Under the tallest sheet on the page.
         const y = M + 24 + Math.max(...page.map(sheet => sheet.stock.width * scale(sheet)));
-        info.cut.band.forEach((b, i) => marks.push(words(P(M + 4, y + 6 * i), `Edge banding · ${info.material(b.decorId)}${b.boardMm ? ` · ${b.boardMm} mm` : ''}: ${b.metres} m`, 'note')));
-        if (info.cut.oversize.length) marks.push(words(P(M + 4, y + 6 * info.cut.band.length), `Longer than a sheet: ${[...new Set(info.cut.oversize)].join(', ')}`, 'check'));
+        info.cut.band.forEach((b, i) => marks.push(words(P(M + 4, y + 6 * i), `${translate('Edge banding')} · ${translate(info.material(b.decorId))}${b.boardMm ? ` · ${b.boardMm} mm` : ''}: ${b.metres} m`, 'note')));
+        if (info.cut.oversize.length) marks.push(words(P(M + 4, y + 6 * info.cut.band.length), translate(`Longer than a sheet: ${[...new Set(info.cut.oversize)].join(', ')}`), 'check'));
       }
       pages.push({ heading: 'Cut layout', marks });
     }
-    const marks: Mark[] = [words(P(M + 4, M + 10), 'Hardware', 'heading')];
-    piece.buy.forEach((b, i) => { const d = hardwareDisplay(b); marks.push(words(P(M + 4, M + 18 + i * 5.5), d.name + (d.size ? '  ' + d.size : ''), 'list'),
-      words(P(M + 150, M + 18 + i * 5.5), '×' + b.qty, 'listMark', 'end')); });
-    sheetNotes(studioCtx, piece.buy).forEach((note, i) => marks.push(words(P(M + 4, M + 22 + (piece.buy.length + i) * 5.5), note, 'note')));
+    const marks: Mark[] = [words(P(M + 4, M + 10), translate('Hardware'), 'heading')];
+    piece.buy.forEach((b, i) => marks.push(words(P(M + 4, M + 18 + i * 5.5), hardwareWords(hardwareDisplay(b)), 'list'),
+      words(P(M + 150, M + 18 + i * 5.5), '×' + b.qty, 'listMark', 'end')));
+    sheetNotes(studioCtx, piece.buy).forEach((note, i) => marks.push(words(P(M + 4, M + 22 + (piece.buy.length + i) * 5.5), translate(note), 'note')));
     const joints = METHODS.method('joints', piece.construction.joints).label, back = METHODS.method('back', piece.construction.back).label.toLowerCase();
-    marks.push(words(P(M + 4, PH - M - TITLE - 6), `Joints: ${joints} · back: ${back} · holes in mm from the part's lower left corner, face up; dashed: from the face under it.`, 'small'));
+    marks.push(words(P(M + 4, PH - M - TITLE - 6), translate(`Joints: ${joints} · back: ${back} · holes in mm from the part's lower left corner, face up; dashed: from the face under it.`), 'small'));
     pages.push({ heading: 'Hardware', marks });
     // The steps, as the manual prints them: a drawing and the words for each.
     pages.push(...stepPages(piece, { x: M + 2, y: M + 2, w: PW - 2 * M - 4, h: PH - 2 * M - TITLE - 4 }, info.pictures));
     // Then the plan written out: each part's way in, each joint's set-out, what to check (assembly-plan.ts).
     pages.push(...assemblyPages(info.plan ?? assemblyPlan(piece)));
-    return marksToPdf(pages.map((p, i) => [...frame(info, piece, i + 1, pages.length, p.heading), ...p.marks]), { w: PW, h: PH }, info.title + ' - make',
-      info.producer, pages.map(p => p.images));
+    return marksToPdf(pages.map((p, i) => [...frame(info, piece, i + 1, pages.length, p.heading), ...p.marks]), { w: PW, h: PH }, translate(info.title + ' - make'),
+      info.producer, pages.map(p => p.images), info.letters);
   }
   return { cutListCsv, makePdf };
 }
@@ -191,8 +199,8 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
  */
 export function partsListCsv(piece: MakePiece, material: (decorId: string) => string): string {
   const head = ['Part', 'Name', 'Qty', 'Length mm', 'Width mm', 'Thickness mm', 'Material', ...onSiteHead(piece)];
-  const rows = piece.parts.map(p => [p.n, p.name, p.boards.length, mm(p.cut.length), mm(p.cut.width), mm(p.cut.thickness), material(p.decorId), ...onSiteCell(piece, p)]);
-  return [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  const rows = piece.parts.map(p => [p.n, translateInSense(p.name, 'board'), p.boards.length, mm(p.cut.length), mm(p.cut.width), mm(p.cut.thickness), translate(material(p.decorId)), ...onSiteCell(piece, p)]);
+  return csvOf(head, rows);
 }
 
 const { w: PW, h: PH } = PAPER, M = 12, TITLE = 14;
@@ -203,7 +211,7 @@ const line = (a: Pt, b: Pt, pen: Parameters<typeof shape>[1] = 'thin') => shape(
 function frame(info: ExportInfo, piece: MakePiece, page: number, pages: number, heading: string): Mark[] {
   const y = PH - M - TITLE, { w, h, d } = overallOf(piece);
   return [box(M, M, PW - M, PH - M, 'frame'), line(P(M, y), P(PW - M, y), 'outline'),
-    words(P(M + 4, y + 9), info.title, 'project'), words(P(150, y + 9), heading, 'heading'),
+    words(P(M + 4, y + 9), translate(info.title), 'project'), words(P(150, y + 9), translate(heading), 'heading'),
     words(P(270, y + 9), `${mm(w)} × ${mm(h)} × ${mm(d)} mm`, 'value'), words(P(PW - M - 4, y + 9), `${page} / ${pages}`, 'value', 'end')];
 }
 

@@ -1,12 +1,10 @@
-import { currentLanguage, onLanguageChange, translate } from './language';
+import { currentLanguage, onLanguageChange, translate, translateInSense } from './language';
 const ATTRIBUTES = ['aria-label', 'title', 'placeholder', 'data-tip', 'alt'];
 const OMIT = 'script,style,code,pre,textarea,[translate="no"],[data-user-content],[contenteditable]:not([contenteditable="false"])';
-/** An element's `data-i18n-sense` tells two meanings of one English word apart: "Front" with the sense "door or drawer" is
- * the message "Front (door or drawer)" where a language has one, else the plain "Front". */
+/** An element's `data-i18n-sense` names the sense its words are meant in (translateInSense). */
 function inSense(source: string, element: Element | null): string {
-  const sense = element?.closest<HTMLElement>('[data-i18n-sense]')?.dataset.i18nSense, key = `${source.trim()} (${sense})`;
-  const own = sense ? translate(key) : key;
-  return sense && own !== key ? own : translate(source);
+  const sense = element?.closest<HTMLElement>('[data-i18n-sense]')?.dataset.i18nSense;
+  return sense ? translateInSense(source, sense) : translate(source);
 }
 type Root = HTMLElement | ShadowRoot;
 /** Localize the legacy imperative views at their DOM boundary. Canonical messages remain English in code.
@@ -33,7 +31,7 @@ export function bindLocalizedUi(root: Root): () => void {
       if (node.getAttribute('data-i18n-preserve-attributes')?.split(' ').includes(name)) continue;
       const value = node.getAttribute(name); if (value === null) continue;
       const old = saved.get(name), source = old && value === old.displayed ? old.source : value;
-      const displayed = translate(source); saved.set(name, { source, displayed });
+      const displayed = inSense(source, node); saved.set(name, { source, displayed });
       if (value !== displayed) node.setAttribute(name, displayed);
     }
   }

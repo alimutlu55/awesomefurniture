@@ -9,6 +9,7 @@ import { boardFinishZones, decorAllowedOnPiece, resolveMaterials } from '../../c
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { isSingleBoardUnit } from '../../design/domain/kitchen/kitchen-units';
 import { keepRowInPlace } from '../../kit/presentation/panel-rows';
+import { translate } from '../../kit/presentation/i18n/language';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 /** The boards of a piece a person paints first. Inside is the carcass (drawer interiors and back panels follow it unless
@@ -119,7 +120,7 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
     const pic = document.createElement('i'); pic.style.backgroundColor = sku.pbr.baseHex;
     const src = image(sku);
     if (src) { const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.src = src; pic.append(img); }
-    const name = document.createElement('b'); name.textContent = sku.name; name.setAttribute('translate', 'no');
+    const name = document.createElement('b'); name.textContent = sku.name;
     const code = document.createElement('small'); // Code and structure tell apart one decor in two finishes (U702 ST9, U702 PM); the maker is in the title and search.
     code.textContent = `${sku.code} ${sku.surfaceStructure}`;
     // The maker's code first, the name under it: every name starts on the same line across a row.
@@ -131,7 +132,7 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
     const mark = () => {
       const saved = library.has(sku.id);
       star.setAttribute('aria-pressed',String(saved));
-      star.setAttribute('aria-label',(saved ? 'Remove from favorites: ' : 'Add to favorites: ')+sku.name+' '+sku.surfaceStructure);
+      star.setAttribute('aria-label',(saved ? 'Remove from favorites: ' : 'Add to favorites: ')+sku.name+' · '+sku.surfaceStructure);
     };
     mark();
     star.onclick = () => { library.toggle(sku.id); if (shelf === 'saved') render(true); else mark(); };
@@ -168,14 +169,14 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
   function decorRows(zone: TargetZone) {
     const q = search.value.trim(), pool = available(zone);
     if (shelf !== 'all') {
-      const found = library.items(shelf,browseMaterials(pool,zone,q));
+      const found = library.items(shelf,browseMaterials(pool, zone, q, 'all', translate));
       const title = shelf === 'saved' ? 'Favorites' : 'Recently used';
       return found.length ? [row(shelf,title,found.map(s => card(s,zone)),found.length,false)]
         : [Object.assign(document.createElement('p'),{ className:'mp-empty', textContent:q ? 'No finishes match.' :
           shelf === 'saved' ? 'Tap the heart on a finish to save it here.' : 'Finishes used on this part will appear here.' })];
     }
     if (q) {
-      const found = browseMaterials(pool, zone, q);
+      const found = browseMaterials(pool, zone, q, 'all', translate);
       open.add('results');
       return found.length ? [row('results', 'Results', found.map(s => card(s, zone)), found.length, false)]
         : [Object.assign(document.createElement('p'), { className: 'mp-empty', textContent: 'No finishes match.' })];
