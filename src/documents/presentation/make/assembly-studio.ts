@@ -76,7 +76,7 @@ function guideMarkup({ hardwareDisplay, notesHtml, stepMarkup }: GuideWriters, p
   const partsHtml = parts.map(p => `<button type="button" data-studio="part" data-value="${p.n}">${esc(partText(piece, p))}`
     + ` <b>×${p.ids.filter(id => step.boards.includes(id)).length}</b></button>`).join('');
   const notes = notesHtml(stepNotes(piece, index));
-  return `<div class="as-section-title"><b>${moment.phase === 'drill' ? 'Prepare' : moment.phase === 'fix' ? 'Connect' : 'Install'} · ${title}</b>`
+  return `<div class="as-section-title" data-i18n-sense="board"><b>${moment.phase === 'drill' ? 'Prepare' : moment.phase === 'fix' ? 'Connect' : 'Install'} · ${title}</b>`
     + `${button('connection', 'Close-up of connection', 'fit')}</div><p>${esc(instruction)}</p>${notes.tools}`
     + `<div class="as-required">${hardwareHtml}</div><div class="as-required">${partsHtml}</div>${notes.rest}`
     + (planned ? stepMarkup(planned) : '');
@@ -100,7 +100,7 @@ export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, ac
         <div class="as-plan-overview"></div></section>
       <section class="as-guide" aria-label="Step guidance" hidden><div class="as-guide-content"></div></section>
       <div class="as-console">
-        <div class="as-caption"><button type="button" data-studio="chapters" aria-expanded="false"><span class="as-eyebrow">Assembly</span><strong class="as-step-title"></strong></button>
+        <div class="as-caption"><button type="button" data-studio="chapters" aria-expanded="false"><span class="as-eyebrow">Assembly</span><strong class="as-step-title" data-i18n-sense="board"></strong></button>
           <span class="as-step-count"></span>${button('guide', 'Step guidance', 'info', 'aria-expanded="false"')}</div>
         <p class="as-drawer-caption" role="status" hidden></p>
         <div class="as-progress">
@@ -166,7 +166,7 @@ export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, ac
           ? `<span class="as-chapter-items" style="display:block;font-size:10.5px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(itemNames.slice(0, 2).join(', '))}${extra}</span>`
           : '';
         return `<button type="button" class="as-chapter" data-studio="chapter" data-value="${k}">${piece.pax ? '' : `<span class="as-preview">${preview}</span>`}
-          <small>${String(k + 1).padStart(2, '0')} · ${time(player.starts[k] ?? 0)}</small><b>${piece.pax ? PAX_CHAPTERS[k]!.title : stageName(step.stage, isCargo)}</b>${itemPill}</button>`;
+          <small>${String(k + 1).padStart(2, '0')} · ${time(player.starts[k] ?? 0)}</small><b data-i18n-sense="board">${piece.pax ? PAX_CHAPTERS[k]!.title : stageName(step.stage, isCargo)}</b>${itemPill}</button>`;
       }).join('');
       wake();
     },
@@ -199,7 +199,7 @@ export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, ac
       if (!part) { selection = ''; return; }
       const key = `${n}:${length(part.cut.length)}`; if (selection === key) return; selection = key;
       const connections = piece.fittings.filter(f => f.boards.some(b => part.ids.includes(b))).length;
-      box.innerHTML = `<div class="as-section-title"><b>${part.n} · ${esc(part.name)}</b>${button('deselect', 'Clear selection', 'close')}</div>
+      box.innerHTML = `<div class="as-section-title"><b data-i18n-sense="board">${part.n} · ${esc(part.name)}</b>${button('deselect', 'Clear selection', 'close')}</div>
         <p translate="no">${length(part.cut.length)} × ${length(part.cut.width)} × ${length(part.cut.thickness)}${unitSuffix()}</p>
         <small>${esc(material(part.decorId))} · ${connections} connections</small>
         <button type="button" class="as-part-stage" data-studio="part-stage" data-value="${part.n}">View assembly stage →</button>`;

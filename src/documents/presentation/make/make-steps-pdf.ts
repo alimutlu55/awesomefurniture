@@ -7,7 +7,7 @@ import type { StepPicture } from './make-pictures';
 import { createAssemblyNotes, partText, runnerText } from './assembly-notes';
 import { instructionFor, stageName } from './assembly-step-words';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
-import { translate } from '../../../kit/presentation/i18n/language';
+import { translate, translateInSense } from '../../../kit/presentation/i18n/language';
 
 /**
  * The steps as a flat-pack manual prints them, two to an A3 page: each with its number and name, its pictures from the
@@ -54,7 +54,7 @@ export function createMakeStepsPdf({ studioCtx }: { readonly studioCtx: StudioCo
    * words beside it. Without pictures, the words take the cell. */
   function stepCell(piece: MakePiece, k: number, x0: number, y0: number, w: number, h: number, shown?: StepPicture): { marks: Mark[]; images: PdfImage[] } {
     const step = piece.steps[k]!, notes = stepNotes(piece, k), cargo = piece.fittings.some(f => f.size?.includes('cargo'));
-    const out: Mark[] = [words(P(x0, y0 + 8), String(step.n), 'project'), words(P(x0 + 13, y0 + 7.5), translate(stageName(step.stage, cargo)), 'caption')];
+    const out: Mark[] = [words(P(x0, y0 + 8), String(step.n), 'project'), words(P(x0 + 13, y0 + 7.5), translateInSense(stageName(step.stage, cargo), 'board'), 'caption')];
     const images: PdfImage[] = [];
     const whole = placed(shown?.whole, x0, y0 + 12, w, h * .55);
     if (whole && shown?.whole) images.push({ ...whole, ...shown.whole });

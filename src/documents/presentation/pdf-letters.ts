@@ -3,16 +3,25 @@ import { CARRIED, FIRST, widthsOf } from './helvetica-metrics';
 /**
  * The letters a PDF carries when its text has Polish or Turkish ones, which the Helvetica of a PDF reader lacks: Liberation
  * Sans (SIL Open Font License), which has Helvetica's widths, cut down to WinAnsi and those letters and, as its licence
- * asks of a changed font, under another name. They are loaded when a PDF is saved, and any other file goes without them.
+ * asks of a changed font, under another name. Only a PDF that needs them loads them (`withLetters`).
  */
 /** An object of a PDF whose bytes go in as they are. */
 export interface PdfStream { readonly head: string; readonly bytes: Uint8Array }
 export interface PdfLetters { readonly regular: Uint8Array; readonly bold: Uint8Array }
 
 const bytesOf = (base64: string) => Uint8Array.from(atob(base64), ch => ch.charCodeAt(0));
-export async function loadLetters(): Promise<PdfLetters> {
+async function loadLetters(): Promise<PdfLetters> {
   const { regular, bold } = (await import('./drawing-letters.json')).default;
   return { regular: bytesOf(regular), bold: bytesOf(bold) };
+}
+/** A PDF has a Polish or Turkish letter and no letters were given to write it with. */
+export class LettersMissing extends Error {}
+/** The PDF `write` makes; it is written again with the carried letters where its text turns out to need them. */
+export async function withLetters(write: (letters?: PdfLetters) => Uint8Array): Promise<Uint8Array> {
+  try { return write(); } catch (missing) {
+    if (!(missing instanceof LettersMissing)) throw missing;
+    return write(await loadLetters());
+  }
 }
 
 /** The PDF names of the carried letters, in the order of their codes. */

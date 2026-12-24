@@ -90,7 +90,7 @@ export function createMakeSheet({ studioCtx }: { readonly studioCtx: StudioConte
     }
     if (!compact) {
       const cut = cutWithBand(studioCtx, part, bandMm), ty = VH - 34;
-      const cells: [string, number][] = [[String(part.n), 30], [esc(part.name), 130], ['×' + part.boards.length, 44],
+      const cells: [string, number][] = [[String(part.n), 30], [`<tspan data-i18n-sense="board">${esc(part.name)}</tspan>`, 130], ['×' + part.boards.length, 44],
         [`${length(part.cut.length)} × ${length(part.cut.width)} × ${length(T)}`, 160], [esc(material), 120], [part.edges, 50],
         [`✂ ${length(cut.length)} × ${length(cut.width)}`, 122]];
       let cx = 12;

@@ -5,7 +5,7 @@ import { type SheetSetInfo, sheetMarks } from './sheet-marks';
 import { marksToSvg } from './paper-marks';
 import { type DrawingRelease, releaseCurrent, createDrawingRelease } from './drawing-release';
 import { marksToPdf } from './pdf-writer';
-import { loadLetters } from './pdf-letters';
+import { withLetters } from './pdf-letters';
 import { PAPER } from './sheet-layout';
 import { paginateDrawingSheets } from './table-marks';
 import { fileNameOf } from './file-name';
@@ -143,8 +143,8 @@ export function bindDrawingsViewer(ports: Ports) {
   async function savePdf() {
     if (!current) return;
     if (!releaseCurrent(current, scene())) build();
-    const { marks, info } = current, letters = await loadLetters();
-    const bytes = marksToPdf(marks, { w: PAPER.w, h: PAPER.h }, titleOf(info.project), producer, [], letters);
+    const { marks, info } = current;
+    const bytes = await withLetters(letters => marksToPdf(marks, { w: PAPER.w, h: PAPER.h }, titleOf(info.project), producer, [], letters));
     await saveFile(page, fileName(info.project), new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' }));
     track('drawings_pdf_exported', { sheet_count: current.pages.length, ready_for_manufacture: current.validation.ready,
       blocking_findings_count: current.validation.findings.filter(f => f.severity === 'critical').length });

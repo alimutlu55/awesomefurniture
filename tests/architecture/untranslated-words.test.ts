@@ -18,12 +18,15 @@ const filled = (sentence: string) => {
   const any = new RegExp(`^${sentence.split(SLOT).map(literal).join('.*')}$`);
   return known.some(key => any.test(key));
 };
+/** Notes put after a text, one or none of each: "D2 Plinth 100 · 18mm board{ · set back 50}{ · 3 mm reveal}". */
+const ADDED = new RegExp(`${SLOT}{2,}$`);
 const SENTENCES = /(?<=[.!?]\u0001?) (?=\u0001)|(?<=[.!?\u0001]) (?=[A-Z])/;
-const translated = (text: string) => VALUES.some(value => said(text.replaceAll(SLOT, value).replace(/\s+/g, ' ').replace(/^[ ·,]+|[ ·,]+$/g, '')))
+const read = (text: string) => VALUES.some(value => said(text.replaceAll(SLOT, value).replace(/\s+/g, ' ').replace(/^[ ·,]+|[ ·,]+$/g, '')))
   || filled(text) || text.split(SENTENCES).every(sentence => said(sentence.replaceAll(SLOT, '12')) || filled(sentence));
+const translated = (text: string) => read(text) || read(text.replace(ADDED, ''));
 
-/** Words that are the same everywhere: paint makers, file formats, paper, and what the page prints for a program to read. */
-const SAME_EVERYWHERE = /^(?:\u0001 · A3 · mm\u0001|Flügger, Jotun, S1002-Y50R|CNC DXF|WoodWOP|Biesse|AI assistants: .*|:host.*|dialog\{.*)$/s;
+/** Words that are the same everywhere: makers of paint, languages, boards and file formats by name, paper, and what no person reads. */
+const SAME_EVERYWHERE = /^(?:English|Deutsch|Français|Español|Polski|Português|Türkçe|Flügger|Jotun|Tikkurila|Farrow & Ball|Dulux|MDF|HDF|Comparison|\u0001 · A3 · mm\u0001|Flügger, Jotun, S1002-Y50R|CNC DXF|WoodWOP|Biesse|AI assistants: .*|:host.*|dialog\{.*)$/s;
 
 test('every text the app shows has words in every language', () => {
   const missing = uiWords().filter(({ text }) => !SAME_EVERYWHERE.test(text) && !translated(text))

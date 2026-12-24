@@ -1,6 +1,9 @@
 import type { Wardrobe } from '../wardrobe/wardrobe';
 import type { Studio } from '../studio/studio';
 
+/** The most letters a design's name has. */
+export const PROJECT_NAME_LENGTH = 120;
+
 /** Serializable design only. Editor state and render resources live elsewhere. */
 export interface ProjectDocument {
   readonly schemaVersion: 1;
@@ -16,7 +19,7 @@ export interface ProjectDocument {
 
 export function projectName(value: string): string {
   const name = value.trim();
-  if (!name || name.length > 120) {
+  if (!name || name.length > PROJECT_NAME_LENGTH) {
     throw new Error('Project name must contain between 1 and 120 characters.');
   }
   return name;

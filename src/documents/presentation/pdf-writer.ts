@@ -1,6 +1,6 @@
 import { FILLS, HATCH, PENS, fontOf, type Fill, type Mark, type Pen, type Pt } from './paper-marks';
 import { needsCarried, pdfHex, textWidth } from './helvetica-metrics';
-import { type PdfLetters, type PdfStream, pdfFonts } from './pdf-letters';
+import { LettersMissing, type PdfLetters, type PdfStream, pdfFonts } from './pdf-letters';
 
 /** Points per paper millimetre. */
 const K = 72 / 25.4;
@@ -56,7 +56,7 @@ export interface PdfImage { readonly x: number; readonly y: number; readonly w: 
 /**
  * A PDF of pages of marks, each `size` millimetres (A3 landscape for the drawings): vector lines at their ISO weights,
  * hatching as clipped lines, and text in Helvetica, which every PDF reader has; a file with Polish or Turkish text
- * carries `letters` for it (pdf-letters.ts). Pages are drawn in paper millimetres with y down, as the marks are. `images` puts JPEG pictures
+ * carries `letters` for it, and is refused without them (pdf-letters.ts `withLetters`). Pages are drawn in paper millimetres with y down, as the marks are. `images` puts JPEG pictures
  * on a page, under its marks. Returns the file's bytes.
  */
 export function marksToPdf(
@@ -69,6 +69,7 @@ export function marksToPdf(
   letters?: PdfLetters,
 ): Uint8Array {
   const carried = pages.some(marks => marks.some(m => m.kind === 'text' && needsCarried(m.text)));
+  if (carried && !letters) throw new LettersMissing('This text needs the letters a PDF carries itself');
   const W = size.w * K, H = size.h * K, objects: (string | PdfStream)[] = [];
   const add = (body: string | PdfStream) => { objects.push(body); return objects.length; };
   const catalog = add(''), tree = add('');

@@ -39,7 +39,7 @@ export interface ExportInfo {
   /** PDF Producer metadata (studio name). */
   readonly producer: string;
   /** The letters a Polish or Turkish file carries (pdf-letters.ts). */
-  readonly letters?: PdfLetters;
+  readonly letters?: PdfLetters | undefined;
 }
 
 const mm = (cm: number) => String(Number((cm*10).toPrecision(12)));

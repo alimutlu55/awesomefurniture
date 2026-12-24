@@ -9,10 +9,9 @@ function item(i: Item): Item {
   return i;
 }
 
-/** A cutting list names boards in its column "Part". */
 const table = (t: Table): Table => ({
   ...t, columns: all(t.columns), notes: all(t.notes),
-  rows: t.rows.map(row => row.map((cell, i) => t.columns[i] === 'Part' ? translateInSense(cell, 'board') : translate(cell))),
+  rows: t.rows.map(row => row.map((cell, i) => i === t.boards ? translateInSense(cell, 'board') : translate(cell))),
 });
 
 /**

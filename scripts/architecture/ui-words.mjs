@@ -12,12 +12,14 @@ const READ_PROPERTIES = new Set(['textContent', 'innerText', 'title', 'placehold
  * and pictures' `application` to the image model. */
 const ELSEWHERE = /^src\/(?:website\/(?!presentation\/(?:experience|viewport)\/)|assistants\/|spec\/|setup\/|planner\/|pictures\/application\/)/;
 /** Files that speak to someone else than the person at the editor: what a business can set in its profile, what a front, a
- * fitting or a finish is (told to the assistants), hardware (its shown texts are read from the registry itself), and the
- * planner's remarks, which the panel says in its own words (kit/presentation/storage-tags.js). */
+ * fitting or a finish is (told to the assistants), hardware (its shown texts are read from the registry itself), a
+ * machine's program, and the planner's remarks, which the panel says in its own words (kit/presentation/storage-tags.js). */
 const TO_OTHERS = new RegExp('(?:-parameters|-collections|-geometry-fields|-schema|/design-settings|/parameter-groups|/parameter-limits-port|/own-[\\w-]+'
-  + '|/domain/hardware/[\\w-]+|/front-geometries[\\w-]*|/front-styles|/fitting-bodies|/part-natures|/domain/wardrobe/fittings|/configured-materials|/wardrobe-planner)\\.[jt]s$');
+  + '|/domain/hardware/[\\w-]+|/front-geometries[\\w-]*|/front-styles|/front-style-items|/fitting-bodies|/part-natures|/domain/wardrobe/fittings|/configured-materials|/compile-factory-job|/wardrobe-planner)\\.[jt]s$');
 /** Fields that explain an item to who adds one, not to who uses the app. */
 const EXPLAINS = new Set(['help', 'source']);
+/** Fields that hold what an item is called or what is said of it, whoever shows it. */
+const NAMES = new Set(['label', 'title', 'name', 'says', 'short', 'note', 'hint', 'description', 'detail', 'heading']);
 
 /** A string as it is written, with a slot for each value put into it; null for anything else. @returns {string | null} */
 function written(node) {
@@ -52,6 +54,14 @@ function shown(node) {
 /** A whole sentence is said to a person wherever it is written: a refusal, a finding, a note. */
 const isSentence = text => /^[A-Z][^<>{}]* [^<>{}]*[a-z)\u0001][.!?]$/.test(text);
 
+/** Whether a string is what an item is called, whichever of two it is: `{ label: 'Thicker top' }`, and not a key such as 'level'. */
+function names(node, text) {
+  if (/^\p{Ll}+$/u.test(text)) return false;
+  let at = node;
+  while (ts.isConditionalExpression(at.parent) && at.parent.condition !== at || ts.isParenthesizedExpression(at.parent)) at = at.parent;
+  return ts.isPropertyAssignment(at.parent) && at.parent.initializer === at && NAMES.has(at.parent.name.getText());
+}
+
 /** What is thrown stops the program: what the person reads then is said where it is caught. */
 const saidToDevelopers = node => ts.isThrowStatement(node) || ts.isNewExpression(node) && node.expression.getText() === 'Error';
 
@@ -70,7 +80,7 @@ export function uiWords(directory = 'src') {
       const text = written(node);
       if (text === null) { ts.forEachChild(node, visit); return; }
       if (drawn && /<\/?[a-z][^>]*>/.test(text) && !text.includes('#include')) wordsOfMarkup(text).forEach(words => add(node, words));
-      else if ((drawn && shown(node)) || isSentence(text)) add(node, text);
+      else if ((drawn && shown(node)) || names(node, text) || isSentence(text)) add(node, text);
       const inside = child => { if (written(child) === null) visit(child); else ts.forEachChild(child, inside); };
       ts.forEachChild(node, inside);
     };
