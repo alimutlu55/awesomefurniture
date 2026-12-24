@@ -6,11 +6,13 @@
 import { wall, wallFace, wallLine } from '../../../design/domain/studio/studio';
 import type { Studio } from '../../../design/domain/studio/studio';
 import { AUTO_ALIGN_CM, resolveAlignment } from '../../../basics/domain/geometry/alignment';
-import { furthestValid } from '../../../kit/domain/pieces/piece-motion';
+import { furthestValid, piecePoint } from '../../../kit/domain/pieces/piece-motion';
 import { Piece, roundPiece } from './piece';
 import { FROM_ABOVE, sameKey } from './piece-model';
 import type { Alignable, Body, DragPlane, Mobility, Movable, MoveOptions, MoveOutcome, PieceGuide, PieceTarget, PlaceHint, Placement, Pose, Room, WallPlacement } from './piece-model';
 
+/** What is this near behind a hung piece (cm) stands right behind it. */
+const TOUCHING = 1;
 type WallLine = NonNullable<ReturnType<typeof wallLine>>;
 function* wallOffsets(from: number, start: number, end: number) {
   if (!Number.isFinite(from)) return;
@@ -23,7 +25,7 @@ function* wallOffsets(from: number, start: number, end: number) {
 
 export abstract class WallPiece<D> extends Piece<D> implements Alignable, Movable {
   readonly mobility: Mobility = 'along-wall';
-  dragsOn(_studio?: Studio, _tilt?: number): DragPlane { return 'wall'; }
+  dragsOn(_room?: Room, _tilt?: number, _floorShows?: boolean): DragPlane { return 'wall'; }
   /** The wall it stands against, and its middle along the wall from corner a. */
   abstract wallId(studio: Studio | undefined): string | null;
   abstract offset(studio: Studio | undefined): number;
@@ -144,22 +146,34 @@ export abstract class WallPiece<D> extends Piece<D> implements Alignable, Movabl
 }
 
 /** Hangs on a wall at a height: it moves along its wall and up and down it, lined up along the wall as a standing piece
- * is, and as far as the room allows. Without a wall to hang on (a kitchen drawn without a room) it moves freely. */
+ * is, and as far as the room allows. On no wall it moves freely between the floor and the top of the room's walls. */
 export abstract class HangingPiece<D> extends WallPiece<D> {
   override readonly mobility: Mobility = 'on-wall';
-  /** On its wall a pointer moves it in the wall's face, along it and up and down. Seen from above, or on no wall (just
-   * added in the middle of the room, or with no room), it crosses the room at its height as any piece does: forward and
-   * back, off its wall and onto another, lined up along a wall it is on (`move`). */
-  override dragsOn(studio: Studio | undefined, tilt = 0): DragPlane { return tilt < FROM_ABOVE && this.wallId(studio) ? 'wall' : 'floor'; }
+  /** On its wall, or with anything else solid right behind it (a tall unit, a pillar), a pointer moves it in that face, along
+   * it and up and down. Seen from above, or with nothing behind it (just added in the middle of the room, or with no room),
+   * it crosses the room at its height as any piece does: forward and back, off its wall and onto another, lined up along a
+   * wall it is on (`move`). Where the floor shows no way across the room, it goes up and down wherever it is. */
+  override dragsOn(room: Room, tilt = 0, floorShows = true): DragPlane {
+    if (tilt >= FROM_ABOVE) return 'floor';
+    return this.wallId(room.studio) || this.backed(room) ? 'wall' : floorShows ? 'floor' : 'upright';
+  }
+
+  /** Whether something solid stands right behind it: it could not go back by as little as `TOUCHING`. One that stands in
+   * something already (just added in the same place as another) has nothing behind it: it is taken out across the room. */
+  private backed(room: Room): boolean {
+    const b = this.body(room.studio);
+    return !!this.at({ ...piecePoint(b, 0, -TOUCHING), y: b.y, angle: b.angle }).obstruction(room) && !this.obstruction(room);
+  }
 
   override move(room: Room, to: Pose, options: MoveOptions = {}): MoveOutcome {
     const studio = room.studio, id = this.wallId(studio), w = studio && id && wall(studio, id), line = studio && w && wallLine(studio, w);
-    if (!studio || !w || !line) return this.resolveMove(room, { pose: to, lock: null, guides: [] }, options);
+    // Up and down between the floor and the wall's top: it hangs on the wall, never above it; on no wall, the highest one's.
+    const height = this.body(studio).height, top = w ? w.height : Math.max(0, ...(studio?.walls ?? []).map(one => one.height)) || Infinity;
+    const y = to.y === undefined ? to.y : Math.max(0, Math.min(to.y, top - height)), level = y === undefined ? {} : { y };
+    if (!studio || !w || !line) return this.resolveMove(room, { pose: { ...to, ...level }, lock: null, guides: [] }, options);
     const t = (to.x - line.a.x) * line.ux + (to.z - line.a.z) * line.uz;
     const aim = this.aimAlong(room, t, options.lock ?? null, options.free ?? false, options.format), by = aim.offset - t;
-    // Up and down its wall between the floor and the wall's top: it hangs on the wall, never above it.
-    const height = this.body(studio).height, y = to.y === undefined ? to.y : Math.max(0, Math.min(to.y, w.height - height));
-    const pose = { ...to, ...(y === undefined ? {} : { y }), ...(by ? { x: to.x + line.ux * by, z: to.z + line.uz * by } : {}) };
+    const pose = { ...to, ...level, ...(by ? { x: to.x + line.ux * by, z: to.z + line.uz * by } : {}) };
     return this.resolveMove(room, { pose, lock: aim.lock, guides: aim.guides }, options);
   }
 }

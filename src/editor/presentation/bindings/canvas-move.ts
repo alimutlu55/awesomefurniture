@@ -26,7 +26,7 @@ export function gestureMoves({ measure, room, interactionState: state, interacti
   if (state.ptrs.has(e.pointerId)) state.ptrs.set(e.pointerId, e);
   interactions.moveWardrobeFromPointer(e);
   // Its drag may have ended with that move.
-  if (e.pointerType === 'touch' && state.wardrobeGesture?.follows) touch.followEdge(e, interactions.moveWardrobeFromPointer, () => !!state.wardrobeGesture);
+  if (e.pointerType === 'touch' && state.wardrobeGesture?.follows) touch.followEdge(e, interactions.moveWardrobeFromPointer, () => !!state.wardrobeGesture?.follows);
   return true;
 }
 
