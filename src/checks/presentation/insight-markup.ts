@@ -66,7 +66,7 @@ export function priceMarkup(quotes: readonly Quote[], chosen: number, currency: 
   const q = quotes[Math.min(chosen, quotes.length - 1)]!;
   const symbols: Readonly<Record<CreditCurrency, string>> = { pln: 'zł', eur: '€', usd: '$' };
   const lines = (Object.keys(GROUP_LABEL) as QuoteGroup[]).filter(g => q.groups[g] > 0).map(g => `<details class="in-group"><summary><span>${GROUP_LABEL[g]}</span>`
-    + `<b>${money(q.groups[g], currency)}</b></summary><table>${q.lines.filter(l => l.group === g).map(l => `<tr><td>${escape(l.label)}</td>`
+    + `<b>${money(q.groups[g], currency)}</b></summary><table>${q.lines.filter(l => l.group === g).map(l => `<tr><td>${escape(l.label)}${l.size ? ` <span>${escape(l.size)}</span>` : ''}</td>`
     + `<td>${escape(l.qty + ' ' + l.unit)}</td><td>${money(l.total, currency)}</td></tr>`).join('')}</table></details>`).join('');
   return `<div class="in-currency" role="radiogroup" aria-label="Currency">${currencies.map(c => `<button type="button" role="radio" data-currency="${c}" aria-checked="${c === currency}">${symbols[c]}</button>`).join('')}</div>
     <div class="in-ways" role="radiogroup" aria-label="Who builds it">${quotes.map((x, i) => `<button type="button" role="radio" class="in-way" data-way="${i}" aria-checked="${i === chosen}">

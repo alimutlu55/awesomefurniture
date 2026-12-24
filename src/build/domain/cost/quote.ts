@@ -18,6 +18,8 @@ export const QUOTE_GROUPS: readonly QuoteGroup[] = ['boards', 'edging', 'hardwar
 export interface QuoteLine {
   readonly group: QuoteGroup;
   readonly label: string;
+  /** What tells it from others of its name ("7 × 50"): said apart, as a language has words for the name alone. */
+  readonly size?: string | undefined;
   readonly qty: number;
   readonly unit: string;
   /** In the quote's currency. */
@@ -66,7 +68,7 @@ function runLines(studioCtx: StudioContext, model: BuildModel, fx: number): Quot
 function hardwareLinesOf(studioCtx: StudioContext, p: Passport, fx: number): QuoteLine[] {
   return p.hardware.map(h => {
     const size = h.size && /^\d+$/.test(h.size) ? Number(h.size) : undefined, unitPrice = money(hardwareEur(studioCtx, h.key, size, h.item) * fx);
-    return { group: 'hardware', label: h.name + (h.size ? ' ' + h.size : ''), qty: h.qty, unit: h.unit, unitPrice, total: money(h.qty * unitPrice) };
+    return { group: 'hardware', label: h.name, size: h.size, qty: h.qty, unit: h.unit, unitPrice, total: money(h.qty * unitPrice) };
   });
 }
 

@@ -58,7 +58,7 @@ function partsList(ports: PanelView) {
   const { piece, length, estimate, assembly = true, drawings = true, designCheck = true, studioCtx } = ports;
   const { hardwareDisplay } = createMakePanelTabs({ studioCtx });
   const partsRows = `<div class="make-rows">${piece.parts.map(p => `<button type="button" class="make-row" data-n="${p.n}">${partTileSvg(p, 28)}`
-    + `<span class="make-n">${p.n}</span><span class="make-name" translate="no">${esc(p.name)}${p.boards.length > 1 ? ` <small>×${p.boards.length}</small>` : ''}</span>`
+    + `<span class="make-n">${p.n}</span><span class="make-name" data-i18n-sense="board">${esc(p.name)}${p.boards.length > 1 ? ` <small>×${p.boards.length}</small>` : ''}</span>`
     + `<b>${length(p.cut.length)} × ${length(p.cut.width)}</b></button>`).join('')}</div>`;
 
   const hardwareRows = piece.buy.length
@@ -66,7 +66,7 @@ function partsList(ports: PanelView) {
       + `<div class="make-rows">${piece.buy.map(b => {
         const disp = hardwareDisplay(b);
         const inner = `${fittingIcon(b.kind)}<span class="make-name">${esc(disp.name)}`
-          + `${disp.size ? ` <small translate="no">${esc(disp.size)}</small>` : ''}</span><b>×${b.qty}</b>`;
+          + `${disp.size ? ` <small>${esc(disp.size)}</small>` : ''}</span><b>×${b.qty}</b>`;
         return assembly
           ? `<button type="button" class="make-row make-buy" data-hardware="${b.kind}" data-size="${esc(b.size ?? '')}" title="View assembly stages">${inner}</button>`
           : `<div class="make-row make-buy">${inner}</div>`;
@@ -114,8 +114,8 @@ export function partDetail(ports: PanelView) {
     + (onSite ? `<p class="make-sub">${esc(onSite)}</p>` : '')
     + (part.boards[0]!.profile ? `<p class="make-sub make-edge">${esc(part.boards[0]!.profile.note)}</p>` : '')
     + partSheetSvg(part, length, decor, band, true, drilling)
-    + (holes.length ? `<div class="make-chips" translate="no">${holes.map(h => `<span class="make-chip"><svg class="make-ico" viewBox="0 0 24 24" aria-hidden="true">`
-      + (h.slot ? '<rect x="3" y="9" width="18" height="6" rx="3"/>' : `<circle cx="12" cy="12" r="6"${h.depth ? '' : ' class="through"'}/>`) + `</svg><span>${holeSize(h)} ×${h.qty}</span></span>`).join('')}</div>` : '')
+    + (holes.length ? `<div class="make-chips">${holes.map(h => `<span class="make-chip"><svg class="make-ico" viewBox="0 0 24 24" aria-hidden="true">`
+      + (h.slot ? '<rect x="3" y="9" width="18" height="6" rx="3"/>' : `<circle cx="12" cy="12" r="6"${h.depth ? '' : ' class="through"'}/>`) + `</svg><span><span>${holeSize(h)}</span> ×${h.qty}</span></span>`).join('')}</div>` : '')
     + (banded ? `<div class="make-line"><span>Edge banding</span><span class="unit-seg" role="group" aria-label="Edge banding taken off the cut size">`
       + BANDS.map(v => `<button type="button" data-band="${v}" aria-pressed="${band === v}">${v === 'catalog' ? 'Auto' : v}</button>`).join('') + '</span></div>' : '')
     + '<div class="make-line make-steps"><button type="button" data-step="-1">Previous</button><button type="button" data-step="1">Next</button></div>';

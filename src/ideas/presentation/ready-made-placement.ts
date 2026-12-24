@@ -1,3 +1,4 @@
+import { translate } from '../../kit/presentation/i18n/language';
 import { starterLayouts } from '../application/projects/starter-layouts';
 import type { SpecOffer } from '../../spec/application/spec-offer';
 import type { ProjectDocument } from '../../design/domain/project/project';
@@ -37,7 +38,7 @@ export function createReadyMade({ offer, buildInBackground, roomsOn, autoDesignO
     busy = button.disabled = true;
     const failed = () => { note(id, 'blocked'); toast('Could not open this layout. Your current design is unchanged.'); };
     try {
-      const result = await buildInBackground({ ...room.item.spec, name: room.label }, offer);
+      const result = await buildInBackground({ ...room.item.spec, name: translate(room.label) }, offer);
       if (!active() || !button.isConnected || !button.closest('.pop.show')) return;
       if (!result?.ok || before !== snapshot()) return failed();
       replace(result.project);

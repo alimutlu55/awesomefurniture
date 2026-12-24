@@ -71,7 +71,7 @@ export function cuttingList(studioCtx: StudioContext, pieces: readonly PlacedPie
   const pages: Table[] = [];
   for (let k = 0; k < Math.max(1, body.length); k += ROWS_PER_SHEET) {
     const last = k + ROWS_PER_SHEET >= body.length;
-    pages.push({ columns: COLUMNS, rows: body.slice(k, k + ROWS_PER_SHEET), numeric: [2, 3, 4, 5], notes: last ? notes : ['Continued on the next sheet.'] });
+    pages.push({ columns: COLUMNS, rows: body.slice(k, k + ROWS_PER_SHEET), numeric: [2, 3, 4, 5], boards: COLUMNS.indexOf('Part'), notes: last ? notes : ['Continued on the next sheet.'] });
   }
   return pages;
 }

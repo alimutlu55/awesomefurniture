@@ -17,6 +17,7 @@ import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 import { ROW_PREVIEW, ROW_TITLES, SOLID_ROW_ORDER, createLeafPopoverCards, decorCardHtml, esc, scopeBar } from '../../furniture/presentation/leaf-popover-cards';
 import { createFrontHandlePanel } from '../../furniture/presentation/front-handle-panel';
+import { translate } from '../../kit/presentation/i18n/language';
 
 const TYPE_ART = {
   solid: '<rect x="11" y="3" width="24" height="38" fill="#c7b9a4" stroke="#77736c"/><path d="M30 19v6" stroke="#5d5850" stroke-width="1.4"/>',
@@ -214,7 +215,7 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
             + `<div class="mp-cards">${skus.map(cardHtml).join('')}</div></section>`
             + `<p class="door-style-note">Showing ${doorType} finishes for this door. Change door type in Style for ${other}.</p>`;
         } else if (query.trim()) {
-          const hits = browseMaterials(decors, 'fronts', query.trim(), 'all').filter(s => s.category !== 'glass_mirror');
+          const hits = browseMaterials(decors, 'fronts', query.trim(), 'all', translate).filter(s => s.category !== 'glass_mirror');
           body.innerHTML = hits.length
             ? `<div class="mp-cards">${hits.map(cardHtml).join('')}</div>`
             : '<p class="door-style-note">No solid finishes match your search.</p>';
@@ -282,7 +283,7 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
 
       const renderBody = () => {
         if (query.trim()) {
-          const hits = browseMaterials(decors, 'drawers', query.trim(), 'all');
+          const hits = browseMaterials(decors, 'drawers', query.trim(), 'all', translate);
           body.innerHTML = hits.length
             ? `<div class="mp-cards">${hits.map(cardHtml).join('')}</div>`
             : '<p class="door-style-note">No drawer finishes match your search.</p>';

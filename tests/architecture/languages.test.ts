@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { layerOf, sourceFiles } from '../../scripts/architecture/source.mjs';
 import { APP_LANGUAGES, chooseLanguage, supportedLanguage } from '../../src/kit/presentation/i18n/languages';
-import { translateMessage } from '../../src/kit/presentation/i18n/message';
+import { SLOT, translateMessage, untranslated } from '../../src/kit/presentation/i18n/message';
 
 test('explicit and saved languages take precedence over regional browser preferences', () => {
   assert.equal(chooseLanguage('de', 'pl', ['fr-FR']), 'de');
@@ -23,7 +23,7 @@ test('each language has matching messages and preserves every interpolation slot
     for (const [source, target] of Object.entries(messages)) {
       assert.ok(target.trim(), `${code}: ${source}`);
       assert.deepEqual([...target.matchAll(/\{\d+\}/g)].map(m => m[0]).sort(),
-        [...source.matchAll(/\{(\d+)(?::n|:ui)?\}/g)].map(m => `{${m[1]}}`).sort(), `${code}: ${source}`);
+        [...source.matchAll(SLOT)].map(m => `{${m[1]}}`).sort(), `${code}: ${source}`);
       assert.ok(!/<\/?(?:script|style|img|a|div)\b/.test(target), 'Translation is text, never executable markup');
     }
     for (const message of ['Language', 'Auto design', 'New design', 'Your designs', 'Technical drawings', 'Sign in', 'Buy credits', 'Width', 'Close']) {
@@ -47,6 +47,18 @@ test('exact translation preserves whitespace, technical values and unknown messa
   assert.equal(translateMessage('Get credits', counted), 'Get credits');
   assert.equal(translateMessage('1,200 credits', counted), 'Kredyty: 1,200');
   assert.equal(translateMessage('Look: Midday', { 'Look: {0:ui}': 'Wygląd: {0}', Midday: 'Południe' }), 'Wygląd: Południe');
+});
+
+test('a text put together from known parts is said whole or its unknown parts are named', () => {
+  const messages = { 'Oak': 'Eiche', 'Left side': 'Linke Seite', 'eased': 'gebrochen', 'polished': 'poliert', '{0:ui} and {1:ui}': '{0} und {1}', 'Shelf {0:n}': 'Boden {0}',
+    '{0:ui board} is loose': '{0} ist lose', '{0:mark}: {1:ui} is too low.': '{0}: {1} ist zu niedrig.', 'Try it.': 'Probieren Sie es.' };
+  const say = (text: string) => [translateMessage(text, messages, 'de'), untranslated(text, messages, 'de')] as const;
+  assert.deepEqual(say('Oak · 12 mm · Shelf 3'), ['Eiche · 12 mm · Boden 3', []]);
+  assert.deepEqual(say('eased and polished'), ['gebrochen und poliert', []]);
+  assert.deepEqual(say('eased and gilded'), ['eased and gilded', ['eased and gilded']], 'half a text is not said in two languages');
+  assert.deepEqual(say('W1: Left side is too low. Try it.'), ['W1: Linke Seite ist zu niedrig. Probieren Sie es.', []]);
+  assert.deepEqual(say('W1: Left side is too low. Call us.')[1], ['Call us.']);
+  assert.deepEqual(say('240 × 60 × 58 cm'), ['240 × 60 × 58 cm', []]);
 });
 
 test('nothing in the interface is looked up by its words: in another language it is not found, and stays hidden', () => {

@@ -161,8 +161,9 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
     }
   }
   async function create() {
-    let name = 'Untitled design', index = 2;
-    while (state.items.some(item => item.name === name)) name = 'Untitled design ' + index++;
+    const untitled = translate('Untitled design');
+    let name = untitled, index = 2;
+    while (state.items.some(item => item.name === name)) name = `${untitled} ${index++}`;
     const value = await dialog.open('create', name);
     if (value !== null) await run(() => actions.create(value), 'Creating design…');
   }
