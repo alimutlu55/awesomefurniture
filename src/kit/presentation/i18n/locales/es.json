@@ -5561,5 +5561,9 @@
   "No buildable thickness ({0:ui})": "Ningún grosor fabricable ({0})",
   "Limited by {0:ui}": "Limitado por: {0}",
   "Copy (of a design)": "Copia",
-  "Recovered copy (of a design)": "Copia recuperada"
+  "Recovered copy (of a design)": "Copia recuperada",
+  "Sign up or sign in to use credits.": "Regístrate o inicia sesión para usar créditos.",
+  "Sign up or sign in to buy credits.": "Regístrate o inicia sesión para comprar créditos.",
+  "Layout plan": "Planta de distribución",
+  "Cabinet details plan": "Planta de los detalles de muebles"
 }

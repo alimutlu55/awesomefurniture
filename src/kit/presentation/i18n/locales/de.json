@@ -5561,5 +5561,9 @@
   "No buildable thickness ({0:ui})": "Keine baubare Dicke ({0})",
   "Limited by {0:ui}": "Begrenzt durch: {0}",
   "Copy (of a design)": "Kopie",
-  "Recovered copy (of a design)": "Wiederhergestellte Kopie"
+  "Recovered copy (of a design)": "Wiederhergestellte Kopie",
+  "Sign up or sign in to use credits.": "Registrieren Sie sich oder melden Sie sich an, um Credits zu nutzen.",
+  "Sign up or sign in to buy credits.": "Registrieren Sie sich oder melden Sie sich an, um Credits zu kaufen.",
+  "Layout plan": "Aufteilungsplan",
+  "Cabinet details plan": "Grundriss zu den Möbeldetails"
 }

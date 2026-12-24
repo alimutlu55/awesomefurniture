@@ -5561,5 +5561,9 @@
   "No buildable thickness ({0:ui})": "Yapılabilir kalınlık yok ({0})",
   "Limited by {0:ui}": "Sınırlayan: {0}",
   "Copy (of a design)": "Kopya",
-  "Recovered copy (of a design)": "Kurtarılan kopya"
+  "Recovered copy (of a design)": "Kurtarılan kopya",
+  "Sign up or sign in to use credits.": "Kredi kullanmak için kayıt olun veya giriş yapın.",
+  "Sign up or sign in to buy credits.": "Kredi satın almak için kayıt olun veya giriş yapın.",
+  "Layout plan": "Yerleşim planı",
+  "Cabinet details plan": "Dolap detayları planı"
 }
