@@ -1,6 +1,6 @@
 import type { Studio } from '../../design/domain/studio/studio';
 import type { CabinetData } from '../domain/pieces/pieces';
-import { roomPieceKey, studioPiece } from '../domain/pieces/pieces';
+import { roomOf, roomPieceKey, studioPiece } from '../domain/pieces/pieces';
 import type { PieceKey, PieceTarget, Pose } from '../domain/pieces/piece-model';
 import { pieceAxes, piecePoint } from '../../kit/domain/pieces/piece-motion';
 import type { DesignHistory } from '../../editing/application/history/design-edits';
@@ -66,7 +66,7 @@ export function createPlanPieces(studioCtx: StudioContext, ports: PlanPiecePorts
       if (!piece) return;
       const b = piece.body(g.original), dx = p.x - g.start.x, dz = p.z - g.start.z, { u } = pieceAxes(b.angle);
       // Across the floor, or along its wall: the pointer's travel along the piece's own width.
-      const to: Pose = piece.dragsOn(g.original) === 'floor' ? { x: b.x + dx, z: b.z + dz, angle: b.angle } : { ...piecePoint(b, dx * u.x + dz * u.z, 0), angle: b.angle };
+      const to: Pose = piece.dragsOn(roomOf(studioCtx, g.original)) === 'floor' ? { x: b.x + dx, z: b.z + dz, angle: b.angle } : { ...piecePoint(b, dx * u.x + dz * u.z, 0), angle: b.angle };
       const result = ports.sceneCommands.dragPiece(g.key, g.original, to, { lock: g.lock, free: e.shiftKey, tolerance: 5 / Math.max(.2, ports.transform().zoom) + 2 });
       if (!result) return;
       g.lock = result.lock;
