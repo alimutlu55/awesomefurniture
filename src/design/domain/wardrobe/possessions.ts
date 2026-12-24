@@ -73,7 +73,7 @@ export interface ShelfPossession extends Common {
     readonly stroke: string;
   };
   /** Add item card. The planner never reads this. */
-  readonly menu: { readonly why: string; readonly score: number };
+  readonly menu: { readonly why: string; /** How it stands there, in a few words on its card. */ readonly note: string; readonly score: number };
 }
 
 export type Possession = BespokePossession | ShelfPossession;
@@ -113,7 +113,7 @@ export const POSSESSIONS = [
     // A medium tote: 31 × 14 × 23 cm, standing upright, 33 cm each with a 2 cm gap.
     holder: { height: 25, pitch: 33, margin: 2, maxStack: 3, unit: { width: 31, depth: 14, height: 23, handle: true } },
     look: { color: '#a0664f', icon: 'M6 9h12l1 11H5L6 9Zm3 0V7a3 3 0 0 1 6 0v2', stroke: '#6b4a3a' },
-    menu: { why: 'Bags stand upright on a shelf', score: 42 },
+    menu: { why: 'Bags stand upright on a shelf', note: 'Upright on a shelf', score: 42 },
   },
   {
     key: 'books', label: 'Books', engine: 'shelf', need: { default: 0, max: 400 }, planner: { frequency: .4, home: [.15, .85] },
@@ -122,7 +122,7 @@ export const POSSESSIONS = [
     load: { kgPerM2: 100 },
     holder: { height: 28, pitch: 20, margin: 2, maxStack: 3, unit: { width: 19, depth: 17, height: 24, handle: false } },
     look: { color: '#7a6a4f', icon: 'M5 4h3v16H5zM9 4h3v16H9zM13.5 5.2l2.9-.8 3.6 14.6-2.9.8z', stroke: '#5a4a36' },
-    menu: { why: 'Books stand in a row on a shelf', score: 30 },
+    menu: { why: 'Books stand in a row on a shelf', note: 'In a row on a shelf', score: 30 },
   },
 ] as const satisfies readonly Possession[];
 

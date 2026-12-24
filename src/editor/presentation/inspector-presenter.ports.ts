@@ -34,6 +34,8 @@ readonly offer: import('../../furniture/domain/furniture-offer').FurnitureOffer;
 readonly allowAutoDesign?: (piece: import('../../setup/domain/features/feature-registry').FeaturePiece) => boolean;
 readonly allowSketch?: boolean;
 readonly allowStudio?: boolean;
+/** Room beside the room (add-pages.ts). */
+readonly roomPage?: ReturnType<typeof import('../../layout/presentation/room-page').createRoomPage>;
 /** Ready-made furniture and rooms in Add furniture; absent where both features are off. */
 readonly readyMade?: import('./furniture-catalog').ReadyMadeCards | undefined;
 }

@@ -1,14 +1,15 @@
 import { pickerPreview } from '../../room/presentation/picker-preview';
 import { ROOM_PARTS, roomPartArt, studioChoices } from '../../room/presentation/studio-art';
 import { isWallUtility, OPENING_KINDS } from '../../design/domain/studio/wall-utilities';
-import type { OpeningKind } from '../../design/domain/studio/studio';
+import { STUDIO_DEFAULTS, type OpeningKind } from '../../design/domain/studio/studio';
 import { CEILING_SHAPES } from '../../room/domain/studio-ceiling';
 import { ceilingArt } from '../../room/presentation/studio-ceiling-panel';
 import { FIXTURES } from '../../design/domain/studio/fixtures/fixture-kinds';
 import { fixtureCardArt } from './fixture-art';
 import { FURNISHINGS } from '../../design/domain/studio/furnishings/furnishing-kinds';
 import { furnishingCardArt } from './furnishing-art';
-import { esc } from '../../kit/presentation/editor-format.js';
+import { esc, measureNumber, unitSuffix } from '../../kit/presentation/editor-format.js';
+import type { ProductGroup } from '../../kit/presentation/product-page';
 import type { RoomSelection } from '../../editing/application/room-selection';
 
 interface StudioPanelPorts {
@@ -29,6 +30,33 @@ interface StudioPanelPorts {
   };
 }
 
+/** Something a person puts in a room, and the category of the phone's sheet it is in. */
+interface RoomProduct {
+  readonly category: 'room' | 'openings' | 'utilities' | 'ceilings' | 'fixtures' | 'furnishings';
+  /** What its press adds, as `bind` reads it. */
+  readonly attributes: string;
+  readonly name: string;
+  readonly description: string;
+  readonly note: string;
+  readonly art: string;
+  /** Why it cannot be added now. */
+  readonly blocked?: string | undefined;
+}
+
+/** The groups of the Room page, in the order they stand, and which of them go on a chosen wall. */
+const ROOM_GROUPS: readonly { readonly id: string; readonly label: string; readonly holds: readonly RoomProduct['category'][]; readonly onWall: readonly RoomProduct['category'][] }[] = [
+  { id: 'openings', label: 'Doors and windows', holds: ['openings'], onWall: ['openings'] },
+  { id: 'walls', label: 'Walls and ceiling', holds: ['room', 'ceilings'], onWall: ['ceilings'] },
+  { id: 'utilities', label: 'Pipes and power', holds: ['utilities'], onWall: ['utilities'] },
+  { id: 'fixtures', label: 'Bathroom', holds: ['fixtures'], onWall: ['fixtures'] },
+  { id: 'furnishings', label: 'Furnishings', holds: ['furnishings'], onWall: [] },
+];
+
+const sizeNote = (width: number, other: number) => `${measureNumber(width)} × ${measureNumber(other)}${unitSuffix()}`;
+/** What there is to choose of a kind, or how large the only one is. */
+const kindNote = (types: readonly { readonly size: { readonly width: number; readonly depth: number } }[]) =>
+  types.length > 1 ? types.length + ' kinds' : sizeNote(types[0]!.size.width, types[0]!.size.depth);
+
 /** Walls offers a wall and built-in room plans.
  * Openings and utilities belong to the selected wall's Add menu. */
 export function createStudioPanel({ dom, model, sceneCommands, getSelection, callbacks }: StudioPanelPorts) {
@@ -36,39 +64,48 @@ export function createStudioPanel({ dom, model, sceneCommands, getSelection, cal
   const active = () => model.scene.studio?.template ?? 'none';
   const room = () => !!model.scene.studio;
 
+  /** The parts of a room: its walls, and what goes in them. */
+  const parts = (): RoomProduct[] => ROOM_PARTS.map(({ kind, name, description, note }) => ({
+    category: isWallUtility(kind) ? 'utilities' : kind === 'wall' ? 'room' : 'openings', attributes: `data-add-room="${kind}"`, name, description,
+    note: note ?? sizeNote(STUDIO_DEFAULTS[kind].width, STUDIO_DEFAULTS[kind].height), art: pickerPreview(kind, () => roomPartArt(kind)),
+    blocked: kind !== 'wall' && !room() ? 'Add a room first' : undefined,
+  }));
+  /** What stands under its ceiling, on its walls and on its floor. */
+  const pieces = (): RoomProduct[] => [
+    ...CEILING_SHAPES.map((shape): RoomProduct => ({ category: 'ceilings', attributes: `data-add-ceiling="${shape.id}"`, name: shape.name, description: shape.description, note: shape.note, art: pickerPreview(shape.id, () => ceilingArt(shape)) })),
+    ...FIXTURES.map(({ key, name, description, types }): RoomProduct => ({ category: 'fixtures', attributes: `data-add-fixture="${key}"`, name, description, note: kindNote(types), art: pickerPreview(key, () => fixtureCardArt(key)) })),
+    ...FURNISHINGS.map(({ key, name, description, types }): RoomProduct => ({ category: 'furnishings', attributes: `data-add-furnishing="${key}"`, name, description, note: kindNote(types), art: pickerPreview(key, () => furnishingCardArt(key)) })),
+  ];
+  const rooms = () => (choices ??= studioChoices('product-art studio-plan-art')).map(({ id, name, description, art }) => ({ id, name, description, art: pickerPreview('plan-' + id, () => art) }));
+
+  const button = ({ attributes, name, description, art, blocked }: RoomProduct, extra = '') =>
+    `<button type="button" class="room-product${blocked ? ' no' : ''}" ${attributes}${blocked ? ' aria-disabled="true"' : ''}${extra} title="${esc(blocked ?? description)}">${art}<span>${esc(name)}</span></button>`;
   /** Buttons for both layouts: parts first, then rooms. `extra` adds the phone catalogue's attributes. */
-  function buttons(extra: (category: string) => string, art: (c: ReturnType<typeof studioChoices>[number]) => string, includeWallItems = false) {
-    choices ??= studioChoices('product-art studio-plan-art');
-    const parts = ROOM_PARTS.filter(p => includeWallItems || p.kind === 'wall').map(p => {
-      const needsRoom = p.kind !== 'wall' && !room();
-      const off = needsRoom ? ' no' : '', disabled = needsRoom ? ' aria-disabled="true"' : '', title = esc(needsRoom ? 'Add a room first' : p.description);
-      const cat = isWallUtility(p.kind) ? 'utilities' : p.kind === 'wall' ? 'room' : 'openings';
-      return `<button type="button" class="room-product${off}" data-add-room="${p.kind}"${disabled}${extra(cat)} title="${title}">${pickerPreview(p.kind, () => roomPartArt(p.kind))}<span>${esc(p.name)}</span></button>`;
-    });
-    const rooms = choices.map(c => {
-      const name = esc(c.name + ' room'), title = esc('Add ' + c.name + (room() ? ' beside your rooms' : ' room') + ' · ' + c.description);
-      return `<button type="button" class="room-product room-choice" data-studio="${c.id}" aria-pressed="false"${extra('room')} title="${title}">${pickerPreview('plan-' + c.id, () => art(c))}<span>${name}</span></button>`;
-    });
+  function buttons(listed: readonly RoomProduct[], extra: (category: RoomProduct['category']) => string) {
+    const inside = listed.map(part => button(part, extra(part.category)));
+    const whole = rooms().map(({ id, name, description, art }) => `<button type="button" class="room-product room-choice" data-studio="${id}" aria-pressed="false"${extra('room')}`
+      + ` title="${esc('Add ' + name + (room() ? ' beside your rooms' : ' room') + ' · ' + description)}">${art}<span>${esc(name + ' room')}</span></button>`);
     // Without a room, show room plans before individual parts.
-    return room() ? parts.join('') + rooms.join('') : rooms.join('') + parts.join('');
+    return (room() ? [...inside, ...whole] : [...whole, ...inside]).join('');
   }
 
   function render() {
-    dom.$('#padd-room').innerHTML = buttons(() => '', c => c.art);
-    const chosen = choices!.find(c => c.id === active());
+    dom.$('#padd-room').innerHTML = buttons(parts().filter(part => part.category === 'room'), () => '');
+    const chosen = rooms().find(c => c.id === active());
     dom.$('#studio-caption').textContent = active() === 'custom' ? 'Your own room · select a wall to change it'
       : chosen ? chosen.name + ': ' + chosen.description : 'Add a room, or walls one by one, around your wardrobes.';
   }
   /** The shared catalogue filters walls, wall attachments and ceiling shapes into their own pickers. */
   const products = () => {
-    return buttons(cat => ` data-product-category="${cat}" hidden`, c => c.art, true)
-      + CEILING_SHAPES.map(c => `<button type="button" class="room-product" data-product-category="ceilings" data-add-ceiling="${c.id}" hidden title="${esc(c.description)}">`
-        + `${pickerPreview(c.id, () => ceilingArt(c))}<span>${esc(c.name)}</span></button>`).join('')
-      + FIXTURES.map(k => `<button type="button" class="room-product" data-product-category="fixtures" data-add-fixture="${k.key}" hidden title="${esc(k.description)}">`
-        + `${pickerPreview(k.key, () => fixtureCardArt(k.key))}<span>${esc(k.name)}</span></button>`).join('')
-      + FURNISHINGS.map(k => `<button type="button" class="room-product" data-product-category="furnishings" data-add-furnishing="${k.key}" hidden title="${esc(k.description)}">`
-        + `${pickerPreview(k.key, () => furnishingCardArt(k.key))}<span>${esc(k.name)}</span></button>`).join('');
+    const hidden = (category: RoomProduct['category']) => ` data-product-category="${category}" hidden`;
+    return buttons(parts(), hidden) + pieces().map(piece => button(piece, hidden(piece.category))).join('');
   };
+  /** What can be added, group by group, for the page beside the room; with a wall chosen, what goes on it. */
+  function groups(): ProductGroup[] {
+    const all = [...parts(), ...pieces()], onWall = getSelection()?.kind === 'wall';
+    return ROOM_GROUPS.map(({ id, label, holds, ...of }) => ({ id, label, products: all.filter(({ category }) => (onWall ? of.onWall : holds).includes(category))
+      .map(({ attributes, name, note, art, blocked }) => ({ attributes, name, note: blocked ?? note, art, press: 'add' as const, off: !!blocked })) })).filter(group => group.products.length);
+  }
 
   function bind(listen: (target: EventTarget, type: string, handler: (e: Event) => void) => void) {
     listen(dom.$('#pop2'), 'click', e => {
@@ -94,5 +131,5 @@ export function createStudioPanel({ dom, model, sceneCommands, getSelection, cal
     });
   }
 
-  return { render, products, bind };
+  return { render, products, groups, rooms, bind };
 }

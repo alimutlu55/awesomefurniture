@@ -75,5 +75,7 @@ export function getDecor(studioCtx: StudioContext, id: string): BoardDecorSKU {
 }
 export const decorBadge = (sku: BoardDecorSKU) =>
   `${sku.manufacturer} · ${sku.code}${sku.surfaceStructure ? ` ${sku.surfaceStructure}` : ''} · ${sku.thicknessMm}mm`;
+/** The picture of a board's sample, where it has one. */
+export const swatchPicture = (sku: Pick<BoardDecorSKU, 'pbr'>) => sku.pbr.swatchUrl ?? sku.pbr.textureUrl;
 export const decorCode = (sku: BoardDecorSKU) =>
   sku.surfaceStructure ? `${sku.manufacturer} ${sku.code} ${sku.surfaceStructure}` : `${sku.manufacturer} ${sku.code}`;

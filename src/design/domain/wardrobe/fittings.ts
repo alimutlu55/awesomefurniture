@@ -32,7 +32,17 @@ import { SHELF_POSSESSIONS } from './possessions';
 
 import type { KitchenUnitKey } from '../kitchen/kitchen-units';
 
-export type MenuGroup = 'hanging' | 'drawers' | 'shelves' | 'storage' | 'doors' | 'appliances';
+/** The groups of the Add item menu, in the order they stand, each with its icon by name. A new one shows by itself where
+ * something of it is offered. */
+export const FITTING_GROUPS = [
+  { key: 'hanging', label: 'Hanging', icon: 'short' },
+  { key: 'shelves', label: 'Shelves', icon: 'shelf' },
+  { key: 'drawers', label: 'Drawers', icon: 'drawer' },
+  { key: 'storage', label: 'Storage', icon: 'seasonal' },
+  { key: 'doors', label: 'Doors', icon: 'cabinet' },
+  { key: 'appliances', label: 'Appliances', icon: 'oven' },
+] as const;
+export type MenuGroup = typeof FITTING_GROUPS[number]['key'];
 
 /** What a fitting kind is like. Rules ask for a trait, never for a list of kinds, so a new kind only
  * declares its traits here. Add a trait only when rules in more than one place need it. */
@@ -112,7 +122,7 @@ export interface FittingDef {
   readonly itemName?: string;
   readonly frontName?: string;
   /** Add item menu. Leave out for kinds the user does not add directly (free space). */
-  readonly menu?: { readonly order: number; readonly group: MenuGroup; readonly label?: string; /** Breaks ties on phones, after what suits the selected space (add-menu-presenter.js). Lower first. */ readonly mobileRank?: number };
+  readonly menu?: { readonly order: number; readonly group: MenuGroup; /** What it is for, in a few words on its card. */ readonly note: string; readonly label?: string; /** Breaks ties on phones, after what suits the selected space (add-menu-presenter.js). Lower first. */ readonly mobileRank?: number };
   readonly zone: ZoneStyle;
   /** 24 px line icon path. */
   readonly icon: string;
@@ -171,118 +181,118 @@ export const FITTINGS = [
   // carcass (FurnitureModule.fittingFronts). Auto design keeps the wardrobe drawer's heights (`planner`).
   { key: 'drawer', nature: 'assembly', mergedKeys: ['cutlery', 'pan'], name: 'Drawer', code: 'D', height: 22, min: 15, max: 30, fits: { minWidth: 25, minDepth: 35 }, price: 45, purpose: 'folded',
     purposes: ['folded', 'small', 'pants', 'accessories', 'seasonal', 'linen', ...KITCHEN_PURPOSES],
-    menu: { order: 2, group: 'drawers', mobileRank: 0 }, zone: { ...PLAIN, label: 'Drawer' }, icon: 'M4 6h16v12H4zM9.5 12h5', innerFront: true, hardware: ['runner'], traits: ['drawerBox', 'pullout', 'foldedStacks'],
+    menu: { order: 2, group: 'drawers', note: 'Slides out on runners', mobileRank: 0 }, zone: { ...PLAIN, label: 'Drawer' }, icon: 'M4 6h16v12H4zM9.5 12h5', innerFront: true, hardware: ['runner'], traits: ['drawerBox', 'pullout', 'foldedStacks'],
     kitchen: { score: 60, why: 'Cutlery, utensils, pots and pans at hand', purpose: 'utensils', heights: { min: 10, max: 40, height: 28 }, inWardrobes: true, order: 11 } },
   { key: 'void', nature: 'space', name: 'Free space', code: 'V', height: 20, min: 5, max: 200, fits: { minWidth: 25, minDepth: 35 }, price: 0, purpose: 'free',
     purposes: ['free'], planner: { min: 0, max: 400, minWidth: 0, minDepth: 0, height: 1 },
     zone: { color: '#8b9bb0', label: 'Free', priority: Z.free }, icon: 'M5 5h3M11 5h2M16 5h3M5 19h3M11 19h2M16 19h3M5 8v3M5 13v3M19 8v3M19 13v3M19 8v3', hardware: [], traits: ['opening'] },
   { key: 'sdrawer', nature: 'assembly', name: 'Small-item drawer', code: 'M', height: 14, min: 8, max: 18, fits: { minWidth: 25, minDepth: 35 }, price: 30, purpose: 'small',
     purposes: ['small'], planner: { height: 12 },
-    menu: { order: 8, group: 'drawers' }, zone: PLAIN, icon: 'M4 8h16v9H4zM4 5h16M10.5 12.5h3', innerFront: true, hardware: ['runner'], traits: ['drawerBox', 'pullout'] },
+    menu: { order: 8, group: 'drawers', note: 'Underwear, socks' }, zone: PLAIN, icon: 'M4 8h16v9H4zM4 5h16M10.5 12.5h3', innerFront: true, hardware: ['runner'], traits: ['drawerBox', 'pullout'] },
   // One open shelf on every piece (D4): the kitchen's open shelf (mergedKeys) is this one. In a kitchen unit its opening is
   // its front and it stands on a board of its own over another fitting (`seated`). Auto design keeps its depth (`planner`).
   { key: 'shelf', nature: 'room', mergedKeys: ['niche'], name: 'Shelf', code: 'S', height: 30, min: 15, max: 65, fits: { minWidth: 25, minDepth: 20 }, price: 15, purpose: 'accessories',
     purposes: [...SHELF_PURPOSES, 'reserve', ...KITCHEN_PURPOSES, 'drinks'], holdsShelfPossessions: true, itemName: 'Open shelf bay', planner: { minDepth: 35 },
-    menu: { order: 3, group: 'shelves', mobileRank: 1 }, zone: PLAIN, icon: 'M3 18h18M7 18v-5h4v5M13 18V9h4v9', hardware: [], traits: ['openShelf', 'foldedStacks', 'opening', 'seated'],
+    menu: { order: 3, group: 'shelves', note: 'Pins or fixed', mobileRank: 1 }, zone: PLAIN, icon: 'M3 18h18M7 18v-5h4v5M13 18V9h4v9', hardware: [], traits: ['openShelf', 'foldedStacks', 'opening', 'seated'],
     kitchen: { score: 30, why: 'Things on show, within reach', name: 'Open shelf', label: 'Open', purpose: 'dishes', heights: { min: 15, max: 60 }, inWardrobes: true, order: 15 } },
   { key: 'short', nature: 'assembly', name: 'Short hang', code: 'H', height: 106, min: 90, max: 120, fits: { minWidth: 45, minDepth: 55 }, price: 30, purpose: 'short',
     // By hand a rail goes in from 90 cm (shirts, as the trade takes it); Auto design plans 100 cm or more.
     planner: { min: 100 }, purposes: ['short', 'seasonal'], frontName: 'Front-facing short hang',
-    menu: { order: 0, group: 'hanging', label: 'Hanging rail', mobileRank: 2 }, zone: { ...HANG, label: 'Shirts', frontLabel: 'Front hang' },
+    menu: { order: 0, group: 'hanging', note: 'Shirts and jackets', label: 'Hanging rail', mobileRank: 2 }, zone: { ...HANG, label: 'Shirts', frontLabel: 'Front hang' },
     icon: 'M12 6.5a2 2 0 1 1 2 2l-2 1.2V12M12 12 3.5 17.2c-.9.6-.5 1.8.6 1.8h15.8c1.1 0 1.5-1.2.6-1.8z', hardware: ['rail'], traits: ['hanging', 'fixedRail'] },
   { key: 'long', nature: 'assembly', name: 'Long hang', code: 'L', height: 160, min: 100, max: 195, fits: { minWidth: 45, minDepth: 55 }, price: 40, purpose: 'long',
     purposes: ['long', 'seasonal'], frontName: 'Front-facing long hang',
-    menu: { order: 1, group: 'hanging' }, zone: { ...HANG, label: 'Long hang', frontLabel: 'Front hang' }, icon: 'M4 5h16M12 5v2M8 7h8l1.5 13h-11z', hardware: ['rail'], traits: ['hanging', 'fixedRail'] },
+    menu: { order: 1, group: 'hanging', note: 'Dresses and coats' }, zone: { ...HANG, label: 'Long hang', frontLabel: 'Front hang' }, icon: 'M4 5h16M12 5v2M8 7h8l1.5 13h-11z', hardware: ['rail'], traits: ['hanging', 'fixedRail'] },
   { key: 'shoe', nature: 'room', name: 'Shoe rack', code: 'R', height: 24, min: 18, max: 35, fits: { minWidth: 25, minDepth: 35 }, price: 25, purpose: 'shoes',
     purposes: ['shoes'],
-    menu: { order: 4, group: 'shelves' }, zone: { color: '#73869c', label: 'Shoes', priority: Z.fitting }, icon: 'M3 17v-3c2 0 3-1 4-3l2 1.5c1 .8 2 1 4 1.5 3 .7 7 1 7 3.5V17zM3 20h18', hardware: [], traits: ['opening'] },
+    menu: { order: 4, group: 'shelves', note: 'Pairs side by side' }, zone: { color: '#73869c', label: 'Shoes', priority: Z.fitting }, icon: 'M3 17v-3c2 0 3-1 4-3l2 1.5c1 .8 2 1 4 1.5 3 .7 7 1 7 3.5V17zM3 20h18', hardware: [], traits: ['opening'] },
   // An open tray on runners with a low board upstand at its front and no drawer front: it pulls out from behind the
   // piece's doors, flat or angled towards the front (shoe-tray.ts).
   { key: 'shoepull', nature: 'assembly', name: 'Shoe pull-out', code: 'K', height: 22, min: 16, max: 35, fits: { minWidth: 30, minDepth: 35 }, price: 38, purpose: 'shoes',
     purposes: ['shoes'],
-    menu: { order: 4.5, group: 'shelves' }, zone: { color: '#73869c', label: 'Shoes', priority: Z.fitting },
+    menu: { order: 4.5, group: 'shelves', note: 'Slides out to you' }, zone: { color: '#73869c', label: 'Shoes', priority: Z.fitting },
     icon: 'M3 18h18v-3M3 18v-3M6 14v-1.5c1.5 0 2.3-.8 3-2l1.5 1c.7.6 1.5.8 3 1.1 2.2.5 4.5.7 4.5 2.4', hardware: ['runner'], traits: ['drawerBox', 'pullout'] },
   { key: 'pants', nature: 'assembly', name: 'Trouser pull-out', code: 'J', height: 75, min: 65, max: 85, fits: { minWidth: 45, minDepth: 50 }, price: 65, purpose: 'pants',
     purposes: ['pants'],
-    menu: { order: 7, group: 'hanging' }, zone: { color: '#9876ac', label: 'Trousers', priority: Z.hanging }, icon: 'M7 3h10l-1 18h-3.5L12 10l-.5 11H8z', hardware: ['trouserRack'], traits: ['pullout'] },
+    menu: { order: 7, group: 'hanging', note: 'Folded once' }, zone: { color: '#9876ac', label: 'Trousers', priority: Z.hanging }, icon: 'M7 3h10l-1 18h-3.5L12 10l-.5 11H8z', hardware: ['trouserRack'], traits: ['pullout'] },
   { key: 'folded', nature: 'room', name: 'Folded shelf', code: 'F', height: 28, min: 22, max: 38, fits: { minWidth: 25, minDepth: 35 }, price: 18, purpose: 'folded',
     purposes: SHELF_PURPOSES,
-    menu: { order: 6, group: 'shelves' }, zone: PLAIN, icon: 'M4 20h16M6 20v-3h5v3M6 17v-3h5v3M6 14v-3h5v3M13 20v-3h5v3M13 17v-3h5v3', hardware: [], traits: ['openShelf', 'foldedStacks', 'opening'] },
+    menu: { order: 6, group: 'shelves', note: 'Knitwear, T-shirts' }, zone: PLAIN, icon: 'M4 20h16M6 20v-3h5v3M6 17v-3h5v3M6 14v-3h5v3M13 20v-3h5v3M13 17v-3h5v3', hardware: [], traits: ['openShelf', 'foldedStacks', 'opening'] },
   { key: 'seasonal', nature: 'room', name: 'Upper boxes', code: 'U', height: 40, min: 25, max: 65, fits: { minWidth: 25, minDepth: 35 }, price: 20, purpose: 'seasonal',
     purposes: ['seasonal', 'luggage', 'linen'],
-    menu: { order: 5, group: 'storage', mobileRank: 3 }, zone: { color: '#b78a4d', label: 'Boxes', priority: Z.fitting }, icon: 'M3.5 8 12 4l8.5 4v8L12 20l-8.5-4zM3.5 8 12 12m0 0 8.5-4M12 12v8', hardware: [], traits: ['opening'] },
+    menu: { order: 5, group: 'storage', note: 'Seasonal things', mobileRank: 3 }, zone: { color: '#b78a4d', label: 'Boxes', priority: Z.fitting }, icon: 'M3.5 8 12 4l8.5 4v8L12 20l-8.5-4zM3.5 8 12 12m0 0 8.5-4M12 12v8', hardware: [], traits: ['opening'] },
   { key: 'basket', nature: 'assembly', name: 'Pull-out basket', code: 'B', height: 32, min: 25, max: 45, fits: { minWidth: 30, minDepth: 35 }, price: 40, purpose: 'laundry',
     purposes: ['laundry', 'accessories', 'folded', 'pants'],
-    menu: { order: 9, group: 'storage' }, zone: { color: '#86928c', label: 'Basket', priority: Z.fitting }, icon: 'M4 10h16l-1.5 9h-13zM8 10l3-5M16 10l-3-5', hardware: ['basket'], traits: ['drawerBox', 'pullout', 'foldedStacks'],
+    menu: { order: 9, group: 'storage', note: 'For laundry' }, zone: { color: '#86928c', label: 'Basket', priority: Z.fitting }, icon: 'M4 10h16l-1.5 9h-13zM8 10l3-5M16 10l-3-5', hardware: ['basket'], traits: ['drawerBox', 'pullout', 'foldedStacks'],
     kitchen: { score: 33, why: 'A pull-out laundry basket', inWardrobes: true, order: 23.3 } },
   { key: 'lift', nature: 'assembly', name: 'Pull-down rail', code: 'P', height: 106, min: 100, max: 120, fits: { minWidth: 55, minDepth: 55 }, price: 130, purpose: 'short',
     purposes: ['short', 'seasonal'], frontName: 'Front-facing short hang',
-    menu: { order: 10, group: 'hanging' }, zone: { ...HANG, label: 'Pull-down' }, icon: 'M12 4v12M7 11l5 5 5-5M5 20h14', hardware: ['pullDownRail'], traits: ['hanging'] },
+    menu: { order: 10, group: 'hanging', note: 'For high spaces' }, zone: { ...HANG, label: 'Pull-down' }, icon: 'M12 4v12M7 11l5 5 5-5M5 20h14', hardware: ['pullDownRail'], traits: ['hanging'] },
   { key: 'flap', nature: 'assembly', name: 'Lift-up flap', code: 'Y', height: 36, min: 25, max: 60, fits: { minWidth: 30, minDepth: 25, ownFront: true }, price: 75, purpose: 'dishes',
-    purposes: KITCHEN_PURPOSES, menu: { order: 14, group: 'doors' }, zone: { ...KITCHEN, label: 'Flap' },
+    purposes: KITCHEN_PURPOSES, menu: { order: 14, group: 'doors', note: 'Opens upwards' }, zone: { ...KITCHEN, label: 'Flap' },
     icon: 'M4 9h16v10H4zM4 9l3-5h10l3 5M10.5 15h3', opens: 'up', hardware: ['liftFitting'], traits: ['front', 'seated'], kitchen: { score: 45, why: 'Opens upwards, out of the way' } },
   // Appliance weights (`weightKg`) are a usual model's, empty. Ovens (31–46 kg), dishwashers (30–47), washing machines
   // (66–70), heat-pump dryers (47–49) and 177 cm fridge-freezers (50–65) follow one maker's published net weights, read
   // in December 2026; the sink, hob, microwave and hood are figures as recalled. The appliance's own datasheet rules.
   { key: 'sink', nature: 'assembly', name: 'Sink and tap', code: 'I', height: 72, min: 50, max: 90, weightKg: 10, fits: { minWidth: 41, maxWidth: 117, minDepth: 50, stands: 'worktop' }, price: 180, purpose: 'cleaning',
-    purposes: ['cleaning'], menu: { order: 16, group: 'appliances' }, zone: { color: '#6b8ea8', label: 'Sink', priority: Z.fitting },
+    purposes: ['cleaning'], menu: { order: 16, group: 'appliances', note: 'In the worktop' }, zone: { color: '#6b8ea8', label: 'Sink', priority: Z.fitting },
     icon: 'M3 12h18M5 12l1.5 7h11L19 12M12 12V6a2 2 0 0 1 4 0', hardware: [], traits: ['appliance', 'worktop'],
     kitchen: { score: 40, why: 'Sink in the worktop, doors below', whole: ['base'] } },
   { key: 'hob', nature: 'assembly', name: 'Hob', code: 'O', height: 14, min: 10, max: 20, weightKg: 11, fits: { minWidth: 55, maxWidth: 87, minDepth: 50, stands: 'worktop' }, price: 220, purpose: 'appliance',
-    purposes: ['appliance'], menu: { order: 17, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Hob' },
+    purposes: ['appliance'], menu: { order: 17, group: 'appliances', note: 'In the worktop' }, zone: { ...APPLIANCE, label: 'Hob' },
     icon: 'M3 6h18v12H3zM8.5 10a1.5 1.5 0 1 0 0 .01M15.5 10a1.5 1.5 0 1 0 0 .01M8.5 15h.01M15.5 15h.01', opens: 'pull', hardware: ['runner'], traits: ['front', 'appliance', 'worktop'],
     kitchen: { score: 35, why: 'Cooktop in the worktop over a shallow drawer' } },
   { key: 'oven', nature: 'assembly', name: 'Built-in oven', code: 'E', height: 60, min: 58, max: 60, weightKg: 35, fits: { minWidth: 55, maxWidth: 57, minDepth: 55, ownFront: true }, price: 320, purpose: 'appliance',
-    works: 'hot', purposes: ['appliance'], menu: { order: 18, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Oven' },
+    works: 'hot', purposes: ['appliance'], menu: { order: 18, group: 'appliances', note: 'At a comfortable height' }, zone: { ...APPLIANCE, label: 'Oven' },
     icon: 'M4 4h16v16H4zM4 8h16M7 12h10v5H7z', opens: 'down', ownFront: true, hardware: [], traits: ['front', 'appliance', 'seated'], kitchen: { score: 35, why: 'Oven at a comfortable height' } },
   { key: 'fridge', nature: 'assembly', name: 'Integrated fridge', code: 'G', height: 178, min: 70, max: 220, weightKg: 55, weightByHeight: true, fits: { minWidth: 55, maxWidth: 57, minDepth: 55, ownFront: true }, price: 450,
-    works: 'cold', purpose: 'food', purposes: ['food'], menu: { order: 19, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Fridge' },
+    works: 'cold', purpose: 'food', purposes: ['food'], menu: { order: 19, group: 'appliances', note: 'Behind a matching door' }, zone: { ...APPLIANCE, label: 'Fridge' },
     icon: 'M6 3h12v18H6zM6 10h12M9 6v2M9 13v3', opens: 'side', hardware: [], traits: ['front', 'sideHandle', 'appliance', 'seated', 'splitDoor'], kitchen: { score: 40, why: 'Fridge behind a matching door', whole: ['base'] } },
   // An integrated wine cooler under the worktop: the appliance behind a door that matches the fronts, as the fridge is;
   // 30 or 60 cm wide, about 82 cm tall, net weight as a usual 46-bottle model's.
   { key: 'wine', nature: 'assembly', name: 'Wine cooler', code: 'Q', height: 82, min: 70, max: 89, weightKg: 38, fits: { minWidth: 26, maxWidth: 57, minDepth: 55, ownFront: true }, price: 520,
-    purpose: 'food', purposes: ['food'], menu: { order: 19.5, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Wine' },
+    purpose: 'food', purposes: ['food'], menu: { order: 19.5, group: 'appliances', note: 'Under the worktop' }, zone: { ...APPLIANCE, label: 'Wine' },
     icon: 'M6 3h12v18H6zM9 7h6M9 11h6M9 15h6', opens: 'side', hardware: [], traits: ['front', 'sideHandle', 'appliance', 'seated'], kitchen: { score: 30, why: 'Wine cooler under the worktop, behind a matching door', whole: ['base'] } },
   { key: 'microwave', nature: 'assembly', name: 'Built-in microwave', code: 'W', height: 38, min: 36, max: 46, weightKg: 18, fits: { minWidth: 55, maxWidth: 57, minDepth: 30, ownFront: true }, price: 240, purpose: 'appliance',
-    works: 'hot', purposes: ['appliance'], menu: { order: 21, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Microwave' },
+    works: 'hot', purposes: ['appliance'], menu: { order: 21, group: 'appliances', note: 'At eye level' }, zone: { ...APPLIANCE, label: 'Microwave' },
     icon: 'M3 6h18v12H3zM15 6v12M6 9.5h6v5H6zM17.5 9h.01M17.5 12h.01', opens: 'fixed', ownFront: true, hardware: [], traits: ['front', 'appliance', 'seated'],
     kitchen: { score: 36, why: 'Microwave at eye level, out of the worktop' } },
   { key: 'dishwasher', nature: 'assembly', name: 'Built-in dishwasher', code: 'X', height: 74, min: 70, max: 89, weightKg: 38, fits: { minWidth: 41, maxWidth: 57, minDepth: 55, ownFront: true }, price: 420, purpose: 'cleaning',
-    works: 'dishes', purposes: ['cleaning'], menu: { order: 23, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Dishwasher' },
+    works: 'dishes', purposes: ['cleaning'], menu: { order: 23, group: 'appliances', note: 'Behind a matching door' }, zone: { ...APPLIANCE, label: 'Dishwasher' },
     icon: 'M4 3h16v18H4zM4 8h16M7 5.5h.01M10 5.5h.01M8 14h8v4H8z', opens: 'down', hardware: [], traits: ['front', 'appliance', 'seated'],
     kitchen: { score: 38, why: 'Dishwasher next to the sink, behind a matching door', whole: ['base'] } },
   // A washer and a dryer show their own porthole door. Under the worktop each is the base unit's whole front, in its
   // carcass like the dishwasher (about 74 cm inside where a real machine is 82–85 cm: a known limit until B57); in a tall
   // unit they stack at about 85 cm each with a pull-out between (203.4 cm inside a 215 cm unit).
   { key: 'washer', nature: 'assembly', name: 'Washing machine', code: '1', height: 85, min: 70, max: 89, weightKg: 70, fits: { minWidth: 41, maxWidth: 57, minDepth: 55, ownFront: true }, price: 420, purpose: 'laundry',
-    purposes: ['laundry'], menu: { order: 23.1, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Washer' },
+    purposes: ['laundry'], menu: { order: 23.1, group: 'appliances', note: 'Under a worktop' }, zone: { ...APPLIANCE, label: 'Washer' },
     icon: 'M4 3h16v18H4zM4 7h16M7 5h.01M12 9.5a4 4 0 1 0 0 8a4 4 0 1 0 0-8', opens: 'side', ownFront: true, hardware: [], traits: ['front', 'appliance', 'seated'],
     kitchen: { score: 37, why: 'Washing machine under the worktop or in a tower', whole: ['base'] } },
   { key: 'dryer', nature: 'assembly', name: 'Tumble dryer', code: '2', height: 85, min: 70, max: 89, weightKg: 48, fits: { minWidth: 41, maxWidth: 57, minDepth: 55, ownFront: true }, price: 420, purpose: 'laundry',
-    purposes: ['laundry'], menu: { order: 23.2, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Dryer' },
+    purposes: ['laundry'], menu: { order: 23.2, group: 'appliances', note: 'On top of the washer' }, zone: { ...APPLIANCE, label: 'Dryer' },
     icon: 'M4 3h16v18H4zM4 7h16M15 5h2M12 9.5a4 4 0 1 0 0 8a4 4 0 1 0 0-8M10 13.5h4', opens: 'side', ownFront: true, hardware: [], traits: ['front', 'appliance', 'seated'],
     kitchen: { score: 36, why: 'Dryer stacked on the washer', whole: ['base'] } },
   { key: 'hood', nature: 'assembly', name: 'Cooker hood', code: 'A', height: 24, min: 15, max: 60, weightKg: 10, fits: { minWidth: 45, maxWidth: 87, minDepth: 25, stands: 'hung' }, price: 210, purpose: 'appliance',
-    purposes: ['appliance'], menu: { order: 24, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Hood' },
+    purposes: ['appliance'], menu: { order: 24, group: 'appliances', note: 'Over the hob' }, zone: { ...APPLIANCE, label: 'Hood' },
     icon: 'M3 13h18l-3-6H6zM8 13v3M16 13v3M12 16v4', opens: 'fixed', ownFront: true, hardware: [], traits: ['front', 'appliance'],
     kitchen: { score: 34, why: 'Extractor over the hob' } },
   { key: 'cargo', nature: 'assembly', name: 'Cargo pull-out', code: 'Z', height: 74, min: 50, max: 200, fits: { minWidth: 11.3, maxWidth: 47, minDepth: 40 }, price: 210, purpose: 'food',
-    purposes: KITCHEN_PURPOSES, menu: { order: 22, group: 'storage' }, zone: { ...KITCHEN, label: 'Cargo' },
+    purposes: KITCHEN_PURPOSES, menu: { order: 22, group: 'storage', note: 'Bottles, jars and tins' }, zone: { ...KITCHEN, label: 'Cargo' },
     icon: 'M8 3h8v18H8zM8 8h8M8 13h8M8 18h8M12 3v18', opens: 'pull', hardware: ['runner', 'cargoMechanism'], traits: ['pullout', 'front', 'cargoPullout'],
     kitchen: { score: 42, why: 'Slim pull-out for bottles, jars and tins', whole: ['base'] } },
   // A waste pull-out: bins on a frame bought whole, in fixed sizes (fitting-sets.ts), the cabinet's front fixed to it.
   { key: 'bins', nature: 'assembly', name: 'Waste bins', code: 'N', height: 72, min: 37, max: 110, fits: { minWidth: 36.2, maxWidth: 56.8, minDepth: 45, ownFront: true }, price: 190, purpose: 'waste',
-    purposes: ['waste'], menu: { order: 22.5, group: 'storage' }, zone: { ...KITCHEN, label: 'Bins' }, icon: 'M4 8h7v12H4zM13 8h7v12h-7zM3 8h9M12 8h9M9 4h6', opens: 'pull', hardware: ['wasteBins'],
+    purposes: ['waste'], menu: { order: 22.5, group: 'storage', note: 'For sorting waste' }, zone: { ...KITCHEN, label: 'Bins' }, icon: 'M4 8h7v12H4zM13 8h7v12h-7zM3 8h9M12 8h9M9 4h6', opens: 'pull', hardware: ['wasteBins'],
     traits: ['pullout', 'front'], kitchen: { score: 46, why: 'Waste pull-out: bins that come out with the front, for sorting', whole: ['base'] } },
   { key: 'pantry', nature: 'assembly', name: 'Pantry pull-out', code: 'T', height: 160, min: 90, max: 200, fits: { minWidth: 26, maxWidth: 57, minDepth: 45 }, price: 260, purpose: 'food',
-    purposes: KITCHEN_PURPOSES, menu: { order: 20, group: 'storage' }, zone: { ...KITCHEN, label: 'Pantry' },
+    purposes: KITCHEN_PURPOSES, menu: { order: 20, group: 'storage', note: 'Tall, for food' }, zone: { ...KITCHEN, label: 'Pantry' },
     icon: 'M7 3h10v18H7zM7 8h10M7 13h10M12 17v1', opens: 'pull', hardware: ['runner', 'cargoMechanism'], traits: ['pullout', 'front', 'sideHandle'], kitchen: { score: 45, why: 'Tall pull-out larder for food' } },
   { key: 'corner', nature: 'assembly', name: 'Corner pull-out', code: '8', height: 72, min: 50, max: 90, fits: { minWidth: 86, maxWidth: 117, minDepth: 45, ownFront: true }, price: 290, purpose: 'cookware',
-    purposes: KITCHEN_PURPOSES, menu: { order: 25, group: 'storage' }, zone: { ...KITCHEN, label: 'Corner' },
+    purposes: KITCHEN_PURPOSES, menu: { order: 25, group: 'storage', note: 'Swings out of the corner' }, zone: { ...KITCHEN, label: 'Corner' },
     icon: 'M3 5h18v14H3zM12 5v14M7 9.5a2.5 2.5 0 1 0 0 5h2.5v-5zM15 11v2', opens: 'side', hardware: ['cornerMechanism'], traits: ['pullout', 'front', 'sideHandle', 'blindCorner'],
     kitchen: { score: 44, why: 'Swing-out trays reach into a blind corner', whole: ['base'] } },
   { key: 'cover', nature: 'part', name: 'Filler cover', code: '0', height: 72, min: 20, max: 260, fits: { minWidth: 2, minDepth: 20, ownFront: true }, price: 25, purpose: 'dishes',
-    purposes: KITCHEN_PURPOSES, itemName: 'Corner / filler cover', menu: { order: 26, group: 'doors' }, zone: { ...KITCHEN, label: 'Cover' },
+    purposes: KITCHEN_PURPOSES, itemName: 'Corner / filler cover', menu: { order: 26, group: 'doors', note: 'Closes a narrow gap' }, zone: { ...KITCHEN, label: 'Cover' },
     icon: 'M6 3h12v18H6zM9 3v18', opens: 'fixed', hardware: [], traits: ['front', 'filler'],
     kitchen: { score: 25, why: 'Blank cover for a narrow gap or blind corner', whole: ['base', 'upper', 'tall'] } },
 ] as const satisfies readonly FittingDef[];

@@ -17,7 +17,6 @@ const { drawingInputOf } = require('../../src/layout/application/scene-input.ts'
 const { createShapeSession } = require('../../src/room/presentation/surface-shape-session.ts');
 const { surfaceProfile } = require('../../src/room/domain/surface-profile.ts');
 const { studioContext } = require('../../src/catalogue/domain/studio-context.ts');
-const { furnitureOffer } = require('../../src/furniture/domain/furniture-offer.ts');
 const { platformCatalog } = require('../../src/setup/domain/platform-catalog.ts');
 const { nothingChosen } = require('../../src/editing/application/projects/editor-scene.ts');
 const platform = studioContext(platformCatalog());
@@ -99,7 +98,7 @@ exports.roomRenderFixture = function (t, { run = 'along', width = 1280, wardrobe
     const editor = createStudioEditor({ studioCtx: PLATFORM_STUDIO, model, sceneCommands: commands, picking, selectionState, changes, history, redraws,
         callbacks: { leaveFurniture() { selectionState.change({ focusOn: false }); }, selectionChanged() {}, openFields() {}, report: m => messages.push(m) } });
     const inspector = { inside: () => false, updateItemBar() {}, crumbUI() {} };
-    const shapeInspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom, model, sceneCommands: commands, picking, selectionState, offer: furnitureOffer(platformPort),
+    const shapeInspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom, model, sceneCommands: commands, picking, selectionState,
         history, redraws, callbacks: {} });
     renderer = createCabinetRenderer({ studioCtx: PLATFORM_STUDIO, dom, model, resources, renderState, interactionState, selectionState, cameraState,
         inspector, shapeInspector, picking, studioEditor: editor, settings: { budget: 900 }, lifetime, shellState: {}, commands: {},

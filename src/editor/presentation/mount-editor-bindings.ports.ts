@@ -31,8 +31,8 @@ readonly elements: ReturnType<typeof import('../../kit/presentation/editor-dom.j
 readonly room?: Pick<ReturnType<typeof import('./room-wiring').createRoomWiring>, 'editor' | 'surface' | 'resizePanel' | 'actOnWall' | 'openShape'> | null;
 /** Make: the selected piece taken down to its parts, opened from its toolbar. */
 readonly make?: Readonly<Pick<ReturnType<typeof import('../../documents/presentation/make/make-view').createMakeView>, 'open' | 'act' | 'pick' | 'active'>> | null;
-/** Show the existing technical drawings viewer from a toolbar control. */
-readonly openDrawings?: ((trigger?: HTMLElement) => void) | undefined;
+/** What a tool opens of what the workshop needs (make-page.ts); a business without it has no such tool here. */
+readonly workshop: import('./make-page').Workshop;
 /** Sketch: the selected piece redrawn from the front (its Sketch tool). */
 readonly sketch?: Readonly<Pick<ReturnType<typeof import('../../ideas/presentation/sketch/sketch-wiring').createSketchWiring>, 'openRedraw'>> | null;
 /** Pull-to-array on a selected kitchen unit, for the canvas bindings and Escape. */

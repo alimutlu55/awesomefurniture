@@ -2,7 +2,7 @@ import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { topAt, type ColumnChoice, type DoorColumn } from '../domain/door-choices';
 import { cabinetBoards } from '../../furniture/domain/boards/cabinet-boards';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
-import { getDecor } from '../../catalogue/domain/materials/decor-catalog';
+import { getDecor, swatchPicture } from '../../catalogue/domain/materials/decor-catalog';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
 import { cabinetDoorLeaves } from '../../furniture/domain/wardrobe/door-layout';
@@ -21,7 +21,7 @@ const n = (v: number) => v.toFixed(1);
 /** A board's surface as a fill named `id`: its own picture over its colour, its grain standing upright as a door's does.
  * `scale`: the picture's units to a centimetre. */
 export function boardFill({ pbr }: Pick<ReturnType<typeof getDecor>, 'pbr'>, id: string, scale: number): string {
-  const image = pbr.swatchUrl ?? pbr.textureUrl, square = `width="${n(90 * scale)}" height="${n(90 * scale)}"`;
+  const image = swatchPicture({ pbr }), square = `width="${n(90 * scale)}" height="${n(90 * scale)}"`;
   const upright = pbr.textureUrl && pbr.textureGrainAxis !== 'v' ? 'patternTransform="rotate(90)"' : '';
   return `<pattern id="${id}" patternUnits="userSpaceOnUse" ${upright} ${square}><rect width="100%" height="100%" fill="${esc(pbr.baseHex)}"/>`
     + (image ? `<image href="${esc(image)}" ${square} preserveAspectRatio="xMidYMid slice"/>` : '') + '</pattern>';

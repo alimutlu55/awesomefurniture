@@ -1,5 +1,5 @@
 import { usableTools } from '../../layout/domain/pieces/contextual-actions.js';
-import type { SectionId } from '../../layout/domain/pieces/left-bar-sections';
+import { WORKSHOP, type SectionId } from '../../layout/domain/pieces/left-bar-sections';
 import type { Selection } from '../../editing/application/selection';
 import type { EditorModel } from '../../editing/application/projects/editor-model';
 
@@ -13,6 +13,8 @@ export interface Choice {
   readonly tools: readonly string[];
   /** Where a person starts with nothing chosen. */
   readonly home: SectionId;
+  /** The piece that is chosen as a whole, by its id; undefined: a part of one, a part of the room, several, or nothing. */
+  readonly whole: number | undefined;
 }
 
 export interface LeftBarChoicePorts {
@@ -47,8 +49,11 @@ export function createLeftBarChoice({ model, selectionState, selection, wholePie
       // While a board is placed for a door its piece is worked on; Select several has chosen nothing until a piece is picked.
       const name = selection(), picked = several(), about = name === 'placing' ? wholePiece() : name === 'several' && !picked?.length ? 'all' : name;
       const nothing = NOTHING[about], home = selectionState.viewMode === 'studio' ? 'room' : 'add';
-      return { key: nothing ? null : key(about), kind: nothing ?? about, tools: toolsOf(about), home };
+      const whole = !nothing && !selectionState.room && !picked && about === wholePiece() ? model.activeCabinet().id : undefined;
+      return { key: nothing ? null : key(about), kind: nothing ?? about, tools: [...toolsOf(about), ...(selectionState.viewMode === 'studio' ? [] : [WORKSHOP])], home, whole };
     },
+    /** The tools there are for every piece at once: with several pieces, nothing chosen and none picked one by one. */
+    all: (): readonly string[] => model.scene.wardrobes.length > 1 && selectionState.viewMode !== 'studio' && !several() ? toolsOf('all') : [],
     /** The tools of the piece as a whole: the chosen one's, or, with nothing chosen, the only one's there is. */
     piece(): readonly string[] {
       const { wardrobes } = model.scene;

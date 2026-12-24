@@ -1,7 +1,7 @@
 // The left bar: which section is open for what is chosen, and that every tool that opens a panel belongs to one section.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { LEFT_BAR_SECTIONS, nextSection, opensSection, sectionOf, sectionTool, type Moment, type SectionId } from '../../src/layout/domain/pieces/left-bar-sections';
+import { LEFT_BAR_SECTIONS, nextSection, onSectionPage, opensSection, sectionOf, sectionTool, WORKSHOP, type Moment, type SectionId } from '../../src/layout/domain/pieces/left-bar-sections';
 import { personTools, usableTools } from '../../src/layout/domain/pieces/contextual-actions.js';
 import { FURNITURE } from '../../src/furniture/domain/furniture';
 import { ICONP } from '../../src/kit/presentation/editor-format.js';
@@ -11,7 +11,10 @@ const PARTS = [...FURNITURE.map(kind => kind.key as string), 'leaf', 'item', 'di
 test('every tool of the left bar is a tool a person has, and opens one section', () => {
   const mine = LEFT_BAR_SECTIONS.flatMap(section => section.tools), known = new Set(personTools().map(tool => tool.split(':')[1]));
   assert.equal(new Set(mine).size, mine.length, 'no tool opens two sections');
-  assert.deepEqual(mine.filter(tool => !known.has(tool)), []);
+  assert.deepEqual(mine.filter(tool => !known.has(tool)), [WORKSHOP], 'only the page of Make is no tool of its own: it holds tools');
+  const pages = LEFT_BAR_SECTIONS.flatMap(({ page }) => page ?? []);
+  assert.deepEqual(pages.filter(({ card }) => !known.has(card)), []);
+  assert.deepEqual(pages.flatMap(({ card, lines }) => [card, ...lines]).filter(tool => mine.includes(tool) || !onSectionPage(tool)), []);
   for (const section of LEFT_BAR_SECTIONS) assert.ok(section.icon in ICONP, section.icon + ' is an icon');
 });
 
@@ -51,6 +54,7 @@ const CASES: [string, Partial<Moment>, SectionId][] = [
   ['a wall keeps the room open, now for what goes in it', { showing: 'room', home: 'room', tools: usableTools('wall') }, 'room'],
   ['a window opens its size', { showing: 'room', home: 'room', tools: usableTools('opening') }, 'size'],
   ['Make is open while it is what is chosen', { showing: null, tools: usableTools('make') }, 'make'],
+  ['the page of Make stays for another piece', { showing: 'make', before: [WORKSHOP], tools: [...usableTools('wardrobe'), WORKSHOP] }, 'make'],
   ['Make is never left open for another piece', { showing: 'make', before: usableTools('make'), tools: usableTools('wardrobe') }, 'fittings'],
   ['a part without a section of its own shows what can be added', { showing: null, tools: ['remove'] }, 'add'],
 ];

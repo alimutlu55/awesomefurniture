@@ -1,6 +1,7 @@
 // Run with the local Vite server. Each handle finish is a single lazy-loaded sheet in registry order.
 const { chromium } = require('playwright');
 const fs = require('node:fs');
+const { isStudio, onLightGround } = require('./lib/light-ground.cjs');
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
 const out = 'public/assets/picker/fronts';
 (async () => {
@@ -9,7 +10,13 @@ const out = 'public/assets/picker/fronts';
   try {
     const page = await browser.newPage();
     await page.routeWebSocket('**/*', ws => ws.close());
-    await page.route('**/*', r => new URL(r.request().url()).origin === base ? r.continue() : r.abort());
+    await page.route('**/*', async r => {
+      const url = new URL(r.request().url());
+      if (url.origin !== base) return r.abort();
+      if (!isStudio(url)) return r.continue();
+      const response = await r.fetch();
+      return r.fulfill({ response, body: onLightGround(await response.text()) });
+    });
     await page.goto(base + '/editor.html');
     const keys = await page.evaluate(async () => {
       await import('/scripts/lib/platform-mount.mjs');

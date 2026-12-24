@@ -28,7 +28,7 @@ const settled = () => new Promise<void>(done => { setImmediate(done); });
 
 /** What only reads the design, or works something out on a copy of it. */
 const LOOKS = ['roundsCorners', 'wallStripOffers', 'shapeEditProblem', 'growFrontShape', 'frontShape', 'studioProblem', 'standingAgainst', 'placeNewCabinet', 'fillWall', 'wallSnap',
-  'pieceProblem', 'fixtureProblem', 'furnishingProblem', 'dragPiece', 'alignSnap', 'fillableGap', 'fillableSpace', 'fillOffer', 'ceilingOffer'];
+  'pieceProblem', 'fixtureProblem', 'furnishingProblem', 'dragPiece', 'alignSnap', 'fillableGap', 'fillableSpace', 'fillOffer', 'ceilingOffer', 'wallsAround'];
 /** What moves or fits something while it is held: whoever holds it takes the step to undo once it is let go. */
 const HELD = ['carryWardrobes', 'followCeilings', 'previewRotation', 'previewTranslation', 'restorePose', 'settleCabinet', 'previewPiece', 'restorePiece'];
 

@@ -83,7 +83,7 @@ test('the trouser rack takes its colour from the catalog (steel is #b9bdc2) and 
 const panelHtml = (profile: Record<string, unknown>) => {
   const result = resolveCatalog(completeProfile({ collections: profile }) as never, { business: 'biz' });
   if (!result.ok) assert.fail(JSON.stringify(result.problems));
-  const panel = { className: '', innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [] };
+  const panel = { className: '', innerHTML: '', querySelector: () => ({ children: [] }), querySelectorAll: () => [] };
   createHandlesPanel({ createElement: () => panel } as unknown as Document,
     { studioCtx: studioContext(result.catalog), handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
   return panel.innerHTML;
@@ -109,9 +109,9 @@ test('Fronts keeps a piece\'s finish it no longer offers: its dot first and on, 
   if (!result.ok) assert.fail(JSON.stringify(result.problems));
   // Just enough of a document: one element per selector, so a redrawn row can be read back.
   const elements = new Map<string, { innerHTML: string }>();
-  const tabs = [0, 1, 2, 3].map(() => ({ hidden: false, addEventListener() {}, setAttribute() {} }));
+  const tabs = [0, 1, 2, 3].map(() => ({ hidden: false, addEventListener() {}, getAttribute: () => null, setAttribute() {} }));
   const panel = { className: '', innerHTML: '', dataset: {}, querySelectorAll: (s: string) => s === '[role="tab"]' ? tabs : [],
-    querySelector: (s: string) => elements.get(s) ?? elements.set(s, { innerHTML: '', hidden: false, querySelector: () => null, classList: { toggle() {} }, setAttribute() {}, replaceChildren() {} } as never).get(s) };
+    querySelector: (s: string) => elements.get(s) ?? elements.set(s, { children: [], innerHTML: '', hidden: false, querySelector: () => null, classList: { toggle() {} }, setAttribute() {}, replaceChildren() {} } as never).get(s) };
   // The panel first, then the size chips it makes.
   let made0 = false;
   const createElement = () => made0 ? { dataset: {}, style: {} } : (made0 = true, panel);

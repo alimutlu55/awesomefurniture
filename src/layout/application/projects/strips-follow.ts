@@ -2,7 +2,7 @@ import { STRIP_SIDES, type StripSide } from '../../../design/domain/wardrobe/wal
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 import { stripWidthKeyOf } from '../../../furniture/domain/construction/strip-parameters';
 import { cabinetBox, carcassBox } from '../../domain/pieces/pieces';
-import { stripGap } from '../../domain/strip-gap';
+import { gapAtFront, stripGap } from '../../domain/strip-gap';
 import { setWallStrips, stripCloses, stripProblem, withStrip } from '../../../furniture/domain/wardrobe/wall-strips';
 import type { EditorCabinet, EditorScene } from '../../../editing/application/projects/editor-scene';
 
@@ -24,12 +24,14 @@ export const stripsGoneText = ([first, ...more]: readonly StripGone[]): string[]
 export function createStripsFollow({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createStripsFollow');
 
+  const others = (scene: EditorScene, cabinet: EditorCabinet) => scene.wardrobes.filter(c => c.id !== cabinet.id).map(c => cabinetBox(studioCtx, c));
   /** The gap beside or over a piece as a strip would close it (cm, to a tenth rounded down); none where no wall or ceiling
    * is within a strip's reach. */
-  function gapOf(scene: EditorScene, cabinet: EditorCabinet, side: StripSide): number | undefined {
-    const others = scene.wardrobes.filter(c => c.id !== cabinet.id).map(c => cabinetBox(studioCtx, c));
-    return stripGap(carcassBox(studioCtx, cabinet), others, scene.studio, side);
-  }
+  const gapOf = (scene: EditorScene, cabinet: EditorCabinet, side: StripSide): number | undefined =>
+    stripGap(carcassBox(studioCtx, cabinet), others(scene, cabinet), scene.studio, side);
+  /** How far that wall or the ceiling is (cm), however far; none where something else stands there first. */
+  const wallAt = (scene: EditorScene, cabinet: EditorCabinet, side: StripSide): number | undefined =>
+    gapAtFront(carcassBox(studioCtx, cabinet), others(scene, cabinet), scene.studio, side);
   /** Whether the business offers a strip this wide on this side. */
   const offers = (cabinet: EditorCabinet, side: StripSide, gap: number) =>
     stripCloses(gap) && !studioCtx.limits.refusal(studioCtx, stripWidthKeyOf(side), cabinet.state, Math.round(gap * 10));
@@ -48,5 +50,5 @@ export function createStripsFollow({ studioCtx }: { readonly studioCtx: StudioCo
     }
     return gone;
   }
-  return { gapOf, offers, followWalls };
+  return { gapOf, wallAt, offers, followWalls };
 }

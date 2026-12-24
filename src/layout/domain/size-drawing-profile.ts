@@ -1,9 +1,9 @@
 import { ensureCounterClockwise, profileExtent, type ProfileVertex } from '../../basics/domain/geometry/profile-polygon';
 import type { SurfaceProfile, SurfaceRef, SurfaceView } from '../../room/domain/surface-profile';
-import { resolveShape, type ShapedDesign } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
+import { outerPolyline, partitionPositions, resolveShape, type SectionDesign, type ShapedDesign } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';
-export interface DrawingCabinet { id: number; y: number; state: ShapedDesign & { d: number } }
+export interface DrawingCabinet { id: number; y: number; state: ShapedDesign & SectionDesign & { d: number } }
 /** The wardrobe's existing front/rear roof model, presented to the shared drawing in centimetres. */
 export function wardrobeDrawingProfile(studioCtx: StudioContext, c: DrawingCabinet, view: SurfaceView = 'front'): SurfaceProfile {
   const shape = resolveShape(studioCtx, c.state), floor = c.y || 0;
@@ -17,7 +17,8 @@ export function wardrobeDrawingProfile(studioCtx: StudioContext, c: DrawingCabin
   ]), bounds: { minX: -600, maxX: 1200, minY: 0, maxY: floor + 350 },
   wall: { id: ref.id, a: '', b: '', height: floor + c.state.h, thickness: 0 },
   context: { from: 0, to: width, top: floor + c.state.h }, origin: 0, fromLabel: view === 'front' ? 'From the left' : 'From the back',
-  openings: [], depth: c.state.d };
+  openings: [], depth: c.state.d,
+  inside: view === 'front' ? partitionPositions(studioCtx, c.state).map(x => ({ x, y0: floor, y1: floor + outerPolyline(shape, x, x)[0]!.y })) : [] };
 }
 
 /** A wardrobe stands on a level base and has upright sides; its editable roof runs left to right. */

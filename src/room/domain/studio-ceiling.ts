@@ -95,6 +95,8 @@ export interface CeilingShape {
   readonly id: string;
   readonly name: string;
   readonly description: string;
+  /** Where it is, in a few words on its card. */
+  readonly note: string;
   /** `centre` is where along the wall the person is looking, for shapes narrower than the wall. A shape that is
    * not hung from the ceiling (a pillar) gives its whole `outline`; the profile is then its underside. */
   readonly build: (span: { start: number; end: number; height: number; reach: number; centre?: number | undefined }) => Pick<StudioCeiling, 'run' | 'depth' | 'profile' | 'outline'>;
@@ -106,14 +108,14 @@ const within = (low: number, high: number, v: number) => Math.max(low, Math.min(
 
 export const CEILING_SHAPES = [
   {
-    id: 'stairs', name: 'Stairs', description: 'The underside of a staircase above, rising along this wall',
+    id: 'stairs', name: 'Stairs', description: 'The underside of a staircase above, rising along this wall', note: 'Over the room',
     build: ({ start, end, height, reach }) => {
       const low = Math.min(height - 20, 100), run = Math.min(end - start, (height - low) / PITCH), top = low + run * PITCH;
       return { run: 'along', depth: Math.min(reach, 100), profile: pts([[end - run, top], [end, low]]) };
     },
   },
   {
-    id: 'landing', name: 'Stairs with landing', description: 'A staircase that turns on a landing above',
+    id: 'landing', name: 'Stairs with landing', description: 'A staircase that turns on a landing above', note: 'Turns on a landing',
     build: ({ start, end, height, reach }) => {
       // A landing 55 cm below the ceiling, then a flight down to 100 cm, as in a typical turning stair.
       const length = end - start, landing = Math.max(L.minCeilingHeight + 60, height - 55), low = Math.min(landing - 10, 100);
@@ -123,21 +125,21 @@ export const CEILING_SHAPES = [
     },
   },
   {
-    id: 'slope', name: 'Sloped ceiling', description: 'A roof sloping down to this wall',
+    id: 'slope', name: 'Sloped ceiling', description: 'A roof sloping down to this wall', note: 'Under a roof',
     build: ({ height, reach }) => {
       const low = Math.max(L.minCeilingHeight + 70, height - 140), depth = Math.max(L.minCeilingDepth, Math.min(reach - 20, (height - low) / Math.tan(40 * Math.PI / 180)));
       return { run: 'across', depth: round(depth), profile: pts([[0, low], [depth, height]]) };
     },
   },
   {
-    id: 'box', name: 'Box or beam', description: 'A boxing or a beam lower than the ceiling',
+    id: 'box', name: 'Box or beam', description: 'A boxing or a beam lower than the ceiling', note: 'Lower than the ceiling',
     build: ({ start, end, height, reach, centre }) => {
       const width = Math.min(90, (end - start) / 2), mid = within(start + width / 2, end - width / 2, centre ?? (start + end) / 2);
       return { run: 'along', depth: Math.min(reach, 60), profile: pts([[mid - width / 2, height - 40], [mid + width / 2, height - 40]]) };
     },
   },
   {
-    id: 'pillar', name: 'Pillar', description: 'A column or chimney breast standing against this wall, floor to ceiling',
+    id: 'pillar', name: 'Pillar', description: 'A column or chimney breast standing against this wall, floor to ceiling', note: 'Floor to ceiling',
     build: ({ start, end, height, reach, centre }) => {
       const width = Math.min(40, (end - start) / 2), mid = within(start + width / 2, end - width / 2, centre ?? (start + end) / 2);
       const outline = pts([[mid - width / 2, 0], [mid + width / 2, 0], [mid + width / 2, height], [mid - width / 2, height]]);
@@ -145,7 +147,7 @@ export const CEILING_SHAPES = [
     },
   },
   {
-    id: 'boxing', name: 'Boxing', description: 'A boxed-in wall on the floor, as over a toilet frame or pipes, with a shelf on top',
+    id: 'boxing', name: 'Boxing', description: 'A boxed-in wall on the floor, as over a toilet frame or pipes, with a shelf on top', note: 'Pipes or a cistern',
     build: ({ start, end, reach, centre }) => {
       const width = Math.min(90, end - start), mid = within(start + width / 2, end - width / 2, centre ?? (start + end) / 2);
       const outline = pts([[mid - width / 2, 0], [mid + width / 2, 0], [mid + width / 2, 120], [mid - width / 2, 120]]);
@@ -153,7 +155,7 @@ export const CEILING_SHAPES = [
     },
   },
   {
-    id: 'stepped', name: 'Stepped boxing', description: 'A soffit that steps down, as over pipes or a cistern',
+    id: 'stepped', name: 'Stepped boxing', description: 'A soffit that steps down, as over pipes or a cistern', note: 'Steps down from the ceiling',
     build: ({ start, end, height, reach, centre }) => {
       const width = Math.min(160, end - start), a = within(start, end - width, (centre ?? (start + end) / 2) - width / 2), b = a + width / 2, c = a + width;
       const outline = pts([[a, height - 50], [b, height - 50], [b, height - 25], [c, height - 25], [c, height], [a, height]]);

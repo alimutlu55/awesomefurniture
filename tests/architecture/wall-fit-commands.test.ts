@@ -23,7 +23,7 @@ const beside = (e: ReturnType<typeof editor>, x: number, w: number, over: Partia
 test('fit between walls · one tap: the carcass slides in, a strip at each wall, the doors equal; one undo step takes it all back', async () => {
   for (const [w, x] of [[180, 0], [214, 2], [220, 0]] as const) {
     const e = editor(wardrobe({ w, wt: [1, 2, 1, 1, 1, 1] }), room(220), x), was = saved(e);
-    assert.deepEqual(e.commands.fillOffer(), { between: 'walls', space: 220 });
+    assert.deepEqual(e.commands.fillOffer(), { between: 'walls', space: 220, strips: 2 });
     assert.ok(e.commands.fillSpace(), e.said.join());
     await settled();
     assert.deepEqual([e.strips(), e.edges(), doorsEqual(S, e.piece().state)], [{ left: 5, right: 5 }, [-105, 105], true]);
@@ -37,7 +37,7 @@ test('fit between walls · one tap: the carcass slides in, a strip at each wall,
 test('fit between walls · a strip only where there is a wall: beside a neighbour the carcass goes up to it', async () => {
   const e = editor(wardrobe({ w: 90, n: 1 }), room(320), -100);
   beside(e, 100, 120);
-  assert.deepEqual(e.commands.fillOffer(), { between: 'wall', space: 200 });
+  assert.deepEqual(e.commands.fillOffer(), { between: 'wall', space: 200, strips: 1 });
   assert.ok(e.commands.fillSpace(), e.said.join());
   await settled();
   assert.deepEqual([e.strips(), e.edges()], [{ left: 5 }, [-155, 40]]);
@@ -52,7 +52,7 @@ test('fit between walls · a strip the person gave a width stays as it is', asyn
 
 test('fit between walls · the widest piece in a longer space stands in the middle without strips, and a second is spoken of', async () => {
   const e = editor(wardrobe({ w: 300 }), room(700), -40);
-  assert.deepEqual(e.commands.fillOffer(), { between: 'pieces', space: 300 });
+  assert.deepEqual(e.commands.fillOffer(), { between: 'pieces', space: 300, strips: 0 });
   assert.ok(e.commands.fillSpace(), e.said.join());
   await settled();
   assert.deepEqual([e.strips(), e.edges(), e.commands.fillOffer()], [undefined, [-300, 300], null]);

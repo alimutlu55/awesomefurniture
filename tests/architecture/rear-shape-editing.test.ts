@@ -14,7 +14,6 @@ import { createProject } from '../../src/design/domain/project/project';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
-import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { selectionOf } from '../helpers/selection';
 import { editsOf } from '../helpers/edits';
@@ -30,7 +29,7 @@ function fixture(angle = 0) {
   let pointer = { x: 0, y: 230 };
   const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, model, sceneCommands: commands, dom: {} as never,
     picking: { frontPoint: (_e, side = 'front') => { planes.push(side); return pointer; } },
-    selectionState: selectionOf(model, { shapeEditing: true, focusOn: true }), history, redraws, callbacks: {}, offer: furnitureOffer(platformPort) });
+    selectionState: selectionOf(model, { shapeEditing: true, focusOn: true }), history, redraws, callbacks: {} });
   const target = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;
   const e = { pointerId: 1, preventDefault() {}, stopPropagation() {} } as PointerEvent;
   return { model, commands, inspector, target, e, checkpoints, reports, planes,

@@ -25,12 +25,18 @@ export interface LeftBarPanelsPorts {
  */
 export function createLeftBarPanels({ app, frame, settings, add, lifetime }: LeftBarPanelsPorts) {
   const shown = () => [...frame.querySelectorAll<HTMLElement>(':scope > .pop.show'), ...(app.classList.contains('props-open') ? [settings] : [])];
+  /** The tool that a panel is open for, by the name it gives itself, or what is added to; empty: the inside of the chosen piece,
+   * or no name. */
+  function toolIn(panel: HTMLElement): string {
+    if (panel === add) return add.dataset.addContext ?? '';
+    const called = panel.dataset.contextSection ?? '';
+    // The room's panel holds one of several, and says which.
+    return panel.dataset.roomResize === undefined ? called : panel.querySelector<HTMLElement>(`[data-studio-resize][data-wardrobe-controls="${called}"]`)?.dataset.view ?? called;
+  }
   function sectionIn(panel: HTMLElement): SectionId | null {
     if (panel === add) return add.dataset.addContext === undefined ? 'fittings' : FURNITURE.includes(add.dataset.addContext) ? 'add' : 'room';
-    const called = panel.dataset.contextSection ?? '';
-    // A fixture's panel holds one of two, and says which.
-    const name = called === 'fixture' ? panel.querySelector<HTMLElement>('[data-wardrobe-controls="fixture"]')?.dataset.view ?? '' : called;
-    return sectionOf(name)?.id ?? CALLED[name] ?? null;
+    const tool = toolIn(panel);
+    return sectionOf(tool)?.id ?? CALLED[tool] ?? null;
   }
   const isGuest = (panel: HTMLElement) => panel !== settings && sectionIn(panel) === null;
   function listen(heard: () => void) {
@@ -50,6 +56,8 @@ export function createLeftBarPanels({ app, frame, settings, add, lifetime }: Lef
     listen,
     /** The section that is open; null: none is. */
     section: () => shown().map(sectionIn).find(section => section !== null) ?? null,
+    /** The tool whose panel shows there. */
+    tool: () => shown().filter(panel => sectionIn(panel) !== null).map(toolIn)[0] ?? '',
     /** Whether a panel of no section lies over it. */
     guest: () => shown().some(isGuest),
     any: () => shown().length > 0,

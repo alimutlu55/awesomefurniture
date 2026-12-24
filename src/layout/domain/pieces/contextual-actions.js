@@ -1,7 +1,7 @@
 import { MAX_LEAVES } from '../../../design/domain/wardrobe/front-settings';
 import { FURNITURE } from '../../../furniture/domain/furniture';
 import { moduleCapabilities } from '../../../furniture/domain/part-capabilities';
-import { opensSection } from './left-bar-sections';
+import { onSectionPage, opensSection } from './left-bar-sections';
 /** Selection-specific editing commands, independent of DOM and viewport layout. */
 /** Furniture tools act on the selected piece. Moving needs no tool: drag the furniture, item or divider. */
 /**
@@ -266,14 +266,14 @@ function toolsBeside(selection, capabilities, allowed) {
 }
 /**
  * The tools of a selection beside the left bar, on a wider screen: those on the `bar`, those in its `more`, and the one that
- * leaves it. A tool that a section of the left bar opens with (a size, a finish, what to add: left-bar-sections.ts) stands
+ * leaves it. A tool that a section of the left bar opens with (a size, a finish, what to add: left-bar-sections.ts) or has on its page stands
  * here nowhere. `shared`: the tools of TOOL_ACTIONS there are now; Make has a bar of its own.
  * @param {string} selection @param {object | undefined} capabilities @param {(key: string) => boolean} allowed @param {string[][]} [shared]
  * @returns {{ bar: string[][], more: string[][], leave: string[] | undefined }} */
 export function besideTools(selection, capabilities, allowed = allAllowed, shared = []) {
     const order = BESIDE_BAR[partOf(selection) ?? selection] ?? [], own = toolsBeside(selection, capabilities, allowed);
     const also = OWN_BAR.includes(selection) ? [] : shared.filter(([key]) => !own.some(([other]) => other === key));
-    const keys = own.map(([key]) => key), tools = [...own, ...also].filter(([key]) => !opensSection(key, keys) && !isRemoveTool(key));
+    const keys = own.map(([key]) => key), tools = [...own, ...also].filter(([key]) => !opensSection(key, keys) && !onSectionPage(key) && !isRemoveTool(key));
     return {
         bar: order.flatMap(key => tools.filter(([other]) => other === key)),
         more: tools.filter(([key]) => !order.includes(key) && !LEAVE_TOOLS.includes(key)),

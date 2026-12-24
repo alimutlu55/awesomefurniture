@@ -36,6 +36,8 @@ export interface SurfaceProfile {
   readonly openings: readonly { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number; readonly kind: string }[];
   /** How far the shape reaches into the room (a ceiling), or the wall's thickness. */
   readonly depth: number;
+  /** Upright boards inside the shape: where each stands, and what it stands between. */
+  readonly inside?: readonly { readonly x: number; readonly y0: number; readonly y1: number }[];
 }
 
 const tidy = (v: number) => Math.round(v * 1e4) / 1e4;

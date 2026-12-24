@@ -45,6 +45,8 @@ test('Add to wall does not include the All tab or force wardrobe items', () => {
     };
     const pop2 = {
         dataset: { addContext: 'wall' },
+        closest() { return null; },
+        toggleAttribute() {},
         querySelector(sel) {
             if (sel === '.mobile-add-browser') return browserEl;
             return null;

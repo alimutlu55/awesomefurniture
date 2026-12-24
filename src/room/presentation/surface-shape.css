@@ -20,6 +20,8 @@
 .surface-shape-svg .shape-ceiling{stroke:var(--mute);stroke-width:1;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
 .surface-shape-svg .shape-solid{fill:var(--ink);fill-opacity:.13;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .surface-shape-svg .shape-solid.problem{fill:var(--bad);fill-opacity:.16;stroke:var(--bad)}
+.surface-shape-svg .shape-inside{fill:none;stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke;opacity:.3;pointer-events:none}
+@media (max-width:900px){.surface-shape-svg .shape-inside{display:none}}
 .surface-shape-svg .shape-edge{fill:none;stroke:transparent;stroke-width:16;stroke-linecap:round;vector-effect:non-scaling-stroke;cursor:grab}
 .surface-shape-svg .shape-edge.picked{stroke:var(--acc);stroke-width:4}
 .surface-shape-svg .shape-corner{fill:var(--panel);stroke:var(--ink);cursor:grab}

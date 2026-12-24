@@ -7,7 +7,9 @@ import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { slides, slidingPull } from '../domain/wardrobe/sliding-doors';
 import { showsFronts } from '../domain/drawings/drawer-fronts';
 import { bindPanelTabs } from '../../kit/presentation/panel-tabs';
+import { foldCards } from '../../kit/presentation/folded-cards';
 import { keptFirst } from '../../kit/presentation/kept-choice';
+import { row } from '../../kit/presentation/section-parts';
 import { esc } from './leaf-popover-cards';
 import { handleArt, pushArt, showHandleFinish } from './handle-art';
 import { madeStyle, styleGrips } from '../domain/wardrobe/front-styles';
@@ -23,8 +25,12 @@ export interface HandlesPanelPorts {
   studioCtx: StudioContext;
 }
 
+/** What a handle's size is called; one without sizes is a knob, on one screw. */
+const sizeName = (size: HandleSize | undefined) => size === undefined ? 'One screw' : size === 'full' ? 'Full height' : `${size} mm`;
+
 /** Fronts: where the doors go and their type, the drawers' fronts, how all of them look, and their handles, a tab for each. Every tab stays mounted, so
- * changing tabs keeps the choices and the door layout bindings. */
+ * changing tabs keeps the choices and the door layout bindings. Beside the room all of it is on one page, and a tab goes to
+ * its part. */
 export function createHandlesPanel(document: Document, ports: HandlesPanelPorts) {
   const offeredHandles = ports.studioCtx.offered('handles').map(entry => entry.item);
   // The finishes the business offers (B82): push to open is a card among the handles, only where it is offered; the
@@ -34,7 +40,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   const firstColour = colours[0]?.key;
   const fittings = ports.studioCtx.offered('accessory-finishes').map(entry => entry.item);
   const panel = document.createElement('div');
-  panel.className = 'hp';
+  panel.className = 'hp all-beside';
   const dot = (attr: string, f: MetalFinishDef, on?: boolean) => {
     const name = esc(f.name), look = f.swatch ? `${f.colour} url(&quot;${esc(f.swatch)}&quot;) center/cover` : f.colour;
     const state = on === undefined ? '' : on ? ' on" aria-pressed="true' : '" aria-pressed="false';
@@ -42,45 +48,47 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   };
   const handleCard = (h: typeof offeredHandles[number]) => {
     const pic = handleArt(h);
-    return `<button type="button" class="mp-card mp-handle" data-handle-kind="${esc(h.key)}">${pic}<b>${esc(h.name)}</b>${h.code ? `<small class="mp-hcode">${esc(h.code)}</small>` : ''}</button>`;
+    return `<button type="button" class="mp-card mp-handle" data-handle-kind="${esc(h.key)}">${pic}<b>${esc(h.name)}</b>${h.code ? `<small class="mp-hcode">${esc(h.code)}</small>` : ''}<small class="bar-only" data-comes-in></small></button>`;
   };
   panel.innerHTML = `<div class="hp-head"><div class="hp-tabs" role="tablist" aria-label="Fronts">
-      <button type="button" role="tab" id="hp-tab-doors" aria-controls="hp-doors" aria-selected="true">Doors</button>
+      <button type="button" role="tab" id="hp-tab-doors" data-doors-tab aria-controls="hp-doors" aria-selected="true">Doors</button>
       <button type="button" role="tab" id="hp-tab-drawers" data-drawers-tab aria-controls="hp-drawers" aria-selected="false" tabindex="-1" hidden>Drawers</button>
-      <button type="button" role="tab" id="hp-tab-style" aria-controls="hp-style" aria-selected="false" tabindex="-1">Style</button>
+      <button type="button" role="tab" id="hp-tab-style" data-style-tab aria-controls="hp-style" aria-selected="false" tabindex="-1">Style</button>
       <button type="button" role="tab" id="hp-tab-handles" aria-controls="hp-handles" aria-selected="false" tabindex="-1">Handles</button>
     </div></div>
     <div class="hp-doors" id="hp-doors" role="tabpanel" aria-labelledby="hp-tab-doors">
-      <p class="hp-empty">No doors</p>
     </div>
     <div class="hp-drawers" id="hp-drawers" role="tabpanel" aria-labelledby="hp-tab-drawers" hidden></div>
     <div class="hp-style" id="hp-style" role="tabpanel" aria-labelledby="hp-tab-style" hidden></div>
     <div class="hp-handles" id="hp-handles" role="tabpanel" aria-labelledby="hp-tab-handles" hidden>
       <section class="mp-row" data-row="style">
-        <div class="hp-handle-heading"><h4>Handle</h4><button type="button" class="mp-pick" data-hp-pick hidden>Select</button></div>
+        <div class="hp-handle-heading"><h4>Handle</h4><button type="button" class="mp-pick sheet-only" data-hp-pick hidden>Select</button></div>
         <p class="door-style-note" data-grip-note hidden></p><div class="mp-cards">${offeredHandles.map(handleCard).join('')}
         <button type="button" class="mp-card mp-handle" data-handle-none${pushOffered ? '' : ' hidden'}>${pushArt}<b>Push to open</b></button></div></section>
       <section class="mp-row" data-row="colour"><h4>Colour</h4><div class="hp-dots">${colours.map(f => dot('handle-finish', f)).join('')}</div></section>
       <section class="mp-row" data-row="size"><h4>Size</h4><div class="hp-chips"></div></section>
       <div class="hp-hang"></div>
       <section class="mp-row" data-row="fittings"><h4>Fittings inside</h4><div class="hp-dots">${fittings.map(f => dot('accessory-finish', f)).join('')}</div></section>
+      <div class="bar-rows bar-only" data-hp-others hidden>${row({ attributes: 'data-hp-give', icon: 'several', title: 'Use them on other pieces', note: 'Choose them in the room' })}</div>
     </div>`;
-  const $ = <T extends Element>(s: string) => panel.querySelector<T>(s)!;
+  const $ = <T extends HTMLElement>(s: string) => panel.querySelector<T>(s)!;
   const all = <T extends HTMLElement>(s: string) => [...panel.querySelectorAll<T>(s)];
   const tabs = all<HTMLButtonElement>('[role="tab"]');
   const pages = all('[role="tabpanel"]');
   const showTab = bindPanelTabs(tabs, pages);
   let design: EditorDesign | null = null, sizesShown = '', takesDoors = true, hasDrawers = false;
   const [doorsTab, drawersTab, styleTab] = tabs as [HTMLButtonElement, HTMLButtonElement, HTMLButtonElement, HTMLButtonElement];
+  foldCards($('.hp-handle-heading'), $('[data-row="style"] .mp-cards'));
   const mark = (b: HTMLElement, on: boolean) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
   const current = () => design && slides(design) ? slidingPull(ports.studioCtx, design) : resolveHandle(ports.studioCtx, resolveMaterials(design ?? {}));
   const restoreColour = () => resolveMaterials(design ?? {}).handleFinish === PUSH_TO_OPEN ? firstColour : undefined;
 
+  /** The size a handle is taken in: the one the piece has, where it comes in it. */
+  const keptSize = (def: typeof offeredHandles[number]) => { const { size } = current(); return handleSizeFits(ports.studioCtx, def, size) ? size : undefined; };
   for (const b of all('[data-handle-kind]')) b.onclick = () => {
-    const kind = b.dataset.handleKind!, now = current();
+    const def = offeredHandles.find(k => k.key === b.dataset.handleKind)!;
     // From push to open, the handle comes back in the first colour.
-    const def = offeredHandles.find(k => k.key === kind)!;
-    ports.handle(kind, handleSizeFits(ports.studioCtx, def, now.size) ? now.size : undefined, restoreColour());
+    ports.handle(def.key, keptSize(def), restoreColour());
   };
   $<HTMLButtonElement>('[data-handle-none]').onclick = () => ports.handleFinish(PUSH_TO_OPEN);
   const bindFinishes = () => {
@@ -100,7 +108,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
     $<HTMLElement>(`[data-row="${row}"] .hp-dots`).innerHTML = shown.map(f => dot(attr, f, f.key === current)).join('');
     bindFinishes();
   }
-  $<HTMLButtonElement>('[data-hp-pick]').onclick = () => {
+  for (const b of all('[data-hp-pick], [data-hp-give]')) b.onclick = () => {
     const h = current();
     if (design && ports.pick) ports.pick({ finish: h.finish, handle: h.kind.key, size: h.size });
   };
@@ -108,11 +116,9 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   function render() {
     if (!design) return;
     // Sliding leaves have no style: their look is set with them, under Doors. A piece its drawers close takes no doors.
-    styleTab.hidden = slides(design); doorsTab.hidden = !takesDoors;
-    // For several pieces their drawers are read together, and the tab with them (doors-scope.ts).
-    if (!panel.dataset.scope) drawersTab.hidden = !hasDrawers;
-    const shown = pages.findIndex(page => !page.hidden);
-    if (tabs[shown]?.hidden) showTab(tabs.findIndex(tab => !tab.hidden));
+    // For several pieces their fronts are read together, and the tabs with them (doors-scope.ts).
+    if (!panel.dataset.scope) { doorsTab.hidden = !takesDoors; drawersTab.hidden = !hasDrawers; styleTab.hidden = slides(design); }
+    if (tabs.find(tab => tab.getAttribute('aria-selected') === 'true')?.hidden) showTab(tabs.findIndex(tab => !tab.hidden));
     const m = resolveMaterials(design), slid = slides(design), h = slid ? slidingPull(ports.studioCtx, design) : resolveHandle(ports.studioCtx, m);
     const grip = !slid && showsFronts(design) && styleGrips(madeStyle(ports.studioCtx, { ...design, materials: m }));
     const help = $<HTMLElement>('[data-grip-note]');
@@ -135,6 +141,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
       const kind = offeredHandles.find(k => k.key === b.dataset.handleKind);
       b.disabled = slid && (kind?.projectionMm ?? 0) > 0;
       b.title = b.disabled ? 'Sliding doors need a flush pull.' : '';
+      if (kind) b.querySelector('[data-comes-in]')!.textContent = sizeName(keptSize(kind) ?? kind.sizes[0]);
     }
     $<HTMLButtonElement>('[data-handle-none]').disabled = slid;
 
@@ -150,13 +157,13 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
       sizesShown = sizeKey;
       chips.replaceChildren(...sizes.map(size => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'mp-chip'; b.dataset.handleSize = String(size);
-        b.textContent = size === 'full' ? 'Full height' : `${size} mm`;
+        b.textContent = sizeName(size);
         b.onclick = () => ports.handle(h.kind.key, size, restoreColour());
         return b;
       }));
     }
     for (const b of all('[data-handle-size]')) mark(b, b.dataset.handleSize === String(h.size));
-    $<HTMLButtonElement>('[data-hp-pick]').hidden = !ports.pick || ports.pieces() < 2;
+    $('[data-hp-pick]').hidden = $('[data-hp-others]').hidden = !ports.pick || ports.pieces() < 2;
   }
   return {
     element: panel,

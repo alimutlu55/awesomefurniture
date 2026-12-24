@@ -5,12 +5,13 @@ import type { LegFinishKey } from '../../design/domain/hardware/leg-finishes';
 import { designKey } from '../../design/domain/design-settings';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { LegsChange } from '../domain/wardrobe/legs-change';
+import { groupHeading } from '../../kit/presentation/section-parts';
 import { choiceRow, markBlockedChoices, syncChoiceRow } from '../../kit/presentation/choice-row';
 import { currentLengthUnit, lengthWithUnit } from '../../kit/presentation/length-unit-state';
 
 /** Legs & top's rows for the legs the chosen piece stands on (furniture/application/commands/leg-offer.ts), under how it stands
  * (legs-top-panel.ts): their style by its picture, their height, and a wooden one's colour. Hidden for a piece not on legs. */
-export const legRows = () => '<div class="leg-styles" role="group" aria-label="Leg style" data-leg-style-row hidden><div></div></div>'
+export const legRows = () => '<div class="leg-styles" role="group" aria-label="Leg style" data-leg-style-row hidden>' + groupHeading('Legs') + '<div class="leg-cards"></div></div>'
   + choiceRow('leg-height', 'Height') + choiceRow('leg-finish', 'Colour', 'leg-colours');
 
 /** The change a press on one of the rows' buttons asks for, or null for any other button. */
@@ -39,7 +40,7 @@ export function createLegFields({ studioCtx }: { readonly studioCtx: StudioConte
   function syncLegFields(root: HTMLElement, design: EditorDesign) {
     const key = designKey(design);
     if (key !== read || !offer) { read = key; offer = legOffer(design); }
-    const { styles, heights, finishes } = offer, row = root.querySelector<HTMLElement>('[data-leg-style-row]')!, cards = row.querySelector<HTMLElement>('div')!, shown = styles.map(s => s.key).join();
+    const { styles, heights, finishes } = offer, row = root.querySelector<HTMLElement>('[data-leg-style-row]')!, cards = row.querySelector<HTMLElement>('.leg-cards')!, shown = styles.map(s => s.key).join();
     row.hidden = !styles.length;
     if (cards.dataset.choices !== shown) {
       cards.dataset.choices = shown;

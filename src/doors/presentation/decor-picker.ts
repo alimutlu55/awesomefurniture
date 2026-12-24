@@ -1,12 +1,12 @@
 import type { TargetZone } from '../../design/domain/wardrobe/material-choices';
 import { type StudioContext, requireStudioCtx } from '../../catalogue/domain/studio-context';
-import { decorBadge, getDecor } from '../../catalogue/domain/materials/decor-catalog';
+import { decorBadge, getDecor, swatchPicture } from '../../catalogue/domain/materials/decor-catalog';
 import { boardFinishZones, materialZoneFields, resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { chosenBoard } from '../../catalogue/domain/materials/material-stocks';
 import { drawerBoards } from '../../furniture/domain/make/drawer-stock';
 import { isSingleBoardUnit } from '../../design/domain/kitchen/kitchen-units';
 import { offeredPalettes } from '../../catalogue/domain/materials/designer-palettes';
-import { createMaterialPanel } from '../../furniture/presentation/material-panel';
+import { createMaterialPanel, type MaterialPanelPorts } from '../../furniture/presentation/material-panel';
 import { createHandlesPanel } from '../../furniture/presentation/handles-panel';
 import { appendDecorBrowser } from '../../furniture/presentation/decor-browser';
 import { appendDoorStyle, createDoorStylePicker } from './door-style-picker';
@@ -22,7 +22,7 @@ import { createSlidingDoorsPanel, syncSlidingDoors, type SlidingPanelCommands } 
 type Commands = Pick<PieceDesignCommands & DoorCommands, 'setDecor' | 'finishCabinet' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
   | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal' | 'setDrawerSizing' | 'setDrawerFronts' | 'makeDoorsEqual'> & SlidingPanelCommands;
 /** Select in the panels: the pieces a person picks take the shown finish (piece-picker.ts). */
-export interface AllPorts { pick(load: PickLoad): void; pieces(): number }
+export interface AllPorts extends Pick<MaterialPanelPorts, 'pieces' | 'several'> { pick(load: PickLoad): void }
 /** The Finish panel's decor picker, offering the studio's materials. */
 export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createDecorPicker');
@@ -30,7 +30,7 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
   const { syncDoorStyle } = createDoorStylePicker({ studioCtx }), { syncDrawers } = createDrawersTab({ studioCtx });
   const decorPick = (zone: TargetZone, id: string): PickLoad => {
     const sku = getDecor(studioCtx, id);
-    return { change: { kind: 'decor', zone, id }, colour: sku.pbr.baseHex, image: sku.pbr.swatchUrl ?? sku.pbr.textureUrl, name: sku.name };
+    return { change: { kind: 'decor', zone, id }, colour: sku.pbr.baseHex, image: swatchPicture(sku), name: sku.name };
   };
 
   /**
@@ -45,23 +45,26 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
     root.replaceChildren();
     const commands = piece;
     const materials = studioCtx.offered('materials').map(entry => entry.item);
+    const visiblePalettes = offeredPalettes(materials);
     const panel = createMaterialPanel(studioCtx, document, {
       decor: (zone, id) => commands.setOwnDecor(zone, id),
       whole: id => commands.finishCabinet(id),
+      palette: id => commands.applyDesignerPalette(id),
+      palettes: visiblePalettes,
       pieces: () => all?.pieces() ?? 1,
+      several: () => all?.several() ?? null,
       materials,
       ...(all ? { pick: part => all.pick(decorPick(part.zone, part.id)) } : {}),
     });
     panels.set(root, panel);
     root.append(panel.element);
-    // More: what is chosen less often.
+    // More: what is chosen less often. Beside the room it all stands in the section itself (material-panel.ts).
     const more = document.createElement('details');
-    more.className = 'mp-more-section';
+    more.className = 'mp-more-section sheet-only';
     more.innerHTML = '<summary>More</summary>';
     root.append(more);
     const palettes = document.createElement('div'); palettes.className = 'decor-palettes';
     palettes.setAttribute('role', 'group'); palettes.setAttribute('aria-label', 'Designer palettes');
-    const visiblePalettes = offeredPalettes(materials);
     for (const palette of visiblePalettes) {
       const button = document.createElement('button'); button.type = 'button'; button.dataset.designerPalette = palette.id;
       button.textContent = palette.name; button.onclick = () => commands.applyDesignerPalette(palette.id); palettes.appendChild(button);

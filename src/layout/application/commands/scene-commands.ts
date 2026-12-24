@@ -235,6 +235,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             else next.shape = shape;
             next.h = maxHeight(shape);
             if (collision.cabinetCollides({ ...cabinet, state: next })) {
+                report('Something stands in the way of this shape.');
                 return false;
             }
             checkpoint();

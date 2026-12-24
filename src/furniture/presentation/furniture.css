@@ -177,12 +177,11 @@ svg.kitchen-art{filter:none}
 .contextual-popover[role="menu"] button[aria-checked="true"]{font-weight:650}
 .contextual-popover[role="menu"] button[aria-checked="true"]::after{content:"✓";margin-left:auto;padding-left:18px;font-weight:700}
 
-#app #pop2 img.picker-preview{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;padding:0;filter:none;border-radius:8px;pointer-events:none}
+#app #pop2 .mobile-add-products img.picker-preview{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;padding:0;filter:none;border-radius:0;pointer-events:none}
 #app #pop2 .mobile-add-products button:has(.picker-preview){
  justify-content:flex-start;align-items:stretch;gap:6px;padding:0 0 7px;overflow:hidden;
  background:var(--seg);border:0;border-radius:12px;color:inherit;text-align:left
 }
-#app #pop2 .mobile-add-products img.picker-preview{border-radius:0}
 #app #pop2 .mobile-add-products button:has(.picker-preview) span{
  padding:0 7px;font-size:12px;font-weight:600;line-height:1.25;white-space:normal;overflow-wrap:anywhere
 }

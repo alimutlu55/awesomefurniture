@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { page } from '../helpers/browser-page';
 import { besideTools, contextualActions, overflowActions, moreActionsFor, furnitureContexts, usableTools, TOOL_ACTIONS } from '../../src/layout/domain/pieces/contextual-actions.js';
-import { opensSection } from '../../src/layout/domain/pieces/left-bar-sections';
+import { onSectionPage, opensSection } from '../../src/layout/domain/pieces/left-bar-sections';
 import { createToolbarNextStep, type NextStep } from '../../src/kit/presentation/toolbar-next-step';
 import { createNextSteps } from '../../src/editor/presentation/next-steps';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
@@ -30,9 +30,10 @@ test('no tool of the bar or of its More opens a section of the left bar, and non
   for (const selection of SELECTIONS) {
     const { bar, more, leave } = beside(selection), shown = keys([...bar, ...more, ...(leave ? [leave] : [])]);
     const has = usableTools(selection, CAN[selection], all, true);
-    assert.deepEqual(shown.filter(key => opensSection(key, has)), [], selection);
+    assert.deepEqual(shown.filter(key => opensSection(key, has) || onSectionPage(key)), [], selection);
     assert.equal(new Set(shown).size, shown.length, `${selection}: ${shown.join(', ')}`);
   }
+  assert.ok(!keys(beside('all').more).includes('share') && keys(moreActionsFor('all', all)).includes('share'), 'Share is a line of Make beside the bar, and in More on a phone');
 });
 
 test('a phone has every tool a wider screen has in its left bar and toolbar together, and no tool of a phone is lost there', () => {
@@ -40,7 +41,7 @@ test('a phone has every tool a wider screen has in its left bar and toolbar toge
     const can = CAN[selection], { bar, more, leave } = beside(selection), wide = new Set(keys([...bar, ...more, ...(leave ? [leave] : [])]));
     const phone = keys([...contextualActions(selection, can), ...overflowActions(selection, can), ...(contextualActions(selection, can).some(([key]) => key === 'more') ? moreActionsFor(selection, all, can) ?? [] : [])])
       .filter(key => !['more', 'undo', 'redo', 'remove', 'leaf-remove'].includes(key));
-    assert.deepEqual(phone.filter(key => !wide.has(key) && !opensSection(key, phone)), [], `${selection}: neither opened by the left bar nor on the bar`);
+    assert.deepEqual(phone.filter(key => !wide.has(key) && !opensSection(key, phone) && !onSectionPage(key)), [], `${selection}: neither opened by the left bar nor on the bar`);
   }
 });
 
@@ -55,12 +56,12 @@ test('each selection has the tools that act on it at once, in one order', () => 
   for (const [selection, tools] of Object.entries(expected)) assert.deepEqual(keys(beside(selection).bar), tools, selection);
   assert.ok(!keys(besideTools('wardrobe', { ...CAN.wardrobe, turn: undefined }, all).bar).includes('turn-piece'), 'a hung piece does not turn');
   assert.deepEqual(['make', 'several', 'wardrobe'].map(selection => beside(selection).leave?.[0]), ['make-done', 'several-done', undefined], 'the arrow back leaves Make and Select several');
-  assert.deepEqual(keys(beside('make').more), ['drawings'], 'Make has its own tools and no other');
+  assert.deepEqual(keys(beside('make').more), [], 'Make has its own tools and no other');
 });
 
 test('a tool that is switched off stands nowhere', () => {
-  const { bar, more } = beside('all', key => !['plan', 'drawings', 'open-all'].includes(key));
-  assert.deepEqual([keys(bar), keys(more).includes('drawings')], [['measure', 'select-several'], false]);
+  const { bar } = beside('all', key => !['plan', 'open-all'].includes(key));
+  assert.deepEqual(keys(bar), ['measure', 'select-several']);
 });
 
 const wardrobe = (change: object = {}) => ({ ...createEditorState(PLATFORM_STUDIO), ...change });
@@ -80,8 +81,8 @@ test('every selection has a next step that its tools can do now', () => {
   assert.deepEqual(steps('leaf', inside), ['Change the style', 'Change the finish']);
   assert.deepEqual(steps('item', inside), ['Change the front', 'Change the finish']);
   assert.deepEqual(steps('wardrobe', wardrobe({ secs: [[]], n: 1, w: 80 })), ['Fill it for me', 'Add fittings']);
-  assert.deepEqual(steps('wardrobe', { ...inside, doors: 'none' }), ['Add doors', 'See how it is built']);
-  assert.deepEqual(steps('wardrobe', { ...inside, doors: 'hinged' }), ['See how it is built']);
+  assert.deepEqual(steps('wardrobe', { ...inside, doors: 'none' }), ['Add doors', 'See how it is built', 'Get the drawings']);
+  assert.deepEqual(steps('wardrobe', { ...inside, doors: 'hinged' }), ['See how it is built', 'Get the drawings']);
   assert.deepEqual(steps('placing', inside), [], 'nothing follows while a board is being placed');
 });
 

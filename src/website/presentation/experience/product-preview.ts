@@ -66,7 +66,7 @@ export function mountProductPreview(ports: ExperiencePorts, neutral: <T>(fn: () 
     studio.setView(view);
     frame = lifetime.frame(step);
   }
-  lifetime.listen(item,'click',() => {
+  function open() {
     ports.closeMenu();
     const scene = ports.scene(), active = scene.wardrobes.find(w => w.id === scene.activeWardrobe) ?? scene.wardrobes[0];
     const groupOf = (id: number) => renderState.wardrobeGroups.find(g => g.userData.wardrobe === id);
@@ -84,7 +84,8 @@ export function mountProductPreview(ports: ExperiencePorts, neutral: <T>(fn: () 
       studio = neutral(() => productStudio(resources.R, resources.scene.environment, group, canvas, 0, company));
       shot('front');
     } catch { fail(); }
-  });
+  }
+  lifetime.listen(item,'click',open);
   lifetime.listen(dialog,'keydown', e => e.stopPropagation());
   lifetime.listen(dialog.querySelector('.product-close')!,'click',() => dialog.close());
   lifetime.listen(dialog,'close',release);
@@ -115,4 +116,5 @@ export function mountProductPreview(ports: ExperiencePorts, neutral: <T>(fn: () 
     link.click();
   });
   lifetime.cleanup(() => { release(); dialog.remove(); item.remove(); });
+  return { open };
 }

@@ -17,6 +17,8 @@ readonly commands: Readonly<Pick<ReturnType<typeof import('../../../planner/appl
 /** Select in the panels paints the pieces picked (piece-picker.ts). */
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../../layout/application/commands/scene-commands.js').createSceneCommands>, 'paintSomePieces'>>;
 readonly model: Pick<import('../../../editing/application/projects/editor-model.js').EditorModel, 'scene'>;
+/** The pieces a choice goes to when it is not the selected one's alone (editor-tools.ts); null: the selected piece. */
+scope(): readonly number[] | null;
 readonly picking: Readonly<Pick<ReturnType<typeof import('../../../view-3d/presentation/scene-picking.js').createScenePicking>, 'pieceAt' | 'pieceScreen'>>;
 readonly followers: import('../../../kit/presentation/view-followers').ViewFollowers;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>, 'listen' | 'cleanup'>>;

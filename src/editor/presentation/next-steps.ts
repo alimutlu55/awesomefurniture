@@ -30,7 +30,7 @@ const STEPS: Readonly<Record<string, readonly NextStep[]>> = {
  * (toolbar-next-step.ts), and on a phone, for those that say how, an offer over its bar (toolbar-suggestion.ts). The toolbar
  * shows the first whose tool the selection has and can use now, so nothing is offered that would be refused: a kitchen that
  * stops short of its wall is fitted to it; a piece with nothing inside is planned by Auto design, an open one gets its
- * doors, and one that is whole is shown as it is built. Each is one tap.
+ * doors, and one that is whole is shown as it is built, then drawn for the workshop. Each is one tap.
  */
 export function createNextSteps({ model, studioCtx }: NextStepsPorts) {
   requireStudioCtx(studioCtx, 'createNextSteps');
@@ -51,7 +51,7 @@ export function createNextSteps({ model, studioCtx }: NextStepsPorts) {
     }
     const closed = piece.state.doors && piece.state.doors !== 'none';
     return [...(takesDoors(piece) ? [{ step: 'add-doors', tool: 'handles', label: 'Add doors', icon: 'doors' }] : []),
-      { step: 'make', tool: 'make', label: 'See how it is built', icon: 'make', offer: { key: 'make:' + piece.id, action: 'Make', text: closed ? 'Filled and closed. See how it is built.' : 'Filled. See how it is built.' } }];
+      { step: 'make', tool: 'make', label: 'See how it is built', icon: 'make', offer: { key: 'make:' + piece.id, action: 'Make', text: closed ? 'Filled and closed. See how it is built.' : 'Filled. See how it is built.' } }, DRAWINGS];
   }
   return function nextSteps(selection: string): readonly NextStep[] {
     const { wardrobes, activeWardrobe } = model.scene, piece = wardrobes.find(w => w.id === activeWardrobe), chosen = isPiece(selection);

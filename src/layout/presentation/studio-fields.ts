@@ -3,9 +3,9 @@ import { SERVICE_STATUSES } from '../../design/domain/studio/service-status';
 import { surfaceBoundary, boundaryControlHeight, setBoundaryControlHeight } from '../../room/domain/surface-boundary';
 import { STUDIO_LIMITS as L, roomHeight, wallFace, wallLine } from '../../design/domain/studio/studio';
 import type { Studio } from '../../design/domain/studio/studio';
-import { setDoorOperation, moveOpening, moveOpening2D, setInsideLength, setOpeningSize, setWallSize } from '../../room/domain/studio-edit';
+import { setDoorOperation, moveOpening, moveOpening2D, setOpeningSize, setWallSize } from '../../room/domain/studio-edit';
 import { DEFAULT_SKIRTING, SKIRTING_LIMITS, setSkirting, skirtingOf } from '../../room/domain/skirting';
-import { rectangleRoom, setRoomHeight } from '../../room/domain/room-part-tools';
+import { roomSizes, setRoomSize, type RoomSizeKey } from '../../room/domain/room-size';
 import { isWallUtility, openingLimits } from '../../design/domain/studio/wall-utilities';
 import { wallTopOver } from '../../room/domain/opening-fit';
 import { edgeHeight, outerEdgeHeight, setOuterEdgeHeight } from '../../room/domain/ceiling-edge';
@@ -69,11 +69,8 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
     function fields(): Field[] {
         const studio = getStudio(), s = getSelection();
         if (studio && view === 'room') {
-            const plan = rectangleRoom(studio), skirting = skirtingOf(studio);
-            return [
-                ...(plan ? [{ key: 'room-length', label: 'Length', value: plan.length, min: L.minWallLength, max: L.maxWallLength },
-                    { key: 'room-width', label: 'Width', value: plan.width, min: L.minWallLength, max: L.maxWallLength }] : []),
-                { key: 'room-height', label: 'Ceiling height', value: roomHeight(studio), min: L.minHeight, max: L.maxHeight },
+            const skirting = skirtingOf(studio);
+            return [...roomSizes(studio),
                 ...(skirting ? [{ key: 'room-skirting-height', label: 'Skirting height', value: skirting.height, min: SKIRTING_LIMITS.minHeight, max: SKIRTING_LIMITS.maxHeight },
                     { key: 'room-skirting-thickness', label: 'Skirting thickness', value: skirting.thickness, min: SKIRTING_LIMITS.minThickness, max: SKIRTING_LIMITS.maxThickness }] : []),
             ];
@@ -213,11 +210,7 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         const write = preview && resize ? resize.preview : editStudio;
         if (key.startsWith('room-')) {
             const skirting = key === 'room-skirting-height' ? { height: value } : key === 'room-skirting-thickness' ? { thickness: value } : null;
-            write(r => {
-                if (skirting) return setSkirting(r, skirting);
-                const plan = rectangleRoom(r);
-                return key === 'room-height' ? setRoomHeight(r, value) : plan ? setInsideLength(r, key === 'room-length' ? plan.along : plan.across, value) : null;
-            });
+            write(r => skirting ? setSkirting(r, skirting) : setRoomSize(r, key as RoomSizeKey, value));
             if (!preview) render();
             return;
         }

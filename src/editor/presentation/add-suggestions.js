@@ -96,8 +96,9 @@ export function createAddSuggestions(studioCtx, worked, rules, offersFitting, op
         moreSuggestions: () => suggestions(true).list,
     };
 }
-/** The menu group a card belongs to (fittings registry, `menu.group`); shelf possessions and anything else are storage. */
-export const menuGroup = k => k === 'divider' ? 'shelves' : fitting(k)?.menu?.group ?? 'storage';
+/** The menu group a card belongs to (fittings registry, `menu.group`): what is no fitting is a shelf board, or stands on one.
+ * @param {string} k @returns {import('../../design/domain/wardrobe/fittings').MenuGroup} */
+export const menuGroup = k => fitting(k)?.menu?.group ?? 'shelves';
 /** The phone sheet's order for the selected space: what fits first, then what suits this zone best (the same
  * ranking as Suggested for this space), the registry's phone rank breaking ties.
  * @template {{ k: string, o: number, fit: boolean, s: number }} T @param {T[]} list @returns {T[]} */

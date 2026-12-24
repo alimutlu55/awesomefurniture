@@ -3,7 +3,9 @@ import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { columnChoices, doorColumns, type ColumnDoors } from '../domain/door-choices';
 import { hangDoorsProblem, takesNoDoors } from '../domain/door-plans';
 import { doorOffers } from '../domain/door-offers';
+import { cabinetDoorLeaves } from '../../furniture/domain/wardrobe/door-layout';
 import { slides } from '../../furniture/domain/wardrobe/sliding-doors';
+import { sayDoors } from '../../furniture/presentation/front-style-cards';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 import { createDoorChoiceArt } from './door-choice-art';
 import { icon } from '../../kit/presentation/editor-format.js';
@@ -50,6 +52,10 @@ export function createDoorPanel(studioCtx: StudioContext, ports: DoorPanelPorts)
         card.innerHTML = `<span class="door-art">${doorChoiceArt(piece, widths, column, choice)}</span><span>${choice.name}</span>`;
         return card;
       }) : []));
+    for (const card of row.querySelectorAll<HTMLElement>('[data-d]')) {
+      const kind = card.dataset.d as string, own = !several() && kind !== 'none' && piece.doors === kind && !slides(piece);
+      sayDoors(card, kind, own ? cabinetDoorLeaves(studioCtx, piece, widths).map(({ x0, x1 }) => x1 - x0) : undefined);
+    }
     if (!column && !several()) refusals(piece, widths, closed, misfits.length > 0);
   }
   /** Hinged and Glass faint where the piece takes none, and why under the row unless the space itself says it (`marked`). */

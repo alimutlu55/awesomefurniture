@@ -152,7 +152,7 @@
 /* Samples scrolling past go under the sheet's handle too, not between it and the row. */
 .mp-tools::before, .hp-head::before { content:''; position:absolute; left:-16px; right:-16px; bottom:100%; height:48px; background:#f8f6f2; }
 .mp-tools::after, .hp-head::after { content:''; position:absolute; left:-16px; right:-16px; top:0; bottom:0; z-index:-1; background:#f8f6f2; }
-@media (min-width:901px) { .mp-tools, .hp-head { top:var(--bar-head); padding-top:0; } .mp-tools::before, .hp-head::before { display:none; }
+@media (min-width:901px) { .mp-tools, .hp-head { top:0; padding-top:0; } .mp-tools::before, .hp-head::before { display:none; }
   /* The row takes the ground of the left bar and stands under its head (left-bar.css), so it reads as part of the head. */
   .mp-tools::after, .hp-head::after { left:-20px; right:-20px; background:var(--bar-ground); } .mp-title { display:none; } .mp-tools, .hp-head { justify-content:flex-end; } }
 /* The search field shows it is in use by its caret, as on iOS: no ring round it. */
@@ -198,7 +198,7 @@
 .dm-back { gap:6px; padding:0 14px 0 8px; }
 .dm-back .ic { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .hp-open:disabled { display:none; }
-.hp:not([data-scope]) .door-style-title { display:none!important; }
+@media (max-width:900px) { .hp:not([data-scope]) .door-style-title { display:none!important; } }
 .handles-picker .door-grid.door-styles button:not(:disabled):is(:hover,:active,:focus) { background:#fff; color:#302d27; }
 .hp-note { margin:0 0 12px; font-size:12px; line-height:1.4; color:var(--mute,#7d725f); }
 .hp-note[hidden], .hp-mixed[hidden] { display:none; }
@@ -207,8 +207,6 @@
    and so does Select: the choices go to every piece in scope already. */
 .hp-mixed { margin-left:6px; padding:1px 7px; border-radius:8px; background:rgba(0,0,0,.07); font-size:11px; font-weight:600; color:var(--mute,#7d725f); }
 .hp[data-scope] :is(.hp-open, .hp-hang, .hp-corner, .hp-note, [data-d="none"], [data-d-sliding], [data-hp-pick]) { display:none; }
-.hp-empty { display:none; }
-.hp[data-scope] .hp-doors:has([data-door-type][hidden]):has([data-door-style][hidden]) .hp-empty { display:block; }
 .sd { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-top:12px; min-width:0; }
 .sd[hidden], .sd [hidden] { display:none; }
 .sd h5 { display:flex; align-items:baseline; gap:6px; margin:6px 0 -2px; font:700 12px -apple-system,system-ui,sans-serif; color:#2a2722; }

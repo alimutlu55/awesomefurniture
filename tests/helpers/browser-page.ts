@@ -110,13 +110,23 @@ Object.assign(window, clock.names, {
   getComputedStyle: (element: HTMLElement) => element.style,
   fetch: (address: unknown) => { console.error('The page asked the network for ' + String(address)); return Promise.reject(new Error('No network in a test.')); },
 });
-for (const [size, names] of [[WIDTH, ['clientWidth', 'offsetWidth']], [HEIGHT, ['clientHeight', 'offsetHeight']]] as const) {
-  for (const name of names) Object.defineProperty(window.HTMLElement.prototype, name, { get: () => size });
+/** How wide the window is, and who is told when that changes: there is no layout, so everything is as large as the window. */
+let wide: number = WIDTH;
+const resized = new Set<() => void>();
+window.ResizeObserver = class {
+  private readonly tell: () => void;
+  constructor(heard: ResizeObserverCallback) { this.tell = () => { heard([], this); }; }
+  observe() { resized.add(this.tell); }
+  unobserve() { resized.delete(this.tell); }
+  disconnect() { resized.delete(this.tell); }
+};
+for (const [size, names] of [[() => wide, ['clientWidth', 'offsetWidth']], [() => HEIGHT, ['clientHeight', 'offsetHeight']]] as const) {
+  for (const name of names) Object.defineProperty(window.HTMLElement.prototype, name, { get: size });
 }
 // Without layout the measurements in the picture cannot be kept clear of the controls: they count as put nowhere, or the app
 // would look for every control of the page at each draw, and hide them all.
 Object.defineProperty(window.HTMLElement.prototype, 'offsetParent', { get(this: HTMLElement) { return this.classList.contains('lbl') ? null : undefined; } });
-window.Element.prototype.getBoundingClientRect = () => new window.DOMRect(0, 0, WIDTH, HEIGHT);
+window.Element.prototype.getBoundingClientRect = () => new window.DOMRect(0, 0, wide, HEIGHT);
 Object.assign(window.Element.prototype, { setPointerCapture() {}, releasePointerCapture() {}, hasPointerCapture: () => false });
 const focused = Object.getOwnPropertyDescriptor(window.ShadowRoot.prototype, 'activeElement')!.get!;
 // A browser answers null where the focus is in another shadow root; happy-dom 21 fails there.
@@ -181,6 +191,13 @@ export const page = {
   get goesOn() { return { timers: clock.waiting, contexts: contexts.size }; },
   /** Lets time pass (ms), and draws the page at the end of it. */
   pause: (ms = PAUSE) => clock.wait(ms),
+  /** Makes the window this wide until the test ends. */
+  async resize(width: number, t: { after(done: () => void): void }) {
+    const set = (to: number) => { wide = to; browser.happyDOM.setViewport({ width: to }); for (const tell of [...resized]) tell(); };
+    t.after(() => { set(WIDTH); });
+    set(width);
+    await this.pause();
+  },
   /** Goes to `address` with nothing kept from before and shows `html` there. */
   open(address: string, html: string) {
     browser.happyDOM.setURL(new URL(address, 'https://studio.test/').href);
@@ -264,7 +281,7 @@ export const page = {
   },
 };
 
-const inWindow = (at: Place) => ({ clientX: at.x * WIDTH, clientY: at.y * HEIGHT });
+const inWindow = (at: Place) => ({ clientX: at.x * wide, clientY: at.y * HEIGHT });
 function point(element: HTMLElement, kind: string, at: Place = { x: .5, y: .5 }, buttons = kind === 'pointerdown' ? 1 : 0) {
   element.dispatchEvent(new window.PointerEvent(kind, { bubbles: true, composed: true, cancelable: true, ...inWindow(at),
     pointerId: 1, pointerType: 'mouse', isPrimary: true, buttons }));
