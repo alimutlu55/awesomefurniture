@@ -15,11 +15,12 @@ test('every tool of the left bar is a tool a person has, and opens one section',
   for (const section of LEFT_BAR_SECTIONS) assert.ok(section.icon in ICONP, section.icon + ' is an icon');
 });
 
-test('whatever is chosen has at most one tool for a section', () => {
-  for (const part of PARTS) for (const section of LEFT_BAR_SECTIONS) {
-    const tools = usableTools(part).filter(tool => section.tools.includes(tool));
-    assert.ok(tools.length <= 1, `${part}: ${section.id} opens by ${tools}`);
-  }
+test('whatever can be chosen has a section to open, by the first of its tools', () => {
+  for (const part of PARTS.filter(part => part !== 'several')) assert.ok(LEFT_BAR_SECTIONS.some(section => sectionTool(section.id, usableTools(part))), part);
+  // What is sized opens at its size, what is not at its type or the way it opens.
+  assert.equal(sectionTool('size', ['fixture-type', 'fixture-size', 'remove']), 'fixture-size');
+  assert.equal(sectionTool('size', ['furnishing-type', 'remove']), 'furnishing-type');
+  assert.equal(sectionTool('size', usableTools('door')), 'opening-size');
 });
 
 test('a section opens what is chosen: a drawer has its own Fronts, a wall its paint', () => {

@@ -24,6 +24,8 @@ export type DesignHistory = ReturnType<typeof createSceneHistory> & {
   replaceWith(scene: EditorScene): void;
   /** Begins an edit that takes a while: a drag, a slider, a size being typed. */
   begin(): OpenEdit;
+  /** How many edits were begun here. It only grows; `undoCount` stops at the most steps that are kept. */
+  readonly edits: number;
 };
 
 /** Who hears how an edit went. */
@@ -68,6 +70,7 @@ export function createDesignEdits<Refusal>(model: Model, { sameDesign, follow }:
     model.restore(JSON.stringify(scene));
     changes.tell();
   };
+  Object.defineProperty(history, 'edits', { get: () => checkpoints });
   history.begin = () => openEdit({ model, checkpoint: history.checkpoint, tell: () => { changes.tell(); },
     changedFrom: before => before !== model.snapshot() && !sameDesign(JSON.parse(before) as EditorScene, model.scene) });
   const changes: Changes = createChanges(tellAll => {

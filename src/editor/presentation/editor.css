@@ -296,7 +296,7 @@ button:hover:not(:disabled):not(.on),.mi:hover:not(:disabled):not(.on){backgroun
 #labels .lbl.add .add-plus{background:transparent;box-shadow:none;color:inherit}
 #labels .lbl.add:hover,#labels .lbl.add:focus-visible{background:#fff;border-color:#6d5b3e;color:#2d2a25;box-shadow:0 4px 16px #49381e38}
 #labels .lbl.add:focus-visible{outline:2px solid #6d5b3e;outline-offset:3px}
-#app.adding #labels .lbl.add{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:none!important}
+#app:not([data-left-bar]).adding #labels .lbl.add{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:none!important}
 
 /* 4.16 — one inspector. Desktop: item/divider settings render inside the left panel, in the same place as the wardrobe settings. */
 

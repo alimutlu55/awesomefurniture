@@ -39,6 +39,8 @@ export function bindAddPanel({ dom, inspector, model, selectionState, commands, 
         if (!b || dom.controlId(b) === 'px') {
             return;
         }
+        // Beside the room the fittings stay open: the doors in front of them open once something is put behind them.
+        if ($('#pop2').dataset.addContext === undefined) inspector.showInside();
         const i = model.activeCabinet().chosen.bay, d = b.dataset;
         if (d.r !== undefined) {
             selectionState.toFurniture({ inside: { item: +d.r } });

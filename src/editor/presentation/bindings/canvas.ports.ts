@@ -50,7 +50,7 @@ readonly camera: Readonly<Pick<ReturnType<typeof import('../../../view-3d/presen
 readonly rendering: Readonly<Pick<ReturnType<typeof import('../../../view-3d/presentation/cabinet-renderer.js').createCabinetRenderer>, 'clearSettling'>>;
 readonly interactions: Readonly<Pick<ReturnType<typeof import('../editor-gestures.js').createEditorGestures>, 'hover' | 'moveDividerDrag' | 'moveWardrobeFromPointer' | 'previewAt' | 'rotateFromPointer'>>;
 readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'hidePop'>>;
-readonly cameraState: Pick<ReturnType<typeof import('../../../view-3d/presentation/camera-state.js').createCameraState>, 'az' | 'dist' | 'el' | 'tgt' | 'tgtY' | 'vs' | 'vsT' | 'vz' | 'vzT'>;
+readonly cameraState: Pick<ReturnType<typeof import('../../../view-3d/presentation/camera-state.js').createCameraState>, 'az' | 'dist' | 'el' | 'tgt' | 'tgtY' | 'vs' | 'vz' | 'vzT'>;
 readonly interactionState: Pick<ReturnType<typeof import('../../../editing/presentation/interaction-state.js').createInteractionState>, 'dividerGesture' | 'drag' | 'moveMode' | 'moved' | 'panelWasOpen' | 'pd' | 'ptrs' | 'rotationGesture' | 'sx' | 'sy' | 'wardrobeGesture' | 'panGesture'>;
 readonly resources: Pick<ReturnType<typeof import('../../../view-3d/presentation/viewport-resources.js').createViewportResources>, 'cv'>;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>>;

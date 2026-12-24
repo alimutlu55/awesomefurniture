@@ -192,8 +192,8 @@
  position:absolute;left:0;right:0;bottom:calc(100% + var(--head,0px) + var(--drawer-rise,0px) + 9px);transform:none;width:auto;z-index:1;animation:none;
  padding:6px;gap:8px
 }
-/* It gives way to an open panel or inspector, the open drawer and a tool in use (the bar itself is hidden then). */
-#app #toolbar .contextual-suggestion[hidden],#app:is(.props-open,.inspecting,.adding,.auto-design-open) #toolbar .contextual-suggestion,
+/* It gives way to a panel over the room, the open drawer and a tool in use (the bar itself is hidden then). */
+#app #toolbar .contextual-suggestion[hidden],#app:is(:not([data-left-bar]):is(.props-open,.inspecting,.adding),.auto-design-open) #toolbar .contextual-suggestion,
 #app #toolbar:has([data-action="more"][aria-expanded="true"]) .contextual-suggestion{display:none!important}
 #app #toolbar .contextual-suggestion button{flex:none!important;height:40px!important;min-height:40px!important;width:auto;max-width:none!important;margin:0!important;border:0!important}
 #app #toolbar .contextual-suggestion .pp-close{width:40px!important;min-width:40px!important;padding:0!important;border-radius:50%!important;background:#0000000d!important;color:#1d1d1f!important}

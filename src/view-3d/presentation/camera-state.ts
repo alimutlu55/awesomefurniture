@@ -8,7 +8,6 @@ export function createCameraState({reducedMotion={matches:false}}: {reducedMotio
         tgt: new THREE.Vector3(0, 115, 0),
         tgtY: 115,
         vs: 0,
-        vsT: 0,
         vy: 0,
         vz: 1,
         vzT: 1,

@@ -58,7 +58,6 @@ function startCarrying({ dom, camera, inspector, rendering, cameraState, interac
   interactionState.panelWasOpen = dom.$('#pop3').classList.contains('show');
   camera.camRelease();
   inspector.hidePop();
-  cameraState.vsT = cameraState.vs;
   cameraState.vzT = cameraState.vz;
   rendering.clearSettling();
 }

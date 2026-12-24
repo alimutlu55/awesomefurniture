@@ -37,8 +37,8 @@
 .door-marks>.fd-grip.upright{cursor:ns-resize}
 .door-marks>.fd-grip.bad{border-color:#d6383a;color:#d6383a}
 .fd-grip .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-/* Another panel or an inspector over the view is what is worked on. */
-#app:is(.inspecting,.adding,.auto-design-open) .door-marks{visibility:hidden}
+/* Another panel over the view is what is worked on. */
+#app:is(:not([data-left-bar]):is(.inspecting,.adding),.auto-design-open) .door-marks{visibility:hidden}
 #view.door-offered canvas{cursor:pointer}
 @media (hover:hover){.fd-pill:hover{background:#fff;border-color:#6f5b3b}}
 @media (prefers-reduced-motion:reduce){.fd-edge,.door-marks>svg .fd-column{transition:none}}

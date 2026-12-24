@@ -2,6 +2,7 @@ import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass'
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry';
 import type { Object3D } from 'three';
 import { createTactileFeedback } from '../../kit/presentation/tactile-feedback';
+import { panelOverRoom } from '../../kit/presentation/panel-over-room';
 import type { MountEditorBindingsPorts } from './mount-editor-bindings.ports';
 import type { createTactileEdits } from '../../layout/application/commands/tactile-edits';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
@@ -34,7 +35,7 @@ export function createAccordionGestures({ studioCtx }: { readonly studioCtx: Stu
           // Add labels and measurements let a second finger through to the model (the first one decides what it does).
           if (control && !control.matches('.lbl.add,.measurement-badge')) return null;
           if (selectionState.viewMode !== 'furniture' || selectionState.shapeEditing || selectionState.editingSize
-              || app.matches('.props-open,.auto-design-open,.adding') || room?.surface.dragging() || !model.scene.wardrobes.length) return null;
+              || panelOverRoom(app) || app.classList.contains('auto-design-open') || room?.surface.dragging() || !model.scene.wardrobes.length) return null;
           const hit = picking.cast(e, renderState.allHits), data = hit?.object.userData;
           const cabinet = model.scene.wardrobes.find(c => c.id === data?.wardrobe);
           if (!hit || !cabinet || typeof data?.i !== 'number') return null;

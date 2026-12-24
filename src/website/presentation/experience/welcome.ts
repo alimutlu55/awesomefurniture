@@ -15,8 +15,10 @@ import { createLoadingPlaceholder, paintLoading } from '../../../kit/presentatio
 import type { TrackEvent } from '../../../usage/application/analytics-port';
 
 export interface WelcomePorts {
-  /** The editor's own element: the welcome is one of its panels. */
+  /** The editor's own element. */
   readonly container: HTMLElement;
+  /** What the editor's panels stand in: the welcome is one of them. */
+  readonly panels: HTMLElement;
   readonly document: ExperienceDocument;
   readonly lifetime: ExperienceLifetime;
   /** The page's window, for observing the welcome's size. */
@@ -90,7 +92,7 @@ export function createWelcome(ports: WelcomePorts) {
       <span class="xp-total" aria-live="polite"></span>
       <button type="button" class="xp-back">Back</button><button type="button" class="xp-next"></button>
     </div>`;
-  ports.container.append(root);
+  ports.panels.append(root);
   const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as T;
   const $$ = <T extends Element = HTMLElement>(s: string) => [...root.querySelectorAll(s)] as T[];
   $('.xp-loom').replaceWith(createLoadingPlaceholder(doc, 'Planning your wardrobe…', 'canvas'));

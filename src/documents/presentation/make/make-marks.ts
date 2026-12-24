@@ -156,7 +156,7 @@ export function createMakeMarks({ studioCtx }: { readonly studioCtx: StudioConte
    * A joint being fixed, as an assembly manual draws it: a dashed line from where each fastener waits into its hole, the
    * hole ringed, and beside them what goes in, counted ("×4", the screw and its size).
    */
-  function fixingMarks(pr: Projector, fixing: Fixing, size: { w: number; h: number; left?: number }, fs: number) {
+  function fixingMarks(pr: Projector, fixing: Fixing, size: { w: number; h: number }, fs: number) {
     let out = '', seen = 0;
     const tails: (readonly [number, number])[] = [], heads: (readonly [number, number])[] = [];
     for (const l of fixing.lines) {
@@ -176,7 +176,7 @@ export function createMakeMarks({ studioCtx }: { readonly studioCtx: StudioConte
     // How it goes in, as the manual's arrow says it: turned, tapped, hammered, by hand (the hardware registry's cue).
     const cue = esc(translate(fittingTools(fixing.hardware[0]!.kind, fixing.hardware[0]!.size).cue));
     const row = fs * 2.1, pad = fs * .6, icon = fs * 1.5, cueRow = cue ? fs * 1.6 : 0;
-    const top = 64, bottom = size.h - 112, left = Math.max(12, size.left ?? 0), right = size.w - 12;
+    const top = 64, bottom = size.h - 112, left = 12, right = size.w - 12;
     const rawW = pad * 2 + Math.max(icon + fs * .5 + Math.max(...rows.map(r => (r.name.length + r.label.length + 2) * fs * .6 + r.small.length * fs * .52)), cue.length * fs * .5);
     const bw = Math.min(Math.max(140, right - left), rawW), bh = pad * 2 + rows.length * row - fs * .4 + cueRow;
     const xs = [...tails, ...heads].map(p => p[0]), ys = [...tails, ...heads].map(p => p[1]), gap = 28;
@@ -214,7 +214,7 @@ export function createMakeMarks({ studioCtx }: { readonly studioCtx: StudioConte
   }
 
   /** Everything Make writes over the model for its state, in screen pixels. */
-  function marksSvg(piece: MakePiece, state: MarksState, pr: Projector, offsetOf: (b: Board) => Vec3, length: LengthText, size: { w: number; h: number; left?: number }, fs = 13) {
+  function marksSvg(piece: MakePiece, state: MarksState, pr: Projector, offsetOf: (b: Board) => Vec3, length: LengthText, size: { w: number; h: number }, fs = 13) {
     const placed: Box[] = [];
     let out = '';
     // A build step: only the numbers of the parts it adds, the piece's own sizes would measure what is not there yet.

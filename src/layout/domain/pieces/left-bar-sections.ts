@@ -15,7 +15,7 @@ export interface LeftBarSection {
   readonly of: 'design' | 'part';
   /** It changes what a tap in the room does, so it opens only when it is asked for. */
   readonly mode?: true;
-  /** The tools that open it. A selection has at most one of them. */
+  /** The tools that open it: for a selection that has several of them, the first. */
   readonly tools: readonly string[];
 }
 
@@ -23,7 +23,8 @@ export const LEFT_BAR_SECTIONS: readonly LeftBarSection[] = [
   { id: 'add', label: 'Add', icon: 'plus', of: 'design', tools: ['add'] },
   { id: 'room', label: 'Room', icon: 'room-wall', of: 'design', tools: ['new'] },
   { id: 'fittings', label: 'Fittings', icon: 'stores', of: 'part', tools: ['add-item'] },
-  { id: 'size', label: 'Size', icon: 'sliders', of: 'part', tools: ['resize', 'opening-size', 'room-size', 'wall-size', 'ceiling-size', 'fixture-size'] },
+  { id: 'size', label: 'Size', icon: 'sliders', of: 'part',
+    tools: ['resize', 'opening-size', 'room-size', 'wall-size', 'ceiling-size', 'fixture-size', 'fixture-type', 'furnishing-type', 'door-opens'] },
   { id: 'finish', label: 'Finish', icon: 'material', of: 'part',
     tools: ['fronts', 'leaf-material', 'drawer-material', 'all-finish', 'wall-paint', 'room-paint', 'fixture-finish'] },
   { id: 'fronts', label: 'Fronts', icon: 'doors', of: 'part', tools: ['handles', 'leaf-front', 'drawer-front', 'all-doors'] },

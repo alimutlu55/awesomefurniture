@@ -15,6 +15,7 @@ import type { EditorCabinet, EditorScene } from '../../editing/application/proje
 import type { ProjectDocument } from '../../design/domain/project/project';
 import type { createEditorDom } from '../../kit/presentation/editor-dom';
 import { createModulePort } from '../../kit/presentation/module-port';
+import { closeEditorPanels } from '../../kit/presentation/mobile-panel-owner.js';
 import { createScenePicking } from '../../view-3d/presentation/scene-picking.js';
 import { createThreeViewport } from '../../view-3d/presentation/three-viewport';
 import { createDrawPace } from '../../view-3d/presentation/draw-pace';
@@ -235,7 +236,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         shellPort.connect(createEditorShell({ dom, shellState, geometry, model, lifetime, elements }));
         // Make: the selected piece taken down to its parts, in the editor's own view, toolbar and panel. Its full drawing set
         // is the paid one (bound below).
-        const closePanels = () => { shell.closeDD(); inspector.hidePop(); elements.app.classList.remove('props-open'); elements.app.classList.add('props-hidden'); };
+        const closePanels = () => { shell.closeDD(); closeEditorPanels(elements.app); };
         const pieceQuotes = createPieceQuotes(specOffered.studioCtx), priceEstimatesOn = features.on('price-estimates');
         const make = makeOn ? createMakeView(specOffered.studioCtx, { dom, lifetime, resources, camera, scene: () => model.scene,
             ...(drawingsOn ? { openDrawings: () => drawings?.open() } : {}), toast: message => shell.toast(message),

@@ -62,7 +62,6 @@ export function createEditorGestures({ studioCtx, dom, camera, rendering, inspec
         rendering.clearSettling();
         inspector.hidePop();
         inspector.showPop({ clientX: resources.cv.getBoundingClientRect().left + 30, clientY: resources.cv.getBoundingClientRect().top + 30 }, '#pop3');
-        cameraState.vsT = cameraState.vs;
         cameraState.vzT = cameraState.vz;
         inspector.movementUI();
         resources.cv.focus({ preventScroll: true });

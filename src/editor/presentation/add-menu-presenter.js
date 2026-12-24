@@ -82,14 +82,19 @@ export function createAddMenuPresenter({ studioCtx, $, model, geometry, addCabin
         cards.splice(placeOfCard(piece.state, list.length), 0, ...kneeSpaceCard(piece));
         return cards.join('');
     }
-    /** The bay the choices shown are for. @type {number | undefined} */
-    let shownFor;
-    /** Shows the choices for the chosen bay, where another one's stand. */
+    /** The space the choices shown are for. */
+    let shownFor = '';
+    /** What is added goes into the chosen space of the chosen piece; into the room it is the same wherever a person last was. */
+    function space() {
+        const { id, chosen } = model.activeCabinet();
+        return $('#pop2').dataset.addContext ? 'room' : JSON.stringify([id, chosen.bay, chosen.space]);
+    }
+    /** Shows the choices for the chosen space, where another one's stand. */
     function syncAddChoices() {
-        if (shownFor !== model.activeCabinet().chosen.bay) renderAddChoices();
+        if (shownFor !== space()) renderAddChoices();
     }
     function renderAddChoices() {
-        shownFor = model.activeCabinet().chosen.bay;
+        shownFor = space();
         const browser = $('#pop2').querySelector('.mobile-add-browser');
         const categories = browser.querySelector('.mobile-add-categories'), products = browser.querySelector('.mobile-add-products');
         const context = $('#pop2').dataset.addContext, furniture = context === 'furniture';

@@ -101,7 +101,7 @@ test('camera module can animate a view using presentation ports without mounting
  await platformLoaded;
  const THREE=await import('three');
  const {createCameraController}=await import('../src/view-3d/presentation/camera-controller.js');
- const view={az:0,el:.1,dist:500,tgt:new THREE.Vector3(0,100,0),tgtY:100,vs:0,vsT:0,vz:1,vzT:1,camGoal:null,zoomTarget:null,zoomAnchor:null,zoomFocus:null,reducedCameraMotion:{matches:true},activeCabinet:()=>({x:0,y:0,z:0,angle:0}),S:{w:200,h:200,d:60},focusOn:false,inside:()=>false};
+ const view={az:0,el:.1,dist:500,tgt:new THREE.Vector3(0,100,0),tgtY:100,vs:0,vz:1,vzT:1,camGoal:null,zoomTarget:null,zoomAnchor:null,zoomFocus:null,reducedCameraMotion:{matches:true},activeCabinet:()=>({x:0,y:0,z:0,angle:0}),S:{w:200,h:200,d:60},focusOn:false,inside:()=>false};
  Object.assign(view,createCameraController(require('./helpers/editor-fixture.cjs').dependencies(view)));
  view.cameraZoom(.5);assert.equal(view.dist,250);assert.equal(view.zoomTarget,null);
 });
