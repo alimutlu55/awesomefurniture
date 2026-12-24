@@ -3,7 +3,7 @@ import { takesSlidingDoors } from '../../design/domain/furniture/furniture-trait
 import { SLIDING_CARRIAGES, slides, slidingLeafCounts, slidingLeafWidth, slidingLeaves, slidingPull, slidingSetup, slidingSpan,
   type SlidingLeaf } from '../../furniture/domain/wardrobe/sliding-doors';
 import { pulloutNotice, slidingAccess, slidingRemedies, type PulloutAccess } from '../../furniture/domain/geometry/wardrobe-rules/sliding-access';
-import { getDecor } from '../../catalogue/domain/materials/decor-catalog';
+import { getDecor, swatchPicture } from '../../catalogue/domain/materials/decor-catalog';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { handleFinishDef, handleLabel } from '../../catalogue/domain/wardrobe/handles';
 import { remedyButton } from '../../furniture/application/commands/sliding-commands';
@@ -11,7 +11,7 @@ import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { PieceDesignCommands } from '../../furniture/application/commands/piece-design-commands';
 import { type StudioContext, requireStudioCtx } from '../../catalogue/domain/studio-context';
 import { createSlidingDoorsChoices, type SlidingChoice } from './sliding-doors-choices';
-import { typeCard } from '../../furniture/presentation/front-style-cards';
+import { sayDoors, typeCard } from '../../furniture/presentation/front-style-cards';
 
 export type SlidingPanelCommands = Pick<PieceDesignCommands,
   'setSlidingDoors' | 'setSlidingLeafDecor' | 'setSlidingPanels' | 'setSlidingPanelDecor' | 'applyRemedy'>;
@@ -37,7 +37,7 @@ const panelsArt = (shares: readonly number[]) => `<svg viewBox="0 0 46 46" aria-
 
 /** What a swatch shows: the decor's picture where it has one, else its colour. */
 function paint(mine: Pick<Mounted, 'studioCtx'>, pic: HTMLElement, id: string) {
-  const sku = getDecor(mine.studioCtx, id), src = sku.pbr.swatchUrl ?? sku.pbr.textureUrl;
+  const sku = getDecor(mine.studioCtx, id), src = swatchPicture(sku);
   pic.style.backgroundColor = sku.pbr.baseHex;
   pic.style.backgroundImage = src ? `url("${src}")` : '';
 }
@@ -165,6 +165,7 @@ export function syncSlidingDoors(root: HTMLElement, design: EditorDesign) {
     mark(card, on);
     card.hidden = !takesSlidingDoors(design) || (!on && !createSlidingDoorsChoices({ studioCtx: mine.studioCtx }).canStartSliding(design));
   }
+  if (card) sayDoors(card, 'sliding', on ? slidingLeaves(mine.studioCtx, design).map(leaf => leaf.x1 - leaf.x0) : undefined);
   section.hidden = !on;
   if (!on) { mine.pick = null; return; }
   const setup = slidingSetup(mine.studioCtx, design), { x0, x1 } = slidingSpan(mine.studioCtx, design), counts = slidingLeafCounts(mine.studioCtx, design);

@@ -40,8 +40,11 @@ export function putBack(cabinet: EditorCabinet, before: EditorCabinet): void {
  */
 export function createWallStripCommands(studioCtx: StudioContext, getScene: () => EditorScene, options: WallStripOptions) {
   const { checkpoint, discardCheckpoint, report, active, resize } = options;
-  const { gapOf, offers } = createStripsFollow({ studioCtx });
+  const { gapOf, wallAt, offers } = createStripsFollow({ studioCtx });
   return {
+    /** How far the chosen piece is from the wall on each side and from the ceiling (cm); a side with none is left out. */
+    wallsAround: (): Partial<Record<StripSide, number>> =>
+      Object.fromEntries(STRIP_SIDES.flatMap(side => { const away = wallAt(getScene(), active(), side); return away === undefined ? [] : [[side, away]]; })),
     /** The sides of the chosen piece a strip can go on, or has one on: those with a wall, or the ceiling, within reach. */
     wallStripOffers(): WallStripOffer[] {
       const cabinet = active();

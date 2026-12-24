@@ -3,6 +3,7 @@ import type { BoardDecorSKU } from '../../catalogue/domain/materials/decor-types
 import { DEFAULT_FRONT } from '../domain/wardrobe/front-styles';
 import { styleFits, type FrontLeaf } from '../domain/wardrobe/front-geometries';
 import { frontStyleArt } from './front-style-art';
+import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
 import { esc } from './leaf-popover-cards';
 
 interface StyleContext {
@@ -23,8 +24,16 @@ export function panelPhoto(kind: string | undefined) {
   return photo(panel);
 }
 
-/** What a door type's card shows: its photo and its name. */
-export const typeCard = (kind: string, name: string) => `<span class="door-art">${photo('panel-' + kind)}</span><span>${name}</span>`;
+/** What each type of doors is, in a few words. */
+const TYPE_NOTES: Readonly<Record<string, string>> = { none: 'Open shelves', hinged: 'Open on hinges', glass: 'In a frame', sliding: 'Need no room in front' };
+/** What a door type's card shows: its photo and its name, and beside the room what it is. */
+export const typeCard = (kind: string, name: string) => `<span class="door-art">${photo('panel-' + kind)}</span><span>${name}</span><small class="bar-only" data-type-note>${TYPE_NOTES[kind] ?? ''}</small>`;
+/** The doors a piece has are said on their type's card: how many, and how wide where they are alike. Cm. */
+export function sayDoors(card: HTMLElement, kind: string, widths: readonly number[] | undefined) {
+  const [first, ...others] = widths ?? [], alike = first !== undefined && others.every(width => Math.abs(width - first) < .1);
+  const note = card.querySelector('[data-type-note]')!, says = first === undefined ? TYPE_NOTES[kind] ?? '' : alike ? `${widths!.length} doors, ${lengthWithUnit(first)} each` : `${widths!.length} doors`;
+  if (note.textContent !== says) note.textContent = says;
+}
 
 function photo(name: string) {
   return `<span class="door-photo" aria-hidden="true" style="background-image:url('/assets/picker/fronts/${encodeURIComponent(name)}.webp')"></span>`;
@@ -46,5 +55,5 @@ export function styleCard(style: FrontStyleDef, label: string, key: 'front-style
   return `<button type="button" class="${on ? 'on' : ''}" data-${key}="${esc(style.key)}" aria-pressed="${on}"`
     + (blocked ? ' disabled' : '') + '>'
     + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke="#67584a" stroke-width=".55" aria-hidden="true">${frontStyleArt(style)}</svg>${image}</span>`
-    + `<span>${esc(label)}</span><small>${blocked ?? ''}</small></button>`;
+    + `<span>${esc(label)}</span><small>${blocked ?? ''}</small>${style.note ? `<small class="bar-only" data-style-note>${esc(style.note)}</small>` : ''}</button>`;
 }

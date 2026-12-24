@@ -7,6 +7,7 @@ import { styleBlockReason, styleCard } from '../../furniture/presentation/front-
 import { madeFrontLeaf } from '../../furniture/domain/wardrobe/made-fronts';
 import { itemFrontTools } from '../../furniture/domain/drawings/fronts';
 import { styleFits } from '../../furniture/domain/wardrobe/front-geometries';
+import { foldCards } from '../../kit/presentation/folded-cards';
 import { esc } from '../../furniture/presentation/leaf-popover-cards';
 import { frontRevealSteps } from '../../furniture/domain/wardrobe/front-values';
 import { frontRevealChoices } from '../../catalogue/domain/construction/front-reveal-choices';
@@ -54,6 +55,7 @@ export function appendDoorStyle(root: HTMLElement, commands: Commands, catalog: 
     if (b) commands.setFrontReveal(Number(b.dataset.frontReveal));
   };
   for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-overlay]')) b.onclick = () => commands.setFrontOverlay(b.dataset.frontOverlay as FrontOverlay);
+  foldCards(section.querySelector('.door-style-title')!, section.querySelector('.door-styles')!);
   root.appendChild(section);
 }
 

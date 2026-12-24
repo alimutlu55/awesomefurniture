@@ -52,7 +52,7 @@ export function createFrontPanels({ studioCtx }: { readonly studioCtx: StudioCon
     });
     const follow = () => { const look = can(); head.hidden = !look.style || !look.handle; };
     const drawn = draw(follow);
-    const show = bindPanelTabs(tabs, pages, index => pages[index]!.replaceChildren(index ? drawn.handle() : drawn.style()));
+    const show = bindPanelTabs(tabs, pages, { shown: index => pages[index]!.replaceChildren(index ? drawn.handle() : drawn.style()) });
     list.append(...tabs); head.append(list); panel.append(head, ...pages);
     follow();
     show(can().style ? 0 : 1);

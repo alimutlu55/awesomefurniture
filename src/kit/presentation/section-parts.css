@@ -91,10 +91,15 @@
  #app .bar-cards.three .bar-card>:is(b,small){grid-column:1/-1;margin-left:3px;margin-right:2px}
  .bar-cards>.bar-head{grid-column:1/-1;margin:0}
  .bar-cards>*~.bar-head{margin-top:14px}
+ /* A panel of tabs with all its pages on one (panel-tabs.ts). */
+ #app[data-left-bar] .all-beside>[role="tabpanel"][hidden]{display:block!important}
+ /* The first of a long group, and the one chosen (folded-cards.ts). */
+ .bar-folded>:nth-child(n+5):not(.on),.bar-folded:has(>.on:nth-child(n+5))>:nth-child(4){display:none!important}
  #app .bar-card{
   position:relative;box-sizing:border-box;width:100%;min-width:0;height:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(34px,1fr);align-content:start;align-items:start;justify-content:normal;gap:0 6px;
   padding:6px 6px 7px;border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card);box-shadow:0 1px 3px #2b20120f;color:var(--ink);font:inherit;text-align:left;cursor:pointer
  }
+ #app .bar-card[aria-pressed]:not(:has(.bar-use)){grid-template-rows:auto auto auto}
  #app .bar-card:hover{border-color:var(--bar-quiet);box-shadow:0 4px 14px #2b20121c}
  #app .bar-card:is([aria-pressed="true"],.on){border-color:var(--bar-on);box-shadow:0 0 0 1px var(--bar-on)}
  #app .bar-card.no{opacity:1;cursor:default}

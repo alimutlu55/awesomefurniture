@@ -9,7 +9,7 @@ import { createSeveralCommands, type SeveralResult } from '../application/comman
 import { TOOL_ACTIONS } from '../../layout/domain/pieces/contextual-actions.js';
 import { frontStyle } from '../../furniture/domain/wardrobe/front-styles';
 import { slides } from '../../furniture/domain/wardrobe/sliding-doors';
-import { getDecor } from '../../catalogue/domain/materials/decor-catalog';
+import { getDecor, swatchPicture } from '../../catalogue/domain/materials/decor-catalog';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { createMeasureTool, type MeasureToolPorts } from './measure-tool';
 import { createPieceMarks } from '../../kit/presentation/piece-marks';
@@ -94,7 +94,7 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
     const from = several()?.[0] ?? model.scene.activeWardrobe, piece = pieces().find(p => p.id === from);
     if (!piece) return null;
     const materials = resolveMaterials(piece.state), decor = getDecor(studioCtx, materials.frontDecorId ?? materials.carcassDecorId);
-    return { change: { kind: 'match', from: piece.id }, source: piece.id, colour: decor.pbr.baseHex, image: decor.pbr.swatchUrl ?? decor.pbr.textureUrl, name: 'the finish of ' + piece.name };
+    return { change: { kind: 'match', from: piece.id }, source: piece.id, colour: decor.pbr.baseHex, image: swatchPicture(decor), name: 'the finish of ' + piece.name };
   }
   /** The pieces a panel's choice goes to when it is not the selected one's alone: those picked, or, with nothing
    * selected, every piece. Null: the selected piece. */

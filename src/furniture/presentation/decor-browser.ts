@@ -1,5 +1,5 @@
 import type { TargetZone } from '../../design/domain/wardrobe/material-choices';
-import { decorBadge, type BoardDecorSKU } from '../../catalogue/domain/materials/decor-catalog';
+import { decorBadge, swatchPicture, type BoardDecorSKU } from '../../catalogue/domain/materials/decor-catalog';
 import { browseMaterials, materialFilters, type MaterialFilter } from '../../catalogue/domain/materials/material-browser';
 import { bindLoadingImage } from '../../kit/presentation/components/loading-image';
 import { translate } from '../../kit/presentation/i18n/language';
@@ -42,7 +42,7 @@ export function appendDecorBrowser(
       const swatch = doc.createElement('span'); swatch.className = 'decor-swatch'; swatch.dataset.family = sku.category;
       swatch.style.backgroundColor = sku.pbr.baseHex;
       if (sku.plies) swatch.style.backgroundImage = plySwatch(sku.pbr.baseHex);
-      const image = sku.pbr.swatchUrl ?? sku.pbr.textureUrl;
+      const image = swatchPicture(sku);
       if (image) {
         const thumbnail = doc.createElement('img');
         thumbnail.alt = ''; thumbnail.loading = 'lazy'; thumbnail.decoding = 'async';
