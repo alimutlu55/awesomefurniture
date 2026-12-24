@@ -15,6 +15,7 @@ import { createImagePlatform } from './image-platform';
 import { libraryPage, libraryView } from './library-address';
 import { createAccountPlatform } from './account-platform';
 import { createLoadingState, paintLoading } from '../kit/presentation/components/loading-state';
+import { translateInSense } from '../kit/presentation/i18n/language';
 import { noopAnalytics, type AnalyticsPort } from '../usage/application/analytics-port';
 import type { AnalyticsEventMap } from '../usage/domain/analytics-events';
 import { starterDesignFromUrl } from '../ideas/domain/project/starter-design';
@@ -52,7 +53,8 @@ export function createDesignWorkspace({
   root, platform, changed, initialLink, checkout = null, analytics = noopAnalytics,
   returnVisit = null, keepWork = null, usageConsent = null, features, specOffer, studio, legalPages = false,
 }: WorkspaceOptions) {
-  const collection = createDesignCollection(platform.page.studioCtx, platform.repository, platform.drafts, () => crypto.randomUUID());
+  const collection = createDesignCollection(platform.page.studioCtx, platform.repository, platform.drafts, () => crypto.randomUUID(),
+    words => translateInSense(words, 'of a design'));
   const { projectToScene } = createEditorMapper({ studioCtx: platform.page.studioCtx });
   let mounted: ReturnType<typeof mountEditor> | null = null;
   let sessions: ReturnType<typeof connectSessions> | null = null;

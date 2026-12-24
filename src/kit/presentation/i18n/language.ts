@@ -10,7 +10,9 @@ let language: AppLanguage = 'en', messages: Messages = {}, request = 0;
 let fixedDocumentTitle: string | null = null;
 const listeners = new Set<() => void>();
 export const currentLanguage = () => language;
-export const translate = (source: string) => translateMessage(source, messages);
+export const translate = (source: string) => translateMessage(source, messages, language);
+/** One English word can mean two things: "Front" in the sense "door or drawer" is the message "Front (door or drawer)" where a language has one, else the plain "Front". */
+export const translateInSense = (source: string, sense: string) => translateMessage(source, messages, language, sense);
 export function setDocumentTitle(title: string | null): void {
   fixedDocumentTitle = title;
 }
@@ -27,7 +29,7 @@ export async function setLanguage(next: AppLanguage, persist = true): Promise<vo
   if (typeof document !== 'undefined') {
     document.documentElement.lang = next;
     // The studio's page title (B66): furnidraw's is one of the app's messages, so it is translated; a business's name shows as written.
-    document.title = fixedDocumentTitle === null ? document.title : translate(fixedDocumentTitle);
+    document.title = fixedDocumentTitle === null ? document.title : messages[fixedDocumentTitle] ?? fixedDocumentTitle;
   }
   if (persist) {
     try { localStorage.setItem(LANGUAGE_KEY, next); } catch { /* Preferences can be unavailable in private mode. */ }

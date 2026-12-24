@@ -1,6 +1,8 @@
 import { createBrowserSupabase } from '../saving/infrastructure/supabase/client';
 import { browserStorage } from '../kit/infrastructure/browser-storage';
+import { translate, translateInSense } from '../kit/presentation/i18n/language';
 import { UNREADABLE_COPY } from '../saving/application/browser-copy';
+import { nameWith } from '../saving/application/design-collection';
 import { BLOCKED_STORAGE, BLOCKED_STORAGE_MESSAGE } from '../saving/infrastructure/persistence/blocked-storage';
 import { createBrowserDrafts } from '../saving/infrastructure/persistence/browser-drafts';
 import { createProjectRecords, SupabaseProjectRepository, unopenedShareMessage } from '../saving/infrastructure/supabase/project-repository';
@@ -141,7 +143,7 @@ async function openShared({ client, business, loadPublicSession }: SharedDesigns
     const shared = await loadPublicSession(client, requestedId, business);
     // The recipient sees the shared design but edits an independently owned session.
     return { ...NOTHING, sharedSession: 'opened', draft: { document: {
-      ...shared.document, id: crypto.randomUUID(), name: shared.document.name.slice(0, 113) + ' · Copy',
+      ...shared.document, id: crypto.randomUUID(), name: nameWith(shared.document.name, translateInSense('Copy', 'of a design')),
     }, expectedRevision: null } };
   } catch {
     const sharedSession = 'invalid';
@@ -193,7 +195,7 @@ export async function prepareSession(page: PageCatalog, url: URL, starter?: Proj
   }
   const { saved, sharedSession } = opening;
   const deferCreation = !opening.draft || (!saved && opening.draft.expectedRevision === null && !drafts.read(opening.draft.document.id));
-  const draft = opening.draft ?? { document: createProject(crypto.randomUUID(), 'Untitled design'), expectedRevision: null };
+  const draft = opening.draft ?? { document: createProject(crypto.randomUUID(), translate('Untitled design')), expectedRevision: null };
   return { page, client, user, repository, storage, drafts, draft, saved, deferCreation, warning: opening.warning ?? (kept ? warning : BLOCKED_STORAGE_MESSAGE),
     handover, sharedSession, switched };
 }

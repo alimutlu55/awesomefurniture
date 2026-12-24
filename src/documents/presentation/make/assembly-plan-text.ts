@@ -5,6 +5,8 @@ import { skirtingTakenOff } from '../../../layout/domain/pieces/piece-skirting';
 import { roomHeight } from '../../../design/domain/studio/studio';
 import { createMakePanelTabs } from './make-panel-tabs';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
+import { hardwareWords } from './hardware-words';
+import { translate } from '../../../kit/presentation/i18n/language';
 
 /**
  * The assembly plan (build/domain/assembly-plan.ts) in words and markup: what Assembly Studio's guidance shows for the
@@ -41,23 +43,21 @@ export function createAssemblyPlanText({ studioCtx }: { readonly studioCtx: Stud
   requireStudioCtx(studioCtx, 'createAssemblyPlanText');
   const { hardwareDisplay } = createMakePanelTabs({ studioCtx });
 
-  /** What a fix is, counted: "3 × Connector screw 7 × 50". */
-  function fixName(f: PlanFix): string {
-    const shown = hardwareDisplay({ kind: f.kind, ...(f.size ? { size: f.size } : {}), ...(f.item ? { item: f.item } : {}) });
-    return `${f.qty} × ${shown.name}${shown.size ? ' ' + shown.size : ''}`;
-  }
+  /** What a fix is, counted, in the page's language: "3 × Connector screw 7 × 50". */
+  const fixName = (f: PlanFix) =>
+    `${f.qty} × ${hardwareWords(hardwareDisplay({ kind: f.kind, ...(f.size ? { size: f.size } : {}), ...(f.item ? { item: f.item } : {}) }))}`;
 
-  /** A step as plain lines, for paper: its heading, each board going in with what fixes it, the hardware, the checks. */
+  /** A step as plain lines, for paper, in the page's language: its heading, each board going in with what fixes it, the hardware, the checks. */
   function stepLines(step: PlanStep): { readonly text: string; readonly level: 0 | 1 | 2 }[] {
-    const out: { text: string; level: 0 | 1 | 2 }[] = [{ text: `${step.n}. ${step.title}  ·  about ${duration(step.minutes)}  ·  ${people(step.people)}`, level: 0 }];
+    const out: { text: string; level: 0 | 1 | 2 }[] = [{ text: [`${step.n}. ${translate(step.title)}`, ...[`about ${duration(step.minutes)}`, people(step.people)].map(translate)].join('  ·  '), level: 0 }];
     const fix = (f: PlanFix) => {
-      out.push({ text: [fixName(f), fixParts(f), fixSetOut(f)].filter(Boolean).join(' · '), level: 2 });
-      const more = [fixHeld(f), f.note].filter(Boolean).join('. ');
+      out.push({ text: [fixName(f), ...[fixParts(f), fixSetOut(f)].filter(Boolean).map(translate)].join(' · '), level: 2 });
+      const more = [fixHeld(f), f.note].flatMap(text => text ? [translate(text)] : []).join('. ');
       if (more) out.push({ text: more, level: 2 });
     };
-    for (const p of step.places) { out.push({ text: p.text, level: 1 }); step.fixes.filter(f => f.after === p.board).forEach(fix); }
+    for (const p of step.places) { out.push({ text: translate(p.text), level: 1 }); step.fixes.filter(f => f.after === p.board).forEach(fix); }
     step.fixes.filter(f => f.after === undefined).forEach(fix);
-    for (const c of step.checks) out.push({ text: 'Check: ' + checkLine(c), level: 1 });
+    for (const c of step.checks) out.push({ text: translate('Check: ' + checkLine(c)), level: 1 });
     return out;
   }
 
@@ -65,8 +65,8 @@ export function createAssemblyPlanText({ studioCtx }: { readonly studioCtx: Stud
   function stepMarkup(step: PlanStep): string {
     const fix = (f: PlanFix) => {
       const where = [fixParts(f), fixSetOut(f)].filter(Boolean).join(' · ');
-      return `<li class="as-plan-fix"><b translate="no">${esc(fixName(f))}</b>${where ? `<span translate="no">${esc(where)}</span>` : ''}`
-        + `${f.how ? `<small>${esc(f.how)}</small>` : ''}${fixHeld(f) ? `<small translate="no">${esc(fixHeld(f))}</small>` : ''}${f.note ? `<small>${esc(f.note)}</small>` : ''}</li>`;
+      return `<li class="as-plan-fix"><b translate="no">${esc(fixName(f))}</b>${where ? `<span>${esc(where)}</span>` : ''}`
+        + `${f.how ? `<small>${esc(f.how)}</small>` : ''}${fixHeld(f) ? `<small>${esc(fixHeld(f))}</small>` : ''}${f.note ? `<small>${esc(f.note)}</small>` : ''}</li>`;
     };
     const placed = step.places.map(p => {
       const mine = step.fixes.filter(f => f.after === p.board);
