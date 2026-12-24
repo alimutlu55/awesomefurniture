@@ -200,9 +200,8 @@ export function hardwareModel3d(
       g.add(dowelMesh(rod, material));
       return g;
     }
-    if (entry.key === 'confirmat' || entry.key === 'screw' || entry.key === 'nail') {
-      return screwFastenerMesh(entry.key, entry.display.listLine.defaultSpec, rod, cone, material);
-    }
+    const screw = (['confirmat', 'screw', 'nail'] as const).find(kind => kind === entry.key);
+    if (screw) return screwFastenerMesh(screw, entry.display.listLine.defaultSpec, rod, cone, material);
     return buildEntryPrimitivesGroup(entry, lod, box, rod, cone, material);
   }
   if (family === 'cabinet-leg') {

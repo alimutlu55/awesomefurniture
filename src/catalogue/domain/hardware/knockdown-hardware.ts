@@ -73,6 +73,7 @@ export const CABINEO_ENTRY = {
     },
     drawingMark: { symbol: 'connector-cross', label: 'Cabineo' },
     listLine: { label: 'Cabineo connector', unit: 'pc', defaultSpec: '12' },
+    make: { icon: 'M5 8h14v8H5zM8 12h11M17 10v4' },
   },
   source: 'Lamello Cabineo 12 and Cabineo 8: housing 33.8 × 16.5 × 10.8 mm, pocket three Ø15 mm bores 11.2 mm apart, the first'
     + ' 3.6 mm from the joint, 11 mm deep for a housing resting on the face; screw 5 mm under that face into a Ø5 mm hole 12 mm'
@@ -145,6 +146,7 @@ export const CLAMEX_ENTRY = {
     },
     drawingMark: { symbol: 'connector-cross', label: 'Clamex' },
     listLine: { label: 'Clamex P-14', unit: 'pair', defaultSpec: 'P-14' },
+    make: { icon: 'M3 9h8v6H3zM13 9h8v6h-8zM11 12h2M7 12a1 1 0 1 0 0.1 0' },
   },
   source: 'Lamello Clamex P-14: 64 × 27 × 9.7 mm, P-System groove 14 mm deep cut with the Zeta P2\'s Ø100.4 × 7 mm cutter (mouth'
     + ' about 69.6 mm), Ø6 mm access hole 7.5 mm from the joint, closed with a 4 mm hex key; butt joints from 15 mm, mitres from'

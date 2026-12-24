@@ -279,9 +279,11 @@ export function assemblyStageSpec(stage: AssemblyStage): AssemblyStageSpec | und
 
 /**
  * The single domain hardware registry.
- * Every piece of furniture hardware is declared here in millimetres and read across the whole app.
+ * Every piece of furniture hardware is declared here in millimetres and read across the whole app: what it is called and
+ * drawn as, where Make sets it out, what it costs. TO ADD ONE: write its entry, `{…} satisfies HardwareEntry`, and name it in
+ * this list.
  */
-export const HARDWARE: readonly HardwareEntry[] = [
+const ENTRIES = [
   RUNNER_ENTRY,
   DRAWER_LOCK_ENTRY,
   DRAWER_CATCH_ENTRY,
@@ -321,7 +323,16 @@ export const HARDWARE: readonly HardwareEntry[] = [
   CABINET_LED_ENTRY,
   APPLIANCE_KIT_ENTRY,
   VENT_GRILLE_ENTRY,
-];
+] as const satisfies readonly HardwareEntry[];
+export const HARDWARE: readonly HardwareEntry[] = ENTRIES;
+
+type Keys = typeof ENTRIES[number]['key'];
+/** Every entry's key. No key at all where an entry is annotated (`: HardwareEntry`) instead: its own key is lost then, and any
+ * word would pass for hardware. */
+export type HardwareKey = Uncapitalize<string> extends Keys ? never : Keys;
+/** Hardware Make sets out in a piece, by its entry's key: every entry that says how Make shows it (`display.make`). */
+export type PlacedKind = Extract<typeof ENTRIES[number], { readonly display: { readonly make: object } }>['key'];
+export const isPlaced = (entry: HardwareEntry): entry is HardwareEntry & { readonly key: PlacedKind } => entry.display.make !== null;
 
 const BY_KEY = new Map<string, HardwareEntry>(HARDWARE.map(h => [h.key, h]));
 
@@ -335,6 +346,12 @@ export function requireHardware(key: string): HardwareEntry {
   const entry = BY_KEY.get(key);
   if (!entry) throw new Error(`Unknown hardware entry "${key}"`);
   return entry;
+}
+
+/** What Make calls and draws each kind it sets out: its short name, else its list label, and its icon's path. */
+export function makeDisplay(kind: PlacedKind): { readonly name: string; readonly icon: string } {
+  const { make, listLine } = requireHardware(kind).display;
+  return { name: make!.name ?? listLine.label, icon: make!.icon };
 }
 
 export function hardwareByCategory(category: HardwareCategory): HardwareEntry[] {

@@ -64,6 +64,7 @@ export const DOMINO_ENTRY = {
     },
     drawingMark: { symbol: 'connector-cross', label: 'Domino' },
     listLine: { label: 'Loose tenon', unit: 'pc', defaultSpec: '5 × 30' },
+    make: { icon: 'M4 9h16v6H4zM7 9v6M17 9v6' },
   },
   source: 'Festool DOMINO system: tenon 5 × 19 × 30 mm, DF 500 depth stops 12, 15, 20, 25 and 28 mm, mortise depth half the tenon'
     + ' length or two that add up to it, joining depth at least 3 mm less than the board (Festool DOMINO DF 500 manual; Festool'
@@ -132,6 +133,7 @@ export const BISCUIT_ENTRY = {
     },
     drawingMark: { symbol: 'connector-cross', label: 'Biscuit' },
     listLine: { label: 'Biscuit', unit: 'pc', defaultSpec: 'No. 20' },
+    make: { icon: 'M4 12a8 4 0 1 0 16 0a8 4 0 1 0-16 0' },
   },
   source: 'Lamello Original wood biscuit size 20: 56 × 23 × 4 mm beech, 4 mm groove at the 12.3 mm depth setting of a Ø100 × 4 mm'
     + ' cutter, workpiece at least 71 mm wide, at least 13 mm thick for a groove in its face (Lamello System brochure and catalogue'

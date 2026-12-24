@@ -1,11 +1,12 @@
 import type { Fitting } from '../boards/joinery';
-import { FITTING_HARDWARE_KEYS } from '../../../catalogue/domain/hardware/fitting-hardware';
+import { fittingHardware } from '../../../catalogue/domain/hardware/fitting-hardware';
+import { CARGO_MECHANISM_ENTRY } from '../../../catalogue/domain/hardware/hardware-registry';
 import type { Board } from '../boards/cabinet-boards';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import type { DrawerBox } from '../boards/drawer-box';
 import { seatHeight } from '../kitchen/kitchen-seats';
 import { interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';
-import { type FittingHardware, applianceKg, fitting, hasTrait } from '../../../design/domain/wardrobe/fittings';
+import { applianceKg, fitting, hardwareKeysOf, hasTrait } from '../../../design/domain/wardrobe/fittings';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { setIn } from '../wardrobe/fitting-sets';
 import { purposeDef } from '../../../design/domain/wardrobe/purposes';
@@ -78,17 +79,15 @@ type CarrierKind = Carrier['kind'];
 
 /** The hardware a fitting's contents rest on: the set named last (a cargo pull-out's frame, not the runners under it). */
 function hardwareKeyOf(kind: string): string | undefined {
-  const last = fitting(kind)?.hardware?.at(-1);
-  return last ? FITTING_HARDWARE_KEYS[last] : undefined;
+  return fittingHardware(kind).at(-1)?.key;
 }
 
-const RUNNERS: FittingHardware = 'runners';
 /** What carries a fitting's contents, from what it is and what it is built with (fittings.ts). */
 function carrierOf(kind: string): CarrierKind {
   if (hasTrait(kind, 'hanging')) return hasTrait(kind, 'fixedRail') ? 'rail' : 'lift';
-  const built: readonly FittingHardware[] = fitting(kind)?.hardware ?? [];
+  const built = hardwareKeysOf(kind);
   // A box on drawer runners and nothing else; a frame on runners of its own (a cargo pull-out) is a pull-out.
-  if (built.length > 0 && built.every(h => h === RUNNERS)) return 'drawer';
+  if (built.length > 0 && built.every(key => key === 'runner')) return 'drawer';
   return hasTrait(kind, 'pullout') ? 'pullout' : 'boards';
 }
 
@@ -177,7 +176,7 @@ export function piecesContents(studioCtx: StudioContext, design: EditorDesign, b
           return;
         }
         // Another set: one level over its footprint, or a frame Make did not set out as the frames sold for a base unit.
-        const framed = hardware === FITTING_HARDWARE_KEYS.cargoMechanism;
+        const framed = hardware === CARGO_MECHANISM_ENTRY.key;
         const area = Math.max(0, pos.w - DRAWER_INSET.w) * Math.max(0, design.d - DRAWER_INSET.d) / 1e4;
         const kg = framed ? FRAME_TIERS * storedMass(load, area, pos.w / 100) : mass(load, area, pos.w / 100, high);
         out.push({ ...base, kg, carried: { kind: 'pullout', hardware } });

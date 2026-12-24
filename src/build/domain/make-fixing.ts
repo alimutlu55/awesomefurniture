@@ -1,7 +1,7 @@
-import type { FittingKind, Hole } from '../../catalogue/domain/hardware/placed-hardware';
+import type { Hole } from '../../catalogue/domain/hardware/placed-hardware';
 import type { Vec3 } from '../../basics/domain/geometry/vec3';
 import { onPulloutFrame } from '../../furniture/domain/kitchen/cargo-pullout';
-import { DOWEL_ENTRY, HARDWARE } from '../../catalogue/domain/hardware/hardware-registry';
+import { DOWEL_ENTRY, HARDWARE, isPlaced, type PlacedKind } from '../../catalogue/domain/hardware/hardware-registry';
 import type { MakePiece } from './make-parts';
 import type { Measure } from './make-measures';
 
@@ -10,11 +10,8 @@ export const WAIT = 10;
 const DOWEL_EDGE_DEPTH = DOWEL_ENTRY.drilling[1]!.depthMm;
 /** Hardware put in before the boards it joins come together, into a board lying on the floor or one already standing:
  * declared by `assembly.phase` (`before-place` or `lying-before-place` without `fittedFirst`) in the hardware registry. */
-export const FITTED_BEFORE: ReadonlySet<FittingKind> = new Set(
-  HARDWARE.filter(h => !h.assembly.fittedFirst && (h.assembly.phase === 'before-place' || h.assembly.phase === 'lying-before-place')).map(
-    h => h.key as FittingKind,
-  ),
-);
+export const FITTED_BEFORE: ReadonlySet<PlacedKind> = new Set(HARDWARE.filter(isPlaced)
+  .filter(h => !h.assembly.fittedFirst && (h.assembly.phase === 'before-place' || h.assembly.phase === 'lying-before-place')).map(h => h.key));
 
 /** Where a fitting goes in: the point it ends at (a screw's head at the hole's mouth), the way it travels (a unit
  * vector, into the board) and the board it goes in through (null for hardware standing on its own). */

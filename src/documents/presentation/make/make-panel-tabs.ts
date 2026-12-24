@@ -1,7 +1,4 @@
-import type { FittingKind } from '../../../catalogue/domain/hardware/placed-hardware';
-import { CARGO_MECHANISM_ENTRY, hardware } from '../../../catalogue/domain/hardware/hardware-registry';
-import { BISCUIT_ENTRY, DOMINO_ENTRY } from '../../../catalogue/domain/hardware/joiner-hardware';
-import { CABINEO_ENTRY, CLAMEX_ENTRY } from '../../../catalogue/domain/hardware/knockdown-hardware';
+import { CARGO_MECHANISM_ENTRY, hardware, makeDisplay, type PlacedKind } from '../../../catalogue/domain/hardware/hardware-registry';
 import type { CutLayout } from '../../../build/domain/make-cut-layout';
 import type { StockSheetSize } from '../../../furniture/domain/make/stock-sheet';
 import { METHODS } from '../../../furniture/domain/construction/methods';
@@ -19,30 +16,8 @@ import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-/** Hardware by what it is called and drawn as: a small line icon (24 × 24) beside its name. */
-export const FITTING_NAMES: Record<FittingKind, string> = {
-  confirmat: 'Connector screw', cam: 'Cam connector', bolt: 'Cam bolt', dowel: 'Dowel',
-  domino: DOMINO_ENTRY.display.listLine.label, biscuit: BISCUIT_ENTRY.display.listLine.label,
-  cabineo: CABINEO_ENTRY.display.listLine.label, clamex: CLAMEX_ENTRY.display.listLine.label, screw: 'Screw', nail: 'Nail', pin: 'Shelf pin', hinge: 'Hinge',
-  plate: 'Hinge plate', runner: 'Runners, pair', handle: 'Handle', rail: 'Hanging rail', support: 'Rail support', leg: 'Leg', furnitureLeg: 'Furniture leg', plinthClip: 'Plinth clip',
-  hanger: 'Hangers, pair', bracket: 'Wall bracket', drawerLock: 'Drawer lock', drawerCatch: 'Locking device',
-  pullDownRail: 'Pull-down rail', trouserRack: 'Trouser rack', basket: 'Pull-out basket', wasteBins: 'Waste bins', liftFitting: 'Flap lift, set', cornerMechanism: 'Corner mechanism',
-  applianceKit: 'Appliance door kit', shelfBracket: 'Shelf bracket',
-  slidingTrack: 'Sliding door gear', slidingDamper: 'Soft-close damper', slidingProfile: 'Aluminium profile',
-};
-const ICONS: Record<FittingKind, string> = {
-  confirmat: 'M8 4h8M12 4v14l-2 2M12 7l3 1-6 2 6 2-6 2 6 2', screw: 'M8 4h8M12 4v14l-2 2M12 7l3 1-6 2 6 2-6 2 6 2',
-  cam: 'M12 4a8 8 0 1 0 .01 0zM8 12h8', bolt: 'M9 3h6M12 3v18M10 8l4 1M10 11l4 1M10 14l4 1M10 17l4 1', dowel: 'M5 10h14v4H5zM8 10v4M11 10v4M14 10v4',
-  domino: 'M4 9h16v6H4zM7 9v6M17 9v6', biscuit: 'M4 12a8 4 0 1 0 16 0a8 4 0 1 0-16 0',
-  cabineo: 'M5 8h14v8H5zM8 12h11M17 10v4', clamex: 'M3 9h8v6H3zM13 9h8v6h-8zM11 12h2M7 12a1 1 0 1 0 0.1 0', nail: 'M8 4h8M12 4v16', pin: 'M9 6h6v5H9zM12 11v8',
-  hinge: 'M7 12a4 4 0 1 0 .01 0zM11 12h9M16 9v6', plate: 'M5 8h14v8H5zM9 12h.01M15 12h.01', runner: 'M3 9h18v6H3zM3 12h18',
-  handle: 'M5 9h14M7 9v6M17 9v6', rail: 'M3 10h18v4H3z', support: 'M8 6v8a4 4 0 0 0 8 0V6', leg: 'M9 4h6v13H9zM8 20h8', furnitureLeg: 'M5 4h14v2H5zM8 6h7L13 21h-2z', plinthClip: 'M6 8h12v8H6zM10 8V5h4v3',
-  hanger: 'M5 6h14v5H5zM9 11l3 6 3-6', bracket: 'M7 4v16h10', drawerLock: 'M4 10h16v3H4zM12 13v4M9 17h7', drawerCatch: 'M4 6h16v3H4zM7 9h10v9H9l-2-3zM12 12v3',
-  pullDownRail: 'M4 6h16M6 6v9a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V6', trouserRack: 'M4 7h16M7 7v10M11 7v10M15 7v10M19 7v10', basket: 'M4 8h16l-2 10H6zM9 8v10M15 8v10', wasteBins: 'M4 9h7v11H4zM13 9h7v11h-7zM3 9h18M3 5h18',
-  liftFitting: 'M5 19 17 7M17 7h-5M17 7v5M5 19h4', cornerMechanism: 'M12 4a8 8 0 1 0 8 8h-8z', applianceKit: 'M6 4h12v16H6zM9 8h6M9 12h6', shelfBracket: 'M6 5v14h12M6 19 16 9',
-  slidingTrack: 'M3 6h18M3 18h18M7 6v12M13 8v10M10 9l-3 3 3 3M17 9l3 3-3 3', slidingDamper: 'M4 10h11v4H4zM15 12h5M18 9v6', slidingProfile: 'M7 3h4v18H7zM11 6h6M11 18h6',
-};
-export const fittingIcon = (kind: FittingKind) => `<svg class="make-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[kind]}"/></svg>`;
+/** A kind's small line icon (24 × 24), beside its name. */
+export const fittingIcon = (kind: PlacedKind) => `<svg class="make-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${makeDisplay(kind).icon}"/></svg>`;
 /** A size as sold: millimetres when it is a bare number ("550 mm"), as written otherwise ("7 × 50", "110°"). */
 export const sold = (size?: string) => !size ? '' : /^\d+$/.test(size) ? size + ' mm' : size.replace(/^(\d[\d ×.]*)$/, '$1 mm');
 
@@ -51,7 +26,7 @@ export function createMakePanelTabs({ studioCtx }: { readonly studioCtx: StudioC
   requireStudioCtx(studioCtx, 'createMakePanelTabs');
 
   /** Formats hardware items into readable titles and dimensions for buy lists, tables, and chips. */
-  function hardwareDisplay(b: { kind: FittingKind; size?: string; item?: string; finish?: LegFinishKey }): { name: string; size: string } {
+  function hardwareDisplay(b: { kind: PlacedKind; size?: string; item?: string; finish?: LegFinishKey }): { name: string; size: string } {
     const leg = legLineName(studioCtx, b);
     if (leg) return { name: leg, size: sold(b.size) };
     if (b.kind === 'hinge' && b.item) {
@@ -86,7 +61,7 @@ export function createMakePanelTabs({ studioCtx }: { readonly studioCtx: StudioC
     // A variant with a name of its own (a wooden or an expanding dowel, a drawer lock's plate or lever) is called that.
     const variant = b.size ? hardware(b.kind)?.variants?.find(v => v.sizeLabel === b.size && v.label) : undefined;
     if (variant) return { name: variant.label!, size: variant.sizeText ?? sold(b.size) };
-    return { name: FITTING_NAMES[b.kind] ?? hardware(b.kind)?.display.listLine.label ?? b.kind, size: sold(b.size) };
+    return { name: makeDisplay(b.kind).name, size: sold(b.size) };
   }
 
   /** How it goes together (joints, back), whether the drilling checks out, and everything to buy, counted. */
