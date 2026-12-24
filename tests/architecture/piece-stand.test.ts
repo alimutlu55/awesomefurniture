@@ -195,6 +195,7 @@ function dragUp(scene: EditorScene, commands: ReturnType<typeof createSceneComma
   drag.beginWardrobeDrag(pointer(400), 'floor'); drag.moveWardrobeFromPointer(pointer(340)); drag.finishWardrobeDrag();
   return { up: (piece.y || 0) - from.y, across: Math.hypot(piece.x - from.x, piece.z - from.z) };
 }
+const roomIn = (scene: EditorScene) => roomOf(PLATFORM_STUDIO, scene.studio, scene.wardrobes);
 const hungPieces: Record<string, (r: ReturnType<typeof room>) => void> = {
   'kitchen wall cabinet': ({ scene, commands }) => {
     const against = scene.studio!, piece = commands.addKitchenUnit('upper')!, set = pieceOf(PLATFORM_STUDIO, piece).place(roomOf(PLATFORM_STUDIO, against, scene.wardrobes.filter(p => p !== piece)));
@@ -205,19 +206,19 @@ const hungPieces: Record<string, (r: ReturnType<typeof room>) => void> = {
 for (const [name, add] of Object.entries(hungPieces)) test(`piece stand · a ${name} drags up its wall seen from the front or the side, and off it seen from above`, () => {
   for (const [tilt, side] of [[.08, 0], [.08, .4], [.5, 0], [.08, Math.PI / 2]] as const) {
     const r = room(); add(r);
-    assert.equal(pieceOf(PLATFORM_STUDIO, r.scene.wardrobes.at(-1)!).dragsOn(r.scene.studio), 'wall', 'it is on its wall');
+    assert.equal(pieceOf(PLATFORM_STUDIO, r.scene.wardrobes.at(-1)!).dragsOn(roomIn(r.scene)), 'wall', 'it is on its wall');
     const moved = dragUp(r.scene, r.commands, tilt, side);
     assert.ok(moved.up > 10, `tilt ${tilt}, side ${side}: it goes up, by ${moved.up}`);
     assert.ok(moved.across < 12, `tilt ${tilt}, side ${side}: it stays where it is along the wall, ${moved.across}`);
   }
   const r = room(); add(r);
   const piece = r.scene.wardrobes.at(-1)!;
-  assert.equal(pieceOf(PLATFORM_STUDIO, piece).dragsOn(r.scene.studio, 1), 'floor');
+  assert.equal(pieceOf(PLATFORM_STUDIO, piece).dragsOn(roomIn(r.scene), 1), 'floor');
   // Pulled towards the viewer from above, it comes off its wall at its height.
   const turn = piece.angle * Math.PI / 180, y = piece.y;
   assert.ok(r.commands.previewTranslation(piece.id, { x: piece.x + Math.sin(turn) * 40, y: piece.y, z: piece.z + Math.cos(turn) * 40 }));
   assert.equal(piece.y, y);
-  assert.equal(pieceOf(PLATFORM_STUDIO, piece).dragsOn(r.scene.studio), 'floor', 'on no wall it crosses the room');
+  assert.equal(pieceOf(PLATFORM_STUDIO, piece).dragsOn(roomIn(r.scene)), 'floor', 'on no wall it crosses the room');
 });
 
 // A piece is hung by how it stands, never by how high it is saved: a wardrobe saved a few centimetres off the floor
