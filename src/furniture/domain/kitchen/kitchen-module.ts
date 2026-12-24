@@ -9,10 +9,9 @@ import { narrowSizes } from '../size-limit-values';
 import type { FurnitureCategoryId } from '../../../design/domain/furniture/furniture-taxonomy';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
-/** The taxonomy leaf a Cabinets card is filed under (B80): its preset's own `category`, else the kitchen module's. */
-// `key` keeps the type from being all optional, which TypeScript refuses for a preset with no category of its own.
-export const kitchenPresetCategory = (preset: { readonly key: string; readonly category?: FurnitureCategoryId }): FurnitureCategoryId =>
-  preset.category ?? KITCHEN_MODULE.category;
+/** The category a kitchen preset is filed under: its own (B80: the laundry), else its unit's. */
+export const kitchenPresetCategory = (preset: { readonly unit: string; readonly category?: FurnitureCategoryId }): FurnitureCategoryId =>
+  preset.category ?? kitchenUnit(preset.unit).category;
 
 /** Kitchen cabinets: modular base, wall and tall units that share a worktop and plinth along a run.
  * What goes in it is the fitting's fit (furniture/fitting-fit.ts), as in any piece. A unit hangs doors over its open spaces from the one door system a wardrobe has (door-layout.ts doorSpaces): what is

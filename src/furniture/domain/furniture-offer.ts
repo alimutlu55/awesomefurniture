@@ -10,7 +10,7 @@ import { KITCHEN_MODULE, kitchenPresetCategory } from './kitchen/kitchen-module'
 import { fittingLimitOf, offeredFittings } from './wardrobe/fitting-offer';
 import { FURNITURE, type FurnitureKind, type FurnitureModule } from './furniture';
 import { furnitureKind } from '../../design/domain/furniture/furniture-traits';
-import { categoryAncestors, furnitureCategory, type FurnitureCategory, type ROOMS } from '../../design/domain/furniture/furniture-taxonomy';
+import { categoryAncestors, furnitureCategory, tileOf, type FurnitureCategory, type ROOMS } from '../../design/domain/furniture/furniture-taxonomy';
 import type { PiecePreset } from './piece-presets';
 
 /**
@@ -27,8 +27,8 @@ export interface FurnitureOffer {
   readonly categories: readonly CollectionEntry<FurnitureCategory>[];
   readonly rooms: readonly CollectionEntry<typeof ROOMS[number]>[];
   readonly shapes: readonly CollectionEntry<ShapeTemplate>[];
-  /** The offered categories that hold an offered kind's module, a preset of an offered kind or an offered kitchen preset
-   * (B80: the Laundry tile): the Add sheet's tiles. */
+  /** The offered tiles that hold, themselves or in a group of theirs, an offered kind's module, a preset of an offered kind
+   * or an offered kitchen preset (B80: the Laundry tile). */
   readonly tiles: readonly CollectionEntry<FurnitureCategory>[];
   /** The kind a session with nothing in it starts with: the first offered. */
   readonly firstKind: FurnitureKind;
@@ -98,7 +98,7 @@ export function furnitureOffer(studioCtx: Pick<StudioContext, 'offered' | 'all'>
     ...kinds.map(entry => entry.item.category),
     ...storagePresets.map(preset => preset.category),
     ...(offersKind(KITCHEN_MODULE.key) ? kitchenPresets.map(entry => kitchenPresetCategory(entry.item)) : []),
-  ]);
+  ].map(tileOf));
   const tiles = Object.freeze(categories.filter(entry => held.has(entry.id)));
   // Known, not offered: a parent the business does not offer still carries its name.
   const labels = new Map(studioCtx.all('furniture-categories').map(entry => [entry.id, entry.label] as const));

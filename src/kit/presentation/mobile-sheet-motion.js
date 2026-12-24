@@ -8,7 +8,8 @@ export function registerMobileSheetMotion(panel, options) {
     if (!panel.animate) return;
     mounted.set(panel, options);
     options.lifetime.cleanup(() => {
-        snapshots.get(panel)?.remove();
+        const copy = snapshots.get(panel);
+        if (copy) dismiss(copy);
         snapshots.delete(panel);
         mounted.delete(panel);
     });
@@ -53,10 +54,11 @@ export function animateMobileSheetClose(panel) {
     animation.finished.then(finish, finish);
 }
 
+function dismiss(copy) {
+    copy.getAnimations().forEach(animation => animation.cancel());
+    copy.remove();
+}
 /** Switching tools replaces the sheet; dismiss any outgoing visual copies. */
 export function dismissMobileSheetExits(root) {
-    for (const copy of root.querySelectorAll('[data-mobile-sheet-exit]')) {
-        copy.getAnimations().forEach(animation => animation.cancel());
-        copy.remove();
-    }
+    for (const copy of root.querySelectorAll('[data-mobile-sheet-exit]')) dismiss(copy);
 }

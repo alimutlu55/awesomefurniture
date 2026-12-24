@@ -26,12 +26,11 @@ readonly history: Readonly<Pick<ReturnType<typeof import('../../editing/applicat
 readonly changes: import('../../editing/application/changes').Changes;
 readonly shapeInspector: Readonly<Pick<ReturnType<typeof import('../../furniture/presentation/shape-inspector').createShapeInspector>, 'render'>>;
 readonly studioPanel?: Readonly<Pick<ReturnType<typeof import('../../layout/presentation/studio-panel').createStudioPanel>, 'render' | 'products'>> | null;
-readonly kitchenPanel?: Readonly<Pick<ReturnType<typeof import('../../furniture/presentation/kitchen-panel').createKitchenPanel>, 'render' | 'products'>>;
+readonly kitchenPanel?: Readonly<Pick<ReturnType<typeof import('../../furniture/presentation/kitchen-panel').createKitchenPanel>, 'render' | 'products' | 'add'>>;
 readonly roomPanels?: { render(): void } | null;
 /** What the business offers for a new piece and what goes in one: the Add sheet, Add item and a fitting's type menu draw only that (furniture-offer.ts). */
 readonly offer: import('../../furniture/domain/furniture-offer').FurnitureOffer;
 /** The size a new storage piece starts at under the business, for the Add sheet's cards (`storagePieceSize`). */
-readonly startOf: import('../../furniture/presentation/piece-preset-art').PresetStartOf;
 readonly allowAutoDesign?: (piece: import('../../setup/domain/features/feature-registry').FeaturePiece) => boolean;
 readonly allowSketch?: boolean;
 readonly allowStudio?: boolean;

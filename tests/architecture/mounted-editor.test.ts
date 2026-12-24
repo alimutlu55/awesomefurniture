@@ -20,7 +20,7 @@ test('a wardrobe: selected, sized, fitted, undone and redone, looked at in Make,
   const open = await openEditor(t, { kind: 'wardrobe', width: 240, shape: 'regular' }), { expected, saved } = open;
   const tapWardrobe = (height: number) => open.tap(open.editor!, 0, height, 30);
 
-  assert.ok(!shows('button', 'Size'));
+  assert.ok(!shows('button', 'Remove wardrobe 1'));
   await tapWardrobe(100);
   assert.ok(shows('button', 'Remove wardrobe 1'), 'a tap on the wardrobe selects it');
 

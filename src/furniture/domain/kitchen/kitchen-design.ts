@@ -22,8 +22,8 @@ export { kitchenInside } from './kitchen-fill';
  * units start empty; the others come ready made. Every unit starts closed: a door on
  * each space its fittings' own fronts leave (createKitchenDesign).
  * A preset only names a unit and its contents: sizes and rules come from the unit and fittings registries.
- * `category` files it under a taxonomy leaf other than the kitchen module's (B80: a laundry preset); the Cabinets panel's
- * sections, the phone cards and the Add sheet's tiles read it (`kitchenPresetCategory`).
+ * `category` files it elsewhere than its unit (B80: a laundry preset); the Cabinets panel's sections and the catalogue read
+ * it (`kitchenPresetCategory`).
  * `keeps` is what its storage is for where that is not the fitting's usual (a cleaning cupboard keeps cleaning things,
  * not plates): each part whose fitting offers that purpose starts with it, so the engine weighs what is really kept.
  */

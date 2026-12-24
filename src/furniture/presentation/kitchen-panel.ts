@@ -1,6 +1,7 @@
 import { isOwnUnitPreset, unitTypeOf, type CabinetPreset } from '../domain/kitchen/kitchen-unit-types';
 import type { FurnitureOffer } from '../domain/furniture-offer';
 import { kitchenUnit } from '../../design/domain/kitchen/kitchen-units';
+import { tileOf } from '../../design/domain/furniture/furniture-taxonomy';
 import { KITCHEN_MODULE, kitchenPresetCategory } from '../domain/kitchen/kitchen-module';
 import { hobKindOf } from '../../design/domain/kitchen/hob-kinds';
 import { startingHobKind } from '../domain/kitchen/kitchen-collections';
@@ -41,12 +42,13 @@ export function createKitchenPanel({ dom, add, offer, studioCtx }: KitchenPanelP
   /** A section's empty carcass: its plain unit's; a category of its own (B80: Laundry) the first plain unit's, filed there. */
   const emptyOf = (section: string): { preset: CabinetPreset; category: string } | undefined => {
     const own = presets.find(p => sectionOf(p) === section && ownCategory(p) !== undefined), preset = own ? presets.find(plain) : presets.find(p => sectionOf(p) === section && plain(p));
-    return preset && { preset, category: own ? kitchenPresetCategory(own) : kitchenPresetCategory(preset) };
+    return preset && { preset, category: tile(own ?? preset) };
   };
 
   /** The panel's sections: cabinets by where they stand, and what holds an appliance or a sink on its own. A preset filed
    * under another category than the kitchen module's (B80: Laundry) is a section of its own, named by the taxonomy. */
-  const ownCategory = (p: CabinetPreset) => { const category = kitchenPresetCategory(p); return category === KITCHEN_MODULE.category ? undefined : category; };
+  const tile = (p: CabinetPreset) => tileOf(kitchenPresetCategory(p));
+  const ownCategory = (p: CabinetPreset) => tile(p) === KITCHEN_MODULE.category ? undefined : tile(p);
   const sectionOf = (p: CabinetPreset) => { const category = ownCategory(p); return category !== undefined ? offer.categoryLabel(category) : unitSection(p); };
   const unitSection = (p: CabinetPreset) => kitchenUnit(p.unit).installation ? 'Installation parts' :
     (kitchenUnit(p.unit).fixture && p.unit !== 'shelf') || (p.parts as readonly (readonly [string, number])[]).some(([kind]) => hasTrait(kind, 'appliance')) ? 'Sinks and appliances'
@@ -65,7 +67,7 @@ export function createKitchenPanel({ dom, add, offer, studioCtx }: KitchenPanelP
     }).join('');
   }
   /** The phone catalogue's cards, each tagged with its preset's category: Cabinets, and Laundry for a laundry preset (B80). */
-  const products = () => ordered().filter(p => !['wine-cooler', 'bar-counter', 'oven-tower'].includes(p.key)).map(p => card(p, ` data-product-category="${esc(kitchenPresetCategory(p))}" hidden`)).join('')
+  const products = () => ordered().filter(p => !['wine-cooler', 'bar-counter', 'oven-tower'].includes(p.key)).map(p => card(p, ` data-product-category="${esc(tile(p))}" hidden`)).join('')
     + [...new Map(SECTIONS.flatMap(section => emptyOf(section) ?? []).map(e => [e.category + e.preset.key, e])).values()]
       .map(e => emptyCard(e.preset, ` data-product-category="${esc(e.category)}" hidden`)).join('');
   function bind(listen: (target: EventTarget, type: string, handler: (e: Event) => void) => void) {
@@ -74,5 +76,5 @@ export function createKitchenPanel({ dom, add, offer, studioCtx }: KitchenPanelP
       if (preset) add(preset, card!.dataset.addEmpty !== undefined);
     });
   }
-  return { render, products, bind };
+  return { render, products, bind, add };
 }

@@ -49,39 +49,16 @@ svg.kitchen-art{filter:none}
 /* Add furniture: the chosen kind's tab stays dark under the pointer. */
 #pop2 .mobile-add-categories button[aria-pressed="true"]:hover{background:var(--ink);color:var(--panel)}
 :host([data-theme="dark"]) #pop2 .mobile-add-categories button[aria-pressed="true"]:hover{background:#fff;color:#181c24}
-/* Add furniture on a phone: the title shares its row with the close button, the kind tabs sit on a row of their own. */
-/* Add furniture: a room filter and a tile per category, then the category's pieces with a way back (furniture-catalog.ts). */
-#pop2[data-add-context="furniture"] .mobile-add-categories [data-category]{display:none}
-/* Desktop: the sheet has its own title, so the empty tab row goes (a desktop rule shows that row with !important). */
-@media (min-width:901px){#app #pop2[data-add-context="furniture"] .mobile-add-browser .mobile-add-categories{display:none!important}}
-.furniture-catalog{display:flex;flex-direction:column;gap:10px;margin:2px 0 10px}
-.fc-rooms{display:flex;flex-wrap:wrap;gap:6px}
-#app .fc-rooms button{height:30px;padding:0 12px;border:0;border-radius:16px;background:var(--seg);color:inherit;font:inherit;font-size:12px;cursor:pointer}
-#app .fc-rooms button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
-.furniture-catalog{--card-columns:2;--card-gap:8px}
-.fc-tiles,.fc-rail.expanded{display:grid;grid-template-columns:repeat(var(--card-columns),minmax(0,1fr));gap:var(--card-gap)}
-#app .fc-tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 8px 10px;border:0;border-radius:16px;background:var(--seg);color:inherit;font:inherit;text-align:center;cursor:pointer}
-#app .fc-tile:hover,#app .fc-tile:focus-visible{background:color-mix(in srgb,var(--seg) 70%,var(--ink) 8%)}
-.fc-tile .product-art{width:100%;max-width:120px;height:72px}
-.fc-tile b{font-size:13px;font-weight:600;line-height:1.25}
-.fc-tile small,.fc-path{font-size:11px;color:var(--mute,#76736c)}
-#app .fc-back{align-self:flex-start;border:0;background:none;padding:2px 0;color:inherit;font:inherit;font-size:13px;cursor:pointer}
-.fc-title{font-size:15px}
-.fc-path{margin-top:-8px}
 @media (max-width:900px){
  #app.adding:has(#pop2:is([data-add-context="furniture"],[data-add-context="wall"],[data-add-context="studio"])){--catalog-height:min(272px,50vh)}
  /* Add furniture shows a room filter and rows of category tiles: taller, so a tile row shows whole. */
  #app.adding:has(#pop2[data-add-context="furniture"]){--catalog-height:min(510px,62vh)}
- /* Let the whole phone catalogue scroll, including the category header above the product rail. */
- #pop2[data-add-context="furniture"] .furniture-catalog{min-height:0;flex:none;overflow:visible;margin-bottom:0}
  /* The sheet is a column: the browser takes the height left under the handle, and the catalogue scrolls inside it, so the
     last row is reached at any sheet height. */
  #app.adding #pop2.show[data-add-context="furniture"]{display:flex;flex-direction:column}
  #app.adding #pop2.show[data-add-context="furniture"]>*{flex:none}
  #app.adding #pop2.show[data-add-context="furniture"]>.mobile-add-browser{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;gap:6px}
  #app.adding #pop2[data-add-context="furniture"] .mobile-add-browser>:not(.furniture-catalog){flex:none}
- #pop2[data-add-context="furniture"] .fc-tile b{font-size:12px}
- #app #pop2[data-add-context="furniture"] .fc-rooms button{height:30px;min-height:30px;padding:0 10px}
  #pop2:is([data-add-context="furniture"],[data-add-context="wall"],[data-add-context="studio"]) .mobile-add-browser{padding-top:14px}
  #app.adding #pop2:is([data-add-context="furniture"],[data-add-context="wall"],[data-add-context="studio"]) .ph{top:14px;right:12px}
  #pop2:is([data-add-context="furniture"],[data-add-context="wall"],[data-add-context="studio"]) .mobile-add-categories{flex-wrap:wrap;overflow:visible;row-gap:10px}
@@ -200,51 +177,6 @@ svg.kitchen-art{filter:none}
 .contextual-popover[role="menu"] button[aria-checked="true"]{font-weight:650}
 .contextual-popover[role="menu"] button[aria-checked="true"]::after{content:"✓";margin-left:auto;padding-left:18px;font-weight:700}
 
-/* Add furniture uses the same studio photos in the category grid, featured rail and piece picker. */
-#app #pop2[data-add-context="furniture"] .fc-rooms {
- flex-wrap:nowrap;overflow-x:auto;flex:none;padding:2px;scrollbar-width:thin;scrollbar-color:#91887660 transparent
-}
-.fc-rooms button{flex:none}
-.fc-featured{display:grid;min-width:0;gap:9px;margin:4px 0}
-.fc-featured>b,.furniture-catalog .fc-title{font-size:15px;font-weight:650;letter-spacing:-.02em}
-.fc-rail{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;
- scrollbar-width:thin;scrollbar-color:#91887660 transparent;padding:1px 1px 6px}
-#app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product){
- display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;min-width:0;gap:8px;
- padding:0 0 9px;border:0;border-radius:16px;overflow:hidden;text-align:left;background:var(--seg);
- color:inherit;font:inherit;cursor:pointer;user-select:none;-webkit-touch-callout:none;transition:box-shadow .16s
-}
-#app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product)[hidden]{display:none}
-#app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product):is(:hover,:focus-visible){box-shadow:inset 0 0 0 2px var(--ink)}
-#app #pop2[data-add-context="furniture"] .fc-product{cursor:grab;touch-action:pan-x pinch-zoom}
-.fc-rail>.fc-tile{flex:0 0 calc((100% + var(--card-gap)) / var(--card-columns) - var(--card-gap));scroll-snap-align:start}
-#app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product) :is(span,b){
- font-size:12px;line-height:1.28;font-weight:600;white-space:normal;padding:0 10px;overflow-wrap:anywhere;letter-spacing:-.01em
-}
-#app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product) :is(img,svg.product-art){
- display:block;width:100%;height:auto;max-width:none;aspect-ratio:4/3;object-fit:cover;pointer-events:none;padding:0
-}
-#app #pop2[data-add-context="furniture"] .fc-sketch svg.product-art{box-sizing:border-box;padding:14px}
-.fc-ghost{position:fixed;z-index:5000;pointer-events:none;transform:translate(-50%,-85%) rotate(-4deg);width:105px;
- overflow:hidden;border-radius:16px;box-shadow:0 12px 32px #27190042;outline:2px solid #fff;background:#f6f3eb}
-.fc-ghost :is(img,svg){display:block;width:100%}
-@media(min-width:901px){
- #app #pop2[data-add-context="furniture"] .mobile-add-products .fc-product{touch-action:pan-y pinch-zoom}
- #pop2[data-add-context="furniture"] .mobile-add-products{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:900px){
- #pop2[data-add-context="furniture"] .furniture-catalog{--card-columns:3}
- #app.adding #pop2[data-add-context="furniture"] .mobile-add-products{gap:10px;scroll-snap-type:x proximity;padding-bottom:12px}
- #app.adding #pop2[data-add-context="furniture"] .mobile-add-products .fc-product{flex:0 0 min(29%,140px);scroll-snap-align:start}
-}
-.fc-paging{display:none}
-@media(min-width:901px){
- .fc-featured{grid-template-columns:1fr auto;align-items:center}
- .fc-rail{grid-column:1/-1}
- .fc-paging{display:flex;gap:4px}
- #app .fc-paging button{display:grid;place-items:center;background:var(--seg);color:inherit;min-height:28px;width:28px;padding:0;border:0;border-radius:50%;font:18px/1 system-ui}
- #app #pop2[data-add-context="furniture"] .fc-rooms{flex-wrap:wrap}
-}
 #app #pop2 img.picker-preview{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;padding:0;filter:none;border-radius:8px;pointer-events:none}
 #app #pop2 .mobile-add-products button:has(.picker-preview){
  justify-content:flex-start;align-items:stretch;gap:6px;padding:0 0 7px;overflow:hidden;
@@ -258,10 +190,7 @@ svg.kitchen-art{filter:none}
  outline:2px solid var(--ink);outline-offset:-2px
 }
 @media(max-width:900px){
- #app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product){gap:6px;padding-bottom:7px;border-radius:12px}
- #app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product) :is(span,b),
  #app #pop2 .mobile-add-products button:has(.picker-preview) span{font-size:11px;padding:0 6px}
- #app #pop2[data-add-context="furniture"] .fc-sketch svg.product-art{padding:9px}
  #app #pop2 .mobile-add-products button:has(.picker-preview){flex:0 0 clamp(80px,24%,98px);scroll-snap-align:start}
 }
 
@@ -278,42 +207,9 @@ svg.kitchen-art{filter:none}
  background:transparent;filter:none;pointer-events:none
 }
 
-/* Keep the room filters distinct from the previews, including on narrow sheets. */
-#app #pop2[data-add-context="furniture"] .fc-rooms{gap:7px;scroll-padding:2px}
-#app #pop2[data-add-context="furniture"] .fc-rooms button{
- min-height:38px;height:auto;padding:0 13px;border-radius:22px;font-size:13px;font-weight:550
-}
-#app #pop2[data-add-context="furniture"] .fc-rooms button[aria-pressed=false]{
- background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)
-}
-#app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product){
- background:var(--panel);box-shadow:0 2px 6px #3028180a;outline:1px solid var(--line);outline-offset:-1px
-}
-#app #pop2[data-add-context="furniture"] :is(.fc-tile,.fc-product):is(:hover,:focus-visible){
- outline:2px solid var(--ink);outline-offset:-2px
-}
-#app #pop2[data-add-context="furniture"] .fc-sketch svg.product-art{background:var(--seg)}
-#app #pop2[data-add-context="furniture"] .fc-title{margin:4px 0 0}
-@media(pointer:coarse){
- #app #pop2[data-add-context="furniture"] .fc-rooms button{min-height:44px}
-}
-
 #app #pop2[data-add-context="furniture"] .ph #px{width:44px;height:44px;flex:none;border-radius:50%;padding:0}
-/* The same cards expand in place, leaving the room filters and categories intact. */
-.fc-featured{grid-template-columns:minmax(0,1fr) auto;align-items:center}
-.fc-tools{display:flex;align-items:center;gap:12px}
-.fc-featured .fc-paging[hidden]{display:none!important}
-.fc-featured .fc-rail,.fc-featured>[data-more]{grid-column:1/-1}
-.fc-rail.expanded{overflow:visible}
-#app #pop2[data-add-context="furniture"] .expanded .fc-product{touch-action:pan-y pinch-zoom}
-#app .fc-featured :is([data-expand],[data-more]){
- background:transparent;color:inherit;font:600 13px system-ui;border:none;padding:0 4px;min-height:34px;cursor:pointer
-}
-
-#app #pop2[data-add-context="furniture"]{background:var(--panel)!important}
-.fc-featured .fc-rail{padding:0;gap:var(--card-gap);scrollbar-width:none;scroll-snap-type:x mandatory}
-.fc-featured .fc-rail.expanded{scroll-snap-type:none}
 @media(max-width:900px){
+ #app #pop2[data-add-context="furniture"]{background:var(--panel)!important}
  #app.adding #pop2[data-add-context="furniture"] .mobile-add-categories{position:sticky;top:0;z-index:3;background:var(--panel);box-shadow:0 -22px var(--panel);touch-action:pan-y}
  #app.adding #pop2[data-add-context="furniture"] .mobile-add-browser{scroll-padding-top:42px}
 }

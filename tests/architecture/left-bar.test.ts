@@ -33,13 +33,15 @@ test('a section opens what is chosen: a drawer has its own Fronts, a wall its pa
 });
 
 /** What is open after something else is chosen. */
-const next = (moment: Partial<Moment>) => nextSection({ showing: null, tools: null, added: false, home: 'add', ...moment });
+const next = (moment: Partial<Moment>) => nextSection({ showing: null, before: [], tools: null, added: false, home: 'add', ...moment });
 const CASES: [string, Partial<Moment>, SectionId][] = [
   ['a piece chosen while Add is open opens its inside', { showing: 'add', tools: usableTools('wardrobe') }, 'fittings'],
   ['a piece just added leaves Add open for the next one', { showing: 'add', tools: usableTools('wardrobe'), added: true }, 'add'],
   ['a piece just added by Duplicate leaves the section it was made from', { showing: 'finish', tools: usableTools('wardrobe'), added: true }, 'finish'],
   ['another piece keeps the section', { showing: 'finish', tools: usableTools('kitchen') }, 'finish'],
-  ['a door keeps Fronts', { showing: 'fronts', tools: usableTools('leaf') }, 'fronts'],
+  ['a door keeps Fronts', { showing: 'fronts', before: usableTools('wardrobe'), tools: usableTools('leaf') }, 'fronts'],
+  ['another piece keeps Fronts', { showing: 'fronts', before: usableTools('wardrobe'), tools: usableTools('kitchen') }, 'fronts'],
+  ['a drawer let go of does not start Fronts on its piece, where a tap chooses a column', { showing: 'fronts', before: usableTools('item'), tools: usableTools('wardrobe') }, 'fittings'],
   ['a door chosen while Fittings is open opens its front', { showing: 'fittings', tools: usableTools('leaf') }, 'fronts'],
   ['a shelf opens its size', { showing: 'fittings', tools: usableTools('shelf') }, 'size'],
   ['nothing chosen goes back to what can be added', { showing: 'finish' }, 'add'],
@@ -47,7 +49,7 @@ const CASES: [string, Partial<Moment>, SectionId][] = [
   ['a wall keeps the room open, now for what goes in it', { showing: 'room', home: 'room', tools: usableTools('wall') }, 'room'],
   ['a window opens its size', { showing: 'room', home: 'room', tools: usableTools('opening') }, 'size'],
   ['Make is open while it is what is chosen', { showing: null, tools: usableTools('make') }, 'make'],
-  ['Make is never left open for another piece', { showing: 'make', tools: usableTools('wardrobe') }, 'fittings'],
+  ['Make is never left open for another piece', { showing: 'make', before: usableTools('make'), tools: usableTools('wardrobe') }, 'fittings'],
   ['a part without a section of its own shows what can be added', { showing: null, tools: ['remove'] }, 'add'],
 ];
 for (const [what, moment, section] of CASES) test(what, () => assert.equal(next(moment), section));

@@ -27,13 +27,13 @@ import { createFittingOptionsPresenter } from '../../furniture/presentation/fitt
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./inspector-presenter.ports').CreateInspectorPresenterPorts} ports */
-export function createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState, renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, changes, itemMenus, shapeInspector, studioPanel, kitchenPanel, roomPanels, offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, studioCtx }) {
+export function createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState, renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, changes, itemMenus, shapeInspector, studioPanel, kitchenPanel, roomPanels, offer, allowAutoDesign, allowSketch, allowStudio, readyMade, studioCtx }) {
     requireStudioCtx(studioCtx, 'createInspectorPresenter');
     const { updateFittingOptions } = createFittingOptionsPresenter({ studioCtx });
     const { syncDecorPicker } = createDecorPicker({ studioCtx });
     const { $, document } = dom;
     const syncCabinetSize = createCabinetSizeSync(studioCtx, dom, model);
-    const { renderAddChoices, syncAddChoices } = createAddMenuPresenter({ studioCtx, $, model, geometry, addCabinet: (copy, template, wall, size) => addCabinet(copy, template, wall, size), roomProducts: () => studioPanel?.products() ?? '', kitchenProducts: () => kitchenPanel?.products() ?? '', offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, open: () => !!model.scene?.wardrobes?.length && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) });
+    const { renderAddChoices, syncAddChoices } = createAddMenuPresenter({ studioCtx, $, model, geometry, addCabinet: (copy, template, wall, size) => addCabinet(copy, template, wall, size), roomProducts: () => studioPanel?.products() ?? '', kitchenProducts: () => kitchenPanel?.products() ?? '', addUnit: (preset, empty) => kitchenPanel?.add(preset, empty), offer, allowAutoDesign, allowSketch, allowStudio, readyMade, open: () => !!model.scene?.wardrobes?.length && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) });
     const { editableItemClearance, editableDividerClearance, dividerUI } = createMeasurementInspector({ studioCtx, dom, geometry, shell, commands, rendering, model, history, callbacks: { get hidePop() {
                 return hidePop;
             }, get divWord() {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FURNITURE_CATEGORIES, ROOMS, categoryPath, furnitureCategory, leafCategories } from '../../src/design/domain/furniture/furniture-taxonomy';
+import { FURNITURE_CATEGORIES, ROOMS, categoryAncestors, categoryPath, furnitureCategory, tileCategories, tileOf } from '../../src/design/domain/furniture/furniture-taxonomy';
 import { FURNITURE } from '../../src/furniture/domain/furniture';
 import { PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
 import { KITCHEN_PRESETS } from '../../src/furniture/domain/kitchen/kitchen-design';
@@ -22,13 +22,15 @@ test('the taxonomy is one tree: unique ids and names, every parent exists, one r
   for (const c of FURNITURE_CATEGORIES) for (const r of c.rooms) assert.ok(roomKeys.includes(r), `${c.id}: room ${r}`);
 });
 
-test('every item is filed under a category with no children, and every such category has items', () => {
-  const leaves = leafCategories().map(c => c.id);
-  for (const item of items) assert.ok(leaves.includes(item.category), `${item.what} → ${item.category}`);
-  for (const leaf of leafCategories()) {
-    assert.ok(items.some(i => i.category === leaf.id), `${leaf.id} has nothing in it`);
-    assert.ok(leaf.rooms.length > 0, `${leaf.id} belongs in a room`);
-  }
+test('every item is filed in a tile or a group of one, and every tile has items', () => {
+  const tiles = tileCategories().map(c => c.id);
+  for (const item of items) assert.ok(tiles.includes(tileOf(item.category)), `${item.what} → ${item.category}`);
+  for (const tile of tiles) assert.ok(items.some(i => tileOf(i.category) === tile), `${tile} has nothing in it`);
+  assert.deepEqual([tileOf('kitchen-wall'), tileOf('kitchen'), tileOf('chests')], ['kitchen', 'kitchen', 'chests']);
+});
+
+test('no tile stands in another: under one there are only groups', () => {
+  for (const { id } of tileCategories()) assert.ok(!categoryAncestors(id).some(over => tileCategories().some(tile => tile.id === over)), id);
 });
 
 test('a category knows where it sits', () => {

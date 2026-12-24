@@ -228,7 +228,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             shapeInspector: { render() { shapeInspector.render(); sizeDrawing.render(); boardSize.render(); legsTop.render(); } },
             ...(studioPanel ? { studioPanel } : {}), kitchenPanel,
             ...(room ? { roomPanels: { render: room.show } } : {}),
-            offer, startOf, allowAutoDesign: piece => features.on('auto-design', piece), allowSketch: sketchOn, allowStudio: studioOn,
+            offer, allowAutoDesign: piece => features.on('auto-design', piece), allowSketch: sketchOn, allowStudio: studioOn,
             readyMade: createReadyMade({ offer: specOffered, buildInBackground, roomsOn: features.on('room-templates'), autoDesignOn: features.on('auto-design'), track, snapshot: model.snapshot,
                 replace: replaceDesign, active: () => !lifetime.disposed, toast: message => shell.toast(message) }) }));
         plannerPort.connect(createPlannerPresenter({ catalogSource: catalog.source, planInBackground, studioCtx: known, dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track,

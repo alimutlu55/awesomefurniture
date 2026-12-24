@@ -3,8 +3,11 @@
  * catalogues file them. Categories are data: the Add sheet's tiles, their names and the room filter all come from here,
  * so a new kind of furniture is one entry here and one item pointing at it, never a change to menu code.
  *
- * - `parent` makes the tree (Furniture › Cabinets and storage › Wardrobes...); only categories with items are shown.
- * - `rooms` is an attribute to filter by, not a category: a wardrobe belongs in a bedroom and a hallway.
+ * - `parent` makes the tree (Furniture › Cabinets and storage › Kitchen cabinets › Wall cabinets); only categories with
+ *   items are shown.
+ * - `rooms` is an attribute to filter by, not a category: a wardrobe belongs in a bedroom and a hallway. A category that
+ *   belongs in rooms is a tile; those over it only hold tiles together, and those under it are the groups on its page, at
+ *   any depth. Its first room is the one it is made for.
  * - `google` is the matching Google Product Taxonomy path where one exists, for shopping feeds and analytics.
  * Names follow furniture retail (IKEA: "Chests of drawers", "Sideboards", "Shoe cabinets").
  */
@@ -53,6 +56,11 @@ export const FURNITURE_CATEGORIES = [
   { id: 'kids-storage', label: 'Kids\' storage', parent: 'cabinets-storage', rooms: ['kids'] },
   { id: 'bathroom-cabinets', label: 'Bathroom cabinets', parent: 'cabinets-storage', rooms: ['bathroom'] },
   { id: 'kitchen', label: 'Kitchen cabinets', parent: 'cabinets-storage', rooms: ['kitchen', 'dining', 'garage'] },
+  { id: 'kitchen-base', label: 'Base cabinets', parent: 'kitchen', rooms: [] },
+  { id: 'kitchen-wall', label: 'Wall cabinets', parent: 'kitchen', rooms: [] },
+  { id: 'kitchen-tall', label: 'Tall cabinets', parent: 'kitchen', rooms: [] },
+  { id: 'kitchen-strips', label: 'Strips and panels', parent: 'kitchen', rooms: [] },
+  { id: 'kitchen-empty', label: 'Empty carcasses', parent: 'kitchen', rooms: [] },
   { id: 'laundry', label: 'Laundry', parent: 'cabinets-storage', rooms: ['laundry'] },
   { id: 'dressings', label: 'Dressings', parent: 'cabinets-storage', rooms: ['dressing', 'bedroom'] },
 ] as const satisfies readonly FurnitureCategory[];
@@ -63,10 +71,13 @@ export function furnitureCategory(id: string): FurnitureCategory | undefined {
   return (FURNITURE_CATEGORIES as readonly FurnitureCategory[]).find(c => c.id === id);
 }
 
-/** Categories with no children: the ones furniture is filed under, in the tree's order. */
-export function leafCategories(): FurnitureCategory[] {
-  const all = FURNITURE_CATEGORIES as readonly FurnitureCategory[];
-  return all.filter(c => !all.some(child => child.parent === c.id));
+/** The categories that belong in rooms, in the tree's order: a tile each. */
+export const tileCategories = (): FurnitureCategory[] => (FURNITURE_CATEGORIES as readonly FurnitureCategory[]).filter(c => c.rooms.length > 0);
+
+/** The tile a category is under: itself, or the nearest over it that belongs in rooms. */
+export function tileOf(id: string): string {
+  const own = furnitureCategory(id);
+  return own?.parent && !own.rooms.length ? tileOf(own.parent) : id;
 }
 
 /** The ids from the root down to a category's parent ("furniture", "cabinets-storage"). */

@@ -244,7 +244,8 @@
 .hp .mp-handle:disabled { opacity:.38; cursor:not-allowed; }
 
 /* Keep the selected surface unobstructed while choosing a finish. */
-#app.props-open:has(#left:is([data-context-section="fronts"],[data-context-section="handles"],[data-context-section="leaf-front"],[data-context-section="drawer-front"])) :is(#labels,#item-resize-handles) { display:none!important }
+#app.props-open:has(#left:is([data-context-section="fronts"],[data-context-section="handles"],[data-context-section="leaf-front"],[data-context-section="drawer-front"])) #labels,
+#app:not([data-left-bar]).props-open:has(#left:is([data-context-section="fronts"],[data-context-section="handles"],[data-context-section="leaf-front"],[data-context-section="drawer-front"])) #item-resize-handles { display:none!important }
 #fins .finish-whole { display:flex; align-items:center; justify-content:center; width:100%; min-height:40px; margin:0 0 10px;
   background:var(--acc); color:white; border:0; border-radius:12px; font-size:13px; font-weight:600 }
 #fins .finish-whole:disabled { background:#e9e6df; color:#655f55 }

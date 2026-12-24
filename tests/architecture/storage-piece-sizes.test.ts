@@ -10,16 +10,14 @@ import { nothingChosen, type EditorCabinet, startingScene } from '../../src/edit
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { PARAMETERS, param, type ParameterKey } from '../../src/furniture/domain/construction/parameters';
 import { furnitureModule } from '../../src/furniture/domain/furniture';
-import { PIECE_PRESETS, piecePreset, presetChoice, type PiecePreset, type PiecePresetId } from '../../src/furniture/domain/piece-presets';
+import { PIECE_PRESETS, presetChoice, type PiecePreset, type PiecePresetId } from '../../src/furniture/domain/piece-presets';
 import { SIZE_KINDS, sizeKindOf } from '../../src/furniture/domain/size-kinds';
-import { createPiecePresetArt } from '../../src/furniture/presentation/piece-preset-art';
 import { createProject } from '../../src/design/domain/project/project';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
-const { piecePresetButtons } = createPiecePresetArt({ studioCtx: PLATFORM_STUDIO });
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
@@ -171,9 +169,8 @@ test('storage pieces · a chest\'s own record survives save and load; a project 
   }
 });
 
-test('storage pieces · the Add sheet says what a piece is for, not a size a business may change', () => {
+test('storage pieces · Add furniture says what a piece is for, not a size a business may change', () => {
   for (const preset of PIECE_PRESETS) assert.doesNotMatch(preset.description, /\d|×|\bcm\b/, preset.id);
-  assert.match(piecePresetButtons(PIECE_PRESETS, id => piecePreset(PLATFORM_STUDIO, id)!.size), /title="Chest of drawers · Drawers for a bedroom"/);
 });
 
 test('storage pieces · a preset made lower than it starts still opens with everything it holds', () => {

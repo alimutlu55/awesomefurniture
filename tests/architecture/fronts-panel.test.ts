@@ -35,7 +35,7 @@ test('one piece: the panel and the columns on the piece follow the panel, an edi
   assert.notEqual(marks(open)!.textContent, wide, 'an edit is followed');
   await page.press('Undo');
   assert.equal(marks(open)!.textContent, wide, 'and an undo');
-  await page.press('Close settings');
+  await page.press('Size');
   assert.equal(marks(open), null, 'gone with the panel');
   assert.deepEqual(open.errors, []);
 });
@@ -58,7 +58,7 @@ test('doors that differ are offered to be made equal, and a column of the piece 
   assert.equal(offer(), null, 'made equal');
   await page.press('Undo');
   assert.equal(offer(), '4 doors, 49.8 cm each');
-  await page.press('Close settings');
+  await page.press('Size');
   await page.press('Fronts');
   assert.equal(cards(), 0);
   await open.tap(open.editor!, -50, 100, 30);
@@ -67,7 +67,7 @@ test('doors that differ are offered to be made equal, and a column of the piece 
   assert.equal(cards(), 0);
   // With nothing selected no tool starts as the panel opens: only the panel itself says that it is there.
   await open.tap(open.editor!, -50, 100, 30);
-  await page.press('Close settings');
+  await page.press('Size');
   await page.press('More');
   await page.press('Duplicate');
   await page.key('Escape');

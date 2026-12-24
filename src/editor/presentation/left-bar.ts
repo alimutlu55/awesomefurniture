@@ -1,6 +1,6 @@
 import { LEFT_BAR_SECTIONS, leftBarSection, nextSection, sectionTool, type LeftBarSection, type SectionId } from '../../layout/domain/pieces/left-bar-sections';
 import { icon } from '../../kit/presentation/editor-format.js';
-import type { createLeftBarChoice } from './left-bar-choice';
+import type { Choice, createLeftBarChoice } from './left-bar-choice';
 import type { createLeftBarPanels } from './left-bar-panels';
 
 export interface LeftBarPorts {
@@ -40,11 +40,13 @@ export interface LeftBarPorts {
  */
 export function createLeftBar({ document, app, hide, show, wide, panels, choice, changes, edits, has, run, toDesign, toPiece, report, remembered, lifetime }: LeftBarPorts) {
   const sections = LEFT_BAR_SECTIONS.filter(section => has(section.id)), buttons = new Map<SectionId, HTMLElement>();
-  let was = { key: null as string | null, kind: '', edits: edits() };
+  /** What was chosen, and how many edits there were, when the bar last looked. */
+  let was: Choice = { key: null, kind: '', tools: [], home: 'add' }, seen = edits();
   /** The section last open, and the kind of part its panel was opened for. */
   let last: SectionId | null = null, openedFor = '';
   /** A choice nothing opened for: it is not tried again. */
   let nothingFor: string | null = null;
+  const nameOf = ({ key, kind }: Choice) => key ?? kind;
   let opening = false;
 
   function button(section: LeftBarSection) {
@@ -58,9 +60,8 @@ export function createLeftBar({ document, app, hide, show, wide, panels, choice,
     return b;
   }
   /** What a section is about sets it apart from the one before. */
-  const group = (section: LeftBarSection) => section.of + (section.mode ?? '');
   sections.forEach((section, at) => {
-    if (at && group(section) !== group(sections[at - 1]!)) show.before(document.createElement('hr'));
+    if (at && section.of !== sections[at - 1]!.of) show.before(document.createElement('hr'));
     show.before(button(section));
   });
 
@@ -82,29 +83,27 @@ export function createLeftBar({ document, app, hide, show, wide, panels, choice,
   /** Opens a section for what is chosen now. */
   function open(id: SectionId, asked: boolean) {
     const from = choice.now(), tool = sectionTool(id, from.tools);
-    // A mode that is on already has its panel.
-    if (!tool || leftBarSection(id).mode && panels.section() === id && !panels.guest()) return;
+    if (!tool) return;
     opening = true;
     try { panels.close(asked); run(tool, asked); } finally { opening = false; }
-    const { key, kind } = choice.now(), now = key ?? kind;
-    was = { key, kind, edits: edits() };
+    was = choice.now(); seen = edits();
     last = id;
-    openedFor = kind;
+    openedFor = was.kind;
     // A tool may choose something else instead, as Make does: that has its own turn.
-    nothingFor = panels.any() || now !== (from.key ?? from.kind) ? null : now;
+    nothingFor = panels.any() || nameOf(was) !== nameOf(from) ? null : nameOf(was);
   }
 
   /** After anything: the section fits what is chosen, and one is open unless the person hid them. */
   function settle() {
     if (opening) return;
     if (!stands()) { if (app.dataset.leftBar) panels.close(); draw(); return; }
-    const now = choice.now(), other = now.key !== was.key || now.kind !== was.kind, edited = edits() !== was.edits, at = panels.section();
-    was = { key: now.key, kind: now.kind, edits: edits() };
+    const now = choice.now(), before = was, other = now.key !== before.key || now.kind !== before.kind, added = edits() !== seen, at = panels.section();
+    was = now; seen = edits();
     // A panel that something else opened is for what is chosen now.
     if (at && at !== last) { last = at; openedFor = now.kind; }
     if (remembered.hidden) { if (other) panels.close(); }
-    else if (other || (!panels.any() && nothingFor !== (now.key ?? now.kind))) {
-      const id = nextSection({ showing: at ?? last, tools: now.key === null ? null : now.tools, added: edited, home: now.home });
+    else if (other || (!panels.any() && nothingFor !== nameOf(now))) {
+      const id = nextSection({ showing: at ?? last, before: before.tools, tools: now.key === null ? null : now.tools, added, home: now.home });
       if (id !== at || (sectionTool(id, now.tools) && now.kind !== openedFor)) open(id, false);
     }
     draw();

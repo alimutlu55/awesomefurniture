@@ -11,13 +11,15 @@ export interface LeftBarSection {
   readonly label: string;
   /** Its icon, by its name among the editor's own (editor-format.js). */
   readonly icon: string;
-  /** What it is about: the whole design, with nothing chosen in it, or the part that is chosen. */
-  readonly of: 'design' | 'part';
-  /** It changes what a tap in the room does, so it opens only when it is asked for. */
-  readonly mode?: true;
+  /** What it is about: the whole design, with nothing chosen in it, the part that is chosen, or how that is built. */
+  readonly of: 'design' | 'part' | 'making';
   /** The tools that open it: for a selection that has several of them, the first. */
   readonly tools: readonly string[];
 }
+
+/** The tools that change what a tap in the room does: Make takes the piece apart, Fronts of a piece chooses its columns.
+ * They open only when they are asked for, and stay on for another piece that has the same tool. */
+const MODES: readonly string[] = ['make', 'handles'];
 
 export const LEFT_BAR_SECTIONS: readonly LeftBarSection[] = [
   { id: 'add', label: 'Add', icon: 'plus', of: 'design', tools: ['add'] },
@@ -29,7 +31,7 @@ export const LEFT_BAR_SECTIONS: readonly LeftBarSection[] = [
     tools: ['fronts', 'leaf-material', 'drawer-material', 'all-finish', 'wall-paint', 'room-paint', 'fixture-finish'] },
   { id: 'fronts', label: 'Fronts', icon: 'doors', of: 'part', tools: ['handles', 'leaf-front', 'drawer-front', 'all-doors'] },
   { id: 'legs', label: 'Legs & top', icon: 'legs-top', of: 'part', tools: ['legs-top'] },
-  { id: 'make', label: 'Make', icon: 'make', of: 'part', mode: true, tools: ['make', 'make-parts'] },
+  { id: 'make', label: 'Make', icon: 'make', of: 'making', tools: ['make', 'make-parts'] },
 ];
 
 /** The sections a part just chosen opens on: the first of these it has. */
@@ -44,17 +46,22 @@ export const sectionTool = (id: SectionId, tools: readonly string[]) => leftBarS
 export interface Moment {
   /** The section that is open; null: none. */
   readonly showing: SectionId | null;
-  /** The tools of what is chosen; null: nothing is chosen. */
+  /** The tools of what was chosen until now, and of what is; null: nothing is chosen. */
+  readonly before: readonly string[];
   readonly tools: readonly string[] | null;
   /** What is chosen came into the design just now. */
   readonly added: boolean;
   /** The section of the design as a whole, where a person starts with nothing chosen. */
   readonly home: SectionId;
 }
-/** The section that is open once something else is chosen. Another part of the same kind keeps it, so a finish is given to
+/** The section that is open once something else is chosen. Another part that has it too keeps it, so a finish is given to
  * one piece after the other; what was just added keeps the section it came from, so the next can follow. */
-export function nextSection({ showing, tools, added, home }: Moment): SectionId {
+export function nextSection({ showing, before, tools, added, home }: Moment): SectionId {
   if (!tools) return home;
-  if (showing && !leftBarSection(showing).mode && (sectionTool(showing, tools) || added)) return showing;
-  return FIRST.find(id => sectionTool(id, tools)) ?? home;
+  const opens = (id: SectionId) => {
+    const tool = sectionTool(id, tools);
+    return tool !== undefined && (!MODES.includes(tool) || (id === showing && tool === sectionTool(id, before)));
+  };
+  if (showing && (opens(showing) || (added && !sectionTool(showing, tools)))) return showing;
+  return FIRST.find(opens) ?? home;
 }
