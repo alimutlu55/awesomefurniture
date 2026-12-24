@@ -20,7 +20,7 @@ test('a wardrobe: selected, sized, fitted, undone and redone, looked at in Make,
   const open = await openEditor(t, { kind: 'wardrobe', width: 240, shape: 'regular' }), { expected, saved } = open;
   const tapWardrobe = (height: number) => open.tap(open.editor!, 0, height, 30);
 
-  assert.ok(!shows('button', 'Size'));
+  assert.ok(!shows('button', 'Remove wardrobe 1'));
   await tapWardrobe(100);
   assert.ok(shows('button', 'Remove wardrobe 1'), 'a tap on the wardrobe selects it');
 
@@ -41,9 +41,9 @@ test('a wardrobe: selected, sized, fitted, undone and redone, looked at in Make,
   expected.does(({ redo }) => redo());
   saved('redone');
 
-  await page.press('Make: every part, measured');
+  await page.press('Make');
   assert.ok(shows('button', 'Assembly'), 'Make is open');
-  await page.press('Done');
+  await page.press('Back');
   assert.ok(!shows('button', 'Assembly'), 'Make is closed');
   saved('Make opened and closed');
 
@@ -54,7 +54,8 @@ test('a wardrobe: selected, sized, fitted, undone and redone, looked at in Make,
   assert.ok(!shows('dialog', 'Technical drawings'));
   saved('Drawings opened and closed');
 
-  await page.press('Redraw it as a sketch');
+  await page.press('More');
+  await page.press('Sketch');
   await page.press('Close');
   assert.ok(shows('button', 'Update piece'), 'the sketch is there once its introduction is closed');
   await page.press('Done');

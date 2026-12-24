@@ -13,7 +13,7 @@ test('every choice in Fronts goes to every piece, and an undo takes it back from
     kept.does(({ scene }) => scene.addCabinet(true));
   });
   const states = () => open.design().wardrobes.map(piece => JSON.stringify(piece.state));
-  await page.press('Fronts for every piece');
+  await page.press('Fronts');
   const steps = [states()];
   for (const choice of CHOICES) {
     open.root.shadowRoot!.querySelector<HTMLElement>(`.hp [data-${choice}]`)!.click();

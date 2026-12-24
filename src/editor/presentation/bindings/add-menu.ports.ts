@@ -13,7 +13,7 @@ readonly elements: Pick<ReturnType<typeof import('../../../kit/presentation/edit
 
 export interface BindAddPanelPorts {
 readonly dom: ReturnType<typeof import('../../../kit/presentation/editor-dom.js').createEditorDom>;
-readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'itemUI' | 'showPop' | 'swapPop'>>;
+readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'itemUI' | 'showInside' | 'showPop' | 'swapPop'>>;
 readonly selectionState: Pick<import('../../../editing/application/selection').Selection, 'toFurniture'>;
 readonly model: Pick<import('../../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet'>;
 readonly commands: Readonly<Pick<ReturnType<typeof import('../../../planner/application/commands/design-commands.js').createDesignCommands>, 'addMod' | 'addPossessionShelf' | 'addSpaceDivider' | 'autofill' | 'clearSection' | 'run'>>;

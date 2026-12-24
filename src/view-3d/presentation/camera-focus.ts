@@ -10,8 +10,6 @@ export interface FocusBox {
   d: number;
 }
 
-export const PANEL_GAP = 36;
-
 /** The box the camera frames for a selection, under the studio's items. */
 export function createCameraFocus({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createCameraFocus');
@@ -56,30 +54,6 @@ export function aimCamera(cam: import('three').Camera, { tgt, dist, az, el }: Pi
 export function cameraAnchoredTarget(target: { x: number; y: number; z: number }, anchor: { x: number; y: number; z: number } | null, ratio: number) {
   if (!anchor) return { x: target.x, y: target.y, z: target.z };
   return { x: anchor.x + (target.x - anchor.x) * ratio, y: anchor.y + (target.y - anchor.y) * ratio, z: anchor.z + (target.z - anchor.z) * ratio };
-}
-
-export function modelHalfWidthPx(box: FocusBox, angle: number, az: number, el: number, dist: number, viewWidth: number, viewHeight: number) {
-  const a = az - angle, e = el, d = dist, tanH = Math.tan(35 * Math.PI / 360) * viewWidth / viewHeight;
-  let frac = 0;
-  for (const x of [-box.w / 2, box.w / 2]) {
-    for (const y of [-box.h / 2, box.h / 2]) {
-      for (const z of [-box.d / 2, box.d / 2]) {
-        const depth = x * Math.cos(e) * Math.sin(a) + y * Math.sin(e) + z * Math.cos(e) * Math.cos(a);
-        const horizontal = x * Math.cos(a) - z * Math.sin(a);
-        const range = Math.max(1, d - depth);
-        frac = Math.max(frac, Math.abs(horizontal) / (range * tanH));
-      }
-    }
-  }
-  return Math.min(1, frac) * viewWidth / 2;
-}
-
-export function measurePanelRight($: (sel: string) => HTMLElement): number {
-  try {
-    const panel = $('#left')?.getBoundingClientRect?.(), view = $('#view').getBoundingClientRect();
-    const right = panel && panel.width > 0 ? panel.right - (view.left ?? 0) : NaN;
-    return $('#app').classList.contains('props-open') && Number.isFinite(right) ? Math.max(0, right) : 340;
-  } catch { return 340; }
 }
 
 /** How far back a camera at `angle` and `elevation` stands to see every corner of `bounds` in a view of `aspect` (35° tall). */

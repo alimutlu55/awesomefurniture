@@ -8,7 +8,6 @@ export function createDividerDrag({ dom, resources, model, picking, camera, came
         target = resources.cv;
         camera.camRelease();
         cameraState.tgtY = cameraState.tgt.y;
-        cameraState.vsT = cameraState.vs;
         cameraState.vzT = cameraState.vz;
         // A few screen pixels in centimetres on the board's plane: how close it must come to line up.
         const aside = picking.frontPoint({ clientX: e.clientX + 10, clientY: e.clientY });

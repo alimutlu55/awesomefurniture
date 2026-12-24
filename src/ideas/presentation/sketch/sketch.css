@@ -89,8 +89,6 @@
 .skb-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .skb-card{display:grid;justify-items:center;gap:6px;padding:10px 6px;font-size:12px;line-height:1.3;text-align:center;background:var(--bg)}
 .skb-none{margin:0;color:var(--mute);font-size:13px}
-.fc-sketch{border-style:dashed}
-.fc-sketch .product-art{color:var(--ink)}
 .skc-label.is-fitting{font-weight:500;fill:var(--mute)}.skc-label.is-behind{opacity:.7}
 .skp-items{display:grid;gap:4px;margin:0;padding:0;list-style:none}
 .skp-items li{display:flex;align-items:center;gap:8px;padding:3px 4px 3px 9px;border-radius:8px;font-size:12.5px;background:color-mix(in srgb,var(--mute) 8%,var(--panel))}

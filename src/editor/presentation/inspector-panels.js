@@ -52,6 +52,7 @@ export function createInspectorPanels({ studioCtx, dom, geometry, model, resourc
         syncFold(p);
         dockPop(p);
     }
+    /** @param {MouseEvent | { clientX: number, clientY: number } | null} e @param {string} id @param {string | null} [mode] */
     function showPop(e, id, mode = null) {
         if ((id === '#pop3' || id === '#pop4') && mode !== 'resize') {
             callbacks.hidePop();
@@ -69,12 +70,12 @@ export function createInspectorPanels({ studioCtx, dom, geometry, model, resourc
         if (id === '#pop2') {
             // This catalogue has no expand control: never inherit a collapsed inspector.
             unfoldPanels();
-            // Add item adds to the selected furniture; Walls, Wall items, Wardrobe and Cabinets add to the scene.
+            // Add item adds to the selected furniture; Walls, Wall items, Wardrobe and Cabinets add to the scene. `beside`:
+            // the fittings of what was just chosen, there without being asked for (left-bar.ts).
             if (SCENE_ADD.includes(mode)) p.dataset.addContext = mode;
             else {
                 delete p.dataset.addContext;
-                // What is added goes behind the piece's doors: they open, and stay open while this is shown.
-                callbacks.openDoors(() => p.classList.contains('show') && !p.dataset.addContext);
+                if (mode !== 'beside') showInside();
             }
             callbacks.renderAddChoices();
         }
@@ -93,6 +94,11 @@ export function createInspectorPanels({ studioCtx, dom, geometry, model, resourc
             $('#app').classList.add('inspecting');
             camera.camRelease();
         }
+    }
+    /** What is added goes behind the chosen piece's doors: they open, and stay open while the fittings are shown. */
+    function showInside() {
+        const p = $('#pop2');
+        callbacks.openDoors(() => p.classList.contains('show') && !p.dataset.addContext);
     }
     function popUI() {
         const p = $('#pop2');
@@ -135,5 +141,5 @@ export function createInspectorPanels({ studioCtx, dom, geometry, model, resourc
         $('#app').classList.add('inspecting');
         $('#app').classList.toggle('adding', to === '#pop2');
     }
-    return { sideFor, dockPop, foldPanel, unfoldPanels, placePop, showPop, popUI, swapPop };
+    return { showInside, sideFor, dockPop, foldPanel, unfoldPanels, placePop, showPop, popUI, swapPop };
 }

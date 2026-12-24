@@ -2,7 +2,7 @@ const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
 const {dependencies}=require('./helpers/editor-fixture.cjs');
 const {createCameraController}=require('../src/view-3d/presentation/camera-controller.js');
-function fixture(width=1200,domOverrides={},ports={}){let time=0;const c=vm.createContext({az:0,el:.1,dist:500,tgt:new (require('three').Vector3)(0,100,0),tgtY:100,vs:0,vsT:0,vy:0,vz:1,vzT:1,camGoal:null,zoomTarget:null,zoomAnchor:null,zoomFocus:null,reducedCameraMotion:{matches:false},activeCabinet:()=>({x:0,y:0,z:0,angle:0}),S:{w:200,h:200,d:60},focusOn:false,inside:()=>false});Object.assign(c,createCameraController({studioCtx: PLATFORM_STUDIO, ...dependencies(c),dom:{...require('./helpers/dom-fixture.cjs').domFixture(),width,...domOverrides},clock:{now:()=>time},...ports}));const transition=c.cameraTransition;c.cameraTransition=(...a)=>{transition(...a);if(c.camGoal)c.camGoal.start=time};return{run:s=>vm.runInContext(s,c),time:t=>time=t}}
+function fixture(width=1200,domOverrides={},ports={}){let time=0;const c=vm.createContext({az:0,el:.1,dist:500,tgt:new (require('three').Vector3)(0,100,0),tgtY:100,vs:0,vy:0,vz:1,vzT:1,camGoal:null,zoomTarget:null,zoomAnchor:null,zoomFocus:null,reducedCameraMotion:{matches:false},activeCabinet:()=>({x:0,y:0,z:0,angle:0}),S:{w:200,h:200,d:60},focusOn:false,inside:()=>false});Object.assign(c,createCameraController({studioCtx: PLATFORM_STUDIO, ...dependencies(c),dom:{...require('./helpers/dom-fixture.cjs').domFixture(),width,...domOverrides},clock:{now:()=>time},...ports}));const transition=c.cameraTransition;c.cameraTransition=(...a)=>{transition(...a);if(c.camGoal)c.camGoal.start=time};return{run:s=>vm.runInContext(s,c),time:t=>time=t}}
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} != ${b}`);
 test('a framing never changes the zoom unless it is one the user asked for',()=>{const{run}=fixture();run('cameraTransition({az:.4,el:.3,dist:250,x:50,y:150,z:20},600);cameraTick(600,1/60)');near(run('dist'),500);near(run('az'),.4);near(run('tgt.y'),150);run('cameraFlyTo({az:.4,el:.3,dist:900,x:0,y:100,z:0});cameraTick(5000,1/60)');near(run('dist'),500);run('cameraTransition({az:.4,el:.3,dist:250,x:50,y:150,z:20},600,true);cameraTick(9000,1/60)');near(run('dist'),250)});
@@ -65,6 +65,21 @@ test('desktop wheel zoom-in zooms toward the pointer instead of snapping to the 
  near(run('tgt.x'),90);near(run('tgt.y'),120);near(run('tgt.z'),15);
 });
 
+test('the left bar opening beside the view: the furniture stays where it was on the page, and glides to the middle of what is left',()=>{
+ for(const matches of [false,true]) {
+  let left=92;
+  const element={classList:{contains:()=>true},get offsetLeft(){return left},getBoundingClientRect:()=>({width:1440-left,height:900})};
+  const{run}=fixture(1440,{height:900,$:()=>element,document:{documentElement:{},querySelector:()=>element}},{viewport:{resize(){}}});
+  run(`reducedCameraMotion={matches:${matches}};az=.4;el=.3;dist=900;resize()`);
+  assert.equal(run('vs'),0,'nothing moves as the page opens');
+  const before=run('JSON.stringify(camNow())');
+  left=504;run('resize()');
+  assert.equal(run('vs'),matches?0:-206,'half of the 412 px the panel took, so the picture has not moved yet');
+  left=92;run('resize()');
+  near(run('vs'),0);
+  assert.equal(run('JSON.stringify(camNow())'),before,'the camera itself stays');assert.equal(run('camGoal'),null);
+ }
+});
 test('a panel or sheet taking part of the view moves nothing: the furniture keeps its place and its size',()=>{
  for(const width of [390,1200]) {
   let height=640;
@@ -74,7 +89,7 @@ test('a panel or sheet taking part of the view moves nothing: the furniture keep
   const before=JSON.parse(run('JSON.stringify(camNow())'));
   height=320;run('resize();cameraTick(2000,1/60)');
   const after=JSON.parse(run('JSON.stringify(camNow())'));
-  assert.equal(run('camGoal'),null);assert.equal(run('vsT'),run('vs'),'the view does not slide beside the panel');
+  assert.equal(run('camGoal'),null);assert.equal(run('vs'),0,'nor to the side');
   for(const key of ['az','el','x','y','z'])near(after[key],before[key]);
   near(after.dist,before.dist/2,'half the height, half as far away: the same size on screen');
   near(run('vy'),160,'drawn where it was on the page, half the lost height lower, and gliding from there');

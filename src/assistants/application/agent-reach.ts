@@ -37,7 +37,7 @@ export const personCan = (): readonly string[] => [
 const BY_SPEC: Readonly<Record<string, string>> = {
   'piece:resize': 'wardrobes.width', 'piece:sketch': 'wardrobes.layout', 'piece:handles': 'wardrobes.handle',
   // A spec lists the pieces there are: one more entry is a copy, one fewer a piece removed, one without steps a piece reset.
-  'piece:duplicate': 'wardrobes', 'piece:remove': 'wardrobes', 'piece:reset': 'wardrobes.steps',
+  'piece:turn-piece': 'wardrobes.place.turn', 'piece:duplicate': 'wardrobes', 'piece:remove': 'wardrobes', 'piece:reset': 'wardrobes.steps',
   'front:resize': 'wardrobes.width', 'front:leaf-hinge': 'wardrobes.fronts', 'front:leaf-front': 'wardrobes.fronts',
   'front:leaf-material': 'wardrobes.fronts', 'front:leaves-1': 'wardrobes.fronts', 'front:leaves-2': 'wardrobes.fronts',
   'none:add': 'wardrobes', 'add:wardrobe': 'wardrobes',
@@ -79,8 +79,8 @@ const BY_TOOL: Readonly<Record<string, string>> = {
 /** Changes only what a person sees: nothing of the design, so nothing for an agent to do. */
 const VIEW_ONLY: readonly string[] = [
   'piece:open-fronts', 'front:leaf-open', 'fitting:open-drawer',
-  // Measure reads the room and Select several picks pieces: neither changes the design.
-  'tools:measure', 'tools:select-several',
+  // Measure reads the room, Select several picks pieces and Done ends that, the plan is the room from above: none changes the design.
+  'tools:measure', 'tools:select-several', 'all:several-done', 'tools:plan', 'all:open-all',
   'make:make-done', 'make:make-assembly', 'make:make-fronts', 'make:make-measures', 'make:make-view', 'make:view-iso', 'make:view-front',
   'make:view-side', 'make:view-top', 'make:look-lines', 'make:look-material', 'make:look-xray', 'make:make-open', 'make:make-numbers', 'make:make-apart',
   'feature:marketing-site', 'feature:welcome', 'feature:moods', 'feature:analytics',

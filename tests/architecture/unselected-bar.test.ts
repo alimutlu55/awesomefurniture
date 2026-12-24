@@ -17,7 +17,7 @@ const titleOf = (wardrobes: object[]) => createSelectionTitle({ studioCtx: PLATF
 test('nothing selected: the bar leads with adding furniture in an empty room, with one piece of any kind and with several', () => {
   const wardrobe = createEditorState(studioContext(platformCatalog())), kitchen = createKitchenDesign(PLATFORM_STUDIO, 'base');
   for (const [name, scene] of Object.entries({ empty: [], wardrobe: [piece(1, wardrobe)], kitchen: [piece(1, kitchen)], two: [piece(1, wardrobe), piece(2, wardrobe)] }))
-    for (const compact of [false, true]) assert.equal(contextualActions(titleOf(scene).unselected(), undefined, compact)[0]![0], 'add', name);
+    assert.equal(contextualActions(titleOf(scene).unselected())[0]![0], 'add', name);
   assert.equal(titleOf([piece(1, wardrobe)]).unselected(), 'all');
   assert.deepEqual([1, 2].map(n => titleOf(Array.from({ length: n }, (_, i) => piece(i + 1, wardrobe))).describe('all')),
     [{ name: 'All furniture', detail: '1 piece' }, { name: 'All furniture', detail: '2 pieces' }], 'one piece is named as several are');

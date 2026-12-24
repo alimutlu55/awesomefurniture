@@ -20,7 +20,8 @@ import { MENU_KINDS } from '../../src/design/domain/wardrobe/fittings';
 import { POSSESSION_KEYS } from '../../src/design/domain/wardrobe/possessions';
 import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
-import { storagePieceSize } from '../../src/furniture/domain/catalog/stamp';
+import { furnitureCatalog } from '../../src/furniture/domain/catalog-pieces';
+import { createCatalogArt } from '../../src/furniture/presentation/catalog-art';
 import { createPiecePresetArt } from '../../src/furniture/presentation/piece-preset-art';
 import { alone } from './rule-fixtures';
 import { cabinetPieceKind } from '../../src/layout/domain/pieces/piece-kinds';
@@ -31,7 +32,7 @@ import { cabinetPieceKind } from '../../src/layout/domain/pieces/piece-kinds';
 const text = readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8');
 const testPage = pageCatalogOf({ business: 'joinery', profile: deserializeBusinessProfile(text), assets: '/businesses/joinery/' }), testCatalog = testPage.catalog;
 const testStudio = studioContext(testCatalog);
-const { piecePresetButtons, piecePresetArt } = createPiecePresetArt({ studioCtx: testStudio });
+const { piecePresetArt } = createPiecePresetArt({ studioCtx: testStudio });
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: testStudio });
 
 const OAK = 'b:joinery:oak-chest';
@@ -49,16 +50,14 @@ test('joinery own presets · the offer lists the Oak chest after the platform\'s
   assert.equal(offer.categoryLabel('chests'), 'Commodes');
 });
 
-test('joinery own presets · the Add sheet shows an Oak chest card tagged chests, drawn 100 cm wide', () => {
-  const offer = readyMadeOffer(appCatalog(testPage)), html = piecePresetButtons(offer.storagePresets, preset => storagePieceSize(testStudio, preset));
-  const card = html.split('</button>').find(button => button.includes(`data-add-piece="${OAK}"`));
-  assert.ok(card, html);
-  assert.match(card, /data-product-category="chests"/);
-  assert.match(card, /<span>Oak chest<\/span>/);
-  assert.deepEqual(storagePieceSize(testStudio, OAK), { w: 100, h: 90, d: 45 });
-  const oak = piecePreset(testStudio, OAK)!;
-  assert.ok(card.includes(piecePresetArt(oak, { w: 100, h: 90 })), 'drawn at the size it starts at');
-  assert.ok(!card.includes(piecePresetArt(oak, { w: 80, h: 90 })), 'not at the chest\'s registry width');
+test('joinery own presets · Add furniture shows the Oak chest among the chests, drawn 100 cm wide', () => {
+  const chests = furnitureCatalog(testStudio, readyMadeOffer(appCatalog(testPage))).pages.find(page => page.id === 'chests')!;
+  const card = chests.pieces.find(piece => piece.key === 'piece-' + OAK)!;
+  assert.equal(card.name, 'Oak chest');
+  assert.deepEqual(card.size, { w: 100, h: 90, d: 45 });
+  const oak = piecePreset(testStudio, OAK)!, picture = createCatalogArt({ studioCtx: testStudio })(card);
+  assert.equal(picture, piecePresetArt(oak, { w: 100, h: 90 }), 'drawn at the size it starts at');
+  assert.notEqual(picture, piecePresetArt(oak, { w: 80, h: 90 }), 'not at the chest\'s registry width');
 });
 
 test('joinery own presets · a new Oak chest is the chest of drawers under its name, 100 cm wide, and builds', () => {

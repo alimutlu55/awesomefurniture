@@ -5,7 +5,7 @@ import { takeMobilePanel } from '../../kit/presentation/mobile-panel-owner.js';
 import { bindTactileCanvas } from './tactile-canvas';
 import { animateMobileSheetClose } from '../../kit/presentation/mobile-sheet-motion.js';
 import { createContextualToolbar, refreshContextualToolbar } from './contextual-toolbar.js';
-import { doorToolAction, flipShelfHold, leafContext, createFrontActions, openPiece } from './front-actions';
+import { doorToolAction, flipShelfHold, leafContext, createFrontActions, openAction, openPiece } from './front-actions';
 import { createViewModes } from './view-modes';
 import { createDoorMode } from '../../doors/presentation/door-mode';
 import { createDoorPanel } from '../../doors/presentation/door-panel';
@@ -34,7 +34,7 @@ import { MODS } from '../../furniture/domain/wardrobe/catalog.js';
 import { renderKeyboardHelp } from './keyboard-help.js';
 import { edgeStopMessage } from '../../furniture/application/commands/item-edge-resize';
 import { furnitureKind, furnitureTraits } from '../../design/domain/furniture/furniture-traits';
-import { selectedPiece } from '../../layout/domain/pieces/pieces';
+import { turnCabinet } from '../../layout/application/commands/cabinet-turn';
 import { roomPartContext } from '../../room/domain/room-part-tools';
 import { createItemTypeChoices } from '../../furniture/presentation/item-type-choices';
 import { createPieceContext } from './piece-context';
@@ -47,6 +47,7 @@ import { editsAndPreviews } from '../../editing/application/redraws';
 import { createSettingsPanel } from '../../kit/presentation/settings-panel';
 import { createNextSteps } from './next-steps';
 import { roomToolAction } from './room-tool-actions.js';
+import { bindLeftBar } from './left-bar-wiring';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
 export function mountEditorBindings(ports) {
     const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, commandsOf, sceneCommands, history, changes, redraws, itemMenus, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track } = ports;
@@ -324,28 +325,73 @@ export function mountEditorBindings(ports) {
         listen: lifetime.listen,
         observe: lifetime.observe,
     }) : null;
+    /** Ends a tool whose bar stands in the toolbar's place, where a tap in the room is its own. */
+    const endTools = () => { measure.stop(); finishPicker.stop(); doors.stop(); };
     const viewModes = createViewModes({
-        dom, selectionState, changes, inspector, shell, planner, lifetime, allowStudio,
-        endTools: () => { measure.stop(); finishPicker.stop(); doors.stop(); },
+        dom, selectionState, changes, inspector, shell, planner, lifetime, allowStudio, endTools,
         onStudioFormatChange: format => { if (format === '2d') planner2D?.show(); else planner2D?.hide(); },
     });
     const frontMotion = renderState.frontMotion;
     const title = createSelectionTitle({ studioCtx, model, selectionState, inspector, geometry, tools, doors });
-    const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: () => doors.placing() ? [] : tools.tools(), suggest: createNextSteps({ model, studioCtx }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
-        used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:leafToolState({ selectionState, model, frontMotion }),
-        allowed: key => features.action(key, model.scene.wardrobes.length ? model.activeCabinet().state : undefined),
+    const allowed = key => features.action(key, model.scene.wardrobes.length ? model.activeCabinet().state : undefined);
+    const capabilities = selection => partCapabilitiesFor(selection, { selectionState, model });
+    const ofFronts = leafToolState({ selectionState, model, frontMotion }), inPlan = () => selectionState.studioView === '2d';
+    /** What each tool shows now: the plan's own leads back out of it, and nothing is measured on it. */
+    const toolState = { ...ofFronts,
+        label: key => key === 'plan' && inPlan() ? '3D room' : ofFronts.label(key),
+        offered: key => (key !== 'measure' || !inPlan()) && ofFronts.offered(key) };
+    /** What is chosen, by its name among the tools (contextual-actions.js). */
+    const selectionNow = () => {
+        if (make?.active) return 'make';
+        if (allowStudio && selectionState.viewMode === 'studio') return roomPartContext(model.scene.studio, selectionState.room);
+        if (!selectionState.focusOn || !model.scene.wardrobes.length) return title.unselected();
+        return leafContext(selectionState) ?? (doors.placing() ? 'placing' : partContext(model.activeCabinet()));
+    };
+    /** Runs a tool of what is chosen, from the toolbar or the left bar. @param {string} key @param {HTMLElement} [trigger] */
+    const runTool = (key, trigger) => {
+        // The room as a whole, whatever is chosen in it: Measure, Add, Share, its plan and every front in it.
+        if (tools.act(key)) return;
+        if (key === 'plan') { viewModes.togglePlan(); return; }
+        if (key === 'open-all') { openAction(key, { model, frontMotion, studioCtx }); return; }
+        if (roomToolAction(key, { dom, $, elements, room, selectionState, inspector, shell, leftTitle })) return;
+        if (!selectionState.focusOn && model.scene.wardrobes.length && !make?.active) selectionState.toFurniture();
+        if (key === 'make' || key === 'sketch' || key === 'drawings') { if (key === 'make') make?.open(); else if (key === 'sketch') sketch?.openRedraw(); else openDrawings?.(trigger); return; }
+        if (make?.active) { make.act(key); return; }
+        const { state, chosen } = model.activeCabinet();
+        if (key === 'resize') {
+            if (elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === 'resize') {
+                animateMobileSheetClose($('#left')); elements.app.classList.add('props-hidden'); elements.app.classList.remove('props-open'); return;
+            }
+            leftTitle.textContent = 'Size'; resize.open(); return;
+        }
+        if (key.startsWith('t-')) { inspector.itemAction(key); return; }
+        if (key === 'new') { const kind = furnitureKind(state); shellBindings.openSceneAdd({ dom, inspector, shell }, offer.offersKind(kind) ? kind : 'furniture'); return; }
+        if (key === 'add-item') { inspector.showPop(null, '#pop2'); return; }
+        if (key === 'duplicate') {
+            if (chosen.divider >= 0) commands.duplicateDivider();
+            else if (chosen.item >= 0) inspector.itemAction('dup');
+            else inspector.addCabinet(true);
+        } else if (key === 'remove') {
+            if (chosen.divider >= 0) $('#divider-remove').click();
+            else if (chosen.item >= 0) inspector.itemAction('del');
+            else $('#remove-wardrobe').click();
+        } else if (key === 'turn-piece') turnCabinet(model.activeCabinet(), sceneCommands, history);
+        else if (key === 'shelf-held') flipShelfHold({ selectionState, model, commands });
+        else if (key === 'reset') $('#reset-all').click();
+        else if (doors.act(key)) { /* done */ }
+        else if (!doorToolAction(key, { selectionState, changes, model, commands, openControls, $, frontMotion, studioCtx })) openControls(key);
+    };
+    const leftBar = bindLeftBar({ dom, model, selectionState, history, changes, lifetime, viewModes, inspector, tools, make, allowStudio, shell, runTool, endTools, turned: () => refreshContextualToolbar($('#toolbar')),
+        selection: selectionNow, wholePiece: () => furnitureKind(model.activeCabinet().state), capabilities, allowed });
+    const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: () => doors.placing() ? [] : tools.tools(), sections: leftBar, suggest: createNextSteps({ model, studioCtx }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
+        used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:toolState,
+        allowed,
         getSelection: () => {
             viewModes.sync();
-            if (make?.active) return 'make';
-            if (allowStudio && selectionState.viewMode === 'studio' && selectionState.studioView === '2d') {
-                planner2D?.render();
-            }
-            if (allowStudio && selectionState.viewMode === 'studio') return roomPartContext(model.scene.studio, selectionState.room);
-            if (!selectionState.focusOn || !model.scene.wardrobes.length) return title.unselected();
-            return leafContext(selectionState) ?? (doors.placing() ? 'placing' : partContext(model.activeCabinet()));
+            if (!make?.active && allowStudio && selectionState.viewMode === 'studio' && selectionState.studioView === '2d') planner2D?.render();
+            return selectionNow();
         },
-        getRoomPiece: () => allowStudio && selectionState.viewMode === 'studio' && !make?.active ? selectedPiece(studioCtx, model.scene.studio, selectionState.room) : undefined,
-        getCapabilities: selection => partCapabilitiesFor(selection, { selectionState, model }),
+        getCapabilities: capabilities,
         replacements: () => Object.entries(MODS).filter(([key]) => key !== 'void' && offersItemType(model.activeCabinet(), key, offer.offersFitting)).map(([key,value]) => ['t-' + key,value.n]),
         controls: key => {
             const divider = model.activeCabinet().chosen.divider >= 0;
@@ -356,36 +402,7 @@ export function mountEditorBindings(ports) {
             }
             return leafControls(key, { selectionState, model, document });
         },
-        execute: (key, trigger) => {
-            if (roomToolAction(key, { dom, $, elements, room, selectionState, inspector, shell, leftTitle })) return;
-            // Nothing selected: Add opens the furniture to add, Share the design's link.
-            if (tools.act(key)) return;
-            if (!selectionState.focusOn && model.scene.wardrobes.length && !make?.active) selectionState.toFurniture();
-            if (key === 'make' || key === 'sketch' || key === 'drawings') { if (key === 'make') make?.open(); else if (key === 'sketch') sketch?.openRedraw(); else openDrawings?.(trigger); return; }
-            if (make?.active) { make.act(key); return; }
-            const { state, chosen } = model.activeCabinet();
-            if (key === 'resize') {
-                if (elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === 'resize') {
-                    animateMobileSheetClose($('#left')); elements.app.classList.add('props-hidden'); elements.app.classList.remove('props-open'); return;
-                }
-                leftTitle.textContent = 'Size'; resize.open(); return;
-            }
-            if (key.startsWith('t-')) { inspector.itemAction(key); return; }
-            if (key === 'new') { const kind = furnitureKind(state); shellBindings.openSceneAdd({ dom, inspector, shell }, offer.offersKind(kind) ? kind : 'furniture'); return; }
-            if (key === 'add-item') { inspector.showPop(null, '#pop2'); return; }
-            if (key === 'duplicate') {
-                if (chosen.divider >= 0) commands.duplicateDivider();
-                else if (chosen.item >= 0) inspector.itemAction('dup');
-                else inspector.addCabinet(true);
-            } else if (key === 'remove') {
-                if (chosen.divider >= 0) $('#divider-remove').click();
-                else if (chosen.item >= 0) inspector.itemAction('del');
-                else $('#remove-wardrobe').click();
-            } else if (key === 'shelf-held') flipShelfHold({ selectionState, model, commands });
-            else if (key === 'reset') $('#reset-all').click();
-            else if (doors.act(key)) { /* done */ }
-            else if (!doorToolAction(key, { selectionState, changes, model, commands, openControls, $, frontMotion, studioCtx })) openControls(key);
-        }
+        execute: runTool
     });
     lifetime.cleanup(frontMotion.subscribe(toolbar.sync));
     renderKeyboardHelp({ $, document });

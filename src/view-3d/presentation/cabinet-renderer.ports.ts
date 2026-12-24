@@ -11,7 +11,7 @@ readonly interactions: Readonly<SceneGestures>;
 readonly inspector: Readonly<SceneInspector>;
 readonly shell: Readonly<SceneMessages>;
 readonly picking: Readonly<Pick<ReturnType<typeof import('./scene-picking.js').createScenePicking>, 'frontPoint' | 'screenPoint'>>;
-readonly cameraState: Pick<ReturnType<typeof import('./camera-state.js').createCameraState>, 'az' | 'camGoal' | 'dist' | 'el' | 'fitDist' | 'tgt' | 'vs' | 'vsT' | 'vy' | 'vz' | 'vzT'>;
+readonly cameraState: Pick<ReturnType<typeof import('./camera-state.js').createCameraState>, 'az' | 'camGoal' | 'dist' | 'el' | 'fitDist' | 'tgt' | 'vs' | 'vy' | 'vz' | 'vzT'>;
 readonly interactionState: Pick<ReturnType<typeof import('../../editing/presentation/interaction-state.js').createInteractionState>, 'dividerGesture' | 'drag' | 'itemEdgeGesture' | 'lastMoveEvent' | 'moveMode' | 'previewPlan' | 'rotationGesture' | 'wardrobeGesture'>;
 readonly renderState: Pick<ReturnType<typeof import('./render-state.js').createRenderState>, 'Gr' | 'frontScene' | 'sharedGroups' | 'allHits' | 'allItemHits' | 'buildStamp' | 'dividerVisuals' | 'hits' | 'ihits' | 'itemEdgeHandles' | 'itemGroups' | 'labs' | 'moveIcons' | 'outs' | 'overlayHeld' | 'pivots' | 'prevLab' | 'previewGroup' | 'pv' | 'renderActive' | 'renderCabinet' | 'selMarks' | 'settling' | 'wardrobeGroups' | 'garments' | 'frontMotion'>;
 readonly selectionState: Pick<import('../../editing/application/selection').Selection, 'board' | 'deep' | 'leaf' | 'editingSize' | 'focusOn' | 'room' | 'shapeEditing' | 'placingDoors' | 'studioView' | 'change'>;

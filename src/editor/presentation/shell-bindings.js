@@ -13,6 +13,12 @@ const ADD_FOLDS = { room: ['.room-add'], studio: ['.room-add'], wall: ['.room-ad
 export function openSceneAdd({ dom, inspector, shell }, context) {
     shell.closeDD();
     if (context !== 'studio' && context !== 'wall' && context !== 'ceilings' && context !== 'fixtures' && context !== 'furnishings') inspector.clearFocus();
+    openAddSheet({ dom, inspector }, context);
+}
+/** Opens the Add sheet on what `context` names and leaves what is chosen as it is.
+ * @param {Pick<import('./shell-bindings.ports').BindFurnitureButtonsPorts, 'dom' | 'inspector'>} ports
+ * @param {string} context */
+export function openAddSheet({ dom, inspector }, context) {
     inspector.showPop(null, '#pop2', context);
     for (const fold of ADD_FOLDS[context] ?? []) /** @type {HTMLDetailsElement} */ (dom.$('#pop2').querySelector(fold)).open = true;
 }
@@ -223,7 +229,7 @@ export function bindResponsiveInspectors({ dom, inspector, model, lifetime, elem
             fullscreen: panel === wizard, bottom: [left, $('#pop2'), $('#pop3'), $('#pop4'), wizard].includes(panel), docked: desktop });
     }
     // Every panel belongs to the editor, independent of screen width.
-    for (const id of ['#plan-panel', '#menu', '#pop3', '#pop4']) {
+    for (const id of ['#plan-panel', '#menu']) {
         const panel = $(id);
         if (panel.parentNode !== elements.app) elements.app.appendChild(panel);
     }

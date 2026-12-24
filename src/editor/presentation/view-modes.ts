@@ -54,11 +54,15 @@ export function createViewModes({ dom, selectionState, changes, inspector, shell
         });
     };
 
+    /** Where a person was when they opened the plan: in the room, unless togglePlan took them there. */
+    let planFrom = selectionState.viewMode;
     const setStudioFormat = (format: '2d' | '3d') => {
         if (!allowStudio) return;
         if (selectionState.viewMode !== 'studio') return;
         if (selectionState.studioView === format) return;
+        planFrom = 'studio';
         changes.together(() => {
+            endTools?.();
             selectionState.change({ studioView: format });
             // The page has the plan or the model in place before either is drawn: each fits itself to the room it has there.
             sync();
@@ -97,6 +101,18 @@ export function createViewModes({ dom, selectionState, changes, inspector, shell
         }
     });
 
+    /** The room from above, from wherever a person is; from there, back to where they were, or to the part of the room they chose. */
+    const togglePlan = () => {
+        if (selectionState.studioView === '2d') {
+            if (planFrom === 'furniture' && !selectionState.room) change('furniture'); else setStudioFormat('3d');
+            return;
+        }
+        const from = selectionState.viewMode;
+        change('studio');
+        setStudioFormat('2d');
+        planFrom = from;
+    };
+
     sync();
-    return { change, sync, setStudioFormat };
+    return { change, sync, setStudioFormat, togglePlan };
 }

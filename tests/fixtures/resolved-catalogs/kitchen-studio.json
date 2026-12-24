@@ -1008,6 +1008,11 @@
         "kids-storage | Kids' storage | platform",
         "bathroom-cabinets | Bathroom cabinets | platform",
         "kitchen | Kitchen cabinets | platform",
+        "kitchen-base | Base cabinets | platform",
+        "kitchen-wall | Wall cabinets | platform",
+        "kitchen-tall | Tall cabinets | platform",
+        "kitchen-strips | Strips and panels | platform",
+        "kitchen-empty | Empty carcasses | platform",
         "laundry | Laundry | platform",
         "dressings | Dressings | platform"
       ],
@@ -1026,6 +1031,11 @@
         "kids-storage",
         "bathroom-cabinets",
         "kitchen",
+        "kitchen-base",
+        "kitchen-wall",
+        "kitchen-tall",
+        "kitchen-strips",
+        "kitchen-empty",
         "laundry",
         "dressings"
       ],

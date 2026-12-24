@@ -89,9 +89,9 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
     marks.show(several() ?? []);
     toast(done(result.changed));
   }
-  /** The selected piece's whole look, for the finish picker's bar: its fronts' board, else its carcass's. */
+  /** The whole look of the selected piece, or of the first one picked, for the finish picker's bar: its fronts' board, else its carcass's. */
   function look(): PickLoad | null {
-    const piece = pieces().find(p => p.id === model.scene.activeWardrobe);
+    const from = several()?.[0] ?? model.scene.activeWardrobe, piece = pieces().find(p => p.id === from);
     if (!piece) return null;
     const materials = resolveMaterials(piece.state), decor = getDecor(studioCtx, materials.frontDecorId ?? materials.carcassDecorId);
     return { change: { kind: 'match', from: piece.id }, source: piece.id, colour: decor.pbr.baseHex, image: decor.pbr.swatchUrl ?? decor.pbr.textureUrl, name: 'the finish of ' + piece.name };
@@ -135,10 +135,11 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
     /** Runs a tool or an action on several pieces; false when `key` is neither. */
     act(key: string): boolean {
       const ids = several() ?? [];
-      if (key === 'measure') { picked = null; marks.show([]); measure.start(); }
+      if (!ids.length && (key === 'line-up' || key === 'several-duplicate' || key === 'copy-finish' && picked)) toast('Tap the pieces first.');
+      else if (key === 'measure') { picked = null; marks.show([]); measure.start(); }
       else if (key === 'copy-finish') { const load = look(); if (load) { picked = null; marks.show([]); finishPicker.start(load); } }
       else if (key === 'select-several') { picked = selectionState.focusOn ? [model.scene.activeWardrobe] : []; inspector.clearFocus(); show(); }
-      else if ((key === 'line-up' || key === 'several-duplicate') && !ids.length) toast('Tap the pieces first.');
+      else if (key === 'several-done') leave();
       else if (key === 'line-up') apply(lineUpPieces(model.scene, ids), n => n === 1 ? '1 piece lined up.' : n + ' pieces lined up.');
       else if (key === 'several-duplicate') apply(duplicatePieces(model.scene, ids), n => n === 1 ? '1 copy made.' : n + ' copies made.');
       else if (key === 'all-finish' || key === 'all-doors') {

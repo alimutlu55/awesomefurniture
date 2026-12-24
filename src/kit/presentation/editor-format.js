@@ -39,7 +39,8 @@ ICONP.drawings = "M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8";
 ICONP.cabinet = "M6 3h12v18H6zM15 11v2M6 12h12";
 // The toolbar's name line and its tools (toolbar-head.ts, contextual-toolbar.js).
 Object.assign(ICONP, { back: 'M15 5l-7 7 7 7', measure: 'M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2', brush: 'M4 20c3 0 5-1 5-4a2.5 2.5 0 0 0-5 0c0 2 0 3-1 4zM9 14 19 4l2 2L11 16',
-    several: 'M4 4h10v10H4zM10 18v2h10V10h-2M7 9l2 2 3-4', align: 'M4 3v18M8 6h12v4H8zM8 14h7v4H8z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
+    several: 'M4 4h10v10H4zM10 18v2h10V10h-2M7 9l2 2 3-4', align: 'M4 3v18M8 6h12v4H8zM8 14h7v4H8z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', next: 'M9 5l7 7-7 7', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+    list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
     share: 'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8', stores: 'M4 8h16v12H4zM4 8l2-4h12l2 4M10 12h4', handle: 'M14 4v16M14 7h-4M14 17h-4',
     hinge: 'M12 3v18M12 7h5v4h-5M12 13H7v4h5', held: 'M12 3v10M8 7l4-4 4 4M5 17h14M5 21h14', close: 'M6 6l12 12M18 6 6 18', built: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5' });
 export const icon = n => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONP[n] + '"/></svg>';

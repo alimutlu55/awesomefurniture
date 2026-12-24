@@ -13,8 +13,8 @@ export interface PanelCloseUpPorts {
     cameraFlyTo(goal: Pose, zoom?: boolean): void;
     camRelease(): void;
   };
-  /** The view's own zoom and sideways shift, which a framing sets back (camera-types.ts). */
-  readonly cameraState: { vsT: number; vzT: number };
+  /** The view's own zoom, which a framing sets back (camera-types.ts). */
+  readonly cameraState: { vzT: number };
   /** Whether the panel is one piece's among several: it is small in a view of the whole room. */
   applies(): boolean;
   /** The piece the panel is for: where it stands (centimetres, its turn in degrees) and its size. */
@@ -40,7 +40,7 @@ const BUTTONS = 66;
  */
 export function createPanelCloseUp({ settings, canvas, camera, cameraState, applies, piece, frontScreen, lifetime }: PanelCloseUpPorts) {
   const win = canvas.ownerDocument.defaultView;
-  let before: (Pose & { vs: number; vz: number; height: number }) | null = null, moved = false, shown: number | undefined, down: { x: number; y: number } | null = null, frameId = 0;
+  let before: (Pose & { vz: number; height: number }) | null = null, moved = false, shown: number | undefined, down: { x: number; y: number } | null = null, frameId = 0;
   /** The view's height: the camera keeps what it shows the same size as a sheet makes the view shorter (camera-controller.js
    * keepScreenSize), so a distance kept across the panel opening and closing is kept per pixel of height. */
   const height = () => Math.max(1, canvas.getBoundingClientRect().height);
@@ -69,7 +69,7 @@ export function createPanelCloseUp({ settings, canvas, camera, cameraState, appl
   }
   function enter() {
     if (before || (!applies() && whole())) return;
-    before = { ...camera.camNow(), vs: cameraState.vsT, vz: cameraState.vzT, height: height() }; moved = false;
+    before = { ...camera.camNow(), vz: cameraState.vzT, height: height() }; moved = false;
     frame();
   }
   function leave() {
@@ -80,7 +80,7 @@ export function createPanelCloseUp({ settings, canvas, camera, cameraState, appl
     if (!back || moved) return;
     camera.camRelease();
     camera.cameraFlyTo({ ...back, dist: back.dist * height() / back.height }, true);
-    cameraState.vsT = back.vs; cameraState.vzT = back.vz;
+    cameraState.vzT = back.vz;
   }
   settings.listen(() => { if (before && !open()) leave(); });
   lifetime.listen(canvas, 'pointerdown', e => { if (before) down = { x: (e as PointerEvent).clientX, y: (e as PointerEvent).clientY }; });

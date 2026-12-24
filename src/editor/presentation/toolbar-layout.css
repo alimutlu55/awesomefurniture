@@ -131,12 +131,6 @@
 #app #toolbar .contextual-head .contextual-history{display:flex!important;flex:none!important;margin:0!important;padding:0!important;gap:0!important;width:auto!important}
 #app #toolbar .contextual-head .contextual-history::before,#app #toolbar .contextual-head .contextual-history-label{display:none!important}
 #toolbar .th-detail.bad{color:var(--bad);font-weight:600}
-/* The tool marked as the next thing to do. */
-@media(min-width:901px){
- #app #toolbar[data-context]{min-width:400px;padding:6px 8px!important}
- #app #toolbar:not([data-context="none"]) .contextual-actions{flex:1 1 auto!important;justify-content:space-around}
- #app #toolbar[data-context="none"] .contextual-defaults{flex:1 1 auto!important;justify-content:center}
-}
 @media(max-width:900px){
  #app #toolbar[data-context]{width:min(100% - 16px,560px);max-width:none!important;padding:5px 4px}
  #app #toolbar :is(.contextual-defaults,.contextual-actions) .tb{width:auto;justify-self:stretch}
@@ -192,8 +186,8 @@
  position:absolute;left:0;right:0;bottom:calc(100% + var(--head,0px) + var(--drawer-rise,0px) + 9px);transform:none;width:auto;z-index:1;animation:none;
  padding:6px;gap:8px
 }
-/* It gives way to an open panel or inspector, the open drawer and a tool in use (the bar itself is hidden then). */
-#app #toolbar .contextual-suggestion[hidden],#app:is(.props-open,.inspecting,.adding,.auto-design-open) #toolbar .contextual-suggestion,
+/* It gives way to a panel over the room, the open drawer and a tool in use (the bar itself is hidden then). */
+#app #toolbar .contextual-suggestion[hidden],#app:is(:not([data-left-bar]):is(.props-open,.inspecting,.adding),.auto-design-open) #toolbar .contextual-suggestion,
 #app #toolbar:has([data-action="more"][aria-expanded="true"]) .contextual-suggestion{display:none!important}
 #app #toolbar .contextual-suggestion button{flex:none!important;height:40px!important;min-height:40px!important;width:auto;max-width:none!important;margin:0!important;border:0!important}
 #app #toolbar .contextual-suggestion .pp-close{width:40px!important;min-width:40px!important;padding:0!important;border-radius:50%!important;background:#0000000d!important;color:#1d1d1f!important}

@@ -11,6 +11,8 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 export interface ShapeTemplate {
   id: ShapeTemplateId;
   name: string;
+  /** What a new wardrobe of it is called, where the shape's own name does not say it. */
+  asPiece?: string;
   description: string;
   /** Proposed starting sections. Weights are relative, as in the editor design. */
   create(size: { w: number; h: number; maxN: number; thickness?: number | undefined; studioCtx: StudioContext }): { shape: WardrobeShape; n: number; wt: number[] };
@@ -26,7 +28,7 @@ export function weightsFor(w: number, cuts: number[], thickness = DEFAULT_THICKN
 
 export const SHAPE_TEMPLATES: readonly ShapeTemplate[] = [
   {
-    id: 'regular', name: 'Regular', description: 'Rectangular wardrobe',
+    id: 'regular', name: 'Regular', asPiece: 'Empty rectangular wardrobe', description: 'Rectangular wardrobe',
     create: ({ w, h }) => ({ shape: { template: 'regular', top: [{ x: 0, y: h }, { x: w, y: h }] }, n: 1, wt: bayWeights() }),
   },
   {

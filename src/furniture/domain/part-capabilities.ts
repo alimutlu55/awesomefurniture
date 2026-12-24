@@ -26,6 +26,8 @@ export interface PieceCapabilities {
   readonly legsTop?: Can;
   readonly autoDesign?: Can; readonly addInside?: Can; readonly size: Can; readonly sketch?: Can; readonly make?: Can; readonly drawings?: Can;
   readonly open?: Can; readonly finish?: Can; readonly doors?: Can; readonly duplicate: Can; readonly reset?: Can; readonly remove: Can;
+  /** It turns where it stands: the room says so of a piece in it (cabinet-piece.ts), as a hung one does not. */
+  readonly turn?: Can;
 }
 export interface FittingCapabilities {
   /** The front it carries has a style and handle of its own, as a door does. */

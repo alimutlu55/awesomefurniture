@@ -69,6 +69,12 @@ interface EditorControls {
     "#plan-capacity": HTMLElementTagNameMap["div"];
     "#plan-warnings": HTMLElementTagNameMap["div"];
     "#specs": HTMLElementTagNameMap["div"];
+    "#left-bar": HTMLElementTagNameMap["div"];
+    "#left-rail": HTMLElementTagNameMap["nav"];
+    "#left-bar-back": HTMLElementTagNameMap["button"];
+    "#left-bar-show": HTMLElementTagNameMap["button"];
+    "#left-bar-hide": HTMLElementTagNameMap["button"];
+    "#left-panel": HTMLElementTagNameMap["div"];
     "#left": HTMLElementTagNameMap["aside"];
     "#wardrobe-select": HTMLElementTagNameMap["select"];
     "#wardrobe-add": HTMLElementTagNameMap["button"];

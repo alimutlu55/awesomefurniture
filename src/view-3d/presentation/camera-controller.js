@@ -2,7 +2,7 @@ import { framedExtent } from './framed-extent';
 import * as THREE from "three";
 import { studioBounds } from '../../design/domain/studio/studio';
 import { zoomOutTarget } from './zoom-out';
-import { createCameraFocus, cameraAnchoredTarget, aimCamera, cameraFitDistance, modelHalfWidthPx as calculateModelHalfWidth, measurePanelRight, PANEL_GAP } from './camera-focus';
+import { createCameraFocus, cameraAnchoredTarget, aimCamera, cameraFitDistance } from './camera-focus';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./camera-controller.ports').CreateCameraControllerPorts} ports */
@@ -15,32 +15,13 @@ export function createCameraController({ studioCtx, dom, clock = performance, in
     /** The framing being kept fits the zoom too: a design just opened, or a fit the user asked for, until they move the camera. */
     let zoomFraming = false;
     let wardrobeFraming = false, frontFraming = null;
-    let lastViewWidth = 0, lastViewHeight = 0, lastWindow = '', zoomResponse = 18;
+    let lastViewWidth = 0, lastViewHeight = 0, lastViewLeft = 0, lastWindow = '', zoomResponse = 18;
     const cameraAngleDelta = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
     const cameraEase = t => t * t * t * (t * (t * 6 - 15) + 10);
     const assemblyStudio = () => $('#app')?.classList?.contains('assembly-studio-on');
     const cameraDistance = d => Math.max(assemblyStudio() ? 24 : 120, Math.min(15000, d));
     const cameraNearDistance = d => Math.max(1, Math.min(50, d * .005));
     const camNow = () => ({ az: cameraState.az, el: cameraState.el, dist: cameraState.dist, x: cameraState.tgt.x, z: cameraState.tgt.z, y: cameraState.tgt.y });
-    function modelHalfWidthPx(g) {
-        const { angle, box } = selectionFocusBox(), r = $('#view').getBoundingClientRect();
-        return calculateModelHalfWidth(box, angle, g?.az ?? cameraState.az, g?.el ?? cameraState.el, g?.dist ?? cameraState.dist, r.width, r.height);
-    }
-    /** How far a fit the user asked for stands aside of an open desktop panel. Opening or closing a panel never moves the view. */
-    function baseShift(g) {
-        if (dom.width <= 900) return 0;
-        const hasLeft = $('#app').classList.contains('props-open') || document.querySelector('#pop2.show') || document.querySelector('#pop3.show') || document.querySelector('#pop4.show');
-        if (!hasLeft) return 0;
-        const left = measurePanelRight($), fallback = left / 2;
-        try {
-            const W = $('#view').getBoundingClientRect().width, half = modelHalfWidthPx(g), gap = PANEL_GAP, lo = left + gap - (W / 2 - half), hi = W - gap - (W / 2 + half);
-            if (!Number.isFinite(half) || half <= 0) return fallback;
-            if (lo > hi) return (lo + hi) / 2;
-            return Math.max(lo, Math.min(hi, fallback));
-        } catch (err) {
-            return fallback;
-        }
-    }
     /** @param {{width:number,height:number}} [size] Drawing-buffer layout, when already known by the resize observer. */
     function applyView(size) {
         const r = size ?? resources.cv.getBoundingClientRect();
@@ -54,10 +35,10 @@ export function createCameraController({ studioCtx, dom, clock = performance, in
         }
         resources.cam.updateProjectionMatrix();
     }
+    /** What of the view a fit has for the furniture: clear of its edges and of the bars over it. */
     function availableRoom() {
-        const r = $('#view').getBoundingClientRect(), desktop = dom.width > 900;
-        const hasLeft = desktop && ($('#app').classList.contains('props-open') || document.querySelector('#pop2.show') || document.querySelector('#pop3.show') || document.querySelector('#pop4.show'));
-        return { w: Math.max(160, r.width - (hasLeft ? measurePanelRight($) + 2 * PANEL_GAP : 28)), h: Math.max(140, r.height - (desktop ? 140 : 115)) };
+        const r = $('#view').getBoundingClientRect();
+        return { w: Math.max(160, r.width - 28), h: Math.max(140, r.height - (dom.width > 900 ? 140 : 115)) };
     }
     /** @param {import('./camera-types').CameraPose} from
      * @param {import('./camera-types').CameraPose} to
@@ -161,7 +142,6 @@ export function createCameraController({ studioCtx, dom, clock = performance, in
         goal.az = (w.angle || 0) * Math.PI / 180 + .08;
         goal.el = .18;
         goal.dist *= 1.15;
-        cameraState.vsT = 0;
         cameraState.vzT = 1;
         if (resizing) { refit(goal); return; }
         if (instant) cameraState.fitDist = goal.dist;
@@ -174,7 +154,6 @@ export function createCameraController({ studioCtx, dom, clock = performance, in
         if (!resizing) { camRelease(); zoomFraming = instant; }
         frontFraming = resizing && frontFraming ? frontFraming : options;
         const goal = camFront(frontFraming);
-        cameraState.vsT = 0;
         cameraState.vzT = 1;
         if (resizing) { refit(goal); return; }
         if (instant) {
@@ -189,7 +168,6 @@ export function createCameraController({ studioCtx, dom, clock = performance, in
         const { instant = false } = options;
         const facing = (model.activeCabinet()?.angle ?? 0) * Math.PI / 180;
         camRelease();
-        cameraState.vsT = 0;
         cameraState.vzT = 1;
         if (instant) {
             cameraState.vs = 0;
@@ -206,7 +184,6 @@ export function createCameraController({ studioCtx, dom, clock = performance, in
         const goal = fittedCamera(az, el, padding, bounds);
         if (resizing) { refit(goal); return; }
         if (zoom) cameraState.fitDist = goal.dist;
-        cameraState.vsT = instant ? 0 : baseShift(goal);
         cameraState.vzT = 1;
         if (instant) {
             cameraState.vs = 0;
@@ -230,7 +207,6 @@ export function createCameraController({ studioCtx, dom, clock = performance, in
         boxFraming = null;
         cameraState.camGoal = cameraState.zoomTarget = cameraState.zoomAnchor = cameraState.zoomFocus = null;
         cameraState.tgtY = cameraState.tgt.y;
-        cameraState.vsT = cameraState.vs;
         cameraState.vzT = cameraState.vz;
     }
     function cameraZoomPoint(e) {
@@ -291,8 +267,9 @@ export function createCameraController({ studioCtx, dom, clock = performance, in
         }
     }
     function resize() {
-        const r = $('#view').getBoundingClientRect();
+        const r = $('#view').getBoundingClientRect(), left = $('#view').offsetLeft || 0, aside = lastViewWidth > 0 ? left - lastViewLeft : 0;
         const changed = Math.abs(r.width - lastViewWidth) > 1 || Math.abs(r.height - lastViewHeight) > 1, before = lastViewHeight;
+        lastViewLeft = left;
         lastViewWidth = r.width;
         lastViewHeight = r.height;
         // A panel or a phone's sheet opening gives the canvas less room: the view stays as the user left it. Only the editor
@@ -306,6 +283,8 @@ export function createCameraController({ studioCtx, dom, clock = performance, in
             // Its middle moved by half the change: what is in view stays where it was on the page and glides from there.
             cameraState.vy = cameraState.reducedCameraMotion.matches ? 0 : cameraState.vy + (before - r.height) / 2;
         }
+        // The same across, as the left bar opens or is hidden: the view begins further in, and the room glides to its new middle.
+        if (aside) cameraState.vs = cameraState.reducedCameraMotion.matches ? 0 : cameraState.vs - aside / 2;
         // The resized surface is drawn at once: from the distance it has now, never a frame at the old one.
         if (resources.cam) aimCamera(resources.cam, cameraState);
         viewport.resize(r.width, r.height);
@@ -321,5 +300,5 @@ export function createCameraController({ studioCtx, dom, clock = performance, in
         if (cameraState.zoomTarget !== null) cameraState.zoomTarget *= k;
         if (cameraState.camGoal) { cameraState.camGoal.dist *= k; cameraState.camGoal.from.dist *= k; }
     }
-    return { cameraAngleDelta, cameraEase, cameraDistance, cameraNearDistance, camNow, modelHalfWidthPx, baseShift, applyView, availableRoom, cameraSample, cameraApply, cameraTransition, cameraFlyTo, cameraFitDistance, fittedCamera, selectionFocusBox, camFront, frameBox, frameScene, frameWardrobe, frameFront, frameSymmetric, panBy, camRelease, cameraAnchoredTarget, cameraZoomPoint, cameraZoomDistance, cameraZoom, zoomOutTo, cameraTick, resize, sceneBox };
+    return { cameraAngleDelta, cameraEase, cameraDistance, cameraNearDistance, camNow, applyView, availableRoom, cameraSample, cameraApply, cameraTransition, cameraFlyTo, cameraFitDistance, fittedCamera, selectionFocusBox, camFront, frameBox, frameScene, frameWardrobe, frameFront, frameSymmetric, panBy, camRelease, cameraAnchoredTarget, cameraZoomPoint, cameraZoomDistance, cameraZoom, zoomOutTo, cameraTick, resize, sceneBox };
 }

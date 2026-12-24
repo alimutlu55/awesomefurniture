@@ -75,12 +75,12 @@ test('a wardrobe: its sections, doors, dividers and fittings, its menus, and how
     assert.equal(divider().x, 50.9);
     await page.type('Divider height', '150');
     assert.equal(divider().y1, 150);
-    await page.press('Close divider settings');
-    assert.ok(!shows('field', 'Divider height'));
     await pressUnseen('divider-dup');
     assert.equal(piece().dividers.length, 2);
     await page.press('Remove divider');
     assert.equal(piece().dividers.length, 1);
+    await page.press('Fittings');
+    assert.ok(!shows('field', 'Divider height'));
   });
 
   await t.test('a fitting', async () => {
@@ -91,8 +91,10 @@ test('a wardrobe: its sections, doors, dividers and fittings, its menus, and how
     assert.ok(!shows('button', 'Drawer'), 'the fittings are folded away');
     await pressUnseen('pop2', '.pmin');
     assert.ok(shows('button', 'Drawer'));
-    await page.press('Close');
-    assert.ok(!shows('button', 'Drawer'), 'the fittings are closed');
+    await page.press('Hide the bar');
+    assert.ok(!shows('button', 'Drawer'), 'the fittings are hidden');
+    await page.press('Show');
+    assert.ok(shows('button', 'Drawer'));
     await pressUnseen('pill-menu', '[data-m="drawer"]');
     assert.equal(drawer().k, 'drawer');
     await open.tap(editor, 60, 20, 30);
@@ -104,7 +106,7 @@ test('a wardrobe: its sections, doors, dividers and fittings, its menus, and how
     assert.equal(drawer().w, 60);
     await page.type('Adjust item height', '26');
     assert.equal(drawer().h, 26);
-    await page.press('Close item settings');
+    await page.press('Finish');
     assert.ok(!shows('field', 'Item height'));
   });
 
@@ -205,7 +207,7 @@ test('a design come back to: what the page says of it, its menus and dialogs, th
   });
 
   await t.test('another piece, and its size in millimetres', async () => {
-    await page.press('Add furniture');
+    await page.press('Add');
     await page.press('Drawer unit');
     assert.deepEqual(saved().wardrobes.map(({ state }) => state.w), [240, 60]);
     await page.press('Size');
@@ -214,7 +216,6 @@ test('a design come back to: what the page says of it, its menus and dialogs, th
 
   await t.test('a room, and its plan', async () => {
     await page.press('Room');
-    await page.press('Add');
     await page.press('Rectangle room');
     assert.equal(saved().studio!.walls.length, 4);
     await page.press('2D');

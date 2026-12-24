@@ -54,7 +54,7 @@ function editor(chosen: boolean, { view = 'studio-3d' as View | 'studio-3d', pan
   const resources = { cv: { style: { cursor: '' } } };
   const { pick, hover } = createSceneSelection({
     studioCtx: PLATFORM_STUDIO, model, renderState: render, selectionState: selection, changes, resources, camera: { camRelease() {}, frameScene: () => told.push('everything shown') },
-    dom: { $: () => ({ matches: () => panelOpen, querySelector: () => null }) },
+    dom: { $: () => ({ dataset: {}, matches: () => panelOpen, querySelector: () => null }) },
     picking: { cast, frontPoint: () => under.at ?? null, hitAt: () => under.opening?.bay ?? -1, pieceAt: () => under.frame,
       leafAt: () => under.door && { wardrobe: under.door.piece ?? 1, bay: under.door.bay, key: 'leaf' } },
     inspector: { inside, hidePop() {}, showPop: (_e: unknown, panel: string) => told.push('panel ' + panel), clearFocus: () => { selection.change({ ...letGo, focusOn: false }); },

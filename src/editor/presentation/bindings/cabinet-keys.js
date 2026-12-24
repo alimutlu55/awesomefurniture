@@ -1,7 +1,7 @@
 /** What a key does to the piece in view: R turns it, Shift and an arrow moves what is chosen in it, an arrow walks through
  * it, Backspace and Delete take out, and a letter adds its fitting. Each answers whether the key was its own, so that a key
  * one of them leaves goes on to the next (keyboard.js). */
-import { quarterTurnCabinet } from '../../../layout/application/commands/cabinet-turn';
+import { turnCabinet } from '../../../layout/application/commands/cabinet-turn';
 import { cabinetPiece } from '../../../layout/domain/pieces/pieces';
 import { MODS } from '../../../furniture/domain/wardrobe/catalog.js';
 import { takeOffDoor } from '../front-actions';
@@ -21,9 +21,7 @@ export function turnKey(ports, e) {
     if (!cabinet) return true;
     e.preventDefault();
     if (e.repeat) return true;
-    const edit = history.begin();
-    quarterTurnCabinet(cabinet, sceneCommands);
-    edit.keep();
+    turnCabinet(cabinet, sceneCommands, history);
     return true;
 }
 

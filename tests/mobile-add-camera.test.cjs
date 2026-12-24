@@ -36,7 +36,7 @@ function fixture(width=375,context) {
  const geometry=createWardrobeGeometry(PLATFORM_STUDIO, ()=>state),cameraState=createCameraState({reducedMotion:{matches:true}});
  const camera=createCameraController({studioCtx: PLATFORM_STUDIO, dom,model,geometry,cameraState,inspector:{},resources:{},renderState:{},interactionState:{},
   cabinetGeometry:createCabinetGeometry(PLATFORM_STUDIO, ()=>wardrobes),viewport:{resize(){}},clock:{now:()=>0}});
- const inspector=createInspectorPresenter({ studioCtx: platformPort, offer: furnitureOffer(platformPort), dom,model,geometry,cameraState,camera,studioPanel:{},elements:{},commands:{},changes:createChanges()});
+ const inspector=createInspectorPresenter({ studioCtx: platformPort, offer: furnitureOffer(platformPort), dom,model,geometry,cameraState,camera,studioPanel:{},elements:{app:$('#app')},commands:{},changes:createChanges()});
  cameraState.dist=700;camera.resize();
  return {state,camera,cameraState,inspector,model,close(){inspector.hidePop();height=900;camera.resize();camera.cameraTick(2000,1/60);}};
 }
@@ -51,6 +51,6 @@ for(const kind of ['drawer','short','shelf'])test(`mobile: adding ${kind} and cl
  assert.equal(f.cameraState.camGoal,null);
 });
 for(const [width,context] of [[375,'wardrobe'],[375,'room'],[1440,'wardrobe'],[1440,undefined]])test(`${width}px ${context??'fittings'}: closing the catalogue leaves the view where it was`,()=>{
- const f=fixture(width,context),before=f.camera.camNow(),shift=f.cameraState.vs;f.close();
- assert.deepEqual(f.camera.camNow(),{...before,dist:before.dist*900/690});assert.equal(f.cameraState.vsT,shift);
+ const f=fixture(width,context),before=f.camera.camNow();f.close();
+ assert.deepEqual(f.camera.camNow(),{...before,dist:before.dist*900/690});assert.equal(f.cameraState.vs,0);
 });

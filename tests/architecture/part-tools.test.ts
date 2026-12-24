@@ -75,7 +75,7 @@ test('every preset of every category: a piece, a hinged door, a drawer and a she
     const expectedMore = form === 'cabinet' ? PIECE_MORE : SIMPLE_MORE;
     assert.deepEqual(tools(kind, can).filter(k => !own.includes(k)), expectedBar, `${name}: piece tools`);
     assert.deepEqual(tools(kind, can).filter(k => own.includes(k)), own, `${name}: Legs & top, Auto design and Sketch as its kind states`);
-    assert.deepEqual(keys(furnitureMoreFor(kind, false, undefined, can)!), expectedMore, `${name}: More`);
+    assert.deepEqual(keys(furnitureMoreFor(kind, undefined, can)!), expectedMore, `${name}: More`);
     assert.equal(bin(kind, can), 'remove', `${name}: the piece is removed by the bin`);
     for (const f of piecefronts(PLATFORM_STUDIO, design).fronts) {
       if (f.type !== 'hinged' || !f.leaf) continue;
@@ -90,10 +90,10 @@ test('every preset of every category: a piece, a hinged door, a drawer and a she
       seen.doors.add(f.item ? 'fitting' : furnitureKind(design));
     }
     design.secs.forEach((sec, bay) => sec.forEach((it, index) => {
-      const tools = keys(contextualActions('item', fittingCapabilities(PLATFORM_STUDIO, design, bay, index)));
+      const own = tools('item', fittingCapabilities(PLATFORM_STUDIO, design, bay, index));
       assert.equal(bin('item', fittingCapabilities(PLATFORM_STUDIO, design, bay, index)), 'remove', `${name}: ${it.k} is taken out by the bin`);
-      if (fittingFrontType(it.k) === 'drawer') { assert.deepEqual(tools, DRAWER, `${name}: drawer ${it.k}`); seen.drawers.add(kind); }
-      if (it.k === 'shelf') { assert.deepEqual(tools, SHELF, `${name}: shelf ${it.k}`); seen.shelves.add(kind); }
+      if (fittingFrontType(it.k) === 'drawer') { assert.deepEqual(own, DRAWER, `${name}: drawer ${it.k}`); seen.drawers.add(kind); }
+      if (it.k === 'shelf') { assert.deepEqual(own, SHELF, `${name}: shelf ${it.k}`); seen.shelves.add(kind); }
     }));
   }
   assert.deepEqual([...seen.doors].sort(), ['fitting', 'kitchen', 'wardrobe'], 'unit doors on both kinds, and fittings\' doors');
@@ -167,16 +167,14 @@ test('a door over several spaces is separated, and one with a door beside it tha
   assert.ok(doorMore(can).includes('leaf-join-right') && !doorMore(can).includes('leaf-join-left'), String(doorMore(can)));
 });
 
-test('every front has one bar: a door, a sliding door and a fixed panel read as a drawer does, on a phone and a wide screen', () => {
-  const design = bays(60, 1, { doors: 'hinged' }), names = (selection: string, can: object, compact: boolean) => contextualActions(selection, can, compact).map(([, label]) => label as string);
+test('every front has one bar: a door, a sliding door and a fixed panel read as a drawer does', () => {
+  const design = bays(60, 1, { doors: 'hinged' }), names = (selection: string, can: object) => contextualActions(selection, can).map(([, label]) => label as string);
   const fixed = { ...design, fronts: { leaves: { '0.0': { type: 'fixed' } } } } as unknown as EditorDesign;
   const drawer = { ...design, doors: 'none', secs: [[{ k: 'drawer', h: 22 }]] } as unknown as EditorDesign;
-  for (const compact of [true, false]) {
-    // What a drawer stores is its own: a door stores nothing.
-    const bar = names('item', fittingCapabilities(PLATFORM_STUDIO, drawer, 0, 0), compact).filter(l => !['Stores', 'Duplicate', 'More', 'Undo', 'Redo'].includes(l));
-    assert.deepEqual(bar, ['Size', 'Front', 'Finish', 'Open']);
-    for (const [of, key] of [[design, '0.0.0'], [fixed, '0.0.0'], [design, 'sliding:0']] as const)
-      assert.deepEqual(names('leaf', frontCapabilities(PLATFORM_STUDIO, of, key), compact).filter(l => !['More', 'Undo', 'Redo'].includes(l)), bar, key);
-  }
+  // What a drawer stores is its own: a door stores nothing.
+  const bar = names('item', fittingCapabilities(PLATFORM_STUDIO, drawer, 0, 0)).filter(l => !['Stores', 'Duplicate', 'More', 'Undo', 'Redo'].includes(l));
+  assert.deepEqual(bar, ['Size', 'Front', 'Finish', 'Open']);
+  for (const [of, key] of [[design, '0.0.0'], [fixed, '0.0.0'], [design, 'sliding:0']] as const)
+    assert.deepEqual(names('leaf', frontCapabilities(PLATFORM_STUDIO, of, key)).filter(l => !['More', 'Undo', 'Redo'].includes(l)), bar, key);
   assert.equal(blockedReason('leaf', frontCapabilities(PLATFORM_STUDIO, fixed, '0.0.0'), 'leaf-open'), 'A fixed panel does not open');
 });

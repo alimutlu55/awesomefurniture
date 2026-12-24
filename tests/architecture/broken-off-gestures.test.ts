@@ -63,7 +63,7 @@ test('a gesture broken off leaves the design as it was, and the next one works',
     await both(() => picture, [at(0, 14), at(0, 60), at(0, 100)], by, () => assert.ok(drawer().y! > 70, 'it goes up: ' + drawer().y));
   });
 
-  await t.test('back to the piece', async () => { await page.key('Escape'); await page.key('Escape'); });
+  await t.test('back to the piece', async () => { await page.key('Escape'); });
   for (const by of Object.keys(BREAKS)) await t.test('a piece, by ' + by, async () => {
     await both(() => picture, [at(-90, 100), at(-80, 100), at(-40, 100)], by, () => assert.equal(piece().x, 37));
   });

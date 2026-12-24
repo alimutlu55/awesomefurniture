@@ -175,7 +175,7 @@ export function createExperience({ studioCtx }: { readonly studioCtx: StudioCont
     const dial = moodsOn ? createDayDial({ bar: dom.$('#topright'), container: dom.$('#app'), document: doc, lifetime, view, toolbar: () => dom.$('#toolbar'),
       mood: () => mood, change, now: () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; } }) : null;
     lifetime.cleanup(() => { control?.dispose(); dial?.dispose(); });
-    const reveal = welcomeOn ? createReveal({ edit: ports.editWardrobe, container: dom.$('#app'), document: doc, lifetime, docked,
+    const reveal = welcomeOn ? createReveal({ edit: ports.editWardrobe, container: dom.$('#app'), panels: dom.$('#left-panel'), document: doc, lifetime, docked,
       ...(moodsOn ? {
         night: () => { track('fit_reveal_action_clicked', { action: 'see_at_night' }); change({ hour: NAMED_HOURS.night!, look: mood.look === 'workshop' ? 'living' : mood.look }); },
         workshop: () => { track('fit_reveal_action_clicked', { action: 'workshop' }); change({ look: 'workshop' }); },
@@ -203,7 +203,7 @@ export function createExperience({ studioCtx }: { readonly studioCtx: StudioCont
     /** The design a space becomes, named in the person's language. */
     const named = (space: Space, belongings?: Belongings) => ({ ...spaceSpec(space, belongings), name: translate(space.name) });
     const welcome = welcomeOn ? createWelcome({
-      container: dom.$('#app'), document: doc, lifetime, view: view as (Window & typeof globalThis) | null, docked, track,
+      container: dom.$('#app'), panels: dom.$('#left-panel'), document: doc, lifetime, view: view as (Window & typeof globalThis) | null, docked, track,
       preview(space: Space) {
         before ??= ports.design.snapshot();
         const built = buildFromSpec(spaceSpec(space), 'preview', { offer: ports.offer });

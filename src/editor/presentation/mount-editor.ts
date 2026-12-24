@@ -13,11 +13,14 @@ import stylesheet from './editor.css?raw';
 import decorStylesheet from '../../furniture/presentation/decor-picker.css?raw';
 import mobileStylesheet from './mobile.css?raw';
 import mobileSheetStylesheet from '../../kit/presentation/mobile-sheet.css?raw';
+import leftBarStylesheet from './left-bar.css?raw';
+import furnitureCatalogStylesheet from './furniture-catalog.css?raw';
 import shapeStylesheet from '../../furniture/presentation/shape.css?raw';
 import studioStylesheet from '../../room/presentation/studio.css?raw';
 import fixturesStylesheet from '../../room/presentation/fixtures.css?raw';
 import surfaceShapeStylesheet from '../../room/presentation/surface-shape.css?raw';
 import toolbarLayoutStylesheet from './toolbar-layout.css?raw';
+import toolbarBesideStylesheet from './toolbar-beside.css?raw';
 import doorMarksStylesheet from '../../furniture/presentation/door-marks.css?raw';
 import furnitureStylesheet from '../../furniture/presentation/furniture.css?raw';
 import legsTopStylesheet from '../../furniture/presentation/legs-top.css?raw';
@@ -112,7 +115,7 @@ export function mountEditor({
         shapeStylesheet, studioStylesheet, studio2DStylesheet, fixturesStylesheet, surfaceShapeStylesheet, toolbarLayoutStylesheet, doorMarksStylesheet, furnitureStylesheet, legsTopStylesheet, focusedEditingStylesheet, tactileStylesheet,
         measurementStylesheet, smartGuideStylesheet, drawingsStylesheet, designImageStylesheet,
         creditsStylesheet, accountStylesheet, decorStylesheet, experienceStylesheet, welcomeStylesheet, firstVisitStyles, wardrobeStepsStyles, loadingStylesheet, languageStylesheet,
-        makeStylesheet, sketchStylesheet, sketchPhoneStylesheet, introCardStylesheet, backdropStylesheet, insightStylesheet, returnCardStylesheet, usageConsentStylesheet].join('\n'), controlIds);
+        makeStylesheet, sketchStylesheet, sketchPhoneStylesheet, introCardStylesheet, backdropStylesheet, insightStylesheet, returnCardStylesheet, usageConsentStylesheet, leftBarStylesheet, toolbarBesideStylesheet, furnitureCatalogStylesheet].join('\n'), controlIds);
     style.textContent = ':host{display:block;position:relative;container-type:size;overflow:hidden;height:100%;width:100%}\n' + styles;
     shadow.innerHTML = markup;
     shadow.prepend(style);
@@ -133,10 +136,11 @@ export function mountEditor({
             { returnVisit, keepWork, usageConsent }, features, studio, specOffer, backgroundWork, designId, legalPages);
         if (onBack) {
             dom.$('#view-modes').setAttribute('aria-label', 'Design navigation and editing mode');
-            const back = dom.$('#designs-back');
-            back.hidden = false;
             dom.$('#designs-separator').hidden = false;
-            back.addEventListener('click', onBack);
+            for (const back of [dom.$('#designs-back'), dom.$('#left-bar-back')]) {
+                back.hidden = false;
+                back.addEventListener('click', onBack);
+            }
         }
         const mountedEditor=editor;
         let disposed = false;

@@ -37,19 +37,13 @@ export function createFrameRenderer({ studioCtx, dom, renderState, camera, resou
             resources.cam.near = near;
             resources.cam.updateProjectionMatrix();
         }
-        if (Math.abs(cameraState.vsT - cameraState.vs) > .2 || Math.abs(cameraState.vzT - cameraState.vz) > .002) {
-            cameraState.vs += (cameraState.vsT - cameraState.vs) * kk(8);
-            cameraState.vz += (cameraState.vzT - cameraState.vz) * kk(8);
+        if (cameraState.vz !== cameraState.vzT) {
+            cameraState.vz = Math.abs(cameraState.vzT - cameraState.vz) > .002 ? cameraState.vz + (cameraState.vzT - cameraState.vz) * kk(8) : cameraState.vzT;
             camera.applyView();
         }
-        else if (cameraState.vs !== cameraState.vsT || cameraState.vz !== cameraState.vzT) {
-            cameraState.vs = cameraState.vsT;
-            cameraState.vz = cameraState.vzT;
-            camera.applyView();
-        }
-        // What a sheet's opening or closing moved in the view glides to its place (camera-controller.js resize).
-        if (cameraState.vy) {
-            cameraState.vy = Math.abs(cameraState.vy) > .5 ? cameraState.vy * (1 - kk(8)) : 0;
+        // What a sheet or the left bar moved in the view glides to its place (camera-controller.js resize).
+        if (cameraState.vs || cameraState.vy) {
+            for (const way of /** @type {const} */ (['vs', 'vy'])) cameraState[way] = Math.abs(cameraState[way]) > .5 ? cameraState[way] * (1 - kk(8)) : 0;
             camera.applyView();
         }
         // While the view settles, re-grab the dragged item under the pointer so it never jumps. The grab offset stays inside the item.
@@ -61,7 +55,7 @@ export function createFrameRenderer({ studioCtx, dom, renderState, camera, resou
                 interactionState.drag.offsetY = Math.max(-interactionState.drag.hh, Math.min(interactionState.drag.hh, q.y - interactionState.drag.cy));
             }
             interactions.previewAt(interactionState.lastMoveEvent);
-            if (!cameraState.camGoal && cameraState.vs === cameraState.vsT && cameraState.vz === cameraState.vzT) {
+            if (!cameraState.camGoal && !cameraState.vs && cameraState.vz === cameraState.vzT) {
                 interactionState.drag.settling = false;
             }
         }

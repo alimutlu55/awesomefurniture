@@ -1,4 +1,5 @@
 import { optionalControl } from '../../../kit/presentation/editor-dom.js';
+import { panelsOverRoom } from '../../../kit/presentation/panel-over-room';
 import { deleteKey, letterKey, moveKey, turnKey, walkKey } from './cabinet-keys.js';
 /** Escape and other global keys.
  * Event bindings only: each binder reads controls and calls commands or presenters it is given. */
@@ -30,7 +31,7 @@ function releaseOne({ dom, interactions, inspector, planner, shell, interactionS
         inspector.hidePop();
         planner.closeWizard();
     }
-    else if ($('#app').classList.contains('props-open')) {
+    else if (panelsOverRoom($('#app')) && $('#app').classList.contains('props-open')) {
         $('#left-close').click();
         return true;
     }

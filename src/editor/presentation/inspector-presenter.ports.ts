@@ -5,12 +5,12 @@ export interface CreateInspectorPresenterPorts {
   readonly studioCtx: StudioContext;
 readonly dom: ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>;
 readonly elements: Pick<ReturnType<typeof import('../../kit/presentation/editor-dom.js').getEditorElements>, 'app'>;
-readonly camera: Readonly<Pick<ReturnType<typeof import('../../view-3d/presentation/camera-controller.js').createCameraController>, 'baseShift' | 'camRelease'>>;
+readonly camera: Readonly<Pick<ReturnType<typeof import('../../view-3d/presentation/camera-controller.js').createCameraController>, 'camRelease'>>;
 readonly rendering: Readonly<Pick<ReturnType<typeof import('../../view-3d/presentation/cabinet-renderer.js').createCabinetRenderer>, 'build' | 'positionLabels' | 'refreshDividerVisual'>>;
 readonly interactions: Readonly<Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'armMovement' | 'cancelMovement' | 'finishItemEdgeResize' | 'finishRotation' | 'finishWardrobeDrag'>>;
 readonly planner: Readonly<Pick<ReturnType<typeof import('./planner-presenter.js').createPlannerPresenter>, 'planUI' | 'kitchenSpecs'>>;
 readonly shell: Readonly<Pick<ReturnType<typeof import('./editor-shell.js').createEditorShell>, 'Q' | 'check' | 'toast'>>;
-readonly cameraState: Pick<ReturnType<typeof import('../../view-3d/presentation/camera-state.js').createCameraState>, 'vs' | 'vsT' | 'vz' | 'vzT' | 'tgt'>;
+readonly cameraState: Pick<ReturnType<typeof import('../../view-3d/presentation/camera-state.js').createCameraState>, 'vs' | 'vz' | 'vzT' | 'tgt'>;
 readonly interactionState: Pick<ReturnType<typeof import('../../editing/presentation/interaction-state.js').createInteractionState>, 'dividerGesture' | 'drag' | 'itemEdgeGesture' | 'moveMode' | 'ptrs' | 'rotationGesture' | 'wardrobeGesture'>;
 readonly renderState: Pick<ReturnType<typeof import('../../view-3d/presentation/render-state.js').createRenderState>, 'Gr' | 'buildStamp' | 'overlayHeld' | 'frontMotion'>;
 readonly itemMenus: ReturnType<typeof import('./item-menus.js').createItemMenus>;
@@ -26,12 +26,11 @@ readonly history: Readonly<Pick<ReturnType<typeof import('../../editing/applicat
 readonly changes: import('../../editing/application/changes').Changes;
 readonly shapeInspector: Readonly<Pick<ReturnType<typeof import('../../furniture/presentation/shape-inspector').createShapeInspector>, 'render'>>;
 readonly studioPanel?: Readonly<Pick<ReturnType<typeof import('../../layout/presentation/studio-panel').createStudioPanel>, 'render' | 'products'>> | null;
-readonly kitchenPanel?: Readonly<Pick<ReturnType<typeof import('../../furniture/presentation/kitchen-panel').createKitchenPanel>, 'render' | 'products'>>;
+readonly kitchenPanel?: Readonly<Pick<ReturnType<typeof import('../../furniture/presentation/kitchen-panel').createKitchenPanel>, 'render' | 'products' | 'add'>>;
 readonly roomPanels?: { render(): void } | null;
 /** What the business offers for a new piece and what goes in one: the Add sheet, Add item and a fitting's type menu draw only that (furniture-offer.ts). */
 readonly offer: import('../../furniture/domain/furniture-offer').FurnitureOffer;
 /** The size a new storage piece starts at under the business, for the Add sheet's cards (`storagePieceSize`). */
-readonly startOf: import('../../furniture/presentation/piece-preset-art').PresetStartOf;
 readonly allowAutoDesign?: (piece: import('../../setup/domain/features/feature-registry').FeaturePiece) => boolean;
 readonly allowSketch?: boolean;
 readonly allowStudio?: boolean;

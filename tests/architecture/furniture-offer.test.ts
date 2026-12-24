@@ -10,7 +10,7 @@ import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import { FURNITURE } from '../../src/furniture/domain/furniture';
 import { furnitureKind } from '../../src/design/domain/furniture/furniture-traits';
 import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
-import { FURNITURE_CATEGORIES, ROOMS, categoryPath, leafCategories } from '../../src/design/domain/furniture/furniture-taxonomy';
+import { FURNITURE_CATEGORIES, ROOMS, categoryPath, tileCategories, tileOf } from '../../src/design/domain/furniture/furniture-taxonomy';
 import { PIECE_PRESETS } from '../../src/furniture/domain/piece-presets';
 import { createPresetDesign } from '../../src/furniture/domain/wardrobe/default-design';
 import { SHAPE_TEMPLATES } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
@@ -19,7 +19,6 @@ import { createEditorState } from '../../src/furniture/application/projects/edit
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createAddMenuPresenter } from '../../src/editor/presentation/add-menu-presenter.js';
 import { createShapeInspector } from '../../src/furniture/presentation/shape-inspector';
-import { storagePieceSize } from '../../src/furniture/domain/catalog/stamp';
 import { starterDesignFromUrl } from '../../src/ideas/domain/project/starter-design';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { buildStarterDesign, createFirstPieces } from '../../src/ideas/application/projects/build-starter-design';
@@ -78,12 +77,12 @@ test('the platform offers today\'s lists: every kind, category, room and shape, 
   assert.deepEqual(labels(offer.rooms), ROOMS.map(r => r.label));
   assert.deepEqual(offer.shapes.map(entry => entry.item), SHAPE_TEMPLATES);
   assert.deepEqual(labels(offer.shapes), SHAPE_TEMPLATES.map(t => t.name));
-  // Today's tiles: every leaf category, since each holds something.
-  assert.deepEqual(offer.tiles.map(entry => entry.item), leafCategories());
+  // Today's tiles: every category that belongs in rooms, since each holds something.
+  assert.deepEqual(offer.tiles.map(entry => entry.item), tileCategories());
   assert.equal(offer.firstKind, 'wardrobe');
   for (const c of FURNITURE_CATEGORIES) assert.deepEqual(offer.categoryPath(c.id), categoryPath(c.id), c.id);
   for (const c of FURNITURE_CATEGORIES) assert.equal(offer.categoryLabel(c.id), c.label);
-  for (const room of ROOMS) assert.deepEqual(offer.tilesIn(room.key).map(entry => entry.item), leafCategories().filter(c => (c.rooms as readonly string[]).includes(room.key)), room.key);
+  for (const room of ROOMS) assert.deepEqual(offer.tilesIn(room.key).map(entry => entry.item), tileCategories().filter(c => (c.rooms as readonly string[]).includes(room.key)), room.key);
   for (const preset of PIECE_PRESETS) assert.ok(offer.offersPreset(preset.id), preset.id);
   assert.ok(!offer.offersPreset('no-such-preset'));
   assert.ok(!offer.offersShape('room'), 'room is the code\'s own shape, never offered as a template');
@@ -122,7 +121,7 @@ test('minimal: dressings only, no kitchen, and the regular shape alone', () => {
 test('joinery: every kind, its own category and room names', () => {
   const offer = fixture('joinery');
   assert.deepEqual(ids(offer.kinds), ['wardrobe', 'kitchen']);
-  assert.deepEqual(ids(offer.tiles), leafCategories().map(c => c.id));
+  assert.deepEqual(ids(offer.tiles), tileCategories().map(c => c.id));
   // The categories and rooms added with the ready-made rooms keep the platform's names: the studio has not renamed them.
   assert.deepEqual(labels(offer.tiles), ['Armoires', 'Commodes', 'Buffets et meubles TV', 'Display and drinks cabinets', 'Bookcases and shelving', 'Desks',
     'Benches and window seats', 'Meubles à chaussures', 'Cupboards and lockers', 'Kids\' storage', 'Bathroom cabinets', 'Cuisines', 'Buanderie', 'Dressings']);
@@ -135,11 +134,11 @@ test('every tile a fixture offers holds at least one card of an offered kind', (
   for (const business of ['joinery', 'kitchen-studio', 'minimal']) {
     const offer = fixture(business);
     for (const tile of offer.tiles) {
-      assert.ok(cards.some(card => card.category === tile.id && cardOffered(card, offer)), `${business}: ${tile.id} holds nothing`);
+      assert.ok(cards.some(card => tileOf(card.category) === tile.id && cardOffered(card, offer)), `${business}: ${tile.id} holds nothing`);
     }
     // And no category that holds a card of an offered kind is missing a tile, where the category is offered.
     for (const card of cards.filter(card => cardOffered(card, offer))) {
-      if (offer.categories.some(c => c.id === card.category)) assert.ok(offer.tiles.some(t => t.id === card.category), `${business}: ${card.what}`);
+      if (offer.categories.some(c => c.id === tileOf(card.category))) assert.ok(offer.tiles.some(t => t.id === tileOf(card.category)), `${business}: ${card.what}`);
     }
   }
 });
@@ -194,30 +193,24 @@ function addSheet(offer: ReturnType<typeof readyMadeOffer>) {
   const state = createEditorState(platformPort);
   createAddMenuPresenter({ studioCtx: PLATFORM_STUDIO, $: (id: string) => elements[id], model: { activeCabinet: () => ({ state, chosen: nothingChosen() }) } as never,
     geometry: createWardrobeGeometry(PLATFORM_STUDIO, () => state) as never, addCabinet: () => {}, kitchenProducts: () => '<button data-product-category="kitchen" data-kitchen-card></button>',
-    offer, startOf: preset => storagePieceSize(platformPort, preset) }).renderAddChoices();
+    offer }).renderAddChoices();
   const attrs = (html: string, name: string) => [...html.matchAll(new RegExp(`${name}="([^"]*)"`, 'g'))].map(match => match[1]);
   return { wardrobe: products.innerHTML.includes('data-add-wardrobe'), kitchen: products.innerHTML.includes('data-kitchen-card'),
     shapes: attrs(products.innerHTML, 'data-add-shape'), shapeNames: [...shapes.innerHTML.matchAll(/<span>([^<]*)<\/span>/g)].map(m => m[1]),
-    padShapes: attrs(shapes.innerHTML, 'data-add-shape'),
-    // Each category's empty carcass card (C5) is its first piece's, marked data-add-empty: counted apart.
-    presets: [...products.innerHTML.matchAll(/data-add-piece="([^"]*)"(?! data-add-empty)/g)].map(m => m[1]),
-    empties: [...products.innerHTML.matchAll(/data-add-piece="([^"]*)" data-add-empty/g)].map(m => m[1]) };
+    padShapes: attrs(shapes.innerHTML, 'data-add-shape') };
 }
 
-test('the Add sheet: kitchen-studio draws no wardrobe, shape or storage card; minimal no kitchen card and only Regular', () => {
+test('the Add sheet: kitchen-studio draws no wardrobe or shape card; minimal no kitchen card and only Regular', () => {
   const platform = addSheet(readyMadeOffer(platformPort));
   assert.ok(platform.wardrobe && platform.kitchen);
   assert.deepEqual(platform.shapes, SHAPE_TEMPLATES.map(t => t.id));
   assert.deepEqual(platform.padShapes, SHAPE_TEMPLATES.map(t => t.id));
-  assert.deepEqual(platform.presets, PIECE_PRESETS.map(p => p.id));
-  assert.deepEqual(platform.empties, [...new Set(PIECE_PRESETS.map(p => p.category))].map(c => PIECE_PRESETS.find(p => p.category === c)!.id), 'each category\'s empty carcass');
 
   const kitchen = addSheet(fixture('kitchen-studio'));
-  assert.deepEqual([kitchen.wardrobe, kitchen.kitchen, kitchen.shapes, kitchen.padShapes, kitchen.presets], [false, true, [], [], []]);
+  assert.deepEqual([kitchen.wardrobe, kitchen.kitchen, kitchen.shapes, kitchen.padShapes], [false, true, [], []]);
 
   const minimal = addSheet(offerOf({ collections: { 'furniture-kinds': { allow: ['wardrobe'] }, 'wardrobe-shapes': { allow: ['regular'] } } }));
   assert.deepEqual([minimal.wardrobe, minimal.kitchen, minimal.shapes, minimal.padShapes], [true, false, ['regular'], ['regular']]);
-  assert.deepEqual(minimal.presets, PIECE_PRESETS.map(p => p.id), 'which presets are offered is B23\'s');
 
   const named = addSheet(offerOf({ collections: { 'wardrobe-shapes': { labels: { sloped: 'Mansardé' } } } }));
   assert.ok(named.shapeNames.includes('Mansardé') && !named.shapeNames.includes('Sloped'), 'shape cards use the business\'s names');

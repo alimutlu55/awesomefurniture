@@ -1,5 +1,6 @@
 import { fittingAtOpening } from '../../view-3d/presentation/scene-picking.js';
 import { createBoardFocus } from '../../furniture/presentation/board-focus';
+import { panelsOverRoom } from '../../kit/presentation/panel-over-room';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** @typedef {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'picking' | 'renderState' | 'inspector' | 'selectionState' | 'model' | 'resources' | 'camera' | 'room' | 'changes'>} Ports */
 /** What the pointer meets, as `picking.cast` answers it. @typedef {NonNullable<ReturnType<Ports['picking']['cast']>>} Hit */
@@ -47,8 +48,8 @@ export function createSceneSelection({ studioCtx, dom, picking, renderState, ins
         // Decide the selection scope before switching cabinet or rebuilding its hit boxes.
         else if (!selectionState.focusOn || h.object.userData.wardrobe !== model.scene.activeWardrobe) choosePiece({ inspector, selectionState, changes, renderState }, h);
         else if (fittingAtOpening(h, fitting) && fitting.object.userData.wardrobe === model.scene.activeWardrobe) {
-            // A selection replaces the open editing surface instead of leaving stale content.
-            const app = dom.$('#app'), panelOpen = app.matches('.props-open,.inspecting,.auto-design-open') || !!app.querySelector('.mobile-bottom-sheet.show,.dd:not([hidden])');
+            // A selection replaces the open editing surface instead of leaving stale content; the left bar goes along by itself.
+            const app = dom.$('#app'), panelOpen = panelsOverRoom(app) && (app.matches('.props-open,.inspecting,.auto-design-open') || !!app.querySelector('.mobile-bottom-sheet.show,.dd:not([hidden])'));
             const panel = fitting.object.userData.divider !== undefined ? chooseDivider({ selectionState }, fitting)
                 : chooseFitting({ selectionState, model, picking, boardUnder }, e, fitting);
             if (panelOpen) inspector.showPop(e, panel);

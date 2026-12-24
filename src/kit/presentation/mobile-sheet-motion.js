@@ -8,7 +8,8 @@ export function registerMobileSheetMotion(panel, options) {
     if (!panel.animate) return;
     mounted.set(panel, options);
     options.lifetime.cleanup(() => {
-        snapshots.get(panel)?.remove();
+        const copy = snapshots.get(panel);
+        if (copy) dismiss(copy);
         snapshots.delete(panel);
         mounted.delete(panel);
     });
@@ -21,8 +22,9 @@ export function animateMobileSheetClose(panel) {
     if (!options) return;
     const win = panel.ownerDocument?.defaultView;
     if (win?.matchMedia('(prefers-reduced-motion: reduce)').matches || snapshots.has(panel)) return;
-    const r = panel.getBoundingClientRect(), css = win.getComputedStyle(panel);
-    if (!r.width || !r.height || css.display === 'none' || css.visibility === 'hidden') return;
+    const r = panel.getBoundingClientRect(), css = win.getComputedStyle(panel), exit = css.getPropertyValue('--mobile-sheet-exit').trim() || 'translateY(calc(100% + 80px))';
+    // A panel in the left bar only makes way for the next (left-bar.css).
+    if (!r.width || !r.height || css.display === 'none' || css.visibility === 'hidden' || exit === 'none') return;
     const root = panel.getRootNode(), parent = /** @type {ShadowRoot} */ (root).host || panel.parentElement;
     const origin = parent.getBoundingClientRect();
     const copy = /** @type {HTMLElement} */ (panel.cloneNode(true));
@@ -47,17 +49,16 @@ export function animateMobileSheetClose(panel) {
     snapshots.set(panel, copy);
     const duration = parseFloat(css.getPropertyValue('--mobile-sheet-duration')) || 280;
     const easing = css.getPropertyValue('--mobile-sheet-easing').trim() || 'cubic-bezier(.22,1,.36,1)';
-    // Phone sheets drop down; the desktop inspector sets its own direction (a slide back to the left).
-    const exit = css.getPropertyValue('--mobile-sheet-exit').trim() || 'translateY(calc(100% + 80px))';
     const animation = copy.animate([{transform:'translateY(0)',opacity:css.opacity},{transform:exit,opacity:0}], {duration,easing,fill:'forwards'});
     const finish = () => { copy.remove(); if (snapshots.get(panel) === copy) snapshots.delete(panel); };
     animation.finished.then(finish, finish);
 }
 
+function dismiss(copy) {
+    copy.getAnimations().forEach(animation => animation.cancel());
+    copy.remove();
+}
 /** Switching tools replaces the sheet; dismiss any outgoing visual copies. */
 export function dismissMobileSheetExits(root) {
-    for (const copy of root.querySelectorAll('[data-mobile-sheet-exit]')) {
-        copy.getAnimations().forEach(animation => animation.cancel());
-        copy.remove();
-    }
+    for (const copy of root.querySelectorAll('[data-mobile-sheet-exit]')) dismiss(copy);
 }

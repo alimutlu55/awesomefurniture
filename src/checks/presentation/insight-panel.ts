@@ -45,7 +45,7 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
     + '<div class="in-head" role="status" aria-live="polite"></div>'
     + `<div class="in-tabs" role="tablist">${visibleTabs.map(t => `<button type="button" role="tab" data-tab="${t}">${TAB_LABEL[t]}</button>`).join('')}</div>`
     + '<div class="in-body" role="tabpanel"></div>';
-  dom.$('#app').append(panel);
+  dom.$('#left-panel').append(panel);
   const docked = doc.defaultView?.matchMedia('(min-width:901px)') ?? { matches: true };
   mountMobileSheet({ document: doc, lifetime, panel, name: 'Design check', close: () => hide(), bottom: true, scene: dom.$('#app'), docked });
   const head = panel.querySelector<HTMLElement>('.in-head')!, body = panel.querySelector<HTMLElement>('.in-body')!;

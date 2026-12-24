@@ -62,6 +62,9 @@ export function createFrontMotionState() {
         return part ? `${base}#${part}` : base;
     }
 
+    /** Opens these fronts when any of them is shut, else closes them all. */
+    const toggle = (keys: readonly string[]) => byHand(keys, keys.some(key => isShut(fronts.get(key))) ? 1 : 0);
+
     return {
         itemKey,
         /** Every moving front of a fitting that the editor can open now: its drawer, or each leaf of its doors. */
@@ -112,10 +115,9 @@ export function createFrontMotionState() {
             start(left, 0, request);
         },
         /** Opens every moving front of a piece when any is shut, else closes them all. False when it has none. */
-        toggleCabinet(cabinet: number) {
-            const keys = frontsOf(cabinet);
-            return byHand(keys, keys.some(key => isShut(fronts.get(key))) ? 1 : 0);
-        },
+        toggleCabinet: (cabinet: number) => toggle(frontsOf(cabinet)),
+        /** The same for several pieces together. */
+        toggleCabinets: (cabinets: readonly number[]) => toggle(cabinets.flatMap(frontsOf)),
         /** Whether a door, a flap or a drop-down front of a piece is not fully open, so what is behind it may be out of
          * reach: the one rule the gestures that refuse behind shut fronts read. A drawer is no front over anything. */
         hasShutFronts(cabinet: number) {

@@ -1,0 +1,75 @@
+/* The left bar (left-bar.ts): the icons of its sections and, beside them, the panel of the one that is open. `data-left-bar`
+   on the root says how it stands: `open`, or `hidden` down to the icons. Without it (up to 900px, and while a piece is being
+   put together on the whole view) there is no bar, and its panels are the sheets of mobile-sheet.css.
+   `--left-bar` is what it takes of the left: the room and all that stands over it begin there. */
+#left-bar,#left-panel{display:contents}
+#app:not([data-left-bar]) :is(#left-rail,#left-bar-hide){display:none!important}
+
+#app[data-left-bar]{
+ --rail-width:80px;--panel-width:412px;--bar-gap:12px;--bar-head:66px;
+ --bar-ground:#fbf8f2;--rail-ground:#f5f0e6;--bar-hover:#ebe3d4;--bar-on:#232320;--bar-on-ink:#fff;--bar-quiet:#a29b8e;--bar-line:#e7e0d4;--bar-round:#efe9e0;
+ --bar-card:#fff;--bar-tile:#f6efe4;--bar-field:#d9d2c6;--bar-mute:#5f5a51;--bar-tan:#eccfa4;--bar-tan-hover:#e4c18f;--bar-tag:#f3e9dc;--bar-tag-ink:#6d5c47;--bar-plan:#fefbf1;--bar-plan-line:#f0dcc6;--bar-plan-edge:#ead9c4;
+ background:var(--studio-backdrop,var(--scene))
+}
+#app[data-left-bar="open"]{--left-bar:calc(var(--bar-gap) + var(--rail-width) + var(--panel-width))}
+#app[data-left-bar="hidden"]{--left-bar:calc(var(--bar-gap) + var(--rail-width))}
+:host([data-theme="dark"]) #app[data-left-bar]{
+ --bar-ground:#1b1e25;--rail-ground:#15171d;--bar-hover:#2a2e38;--bar-on:#f3efe7;--bar-on-ink:#1c1b19;--bar-quiet:#6f6b63;--bar-line:#2d313b;--bar-round:#2a2e38;
+ --bar-card:#22262f;--bar-tile:#2a2e38;--bar-field:#3a3f4b;--bar-mute:#a9a49a;--bar-tag:#262a33;--bar-tag-ink:#c9bda8;--bar-plan:#20242c;--bar-plan-line:#2c313b;--bar-plan-edge:#363b46
+}
+@media (max-width:1199px){#app[data-left-bar]{--rail-width:74px;--panel-width:326px;--bar-gap:10px}}
+
+#app[data-left-bar] #left-bar{
+ position:absolute;z-index:50;left:var(--bar-gap);top:var(--bar-gap);bottom:var(--bar-gap);display:flex;overflow:hidden;
+ border-radius:28px;background:var(--bar-ground);box-shadow:0 10px 34px #2b20121f,0 1px 4px #2b201214
+}
+
+/* The icons. On a low window they scroll; Show stays at their foot. */
+#left-rail{
+ flex:none;box-sizing:border-box;width:var(--rail-width);display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;
+ overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;background:var(--rail-ground)
+}
+#left-rail::-webkit-scrollbar{display:none}
+#left-rail button{
+ flex:none;box-sizing:border-box;width:calc(var(--rail-width) - 12px);min-height:58px;padding:7px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ border:0;border-radius:16px;background:none;color:var(--ink);font:500 11px/1.15 system-ui,sans-serif;text-align:center;cursor:pointer;overflow-wrap:anywhere
+}
+#left-rail .ic{width:23px;height:23px;flex:none}
+#left-rail button:hover{background:var(--bar-hover)}
+#left-rail button[aria-current="true"],#left-rail button[aria-current="true"]:hover{background:var(--bar-on);color:var(--bar-on-ink)}
+#left-rail button[aria-disabled="true"]{color:var(--bar-quiet)}
+#left-rail hr{flex:none;width:40px;height:1px;margin:6px 0;border:0;background:var(--bar-line)}
+#left-rail :is(#left-bar-back,#left-bar-show){min-height:46px}
+#left-rail #left-bar-show{margin-top:auto}
+#app[data-left-bar="open"] #left-bar-show{display:none}
+
+/* The panel. A section fills it; one of no section (the design check, the welcome) lies over that until it is closed. */
+#app[data-left-bar="open"] #left-panel{position:relative;display:block;width:var(--panel-width)}
+#app[data-left-bar="hidden"] #left-panel{display:none}
+#app[data-left-bar] #left-panel>:is(#left,.pop){
+ position:absolute;z-index:1;inset:0;box-sizing:border-box;width:auto;height:auto;max-width:none;max-height:none;padding:0 20px 28px;border:0;border-radius:0;background:var(--bar-ground);
+ box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;transition:none;animation:none;--mobile-sheet-exit:none;
+ overflow:hidden auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#0000002e transparent
+}
+#app[data-left-bar] #left-panel>:is(#left,.pop).editor-panel{z-index:2}
+:host([data-theme="dark"]) #app[data-left-bar] #left-panel>:is(#left,.pop){scrollbar-color:#ffffff2e transparent}
+#app[data-left-bar] #left-panel>*>.ph{
+ position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;min-height:var(--bar-head);margin:0 -20px 8px;padding:16px 66px 8px 22px;border:0;background:var(--bar-ground)
+}
+#app[data-left-bar] #left-panel>*>.ph b{color:var(--ink);font-size:22px;font-weight:650;letter-spacing:-.4px;line-height:1.15}
+#app[data-left-bar] #left-panel>.editor-panel>.ph{padding-right:18px}
+/* A section is closed for another one, or the whole panel is hidden: it has no cross of its own. */
+#app[data-left-bar] #left-panel>:is(#left,.pop:not(.editor-panel))>.ph .pbtns,#app[data-left-bar] .make-close{display:none}
+#left-bar-hide,#app[data-left-bar] .editor-panel .pbtns button{
+ width:40px;height:40px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--bar-round);color:var(--ink);cursor:pointer
+}
+#left-bar-hide{position:absolute;z-index:21;right:18px;top:16px}
+#left-bar-hide .ic{width:20px;height:20px}
+#left-bar-hide:hover,#app[data-left-bar] .editor-panel .pbtns button:hover{background:var(--bar-hover)}
+#app[data-left-bar] #left-panel>.make-panel>.ph{padding-right:66px}
+#app[data-left-bar] #left-panel:has(>.editor-panel.show:not(.make-panel)) #left-bar-hide{display:none}
+#app[data-left-bar] :is(#left-rail,#left-panel) :is(button,select,input):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* What the bar holds now stands nowhere else. */
+#app[data-left-bar] :is(#designs-back,#designs-separator,#sidebar-toggle){display:none!important}
+#app[data-left-bar] #view-modes{left:calc(var(--left-bar) + 12px)}

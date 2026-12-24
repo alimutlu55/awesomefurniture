@@ -18,7 +18,10 @@ export function fitSummary(report: Pick<SceneReport, 'wardrobes'>) {
 }
 
 export interface RevealPorts {
+  /** The editor's own element. */
   readonly container: HTMLElement;
+  /** What the editor's panels stand in. */
+  readonly panels: HTMLElement;
   readonly document: ExperienceDocument;
   readonly lifetime: ExperienceLifetime;
   /** Matches while panels are docked beside the view (desktop). */
@@ -43,7 +46,7 @@ export function createReveal(ports: RevealPorts) {
   card.setAttribute('aria-label', 'Your plan');
   card.innerHTML = '<div class="ph"><b class="xp-title"></b><span class="pbtns"><button type="button" class="xp-reveal-close" aria-label="Close" title="Close">×</button></span></div>'
     + '<div class="xp-reveal-body" role="status" aria-live="polite"></div>';
-  ports.container.append(card);
+  ports.panels.append(card);
   mountMobileSheet({ document: doc, lifetime, panel: card, name: 'Your plan', close: () => hide(), bottom: true, scene: ports.container, docked: ports.docked });
 
   function show(report: Pick<SceneReport, 'wardrobes'>) {

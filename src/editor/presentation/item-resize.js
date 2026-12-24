@@ -27,7 +27,6 @@ export function createItemResize({ studioCtx, dom, geometry, model, picking, cam
         callbacks.cancelMovement();
         camera.camRelease();
         cameraState.tgtY = cameraState.tgt.y;
-        cameraState.vsT = cameraState.vs;
         cameraState.vzT = cameraState.vz;
         interactionState.itemEdgeGesture = { edge, handle, pointer: e.pointerId, lastX: e.clientX, lastY: e.clientY, pressX: e.clientX, pressY: e.clientY, delta: 0, moved: false, g, section: model.activeCabinet().chosen.bay, index: model.activeCabinet().chosen.item, wardrobe: model.scene.activeWardrobe, layout: geometry.resizeObstacles(model.activeCabinet().chosen.bay), original: JSON.parse(JSON.stringify(model.activeCabinet().state.secs[model.activeCabinet().chosen.bay])), edit: history.begin(), minW: geometry.itemMinW(it), minH: geometry.effectiveMin(it.k), maxH: geometry.effectiveMax(it.k) };
         interactionState.itemEdgeGesture.snap = buildSnapContext(interactionState.itemEdgeGesture);

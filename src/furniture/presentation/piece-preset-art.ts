@@ -1,12 +1,11 @@
-import { emptyCarcass, type PiecePreset } from '../domain/piece-presets';
+import type { PiecePreset } from '../domain/piece-presets';
 import { presetPiece } from '../domain/new-storage-piece';
 import { cabinetBoards } from '../domain/boards/cabinet-boards';
-import { esc } from '../../kit/presentation/editor-format.js';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 const f1 = (n: number) => n.toFixed(1);
 
-/** The cards of the studio's storage pieces. */
+/** The drawing of a storage piece, for one that no photo was taken of. */
 export function createPiecePresetArt({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createPiecePresetArt');
 
@@ -42,27 +41,5 @@ export function createPiecePresetArt({ studioCtx }: { readonly studioCtx: Studio
       + `${fronts.map(b => face(b, '#e3c89f', '#9c7b52')).join('')}${handles}</svg>`;
   }
 
-  /** Each card's picture, drawn once: its piece is built for it, and the sheet opens often. */
-  const pictures = new Map<string, string>();
-  function picture(p: PiecePreset, size: ReturnType<PresetStartOf>, empty: boolean): string {
-    const key = [p.id, empty, size.w, size.h].join();
-    if (!pictures.has(key)) pictures.set(key, piecePresetArt(empty ? emptyCarcass(p) : p, size));
-    return pictures.get(key)!;
-  }
-
-  const card = (p: PiecePreset, startOf: PresetStartOf, empty: boolean) =>
-    `<button type="button" class="shape-product" data-add-piece="${esc(p.id)}"${empty ? ' data-add-empty' : ''} data-product-category="${esc(p.category)}" hidden`
-    + ` title="${esc(empty ? 'An empty carcass, nothing fitted' : p.name + ' · ' + p.description)}">${picture(p, startOf(p.id), empty)}`
-    + `<span>${esc(empty ? 'Empty carcass' : p.name)}</span></button>`;
-
-  /** One Add-sheet card per storage piece the business offers (the offer's `storagePresets`, its own ones included, B63),
-   * tagged with its category (furniture-taxonomy.ts) and drawn at the size it starts at as it is built; after each category's
-   * pieces, its empty carcass: its first piece with nothing fitted (C5). */
-  const piecePresetButtons = (presets: readonly PiecePreset[], startOf: PresetStartOf) => presets
-    .map((p, i) => card(p, startOf, false) + (presets.slice(i + 1).some(q => q.category === p.category) ? ''
-      : card(presets.find(q => q.category === p.category)!, startOf, true))).join('');
-  return { piecePresetArt, piecePresetButtons };
+  return { piecePresetArt };
 }
-
-/** The outer size (cm) a new storage piece of a preset starts at (`storagePieceSize`, catalog/stamp.ts). */
-export type PresetStartOf = (id: string) => { readonly w: number; readonly h: number; readonly d: number };

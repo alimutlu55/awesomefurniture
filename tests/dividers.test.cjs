@@ -64,7 +64,7 @@ test('divider clearances stop at neighbouring items rather than reporting throug
  const {c,run}=fixture();run('addSpaceDivider()');c.S.secs[1]=[{k:'shelf',w:25,x:0,y:100,h:30}];const m=run('dividerMeasurements(0)');near(m.low,25);near(m.before,6.25);
 });
 test('live divider drag refreshes existing visuals without rebuilding and saves one undo entry',()=>{
- const {c,run}=fixture();run('addSpaceDivider()');c.S.doors='none';Object.assign(c,{camRelease(){},tgt:{y:115},tgtY:115,vs:0,vsT:0,vz:1,vzT:1,hist:[],redoH:[],histUI(){},showPop(){},refreshes:0,rebuilds:0,frontPoint:e=>e.point,sceneSnapshot:()=>JSON.stringify(c.S),refreshDividerVisual(){c.refreshes++},update(){c.rebuilds++},cv:{setPointerCapture(){},hasPointerCapture(){return false}}});
+ const {c,run}=fixture();run('addSpaceDivider()');c.S.doors='none';Object.assign(c,{camRelease(){},tgt:{y:115},tgtY:115,vs:0,vz:1,vzT:1,hist:[],redoH:[],histUI(){},showPop(){},refreshes:0,rebuilds:0,frontPoint:e=>e.point,sceneSnapshot:()=>JSON.stringify(c.S),refreshDividerVisual(){c.refreshes++},update(){c.rebuilds++},cv:{setPointerCapture(){},hasPointerCapture(){return false}}});
  c.dividerGesture=null;gestureFixture(c);
  run('beginDividerDrag({pointerId:1,clientX:0,clientY:0,point:{x:0,y:0}},0)');
  run('moveDividerDrag({pointerId:1,clientX:10,clientY:0,point:{x:5,y:0}});moveDividerDrag({pointerId:1,clientX:20,clientY:0,point:{x:10,y:0}})');

@@ -48,7 +48,7 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
   const app = dom.$('#app'), view = dom.$('#view');
   const desktop = dom.matchMedia('(min-width:901px)'), reducedMotion = dom.matchMedia('(prefers-reduced-motion: reduce)');
   const make3d = createMake3d(studioCtx, resources, resources.scene);
-  const { overlay, panel } = mountMakeChrome({ doc, lifetime, app, view, desktop, close: () => hidePanel() });
+  const { overlay, panel } = mountMakeChrome({ doc, lifetime, app, panels: dom.$('#left-panel'), view, desktop, close: () => hidePanel() });
 
   const st = { piece: null as MakePiece | null, pose: { x: 0, y: 0, z: 0, angle: 0 }, look: 'lines' as MakeLook, apartOn: false, apart: 0, openOn: false, open: 0,
     solidFronts: false, measures: true, numbers: false, selected: null as number | null, panel: 'closed' as 'closed' | 'list' | 'part', marks: '',
@@ -122,7 +122,7 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
     st.marks = key;
     overlay.setAttribute('viewBox', `0 0 ${w} ${h}`);
     const shown = { ...st, open: st.open > .02 ? st.open : 0, fixing: st.filming ? player.fixing() : null, adjusting: st.filming ? player.adjusting()?.gaps ?? null : null };
-    overlay.innerHTML = marksSvg(st.piece, shown, projector(), b => make3d.offsetOf(b), length, { w, h, left: dockedLeft() });
+    overlay.innerHTML = marksSvg(st.piece, shown, projector(), b => make3d.offsetOf(b), length, { w, h });
     return true;
   }
 
@@ -169,29 +169,19 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
     }
     studio.update(player.piece!, player, st.explore);
   }
-  /** The director's shots for the piece where it stands, fitted to the view as it is now: on a desktop, to the room
-   * beside the docked panel, each shot moved into the middle of that room. */
+  /** The director's shots for the piece where it stands, fitted to the view as it is now. */
   function plan() {
     const tl = player.timeline;
     if (!st.piece || !tl) return;
     make3d.group.updateMatrixWorld(true);
-    const W = view.clientWidth, H = view.clientHeight, left = dockedLeft();
-    const room = Math.max(W * .4, W - left - 36), tanV = Math.tan(35 * Math.PI / 360);
     const camera = {
       cameraSample: ports.camera.cameraSample,
       fittedCamera(az: number, el: number, padding: number, box: Parameters<typeof ports.camera.fittedCamera>[3]) {
-        if (st.studio && box) return studioCamera(az, el, padding, box);
-        const pose = ports.camera.fittedCamera(az, el, padding * W / room, box), px = (W - room) / 2, perPx = 2 * pose.dist * tanV / H;
-        return { ...pose, x: pose.x - Math.cos(az) * px * perPx, z: pose.z + Math.sin(az) * px * perPx };
+        return st.studio && box ? studioCamera(az, el, padding, box) : ports.camera.fittedCamera(az, el, padding, box);
       },
     };
     const angle = st.pose.angle * Math.PI / 180, world = (p: THREE.Vector3) => make3d.group.localToWorld(p), pax = player.piece?.pax;
     st.shots = pax ? paxShots(camera, pax, tl, world, angle) : planShots(camera, st.piece, tl, player.staged, world, angle);
-  }
-  /** How much of the view the panel covers at its left, docked beside it on a desktop (pixels). */
-  function dockedLeft() {
-    const docked = desktop.matches && panel.classList.contains('show');
-    return docked ? Math.max(0, panel.getBoundingClientRect().right - view.getBoundingClientRect().left) : 0;
   }
   function followFrom(from: Pose) { st.follow = true; st.glide = { from: { ...from }, left: GLIDE }; }
   function showPanel(mode: 'list' | 'part') {

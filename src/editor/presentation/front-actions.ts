@@ -18,7 +18,9 @@ import { doorFrontKey, type FrontMotionState } from '../../view-3d/presentation/
 import { drawingInputOf } from '../../layout/application/scene-input';
 import { type StudioContext, requireStudioCtx } from '../../catalogue/domain/studio-context';
 import { boardCapabilities, fittingCapabilities, pieceCapabilities } from '../../furniture/domain/part-capabilities';
-import { furnitureContexts } from '../../layout/domain/pieces/contextual-actions.js';
+import { furnitureContexts, roomPieceContexts } from '../../layout/domain/pieces/contextual-actions.js';
+import type { Capabilities } from '../../layout/domain/pieces/piece-model';
+import { cabinetPiece, selectedPiece } from '../../layout/domain/pieces/pieces';
 import type { ShelfHold } from '../../furniture/domain/interior/shelf-hold';
 import { pinsRefusal } from '../../furniture/domain/interior/shelf-hold';
 
@@ -172,10 +174,12 @@ export function openPiece(ports: Pick<LeafActionPorts, 'model' | 'frontMotion'> 
     return model.scene.wardrobes.length > 0 && opensAFront(studioCtx, model.activeCabinet().state) && frontMotion.toggleCabinet(model.scene.activeWardrobe);
 }
 
-/** Opens or closes the chosen fitting's front: its drawer, or its door's leaves together; or the whole piece (`open-fronts`). */
+/** Opens or closes the chosen fitting's front: its drawer, or its door's leaves together; or the whole piece (`open-fronts`);
+ * or every piece in the room (`open-all`). */
 export function openAction(key: string, ports: Pick<LeafActionPorts, 'model' | 'frontMotion'> & { readonly studioCtx: StudioContext }): boolean {
     const { model, frontMotion } = ports;
     if (key === 'open-fronts') return openPiece(ports);
+    if (key === 'open-all') return frontMotion.toggleCabinets(model.scene.wardrobes.map(piece => piece.id));
     if (key !== 'open-drawer') return false;
     const keys = selectedFronts(model, frontMotion);
     // Leaves move together: open when any is shut, else close them all.
@@ -186,12 +190,16 @@ export function openAction(key: string, ports: Pick<LeafActionPorts, 'model' | '
 export function createFrontActions({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createFrontActions');
 
-  /** What the selected part of the active piece can do (part-capabilities.ts, D7): the piece, its chosen front, fitting or
-   * board. The toolbar builds its tools from it. Undefined for anything else (a room part, Make). */
-  function partCapabilitiesFor(selection: string, ports: Pick<LeafActionPorts, 'selectionState' | 'model'>): PartCapabilities | undefined {
+  /** What the selected part can do: of the active piece (part-capabilities.ts, D7) itself, its chosen front, fitting or
+   * board, or a loose piece of the room. The left bar and the toolbar build their tools from it. Undefined for anything
+   * else (a wall, a window, Make). */
+  function partCapabilitiesFor(selection: string, ports: Pick<LeafActionPorts, 'selectionState' | 'model'>): PartCapabilities | Capabilities | undefined {
+      if (roomPieceContexts.includes(selection)) return selectedPiece(studioCtx, ports.model.scene.studio, ports.selectionState.room)?.capabilities;
       if (!ports.model.scene.wardrobes.length) return undefined;
-      const { state, chosen: { bay, item, divider } } = ports.model.activeCabinet();
-      if ((furnitureContexts as readonly string[]).includes(selection) || selection === 'installation' || selection === 'fixture') return pieceCapabilities(studioCtx, state);
+      const piece = ports.model.activeCabinet(), { state, chosen: { bay, item, divider } } = piece;
+      if ((furnitureContexts as readonly string[]).includes(selection) || selection === 'installation' || selection === 'fixture') {
+          return { ...pieceCapabilities(studioCtx, state), ...(cabinetPiece(studioCtx, piece).capabilities.turnable ? { turn: true } : {}) };
+      }
       if (selection === 'leaf') { const key = chosen(ports); return key ? frontCapabilities(studioCtx, state, key) : undefined; }
       if (selection === 'item') return fittingCapabilities(studioCtx, state, bay, item);
       if (selection === 'divider') {
@@ -226,10 +234,16 @@ export function createFrontActions({ studioCtx }: { readonly studioCtx: StudioCo
           const key = chosen(ports), front = key ? hungFrontAt(studioCtx, ports.model.activeCabinet().state, key) : undefined;
           return front && key ? frontLeafCount(front, key) : undefined;
       };
+      /** 'Open' while any front in the room is shut, else 'Close'; undefined when nothing in it opens. */
+      const allPieces = () => {
+          const labels = ports.model.scene.wardrobes.flatMap(piece => ports.frontMotion.cabinetLabel(piece.id) ?? []);
+          return labels.find(label => label === 'Open') ?? labels[0];
+      };
       return {
           label(key: string | undefined) {
               const cabinet = ports.model.scene.activeWardrobe;
               if (key === 'open-fronts') return ports.model.scene.wardrobes.length ? ports.frontMotion.cabinetLabel(cabinet) : undefined;
+              if (key === 'open-all') return allPieces() === 'Close' ? 'Close doors' : 'Open doors';
               if (key === 'shelf-held') { const held = chosenShelfHold(ports); return held ? (held === 'pins' ? 'On pins' : 'Fixed') : undefined; }
               if (key === 'open-drawer') {
                   const keys = selectedFronts(ports.model, ports.frontMotion);
@@ -248,6 +262,8 @@ export function createFrontActions({ studioCtx }: { readonly studioCtx: StudioCo
               }
               return undefined;
           },
+          /** Whether a tool has anything to work on now. */
+          offered: (key: string) => key !== 'open-all' || allPieces() !== undefined,
           checked(key: string) {
               return key.startsWith('leaves-') ? leaf() === Number(key.slice('leaves-'.length)) : undefined;
           },

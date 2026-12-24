@@ -101,7 +101,7 @@ test('camera module can animate a view using presentation ports without mounting
  await platformLoaded;
  const THREE=await import('three');
  const {createCameraController}=await import('../src/view-3d/presentation/camera-controller.js');
- const view={az:0,el:.1,dist:500,tgt:new THREE.Vector3(0,100,0),tgtY:100,vs:0,vsT:0,vz:1,vzT:1,camGoal:null,zoomTarget:null,zoomAnchor:null,zoomFocus:null,reducedCameraMotion:{matches:true},activeCabinet:()=>({x:0,y:0,z:0,angle:0}),S:{w:200,h:200,d:60},focusOn:false,inside:()=>false};
+ const view={az:0,el:.1,dist:500,tgt:new THREE.Vector3(0,100,0),tgtY:100,vs:0,vz:1,vzT:1,camGoal:null,zoomTarget:null,zoomAnchor:null,zoomFocus:null,reducedCameraMotion:{matches:true},activeCabinet:()=>({x:0,y:0,z:0,angle:0}),S:{w:200,h:200,d:60},focusOn:false,inside:()=>false};
  Object.assign(view,createCameraController(require('./helpers/editor-fixture.cjs').dependencies(view)));
  view.cameraZoom(.5);assert.equal(view.dist,250);assert.equal(view.zoomTarget,null);
 });
@@ -123,7 +123,7 @@ test('opening the planner schedules uncached ideas through its application servi
  const originalDocument=global.document;let scheduled=0,focused=0;
  const classes=new Set();
  const sheet={dataset:{}};
- const elements={'#wizard':{hidden:true,querySelector:()=>sheet},'#app':{getRootNode:()=>({querySelectorAll:()=>[]}),inert:false,classList:{add:c=>classes.add(c),remove:c=>classes.delete(c)}},'#ideas-count':{},'#preferences-note':{},'#ideas':require('./helpers/loading-surface.cjs').loadingSurface(),'#close-wizard':{focus(){focused++}},'#launch-wizard':{focus(){}}};
+ const elements={'#wizard':{hidden:true,querySelector:()=>sheet},'#app':{dataset:{},getRootNode:()=>({querySelectorAll:()=>[]}),inert:false,classList:{add:c=>classes.add(c),remove:c=>classes.delete(c)}},'#ideas-count':{},'#preferences-note':{},'#ideas':require('./helpers/loading-surface.cjs').loadingSurface(),'#close-wizard':{focus(){focused++}},'#launch-wizard':{focus(){}}};
  global.document={activeElement:null,querySelector:key=>elements[key]??(elements[key]={hidden:true,classList:{remove(){}},setAttribute(){},getRootNode:()=>({querySelectorAll:()=>[]})}),querySelectorAll:()=>[]};
  try{
   const ports={closeDD(){},hidePop(){},syncPreferences(){},$:key=>elements[key],plannerConfig:()=>({}),plannerService:{has:()=>false},lifetime:{cancelFrame(){},cancelTimeout(){},frame(){scheduled++;return 1}},openRaf:0,openTimer:null,ideasTimer:null};

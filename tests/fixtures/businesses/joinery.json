@@ -3547,6 +3547,11 @@
         "kids-storage",
         "bathroom-cabinets",
         "kitchen",
+        "kitchen-base",
+        "kitchen-wall",
+        "kitchen-tall",
+        "kitchen-strips",
+        "kitchen-empty",
         "laundry",
         "dressings"
       ],

@@ -14,6 +14,7 @@ import { syncResizeFields } from '../../kit/presentation/size-control';
 import { syncKneeSpaceCard } from './knee-space-card';
 import { bayAlone } from '../../editing/application/projects/editor-scene';
 import { animateMobileSheetClose } from '../../kit/presentation/mobile-sheet-motion.js';
+import { panelsOverRoom } from '../../kit/presentation/panel-over-room';
 import { createMeasurementInspector } from './measurement-inspector.js';
 import { createItemActions } from './item-actions.js';
 import { createInspectorPanels } from './inspector-panels.js';
@@ -26,13 +27,13 @@ import { createFittingOptionsPresenter } from '../../furniture/presentation/fitt
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./inspector-presenter.ports').CreateInspectorPresenterPorts} ports */
-export function createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState, renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, changes, itemMenus, shapeInspector, studioPanel, kitchenPanel, roomPanels, offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, studioCtx }) {
+export function createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState, renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, changes, itemMenus, shapeInspector, studioPanel, kitchenPanel, roomPanels, offer, allowAutoDesign, allowSketch, allowStudio, readyMade, studioCtx }) {
     requireStudioCtx(studioCtx, 'createInspectorPresenter');
     const { updateFittingOptions } = createFittingOptionsPresenter({ studioCtx });
     const { syncDecorPicker } = createDecorPicker({ studioCtx });
     const { $, document } = dom;
     const syncCabinetSize = createCabinetSizeSync(studioCtx, dom, model);
-    const { renderAddChoices, syncAddChoices } = createAddMenuPresenter({ studioCtx, $, model, geometry, addCabinet: (copy, template, wall, size) => addCabinet(copy, template, wall, size), roomProducts: () => studioPanel?.products() ?? '', kitchenProducts: () => kitchenPanel?.products() ?? '', offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, open: () => !!model.scene?.wardrobes?.length && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) });
+    const { renderAddChoices, syncAddChoices } = createAddMenuPresenter({ studioCtx, $, model, geometry, addCabinet: (copy, template, wall, size) => addCabinet(copy, template, wall, size), roomProducts: () => studioPanel?.products() ?? '', kitchenProducts: () => kitchenPanel?.products() ?? '', addUnit: (preset, empty) => kitchenPanel?.add(preset, empty), offer, allowAutoDesign, allowSketch, allowStudio, readyMade, open: () => !!model.scene?.wardrobes?.length && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) });
     const { editableItemClearance, editableDividerClearance, dividerUI } = createMeasurementInspector({ studioCtx, dom, geometry, shell, commands, rendering, model, history, callbacks: { get hidePop() {
                 return hidePop;
             }, get divWord() {
@@ -43,7 +44,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             }, get divWord() {
                 return divWord;
             } } });
-    const { sideFor, dockPop, foldPanel, unfoldPanels, placePop, showPop, popUI, swapPop } = createInspectorPanels({ studioCtx, dom, geometry, model, resources, cameraState, camera, callbacks: { get hidePop() {
+    const { showInside, sideFor, dockPop, foldPanel, unfoldPanels, placePop, showPop, popUI, swapPop } = createInspectorPanels({ studioCtx, dom, geometry, model, resources, cameraState, camera, callbacks: { get hidePop() {
                 return hidePop;
             }, renderAddChoices, syncAddChoices, get itemUI() {
                 return itemUI;
@@ -52,8 +53,9 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             }, openDoors: still => { if (model.scene.wardrobes.length) renderState.frontMotion.openDoors(model.scene.activeWardrobe, still); } } });
     const divWord = i => model.activeCabinet().state.dividers?.[i]?.orientation === 'horizontal' ? 'shelf' : 'divider';
     const bar = (id, p) => $(id).style.width = Math.max(0, Math.min(100, p)) + '%';
+    /** The room is worked on: what lies over it is put away. A section beside the room stays, and the left bar sees to it. */
     const hidePop = () => {
-        (document.querySelectorAll('.pop.show')).forEach(p => { animateMobileSheetClose(p); p.classList.remove('show'); });
+        (document.querySelectorAll(panelsOverRoom(elements.app) ? '.pop.show' : '.editor-panel.show')).forEach(p => { animateMobileSheetClose(p); p.classList.remove('show'); });
     };
     function selectCabinet(id) {
         camera.camRelease();
@@ -394,5 +396,5 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         $('#ifin').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.f || null) === (it.f || null)));
         syncResizeFields(p);
     }
-    return { syncResponsive, selectCabinet, addCabinet, wardrobeUI, editableItemClearance, spaceUnder, editableDividerClearance, dividerUI, movementUI, reopenItemPanel, closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, ui, inside, goUp, crumbUI, clearFocus, sectionsUI, openPillMenu, renderAddChoices, undo, redo, setCabinetPose, sideFor, dockPop, foldPanel, unfoldPanels, placePop, showPop, popUI, swapPop, itemUI, divWord, bar, hidePop };
+    return { syncResponsive, selectCabinet, addCabinet, wardrobeUI, editableItemClearance, spaceUnder, editableDividerClearance, dividerUI, movementUI, reopenItemPanel, closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, ui, inside, goUp, crumbUI, clearFocus, sectionsUI, openPillMenu, renderAddChoices, undo, redo, setCabinetPose, showInside, sideFor, dockPop, foldPanel, unfoldPanels, placePop, showPop, popUI, swapPop, itemUI, divWord, bar, hidePop };
 }

@@ -37,7 +37,7 @@ function picture(chosen: Chosen, under: Under, tools: Tools = {}) {
     : under === 'the divider' ? thing({ wardrobe: 1, i: 0, divider: 0 }) : under === 'a fitting far behind' ? thing({ wardrobe: 1, i: 0, j }, 130) : undefined;
   const allHits = ['openings'], ihits = ['fittings'], captured = new Set<number>(), listening: Record<string, (event: object) => void> = {};
   const cv = { style: { cursor: '' }, focus: tell('focused'), setPointerCapture: (id: number) => captured.add(id), hasPointerCapture: (id: number) => captured.has(id), releasePointerCapture: (id: number) => captured.delete(id) };
-  const held = { room: false, moved: false, measure: false, pull: false }, camera = { az: 1, el: 1, vs: 3, vz: 4, vsT: 0, vzT: 0 };
+  const held = { room: false, moved: false, measure: false, pull: false }, camera = { az: 1, el: 1, vs: 3, vz: 4, vzT: 0 };
   const panel = { shown: true, settled: false }, place = (e: { clientX: number; clientY: number }) => `${e.clientX},${e.clientY}`;
   let hold: (() => void) | undefined;
   const ports = {
@@ -119,7 +119,7 @@ test('a chosen fitting is held where it was taken, and follows once the pointer 
   assert.deepEqual(p.interaction.drag, { from: { i: 0, j: 0 }, offsetX: 12 - ((x0 + x1) / 2 - 50), offsetY: 20 - (y0 + y1) / 2, cx: (x0 + x1) / 2 - 50, cy: (y0 + y1) / 2, hw: w / 2, hh: h / 2, settling: false, started: false, id: 1 });
   assert.equal(p.move(17, 20), 'nothing');
   assert.equal(p.move(18, 20), 'panel closed, fitting shown at 18,20');
-  assert.deepEqual([p.interaction.drag!.started, p.interaction.panelWasOpen, p.camera.vsT, p.camera.vzT, p.panel.settled], [true, true, 3, 4, true]);
+  assert.deepEqual([p.interaction.drag!.started, p.interaction.panelWasOpen, p.camera.vzT, p.panel.settled], [true, true, 4, true]);
   assert.equal(p.move(12, 20), 'fitting shown at 12,20', 'also back where it was');
   p.interaction.previewPlan = { valid: true } as never;
   assert.equal(p.release(12, 21), 'fitting shown at 12,21, fitting put there, hovered');

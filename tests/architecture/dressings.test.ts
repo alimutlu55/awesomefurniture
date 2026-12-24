@@ -6,8 +6,7 @@ import { readFileSync } from 'node:fs';
 import { ZodError } from 'zod';
 import { PIECE_PRESETS, allowsPresetFitting, presetChoice } from '../../src/furniture/domain/piece-presets';
 import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
-import { createPiecePresetArt } from '../../src/furniture/presentation/piece-preset-art';
-import { storagePieceSize } from '../../src/furniture/domain/catalog/stamp';
+import { furnitureCatalog } from '../../src/furniture/domain/catalog-pieces';
 import { studioContext, type StudioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { resolveCatalog, type Catalog } from '../../src/setup/domain/resolve-catalog';
@@ -32,7 +31,6 @@ import { featureOn } from '../../src/setup/domain/features/feature-on';
 import { type EditorScene, startingScene } from '../../src/editing/application/projects/editor-scene';
 import { alone } from './rule-fixtures';
 import { completeProfile } from '../helpers/complete-profile';
-const { piecePresetButtons } = createPiecePresetArt({ studioCtx: PLATFORM_STUDIO });
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 /** B81: the Dressings category and room, the dressing presets that open furnished, and a business's starting room. */
@@ -62,9 +60,8 @@ test('the platform offers a Dressings tile in the Dressing room; its cards are t
   assert.ok(offer.rooms.some(room => room.id === 'dressing'));
   assert.ok(offer.tilesIn('dressing').some(tile => tile.id === 'dressings'));
   assert.equal(offer.categoryLabel('dressings'), 'Dressings');
-  const markup = piecePresetButtons(offer.storagePresets, id => storagePieceSize(port, id));
-  const cards = [...markup.matchAll(/data-add-piece="([^"]+)" data-product-category="dressings"/g)].map(m => m[1]);
-  assert.deepEqual(cards, DRESSINGS.map(preset => preset.id));
+  const cards = furnitureCatalog(port, offer).pages.find(page => page.id === 'dressings')!.pieces;
+  assert.deepEqual(cards.filter(piece => !piece.empty).map(piece => piece.key), DRESSINGS.map(preset => 'piece-' + preset.id));
 });
 
 for (const preset of DRESSINGS) test(`dressings · ${preset.name} opens furnished with its layout, Auto design off, and is buildable`, () => {
