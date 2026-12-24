@@ -131,7 +131,7 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
     const mark = () => {
       const saved = library.has(sku.id);
       star.setAttribute('aria-pressed',String(saved));
-      star.setAttribute('aria-label',(saved ? 'Remove from favorites: ' : 'Add to favorites: ')+sku.name+' '+sku.surfaceStructure);
+      star.setAttribute('aria-label',(saved ? 'Remove from favorites: ' : 'Add to favorites: ')+sku.name+' · '+sku.surfaceStructure);
     };
     mark();
     star.onclick = () => { library.toggle(sku.id); if (shelf === 'saved') render(true); else mark(); };

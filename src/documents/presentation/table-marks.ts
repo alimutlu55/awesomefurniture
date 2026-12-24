@@ -1,6 +1,7 @@
 import type { Sheet, Table } from '../../basics/domain/drawings/drawing';
 import { type Mark, shape, words } from './paper-marks';
 import { textUnits, textWidth } from './helvetica-metrics';
+import { translate } from '../../kit/presentation/i18n/language';
 
 const PAD = 1.6, LEADING = 3.8;
 /** Wrap with the same Helvetica metrics used by the PDF; never shrink text to force a table to fit. */
@@ -38,7 +39,7 @@ export function paginateDrawingSheets(sheets: readonly Sheet[]): Sheet[] {
     let start = 0, used = 0, page = 1;
     for (let i = 0; i <= table.rows.length; i++) {
       if (i < table.rows.length && used + heights[i]! <= available) { used += heights[i]!; continue; }
-      if (i > start || !table.rows.length) result.push({ ...sheet, title: sheet.title + (page > 1 ? ' · continued ' + page : ''),
+      if (i > start || !table.rows.length) result.push({ ...sheet, title: sheet.title + (page > 1 ? ' · ' + translate('continued ' + page) : ''),
         table: { ...table, rows: table.rows.slice(start, i) } });
       start = i; used = heights[i] ?? 0; page++;
     }

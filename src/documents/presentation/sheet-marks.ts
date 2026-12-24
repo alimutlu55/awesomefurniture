@@ -5,6 +5,7 @@ import { type Box, dimensionCorridor, dimensionMarks } from './dimension-marks';
 import { ARROW, LIST_ROW, PAPER, TITLE, type Paper, drawingArea, layoutSheet } from './sheet-layout';
 import { tableMarks } from './table-marks';
 import { type Mark, type Pen, type Pt, box, marksToSvg, shape, words } from './paper-marks';
+import { translate } from '../../kit/presentation/i18n/language';
 
 /** What the title block says about the whole set; `revision` is the model revision the set was made from. */
 export interface SheetSetInfo { readonly project: string; readonly date: string; readonly total: number; readonly revision?: string }
@@ -55,20 +56,20 @@ function item(i: Item, paper: Paper, taken: Box[]): Mark[] {
 function titleBlock(sheet: Sheet, scale: string, info: SheetSetInfo, strip: number): Mark[] {
   const x = PAPER.w - PAPER.edge - TITLE.w, y = PAPER.h - PAPER.edge - strip, w = TITLE.w, top = PAPER.h - PAPER.edge - TITLE.h;
   const rule = (x0: number, y0: number, x1: number, y1: number) => shape([{ x: x0, y: y0 }, { x: x1, y: y1 }], 'rule');
-  const cell = (cx: number, cy: number, key: string, value: string) => [words({ x: cx + 1.5, y: cy + 3 }, key, 'key'), words({ x: cx + 1.5, y: cy + 8 }, value, 'value')];
-  const out: Mark[] = [box(x, y, x + w, y + strip, 'heavy'), words({ x: x + 1.5, y: top + 3 }, 'Project', 'key'), words({ x: x + 1.5, y: top + 9 }, info.project, 'project'),
-    rule(x, top + 11, x + w, top + 11), ...cell(x, top + 11, 'Drawing', sheet.title), ...cell(x + 110, top + 11, 'Sheet', sheet.number + ' of ' + info.total),
-    rule(x, top + 22, x + w, top + 22), ...cell(x, top + 22, 'Scale', scale), ...cell(x + 40, top + 22, 'Units', 'millimetres'),
+  const cell = (cx: number, cy: number, key: string, value: string) => [words({ x: cx + 1.5, y: cy + 3 }, translate(key), 'key'), words({ x: cx + 1.5, y: cy + 8 }, value, 'value')];
+  const out: Mark[] = [box(x, y, x + w, y + strip, 'heavy'), words({ x: x + 1.5, y: top + 3 }, translate('Project'), 'key'), words({ x: x + 1.5, y: top + 9 }, info.project, 'project'),
+    rule(x, top + 11, x + w, top + 11), ...cell(x, top + 11, 'Drawing', sheet.title), ...cell(x + 110, top + 11, 'Sheet', translate(sheet.number + ' of ' + info.total)),
+    rule(x, top + 22, x + w, top + 22), ...cell(x, top + 22, 'Scale', scale), ...cell(x + 40, top + 22, 'Units', translate('millimetres')),
     ...cell(x + 110, top + 22, info.revision ? 'Date · revision' : 'Date', info.date + (info.revision ? ' · ' + info.revision : '')),
     rule(x + 108, top + 11, x + 108, top + 33), rule(x + 38, top + 22, x + 38, top + 33)];
   const lx = PAPER.left, lw = x - lx;
-  out.push(box(lx, y, lx + lw, y + strip, 'heavy'), words({ x: lx + 2, y: y + 4 }, 'Dimensions in mm · verify on site · see Furniture schedule and Review issues', 'key'));
+  out.push(box(lx, y, lx + lw, y + strip, 'heavy'), words({ x: lx + 2, y: y + 4 }, translate('Dimensions in mm · verify on site · see Furniture schedule and Review issues'), 'key'));
   const summary = sheet.pieces.map(p => p.mark).join(', ');
   const lines = summary.match(/.{1,95}(?:, |$)/g) ?? (summary ? [summary] : []);
   lines.slice(0, 2).forEach((l, i) => out.push(words({ x: lx + 2, y: y + 10 + i * 4 }, l, 'list')));
   const checks = sheet.checks.slice(0, 2);
   checks.forEach((c, k) => out.push(words({ x: lx + 2, y: y + 21 + k * LIST_ROW }, c.length > 110 ? c.slice(0, 107) + '...' : c, 'check')));
-  if (sheet.checks.length > 2) out.push(words({ x: lx + 2, y: y + 31 }, (sheet.checks.length - 2) + ' further checks: see Review issues', 'small'));
+  if (sheet.checks.length > 2) out.push(words({ x: lx + 2, y: y + 31 }, translate((sheet.checks.length - 2) + ' further checks: see Review issues'), 'small'));
   return out;
 }
 
@@ -102,7 +103,7 @@ export function sheetPresentation(sheet: Sheet, info: SheetSetInfo, offsets: Ann
   if (placed.length > 1) for (const { view, box: b } of placed) out.push(words({ x: (b.x0 + b.x1) / 2, y: b.y1 + 6 }, view.title + '  1:' + scale, 'caption', 'middle'));
   if (sheet.table) out.push(...tableMarks(sheet.table, { x: area.x, y: area.y, w: area.w }));
   out.push(...titleBlock(sheet, ratio, info, area.strip));
-  if (annotations.warnings.length) out.push(words({ x: area.x, y: area.y + area.h - 1 }, 'Annotation review required: ' + annotations.warnings.length + ' · use enlarged detail or adjust labels', 'check'));
+  if (annotations.warnings.length) out.push(words({ x: area.x, y: area.y + area.h - 1 }, translate('Annotation review required: ' + annotations.warnings.length + ' · use enlarged detail or adjust labels'), 'check'));
   return { marks: out, anchors: annotations.anchors, warnings: annotations.warnings, geometry: allGeometry, dimensionBoxes };
 }
 export const sheetMarks = (sheet: Sheet, info: SheetSetInfo, offsets: AnnotationOffsets = {}) => sheetPresentation(sheet, info, offsets).marks;
@@ -111,9 +112,9 @@ export const sheetMarks = (sheet: Sheet, info: SheetSetInfo, offsets: Annotation
  * NOT FOR MANUFACTURE box with the number of blocking findings when it may not. */
 export function releaseStamp(release: { readonly ready: boolean; readonly revision: string; readonly blocking: number }): Mark[] {
   const x1 = PAPER.w - PAPER.edge - 3, y0 = PAPER.edge + 3;
-  if (release.ready) return [words({ x: x1, y: y0 + 4 }, 'For manufacture · revision ' + release.revision, 'key', 'end')];
-  return [box(x1 - 104, y0, x1, y0 + 15, 'stamp', 'white'), words({ x: x1 - 52, y: y0 + 6.5 }, 'NOT FOR MANUFACTURE', 'stamp', 'middle'),
-    words({ x: x1 - 52, y: y0 + 12 }, release.blocking + (release.blocking === 1 ? ' blocking finding' : ' blocking findings') + ' · see Manufacturing check', 'check', 'middle')];
+  if (release.ready) return [words({ x: x1, y: y0 + 4 }, translate('For manufacture · revision ' + release.revision), 'key', 'end')];
+  return [box(x1 - 104, y0, x1, y0 + 15, 'stamp', 'white'), words({ x: x1 - 52, y: y0 + 6.5 }, translate('NOT FOR MANUFACTURE'), 'stamp', 'middle'),
+    words({ x: x1 - 52, y: y0 + 12 }, translate(release.blocking + (release.blocking === 1 ? ' blocking finding' : ' blocking findings') + ' · see Manufacturing check'), 'check', 'middle')];
 }
 
 /** One sheet as a self-contained A3 SVG drawn in paper millimetres, to show on screen. */

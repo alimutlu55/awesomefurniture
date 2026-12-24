@@ -5,13 +5,16 @@ import { type SheetSetInfo, sheetMarks } from './sheet-marks';
 import { marksToSvg } from './paper-marks';
 import { type DrawingRelease, releaseCurrent, createDrawingRelease } from './drawing-release';
 import { marksToPdf } from './pdf-writer';
+import { loadLetters } from './pdf-letters';
 import { PAPER } from './sheet-layout';
 import { paginateDrawingSheets } from './table-marks';
+import { fileNameOf } from './file-name';
 import { drawingGestures } from './drawing-gestures';
 import type { AnnotationOffsets } from './annotation-layout';
 import type { CreditFeatureKey } from '../../catalogue/domain/credits/credit-catalog';
 import { createLoadingPlaceholder, createLoadingState, paintLoading } from '../../kit/presentation/components/loading-state';
 import { saveFile } from '../../kit/presentation/components/save-file';
+import { translate } from '../../kit/presentation/i18n/language';
 import type { TrackEvent } from '../../usage/application/analytics-port';
 import { sceneSummary } from '../../usage/application/scene-summary';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
@@ -39,16 +42,18 @@ const ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4
 /** What the title block calls the set: what is in it ("Cabinets and Wardrobe design"). */
 function project(scene: EditorScene) {
   const labels = [...new Set(scene.wardrobes.map(c => furnitureTraits(c.state).label))];
-  return (labels.length ? labels.join(' and ') : 'Room') + ' design';
+  return translate((labels.length ? labels.join(' and ') : 'Room') + ' design');
 }
 
+/** What the file calls itself. */
+const titleOf = (project: string) => translate(project + ' - technical drawings');
 /** Every sheet as one page of an A3 landscape PDF, the same marks the screen shows. */
 export function drawingsPdf(sheets: readonly Sheet[], info: SheetSetInfo, producer: string, offsets: AnnotationOffsets = {}) {
   const pages = paginateDrawingSheets(sheets), set = { ...info, total: pages.length };
-  return marksToPdf(pages.map(s => sheetMarks(s, set, offsets)), { w: PAPER.w, h: PAPER.h }, info.project + ' - technical drawings', producer);
+  return marksToPdf(pages.map(s => sheetMarks(s, set, offsets)), { w: PAPER.w, h: PAPER.h }, titleOf(info.project), producer);
 }
 /** A file name for the set: "cabinets-design-technical-drawings.pdf". */
-const fileName = (project: string) => project.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-technical-drawings.pdf';
+const fileName = (project: string) => fileNameOf(project + ' ' + translate('Technical drawings')) + '.pdf';
 
 /** "Technical drawings" in the editor menu: the design as a carpenter's drawing set (plan and wall elevations, every
  * dimension in millimetres) on A3 sheets to read on screen, zoomed, and saved as a PDF file the app writes itself. */
@@ -70,7 +75,7 @@ export function bindDrawingsViewer(ports: Ports) {
     + '<button type="button" data-zoom="1" aria-label="Zoom in">+</button></div><button type="button" class="drawings-pdf">Save as PDF</button></div>'
     + '<button type="button" class="drawings-close" aria-label="Close technical drawings">×</button></header>'
     + '<p class="drawings-release" role="status" hidden></p>'
-    + '<div class="drawings-sheets" translate="no" lang="en" tabindex="0" aria-label="Sheets"></div>';
+    + '<div class="drawings-sheets" tabindex="0" aria-label="Sheets"></div>';
   dom.$('#app').append(panel);
   const list = panel.querySelector<HTMLElement>('.drawings-sheets')!, count = panel.querySelector<HTMLElement>('.drawings-count')!;
   const release = panel.querySelector<HTMLElement>('.drawings-release')!, save = panel.querySelector<HTMLButtonElement>('.drawings-pdf')!;
@@ -138,8 +143,9 @@ export function bindDrawingsViewer(ports: Ports) {
   async function savePdf() {
     if (!current) return;
     if (!releaseCurrent(current, scene())) build();
-    const name = fileName(current.info.project), bytes = marksToPdf(current.marks, { w: PAPER.w, h: PAPER.h }, current.info.project + ' - technical drawings', producer);
-    await saveFile(page, name, new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' }));
+    const { marks, info } = current, letters = await loadLetters();
+    const bytes = marksToPdf(marks, { w: PAPER.w, h: PAPER.h }, titleOf(info.project), producer, [], letters);
+    await saveFile(page, fileName(info.project), new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' }));
     track('drawings_pdf_exported', { sheet_count: current.pages.length, ready_for_manufacture: current.validation.ready,
       blocking_findings_count: current.validation.findings.filter(f => f.severity === 'critical').length });
   }

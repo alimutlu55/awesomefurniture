@@ -1,5 +1,6 @@
 import { FILLS, HATCH, PENS, fontOf, type Fill, type Mark, type Pen, type Pt } from './paper-marks';
-import { pdfHex, textWidth } from './helvetica-metrics';
+import { needsCarried, pdfHex, textWidth } from './helvetica-metrics';
+import { type PdfLetters, type PdfStream, pdfFonts } from './pdf-letters';
 
 /** Points per paper millimetre. */
 const K = 72 / 25.4;
@@ -54,8 +55,9 @@ export interface PdfImage { readonly x: number; readonly y: number; readonly w: 
 
 /**
  * A PDF of pages of marks, each `size` millimetres (A3 landscape for the drawings): vector lines at their ISO weights,
- * hatching as clipped lines, and text in Helvetica, which every PDF reader has. Pages are drawn in paper millimetres
- * with y down, as the marks are. `images` puts JPEG pictures on a page, under its marks. Returns the file's bytes.
+ * hatching as clipped lines, and text in Helvetica, which every PDF reader has; a file with Polish or Turkish text
+ * carries `letters` for it (pdf-letters.ts). Pages are drawn in paper millimetres with y down, as the marks are. `images` puts JPEG pictures
+ * on a page, under its marks. Returns the file's bytes.
  */
 export function marksToPdf(
   pages: readonly (readonly Mark[])[],
@@ -64,19 +66,20 @@ export function marksToPdf(
   /** PDF Producer metadata: the studio's name. */
   producer: string,
   images: readonly (readonly PdfImage[] | undefined)[] = [],
+  letters?: PdfLetters,
 ): Uint8Array {
-  const W = size.w * K, H = size.h * K, objects: (string | { head: string; bytes: Uint8Array })[] = [];
-  const add = (body: string | { head: string; bytes: Uint8Array }) => { objects.push(body); return objects.length; };
+  const carried = pages.some(marks => marks.some(m => m.kind === 'text' && needsCarried(m.text)));
+  const W = size.w * K, H = size.h * K, objects: (string | PdfStream)[] = [];
+  const add = (body: string | PdfStream) => { objects.push(body); return objects.length; };
   const catalog = add(''), tree = add('');
-  const fonts = [add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'), add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>')];
-  const safeTitle = title.replace(/[^\x20-\x7e]/g, '-').replace(/[()\\]/g, '');
-  const pdfProducer = (text: string) => {
+  const fonts = pdfFonts(carried ? letters : undefined, add);
+  const pdfText = (text: string) => {
     if (/^[\x20-\x7e]*$/.test(text)) return `(${text.replace(/[()\\]/g, ch => '\\' + ch)})`;
     let hex = 'FEFF';
     for (let i = 0; i < text.length; i++) hex += text.charCodeAt(i).toString(16).toUpperCase().padStart(4, '0');
     return `<${hex}>`;
   };
-  const info = add(`<< /Title (${safeTitle}) /Producer ${pdfProducer(producer)} >>`);
+  const info = add(`<< /Title ${pdfText(title.replace(/[()\\]/g, ''))} /Producer ${pdfText(producer)} >>`);
   const kids = pages.map((marks, page) => {
     // A picture is drawn upright in its box: the image's unit square, turned back over as the page runs y down.
     const head = (im: PdfImage) => `<< /Type /XObject /Subtype /Image /Width ${im.width} /Height ${im.height} /ColorSpace /DeviceRGB`
@@ -90,7 +93,7 @@ export function marksToPdf(
   });
   objects[catalog - 1] = `<< /Type /Catalog /Pages ${tree} 0 R >>`;
   objects[tree - 1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
-  // Every written byte is ASCII (text goes as hex) except a picture's stream, which goes as it is: offsets count bytes.
+  // Every written byte is ASCII (text goes as hex) except the stream of a picture or of letters, which goes as it is: offsets count bytes.
   const chunks: Uint8Array[] = [], encoder = new TextEncoder();
   let at = 0;
   const put = (part: string | Uint8Array) => { const bytes = typeof part === 'string' ? encoder.encode(part) : part; chunks.push(bytes); at += bytes.length; };

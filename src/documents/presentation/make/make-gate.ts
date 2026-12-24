@@ -16,6 +16,9 @@ import { gateView } from './make-panel';
 import type { StepPicture } from './make-pictures';
 import type { MakeViewPorts } from './make-view.ports';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
+import { translate } from '../../../kit/presentation/i18n/language';
+import { fileNameOf } from '../file-name';
+import { loadLetters } from '../pdf-letters';
 
 /**
  * What leaves Make: the assembly film and the paper. Both pass one gate (checks/domain/assembly-gate.ts): while
@@ -36,6 +39,9 @@ interface Host {
   /** Opens Assembly Studio (which asks the gate itself). */
   assemble(): void;
 }
+
+/** A CSV file; marked as UTF-8 when it has letters beyond English, which a spreadsheet reads wrong otherwise. */
+const csvFile = (text: string) => new Blob([...(/[^\P{L}A-Za-z]/u.test(text) ? ['\ufeff'] : []), text], { type: 'text/csv' });
 
 export function createMakeGate(studioCtx: StudioContext, host: Host) {
   requireStudioCtx(studioCtx, 'createMakeGate');
@@ -91,8 +97,8 @@ export function createMakeGate(studioCtx: StudioContext, host: Host) {
       }
       if (kind !== 'parts' && !await host.ports.pay()) { note('not_paid'); return; }
       if (host.piece()?.piece !== open.piece) { note('piece_changed'); return; }
-      const { piece, id } = open, title = host.ports.scene().wardrobes.find(c => c.id === id)?.name || 'Piece';
-      const name = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'piece';
+      const { piece, id } = open, title = host.ports.scene().wardrobes.find(c => c.id === id)?.name || translate('Piece');
+      const name = fileNameOf(title) || 'piece';
       const tapeFn = (decorId: string) => (typeof band === 'number' ? band : tapeMmOf(studioCtx, decorId));
       try {
         if (kind === 'dxf') {
@@ -122,9 +128,9 @@ export function createMakeGate(studioCtx: StudioContext, host: Host) {
           return;
         }
         const blob = kind === 'pdf'
-          ? new Blob([makePdf(piece, { title, material, band, cut: cut(), pictures: pictures(), plan: planFor(piece, host.ports.scene()), producer: host.ports.producer }).buffer as ArrayBuffer], { type: 'application/pdf' })
-          : new Blob([kind === 'parts' ? partsListCsv(piece, material) : cutListCsv(piece, material, band)], { type: 'text/csv' });
-        await saveFile(doc, `${name}-${kind === 'pdf' ? 'make.pdf' : kind === 'parts' ? 'parts.csv' : 'cut-list.csv'}`, blob);
+          ? new Blob([makePdf(piece, { title, material, band, cut: cut(), pictures: pictures(), plan: planFor(piece, host.ports.scene()), producer: host.ports.producer, letters: await loadLetters() }).buffer as ArrayBuffer], { type: 'application/pdf' })
+          : csvFile(kind === 'parts' ? partsListCsv(piece, material) : cutListCsv(piece, material, band));
+        await saveFile(doc, `${name}-${fileNameOf(translate(kind === 'pdf' ? 'Make' : kind === 'parts' ? 'Parts' : 'Cut list'))}.${kind === 'pdf' ? 'pdf' : 'csv'}`, blob);
       } catch (e) { note('failed'); throw e; }
       note('saved');
     },

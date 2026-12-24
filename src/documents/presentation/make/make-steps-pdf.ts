@@ -7,6 +7,7 @@ import type { StepPicture } from './make-pictures';
 import { createAssemblyNotes, partText, runnerText } from './assembly-notes';
 import { instructionFor, stageName } from './assembly-step-words';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
+import { translate } from '../../../kit/presentation/i18n/language';
 
 /**
  * The steps as a flat-pack manual prints them, two to an A3 page: each with its number and name, its pictures from the
@@ -53,7 +54,7 @@ export function createMakeStepsPdf({ studioCtx }: { readonly studioCtx: StudioCo
    * words beside it. Without pictures, the words take the cell. */
   function stepCell(piece: MakePiece, k: number, x0: number, y0: number, w: number, h: number, shown?: StepPicture): { marks: Mark[]; images: PdfImage[] } {
     const step = piece.steps[k]!, notes = stepNotes(piece, k), cargo = piece.fittings.some(f => f.size?.includes('cargo'));
-    const out: Mark[] = [words(P(x0, y0 + 8), String(step.n), 'project'), words(P(x0 + 13, y0 + 7.5), stageName(step.stage, cargo), 'caption')];
+    const out: Mark[] = [words(P(x0, y0 + 8), String(step.n), 'project'), words(P(x0 + 13, y0 + 7.5), translate(stageName(step.stage, cargo)), 'caption')];
     const images: PdfImage[] = [];
     const whole = placed(shown?.whole, x0, y0 + 12, w, h * .55);
     if (whole && shown?.whole) images.push({ ...whole, ...shown.whole });
@@ -65,16 +66,16 @@ export function createMakeStepsPdf({ studioCtx }: { readonly studioCtx: StudioCo
     const write = (text: string, font: 'note' | 'small' | 'list' | 'listMark' | 'check' | 'head', size: number, gap = 1.25) => {
       for (const l of wrap(text, tw, size)) { if (y > y0 + h - 2) return; out.push(words(P(tx, y), l, font)); y += size * gap; }
     };
-    write(instructionFor(step.stage, cargo, piece), 'note', 3); y += 1.5;
-    if (notes.tools.length) { write('Tools: ' + notes.tools.map(t => TOOLS[t].name).join(' · '), 'listMark', 2.7); y += 1; }
-    if (step.fittings.length) write('Hardware: ' + step.fittings.map(c => countText(c)).join(' · '), 'list', 2.7);
-    for (const kit of notes.kits) write(`${kit.drawers > 1 ? `Each of ${kit.drawers} drawers` : 'One drawer'}: ${kit.each.map(c => countText(c)).join(' · ')}`, 'list', 2.7);
+    write(translate(instructionFor(step.stage, cargo, piece)), 'note', 3); y += 1.5;
+    if (notes.tools.length) { write(translate('Tools: ' + notes.tools.map(t => TOOLS[t].name).join(' · ')), 'listMark', 2.7); y += 1; }
+    if (step.fittings.length) write(translate('Hardware: ' + step.fittings.map(countText).join(' · ')), 'list', 2.7);
+    for (const kit of notes.kits) write(translate(`${kit.drawers > 1 ? `Each of ${kit.drawers} drawers` : 'One drawer'}: ${kit.each.map(countText).join(' · ')}`), 'list', 2.7);
     const parts = piece.parts.filter(p => p.ids.some(id => step.boards.includes(id)));
-    if (parts.length) write('Parts: ' + parts.map(p => `${partText(piece, p)} ×${p.ids.filter(id => step.boards.includes(id)).length}`).join(', '), 'list', 2.7);
-    for (const r of notes.runners) write(runnerText(r), 'small', 2.4);
+    if (parts.length) write(translate('Parts: ' + parts.map(p => `${translate(partText(piece, p))} ×${p.ids.filter(id => step.boards.includes(id)).length}`).join(', ')), 'list', 2.7);
+    for (const r of notes.runners) write(translate(runnerText(r)), 'small', 2.4);
     if (notes.avoid.length) y += 1;
     // Crossed out, as the manual crosses out the wrong way (× is in the PDF's Helvetica; a ✕ is not).
-    for (const a of notes.avoid) write('× ' + a, 'check', 2.9);
+    for (const a of notes.avoid) write('× ' + translate(a), 'check', 2.9);
     return { marks: out, images };
   }
 

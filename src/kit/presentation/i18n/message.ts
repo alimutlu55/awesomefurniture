@@ -3,29 +3,30 @@ import type { Messages } from './languages';
 /**
  * Messages are written in English in the code; a language gives each its own words. A message may hold slots:
  *   {0}        free text, shown as it is (a project's name, an email address, a size);
- *   {0:n}      a number;
- *   {0:mark}   a piece's mark on the drawings (W1, K10, K4.1);
+ *   {0:n}      a number, or a list of numbers (50, 287.5, 525);
+ *   {0:mark}   a piece's mark on the drawings (W1, K10, K4.1), or a row of them (K1–K4);
  *   {0:ui}     a message itself, translated on its own;
  *   {0:ui x}   the same, looked up in the sense x first: "Back" in {0:ui board} is the message "Back (board)".
  * A target holds {0}, {1}… where its own word order wants them.
  */
 export const SLOT = /\{(\d+)(?::(n|mark|ui(?: [a-z ]+)?))?\}/g;
 
-const SLOT_TEXT: Readonly<Record<string, string>> = { n: '(\\d+(?:[\\s,.]\\d+)*)', mark: '([A-Z]{1,2}\\d+(?:\\.\\d+)?[A-Z]?)' };
+const MARK = '[A-Z]{1,2}\\d+(?:\\.\\d+)?[A-Z]?', MARKS = `${MARK}(?:–${MARK})?`;
+const SLOT_TEXT: Readonly<Record<string, string>> = { n: '(\\d+(?:(?:, |[\\s,.])\\d+)*)', mark: `(${MARKS})` };
 /** Where two messages are written as one text: sentences, and the parts of a line. */
 const JOINS = [/(?<=[.!?…]) (?=\p{Lu})/u, ' · ', '; '] as const;
 /** A list is only taken apart when every part of it is known, for a comma also stands inside a sentence. */
 const LISTS = [', ', ': ', ' + ', ' – '] as const;
 /** What reads the same in every language: numbers, sizes and marks. */
-const NEUTRAL = /^(?:[^\p{L}]*|mm|cm|kg|m²|[^\p{L}]*\d[^\p{L}]*(?:mm|cm|m|m²|kg|l|in)|[A-Z]{1,2}\d+(?:\.\d+)?[A-Z]?)$/u;
+const NEUTRAL = new RegExp(`^(?:[^\\p{L}]*|mm|cm|kg|m²|[^\\p{L}]*\\d[^\\p{L}]*(?:mm|cm|m|m²|kg|l|in)|${MARKS})$`, 'u');
 const KEPT = 4000;
 /** A message with no more letters of its own than this ("{0:ui} and {1:ui}") says nothing about a text whose words are not known. */
 const CONNECTIVE = 4;
 
 interface Slot { readonly id: string; readonly ui: boolean; readonly sense: string | undefined }
 interface Pattern { readonly expression: RegExp; readonly starts: string; readonly ends: string; readonly literal: number; readonly worded: boolean; readonly target: string; readonly slots: readonly Slot[] }
-/** A text in a language's own words, and those of its parts the language has no words for: a name the user gave, or a message no one has translated. */
-interface Answer { readonly text: string; readonly unknown: readonly string[] }
+/** A text in a language's own words, and those of its parts that stay as they were: a name the user gave, or a message no one has translated. */
+interface Answer { readonly text: string; readonly kept: readonly string[] }
 interface Prepared { readonly patterns: readonly Pattern[]; readonly byLowerCase: ReadonlyMap<string, string>; readonly answers: Map<string, Answer | undefined> }
 
 const prepared = new WeakMap<Messages, Prepared>();
@@ -67,10 +68,11 @@ function inLine(raw: string, translated: string, language: string): string {
 const asOpening = (source: string, translated: string, language: string) =>
   /^\p{Lu}/u.test(source) && /^\p{Ll}/u.test(translated) ? translated[0]!.toLocaleUpperCase(language) + translated.slice(1) : translated;
 
-const known = (text: string): Answer => ({ text, unknown: [] });
+const known = (text: string): Answer => ({ text, kept: [] });
+const asItIs = (text: string): Answer => ({ text, kept: NEUTRAL.test(text) ? [] : [text] });
 
 function slotText(raw: string, slot: Slot, messages: Messages, language: string): Answer | undefined {
-  if (!slot.ui || NEUTRAL.test(raw)) return known(raw);
+  if (!slot.ui || NEUTRAL.test(raw)) return asItIs(raw);
   const { byLowerCase } = prepare(messages), lower = raw.toLowerCase();
   const key = (slot.sense ? byLowerCase.get(`${lower} (${slot.sense})`) : undefined) ?? byLowerCase.get(lower);
   return key === undefined ? find(raw, messages, language) : known(inLine(raw, messages[key]!, language));
@@ -83,10 +85,10 @@ function* fromPatterns(text: string, messages: Messages, language: string): Gene
     if (!match) continue;
     const answers = slots.map((slot, index) => slotText(match[index + 1]!, slot, messages, language));
     if (!worded && answers.includes(undefined)) continue;
-    const values = new Map(slots.map((slot, index) => [slot.id, answers[index]?.text ?? match[index + 1]!]));
+    const said = answers.map((answer, index) => answer ?? asItIs(match[index + 1]!)), values = new Map(slots.map((slot, index) => [slot.id, said[index]!.text]));
     yield {
       text: asOpening(text, target.replace(/\{(\d+)\}/g, (_, id: string) => values.get(id) ?? ''), language),
-      unknown: answers.flatMap((answer, index) => answer?.unknown ?? [match[index + 1]!]),
+      kept: said.flatMap(answer => answer.kept),
     };
   }
 }
@@ -98,19 +100,17 @@ function* fromParts(text: string, messages: Messages, language: string): Generat
     if (parts.length < 2) continue;
     const answers = parts.map(part => NEUTRAL.test(part) ? known(part) : find(part, messages, language));
     const enough = (LISTS as readonly unknown[]).includes(separator) ? !answers.includes(undefined) : answers.some((answer, index) => answer && !NEUTRAL.test(parts[index]!));
-    if (enough) yield {
-      text: answers.map((answer, index) => answer?.text ?? parts[index]!).join(typeof separator === 'string' ? separator : ' '),
-      unknown: answers.flatMap((answer, index) => answer?.unknown ?? [parts[index]!]),
-    };
+    const said = answers.map((answer, index) => answer ?? asItIs(parts[index]!));
+    if (enough) yield { text: said.map(answer => answer.text).join(typeof separator === 'string' ? separator : ' '), kept: said.flatMap(answer => answer.kept) };
   }
 }
 
 /** The first answer that says the whole text, else the one that leaves the least of it in English. */
 function best(answers: Iterable<Answer>): Answer | undefined {
   let least: Answer | undefined;
-  const left = (answer: Answer) => answer.unknown.join('').length;
+  const left = (answer: Answer) => answer.kept.join('').length;
   for (const answer of answers) {
-    if (!answer.unknown.length) return answer;
+    if (!answer.kept.length) return answer;
     if (!least || left(answer) < left(least)) least = answer;
   }
   return least;
@@ -140,8 +140,8 @@ export function translateMessage(source: string, messages: Messages, language = 
   const at = source.indexOf(text);
   return source.slice(0, at) + answer.text + source.slice(at + text.length);
 }
-/** The parts of a text a language has no words for: the whole text when it knows none of it, nothing when it is said in full. */
+/** The parts of a text that stay as they were in a language: the whole text when it knows none of it, nothing when it is said in full. */
 export function untranslated(source: string, messages: Messages, language = 'en'): readonly string[] {
   const text = asLine(source);
-  return !text || NEUTRAL.test(text) ? [] : find(text, messages, language)?.unknown ?? [text];
+  return !text || NEUTRAL.test(text) ? [] : find(text, messages, language)?.kept ?? [text];
 }
