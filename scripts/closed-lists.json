@@ -699,5 +699,13 @@
     "decors@8": {
       "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
     }
+  },
+  "src/furniture/domain/catalog-pieces.ts": {
+    "categories": {
+      "platform": "The platform categories whose pieces have no picture in Add furniture yet. A business narrows what is offered through furniture-categories and piece-presets (B23, B24)."
+    },
+    "presets": {
+      "platform": "The platform's kitchen presets that have no picture in Add furniture yet. A business narrows what is offered through kitchen-presets."
+    }
   }
 }

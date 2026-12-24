@@ -68,12 +68,12 @@
  #pop2[data-add-context="furniture"] :is(.mobile-add-categories,.mobile-add-products){display:none!important}
  .furniture-catalog :is(h2,p){margin:0}
  .fc-top{position:sticky;top:0;z-index:20;margin:0 -20px;padding:22px 20px 14px;background:var(--bar-ground)}
- .fc-top h2{padding-right:52px;font-size:23px;font-weight:650;letter-spacing:-.02em;line-height:1.2;color:var(--ink)}
+ .fc-top h2{padding-right:52px;font-size:22px;font-weight:650;letter-spacing:-.02em;line-height:1.2;color:var(--ink)}
  .fc-about{font-size:13px;line-height:1.4;color:var(--bar-mute)}
- .fc-top .fc-about{margin-top:6px;font-size:13.5px}
+ .fc-top .fc-about{margin-top:6px;font-size:13px}
  .fc-way{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:-4px 52px 4px -8px;font-size:13px;color:var(--bar-mute)}
  .fc-way:empty{display:none}
- #app .fc-way button{min-height:28px;padding:4px 8px;gap:4px;border:0;border-radius:9px;outline-offset:0;background:none;color:inherit;font:inherit}
+ #app .fc-way button{min-height:28px;padding:4px 8px;gap:4px;border:0;border-radius:8px;outline-offset:0;background:none;color:inherit;font:inherit}
  .fc-way .ic{width:14px;height:14px}
  #app :is(.fc-way button,.fc-link):hover{background:var(--bar-round)}
 
@@ -83,45 +83,45 @@
   border:1px solid var(--bar-field);border-radius:12px;background:var(--bar-card);color:var(--bar-mute)
  }
  .fc-find :is(label,button) .ic{width:20px;height:20px;flex:none}
- #app .fc-find input{flex:1;min-width:0;height:44px;padding:0;border:0;outline:0;background:none;color:var(--ink);font:inherit;font-size:13.6px;text-overflow:ellipsis}
+ #app .fc-find input{flex:1;min-width:0;height:44px;padding:0;border:0;outline:0;background:none;color:var(--ink);font:inherit;font-size:13px;text-overflow:ellipsis}
  #app .fc-find input::placeholder{color:var(--bar-mute);opacity:.85}
  #app .fc-find label:focus-within{outline:2px solid var(--acc);outline-offset:1px}
  #app .fc-find>button{flex:none;width:46px;height:46px;padding:0;border:1px solid var(--bar-field);border-radius:12px;background:var(--bar-card);color:var(--ink)}
  #app .fc-find>button:is(:hover,[aria-expanded="true"]){background:var(--bar-round)}
  #app .fc-find>button.on{border-color:var(--bar-on);background:var(--bar-on);color:var(--bar-on-ink)}
- .fc-filter:not([hidden]){display:grid;gap:12px;margin-top:10px;padding:14px;border-radius:14px;background:var(--bar-tag);font-size:13px}
+ .fc-filter:not([hidden]){display:grid;gap:12px;margin-top:10px;padding:14px;border-radius:12px;background:var(--bar-tag);font-size:13px}
  .fc-filter-room{display:grid;gap:5px;font-weight:600}
- #app .fc-filter select{height:40px;padding:0 10px;border:1px solid var(--bar-field);border-radius:10px;background:var(--bar-card);color:var(--ink);font:inherit;font-weight:500}
+ #app .fc-filter select{height:40px;padding:0 10px;border:1px solid var(--bar-field);border-radius:8px;background:var(--bar-card);color:var(--ink);font:inherit;font-weight:500}
  .fc-space{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
  .fc-space span{display:block;margin-bottom:3px;color:var(--bar-mute);font-size:12px}
- .fc-space i{display:flex;align-items:center;gap:4px;box-sizing:border-box;height:40px;padding:0 9px;border:1px solid var(--bar-field);border-radius:10px;background:var(--bar-card);font-style:normal}
+ .fc-space i{display:flex;align-items:center;gap:4px;box-sizing:border-box;height:40px;padding:0 9px;border:1px solid var(--bar-field);border-radius:8px;background:var(--bar-card);font-style:normal}
  .fc-space i:focus-within{outline:2px solid var(--acc);outline-offset:1px}
- #app .fc-space input{flex:1;width:0;min-width:0;height:38px;padding:0;border:0;outline:0;background:none;color:var(--ink);font:inherit;font-size:14px;-moz-appearance:textfield;appearance:textfield}
+ #app .fc-space input{flex:1;width:0;min-width:0;height:38px;padding:0;border:0;outline:0;background:none;color:var(--ink);font:inherit;font-size:13px;-moz-appearance:textfield;appearance:textfield}
  .fc-space input::-webkit-inner-spin-button{-webkit-appearance:none}
  .fc-space small{color:var(--bar-mute);font-size:12px}
  #app .fc-filter [data-fc-clear]{justify-self:start;padding:0 4px;border:0;background:none;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 
  .fc-hero{
-  display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px;align-items:center;margin:4px 0 22px;padding:13px 13px 13px 11px;border:1px solid var(--bar-plan-edge);border-radius:15px;box-shadow:0 1px 4px #8a6a3a14;
+  display:grid;grid-template-columns:82px minmax(0,1fr);gap:8px;align-items:center;margin:4px 0 22px;padding:13px 12px 13px 10px;border:1px solid var(--bar-plan-edge);border-radius:16px;box-shadow:0 1px 4px #8a6a3a14;
   background:linear-gradient(90deg,var(--bar-plan) 45%,transparent 85%),linear-gradient(#0000 calc(100% - 1px),var(--bar-plan-line) 0) 0 0/20px 20px,linear-gradient(90deg,#0000 calc(100% - 1px),var(--bar-plan-line) 0) 0 0/20px 20px,var(--bar-plan)
  }
  .fc-hero>svg{display:block;width:100%}
- .fc-hero b{display:block;font-size:15.5px;font-weight:650;letter-spacing:-.01em}
+ .fc-hero b{display:block;font-size:15px;font-weight:650;letter-spacing:-.01em}
  .fc-hero p{margin:2px 0 10px;font-size:13px;line-height:1.38;color:var(--bar-mute)}
  .fc-hero>div>div{display:flex;align-items:center;justify-content:space-between;gap:6px 4px;flex-wrap:wrap}
- .fc-hero small{padding:4px 6px;border-radius:7px;background:var(--bar-tag);color:var(--bar-tag-ink);font-size:9.5px;font-weight:600;letter-spacing:.01em}
- #app .furniture-catalog [data-sketch-new]{min-height:36px;margin-left:auto;padding:0 11px 0 9px;gap:5px;border:0;border-radius:10px;background:var(--bar-tan);color:#1f1e1b;font-size:12.8px;font-weight:600}
+ .fc-hero small{padding:3px 5px;border-radius:8px;background:var(--bar-tag);color:var(--bar-tag-ink);font-size:11px;font-weight:600}
+ #app .furniture-catalog [data-sketch-new]{min-height:36px;margin-left:auto;padding:0 11px 0 9px;gap:5px;border:0;border-radius:8px;background:var(--bar-tan);color:#1f1e1b;font-size:13px;font-weight:600}
  #app .furniture-catalog [data-sketch-new]:hover{background:var(--bar-tan-hover)}
  [data-sketch-new] .ic{width:16px;height:16px;stroke-width:2}
 
  .fc-head{display:flex;align-items:center;gap:8px;min-height:30px;margin-bottom:10px}
- :is(.fc-head,.fc-featured)>b{font-size:15.5px;font-weight:650;letter-spacing:-.01em}
+ :is(.fc-head,.fc-featured)>b{font-size:15px;font-weight:650;letter-spacing:-.01em}
  .fc-head>small{font-size:13px;color:var(--bar-mute)}
  .fc-head>:is(.fc-link,.fc-look){margin-left:auto}
- #app .fc-link{min-height:30px;padding:0 4px 0 6px;gap:3px;border:0;border-radius:9px;background:none;color:inherit;font-size:13px;font-weight:500}
+ #app .fc-link{min-height:30px;padding:0 4px 0 6px;gap:3px;border:0;border-radius:8px;background:none;color:inherit;font-size:13px;font-weight:500}
  .fc-link .ic{width:15px;height:15px}
- .fc-look{display:flex;padding:2px;border-radius:9px;background:var(--bar-round)}
- #app .fc-look button{width:32px;height:28px;min-height:0;padding:0;border:0;border-radius:7px;background:none;color:inherit}
+ .fc-look{display:flex;padding:2px;border-radius:8px;background:var(--bar-round)}
+ #app .fc-look button{width:32px;height:28px;min-height:0;padding:0;border:0;border-radius:8px;background:none;color:inherit}
  #app .fc-look button[aria-pressed="true"]{background:var(--bar-card);box-shadow:0 1px 3px #0002}
  .fc-look .ic{width:16px;height:16px}
 
@@ -129,7 +129,7 @@
  /* Two lines of rooms, and the rest to the side, until all are asked for. */
  .fc-rooms:not(.all){display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column;justify-content:start;margin:0 -20px 20px;padding:0 20px 2px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
  #app :is(.fc-rooms,.fc-groups) button{
-  min-height:35px;padding:0 13px;gap:7px;border:1px solid var(--bar-field);border-radius:18px;background:var(--bar-card);color:var(--ink);font-size:13.5px;font-weight:500;white-space:nowrap
+  min-height:35px;padding:0 13px;gap:7px;border:1px solid var(--bar-field);border-radius:16px;background:var(--bar-card);color:var(--ink);font-size:13px;font-weight:500;white-space:nowrap
  }
  #app :is(.fc-rooms,.fc-groups) button:hover{border-color:var(--bar-quiet)}
  #app :is(.fc-rooms,.fc-groups) button[aria-pressed="true"]{border-color:var(--bar-on);background:var(--bar-on);color:var(--bar-on-ink)}
@@ -144,13 +144,13 @@
  .fc-card{position:relative;display:grid}
  #app .furniture-catalog :is(.fc-tile,.fc-product){
   position:relative;box-sizing:border-box;width:100%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(34px,1fr);align-content:start;align-items:start;justify-content:normal;gap:0 6px;
-  padding:6px 6px 7px;border:1px solid var(--bar-line);border-radius:14px;background:var(--bar-card);box-shadow:0 1px 3px #2b20120f
+  padding:6px 6px 7px;border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card);box-shadow:0 1px 3px #2b20120f
  }
  #app .furniture-catalog :is(.fc-tile,.fc-product):hover{border-color:var(--bar-quiet);box-shadow:0 4px 14px #2b20121c}
- #app .furniture-catalog :is(.fc-tile,.fc-product)>:is(img,svg.product-art){grid-column:1/-1;aspect-ratio:1.6;border-radius:9px;background:var(--bar-tile)}
+ #app .furniture-catalog :is(.fc-tile,.fc-product)>:is(img,svg.product-art){grid-column:1/-1;aspect-ratio:1.6;border-radius:8px;background:var(--bar-tile)}
  #app .furniture-catalog :is(.fc-tile,.fc-product)>svg.product-art{object-fit:contain}
- #app .furniture-catalog :is(.fc-tile,.fc-product)>:is(b,span){grid-column:1/-1;margin:9px 4px 0 6px;font-size:13.5px;font-weight:600;line-height:1.25;letter-spacing:-.005em;overflow-wrap:anywhere}
- #app .furniture-catalog :is(.fc-tile,.fc-product)>small{grid-column:1;margin:3px 0 2px 6px;font-size:11.7px;line-height:1.35;color:var(--bar-mute)}
+ #app .furniture-catalog :is(.fc-tile,.fc-product)>:is(b,span){grid-column:1/-1;margin:9px 4px 0 6px;font-size:13px;font-weight:600;line-height:1.25;letter-spacing:-.005em;overflow-wrap:anywhere}
+ #app .furniture-catalog :is(.fc-tile,.fc-product)>small{grid-column:1;margin:3px 0 2px 6px;font-size:12px;line-height:1.35;color:var(--bar-mute)}
  .fc-tile small span{display:inline-block}
  .fc-tile small span:not(:last-child)::after{content:"•";margin:0 .35em}
  #app .furniture-catalog .fc-plus{box-sizing:border-box;width:32px;height:32px;min-height:0;display:grid;place-items:center;padding:0;border:1px solid var(--bar-field);border-radius:50%;background:var(--bar-card);color:var(--ink)}
@@ -160,8 +160,8 @@
  .fc-card>.fc-plus{position:absolute;right:9px;bottom:8px}
  #app .fc-card>.fc-tile>small{margin-right:36px}
  #app .furniture-catalog :is(.fc-card>.fc-plus:hover,.fc-product:hover>.fc-plus){border-color:var(--bar-on);background:var(--bar-on);color:var(--bar-on-ink)}
- #app .fc-more{width:100%;min-height:42px;margin:-10px 0 24px;border:1px solid var(--bar-field);border-radius:12px;background:none;color:inherit;font-size:13.5px;font-weight:600}
- .fc-nothing{display:grid;justify-items:start;gap:12px;margin:0 0 24px;padding:15px;border-radius:14px;background:var(--bar-tag);font-size:13.5px;line-height:1.45}
+ #app .fc-more{width:100%;min-height:42px;margin:-10px 0 24px;border:1px solid var(--bar-field);border-radius:12px;background:none;color:inherit;font-size:13px;font-weight:600}
+ .fc-nothing{display:grid;justify-items:start;gap:12px;margin:0 0 24px;padding:15px;border-radius:12px;background:var(--bar-tag);font-size:13px;line-height:1.45}
  #app .furniture-catalog .fc-nothing [data-sketch-new]{margin:0}
 
  /* One under the other, with a small picture before the name. */
@@ -187,7 +187,7 @@
  #app .fc-tile[data-design-card]>:is(b,small){grid-column:1/-1}
  .fc-place{
   grid-column:1/-1;align-self:end;justify-self:start;display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;height:32px;margin:9px 0 -4px 4px;padding:0 11px 0 9px;
-  border:1px solid var(--bar-field);border-radius:9px;background:var(--bar-card);font-size:12.5px;font-style:normal;font-weight:600;white-space:nowrap
+  border:1px solid var(--bar-field);border-radius:8px;background:var(--bar-card);font-size:12px;font-style:normal;font-weight:600;white-space:nowrap
  }
  .fc-place .ic{width:14px;height:14px;stroke-width:2}
  .fc-tile:hover>.fc-place{border-color:var(--bar-tan);background:var(--bar-tan);color:#1f1e1b}

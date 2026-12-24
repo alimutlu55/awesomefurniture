@@ -32,7 +32,7 @@
 #left-rail::-webkit-scrollbar{display:none}
 #left-rail button{
  flex:none;box-sizing:border-box;width:calc(var(--rail-width) - 12px);min-height:58px;padding:7px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
- border:0;border-radius:16px;background:none;color:var(--ink);font:500 11.5px/1.15 system-ui,sans-serif;text-align:center;cursor:pointer;overflow-wrap:anywhere
+ border:0;border-radius:16px;background:none;color:var(--ink);font:500 11px/1.15 system-ui,sans-serif;text-align:center;cursor:pointer;overflow-wrap:anywhere
 }
 #left-rail .ic{width:23px;height:23px;flex:none}
 #left-rail button:hover{background:var(--bar-hover)}
@@ -56,7 +56,7 @@
 #app[data-left-bar] #left-panel>*>.ph{
  position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;min-height:var(--bar-head);margin:0 -20px 8px;padding:16px 66px 8px 22px;border:0;background:var(--bar-ground)
 }
-#app[data-left-bar] #left-panel>*>.ph b{color:var(--ink);font-size:23px;font-weight:650;letter-spacing:-.4px;line-height:1.15}
+#app[data-left-bar] #left-panel>*>.ph b{color:var(--ink);font-size:22px;font-weight:650;letter-spacing:-.4px;line-height:1.15}
 #app[data-left-bar] #left-panel>.editor-panel>.ph{padding-right:18px}
 /* A section is closed for another one, or the whole panel is hidden: it has no cross of its own. */
 #app[data-left-bar] #left-panel>:is(#left,.pop:not(.editor-panel))>.ph .pbtns,#app[data-left-bar] .make-close{display:none}
