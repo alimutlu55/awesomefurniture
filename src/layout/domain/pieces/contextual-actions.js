@@ -222,6 +222,12 @@ export function removeTool(selection, capabilities, compact = false, allowed = a
 /** The tools of a selection that do not fit its bar (barTools), in priority order: they lead its More.
  * @param {string} selection @param {object} [capabilities] */
 export const overflowActions = (selection, capabilities, compact = false, allowed = allAllowed) => barOf(selection, capabilities, compact, allowed).overflow;
+/** Every tool a selection can use now, wherever it stands: on its bar or in its More.
+ * @param {string} selection @param {object} [capabilities] @returns {string[]} */
+export function usableTools(selection, capabilities, allowed = allAllowed) {
+    const { bar, overflow, more } = barOf(selection, capabilities, false, allowed);
+    return [...bar, ...overflow, ...(more ? moreActionsFor(selection, allowed, capabilities) : [])].map(([key]) => key).filter(key => !blockedReason(selection, capabilities, key));
+}
 /** Whether a selection has a More of its own (beside one that only holds the tools that did not fit its bar).
  * @param {string} selection @param {object} [capabilities] */
 export const hasOwnMore = (selection, capabilities, compact = false, allowed = allAllowed) => barOf(selection, capabilities, compact, allowed).more;
