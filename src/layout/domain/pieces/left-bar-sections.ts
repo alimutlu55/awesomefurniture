@@ -1,8 +1,8 @@
 /**
  * The sections of the left bar: everything a person chooses from, in the order they stand. One list for the whole editor.
  * A section opens by the tool of what is chosen that belongs to it (contextual-actions.js), so its content is always that
- * part's own: Fronts of a wardrobe, of one door or of one drawer. A tool named here is the left bar's and stands on no other
- * bar beside it. A new section is one entry; a new part of a design needs none, only tools named here.
+ * part's own: Fronts of a wardrobe, of one door or of one drawer. The tool a section opens with stands on no other bar
+ * beside it. A new section is one entry; a new part of a design needs none, only tools named here.
  */
 export type SectionId = 'add' | 'room' | 'fittings' | 'size' | 'finish' | 'fronts' | 'legs' | 'make';
 
@@ -13,7 +13,7 @@ export interface LeftBarSection {
   readonly icon: string;
   /** What it is about: the whole design, with nothing chosen in it, the part that is chosen, or how that is built. */
   readonly of: 'design' | 'part' | 'making';
-  /** The tools that open it: for a selection that has several of them, the first. */
+  /** The tools whose panel it shows. For a selection that has several of them it opens with the first. */
   readonly tools: readonly string[];
 }
 
@@ -42,6 +42,12 @@ export const leftBarSection = (id: SectionId) => LEFT_BAR_SECTIONS.find(section 
 export const sectionOf = (tool: string) => LEFT_BAR_SECTIONS.find(section => section.tools.includes(tool));
 /** Which of a selection's `tools` opens the section; undefined: it has none. */
 export const sectionTool = (id: SectionId, tools: readonly string[]) => leftBarSection(id).tools.find(tool => tools.includes(tool));
+/** Whether a selection's `tool` is the one its section opens with: of several that belong to one section (the size of a room
+ * door, and the way it opens) the others are on the toolbar. */
+export function opensSection(tool: string, tools: readonly string[]): boolean {
+  const section = sectionOf(tool);
+  return !!section && sectionTool(section.id, tools) === tool;
+}
 
 export interface Moment {
   /** The section that is open; null: none. */

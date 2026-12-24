@@ -22,6 +22,8 @@ export interface LeftBarPorts {
   has(section: SectionId): boolean;
   /** Runs a tool that opens a panel: `asked` by the person, or because its section stays open for another choice. */
   run(tool: string, asked: boolean): void;
+  /** Ends what a person is in the middle of (Measure, Copy finish, a board being placed), where a tap in the room is its own. */
+  endTools(): void;
   /** Lets go of what is chosen, in the furniture or the room. */
   toDesign(section: SectionId): void;
   /** Chooses the piece the chosen part belongs to, as a whole. */
@@ -40,7 +42,7 @@ export interface LeftBarPorts {
  * panel and it stays hidden, whatever they choose, until they press a section; a panel something else opens meanwhile shows
  * until it is closed. The panels themselves are the editor's own (left-bar-panels.ts), opened by their own tools.
  */
-export function createLeftBar({ document, app, hide, show, wide, panels, choice, changes, edits, has, run, toDesign, toPiece, report, turned, remembered, lifetime }: LeftBarPorts) {
+export function createLeftBar({ document, app, hide, show, wide, panels, choice, changes, edits, has, run, endTools, toDesign, toPiece, report, turned, remembered, lifetime }: LeftBarPorts) {
   const sections = LEFT_BAR_SECTIONS.filter(section => has(section.id)), buttons = new Map<SectionId, HTMLElement>();
   /** What was chosen, and how many edits there were, when the bar last looked. */
   let was: Choice = { key: null, kind: '', tools: [], home: 'add' }, seen = edits();
@@ -71,27 +73,37 @@ export function createLeftBar({ document, app, hide, show, wide, panels, choice,
 
   /** The whole view is free for the bar: wide enough, and not given to the film of a piece being put together. */
   const stands = () => wide.matches && !app.classList.contains('assembly-studio-on');
-  /** The section can be opened: for the design as a whole always, else for what is chosen or the piece it is part of. */
-  const usable = (id: SectionId, tools: readonly string[]) => leftBarSection(id).of === 'design' || !!sectionTool(id, tools) || !!sectionTool(id, choice.piece());
+  /** The sections that can be opened: those of the design as a whole, and those of what is chosen or the piece it is part of. */
+  function usable(): (id: SectionId) => boolean {
+    const { tools } = choice.now(), piece = choice.piece();
+    return id => leftBarSection(id).of === 'design' || !!sectionTool(id, tools) || !!sectionTool(id, piece);
+  }
 
   function draw() {
-    const there = stands(), open = there && (!remembered.hidden || panels.any()), at = open && !panels.guest() ? panels.section() : null, { tools } = choice.now();
+    const there = stands(), open = there && (!remembered.hidden || panels.any()), at = open && !panels.guest() ? panels.section() : null, can = usable();
     if (there) app.dataset.leftBar = open ? 'open' : 'hidden'; else delete app.dataset.leftBar;
     for (const [id, b] of buttons) {
       b.setAttribute('aria-current', String(id === at));
-      b.setAttribute('aria-disabled', String(!usable(id, tools)));
+      b.setAttribute('aria-disabled', String(!can(id)));
     }
     if (at !== marked) { marked = at; turned(); }
   }
 
   /** Opens a section for what is chosen now. */
   function open(id: SectionId, asked: boolean) {
-    const from = choice.now(), tool = sectionTool(id, from.tools);
+    const from = choice.now(), tool = sectionTool(id, from.tools), before = panels.section();
     if (!tool) return;
     opening = true;
-    try { panels.close(asked); run(tool, asked); } finally { opening = false; }
+    try {
+      panels.close(asked);
+      if (asked) endTools();
+      run(tool, asked);
+      // The tool had nothing to open yet, or put away what it had open itself: the section that was open stays.
+      const back = panels.any() || !before ? undefined : sectionTool(before, choice.now().tools);
+      if (back) run(back, false);
+    } finally { opening = false; }
     was = choice.now(); seen = edits();
-    last = id;
+    last = panels.section() ?? id;
     openedFor = was.kind;
     // A tool may choose something else instead, as Make does: that has its own turn.
     nothingFor = panels.any() || nameOf(was) !== nameOf(from) ? null : nameOf(was);
@@ -107,7 +119,8 @@ export function createLeftBar({ document, app, hide, show, wide, panels, choice,
     if (at && at !== last) { last = at; openedFor = now.kind; }
     if (remembered.hidden) { if (other) panels.close(); }
     else if (other || (!panels.any() && nothingFor !== nameOf(now))) {
-      const id = nextSection({ showing: at ?? last, before: before.tools, tools: now.key === null ? null : now.tools, added, home: now.home });
+      // A panel that went away by itself was let go of: what was chosen before keeps its section, not the tap in the room it changed.
+      const id = nextSection({ showing: at ?? last, before: other ? before.tools : [], tools: now.key === null ? null : now.tools, added, home: now.home });
       if (id !== at || (sectionTool(id, now.tools) && now.kind !== openedFor)) open(id, false);
     }
     draw();
@@ -115,7 +128,7 @@ export function createLeftBar({ document, app, hide, show, wide, panels, choice,
 
   /** A person asks for a section: its panel shows, for what is chosen or else for the piece it is part of. */
   function press(id: SectionId) {
-    if (!usable(id, choice.now().tools)) { report('Choose a piece in the room first.'); return; }
+    if (!usable()(id)) { report(choice.piece().length ? 'This piece has nothing to set here.' : 'Choose a piece in the room first.'); return; }
     remembered.hidden = false;
     opening = true;
     try {
@@ -126,8 +139,9 @@ export function createLeftBar({ document, app, hide, show, wide, panels, choice,
     draw();
   }
 
-  lifetime.listen(hide, 'click', () => { remembered.hidden = true; panels.close(true); draw(); });
-  lifetime.listen(show, 'click', () => { remembered.hidden = false; nothingFor = null; settle(); });
+  // The button that was pressed goes away with it: the one that undoes it takes the focus.
+  lifetime.listen(hide, 'click', () => { remembered.hidden = true; panels.close(true); draw(); show.focus(); });
+  lifetime.listen(show, 'click', () => { remembered.hidden = false; nothingFor = null; settle(); hide.focus(); });
   lifetime.listen(wide, 'change', settle);
   lifetime.cleanup(changes.listen(settle));
   panels.listen(settle);

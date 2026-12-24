@@ -20,11 +20,14 @@ function opened(change: Partial<FurnitureCatalogPorts> = {}) {
     ready: { rooms: [room('k1', 'One-wall kitchen', 'kitchen'), room('k2', 'Corner kitchen', 'kitchen'), room('b1', 'Bedroom with a wardrobe wall', 'bedroom')],
       note: (id: string, action: string) => { noted.push(`${action} ${id}`); }, place: async (id: string) => { noted.push(`placed ${id}`); } } as never, ...change,
   });
-  const open = () => { catalogue.open(host => { document.body.replaceChildren(host); }); };
+  // The editor's root, with the left bar as on a wider screen.
+  const app = document.createElement('div');
+  app.dataset.leftBar = 'open'; document.body.replaceChildren(app);
+  const open = () => { catalogue.open(host => { app.append(host); }); };
   open();
   const { host } = catalogue, all = (selector: string) => [...host.querySelectorAll<HTMLElement>(selector)], texts = (selector: string) => all(selector).map(node => node.textContent!.trim());
   const type = (field: string, value: string) => { const input = host.querySelector<HTMLInputElement>(field)!; input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); };
-  return { host, open, added, noted, all, texts, type,
+  return { app, host, open, added, noted, all, texts, type,
     press: (selector: string) => { const [button] = all(selector); assert.ok(button, selector); button.click(); },
     title: () => texts('h2')[0], names: () => texts('.fc-tiles .fc-card b'), pieces: () => texts('.fc-pieces .fc-product > span'), heads: () => texts('.fc-body .fc-head').map(text => text.replace(/\s+/g, ' ')) };
 }
@@ -98,6 +101,16 @@ test('the filter: one room for the chips, the list and the ready-made rooms, and
   press('[data-fc-clear]');
   assert.ok(!marked());
   assert.equal(all('.fc-pieces .fc-product').length, 25);
+});
+
+test('a phone’s sheet has no fields for the space there is, and shows every piece', () => {
+  const { app, open, type, names } = opened();
+  type('[data-fc-side="w"]', '40');
+  assert.ok(names().length < platform.pages.length);
+  delete app.dataset.leftBar; open();
+  assert.equal(names().length, platform.pages.length);
+  app.dataset.leftBar = 'open'; open();
+  assert.ok(names().length < platform.pages.length, 'beside the room again, with the space that is written there');
 });
 
 test('opened again it is on the categories, with the room that was chosen', () => {

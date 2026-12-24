@@ -1,7 +1,7 @@
 import { MAX_LEAVES } from '../../../design/domain/wardrobe/front-settings';
 import { FURNITURE } from '../../../furniture/domain/furniture';
 import { moduleCapabilities } from '../../../furniture/domain/part-capabilities';
-import { sectionOf } from './left-bar-sections';
+import { opensSection } from './left-bar-sections';
 /** Selection-specific editing commands, independent of DOM and viewport layout. */
 /** Furniture tools act on the selected piece. Moving needs no tool: drag the furniture, item or divider. */
 /**
@@ -135,6 +135,8 @@ const roomPieceType = {
     'room-fixture': ['fixture-type', 'Type', 'How it is fitted'],
     'room-furnishing': ['furnishing-type', 'Type', 'Its size'],
 };
+/** The selections that are a loose piece of the room; what one can do is its piece's own (piece-model.ts). */
+export const roomPieceContexts = Object.keys(roomPieceType);
 /** @param {string[]} type
  * @param {import('./piece-model').Capabilities} capabilities */
 function roomPieceActions(type, capabilities) {
@@ -252,8 +254,8 @@ const BESIDE_BAR = {
     none: ['plan', 'measure'], all: EVERY_PIECE, run: EVERY_PIECE, several: ['line-up', 'several-duplicate', 'copy-finish'],
     installation: ['duplicate'], fixture: ['duplicate'],
     make: ['make-assembly', 'make-fronts', 'make-measures', 'make-view'],
-    studio: ['plan', 'measure'], wall: ['split', 'plan', 'measure'], opening: ['duplicate'], door: ['duplicate'],
-    ceiling: ['duplicate'], stairs: ['flip'], slope: ['slope-wall'], 'room-fixture': ['duplicate'], 'room-furnishing': ['turn', 'duplicate'],
+    studio: ['plan', 'measure'], wall: ['split', 'plan', 'measure'], opening: ['duplicate'], door: ['door-opens', 'duplicate'],
+    ceiling: ['duplicate'], stairs: ['flip'], slope: ['slope-wall'], 'room-fixture': ['fixture-type', 'duplicate'], 'room-furnishing': ['furnishing-type', 'turn', 'duplicate'],
 };
 /** The tools that end what a person is in the middle of: on the bar beside the left bar, the arrow back beside its name. */
 const LEAVE_TOOLS = ['make-done', 'several-done'];
@@ -264,14 +266,14 @@ function toolsBeside(selection, capabilities, allowed) {
 }
 /**
  * The tools of a selection beside the left bar, on a wider screen: those on the `bar`, those in its `more`, and the one that
- * leaves it. What a person chooses from (a size, a finish, what to add) is a section of the left bar (left-bar-sections.ts),
- * and stands here nowhere. `shared`: the tools of TOOL_ACTIONS there are now; Make has a bar of its own.
+ * leaves it. A tool that a section of the left bar opens with (a size, a finish, what to add: left-bar-sections.ts) stands
+ * here nowhere. `shared`: the tools of TOOL_ACTIONS there are now; Make has a bar of its own.
  * @param {string} selection @param {object | undefined} capabilities @param {(key: string) => boolean} allowed @param {string[][]} [shared]
  * @returns {{ bar: string[][], more: string[][], leave: string[] | undefined }} */
 export function besideTools(selection, capabilities, allowed = allAllowed, shared = []) {
     const order = BESIDE_BAR[partOf(selection) ?? selection] ?? [], own = toolsBeside(selection, capabilities, allowed);
     const also = OWN_BAR.includes(selection) ? [] : shared.filter(([key]) => !own.some(([other]) => other === key));
-    const tools = [...own, ...also].filter(([key]) => !sectionOf(key) && !isRemoveTool(key));
+    const keys = own.map(([key]) => key), tools = [...own, ...also].filter(([key]) => !opensSection(key, keys) && !isRemoveTool(key));
     return {
         bar: order.flatMap(key => tools.filter(([other]) => other === key)),
         more: tools.filter(([key]) => !order.includes(key) && !LEAVE_TOOLS.includes(key)),

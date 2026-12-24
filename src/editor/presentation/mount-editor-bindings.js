@@ -34,7 +34,6 @@ import { MODS } from '../../furniture/domain/wardrobe/catalog.js';
 import { renderKeyboardHelp } from './keyboard-help.js';
 import { edgeStopMessage } from '../../furniture/application/commands/item-edge-resize';
 import { furnitureKind, furnitureTraits } from '../../design/domain/furniture/furniture-traits';
-import { selectedPiece } from '../../layout/domain/pieces/pieces';
 import { turnCabinet } from '../../layout/application/commands/cabinet-turn';
 import { roomPartContext } from '../../room/domain/room-part-tools';
 import { createItemTypeChoices } from '../../furniture/presentation/item-type-choices';
@@ -326,9 +325,10 @@ export function mountEditorBindings(ports) {
         listen: lifetime.listen,
         observe: lifetime.observe,
     }) : null;
+    /** Ends a tool whose bar stands in the toolbar's place, where a tap in the room is its own. */
+    const endTools = () => { measure.stop(); finishPicker.stop(); doors.stop(); };
     const viewModes = createViewModes({
-        dom, selectionState, changes, inspector, shell, planner, lifetime, allowStudio,
-        endTools: () => { measure.stop(); finishPicker.stop(); doors.stop(); },
+        dom, selectionState, changes, inspector, shell, planner, lifetime, allowStudio, endTools,
         onStudioFormatChange: format => { if (format === '2d') planner2D?.show(); else planner2D?.hide(); },
     });
     const frontMotion = renderState.frontMotion;
@@ -381,7 +381,7 @@ export function mountEditorBindings(ports) {
         else if (doors.act(key)) { /* done */ }
         else if (!doorToolAction(key, { selectionState, changes, model, commands, openControls, $, frontMotion, studioCtx })) openControls(key);
     };
-    const leftBar = bindLeftBar({ dom, model, selectionState, history, changes, lifetime, viewModes, inspector, tools, make, allowStudio, shell, runTool, turned: () => refreshContextualToolbar($('#toolbar')),
+    const leftBar = bindLeftBar({ dom, model, selectionState, history, changes, lifetime, viewModes, inspector, tools, make, allowStudio, shell, runTool, endTools, turned: () => refreshContextualToolbar($('#toolbar')),
         selection: selectionNow, wholePiece: () => furnitureKind(model.activeCabinet().state), capabilities, allowed });
     const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: () => doors.placing() ? [] : tools.tools(), sections: leftBar, suggest: createNextSteps({ model, studioCtx }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
         used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:toolState,
@@ -391,7 +391,6 @@ export function mountEditorBindings(ports) {
             if (!make?.active && allowStudio && selectionState.viewMode === 'studio' && selectionState.studioView === '2d') planner2D?.render();
             return selectionNow();
         },
-        getRoomPiece: () => allowStudio && selectionState.viewMode === 'studio' && !make?.active ? selectedPiece(studioCtx, model.scene.studio, selectionState.room) : undefined,
         getCapabilities: capabilities,
         replacements: () => Object.entries(MODS).filter(([key]) => key !== 'void' && offersItemType(model.activeCabinet(), key, offer.offersFitting)).map(([key,value]) => ['t-' + key,value.n]),
         controls: key => {

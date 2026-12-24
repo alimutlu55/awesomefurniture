@@ -23,7 +23,7 @@ async function tapPiece(open: Open, index: number) {
 
 test('with nothing selected, Undo and Redo select nothing: the next choice in Fronts still goes to every piece', { timeout }, async t => {
   const open = await wardrobes(t, 2);
-  await page.press('Fronts for every piece');
+  await page.press('Fronts');
   await page.press('glass doors');
   await page.press('Undo');
   assert.match(title(open), /^All furniture/);

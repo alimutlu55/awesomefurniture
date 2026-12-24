@@ -36,7 +36,7 @@ export function createToolbarNextStep(document: Document, { take }: { take(step:
       element.hidden = !next && !said;
       button.hidden = !next; hint.hidden = !said;
       if (said && hint.textContent !== said) hint.textContent = said;
-      if (next && next.step !== shown?.step) {
+      if (next && (next.step !== shown?.step || next.label !== shown.label)) {
         button.dataset.step = next.step;
         picture.innerHTML = icon(next.icon);
         label.textContent = next.label;

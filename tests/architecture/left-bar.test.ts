@@ -1,7 +1,7 @@
 // The left bar: which section is open for what is chosen, and that every tool that opens a panel belongs to one section.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { LEFT_BAR_SECTIONS, nextSection, sectionOf, sectionTool, type Moment, type SectionId } from '../../src/layout/domain/pieces/left-bar-sections';
+import { LEFT_BAR_SECTIONS, nextSection, opensSection, sectionOf, sectionTool, type Moment, type SectionId } from '../../src/layout/domain/pieces/left-bar-sections';
 import { personTools, usableTools } from '../../src/layout/domain/pieces/contextual-actions.js';
 import { FURNITURE } from '../../src/furniture/domain/furniture';
 import { ICONP } from '../../src/kit/presentation/editor-format.js';
@@ -21,6 +21,7 @@ test('whatever can be chosen has a section to open, by the first of its tools', 
   assert.equal(sectionTool('size', ['fixture-type', 'fixture-size', 'remove']), 'fixture-size');
   assert.equal(sectionTool('size', ['furnishing-type', 'remove']), 'furnishing-type');
   assert.equal(sectionTool('size', usableTools('door')), 'opening-size');
+  assert.deepEqual(usableTools('door').filter(tool => sectionOf(tool) && !opensSection(tool, usableTools('door'))), ['door-opens'], 'the other tool of a section is left to the toolbar');
 });
 
 test('a section opens what is chosen: a drawer has its own Fronts, a wall its paint', () => {
@@ -41,6 +42,7 @@ const CASES: [string, Partial<Moment>, SectionId][] = [
   ['another piece keeps the section', { showing: 'finish', tools: usableTools('kitchen') }, 'finish'],
   ['a door keeps Fronts', { showing: 'fronts', before: usableTools('wardrobe'), tools: usableTools('leaf') }, 'fronts'],
   ['another piece keeps Fronts', { showing: 'fronts', before: usableTools('wardrobe'), tools: usableTools('kitchen') }, 'fronts'],
+  ['Fronts of a piece that was closed by something else does not start again by itself', { showing: 'fronts', before: [], tools: usableTools('wardrobe') }, 'fittings'],
   ['a drawer let go of does not start Fronts on its piece, where a tap chooses a column', { showing: 'fronts', before: usableTools('item'), tools: usableTools('wardrobe') }, 'fittings'],
   ['a door chosen while Fittings is open opens its front', { showing: 'fittings', tools: usableTools('leaf') }, 'fronts'],
   ['a shelf opens its size', { showing: 'fittings', tools: usableTools('shelf') }, 'size'],

@@ -18,8 +18,9 @@ import { doorFrontKey, type FrontMotionState } from '../../view-3d/presentation/
 import { drawingInputOf } from '../../layout/application/scene-input';
 import { type StudioContext, requireStudioCtx } from '../../catalogue/domain/studio-context';
 import { boardCapabilities, fittingCapabilities, pieceCapabilities } from '../../furniture/domain/part-capabilities';
-import { furnitureContexts } from '../../layout/domain/pieces/contextual-actions.js';
-import { cabinetPiece } from '../../layout/domain/pieces/pieces';
+import { furnitureContexts, roomPieceContexts } from '../../layout/domain/pieces/contextual-actions.js';
+import type { Capabilities } from '../../layout/domain/pieces/piece-model';
+import { cabinetPiece, selectedPiece } from '../../layout/domain/pieces/pieces';
 import type { ShelfHold } from '../../furniture/domain/interior/shelf-hold';
 import { pinsRefusal } from '../../furniture/domain/interior/shelf-hold';
 
@@ -189,9 +190,11 @@ export function openAction(key: string, ports: Pick<LeafActionPorts, 'model' | '
 export function createFrontActions({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createFrontActions');
 
-  /** What the selected part of the active piece can do (part-capabilities.ts, D7): the piece, its chosen front, fitting or
-   * board. The toolbar builds its tools from it. Undefined for anything else (a room part, Make). */
-  function partCapabilitiesFor(selection: string, ports: Pick<LeafActionPorts, 'selectionState' | 'model'>): PartCapabilities | undefined {
+  /** What the selected part can do: of the active piece (part-capabilities.ts, D7) itself, its chosen front, fitting or
+   * board, or a loose piece of the room. The left bar and the toolbar build their tools from it. Undefined for anything
+   * else (a wall, a window, Make). */
+  function partCapabilitiesFor(selection: string, ports: Pick<LeafActionPorts, 'selectionState' | 'model'>): PartCapabilities | Capabilities | undefined {
+      if (roomPieceContexts.includes(selection)) return selectedPiece(studioCtx, ports.model.scene.studio, ports.selectionState.room)?.capabilities;
       if (!ports.model.scene.wardrobes.length) return undefined;
       const piece = ports.model.activeCabinet(), { state, chosen: { bay, item, divider } } = piece;
       if ((furnitureContexts as readonly string[]).includes(selection) || selection === 'installation' || selection === 'fixture') {

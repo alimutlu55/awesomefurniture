@@ -13,7 +13,8 @@ export function catalogPlacement(studio: Studio | null | undefined, camera: Came
   return viewedPlacement(studio,camera,ray,landed ?? focus);
 }
 
-/** Horizontal gestures scroll the rail on phones. A vertical drag carries a piece onto the room. */
+/** A finger that moves the way the list scrolls scrolls it (the card's `touch-action`: sideways in a phone's rail, up and down
+ * in the left bar); a drag the other way carries the piece onto the room. */
 export function bindCatalogDrag(container: HTMLElement) {
   const app = container.closest<HTMLElement>('[data-editor-id="app"]');
   const canvas = app?.querySelector<HTMLElement>('[data-editor-id="c"]');
@@ -29,7 +30,7 @@ export function bindCatalogDrag(container: HTMLElement) {
       if (!ghost) {
         const dx = Math.abs(e.clientX-clientX), dy = Math.abs(e.clientY-clientY);
         if (dx+dy < 10) return;
-        if (e.pointerType === 'touch' && dx>dy) { cleanup(); return; }
+        if (e.pointerType === 'touch' && getComputedStyle(card!).touchAction.includes(dx>dy ? 'pan-x' : 'pan-y')) { cleanup(); return; }
         card!.setPointerCapture(pointerId);
         ghost = card!.ownerDocument.createElement('div');
         ghost.className = 'fc-ghost';

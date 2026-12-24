@@ -10,6 +10,7 @@
 #app .furniture-catalog :is(.fc-tile,.fc-product){
  color:inherit;font:inherit;text-align:left;user-select:none;-webkit-touch-callout:none;cursor:pointer
 }
+/* The way a list scrolls is the finger's; a drag the other way carries the piece into the room (room/catalog-drag.ts). */
 #app .furniture-catalog .fc-product{cursor:grab;touch-action:pan-x pinch-zoom}
 #app .furniture-catalog :is(.fc-tile,.fc-product)>:is(img,svg.product-art){
  display:block;width:100%;height:auto;max-width:none;aspect-ratio:4/3;object-fit:cover;pointer-events:none;padding:0
@@ -67,6 +68,8 @@
  #app[data-left-bar] #left-panel>#pop2[data-add-context="furniture"]>.ph,
  #pop2[data-add-context="furniture"] :is(.mobile-add-categories,.mobile-add-products){display:none!important}
  .furniture-catalog :is(h2,p){margin:0}
+ #app .furniture-catalog .fc-product{touch-action:pan-y pinch-zoom}
+ #app .furniture-catalog .fc-rail:not(.expanded) .fc-product{touch-action:pan-x pan-y pinch-zoom}
  .fc-top{position:sticky;top:0;z-index:20;margin:0 -20px;padding:22px 20px 14px;background:var(--bar-ground)}
  .fc-top h2{padding-right:52px;font-size:22px;font-weight:650;letter-spacing:-.02em;line-height:1.2;color:var(--ink)}
  .fc-about{font-size:13px;line-height:1.4;color:var(--bar-mute)}

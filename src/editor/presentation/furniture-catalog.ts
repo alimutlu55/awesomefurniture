@@ -66,6 +66,8 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
     return [];
   };
   const inRoom = (page: { readonly rooms: readonly string[] }) => room === 'all' || page.rooms.includes(room);
+  /** The space that was asked for, where its fields are: a phone's sheet has none, and shows every piece. */
+  const spaceHere = (): Space => host.closest('[data-left-bar]') ? space : {};
   const filtered = () => Object.keys(space).length > 0 || room !== 'all';
 
   const factLine = (facts: readonly (string | undefined)[]) => `<small class="fc-bar-only">${facts.flatMap(fact => fact ? `<span>${esc(fact)}</span>` : []).join('')}</small>`;
@@ -154,7 +156,7 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
   }
 
   function draw() {
-    const pages = pagesOf(catalog.pages.filter(inRoom), piece => fitsIn(piece, space)), trail = open === null ? [] : trailTo(open, pages);
+    const free = spaceHere(), pages = pagesOf(catalog.pages.filter(inRoom), piece => fitsIn(piece, free)), trail = open === null ? [] : trailTo(open, pages);
     host.classList.toggle('as-list', asList);
     filterButton.classList.toggle('on', filtered());
     rooms.value = room;

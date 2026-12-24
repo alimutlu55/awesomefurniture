@@ -72,7 +72,7 @@ test('doors that differ are offered to be made equal, and a column of the piece 
   await page.press('Duplicate');
   await page.key('Escape');
   await page.key('Escape');
-  await page.press('Fronts for every piece');
+  await page.press('Fronts');
   assert.equal(cards(), 0, 'no column of one piece');
   assert.equal(offer(), '2 pieces');
   assert.deepEqual(open.errors, []);
@@ -93,7 +93,7 @@ test('several pieces: a choice they share is on, one they differ in says Mixed, 
     kept.does(({ scene }) => scene.addCabinet(true));
     kept.does(({ piece }) => piece.setDoors('glass'));
   });
-  await page.press('Fronts for every piece');
+  await page.press('Fronts');
   assert.equal(mixed(open, '[data-door-type]'), true);
   assert.deepEqual(chosen(open, '[data-door-type] [data-d]'), []);
   await page.press('hinged doors');

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { page } from '../helpers/browser-page';
 import { besideTools, contextualActions, overflowActions, moreActionsFor, furnitureContexts, usableTools, TOOL_ACTIONS } from '../../src/layout/domain/pieces/contextual-actions.js';
-import { sectionOf } from '../../src/layout/domain/pieces/left-bar-sections';
+import { opensSection } from '../../src/layout/domain/pieces/left-bar-sections';
 import { createToolbarNextStep, type NextStep } from '../../src/kit/presentation/toolbar-next-step';
 import { createNextSteps } from '../../src/editor/presentation/next-steps';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
@@ -19,7 +19,7 @@ const all = () => true, keys = (list: readonly (readonly string[])[] = []) => li
 // That a piece turns where it stands is the room's to say, not its kind's (part-capabilities.ts).
 const CAN: Readonly<Record<string, object>> = {
   ...Object.fromEntries(FURNITURE.map(kind => [kind.key, { ...moduleCapabilities(kind), turn: true }])),
-  'room-furnishing': furnishingPiece(PLATFORM_STUDIO, { id: 'p1', kind: 'armchair' } as never).capabilities, 'room-fixture': fixturePiece(PLATFORM_STUDIO, { id: 'f1', kind: 'toilet', type: 'wall-hung' } as never).capabilities,
+  'room-furnishing': furnishingPiece(PLATFORM_STUDIO, { id: 'p1', kind: 'bed' } as never).capabilities, 'room-fixture': fixturePiece(PLATFORM_STUDIO, { id: 'f1', kind: 'toilet', type: 'wall-hung' } as never).capabilities,
 };
 const { document } = page.window as unknown as { document: Document };
 const SELECTIONS = [...furnitureContexts, 'leaf', 'item', 'divider', 'shelf', 'none', 'all', 'run', 'several', 'placing', 'studio', 'installation', 'fixture', 'make', 'wall', 'opening', 'door', 'ceiling', 'stairs', 'slope',
@@ -29,7 +29,8 @@ const beside = (selection: string, allowed: (key: string) => boolean = all) => b
 test('no tool of the bar or of its More opens a section of the left bar, and none stands twice', () => {
   for (const selection of SELECTIONS) {
     const { bar, more, leave } = beside(selection), shown = keys([...bar, ...more, ...(leave ? [leave] : [])]);
-    assert.deepEqual(shown.filter(sectionOf), [], selection);
+    const has = usableTools(selection, CAN[selection], all, true);
+    assert.deepEqual(shown.filter(key => opensSection(key, has)), [], selection);
     assert.equal(new Set(shown).size, shown.length, `${selection}: ${shown.join(', ')}`);
   }
 });
@@ -39,7 +40,7 @@ test('a phone has every tool a wider screen has in its left bar and toolbar toge
     const can = CAN[selection], { bar, more, leave } = beside(selection), wide = new Set(keys([...bar, ...more, ...(leave ? [leave] : [])]));
     const phone = keys([...contextualActions(selection, can), ...overflowActions(selection, can), ...(contextualActions(selection, can).some(([key]) => key === 'more') ? moreActionsFor(selection, all, can) ?? [] : [])])
       .filter(key => !['more', 'undo', 'redo', 'remove', 'leaf-remove'].includes(key));
-    assert.deepEqual(phone.filter(key => !wide.has(key) && !sectionOf(key)), [], `${selection}: neither a section of the left bar nor on the bar`);
+    assert.deepEqual(phone.filter(key => !wide.has(key) && !opensSection(key, phone)), [], `${selection}: neither opened by the left bar nor on the bar`);
   }
 });
 
@@ -49,7 +50,7 @@ test('each selection has the tools that act on it at once, in one order', () => 
     wardrobe: ['open-fronts', 'duplicate', 'turn-piece', 'measure'], kitchen: ['open-fronts', 'duplicate', 'turn-piece', 'measure'],
     leaf: ['leaf-open', 'leaf-hinge', 'leaves-1', 'leaves-2', 'leaf-facts'], item: ['open-drawer', 'duplicate', 'stores', 'item-hinge'], divider: ['duplicate'],
     several: ['line-up', 'several-duplicate', 'copy-finish'], make: ['make-assembly', 'make-fronts', 'make-measures', 'make-view'],
-    studio: ['plan', 'measure'], wall: ['split', 'plan', 'measure'], opening: ['duplicate'], stairs: ['flip'], slope: ['slope-wall'], placing: [], 'room-furnishing': ['turn', 'duplicate'],
+    studio: ['plan', 'measure'], wall: ['split', 'plan', 'measure'], opening: ['duplicate'], door: ['door-opens', 'duplicate'], stairs: ['flip'], slope: ['slope-wall'], placing: [], 'room-furnishing': ['furnishing-type', 'turn', 'duplicate'], 'room-fixture': ['fixture-type', 'duplicate'],
   };
   for (const [selection, tools] of Object.entries(expected)) assert.deepEqual(keys(beside(selection).bar), tools, selection);
   assert.ok(!keys(besideTools('wardrobe', { ...CAN.wardrobe, turn: undefined }, all).bar).includes('turn-piece'), 'a hung piece does not turn');
@@ -101,6 +102,10 @@ test('the button shows the first step whose section is not open; with none left,
   assert.equal(button.querySelector('b')!.textContent, 'Change the finish');
   button.click();
   assert.deepEqual(taken, ['front-finish']);
+  open.clear(); show('leaf');
+  assert.equal(button.querySelector('b')!.textContent, 'Change the style');
+  show('item');
+  assert.equal(button.querySelector('b')!.textContent, 'Change the front', 'the same step, in a drawer’s words');
   next.render([], () => false);
   assert.equal(next.element.hidden, true);
 });

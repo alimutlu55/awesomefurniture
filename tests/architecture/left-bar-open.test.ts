@@ -101,3 +101,85 @@ test('a panel of no section lies over the open one, and gives it back when it cl
   assert.equal(bar(open), 'open add');
   assert.deepEqual(open.errors, []);
 });
+
+/** The tools on the toolbar, and what the settings panel is about. */
+const tools = (open: Open) => [...root(open).querySelectorAll<HTMLElement>('.contextual-actions [data-action]')].filter(tool => !tool.hidden).map(tool => tool.dataset.action);
+const panel = (open: Open) => open.control('left-title').textContent;
+/** Presses a card of the room's own in the Add sheet: the stylesheets show it by its category. */
+async function addToRoom(open: Open, card: string) {
+  root(open).querySelector<HTMLElement>(card)!.click();
+  await page.pause();
+}
+
+test('a toilet and a door of the room have every tool: their own sections, and beside them what no section opens with', { timeout }, async t => {
+  const open = await wardrobes(t);
+  await page.press('Room');
+  await page.press('Rectangle room');
+  await addToRoom(open, '[data-add-fixture="toilet"]');
+  assert.match(title(open), /^Toilet/);
+  assert.equal(bar(open), 'open size');
+  assert.deepEqual(tools(open), ['fixture-type', 'duplicate']);
+  await page.press('Finish');
+  assert.match(title(open), /^Toilet/);
+  assert.deepEqual([bar(open), panel(open)], ['open finish', 'Finish']);
+  await page.press('How it is fitted');
+  assert.deepEqual([bar(open), panel(open)], ['open size', 'Type']);
+  await page.press('Size');
+  assert.deepEqual([bar(open), panel(open)], ['open size', 'Size']);
+  await page.press('Room');
+  await open.tap(open.editor!, 0, 235, Math.min(...open.design().studio!.corners.map(corner => corner.z)) + 5);
+  assert.match(title(open), /^Wall/);
+  await addToRoom(open, '[data-add-room="door"]');
+  assert.match(title(open), /^Door/);
+  assert.deepEqual([bar(open), panel(open), tools(open)], ['open size', 'Size', ['door-opens', 'duplicate']]);
+  await page.press('Opens');
+  assert.deepEqual([bar(open), panel(open)], ['open size', 'Opens']);
+  assert.deepEqual(open.errors, []);
+});
+
+test('a section that is opened ends Measure, and Fronts does not start again under it', { timeout }, async t => {
+  const open = await wardrobes(t, 1), measuring = () => open.control('view').classList.contains('measuring');
+  await tapPiece(open, 0);
+  await page.press('Fronts');
+  assert.ok(root(open).querySelector('.door-marks:not([hidden])'), 'a tap chooses a column');
+  await page.press('Measure');
+  assert.ok(measuring());
+  assert.equal(bar(open), 'open fittings');
+  assert.equal(root(open).querySelector('.door-marks:not([hidden])'), null);
+  await page.press('Make');
+  assert.ok(!measuring());
+  assert.equal(bar(open), 'open make');
+  await page.press('Room');
+  await page.press('Measure');
+  await page.press('2D');
+  assert.ok(!measuring(), 'nothing is measured on the plan');
+  assert.deepEqual(open.errors, []);
+});
+
+test('a section is open whatever is pressed: one that has nothing to change yet leaves the open one, and the open one stays', { timeout }, async t => {
+  const open = await wardrobes(t);
+  await page.press('Select several');
+  await page.press('Finish');
+  assert.equal(open.notice(), 'Tap the pieces to change first.');
+  assert.equal(bar(open), 'open add');
+  await page.press('Back');
+  await tapPiece(open, 0);
+  await page.press('Make');
+  await page.press('Make');
+  assert.equal(bar(open), 'open make');
+  assert.ok(root(open).querySelector('.make-panel.show'));
+  assert.deepEqual(open.errors, []);
+});
+
+test('the plan leads back to where it was opened from', { timeout }, async t => {
+  const open = await wardrobes(t, 1), where = () => `${open.control('app').dataset.viewMode} ${open.control('app').dataset.studioView}`;
+  await page.press('The room from above');
+  assert.equal(where(), 'studio 2d');
+  await page.press('3D room');
+  assert.equal(where(), 'furniture 3d');
+  await page.press('The room from above');
+  await page.press('3D');
+  await page.press('2D');
+  await page.press('3D room');
+  assert.equal(where(), 'studio 3d', 'the second time it was opened from the room');
+});

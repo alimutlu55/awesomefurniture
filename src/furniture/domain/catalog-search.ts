@@ -1,8 +1,9 @@
 import { plainLetters } from '../../basics/domain/language/plain-letters';
 import type { CatalogPage, CatalogPiece } from './catalog-pieces';
 
-/** The words of a text as they are compared: without accents or capitals, and a size taken apart ("60x80" is 60 and 80). */
-const wordsOf = (text: string) => plainLetters(text).replace(/(\d)\s*[x×*]\s*(?=\d)/g, '$1 ').split(/[^\p{L}\p{N}.,'’-]+/u).map(word => word.replace(/^[.,'’-]+|[.,'’-]+$/g, '')).filter(Boolean);
+/** The words of a text as they are compared: without accents or capitals, and a size taken apart ("60x80" is 60 and 80,
+ * "60cm" is 60 and cm). */
+const wordsOf = (text: string) => plainLetters(text).replace(/(\d)\s*[x×*]\s*(?=\d)/g, '$1 ').replace(/(\d)(?=\p{L})/gu, '$1 ').split(/[^\p{L}\p{N}.,'’-]+/u).map(word => word.replace(/^[.,'’-]+|[.,'’-]+$/g, '')).filter(Boolean);
 const isNumber = (word: string) => /^\d+([.,]\d+)?$/.test(word);
 
 /** A question a person typed, asked of the texts something is known by: every word of it must be found in them, in any order.

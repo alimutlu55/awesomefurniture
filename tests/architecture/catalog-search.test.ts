@@ -25,7 +25,7 @@ test('several words are found in any order, over all that is said of a piece', (
 
 test('a number is a whole size, however it is typed', () => {
   const size = '60 × 86 × 58 cm';
-  assert.ok(finds('60', size) && finds('60 cm', size) && finds('60x86', size) && finds('86 × 58', size) && finds('drawer 60', 'Drawer unit', size));
+  assert.ok(finds('60', size) && finds('60 cm', size) && finds('60cm', size) && finds('60x86cm', size) && finds('60x86', size) && finds('86 × 58', size) && finds('drawer 60', 'Drawer unit', size));
   assert.ok(!finds('6', size) && !finds('60', '160 × 86 × 58 cm'));
   assert.ok(finds('62.5', '62.5 × 90 × 40 cm'));
 });
