@@ -10,7 +10,9 @@ let language: AppLanguage = 'en', messages: Messages = {}, request = 0;
 let fixedDocumentTitle: string | null = null;
 const listeners = new Set<() => void>();
 export const currentLanguage = () => language;
-export const translate = (source: string) => translateMessage(source, messages);
+export const translate = (source: string) => translateMessage(source, messages, language);
+/** One English word can mean two things: "Front" in the sense "door or drawer" is the message "Front (door or drawer)" where a language has one, else the plain "Front". */
+export const translateInSense = (source: string, sense: string) => messages[`${source.trim()} (${sense})`] ?? translate(source);
 export function setDocumentTitle(title: string | null): void {
   fixedDocumentTitle = title;
 }
