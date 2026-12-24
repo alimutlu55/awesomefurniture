@@ -34,7 +34,7 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
   const size = (cm: number) => lengthWithUnit(unitSuffix().trim() === 'cm' ? Math.round(cm) : cm);
   const offers = () => { const piece = ports.piece(); return piece ? doorOffers(studioCtx, piece, ports.widths()) : { offers: [], misfits: [], faults: [] }; };
   const marks = createDoorMarks({
-    view, frontScreen: ports.frontScreen, size: () => ports.piece() ?? { w: 1, h: 1, d: 1 },
+    view, followers: ports.followers, frontScreen: ports.frontScreen, size: () => ports.piece() ?? { w: 1, h: 1, d: 1 },
     foot: () => {
       const box = view.getBoundingClientRect(), panel = ports.panelOpen() ? ports.panelBox() : undefined;
       if (panel) return panel.width > box.width * .8 ? Math.max(0, box.bottom - panel.top) : 0;

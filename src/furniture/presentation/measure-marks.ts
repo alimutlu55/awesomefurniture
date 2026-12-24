@@ -39,7 +39,7 @@ interface Lie { readonly across: Point3; readonly perCm: number }
  * Measure's drawing over the 3D view: each measure a dimension line as on a workshop drawing, fine and dark, cased in
  * white so it reads on a white front and on dark wood alike, closed at each end by a short stroke square to it that
  * lies on the surface it was drawn on, with its length on a label. One still being drawn is dotted. Everything follows
- * the room as the view turns: `place` runs each frame and does nothing while nothing moved.
+ * the room as the view turns: `place` runs after each drawing and does nothing while nothing moved.
  */
 export function createMeasureMarks({ view, screenAt, screenLine, text }: MeasureMarksPorts) {
   const doc = view.ownerDocument;
@@ -104,13 +104,13 @@ export function createMeasureMarks({ view, screenAt, screenLine, text }: Measure
     const at = screenAt(end), far = Math.hypot(spot.b.x - spot.a.x, spot.b.y - spot.a.y) || 1, nx = -(spot.b.y - spot.a.y) / far * CAP, ny = (spot.b.x - spot.a.x) / far * CAP;
     return at.behind ? '' : stroke({ x: at.x + nx, y: at.y + ny }, { x: at.x - nx, y: at.y - ny }, dx, dy);
   }
-  /** Keeps every measure on its place in the room. Does nothing while neither the view nor a measure changed. */
+  /** Keeps every measure on its place in the room. Does nothing while neither the view nor a measure changed; answers whether one did. */
   function place() {
-    if (layer.hidden) return;
+    if (layer.hidden) return false;
     const canvas = view.querySelector('canvas'), box = view.getBoundingClientRect(), offset = canvas?.getBoundingClientRect() ?? box, dx = offset.left - box.left, dy = offset.top - box.top;
     const spots = shown.map(m => screenLine(m.from, m.to)), aimed = aim ? screenAt(aim.point) : null;
     const now = JSON.stringify([spots.map(s => s && [s.a.x.toFixed(1), s.a.y.toFixed(1), s.b.x.toFixed(1), s.b.y.toFixed(1)]), aimed && [aimed.x.toFixed(1), aimed.y.toFixed(1)], dx, dy]);
-    if (now === last) return;
+    if (now === last) return false;
     last = now;
     const taken: { x: number; y: number; w: number; h: number }[] = [];
     // The one being drawn is placed first: its label keeps the middle, the others step aside.
@@ -137,7 +137,7 @@ export function createMeasureMarks({ view, screenAt, screenLine, text }: Measure
     }
     // Where the pointer aims: a ring, closed on a corner or an edge, and the edge that holds it lit.
     held.style.display = aim && aimed && !aimed.behind ? '' : 'none';
-    if (!aim || !aimed) return;
+    if (!aim || !aimed) return true;
     ring.setAttribute('cx', (aimed.x + dx).toFixed(1)); ring.setAttribute('cy', (aimed.y + dy).toFixed(1));
     ring.setAttribute('class', 'measure-aim' + (aim.snap ? ' snapped' : '')); ring.setAttribute('r', aim.snap ? '6.5' : '11');
     const lit = aim.snap === 'edge' && aim.edge ? screenLine(aim.edge[0], aim.edge[1]) : null;
@@ -150,6 +150,7 @@ export function createMeasureMarks({ view, screenAt, screenLine, text }: Measure
       line.setAttribute('x1', (lit.a.x + ux * t0 + dx).toFixed(1)); line.setAttribute('y1', (lit.a.y + uy * t0 + dy).toFixed(1));
       line.setAttribute('x2', (lit.a.x + ux * t1 + dx).toFixed(1)); line.setAttribute('y2', (lit.a.y + uy * t1 + dy).toFixed(1));
     }
+    return true;
   }
   return { layer, show, place, dispose: () => layer.remove() };
 }

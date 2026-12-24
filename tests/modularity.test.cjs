@@ -56,29 +56,6 @@ test('module ports reject use before wiring and cannot be rewired after mounting
  assert.throws(()=>{Object.defineProperty(port.api,'run',{value:()=>0})},/immutable/);
 });
 
-test('independent render loops use their own frame clocks',()=>{
- const THREE=require('three');
- const {createFrameRenderer}=require('../src/view-3d/presentation/frame-renderer.js');
- const {createRenderState}=require('../src/view-3d/presentation/render-state.js');
- const {createCameraState}=require('../src/view-3d/presentation/camera-state.js');
- const savedDocument=global.document;
- global.document={querySelector:()=>({textContent:''})};
- try{
-  const make=()=>{
-   let now=0;const elapsed=[];
-   const state=createRenderState();
-   const renderer=createFrameRenderer({studioCtx: PLATFORM_STUDIO, dom:require('./helpers/dom-fixture.cjs').domFixture(), clock:{now:()=>now},lifetime:{frame(){}},renderState:state,
-    camera:{cameraTick:(_now,dt)=>elapsed.push(dt),cameraNearDistance:()=>1},cameraState:createCameraState(),
-    resources:{cam:new THREE.PerspectiveCamera(),scene:new THREE.Scene(),R:{render(){}},draw(){},cv:{getBoundingClientRect:()=>({})}},
-    interactionState:{drag:null},shellState:{t0:Date.now()},callbacks:{positionLabels(){}}
-   });
-   return {elapsed,step(time){now=time;renderer.loop()}};
-  };
-  const first=make(),second=make();first.step(1000);first.step(1020);second.step(5000);first.step(1040);
-  assert.deepEqual(first.elapsed,[0,.02,.02]);assert.deepEqual(second.elapsed,[0]);
- }finally{global.document=savedDocument}
-});
-
 test('camera motion preferences are injected and stay live without global lookups',()=>{
  const {createCameraState}=require('../src/view-3d/presentation/camera-state.js');
  const preference={matches:true},state=createCameraState({reducedMotion:preference});

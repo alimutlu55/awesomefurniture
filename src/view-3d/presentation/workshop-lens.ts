@@ -50,7 +50,7 @@ export function createWorkshopLens(scene: THREE.Scene) {
     grid.position.set(x, .15, z);
     grid.scale.set(uniforms.radius.value * 2, 1, uniforms.radius.value * 2);
   }
-  /** Eases towards the goals and applies the lens to a camera the editor has just aimed at `target`. */
+  /** Eases towards the goals and applies the lens to a camera the editor has just aimed at `target`. Answers whether it is not there yet. */
   function frame(camera: THREE.PerspectiveCamera, target: THREE.Vector3, dt: number, instant = false) {
     const k = instant ? 1 : 1 - Math.exp(-dt * 3.2);
     shown += (showGoal - shown) * k; flat += (flatGoal - flat) * k;
@@ -68,6 +68,7 @@ export function createWorkshopLens(scene: THREE.Scene) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
+    return shown !== showGoal || flat !== flatGoal;
   }
   /** Hides the board for a moment (a capture), whatever its state. */
   const hide = (hidden: boolean) => { grid.visible = !hidden && shown > .002; };

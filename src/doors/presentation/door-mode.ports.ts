@@ -3,6 +3,7 @@ import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { ChosenLeaf, Selection } from '../../editing/application/selection';
 import type { Edits } from '../../editing/application/redraws';
 import type { SettingsPanel } from '../../kit/presentation/settings-panel';
+import type { ViewFollowers } from '../../kit/presentation/view-followers';
 import type { ColumnDoors } from '../domain/door-choices';
 
 type Listenable = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
@@ -41,6 +42,7 @@ export interface DoorModePorts {
   frontPoint(event: { readonly clientX: number; readonly clientY: number }): { x: number; y: number } | null;
   /** Where a point of the front is on screen: `x` from the piece's left outer face, `y` from the floor, `inward` behind the front. */
   frontScreen(x: number, y: number, inward?: number): ScreenPoint;
+  readonly followers: ViewFollowers;
   /** The door under the pointer. */
   leafAt(event: PointerEvent): ChosenLeaf | undefined;
   readonly commands: {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadImage } from './arriving-images';
 
 /** Photographed CC0 oak, graded and filtered offline by scripts/prepare-wood-textures.py.
  * Browser work is limited to image decoding/upload; no 2K pixel readback or colour-grading loops.
@@ -33,11 +34,7 @@ function image(document: Document, kind: Kind, map: MapName): ImageAsset {
     loaded.ready = new Promise<HTMLImageElement | null>(resolve => {
       const view = document.defaultView;
       if (!view || typeof view.Image !== 'function') { resolve(null); return; }
-      const img = new view.Image();
-      img.decoding = 'async';
-      img.onload = () => { loaded.source = img; resolve(img); };
-      img.onerror = () => resolve(null);
-      img.src = ASSET[kind][map];
+      loadImage(document, ASSET[kind][map], img => { loaded.source = img; resolve(img); });
     });
     images.set(key, loaded);
     asset = loaded;

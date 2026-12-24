@@ -103,6 +103,9 @@ export function createLabelLayout({
         return l.standOff ? clearOfPiece(spot, onPage(l.standOff, l.owner, r), size) : spot;
     }
 
+    let stood = '';
+    /** Puts every label in its place. Answers whether one stands elsewhere than the last time: they keep clear of what is on the
+     * page, and that may be moving. */
     return function positionLabels() {
         resources.cam.updateMatrixWorld(true);
         inspector.updateItemBar();
@@ -128,5 +131,8 @@ export function createLabelLayout({
         renderState.labs.forEach(l => {
             if (l.ruler) finishScreenRuler(l, shifts?.get(l.el));
         });
+        const stand = renderState.labs.map(({ el: { style } }) => style.display + style.transform).join(), moved = stand !== stood;
+        stood = stand;
+        return moved;
     };
 }
