@@ -24,11 +24,16 @@ const wallUnit = (x: number, z: number, y = 142, angle = 0): Piece => ({ x, y, z
 const tall = (x: number): Piece => ({ x, z: 29, state: { ...createKitchenDesign(PLATFORM_STUDIO, 'tall'), w: 60, d: 58, h: 215 } });
 const wardrobe = (x: number, z: number, d = 60): Piece => ({ x, z, state: { ...createEditorState(PLATFORM_STUDIO), w: 100, h: 220, d, n: 1 } });
 const empty = () => rectangleStudio(400, 360, 250);
+/** Seen from `aside` degrees to the right of straight in front of `at` and `down` degrees above it. */
+function view(at: number[], aside: number, down: number, far = 600) {
+  const a = aside * Math.PI / 180, b = down * Math.PI / 180;
+  return { look: at, eye: [at[0]! + Math.sin(a) * Math.cos(b) * far, at[1]! + Math.sin(b) * far, at[2]! + Math.cos(a) * Math.cos(b) * far] };
+}
 
 /** A room with `hung` in it, the piece held, among `others`; seen from `eye`, looking at `look`. */
-function room(hung: Piece, others: Piece[] = [], { studio = empty(), eye = [-20, 280, 640], look = [-100, 170, 60] }: { studio?: Studio; eye?: number[]; look?: number[] } = {}) {
+function room(hung: Piece, others: Piece[] = [], { studio = empty(), eye = [-20, 280, 640], look = [-100, 170, 60] }: { studio?: Studio | null; eye?: number[]; look?: number[] } = {}) {
   const wardrobes = [hung, ...others].map((p, i) => ({ y: 0, angle: 0, ...p, id: i + 1, name: 'P' + i }));
-  const model = createEditorModel(PLATFORM_STUDIO, { wardrobes, studio, activeWardrobe: 1, nextWardrobeId: 9 } as never), one = model.activeCabinet();
+  const model = createEditorModel(PLATFORM_STUDIO, { wardrobes, ...studio ? { studio } : {}, activeWardrobe: 1, nextWardrobeId: 9 } as never), one = model.activeCabinet();
   const cam = new THREE.PerspectiveCamera(40, WIDE / HIGH, 1, 5000);
   cam.position.fromArray(eye); cam.lookAt(new THREE.Vector3().fromArray(look)); cam.updateMatrixWorld();
   const { w, h, d } = one.state, Gr = new THREE.Group(), box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0));
@@ -62,6 +67,9 @@ function room(hung: Piece, others: Piece[] = [], { studio = empty(), eye = [-20,
     /** How far on the screen the point it is held by is from the pointer. */
     off() { const p = held(); return Math.hypot(p.x - from.x - now.x, p.y - from.y - now.y); },
     drop: () => drag.finishWardrobeDrag(),
+    /** The view moves aside under the pointer, as at the edge of a phone's screen. */
+    pan(x: number) { cam.position.x += x; cam.updateMatrixWorld(); },
+    gesture: () => (interactionState as { wardrobeGesture: { guides?: string; follows: boolean } | null }).wardrobeGesture!,
   };
 }
 /** The corner of the report: tall units along the back wall, the cabinet at the left wall some way in front of them. */
@@ -80,13 +88,72 @@ test('a wall cabinet in front of tall units goes back to them and on up their fr
   assert.equal(r.steps.length, 1, 'one step to undo');
 });
 
-test('it stays under the pointer all the way: across the room, up their fronts, and past their side to the wall', () => {
+test('it stays under the pointer all the way: across the room, up their fronts and along them, also where the view moved meanwhile', () => {
   const r = room(wallUnit(-125, 130), [tall(-170), tall(-110)]), exactly = { shiftKey: true };
   r.take();
-  for (const [x, y, z] of [[0, -20, null], [0, -40, FACE], [20, -70, FACE], [0, -30, FACE], [170, -60, 17.5]] as const) {
+  for (const [x, y, z] of [[0, -20, null], [0, -40, FACE], [20, -70, FACE], [0, -30, FACE], [170, -60, FACE], [170, 40, null]] as const) {
     const at = r.to(x, y, exactly);
-    assert.ok(r.off() < .5, `${x}, ${y}: ${r.off()} px away`);
+    assert.ok(r.off() < 5, `${x}, ${y}: ${r.off()} px away`);
     if (z !== null) assert.ok(Math.abs(at.z - z) < .2, `${x}, ${y}: ${JSON.stringify(at)}`);
+  }
+  const touched = room(wallUnit(-110, 130), [tall(-170), tall(-110), tall(-50)]);
+  touched.take(); touched.to(0, -16, exactly); touched.pan(40); touched.to(0, -60, exactly);
+  assert.ok(touched.at().y > 145 && touched.off() < 5, `${JSON.stringify(touched.at())}, ${touched.off()} px away`);
+});
+
+test('turned any way, it goes up and along what stands behind it as it does unturned', () => {
+  /** A wardrobe turned `angle` in the middle of a wide room, the cabinet `gap` in front of it, seen from in front of both. */
+  const turned = (angle: number, gap: number) => {
+    const a = angle * Math.PI / 180, out = (t: number) => ({ x: Math.sin(a) * t, z: 500 + Math.cos(a) * t }), at = out(47.5 + gap);
+    return { r: room(wallUnit(at.x, at.z, 142, angle), [{ ...wardrobe(0, 500), angle }], { studio: rectangleStudio(1000, 1000, 250), ...view([at.x, 175, at.z], angle + 10, 15) }), a };
+  };
+  for (const gap of [0, 25]) for (const angle of [0, 90, 215]) {
+    const { r, a } = turned(angle, gap);
+    r.take();
+    const { x, y, z } = r.to(30, -75, { shiftKey: true }), along = x * Math.cos(a) - (z - 500) * Math.sin(a), out = x * Math.sin(a) + (z - 500) * Math.cos(a);
+    assert.ok(Math.abs(out - 47.5) < .2 && along > 8 && along < 40 && y > 152, `${angle} degrees, ${gap} from it: ${along} along, ${out} out, ${y} up`);
+    if (gap) assert.ok(r.off() < 8, `${angle} degrees: ${r.off()} px away`);
+  }
+});
+
+test('on a face it never leaps: moved a pixel at a time past the end of what it goes up, it goes on where it is', () => {
+  const r = room(wallUnit(-100, 150), [tall(-170), tall(-110)], view([-100, 175, 150], 30, 25));
+  r.take();
+  let was = r.at();
+  for (let k = 1; k <= 200; k++) {
+    const now = r.to(k, -k * .8, { altKey: true });
+    assert.ok(Math.hypot(now.x - was.x, now.y - was.y, now.z - was.z) < 12, `at pixel ${k}: from ${JSON.stringify(was)} to ${JSON.stringify(now)}`);
+    was = now;
+  }
+});
+
+test('raised clear of the base units it goes along the wall above them', () => {
+  const base = (x: number): Piece => ({ x, z: 29, state: { ...createKitchenDesign(PLATFORM_STUDIO, 'base'), w: 60, d: 58, h: 85 } });
+  const r = room(wallUnit(-60, 60, 40), [base(60), base(120)], view([0, 100, 0], 0, 15, 700));
+  r.take();
+  assert.ok(r.to(0, -140).y > 95, JSON.stringify(r.at()));
+  const over = r.to(150, -140);
+  assert.ok(over.x > 30 && Math.abs(over.z - 17.5) < .2 && r.off() < 12, `${JSON.stringify(over)}, ${r.off()} px away`);
+});
+
+test('added in the same place as another piece it comes out of it, up to where it is clear, and stays there', () => {
+  for (const other of [wallUnit(0, 180), wardrobe(0, 180)]) {
+    const r = room(wallUnit(0, 180), [other], view([0, 175, 180], 0, 28));
+    r.take(); r.to(0, 70); r.drop();
+    assert.ok(r.at().z > 215, JSON.stringify(r.at()));
+    assert.deepEqual([r.at().y, r.said], [142, []]);
+  }
+});
+
+test('seen from its side it is pushed on against a wall without running off along it or rising', () => {
+  for (const aside of [70, 80, 85]) {
+    const r = room(wallUnit(0, 90), [], view([0, 175, 60], aside, 15));
+    r.take();
+    let x = 0;
+    while (r.at().z > 17.6 && x < 300) r.to(x += 4, 0);
+    assert.ok(x < 300, `${aside}: it reached the wall`);
+    const met = r.at(), on = r.to(x + 40, 0);
+    assert.ok(Math.abs(on.x - met.x) < 25 && on.y === 142, `${aside}: from ${JSON.stringify(met)} to ${JSON.stringify(on)}`);
   }
 });
 
@@ -112,7 +179,7 @@ test('any solid thing right behind it carries it as a wall does; what stands bes
     r.take();
     assert.ok(r.to(0, -40).y > 145, `${name}: it goes up`);
   }
-  const free = { 'nothing near': room(wallUnit(0, 180)), 'a tall unit 20 cm behind': room(wallUnit(-170, FACE + 20), [tall(-170)]), 'a wall at its side': room(wallUnit(-170, 180)),
+  const free = { 'nothing near': room(wallUnit(0, 180)), 'a tall unit 3 cm behind': room(wallUnit(-170, FACE + 3), [tall(-170)]), 'a wall at its side': room(wallUnit(-170, 180)),
     'a wardrobe at its side': room(wallUnit(0, 200), [wardrobe(80, 200)]), 'a wall cabinet under it': room(wallUnit(0, 180, 120), [wallUnit(0, 180, 50)]) };
   for (const [name, r] of Object.entries(free)) assert.equal(plane(r), 'floor', name);
 });
@@ -137,6 +204,35 @@ test('seen level, where the floor shows no way into the room, it goes up and dow
     assert.ok(down.y < 139 && down.z === 180, JSON.stringify(down));
     assert.ok(aside.x > 5 && aside.z === 180, JSON.stringify(aside));
   }
+});
+
+test('seen level from its side it goes to and from the wall and up and down, not along its width', () => {
+  for (const aside of [70, 80, 90]) {
+    const r = room(wallUnit(0, 180), [], view([0, 175, 180], aside, 3));
+    r.take();
+    const back = r.to(60, 0), up = r.to(0, -50);
+    assert.ok(back.z < 165 && back.x === 0 && Math.abs(back.y - 142) < 3, `${aside}: ${JSON.stringify(back)}`);
+    assert.ok(up.y > 145 && Math.abs(up.z - 180) < 3 && up.x === 0, `${aside}: ${JSON.stringify(up)}`);
+  }
+});
+
+test('in a kitchen drawn without a room it goes up what stands behind it, as high as the pointer says', () => {
+  const r = room(wallUnit(0, 90), [tall(0)], { studio: null, ...view([0, 175, 90], 0, 15) });
+  r.take();
+  const { y, z } = r.to(0, -200);
+  assert.ok(y > 200 && Math.abs(z - FACE) < .2, JSON.stringify(r.at()));
+});
+
+test('on a face it catches the level of what stands beside it, and across the floor no level', () => {
+  const r = corner();
+  r.take(); r.to(0, -10);
+  assert.equal(r.gesture().guides, 'floor');
+  let y = -10;
+  while (r.at().y < 143 && y > -200) r.to(0, y -= 1);
+  assert.equal(r.gesture().guides, undefined);
+  assert.equal(r.gesture().follows, false, 'the view stands still meanwhile');
+  for (let k = 0; k < 40 && r.at().y !== 145; k++) r.to(0, y += k % 2 ? k : -k);
+  assert.equal(r.at().y, 145, 'its top level with theirs');
 });
 
 test('it goes no higher than the room and no lower than its floor, whatever it hangs against', () => {

@@ -148,12 +148,6 @@ export function createScenePicking({ studioCtx, dom, interactionState, renderSta
         aim(e);
         return interactionState.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -height), new THREE.Vector3());
     }
-    /** The point under the pointer on the upright plane through `at` that faces `angle` degrees, or null. */
-    function uprightPoint(e, at, angle) {
-        aim(e);
-        const turn = angle * Math.PI / 180, facing = new THREE.Vector3(Math.sin(turn), 0, Math.cos(turn));
-        return interactionState.ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(facing, new THREE.Vector3(at.x, at.y, at.z)), new THREE.Vector3());
-    }
     /** Whether a mesh is drawn: it and everything it hangs from are visible, and it is not a shadow. */
     const onShow = o => {
         for (let q = o; q; q = q.parent) if (!q.visible) return false;
@@ -306,5 +300,5 @@ export function createScenePicking({ studioCtx, dom, interactionState, renderSta
         into.getContext('2d')?.drawImage(resources.cv, 0, 0);
         return resources.cv.width / getRect().width;
     }
-    return { frontPoint, cast, hitAt, groundPoint, uprightPoint, screenPoint, surfaceAlong, pieceAt, pieceScreen, leafAt, frontBlocks, slidingCovers, measureAt, screenAt, frontScreen, screenLine, viewCopy };
+    return { frontPoint, cast, hitAt, groundPoint, screenPoint, surfaceAlong, pieceAt, pieceScreen, leafAt, frontBlocks, slidingCovers, measureAt, screenAt, frontScreen, screenLine, viewCopy };
 }

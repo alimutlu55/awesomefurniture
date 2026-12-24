@@ -1,13 +1,13 @@
 import { placeDrawn } from '../../view-3d/presentation/cabinet-accents';
-import { millimetreTranslation, toMm } from '../../basics/domain/geometry/millimetres';
+import { millimetreTranslation } from '../../basics/domain/geometry/millimetres';
 import * as THREE from "three";
 import { pieceOf, roomOf } from '../../layout/domain/pieces/pieces';
 import { pointerTapSlop } from '../../editing/presentation/interaction-state.js';
 import { createSceneSmartGuides } from '../../layout/presentation/scene-smart-guides';
-import { snapTurn } from '../../kit/domain/pieces/piece-motion';
+import { piecePoint, snapTurn } from '../../kit/domain/pieces/piece-motion';
 import { sweptAngle } from '../../layout/presentation/turn-gesture';
 import { createWorktopRiders } from '../../layout/presentation/worktop-riders';
-import { caughtPlace, crossFloor, floorShows, gapSides, pieceTravel } from '../../layout/presentation/cabinet-travel';
+import { caughtPlace, floorShows, gapSides, pieceTravel, stoppedBehind, travelUpFace } from '../../layout/presentation/cabinet-travel';
 import { snapToleranceCm } from '../../basics/domain/geometry/alignment';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'camera' | 'inspector' | 'model' | 'picking' | 'interactionState' | 'cameraState' | 'resources' | 'sceneCommands' | 'renderState' | 'history' | 'cabinetGeometry'> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> & { wallGuide(segment: { a: { x: number; z: number }; b: { x: number; z: number } } | null): void; assist(sides: import('../../room/domain/scene-gaps').GapSide[] | null): void; } }} ports */
@@ -63,11 +63,19 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
         // The turn stays on between two presses, and a size may have been typed meanwhile: that was a step of its own.
         if (back || w.angle === g.original) g.edit.drop(); else g.edit.keep();
     }
-    /** The piece says the plane it moves in (Movable.dragsOn): its wall's face or that of what stands behind it, or across the
-     * room when nothing does or when seen from above. */
-    const goesUpright = (w, projected) => pieceOf(studioCtx, w).dragsOn(roomOf(studioCtx, model.scene.studio, model.scene.wardrobes), cameraState.el, floorShows(projected)) === 'wall';
+    /** What a centimetre at `point` shows on the screen, along each axis of the room, along the piece's own width (where a wall
+     * unit's left-right drag goes, whichever way its wall faces) and out from its back. */
+    function shownAt(point, angle) {
+        const at = picking.screenPoint(point), foot = { x: point.x, z: point.z, angle };
+        const show = (x, y, z) => { const to = picking.screenPoint(new THREE.Vector3(x, y, z)); return { x: (to.x - at.x) / 50, y: (to.y - at.y) / 50 }; };
+        const along = piecePoint(foot, 50, 0), out = piecePoint(foot, 0, 50);
+        return { x: show(point.x + 50, point.y, point.z), y: show(point.x, point.y + 50, point.z), z: show(point.x, point.y, point.z + 50),
+            along: show(along.x, point.y, along.z), out: show(out.x, point.y, out.z) };
+    }
+    /** The piece says the plane it moves in (Movable.dragsOn), from where it stands and how the view shows it. */
+    const planeOf = (w, projected) => pieceOf(studioCtx, w).dragsOn(roomOf(studioCtx, model.scene.studio, model.scene.wardrobes), cameraState.el, floorShows(projected));
     /** Which guides the move can catch: a slide across the floor never changes a level. */
-    const guidesOf = (axis, upright) => axis === 'floor' && !upright ? 'floor' : axis === 'y' ? 'y' : undefined;
+    const guidesOf = (axis, plane) => axis === 'floor' ? plane === 'floor' ? 'floor' : undefined : axis === 'y' ? 'y' : undefined;
     function beginWardrobeDrag(e, axis, handle = null) {
         if (inspector.inside()) return;
         if (interactionState.rotationGesture) {
@@ -75,37 +83,40 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
         }
         callbacks.cancelMovement();
         camera.camRelease();
-        const w = model.activeCabinet(), origin = { x: w.x, y: w.y || 0, z: w.z, angle: w.angle }, anchor = renderState.Gr.localToWorld(new THREE.Vector3(0, 12, model.activeCabinet().state.d / 2 + 28)), projected = /** @type {Record<'x' | 'y' | 'z' | 'along', { x: number, y: number }>} */ ({});
-        for (const key of ['x', 'y', 'z']) {
-            const q = anchor.clone();
-            q[key] += 50;
-            const a = picking.screenPoint(anchor), b = picking.screenPoint(q);
-            projected[key] = { x: (b.x - a.x) / 50, y: (b.y - a.y) / 50 };
-        }
-        // Along the piece's own width: where a wall unit's left-right drag goes, whichever way its wall faces.
-        const turn = w.angle * Math.PI / 180, along = anchor.clone();
-        along.x += Math.cos(turn) * 50; along.z -= Math.sin(turn) * 50;
-        const a0 = picking.screenPoint(anchor), a1 = picking.screenPoint(along);
-        projected.along = { x: (a1.x - a0.x) / 50, y: (a1.y - a0.y) / 50 };
+        const w = model.activeCabinet(), origin = { x: w.x, y: w.y || 0, z: w.z, angle: w.angle }, anchor = renderState.Gr.localToWorld(new THREE.Vector3(0, 12, model.activeCabinet().state.d / 2 + 28)), projected = shownAt(anchor, w.angle);
         const planeHeight = axis === 'floor' ? (picking.cast(e, renderState.hits)?.point.y || 0) : 0;
-        const onWall = goesUpright(w, projected);
-        interactionState.wardrobeGesture = { id: w.id, origin, axis, handle, projected, guides: guidesOf(axis, onWall), onWall, foot: null, held: new Set(),
-            x: e.clientX, y: e.clientY, planeHeight, ground: picking.groundPoint(e, planeHeight), edit: history.begin(), moved: false, follows: false };
+        const plane = planeOf(w, projected), ground = picking.groundPoint(e, planeHeight);
+        // Where the canvas begins in the page: the pointer is over the point it took hold of.
+        const taken = picking.screenPoint(ground ? new THREE.Vector3(ground.x, planeHeight, ground.z) : anchor), corner = { x: e.clientX - taken.x, y: e.clientY - taken.y };
+        interactionState.wardrobeGesture = { id: w.id, origin, axis, handle, projected, guides: guidesOf(axis, plane), plane, face: null, held: new Set(),
+            x: e.clientX, y: e.clientY, planeHeight, ground, corner, edit: history.begin(), moved: false, follows: false };
         riders.begin(w);
         resources.cv.style.cursor = 'grabbing';
         if (handle) {
             handle.classList.add('moving');
         }
     }
-    /** Across the floor, and up the face of what stops a hung piece on its way back (cabinet-travel.ts). */
+    /** The face a piece stopped on its way back stands against now, held by the point it was taken by. */
+    function faceBehind(g, w) {
+        const by = { x: w.x - g.origin.x, y: (w.y || 0) - g.origin.y, z: w.z - g.origin.z }, held = new THREE.Vector3(g.ground.x, g.planeHeight, g.ground.z);
+        const at = picking.screenPoint(held.add(by));
+        return { origin: { x: w.x, y: w.y || 0, z: w.z }, x: g.corner.x + at.x, y: g.corner.y + at.y, projected: shownAt(held, w.angle) };
+    }
+    /** Across the floor to `goal`, and up the face of what stops a hung piece on its way back. */
     function carryAcross(g, e, w, goal) {
-        // The way is taken from the floor again, not from where it went up to.
-        if (g.foot) sceneCommands.restorePose(g.id, g.foot);
-        crossFloor(g, goal, { angle: w.angle, round: cm => e.shiftKey ? cm : toMm(cm) / 10,
-            catches: e.shiftKey || e.altKey ? 0 : snapToleranceCm(Math.hypot(g.projected.y.x, g.projected.y.y), e.pointerType === 'touch'),
-            reach: to => { sceneCommands.previewTranslation(g.id, to); return { x: w.x, y: w.y || 0, z: w.z }; },
-            backed: () => goesUpright(w, g.projected), under: through => picking.uprightPoint(e, through, w.angle) });
-        g.guides = guidesOf(g.axis, !!g.foot);
+        const catches = e.shiftKey || e.altKey ? 0 : snapToleranceCm(Math.hypot(g.projected.y.x, g.projected.y.y), e.pointerType === 'touch');
+        const up = () => g.face && travelUpFace(g.face, { x: e.clientX, y: e.clientY }, w.angle, catches);
+        let travel = up();
+        if (!travel) {
+            sceneCommands.previewTranslation(g.id, goal);
+            g.face = g.ground && stoppedBehind(goal, { x: w.x, y: w.y || 0, z: w.z }, w.angle) && planeOf(w, g.projected) === 'wall' ? faceBehind(g, w) : null;
+            travel = up();
+        }
+        if (!travel) g.face = null;
+        else sceneCommands.previewTranslation(g.id, cabinetGeometry.cabinetTranslation(g.face.origin, e.shiftKey ? travel : millimetreTranslation(travel, w.angle)));
+        // The view stands still while the piece goes up.
+        g.follows = g.follows && !g.face;
+        g.guides = guidesOf(g.axis, g.face ? 'wall' : 'floor');
     }
     function moveWardrobeFromPointer(e) {
         const g = interactionState.wardrobeGesture;
@@ -128,7 +139,7 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
             delta = millimetreTranslation(delta, g.axis === 'floor' ? angle : 0);
         }
         const w = model.activeCabinet(), goal = cabinetGeometry.cabinetTranslation(g.origin, delta);
-        if (g.axis === 'floor' && !g.onWall) carryAcross(g, e, w, goal); else sceneCommands.previewTranslation(g.id, goal);
+        if (g.axis === 'floor' && g.plane === 'floor') carryAcross(g, e, w, goal); else sceneCommands.previewTranslation(g.id, goal);
         const caught = !e.shiftKey && !e.altKey && caughtPlace(g, { x: w.x, y: w.y || 0, z: w.z }, e.pointerType === 'touch', () => cabinetSmartGuides(model.scene, w, g.guides));
         if (caught) sceneCommands.previewTranslation(g.id, caught);
         // Show an exact wall-contact guide without pulling the cabinet across a gap or turning it.

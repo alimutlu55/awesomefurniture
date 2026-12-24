@@ -146,7 +146,7 @@ export abstract class WallPiece<D> extends Piece<D> implements Alignable, Movabl
 }
 
 /** Hangs on a wall at a height: it moves along its wall and up and down it, lined up along the wall as a standing piece
- * is, and as far as the room allows. Without a wall to hang on (a kitchen drawn without a room) it moves freely. */
+ * is, and as far as the room allows. On no wall it moves freely between the floor and the top of the room's walls. */
 export abstract class HangingPiece<D> extends WallPiece<D> {
   override readonly mobility: Mobility = 'on-wall';
   /** On its wall, or with anything else solid right behind it (a tall unit, a pillar), a pointer moves it in that face, along
@@ -154,13 +154,15 @@ export abstract class HangingPiece<D> extends WallPiece<D> {
    * it crosses the room at its height as any piece does: forward and back, off its wall and onto another, lined up along a
    * wall it is on (`move`). Where the floor shows no way across the room, it goes up and down wherever it is. */
   override dragsOn(room: Room, tilt = 0, floorShows = true): DragPlane {
-    return tilt < FROM_ABOVE && (!floorShows || this.wallId(room.studio) || this.backed(room)) ? 'wall' : 'floor';
+    if (tilt >= FROM_ABOVE) return 'floor';
+    return this.wallId(room.studio) || this.backed(room) ? 'wall' : floorShows ? 'floor' : 'upright';
   }
 
-  /** Whether something solid stands right behind it: it could not go back by as little as `TOUCHING`. */
+  /** Whether something solid stands right behind it: it could not go back by as little as `TOUCHING`. One that stands in
+   * something already (just added in the same place as another) has nothing behind it: it is taken out across the room. */
   private backed(room: Room): boolean {
     const b = this.body(room.studio);
-    return !!this.at({ ...piecePoint(b, 0, -TOUCHING), y: b.y, angle: b.angle }).obstruction(room);
+    return !!this.at({ ...piecePoint(b, 0, -TOUCHING), y: b.y, angle: b.angle }).obstruction(room) && !this.obstruction(room);
   }
 
   override move(room: Room, to: Pose, options: MoveOptions = {}): MoveOutcome {
