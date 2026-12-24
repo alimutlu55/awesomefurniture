@@ -163,7 +163,7 @@ export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, ac
         const itemNames = step.fittings.map(f => hardwareDisplay(f).name);
         const extra = itemNames.length > 2 ? `<span> +${itemNames.length - 2}</span>` : '';
         const itemPill = itemNames.length
-          ? `<span class="as-chapter-items" style="display:block;font-size:10.5px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(itemNames.slice(0, 2).join(', '))}${extra}</span>`
+          ? `<span class="as-chapter-items" style="display:block;max-width:100%;font-size:10.5px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(itemNames.slice(0, 2).join(', '))}${extra}</span>`
           : '';
         return `<button type="button" class="as-chapter" data-studio="chapter" data-value="${k}">${piece.pax ? '' : `<span class="as-preview">${preview}</span>`}
           <small>${String(k + 1).padStart(2, '0')} · ${time(player.starts[k] ?? 0)}</small><b data-i18n-sense="board">${piece.pax ? PAX_CHAPTERS[k]!.title : stageName(step.stage, isCargo)}</b>${itemPill}</button>`;
