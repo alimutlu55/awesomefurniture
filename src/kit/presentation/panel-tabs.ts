@@ -1,16 +1,15 @@
 /** The tabs of a settings panel (`.hp-tabs`) and their pages, in order: both stay mounted, one shows. Arrow keys, Home and
- * End move between them, and a page shows from its top. With `allBeside` the pages stand one below the other beside the
- * room (section-parts.css), and there a tab goes to its page and is on while a person is at it. `shown` hears each page as it is shown. Returns what shows a page. */
-export function bindPanelTabs(tabs: readonly HTMLButtonElement[], pages: readonly HTMLElement[], { shown = () => {}, allBeside = false }: { readonly shown?: (index: number) => void; readonly allBeside?: boolean } = {}): (index: number) => void {
-  const together = () => allBeside && !!pages[0]!.closest('[data-left-bar]');
-  pages[0]!.parentElement?.classList.toggle('all-beside', allBeside);
+ * End move between them, and a page shows from its top. In a panel of class `all-beside` the pages stand one below the
+ * other beside the room (section-parts.css), and there a tab goes to its page and is on while a person is at it. `shown`
+ * hears each page as it is shown. Returns what shows a page. */
+export function bindPanelTabs(tabs: readonly HTMLButtonElement[], pages: readonly HTMLElement[], { shown = () => {} }: { readonly shown?: (index: number) => void } = {}): (index: number) => void {
+  const together = () => !!pages[0]!.closest('[data-left-bar] .all-beside');
   const mark = (index: number) => tabs.forEach((tab, i) => {
     tab.tabIndex = i === index ? 0 : -1;
     tab.setAttribute('aria-selected', String(i === index));
   });
-  const head = tabs[0]!.closest<HTMLElement>('.hp-head');
   /** Where a page starts under the tabs, which stay in sight. */
-  const below = (page: HTMLElement) => page.getBoundingClientRect().top - (head?.getBoundingClientRect().bottom ?? 0);
+  const below = (page: HTMLElement) => page.getBoundingClientRect().top - (tabs[0]!.closest('.hp-head')?.getBoundingClientRect().bottom ?? 0);
   let followed: HTMLElement | undefined;
   /** The tab of the page a person has scrolled to is on. */
   function follow(sheet: HTMLElement) {

@@ -218,9 +218,9 @@ test('a design come back to: what the page says of it, its menus and dialogs, th
     await page.press('Room');
     await page.press('Rectangle room');
     assert.equal(saved().studio!.walls.length, 4);
-    await page.press('2D');
+    await page.press('Open plan');
     assert.ok(!inEditor('.studio-2d-planner')!.hidden);
-    await page.press('3D');
+    await page.press('3D room');
     assert.ok(inEditor('.studio-2d-planner')!.hidden);
   });
 

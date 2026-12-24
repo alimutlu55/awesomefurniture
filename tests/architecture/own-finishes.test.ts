@@ -82,7 +82,7 @@ test('a design with own finishes saves and loads them', () => {
 
 test('Fronts shows the own finishes by their names, in their colours', async () => {
   const { createHandlesPanel } = await import('../../src/furniture/presentation/handles-panel');
-  const panel = { className: '', innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [] };
+  const panel = { className: '', innerHTML: '', querySelector: () => ({ children: [] }), querySelectorAll: () => [] };
   createHandlesPanel({ createElement: () => panel } as unknown as Document, { studioCtx: port, handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
   const colour = panel.innerHTML.slice(panel.innerHTML.indexOf('data-row="colour"'), panel.innerHTML.indexOf('data-row="size"'));
   assert.ok(colour.includes(`<button type="button" class="hp-dot" data-handle-finish="${BRONZE}" aria-label="Smoked bronze"><i style="background:#4a3a2a" aria-hidden="true"></i><span>Smoked bronze</span></button>`));

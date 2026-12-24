@@ -40,7 +40,7 @@ function newWardrobe() {
 test('joinery · a new wardrobe takes Smoked bronze; Fronts shows it by its name in the colour row', () => {
   const design = newWardrobe();
   assert.equal(design.materials?.handleFinish, BRONZE);
-  const panel = { className: '', innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [] };
+  const panel = { className: '', innerHTML: '', querySelector: () => ({ children: [] }), querySelectorAll: () => [] };
   createHandlesPanel({ createElement: () => panel } as unknown as Document, { studioCtx: port, handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
   const row = panel.innerHTML.slice(panel.innerHTML.indexOf('data-row="colour"'), panel.innerHTML.indexOf('data-row="size"'));
   assert.ok(row.includes(`data-handle-finish="${BRONZE}" aria-label="Smoked bronze"><i style="background:#5b4a3a" aria-hidden="true"></i><span>Smoked bronze</span>`), row);

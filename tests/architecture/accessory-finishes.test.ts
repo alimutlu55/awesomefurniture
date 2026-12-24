@@ -12,7 +12,7 @@ test('the accessory finishes keep their values and order', () => {
 
 test('the Fronts accessory swatches draw exactly as before', () => {
   const panel: { className: string; innerHTML: string; querySelector(): object; querySelectorAll(): never[] } = {
-    className: '', innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [],
+    className: '', innerHTML: '', querySelector: () => ({ children: [] }), querySelectorAll: () => [],
   };
   createHandlesPanel({ createElement: () => panel } as unknown as Document, { studioCtx: studioContext(platformCatalog()), handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
   const row = panel.innerHTML.match(/<section class="mp-row" data-row="fittings">.*?<\/section>/)?.[0];

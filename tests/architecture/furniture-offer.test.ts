@@ -186,7 +186,7 @@ function addSheet(offer: ReturnType<typeof readyMadeOffer>) {
   const browser = { querySelectorAll: () => [], querySelector: (selector: string) => selector === '.mobile-add-categories' ? categories : selector === '.mobile-add-products' ? products : null };
   const elements: Record<string, unknown> = {
     '#add-intent': node(), '#padd': node(), '#padd2': node(), '#more-count': node(), '#padd-shapes': shapes, '#launch-wizard': { click() {} },
-    '#pop2': { dataset: { addContext: 'kitchen' }, querySelector: (selector: string) => selector === '.mobile-add-browser' ? browser : null, querySelectorAll: () => [] },
+    '#pop2': { dataset: { addContext: 'kitchen' }, closest: () => null, toggleAttribute() {}, querySelector: (selector: string) => selector === '.mobile-add-browser' ? browser : null, querySelectorAll: () => [] },
   };
   const state = createEditorState(platformPort);
   createAddMenuPresenter({ studioCtx: PLATFORM_STUDIO, $: (id: string) => elements[id], model: { activeCabinet: () => ({ state, chosen: nothingChosen() }) } as never,

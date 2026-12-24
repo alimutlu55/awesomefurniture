@@ -13,7 +13,7 @@ export interface WorkshopTool {
 export type Workshop = Readonly<Partial<Record<string, WorkshopTool>>>;
 
 export interface MakePagePorts {
-  readonly document: Document;
+  readonly document: Pick<Document, 'createElement'>;
   /** What the panels of the left bar stand in. */
   readonly frame: HTMLElement;
   readonly workshop: Workshop;

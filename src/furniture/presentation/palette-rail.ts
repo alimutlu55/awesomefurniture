@@ -1,4 +1,4 @@
-import type { StudioContext } from '../../catalogue/domain/studio-context';
+import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { DesignerPalette } from '../../catalogue/domain/materials/designer-palettes';
 import { paletteMaterials } from '../../catalogue/domain/material-items';
@@ -19,6 +19,7 @@ export interface PaletteRailPorts {
 
 /** The boards and the metal of a piece that are chosen to go together, in one row of cards: beside the room. */
 export function createPaletteRail({ studioCtx, document, palettes, use }: PaletteRailPorts) {
+  requireStudioCtx(studioCtx, 'createPaletteRail');
   const host = document.createElement('div');
   host.className = 'palette-rail bar-only';
   let drawn: string | undefined;

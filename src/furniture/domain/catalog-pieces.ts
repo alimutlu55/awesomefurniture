@@ -121,7 +121,7 @@ export function catalogPieceLike({ pages }: FurnitureCatalog, piece: StandingPie
   const inside = [...new Set(piece.secs.flat().map(item => item.k))].sort().join(), pieces = pages.flatMap(page => page.pieces);
   if (piece.unit !== undefined) {
     const units = pieces.flatMap(entry => 'unit' in entry.start && entry.start.unit.unit === piece.unit ? [{ entry, unit: entry.start.unit }] : []);
-    const held = (unit: CabinetPreset) => [...new Set(unit.parts.map(([kind]) => kind as string))].sort().join();
+    const held = (unit: CabinetPreset) => [...new Set(unit.parts.map(part => part[0] as string))].sort().join();
     return (units.find(({ unit }) => isOwnUnitPreset(unit) && unit.unitType === piece.unitType) ?? units.find(({ unit, entry }) => held(unit) === inside && entry.empty === !inside)
       ?? units.find(({ entry }) => entry.empty === !inside) ?? units[0])?.entry;
   }

@@ -1030,7 +1030,7 @@
     },
     "wardrobe-shapes": {
       "known": [
-        "regular | Regular | platform",
+        "regular | Rectangular | platform",
         "sloped | Sloped | platform",
         "stepped | Stepped | platform",
         "under-stairs | Under-stairs | platform",

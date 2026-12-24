@@ -11,6 +11,9 @@ const icons = (open: Open, state: string) => [...root(open).querySelectorAll<HTM
 const bar = (open: Open) => `${open.control('app').dataset.leftBar ?? 'none'} ${icons(open, 'aria-current').join()}`.trim();
 const title = (open: Open) => root(open).querySelector<HTMLElement>('.contextual-head')!.textContent ?? '';
 
+/** Which of the two panels of Make is open. */
+const shown = (open: Open) => ['make-page', 'make-panel'].filter(name => root(open).querySelector(`.${name}.show`)).join();
+
 /** Two wardrobes side by side, the first with a drawer in it. */
 const wardrobes = (t: TestContext, count = 2) => openAgain(t, { kind: 'wardrobe', width: 100, shape: 'regular' }, kept => {
   kept.does(({ piece }) => piece.addMod('drawer'));
@@ -53,7 +56,7 @@ test('hidden, it stays down to its icons whatever is chosen, and opens at the se
 
 test('a section the chosen part has not got opens for its piece; with several pieces and none chosen it asks for one', { timeout }, async t => {
   const open = await wardrobes(t);
-  assert.deepEqual(icons(open, 'aria-disabled'), ['fittings', 'size', 'legs', 'make']);
+  assert.deepEqual(icons(open, 'aria-disabled'), ['fittings', 'size', 'legs'], 'the workshop is for the design as it stands');
   await page.press('Size');
   assert.equal(open.notice(), 'Choose a piece in the room first.');
   assert.equal(bar(open), 'open add');
@@ -75,11 +78,13 @@ test('the only piece there is needs no choosing', { timeout }, async t => {
   assert.equal(bar(open), 'open size');
 });
 
-test('Make shows its parts and is left by any other section; Room and Add change what is worked on', { timeout }, async t => {
+test('Make shows its page, and its card the parts of the piece; any other section leaves it; Room and Add change what is worked on', { timeout }, async t => {
   const open = await wardrobes(t, 1);
   await page.press('Make');
+  assert.equal(shown(open), 'make-page');
+  await page.press('Open');
   assert.match(title(open), /^Make/);
-  assert.equal(bar(open), 'open make');
+  assert.deepEqual([bar(open), shown(open)], ['open make', 'make-panel']);
   await page.press('Finish');
   assert.match(title(open), /^Wardrobe 1/);
   assert.equal(bar(open), 'open finish');
@@ -150,8 +155,9 @@ test('a section that is opened ends Measure, and Fronts does not start again und
   assert.ok(!measuring());
   assert.equal(bar(open), 'open make');
   await page.press('Room');
+  await page.press('Rectangle room');
   await page.press('Measure');
-  await page.press('2D');
+  await page.press('Open plan');
   assert.ok(!measuring(), 'nothing is measured on the plan');
   assert.deepEqual(open.errors, []);
 });
@@ -166,8 +172,7 @@ test('a section is open whatever is pressed: one that has nothing to change yet 
   await tapPiece(open, 0);
   await page.press('Make');
   await page.press('Make');
-  assert.equal(bar(open), 'open make');
-  assert.ok(root(open).querySelector('.make-panel.show'));
+  assert.deepEqual([bar(open), shown(open)], ['open make', 'make-page']);
   assert.deepEqual(open.errors, []);
 });
 
@@ -177,9 +182,9 @@ test('the plan leads back to where it was opened from', { timeout }, async t => 
   assert.equal(where(), 'studio 2d');
   await page.press('3D room');
   assert.equal(where(), 'furniture 3d');
+  await page.press('Room');
   await page.press('The room from above');
-  await page.press('3D');
-  await page.press('2D');
+  assert.equal(where(), 'studio 2d');
   await page.press('3D room');
   assert.equal(where(), 'studio 3d', 'the second time it was opened from the room');
 });

@@ -42,6 +42,7 @@ test('a wardrobe: selected, sized, fitted, undone and redone, looked at in Make,
   saved('redone');
 
   await page.press('Make');
+  await page.press('Open');
   assert.ok(shows('button', 'Assembly'), 'Make is open');
   await page.press('Back');
   assert.ok(!shows('button', 'Assembly'), 'Make is closed');
@@ -101,8 +102,8 @@ test('a kitchen: its cabinet sized, a second one put beside it, undone and redon
   expected.does(({ redo }) => redo());
   saved('redone');
 
-  await page.press('More');
-  await page.press('Drawings');
+  await page.press('Make');
+  await page.press(/^Technical drawings/);
   await page.press('Close technical drawings');
   assert.ok(!shows('dialog', 'Technical drawings'));
   saved('Drawings opened and closed');

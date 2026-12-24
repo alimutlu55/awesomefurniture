@@ -40,7 +40,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   const firstColour = colours[0]?.key;
   const fittings = ports.studioCtx.offered('accessory-finishes').map(entry => entry.item);
   const panel = document.createElement('div');
-  panel.className = 'hp';
+  panel.className = 'hp all-beside';
   const dot = (attr: string, f: MetalFinishDef, on?: boolean) => {
     const name = esc(f.name), look = f.swatch ? `${f.colour} url(&quot;${esc(f.swatch)}&quot;) center/cover` : f.colour;
     const state = on === undefined ? '' : on ? ' on" aria-pressed="true' : '" aria-pressed="false';
@@ -76,7 +76,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   const all = <T extends HTMLElement>(s: string) => [...panel.querySelectorAll<T>(s)];
   const tabs = all<HTMLButtonElement>('[role="tab"]');
   const pages = all('[role="tabpanel"]');
-  const showTab = bindPanelTabs(tabs, pages, { allBeside: true });
+  const showTab = bindPanelTabs(tabs, pages);
   let design: EditorDesign | null = null, sizesShown = '', takesDoors = true, hasDrawers = false;
   const [doorsTab, drawersTab, styleTab] = tabs as [HTMLButtonElement, HTMLButtonElement, HTMLButtonElement, HTMLButtonElement];
   foldCards($('.hp-handle-heading'), $('[data-row="style"] .mp-cards'));
