@@ -14,49 +14,17 @@ import { createGarmentMaterials, createHangerMaterials } from './garment-materia
 export interface GarmentInstance {
   pivot: THREE.Group;
   sp: GarmentSpec;
-  imp: number;
-  t0: number;
 }
 
-/** Step damped pendulum and subtle idle sway for hanging garments. */
-export function stepGarmentSway(
-  garments: GarmentInstance[] | undefined,
-  dt: number,
-  t: number,
-  reduceMotion = false,
-) {
-  if (!garments || !garments.length || !DRAPE.sway) return;
-  const idle = reduceMotion ? 0 : 1;
-  const k = DRAPE.swayStrength;
-  for (let i = 0; i < garments.length; i++) {
-    const g = garments[i]!;
-    const sp = g.sp;
-    g.imp *= Math.exp(-dt / 2.6);
-    const a = k * (g.imp * Math.sin(sp.omega * (t - g.t0)) +
-      idle * (0.004 * Math.sin(0.9 * sp.omega * t + sp.ph1) + 0.0025 * Math.sin(0.37 * t + sp.ph2)));
-    const b = k * (0.35 * g.imp * Math.sin(1.13 * sp.omega * (t - g.t0) + 0.8) +
-      idle * 0.003 * Math.sin(0.8 * sp.omega * t + sp.ph2));
-    g.pivot.rotation.z = sp.tiltZ + a;
-    g.pivot.rotation.x = b;
-    g.pivot.rotation.y = sp.rotY + 0.3 * a;
-  }
-}
-
-/** Gives garments an impulse so they swing naturally when nudged or interacted with. */
-export function nudgeGarments(
-  garments: GarmentInstance[] | undefined,
-  x0 = 0,
-  force = 0.14,
-  spread = 0,
-) {
-  if (!garments || !garments.length) return;
-  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
-  for (let i = 0; i < garments.length; i++) {
-    const g = garments[i]!;
-    const dx = g.pivot.position.x - x0;
-    const kf = spread > 0 ? Math.exp(-(dx * dx) / (2 * spread * spread)) : 1;
-    g.imp = Math.min(0.4, g.imp * 0.5 + force * kf * (0.75 + 0.5 * Math.sin(i * 1.7)));
-    g.t0 = now;
+/** How hanging clothes sway by themselves at `t` (seconds): `strength` 1 as they do in a draught, 0 hanging still. */
+export function swayGarments(garments: readonly GarmentInstance[], t: number, strength: number) {
+  if (!DRAPE.sway) return;
+  const k = DRAPE.swayStrength * strength;
+  for (const { pivot, sp } of garments) {
+    const a = k * (0.004 * Math.sin(0.9 * sp.omega * t + sp.ph1) + 0.0025 * Math.sin(0.37 * t + sp.ph2));
+    pivot.rotation.z = sp.tiltZ + a;
+    pivot.rotation.x = k * 0.003 * Math.sin(0.8 * sp.omega * t + sp.ph2);
+    pivot.rotation.y = sp.rotY + 0.3 * a;
   }
 }
 
@@ -152,7 +120,7 @@ export function createGarmentRenderer({ resources, renderState }: GarmentRendere
     renderState.Gr.add(pivot);
 
     renderState.garments ??= [];
-    renderState.garments.push({ pivot, sp, imp: 0, t0: 0 });
+    renderState.garments.push({ pivot, sp });
   }
 
   return { garment, ...cache };

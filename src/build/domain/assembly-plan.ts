@@ -1,10 +1,9 @@
 import { thinAxis } from '../../furniture/domain/boards/board-measures';
 import type { Fitting } from '../../furniture/domain/boards/joinery';
-import type { FittingKind } from '../../catalogue/domain/hardware/placed-hardware';
 import type { StripSide } from '../../design/domain/wardrobe/wall-strips';
 import type { Board } from '../../furniture/domain/boards/cabinet-boards';
 import { BOARD_MINUTES, fitMinutes } from '../../catalogue/domain/hardware/fit-time';
-import { assemblyStageSpec, hardware } from '../../catalogue/domain/hardware/hardware-registry';
+import { assemblyStageSpec, hardware, type PlacedKind } from '../../catalogue/domain/hardware/hardware-registry';
 import type { Step } from './make-assembly';
 import { doorGaps } from './make-fixing';
 import { isTilted } from './make-joints';
@@ -51,7 +50,7 @@ export interface PlanSetOut {
 }
 /** One joint made or one kind of hardware fitted on one part. */
 export interface PlanFix {
-  readonly kind: FittingKind;
+  readonly kind: PlacedKind;
   /** The product's catalog id, where the fitting names one. */
   readonly item?: string | undefined;
   readonly size?: string | undefined;

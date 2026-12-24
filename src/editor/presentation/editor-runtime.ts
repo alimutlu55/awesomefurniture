@@ -17,6 +17,7 @@ import type { createEditorDom } from '../../kit/presentation/editor-dom';
 import { createModulePort } from '../../kit/presentation/module-port';
 import { createScenePicking } from '../../view-3d/presentation/scene-picking.js';
 import { createThreeViewport } from '../../view-3d/presentation/three-viewport';
+import { createDrawPace } from '../../view-3d/presentation/draw-pace';
 import { applyViewportSession } from './viewport/project-view';
 import { createEditorMapper } from '../../saving/application/editor-mapper';
 import { createViewportResources } from '../../view-3d/presentation/viewport-resources.js';
@@ -131,6 +132,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         /** What is drawn follows a hand on the design; once it lets go everyone is told (changes). */
         const redraws = createRedraws();
         redraws.listen(only => { if (only === 'room') rendering.redrawStudio(); else rendering.build(); });
+        createDrawPace({ lifetime, window: dom.host.ownerDocument.defaultView!, canvas: resources.cv, signals: [changes, redraws, resources.renders],
+            draw: (now, dt, calm) => rendering.frame(now, dt, calm) });
         const interactionsPort = createModulePort<ReturnType<typeof createEditorGestures>>();
         const interactions = interactionsPort.api;
         const inspectorPort = createModulePort<ReturnType<typeof createInspectorPresenter>>();
@@ -326,7 +329,6 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         camera.resize();
         changes.tell();
         checkInstallation();
-        rendering.loop();
         const clothingWarmup = createClothingWarmup(resources.R, resources.scene, resources.cam, dom.host.ownerDocument);
         lifetime.cleanup(() => clothingWarmup.dispose());
         // Two frames allow the initial view to paint before preparing first-use cloth programs.

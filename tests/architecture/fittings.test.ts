@@ -1,9 +1,8 @@
-import { FITTING_HARDWARE_KEYS } from '../../src/catalogue/domain/hardware/fitting-hardware';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
-import { FITTINGS, FITTING_KINDS, MENU_KINDS, plannerLimits, suits, type FittingDef, type FittingHardware } from '../../src/design/domain/wardrobe/fittings';
+import { FITTINGS, FITTING_KINDS, MENU_KINDS, plannerLimits, suits, type FittingDef } from '../../src/design/domain/wardrobe/fittings';
 import { hardware as hardwareEntry } from '../../src/catalogue/domain/hardware/hardware-registry';
 import { fittingFit } from '../../src/furniture/domain/fitting-fit';
 import { GENERAL_PURPOSES, PURPOSES, ALL_PURPOSES } from '../../src/design/domain/wardrobe/purposes';
@@ -50,9 +49,9 @@ test('fittings · every kind that shows its own front says how it opens, for the
 
 test('fittings · what the hardware and cutting lists read from a kind is consistent', () => {
   for (const f of defs) {
-    const traits = f.traits as readonly string[], hardware = (f.hardware ?? []) as readonly string[];
+    const traits = f.traits as readonly string[], hardware = f.hardware;
     // Drawer runners, or a set bought whole that is a runner itself (waste bins come on their own).
-    const runs = (key: string) => key === 'runners' || hardwareEntry(FITTING_HARDWARE_KEYS[key as FittingHardware])?.category === 'runner';
+    const runs = (key: string) => hardwareEntry(key)?.category === 'runner';
     if (f.opens === 'pull') assert.ok(hardware.some(runs), `${f.key}: a front that pulls out runs on runners`);
     if (f.ownFront) assert.ok(traits.includes('appliance'), `${f.key}: only an appliance has its own front`);
     if (f.innerFront) assert.ok(!traits.includes('front') && traits.includes('drawerBox'), `${f.key}: an inner front is a drawer behind wardrobe doors`);

@@ -1,7 +1,7 @@
 import type { Fitting } from '../../furniture/domain/boards/joinery';
-import type { FittingKind, Hole } from '../../catalogue/domain/hardware/placed-hardware';
+import type { Hole } from '../../catalogue/domain/hardware/placed-hardware';
 import { drawerBoxMakingOf, isBoxStage, type BoxStepWords, type DrawerBoxMaking } from '../../catalogue/domain/construction/drawer-box-methods';
-import { assemblyStageSpec, fittingTools } from '../../catalogue/domain/hardware/hardware-registry';
+import { assemblyStageSpec, fittingTools, type PlacedKind } from '../../catalogue/domain/hardware/hardware-registry';
 import { runnerGeometry } from '../../catalogue/domain/hardware/piece-runner';
 import { isRunnerStage, mountingOf, type RunnerInstructions } from '../../catalogue/domain/hardware/runner-geometry';
 import { TOOL_ORDER, type ToolKey } from '../../catalogue/domain/hardware/tools';
@@ -17,7 +17,7 @@ import type { Stage } from './make-sequence';
  */
 
 /** A count of one kind of hardware. */
-export interface Count { readonly kind: FittingKind; readonly size?: string; readonly item?: string; readonly qty: number }
+export interface Count { readonly kind: PlacedKind; readonly size?: string; readonly item?: string; readonly qty: number }
 /** The hardware one drawer takes in a step, and how many drawers take the same. */
 export interface DrawerKit { readonly drawers: number; readonly each: readonly Count[] }
 /** Where a runner goes on an upright: its part, the face it is on, how high and how far back its holes are (its peg's, where

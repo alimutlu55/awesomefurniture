@@ -1,10 +1,8 @@
-import { FITTING_HARDWARE_KEYS } from '../../../catalogue/domain/hardware/fitting-hardware';
+import { fittingHardware } from '../../../catalogue/domain/hardware/fitting-hardware';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
-import { hardware } from '../../../catalogue/domain/hardware/hardware-registry';
 import type { HardwareVariantSpec, SetSizeGeometry } from '../../../catalogue/domain/hardware/hardware-types';
 import { backFaceOf, type PanelStockDesign } from './carcass';
 import type { EditorItem } from '../../../design/domain/wardrobe/editor-design';
-import { fitting } from '../../../design/domain/wardrobe/fittings';
 
 /**
  * Fittings bought whole in fixed sizes (waste bins): which set goes in an opening. The sizes are the variants of the
@@ -18,8 +16,8 @@ export type FittingSet = HardwareVariantSpec & { readonly set: SetSizeGeometry }
 const EPS = .01;
 const isSet = (v: HardwareVariantSpec): v is FittingSet => !!v.set;
 /** The sets a fitting kind is made in, tallest first; none for a kind that is built to any size. */
-export const setsOf = (kind: string | undefined): readonly FittingSet[] => (fitting(kind)?.hardware ?? [])
-  .flatMap(key => (hardware(FITTING_HARDWARE_KEYS[key])?.variants ?? []).filter(isSet)).sort((a, b) => b.set.heightMm - a.set.heightMm);
+export const setsOf = (kind: string | undefined): readonly FittingSet[] => fittingHardware(kind)
+  .flatMap(entry => (entry.variants ?? []).filter(isSet)).sort((a, b) => b.set.heightMm - a.set.heightMm);
 
 /** Whether a fitting is bought whole in fixed sizes. */
 export const comesInSets = (kind: string | undefined): boolean => setsOf(kind).length > 0;

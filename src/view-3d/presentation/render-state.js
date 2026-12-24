@@ -28,7 +28,6 @@ export function createRenderState() {
         pv: new THREE.Vector3(),
         moveIcons: [],
         itemEdgeHandles: [],
-        lastFrameTime: null,
         garments: [],
         frontMotion: createFrontMotionState(),
     };

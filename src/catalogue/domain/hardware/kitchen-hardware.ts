@@ -103,6 +103,7 @@ export const CARGO_MECHANISM_ENTRY = {
       unit: 'set',
       defaultSpec: '450 mm full-extension',
     },
+    make: null,
   },
   source:
     'Side- and bottom-mounted cargo pull-out system (374 mm slide & bracket vertical spacing, 45 mm front setback, ' +
@@ -163,6 +164,7 @@ export const CORNER_MECHANISM_ENTRY = withOwnProducts({
       unit: 'set',
       defaultSpec: 'two kidney swing trays on pivot post',
     },
+    make: { icon: 'M12 4a8 8 0 1 0 8 8h-8z', name: 'Corner mechanism' },
   },
   source:
     'Blind-corner swing-out kidney tray mechanism (Ø22 mm vertical pivot post inset 60 mm on blind side, two height-adjustable gallery trays at 28% and 66% clear height) — generic kitchen corner fitting practice.',
@@ -225,6 +227,7 @@ export const LIFT_FITTING_ENTRY = withOwnProducts({
     },
     drawingMark: { symbol: 'lift-arc', strokeDash: [5, 3], label: 'Lift stay' },
     listLine: { label: 'Lift-up flap fitting', unit: 'set', defaultSpec: 'damped stay lift, pair' },
+    make: { icon: 'M5 19 17 7M17 7h-5M17 7v5M5 19h4', name: 'Flap lift, set' },
   },
   source: 'Concealed spring-assisted stay-lift flap mechanism on System 32 side drillings (105° opening angle, variable torque adjustment) — generic wall-cabinet flap practice.',
 } satisfies HardwareEntry);
@@ -270,6 +273,7 @@ export const CABINET_LED_ENTRY = {
     },
     drawingMark: { symbol: 'led-strip', strokeDash: [8, 3], label: 'LED' },
     listLine: { label: 'Recessed LED profile', unit: 'm', defaultSpec: '60 mm front setback' },
+    make: null,
   },
   source: 'Linear recessed aluminium LED channel 60 mm behind front edge (4 mm diffuser projection; cable route & driver confirmed on site) — generic cabinet lighting practice.',
 } satisfies HardwareEntry;
@@ -317,6 +321,7 @@ export const APPLIANCE_KIT_ENTRY = {
     },
     drawingMark: { symbol: 'bracket-corner', label: 'Appliance kit' },
     listLine: { label: 'Appliance door fixing kit', unit: 'set', defaultSpec: 'with the appliance' },
+    make: { icon: 'M6 4h12v16H6zM9 8h6M9 12h6', name: 'Appliance door kit' },
   },
   source: 'Integrated appliance door slider / fixed-hinge coupling kit — supplied with the appliance; drill to manufacturer template.',
 } satisfies HardwareEntry;
@@ -361,6 +366,7 @@ export const VENT_GRILLE_ENTRY = {
     },
     drawingMark: { symbol: 'bracket-corner', label: 'Ventilation grille' },
     listLine: { label: 'Ventilation grille', unit: 'pc', defaultSpec: 'confirm cut-out/free area' },
+    make: null,
   },
   source: 'Plinth louvred appliance ventilation grille (commonly ≥200 cm² free airflow area for integrated refrigeration/ovens) — generic kitchen installation practice.',
 } satisfies HardwareEntry;

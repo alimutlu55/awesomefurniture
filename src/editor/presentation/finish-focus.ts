@@ -38,11 +38,12 @@ export function bindFinishFocus({dom,renderState,resources,model,lifetime}: Port
     if (targets.size) resources.scene.add(lines);
     age = 0;
   }
+  /** Answers whether the outline is still fading. */
   function frame(_cam: unknown, dt: number) {
     const open = app.classList.contains('props-open') && left.dataset.contextSection === 'fronts';
     if (!open || !model.scene.wardrobes.length) {
       if (active !== undefined) { clear(); active = undefined; previous = ''; }
-      return;
+      return false;
     }
     const id = model.scene.activeWardrobe;
     if (active !== id) {
@@ -54,14 +55,15 @@ export function bindFinishFocus({dom,renderState,resources,model,lifetime}: Port
       previous = pulse; stamp = renderState.buildStamp;
       mark(id,part);
     }
-    if (!targets.size) return;
+    if (!targets.size) return false;
     age += dt;
     ink.opacity = .44 * Math.min(1,Math.max(0,(1.5-age)/.65));
-    if (age >= 1.5) { clear(); return; }
+    if (age >= 1.5) { clear(); return true; }
     for (const [edge,target] of targets) {
       target.updateWorldMatrix(true,false);
       edge.matrix.copy(target.matrixWorld); edge.matrixWorldNeedsUpdate = true;
     }
+    return true;
   }
   resources.frameHooks.add(frame);
   lifetime.cleanup(() => { resources.frameHooks.delete(frame); clear(); ink.dispose(); });

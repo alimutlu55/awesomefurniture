@@ -1,10 +1,9 @@
 import { thinAxis } from '../../furniture/domain/boards/board-measures';
-import type { FittingKind } from '../../catalogue/domain/hardware/placed-hardware';
 import type { Vec3 } from '../../basics/domain/geometry/vec3';
 import { isSlidingStage, slidingDuration } from './sliding-film';
 import { PAX_CHAPTERS } from './pax-assembly';
 import { onPulloutFrame } from '../../furniture/domain/kitchen/cargo-pullout';
-import { fittingPhase, HARDWARE, HINGE_ENTRY } from '../../catalogue/domain/hardware/hardware-registry';
+import { fittingPhase, HARDWARE, HINGE_ENTRY, isPlaced, type PlacedKind } from '../../catalogue/domain/hardware/hardware-registry';
 import type { MakePiece } from './make-parts';
 import { FITTED_BEFORE, fixGroups, type FixGroup } from './make-fixing';
 
@@ -15,9 +14,7 @@ import { FITTED_BEFORE, fixGroups, type FixGroup } from './make-fixing';
  */
 
 /** Hardware fitted between drilling and bringing the boards in: declared by `assembly.fittedFirst` in the hardware registry. */
-export const FITTED_FIRST: ReadonlySet<FittingKind> = new Set(
-  HARDWARE.filter(h => h.assembly.fittedFirst).map(h => h.key as FittingKind),
-);
+export const FITTED_FIRST: ReadonlySet<PlacedKind> = new Set(HARDWARE.filter(isPlaced).filter(h => h.assembly.fittedFirst).map(h => h.key));
 
 /** The film opens on the parts laid out (INTRO) and ends going round the finished piece (OUTRO). */
 export const INTRO = 2.6, OUTRO = 4;
@@ -200,7 +197,7 @@ export const drilled = (tl: Timeline, ph: Playhead, hole: number) =>
   tl.holeStep[hole]! < ph.step || (tl.holeStep[hole] === ph.step && ph.drill >= tl.holeStart[hole]! + HOLE_WINDOW / 2);
 const unit = (v: number) => Math.max(0, Math.min(1, v));
 /** How far a fitting is in (0 waiting at the end of its line, 1 home), or null while it is not on screen yet. */
-export function fittedAt(tl: Timeline, ph: Playhead, item: number, kind: FittingKind): number | null {
+export function fittedAt(tl: Timeline, ph: Playhead, item: number, kind: PlacedKind): number | null {
   const s = tl.itemStep[item]!, w = tl.itemTime[item];
   if (s < ph.step) return 1;
   if (s > ph.step) return null;

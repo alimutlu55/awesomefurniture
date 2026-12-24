@@ -202,6 +202,7 @@ export const HANDLE_ENTRY = {
       unit: 'pc',
       defaultSpec: 'Bar handle 128 mm · brushed brass',
     },
+    make: { icon: 'M5 9h14M7 9v6M17 9v6' },
   },
   source: 'common practice; check the maker\'s template',
 } satisfies HardwareEntry;
@@ -261,6 +262,7 @@ export const PUSH_TO_OPEN_ENTRY = {
       unit: 'pc',
       defaultSpec: 'compatible with hinge/runner; 2mm shadow gaps',
     },
+    make: null,
   },
   source: HANDLE_ENTRY.source,
 } satisfies HardwareEntry;

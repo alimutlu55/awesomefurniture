@@ -75,13 +75,13 @@ export function mountEditorBindings(ports) {
     observeViewportSize({ dom, camera, lifetime });
     const touch = createTouchCamera({ dom, camera, cameraState, lifetime, picking });
     // The tools of More and what is done to several pieces (editor-tools.ts): while one is on, a tap on the furniture is its own.
-    const tools = createEditorTools({ dom, model, history, studioCtx, lifetime, picking, selectionState, changes, inspector, shell, commandsOf, changePieces: (ids, change) => sceneCommands.changePieces(ids, change),
+    const tools = createEditorTools({ dom, model, history, studioCtx, lifetime, picking, followers: resources.followers, selectionState, changes, inspector, shell, commandsOf, changePieces: (ids, change) => sceneCommands.changePieces(ids, change),
         finishPicker: { start: load => finishPicker.start(load), active: () => finishPicker.active(), tap: e => finishPicker.tap(e) },
         openPanel: (section, title) => { openControls(section); leftTitle.textContent = title; }, openAdd: () => shellBindings.openSceneAdd({ dom, inspector, shell }, 'furniture'), share: () => $('#share-menu').click(),
         feel: () => { if (!dom.matchMedia('(prefers-reduced-motion: reduce)').matches) try { dom.navigator.vibrate?.(5); } catch { /* Optional hardware capability. */ } } });
     bindFitToRoomFields({ dom, model, sceneCommands, lifetime, shell, track });
     const panelCommands = tools.scoped(commands), picker = tools.picker, measure = tools.measuring;
-    const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, picking, lifetime, studioCtx });
+    const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, picking, followers: resources.followers, lifetime, studioCtx });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
     const piece = () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined, widths = () => geometry.widths();
     // The Fronts panel. The inspector draws it for one piece; then each of these hears, in this order: the doors' row, what
@@ -94,7 +94,7 @@ export function mountEditorBindings(ports) {
     createDoorsScope({ ...inFronts, scope: tools.scope, design: designOf });
     createEqualDoorsOffer({ ...inFronts, designs: () => (tools.scope() ?? [model.scene.activeWardrobe]).flatMap(id => designOf(id) ?? []) });
     const doors = createDoorMode(studioCtx, { ...fronts, view: $('#view'), toolbar: $('#toolbar'), selectionState, piece, pieceId: () => model.scene.activeWardrobe, widths, boardMoved: () => refreshContextualToolbar($('#toolbar')),
-        closeFronts: () => renderState.frontMotion.closeCabinet(model.scene.activeWardrobe), frontPoint: picking.frontPoint, frontScreen: picking.frontScreen, leafAt: picking.leafAt,
+        closeFronts: () => renderState.frontMotion.closeCabinet(model.scene.activeWardrobe), frontPoint: picking.frontPoint, frontScreen: picking.frontScreen, followers: resources.followers, leafAt: picking.leafAt,
         panelOpen: () => settings.shows('handles') && !tools.several(), panelBox: () => $('#left')?.getBoundingClientRect(),
         openPanel: () => openControls('handles'), closePanel: () => { if (elements.app.classList.contains('props-open')) $('#left-close').click(); },
         commands, report: message => shell.toast(message) });

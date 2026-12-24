@@ -84,6 +84,7 @@ export const SLIDING_TRACK_ENTRY = {
     },
     drawingMark: { symbol: 'track-line', strokeDash: [8, 3], label: 'Sliding track' },
     listLine: { label: 'Sliding door track set', unit: 'set', defaultSpec: '2-track concealed aluminium track, groove-mounted, + rollers' },
+    make: { icon: 'M3 6h18M3 18h18M7 6v12M13 8v10M10 9l-3 3 3 3M17 9l3 3-3 3', name: 'Sliding door gear' },
   },
   source: 'Concealed (groove-mounted) wardrobe sliding door gear, as Häfele Slido Classic inset gear is fitted: the top track let into a groove'
     + ' under the carcass top, the bottom track pressed into a groove in the base (a 19 mm panel at least for a screwed track, an 18 mm one glued);'
@@ -137,6 +138,7 @@ export const SLIDING_DAMPER_ENTRY = {
     },
     drawingMark: { symbol: 'track-line', label: 'Soft-close damper' },
     listLine: { label: 'Sliding door soft-close damper', unit: 'pc', defaultSpec: 'Clip-in damper with activator, 2 per leaf' },
+    make: { icon: 'M4 10h11v4H4zM15 12h5M18 9v6', name: 'Soft-close damper' },
   },
   source: 'Generic sliding door soft-close: one damper with its activator at each end of a leaf\'s run, rated to the leaf weight of its gear — generic millwork practice.',
 } satisfies HardwareEntry;
@@ -190,6 +192,7 @@ export const SLIDING_PROFILE_ENTRY = {
     },
     drawingMark: { symbol: 'rail-bar', label: 'Aluminium profile' },
     listLine: { label: 'Aluminium sliding door profile', unit: 'm', defaultSpec: 'Handle profile, rails and transoms, cut to length' },
+    make: { icon: 'M7 3h4v18H7zM11 6h6M11 18h6', name: 'Aluminium profile' },
   },
   source: 'Generic aluminium wardrobe door frame (44 mm handle profile, 36 mm rails, 24 mm transoms, 32 mm deep, 10 mm board or 4 mm mirror'
     + ' and glass infill) — generic millwork practice. Check the maker\'s profile sections before production.',

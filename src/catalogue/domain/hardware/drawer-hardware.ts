@@ -189,7 +189,9 @@ export const RUNNER_ENTRY = {
       label: 'Drawer runners',
       unit: 'pair',
       defaultSpec: '450 mm bottom-mounted, rear hook and front lock',
+      specInName: true,
     },
+    make: { icon: 'M3 9h18v6H3zM3 12h18', name: 'Runners, pair' },
   },
   source: 'Bottom-mounted knock-down drawer runners: screwed to the cabinet only on the System 32 37 mm line (two front screws, '
     + 'rear peg), the box hooked on at the back and locked at the front; 12.5 mm side clearance, 250–600 mm lengths. '
@@ -246,7 +248,8 @@ export const DRAWER_LOCK_ENTRY = {
       approachVector: [0, -1, 0],
     },
     drawingMark: { symbol: 'connector-cross', label: 'Lock' },
-    listLine: { label: 'Drawer front lock', unit: 'pc', defaultSpec: 'locking plate and lever' },
+    listLine: { label: 'Drawer front lock', unit: 'pc', defaultSpec: 'locking plate and lever', specInName: true },
+    make: { icon: 'M4 10h16v3H4zM12 13v4M9 17h7', name: 'Drawer lock' },
   },
   source: 'Front locking device of bottom-mounted knock-down drawer runners: a plate over the runner\'s front pin under the drawer bottom '
     + 'and a lever screwed onto the pin — common flat-pack practice.',
@@ -302,7 +305,8 @@ export const DRAWER_CATCH_ENTRY = {
       approachVector: [0, 0, -1],
     },
     drawingMark: { symbol: 'connector-cross', label: 'Locking device' },
-    listLine: { label: 'Drawer locking device', unit: 'pc', defaultSpec: 'left and right, set out with the maker\'s template' },
+    listLine: { label: 'Drawer locking device', unit: 'pc', defaultSpec: 'left and right, set out with the maker\'s template', specInName: true },
+    make: { icon: 'M4 6h16v3H4zM7 9h10v9H9l-2-3zM12 12v3', name: 'Locking device' },
   },
   source: 'Locking devices T51.7601 L and R of Blum MOVENTO 760H (TD-057/2EN, LIT.MOV5000.09.16), ordered beside the runners and screwed on with the '
     + 'drilling template T65.1000.02.',

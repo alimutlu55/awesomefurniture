@@ -1,47 +1,19 @@
 import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
-import type { FittingKind } from '../../../catalogue/domain/hardware/placed-hardware';
-import { FITTING_HARDWARE } from '../../../catalogue/domain/hardware/fitting-hardware';
+import { fittingHardware } from '../../../catalogue/domain/hardware/fitting-hardware';
 import { FRONT_TYPES } from '../../../furniture/domain/wardrobe/front-types';
 import { makePlacedPiece } from '../make-parts';
-import { BISCUIT_ENTRY, DOMINO_ENTRY } from '../../../catalogue/domain/hardware/joiner-hardware';
-import { CABINEO_ENTRY, CLAMEX_ENTRY } from '../../../catalogue/domain/hardware/knockdown-hardware';
 import {
-  APPLIANCE_KIT_ENTRY,
-  BOLT_ENTRY,
-  CABINET_HANGER_ENTRY,
-  CAM_ENTRY,
-  CARGO_MECHANISM_ENTRY,
-  CONFIRMAT_ENTRY,
-  DOWEL_ENTRY,
-  HANDLE_ENTRY,
-  HINGE_ENTRY,
-  FURNITURE_LEG_ENTRY, LEG_ENTRY, PLINTH_CLIP_ENTRY,
-  NAIL_ENTRY,
-  PLATE_ENTRY,
-  PUSH_TO_OPEN_ENTRY,
-  RAIL_ENTRY,
-  RAIL_SUPPORT_ENTRY,
-  DRAWER_CATCH_ENTRY,
-  DRAWER_LOCK_ENTRY,
-  RUNNER_ENTRY,
-  SCREW_ENTRY,
-  SHELF_BRACKET_ENTRY,
-  SHELF_PIN_ENTRY,
-  SLIDING_DAMPER_ENTRY,
-  SLIDING_PROFILE_ENTRY,
-  SLIDING_TRACK_ENTRY,
-  VENT_GRILLE_ENTRY,
-  WALL_BRACKET_ENTRY,
+  CARGO_MECHANISM_ENTRY, PUSH_TO_OPEN_ENTRY, RUNNER_ENTRY, VENT_GRILLE_ENTRY, isPlaced, requireHardware,
 } from '../../../catalogue/domain/hardware/hardware-registry';
 import { STOP_90 } from '../../../furniture/domain/wardrobe/hinges';
 import { HINGES, hinge, hingeDisplayName } from '../../../furniture/domain/wardrobe/hinge-rules';
 import { legLineName } from '../../../catalogue/domain/hardware/leg-line';
 import { hardwareVariantName, ownHardwareItem, sheetNotes } from '../../../catalogue/domain/hardware/piece-variants';
+import type { HardwareDisplaySpec } from '../../../catalogue/domain/hardware/hardware-types';
 import type { BuyLine } from '../make-assembly';
 import { ventilationGrille } from '../../../furniture/domain/kitchen/ventilation';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import { handlePurchaseLabel, resolveLeafHandle } from '../../../catalogue/domain/wardrobe/handles';
-import { fitting, type FittingHardware } from '../../../design/domain/wardrobe/fittings';
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry.js';
 import { installationKind } from '../../../design/domain/kitchen/kitchen-units';
 import { isKitchen } from '../../../design/domain/furniture/furniture-traits';
@@ -55,9 +27,13 @@ import { drawerFronts } from '../../../furniture/domain/drawings/drawer-fronts';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 interface Line { item: string; size: string; qty: number; marks: string[] }
 
+/** What a list calls hardware: its label, with its spec where the entry asks for it (less a length, which stands beside it). */
+const listName = ({ label, unit, defaultSpec, specInName }: HardwareDisplaySpec['listLine']) =>
+  specInName ? [label, defaultSpec.replace(/^\d+ mm /, ''), ...(unit === 'pair' ? [unit] : [])].join(', ') : label;
+
 /**
  * The hardware list: every hinge, runner, rail, fitting and handle the pieces need, added up across the job, with the
- * marks of the pieces each goes to. Fittings name their own hardware in the registry (FITTING_HARDWARE); doors take
+ * marks of the pieces each goes to. Fittings name their own hardware (`fittingHardware`); doors take
  * hinges by height, every cut front a handle; kitchen floor units stand on legs, wall units hang on hangers, tall
  * pieces are fixed to the wall.
  */
@@ -99,50 +75,18 @@ export function hardwareList(studioCtx: StudioContext, pieces: readonly PlacedPi
       if (frontGrips(studioCtx, d, b)) add(p, 'Handle rail profile', mm(b.x1 - b.x0) + ' mm long', 1);
       else if (resolveLeafHandle(studioCtx, resolveMaterials(d), b.handle).none) add(p, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1);
     }
-    // Fittings: what each is built with, sized to its place.
+    // Fittings: what each is built with that Make sets out part by part (a cargo frame), as the one thing bought, sized to its
+    // place. All else is counted where Make sets it out (below).
     const geometry = createWardrobeGeometry(studioCtx, () => d);
     geometry.widths().forEach((_, i) => geometry.computeLayout(i).forEach((pos, j) => {
       const it = d.secs[i]![j]!;
-      for (const h of (fitting(it.k)?.hardware ?? []) as readonly FittingHardware[]) {
-        // Runners, rails, shelf supports and the sets mounted whole are counted where Make sets them out (below).
-        if (h !== 'cargoMechanism') continue;
-        add(p, FITTING_HARDWARE[h].replace(/, one .*$/, ''), 'for ' + mm(pos.w) + ' wide', 1);
+      for (const entry of fittingHardware(it.k)) {
+        if (!isPlaced(entry)) add(p, listName(entry.display.listLine), 'for ' + mm(pos.w) + ' wide', 1);
       }
     }));
     made(studioCtx, p);
   }
   function made(studioCtx: StudioContext, p: PlacedPiece) {
-    const names: Record<FittingKind, string> = {
-      confirmat: CONFIRMAT_ENTRY.display.listLine.label,
-      cam: CAM_ENTRY.display.listLine.label,
-      bolt: BOLT_ENTRY.display.listLine.label,
-      dowel: DOWEL_ENTRY.display.listLine.label,
-      domino: DOMINO_ENTRY.display.listLine.label,
-      biscuit: BISCUIT_ENTRY.display.listLine.label,
-      cabineo: CABINEO_ENTRY.display.listLine.label,
-      clamex: CLAMEX_ENTRY.display.listLine.label,
-      screw: SCREW_ENTRY.display.listLine.label,
-      nail: NAIL_ENTRY.display.listLine.label,
-      pin: SHELF_PIN_ENTRY.display.listLine.label,
-      hinge: HINGE_ENTRY.display.listLine.label,
-      plate: PLATE_ENTRY.display.listLine.label,
-      runner: `${RUNNER_ENTRY.display.listLine.label}, ${RUNNER_ENTRY.display.listLine.defaultSpec.replace(/^\d+ mm /, '')}, ${RUNNER_ENTRY.display.listLine.unit}`,
-      drawerLock: `${DRAWER_LOCK_ENTRY.display.listLine.label}, ${DRAWER_LOCK_ENTRY.display.listLine.defaultSpec}`,
-      drawerCatch: `${DRAWER_CATCH_ENTRY.display.listLine.label}, ${DRAWER_CATCH_ENTRY.display.listLine.defaultSpec}`,
-      handle: HANDLE_ENTRY.display.listLine.label,
-      rail: RAIL_ENTRY.display.listLine.label,
-      support: RAIL_SUPPORT_ENTRY.display.listLine.label,
-      leg: LEG_ENTRY.display.listLine.label,
-      furnitureLeg: FURNITURE_LEG_ENTRY.display.listLine.label,
-      plinthClip: PLINTH_CLIP_ENTRY.display.listLine.label,
-      hanger: CABINET_HANGER_ENTRY.display.listLine.label,
-      bracket: WALL_BRACKET_ENTRY.display.listLine.label,
-      pullDownRail: FITTING_HARDWARE.pullDownRail, trouserRack: FITTING_HARDWARE.trouserRack, basket: FITTING_HARDWARE.basket, wasteBins: FITTING_HARDWARE.wasteBins,
-      liftFitting: FITTING_HARDWARE.liftFitting.replace(/, one .*$/, ''), cornerMechanism: FITTING_HARDWARE.cornerMechanism,
-      applianceKit: APPLIANCE_KIT_ENTRY.display.listLine.label, shelfBracket: SHELF_BRACKET_ENTRY.display.listLine.label,
-      slidingTrack: SLIDING_TRACK_ENTRY.display.listLine.label, slidingDamper: SLIDING_DAMPER_ENTRY.display.listLine.label,
-      slidingProfile: SLIDING_PROFILE_ENTRY.display.listLine.label,
-    };
     for (const line of makePlacedPiece(studioCtx, p, pieces)?.buy ?? []) {
       bought.push(line);
       const def = line.kind === 'hinge' ? (line.item ? hinge(studioCtx, line.item) : HINGES.find(h => h.size === line.size)) : undefined;
@@ -151,7 +95,7 @@ export function hardwareList(studioCtx: StudioContext, pieces: readonly PlacedPi
         : def ? def.cup ? def.cup.d+' mm cup' : 'compatible with frame/carrier; no cup drilling in glass' : line.kind==='runner' ? line.size+' mm' : line.size ?? '';
       // An own product of an entry with a collection (an own leg, an own flap stay) is named by its name and code (B48).
       const own = ownHardwareItem(studioCtx, line.kind, line.item);
-      let name = def ? hingeDisplayName(def) : legLineName(studioCtx, line) ?? (own ? hardwareVariantName(own) + (line.kind === 'runner' ? `, ${RUNNER_ENTRY.display.listLine.unit}` : '') : names[line.kind]);
+      let name = def ? hingeDisplayName(def) : legLineName(studioCtx, line) ?? (own ? hardwareVariantName(own) + (line.kind === 'runner' ? `, ${RUNNER_ENTRY.display.listLine.unit}` : '') : listName(requireHardware(line.kind).display.listLine));
       let itemSize = size;
       const cargoVariant = (key: string) => CARGO_MECHANISM_ENTRY.variants?.find(v => v.key === key);
       if (line.size?.includes('cargo frame') || (line.kind === 'support' && line.size?.includes('cargo'))) {

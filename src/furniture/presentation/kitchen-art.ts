@@ -128,10 +128,6 @@ export function kitchenFittingArt(kind: string): string {
   } else if (def.traits.includes('pullout') || kind === 'hob' || kind === 'flap') {
     front(y, h);
     bar(x + w / 2 - 12, kind === 'flap' ? y + h - 6 : y + Math.min(8, h / 2), 24, 0);
-  } else if (def.hardware?.includes('shelfSupports')) {
-    // Shelves: the open inside with its adjustable shelves; the unit's door closes it.
-    out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e3d9ca" stroke="#8d7d65" stroke-width="1"/>`);
-    for (let n = 1; n <= 2; n++) out.push(`<path d="M${x + 2} ${y + h * n / 3}h${w - 4}" stroke="#8d7d65" stroke-width="1.6"/>`);
   } else if (!ownsFront(kind)) {
     // An inside under the worktop (a sink's bowl and pipes): the unit's door closes it.
     out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e3d9ca" stroke="#8d7d65" stroke-width="1"/>`);

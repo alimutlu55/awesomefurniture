@@ -57,6 +57,7 @@ export const LEG_ENTRY = withOwnProducts({
     },
     drawingMark: { symbol: 'leg-foot', label: 'Leg' },
     listLine: { label: 'Adjustable leg', unit: 'pc', defaultSpec: '140' },
+    make: { icon: 'M9 4h6v13H9zM8 20h8', name: 'Leg' },
   },
   source: 'Adjustable kitchen plinth leg (80–150 mm height, ±15 mm levelling thread, 50 mm corner inset, 60 mm plinth setback) — generic European kitchen cabinet practice.',
   // B85: an own leg may give how far it adjusts (`heightMm`); the platform leg gives none, so it limits no plinth.
@@ -115,6 +116,7 @@ export const PLINTH_CLIP_ENTRY = {
     },
     drawingMark: { symbol: 'leg-foot', label: 'Plinth clip' },
     listLine: { label: 'Plinth clip', unit: 'pc', defaultSpec: 'snap-on leg clip' },
+    make: { icon: 'M6 8h12v8H6zM10 8V5h4v3' },
   },
   source: LEG_ENTRY.source,
 } satisfies HardwareEntry;
@@ -176,6 +178,7 @@ export const CABINET_HANGER_ENTRY = withOwnProducts({
     },
     drawingMark: { symbol: 'bracket-corner', label: 'Hanger' },
     listLine: { label: 'Cabinet hanger, adjustable', unit: 'pair', defaultSpec: 'pair' },
+    make: { icon: 'M5 6h14v5H5zM9 11l3 6 3-6', name: 'Hangers, pair' },
   },
   source: 'Concealed adjustable wall cabinet hanger pair (vertical & depth adjustment screws, 65 kg/pair rated on wall rail) — EN 15939 / generic cabinet hanging practice.',
 } satisfies HardwareEntry);
@@ -234,6 +237,7 @@ export const WALL_BRACKET_ENTRY = withOwnProducts({
     },
     drawingMark: { symbol: 'bracket-corner', label: 'Wall bracket' },
     listLine: { label: 'Wall fixing bracket', unit: 'pc', defaultSpec: 'anti-tip L-bracket' },
+    make: { icon: 'M7 4v16h10', name: 'Wall bracket' },
   },
   source: 'Anti-tip cabinet wall-restraint L-bracket (40 × 40 mm steel angle, 100 mm side inset at top board) — EN 14749 furniture stability practice.',
 } satisfies HardwareEntry);
@@ -289,6 +293,7 @@ export const SHELF_BRACKET_ENTRY = withOwnProducts({
     },
     drawingMark: { symbol: 'bracket-corner', label: 'Shelf bracket' },
     listLine: { label: 'Shelf bracket', unit: 'pc', defaultSpec: 'for 250 mm deep' },
+    make: { icon: 'M6 5v14h12M6 19 16 9' },
   },
   source: 'Heavy-duty wall shelf bracket (one at each end, maximum 800 mm centre spacing) — generic joinery installation practice.',
 } satisfies HardwareEntry);
