@@ -10,8 +10,8 @@ import { untranslated } from '../../src/kit/presentation/i18n/message';
 const messages: Record<string, string> = JSON.parse(readFileSync('src/kit/presentation/i18n/locales/de.json', 'utf8'));
 const known = Object.keys(messages), said = (text: string) => !untranslated(text, messages, 'de').length;
 
-/** What a value put into a text may be: a number, a thing, a mark, a size, or nothing. */
-const VALUES = ['12', 'Drawer', 'W1', '12 cm', ''];
+/** What a value put into a text may be: a number, a thing, a size, or nothing. */
+const VALUES = ['12', 'Drawer', '12 cm', ''];
 const literal = (text: string) => text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 /** Whether some way of filling a sentence's slots is translated: "Move it to the {left}". */
 const filled = (sentence: string) => {

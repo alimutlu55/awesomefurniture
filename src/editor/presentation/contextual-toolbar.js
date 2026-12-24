@@ -178,7 +178,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     /** More, the bar's last tool: opens the drawer with what `options` lists when it opens, and closes it again. */
     function moreButton(options) {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'tb'; b.dataset.action = 'more'; b.dataset.label = 'More';
+        b.type = 'button'; b.className = 'tb'; b.dataset.action = 'more'; b.dataset.label = 'More'; sense(b, 'more');
         b.setAttribute('aria-label', 'More'); b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false');
         b.innerHTML = icons.more + '<span>More</span>';
         // A tap opens More without a focus ring on its first tile: only a key press moves the focus there.

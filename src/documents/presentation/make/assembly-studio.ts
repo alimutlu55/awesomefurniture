@@ -35,7 +35,7 @@ interface StudioPage {
 /** Shows whether the assembly is explored or played, and which way. */
 function showMode({ root, q, text }: StudioPage, player: MakePlayer, explore: boolean) {
   root.classList.toggle('as-exploring', explore);
-  text('.as-mode-label', explore ? 'EXPLORE' : !player.playing ? 'PAUSED' : player.rate < 0 ? 'REVERSE' : 'PLAYBACK');
+  text('.as-mode-label', explore ? 'Explore' : !player.playing ? 'Paused' : player.rate < 0 ? 'Reverse' : 'Playback');
   q('.as-explore-hint').hidden = !explore;
   const mode = q('[data-studio="mode"]'), modeLabel = explore ? 'Playback' : 'Explore';
   mode.setAttribute('aria-pressed', String(explore));
@@ -92,7 +92,7 @@ export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, ac
   const root = doc.createElement('section');
   root.className = 'assembly-studio'; root.hidden = true;
   root.setAttribute('aria-label', 'Assembly Studio');
-  root.innerHTML = `<header class="as-header">${button('exit', 'Return to Furniture', 'back')}<div><b class="as-title">Assembly Studio</b><span class="as-mode-label">PLAYBACK</span></div>${button('fit', 'Frame assembly', 'fit')}</header>
+  root.innerHTML = `<header class="as-header">${button('exit', 'Return to Furniture', 'back')}<div><b class="as-title">Assembly Studio</b><span class="as-mode-label">Playback</span></div>${button('fit', 'Frame assembly', 'fit')}</header>
     <div class="as-explore-hint" hidden>Drag to orbit · Pinch to zoom and pan · Tap a part</div>
     <div class="as-inspector" hidden></div>
     <div class="as-bottom">
@@ -100,7 +100,7 @@ export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, ac
         <div class="as-plan-overview"></div></section>
       <section class="as-guide" aria-label="Step guidance" hidden><div class="as-guide-content"></div></section>
       <div class="as-console">
-        <div class="as-caption"><button type="button" data-studio="chapters" aria-expanded="false"><span class="as-eyebrow">ASSEMBLY</span><strong class="as-step-title"></strong></button>
+        <div class="as-caption"><button type="button" data-studio="chapters" aria-expanded="false"><span class="as-eyebrow">Assembly</span><strong class="as-step-title"></strong></button>
           <span class="as-step-count"></span>${button('guide', 'Step guidance', 'info', 'aria-expanded="false"')}</div>
         <p class="as-drawer-caption" role="status" hidden></p>
         <div class="as-progress">
@@ -161,7 +161,7 @@ export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, ac
       q('.as-chapter-list').innerHTML = piece.steps.map((step, k) => {
         const preview = piece.pax ? '' : chapterPreview(piece, k);
         const itemNames = step.fittings.map(f => hardwareDisplay(f).name);
-        const extra = itemNames.length > 2 ? ` +${itemNames.length - 2}` : '';
+        const extra = itemNames.length > 2 ? `<span> +${itemNames.length - 2}</span>` : '';
         const itemPill = itemNames.length
           ? `<span class="as-chapter-items" style="display:block;font-size:10.5px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(itemNames.slice(0, 2).join(', '))}${extra}</span>`
           : '';
