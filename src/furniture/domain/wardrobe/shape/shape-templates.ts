@@ -14,6 +14,8 @@ export interface ShapeTemplate {
   /** What a new wardrobe of it is called, where the shape's own name does not say it. */
   asPiece?: string;
   description: string;
+  /** Where it goes, in two or three words: under its name on a card. */
+  note: string;
   /** Proposed starting sections. Weights are relative, as in the editor design. */
   create(size: { w: number; h: number; maxN: number; thickness?: number | undefined; studioCtx: StudioContext }): { shape: WardrobeShape; n: number; wt: number[] };
 }
@@ -28,11 +30,11 @@ export function weightsFor(w: number, cuts: number[], thickness = DEFAULT_THICKN
 
 export const SHAPE_TEMPLATES: readonly ShapeTemplate[] = [
   {
-    id: 'regular', name: 'Regular', asPiece: 'Empty rectangular wardrobe', description: 'Rectangular wardrobe',
+    id: 'regular', name: 'Rectangular', asPiece: 'Empty rectangular wardrobe', description: 'Rectangular wardrobe', note: 'Empty, any size',
     create: ({ w, h }) => ({ shape: { template: 'regular', top: [{ x: 0, y: h }, { x: w, y: h }] }, n: 1, wt: bayWeights() }),
   },
   {
-    id: 'sloped', name: 'Sloped', description: 'Angled top for sloping ceilings',
+    id: 'sloped', name: 'Sloped', description: 'Angled top for sloping ceilings', note: 'Under a roof',
     create: ({ w, h, maxN }) => {
       const low = Math.max(MIN_OUTER_HEIGHT + 60, r(h - Math.min(90, w * .45)));
       const n = Math.min(2, maxN);
@@ -40,7 +42,7 @@ export const SHAPE_TEMPLATES: readonly ShapeTemplate[] = [
     },
   },
   {
-    id: 'stepped', name: 'Stepped', description: 'Different heights per section',
+    id: 'stepped', name: 'Stepped', description: 'Different heights per section', note: 'Round a beam',
     create: ({ w, h, maxN, thickness = DEFAULT_THICKNESS, studioCtx }) => {
       const n = Math.min(3, maxN), parts = partitionPositions(studioCtx, { w, n, wt: Array(n).fill(100), construction: { panelThicknessMm: Math.round(thickness * 10) } }), drop = Math.min(40,
           (h - MIN_OUTER_HEIGHT - 60) / Math.max(1, n - 1));
@@ -54,14 +56,14 @@ export const SHAPE_TEMPLATES: readonly ShapeTemplate[] = [
     },
   },
   {
-    id: 'under-stairs', name: 'Under-stairs', description: 'Follows a staircase above',
+    id: 'under-stairs', name: 'Under-stairs', description: 'Follows a staircase above', note: 'Follows the stairs',
     create: ({ w, h, maxN }) => {
       const n = Math.min(3, maxN), low = Math.max(MIN_OUTER_HEIGHT + 20, r(h * .3)), peak = r(w * .72);
       return { shape: { template: 'under-stairs', top: [{ x: 0, y: low }, { x: peak, y: h }, { x: w, y: h }] }, n, wt: bayWeights() };
     },
   },
   {
-    id: 'alcove', name: 'Recessed', description: 'Fits around a beam or boxing',
+    id: 'alcove', name: 'Recessed', description: 'Fits around a beam or boxing', note: 'In an alcove',
     create: ({ w, h, maxN, thickness = DEFAULT_THICKNESS }) => {
       if (maxN < 2) return { shape: { template: 'alcove', top: [{ x: 0, y: h }, { x: w, y: h }] }, n: 1, wt: bayWeights() };
       const box = Math.min(60, r(w * .3)), cut = r(w - box - thickness), drop = Math.min(40, h - MIN_OUTER_HEIGHT - 60);
@@ -74,7 +76,7 @@ export const SHAPE_TEMPLATES: readonly ShapeTemplate[] = [
   {
     // Half of the pieces people saved have a top they drew themselves, mostly for roofs and windows (analytics,
     // November 2026): the two most common outlines, ready to start from.
-    id: 'attic', name: 'Attic', description: 'Low at both ends, under a pitched roof',
+    id: 'attic', name: 'Attic', description: 'Low at both ends, under a pitched roof', note: 'Two slopes',
     create: ({ w, h, maxN, thickness = DEFAULT_THICKNESS }) => {
       if (maxN < 3) return { shape: { template: 'attic', top: [{ x: 0, y: h }, { x: w, y: h }] }, n: 1, wt: bayWeights() };
       // A 35° pitch at most: steeper, a screw driven down through the sloped top would barely reach the side under it.
@@ -84,7 +86,7 @@ export const SHAPE_TEMPLATES: readonly ShapeTemplate[] = [
     },
   },
   {
-    id: 'window', name: 'Around a window', description: 'Full height either side, low under the window',
+    id: 'window', name: 'Around a window', description: 'Full height either side, low under the window', note: 'Over and beside it',
     create: ({ w, h, maxN, thickness = DEFAULT_THICKNESS }) => {
       if (maxN < 3) return { shape: { template: 'window', top: [{ x: 0, y: h }, { x: w, y: h }] }, n: 1, wt: bayWeights() };
       const side = Math.min(60, r(w * .28)), low = Math.max(MIN_OUTER_HEIGHT + 20, Math.min(90, r(h - 60)));
@@ -97,7 +99,7 @@ export const SHAPE_TEMPLATES: readonly ShapeTemplate[] = [
     },
   },
   {
-    id: 'custom', name: 'Custom', description: 'Free-form top to shape yourself',
+    id: 'custom', name: 'Custom', description: 'Free-form top to shape yourself', note: 'Your own outline',
     create: ({ w, h, maxN }) => {
       const n = Math.min(2, maxN);
       return { shape: { template: 'custom', top: [{ x: 0, y: h }, { x: r(w / 3), y: h }, { x: r(w * 2 / 3), y: h }, { x: w, y: h }] }, n, wt: bayWeights() };

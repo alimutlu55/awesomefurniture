@@ -152,7 +152,7 @@
 /* Samples scrolling past go under the sheet's handle too, not between it and the row. */
 .mp-tools::before, .hp-head::before { content:''; position:absolute; left:-16px; right:-16px; bottom:100%; height:48px; background:#f8f6f2; }
 .mp-tools::after, .hp-head::after { content:''; position:absolute; left:-16px; right:-16px; top:0; bottom:0; z-index:-1; background:#f8f6f2; }
-@media (min-width:901px) { .mp-tools, .hp-head { top:var(--bar-head); padding-top:0; } .mp-tools::before, .hp-head::before { display:none; }
+@media (min-width:901px) { .mp-tools, .hp-head { top:0; padding-top:0; } .mp-tools::before, .hp-head::before { display:none; }
   /* The row takes the ground of the left bar and stands under its head (left-bar.css), so it reads as part of the head. */
   .mp-tools::after, .hp-head::after { left:-20px; right:-20px; background:var(--bar-ground); } .mp-title { display:none; } .mp-tools, .hp-head { justify-content:flex-end; } }
 /* The search field shows it is in use by its caret, as on iOS: no ring round it. */

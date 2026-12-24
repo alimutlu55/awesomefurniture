@@ -8,6 +8,9 @@ import { kitchenPresetArt } from './kitchen-art';
 import { createPiecePresetArt } from './piece-preset-art';
 import { createShapeArt } from './shape-art';
 
+/** A photo of the catalogue, by its name. */
+export const catalogPhoto = (name: string) => `<img alt="" draggable="false" loading="lazy" decoding="async" src="/assets/furniture/${name}.webp">`;
+
 /** The picture of a piece of the catalogue: its photo, or, for a business's own, its front drawn at the size it starts at. */
 export function createCatalogArt({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createCatalogArt');
@@ -20,7 +23,7 @@ export function createCatalogArt({ studioCtx }: { readonly studioCtx: StudioCont
     return kitchenPresetArt({ unit: start.unit.unit, parts: empty ? [] : start.unit.parts, ...(size ? { size } : {}) }, undefined, hobKindOf({ hobKind: startingHobKind(studioCtx) }).look);
   }
   return (piece: CatalogPiece): string => {
-    if (piece.photo) return `<img alt="" draggable="false" loading="lazy" decoding="async" src="/assets/furniture/${piece.photo}.webp">`;
+    if (piece.photo) return catalogPhoto(piece.photo);
     if (!drawn.has(piece.key)) drawn.set(piece.key, draw(piece));
     return drawn.get(piece.key)!;
   };

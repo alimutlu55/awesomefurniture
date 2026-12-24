@@ -1,0 +1,24 @@
+/* The sections of the left bar whose panels are a phone's sheets too: how those panels look beside the room, from the
+   section's parts (section-parts.css) and the bar's colours (left-bar.css). */
+@media (min-width:901px){
+ /* Size: the numbers, the drawing, the fits, the sections and the shapes. */
+ #app[data-left-bar] #left [data-wardrobe-controls]>h2{display:none!important}
+ #app[data-left-bar] #left .surface-shape-fields{gap:9px;margin:4px 0 14px}
+ #app[data-left-bar] #left .surface-shape-field{gap:0;padding:8px 6px 8px 10px;border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card);color:var(--bar-mute);font-size:12px;font-weight:400;line-height:1.3;cursor:text}
+ #app[data-left-bar] #left .surface-shape-field:focus-within{outline:2px solid var(--acc);outline-offset:1px}
+ #app[data-left-bar] #left .surface-shape-field .size-field{align-items:baseline;gap:3px;height:24px;padding:0;border:0;border-radius:0;background:none}
+ #app[data-left-bar] #left .surface-shape-field input{flex:0 1 auto;width:auto!important;field-sizing:content;min-width:24px;max-width:calc(100% - 22px);height:24px;min-height:0;color:var(--ink);font-size:18px!important;font-weight:650;outline:0}
+ #app[data-left-bar] #left .surface-shape-field small{font-size:12px;color:var(--bar-mute)}
+ #app[data-left-bar] #left .surface-shape-stage{border-radius:12px;background:var(--bar-tile)}
+ #app[data-left-bar] #left .surface-shape-svg .shape-wall{fill:none}
+ #app[data-left-bar] #left .surface-shape-svg .shape-solid{fill:var(--bar-tan);fill-opacity:.5}
+ #app[data-left-bar] #left .surface-shape-svg .shape-solid.problem{fill:var(--bad);fill-opacity:.16}
+ .fit-cards{margin-top:14px}
+ .fit-cards>.bar-hero{margin:0 0 14px}
+ #app[data-left-bar] #left :is(#section-row,.piece-stand-row){box-sizing:border-box;min-height:56px;margin:14px 0 22px;padding:8px 10px 8px 14px;border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card);color:var(--ink);font-size:13px;font-weight:600}
+ #app[data-left-bar] #left #nseg{gap:2px;padding:0;background:none}
+ #app[data-left-bar] #left[data-context-section="resize"] #nseg button{width:34px;min-width:0;height:34px;min-height:0;border:1px solid var(--bar-field);border-radius:50%;background:var(--bar-card);color:var(--ink);font-size:16px;line-height:1}
+ #app[data-left-bar] #left #nseg button:hover{background:var(--bar-round)}
+ #app[data-left-bar] #left #section-count{width:32px;height:34px;background:none;color:var(--ink);font-weight:650}
+ #left:not([data-shaped]) #size-shapes,#left[data-run-size] #size-shapes{display:none}
+}

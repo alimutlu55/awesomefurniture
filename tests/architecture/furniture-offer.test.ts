@@ -18,7 +18,7 @@ import { deserializeBusinessProfile } from '../../src/setup/infrastructure/seria
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createAddMenuPresenter } from '../../src/editor/presentation/add-menu-presenter.js';
-import { createShapeInspector } from '../../src/furniture/presentation/shape-inspector';
+import { shapeCards } from '../../src/furniture/presentation/shape-rail';
 import { starterDesignFromUrl } from '../../src/ideas/domain/project/starter-design';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { buildStarterDesign, createFirstPieces } from '../../src/ideas/application/projects/build-starter-design';
@@ -37,8 +37,6 @@ import { KITCHEN_MODULE, kitchenPresetCategory } from '../../src/furniture/domai
 import { completeProfile } from '../helpers/complete-profile';
 import { nothingChosen } from '../../src/editing/application/projects/editor-scene';
 import { worked } from '../helpers/worked';
-import { selectionOf } from '../helpers/selection';
-import { editsOf } from '../helpers/edits';
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
@@ -110,7 +108,7 @@ test('minimal: dressings only, no kitchen, and the regular shape alone', () => {
   assert.deepEqual(labels(offer.tiles), ['Dressings']);
   assert.deepEqual(ids(offer.rooms), ['dressing']);
   assert.deepEqual(ids(offer.tilesIn('dressing')), ['dressings']);
-  assert.deepEqual(labels(offer.shapes), ['Regular']);
+  assert.deepEqual(labels(offer.shapes), ['Rectangular']);
   assert.equal(offer.firstKind, 'wardrobe');
   assert.ok(!offer.offersKind('kitchen'));
   assert.equal(starter('starter=wardrobe&width=240&shape=alcove', offer), null, '?shape=alcove is refused');
@@ -156,7 +154,7 @@ test('a business\'s names: tiles, rooms, shapes and the path use them, a parent 
     'a parent the business does not offer still names the path, under the business\'s name');
   assert.equal(offer.categoryLabel('furniture'), 'Mobilier');
   assert.equal(labels(offer.rooms)[0], 'Chambre');
-  assert.deepEqual(labels(offer.shapes), ['Regular', 'Mansardé']);
+  assert.deepEqual(labels(offer.shapes), ['Rectangular', 'Mansardé']);
   assert.ok(offer.offersShape('sloped') && !offer.offersShape('attic'));
   const named = offerOf({ collections: { 'furniture-categories': { labels: { furniture: 'Mobilier', 'cabinets-storage': 'Rangements' } } } });
   assert.deepEqual(named.categoryPath('chests'), ['Mobilier', 'Rangements']);
@@ -273,29 +271,21 @@ test('saved designs open whatever the business offers: a wardrobe under kitchen-
   }
 });
 
-// ----- The Shape tool offers the business's shapes, and a piece's own (shape-inspector.ts). ----------------------------
+// ----- Size offers the business's shapes, and a piece's own (shape-rail.ts). --------------------------------------------
 
-test('the Shape tool: minimal shows Regular, and a saved sloped wardrobe keeps its own chip', () => {
-  const chipsOf = (offer: ReturnType<typeof readyMadeOffer> | undefined, template?: 'sloped') => {
-    const model = createEditorModel(platformPort);
-    const nodes = new Map<string, { innerHTML: string; textContent: string; open: boolean }>();
-    const $ = (selector: string) => nodes.get(selector) ?? nodes.set(selector, { innerHTML: '', textContent: '', open: false }).get(selector)!;
-    const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom: { $ } as never, model, sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort }), picking: {} as never,
-      selectionState: selectionOf(model), ...editsOf(model), callbacks: {}, offer: offer ?? readyMadeOffer(platformPort) });
-    if (template) inspector.chooseTemplate(template);
-    inspector.render();
-    const html = $('#shape-templates').innerHTML;
-    return { ids: [...html.matchAll(/data-template="([^"]*)"/g)].map(m => m[1]), on: [...html.matchAll(/shape-chip on" data-template="([^"]*)"/g)].map(m => m[1]),
-      names: [...html.matchAll(/<span>([^<]*)<\/span>/g)].map(m => m[1]) };
+test('the row of shapes: minimal shows Rectangular, and a saved sloped wardrobe keeps its own card', () => {
+  const cardsOf = (offer: ReturnType<typeof readyMadeOffer>, active = 'regular') => {
+    const cards = shapeCards(offer, active), found = (pattern: RegExp) => cards.flatMap(card => card.match(pattern)?.[1] ?? []);
+    return { ids: found(/data-template="([^"]*)"/), on: found(/data-template="([^"]*)" aria-pressed="true"/), names: found(/<b>([^<]*)<\/b>/) };
   };
-  const minimal = fixture('minimal');
-  assert.deepEqual(chipsOf(minimal).ids, ['regular']);
-  const sloped = chipsOf(minimal, 'sloped');
+  const minimal = fixture('minimal'), platform = readyMadeOffer(platformPort);
+  assert.deepEqual(cardsOf(minimal).ids, ['regular']);
+  const sloped = cardsOf(minimal, 'sloped');
   assert.deepEqual(sloped.ids, ['regular', 'sloped']);
   assert.deepEqual(sloped.on, ['sloped'], 'its own shape is shown as on');
-  assert.deepEqual(sloped.names, ['Regular', 'Sloped'], 'under the registry\'s name');
-  assert.deepEqual(chipsOf(undefined).ids, SHAPE_TEMPLATES.map(t => t.id), 'the platform: every shape');
-  const named = chipsOf(offerOf({ collections: { 'wardrobe-shapes': { labels: { sloped: 'Mansardé' } } } }));
+  assert.deepEqual(sloped.names, ['Rectangular', 'Sloped'], 'under the registry\'s name');
+  assert.deepEqual(cardsOf(platform).ids, SHAPE_TEMPLATES.map(t => t.id), 'the platform: every shape');
+  const named = cardsOf(offerOf({ collections: { 'wardrobe-shapes': { labels: { sloped: 'Mansardé' } } } }));
   assert.ok(named.names.includes('Mansardé') && !named.names.includes('Sloped'), 'the business\'s names');
 });
 

@@ -5,7 +5,6 @@ import { createShapeInspector } from '../../src/furniture/presentation/shape-ins
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
-import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { selectionOf } from '../helpers/selection';
 import { editsOf } from '../helpers/edits';
@@ -16,7 +15,7 @@ test('switching back to Regular keeps the active reshape session and its handles
   const model = createEditorModel(platform), selectionState = selectionOf(model, { shapeEditing: true, focusOn: true });
   const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom: {} as never, model,
     sceneCommands: createSceneCommands(() => model.scene, { studioCtx: platformPort }), picking: {} as never, selectionState,
-    ...editsOf(model), callbacks: {}, offer: furnitureOffer(platformPort),
+    ...editsOf(model), callbacks: {},
   });
   inspector.chooseTemplate('sloped');
   inspector.chooseTemplate('regular');

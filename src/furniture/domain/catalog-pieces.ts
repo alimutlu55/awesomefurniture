@@ -1,5 +1,6 @@
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import type { FurnitureCategory, FurnitureCategoryId } from '../../design/domain/furniture/furniture-taxonomy';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { kitchenUnit } from '../../design/domain/kitchen/kitchen-units';
 import { createKitchenDesign } from './kitchen/kitchen-design';
 import { isOwnUnitPreset, unitTypeOf, type CabinetPreset } from './kitchen/kitchen-unit-types';
@@ -110,4 +111,21 @@ export function furnitureCatalog(studioCtx: StudioContext, offer: FurnitureOffer
   };
   const pages = offer.categories.filter(entry => isTile(entry.id)).flatMap(entry => page(entry.id, entry.label));
   return { pages, rooms: offer.rooms.filter(room => pages.some(({ rooms }) => rooms[0] === room.id)).map(({ id, label }) => ({ id, label })) };
+}
+
+/** What a piece in the room is told by: what it was made from, and what stands in it. */
+export type StandingPiece = Pick<EditorDesign, 'piecePreset' | 'unit' | 'unitType' | 'shape' | 'secs'>;
+/** The piece of the catalogue that one in the room looks like most: made from the same thing, and of a kitchen's units, which
+ * keep no name, the one whose fittings it has. Undefined: the business no longer offers anything like it. */
+export function catalogPieceLike({ pages }: FurnitureCatalog, piece: StandingPiece): CatalogPiece | undefined {
+  const inside = [...new Set(piece.secs.flat().map(item => item.k))].sort().join(), pieces = pages.flatMap(page => page.pieces);
+  if (piece.unit !== undefined) {
+    const units = pieces.flatMap(entry => 'unit' in entry.start && entry.start.unit.unit === piece.unit ? [{ entry, unit: entry.start.unit }] : []);
+    const held = (unit: CabinetPreset) => [...new Set(unit.parts.map(([kind]) => kind as string))].sort().join();
+    return (units.find(({ unit }) => isOwnUnitPreset(unit) && unit.unitType === piece.unitType) ?? units.find(({ unit, entry }) => held(unit) === inside && entry.empty === !inside)
+      ?? units.find(({ entry }) => entry.empty === !inside) ?? units[0])?.entry;
+  }
+  const made = piece.piecePreset === undefined ? pieces.filter(({ start }) => 'shape' in start && start.shape === (piece.shape?.template ?? 'regular'))
+    : pieces.filter(({ start }) => 'preset' in start && start.preset.id === piece.piecePreset);
+  return made.find(({ empty }) => empty === !inside) ?? made[0];
 }

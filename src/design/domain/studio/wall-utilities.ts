@@ -13,6 +13,8 @@ export interface WallUtilitySpec {
   readonly kind: WallUtilityKind;
   readonly name: string;
   readonly description: string;
+  /** What it is for, in a few words on its card. */
+  readonly note: string;
   readonly width: number;
   readonly height: number;
   readonly sill: number;
@@ -21,12 +23,12 @@ export interface WallUtilitySpec {
 }
 
 export const WALL_UTILITIES: readonly WallUtilitySpec[] = [
-  { kind: 'water', name: 'Water pipes', description: 'Hot and cold supply valves and waste pipe on a wall', width: 24, height: 20, sill: 50, depth: 5 },
-  { kind: 'socket', name: 'Electrical point', description: 'Power socket outlet on a wall', width: 16, height: 10, sill: 110, depth: 2 },
-  { kind: 'duct', name: 'Extractor vent', description: 'Air duct outlet for an extractor hood or fan', width: 18, height: 18, sill: 215, depth: 3 },
-  { kind: 'gas', name: 'Gas point', description: 'Gas shut-off valve and connection point', width: 12, height: 16, sill: 65, depth: 4 },
-  { kind: 'radiator', name: 'Radiator', description: 'Wall-mounted heating radiator panel', width: 80, height: 60, sill: 15, depth: 10 },
-  { kind: 'switch', name: 'Light switch', description: 'Wall switch plate', width: 10, height: 10, sill: 105, depth: 2 },
+  { kind: 'water', name: 'Water pipes', description: 'Hot and cold supply valves and waste pipe on a wall', note: 'For a sink', width: 24, height: 20, sill: 50, depth: 5 },
+  { kind: 'socket', name: 'Electrical point', description: 'Power socket outlet on a wall', note: 'A socket', width: 16, height: 10, sill: 110, depth: 2 },
+  { kind: 'duct', name: 'Extractor vent', description: 'Air duct outlet for an extractor hood or fan', note: 'For a hood', width: 18, height: 18, sill: 215, depth: 3 },
+  { kind: 'gas', name: 'Gas point', description: 'Gas shut-off valve and connection point', note: 'For a hob', width: 12, height: 16, sill: 65, depth: 4 },
+  { kind: 'radiator', name: 'Radiator', description: 'Wall-mounted heating radiator panel', note: 'On the wall', width: 80, height: 60, sill: 15, depth: 10 },
+  { kind: 'switch', name: 'Light switch', description: 'Wall switch plate', note: 'By the door', width: 10, height: 10, sill: 105, depth: 2 },
 ];
 
 export const WALL_UTILITY_KINDS = WALL_UTILITIES.map(u => u.kind) as readonly WallUtilityKind[];

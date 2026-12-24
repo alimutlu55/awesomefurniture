@@ -3,8 +3,6 @@ import type { ShapeEdits } from '../application/shape-edits';
 import type { Selection } from '../../editing/application/selection';
 import { wardrobePanelThickness } from '../domain/wardrobe/carcass';
 import { addStep, MIN_SEGMENT, removePoint, resolveShape, setPanelAngle, setStepRise, shapePanels, splitPanel } from '../domain/wardrobe/shape/wardrobe-shape';
-import { shapeTemplates, createShapeArt } from './shape-art';
-import type { FurnitureOffer } from '../domain/furniture-offer';
 import { measureNumber, esc, unitSuffix } from '../../kit/presentation/editor-format.js';
 import { createShapeHandleEditing, type ShapeHandlePorts } from './shape-handle-editing';
 import { editProfilePoint, profileAt } from '../domain/wardrobe/shape/shape-handle-edit';
@@ -26,24 +24,14 @@ interface ShapeInspectorPorts {
     history: ShapeHandlePorts['history'];
     redraws: ShapeHandlePorts['redraws'];
     callbacks: { report?(message: string): void };
-    /** The shapes the business offers, under its names (B24). */
-    offer: Pick<FurnitureOffer, 'shapes' | 'offersShape'>;
 }
 /** Wardrobe-level skeleton editing: template choice, a precise panel list and
  * draggable break points on the model. Every change goes through scene commands,
  * which validate the geometry and refit fittings. */
-export function createShapeInspector({ dom, model, sceneCommands, picking, selectionState, history, redraws, callbacks, offer, studioCtx }: ShapeInspectorPorts) {
+export function createShapeInspector({ dom, model, sceneCommands, picking, selectionState, history, redraws, callbacks, studioCtx }: ShapeInspectorPorts) {
     requireStudioCtx(studioCtx, 'createShapeInspector');
-    const { templateArt } = createShapeArt({ studioCtx });
     const editing = createShapeHandleEditing({ studioCtx, model, sceneCommands, picking, history, redraws });
     const state = () => model.activeCabinet().state;
-    /** The chips: the offered shapes under the business's names, and the piece's own shape where it is no longer offered
-     * (a saved sloped wardrobe keeps its chip, under the registry's name), in the registry's order. */
-    const shapeChoices = () => {
-        const active = state().shape?.template ?? 'regular';
-        return shapeTemplates().filter(t => offer.offersShape(t.id) || t.id === active)
-            .map(t => ({ ...t, name: offer.shapes.find(entry => entry.id === t.id)?.label ?? t.name }));
-    };
     /** Editable skeleton; a regular wardrobe becomes a custom one once edited. */
     const current = (): WardrobeShape => resolveShape(studioCtx, state());
     const cursor = createShapeSplitCursor({ current: () => ({ id: model.activeCabinet().id, w: state().w, d: state().d, shape: current() }),
@@ -81,11 +69,7 @@ export function createShapeInspector({ dom, model, sceneCommands, picking, selec
     const row = (kind: string, k: number, label: string, meta: string, actions: string, fields: string) =>
         '<div class="shape-row' + (kind ? ' ' + kind : '') + '" data-' + (kind === 'panel' ? 'segment' : 'point') + '="' + k + '"><div class="shape-row-head"><b>' + esc(label) + '</b>' + (meta ? '<small>' + esc(meta) + '</small>' : '') + '<span class="shape-actions">' + actions + '</span></div><div class="shape-fields">' + fields + '</div></div>';
     function render() {
-        const templates = dom.$('#shape-templates'), panels = dom.$('#shape-panels'), fold = dom.$<HTMLDetailsElement>('#shape-fold');
-        const active = state().shape?.template ?? 'regular';
-        const current0 = shapeChoices().find(t => t.id === active);
-        dom.$('#shape-caption').textContent = current0 ? current0.name + ': ' + current0.description : '';
-        templates.innerHTML = shapeChoices().map(t => '<button type="button" class="shape-chip' + (t.id === active ? ' on' : '') + '" data-template="' + t.id + '" aria-pressed="' + (t.id === active) + '" title="' + esc(t.name + ' · ' + t.description) + '">' + templateArt(t.id, true) + '<span>' + esc(t.name) + '</span></button>').join('');
+        const panels = dom.$('#shape-panels'), fold = dom.$<HTMLDetailsElement>('#shape-fold');
         fold.open = !!selectionState.shapeEditing;
         const shape = current(), pts = shape.top, rows: string[] = [], panelsList = shapePanels(shape);
         const point = (k: number, label: string, withX: boolean) => {
@@ -144,10 +128,6 @@ export function createShapeInspector({ dom, model, sceneCommands, picking, selec
     }
 
     function bind(listen: (target: EventTarget, type: string, handler: (e: Event) => void) => void) {
-        listen(dom.$('#shape-templates'), 'click', e => {
-            const button = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-template]');
-            if (button) chooseTemplate(button.dataset.template as ShapeTemplateId);
-        });
         const panels = dom.$('#shape-panels');
         listen(panels, 'change', e => {
             const input = e.target as HTMLInputElement;
@@ -172,27 +152,6 @@ export function createShapeInspector({ dom, model, sceneCommands, picking, selec
             if (input.dataset?.k === 'angle') setSegment(Number(input.dataset.s));
         });
         listen(dom.$('#shape-panels'), 'focusout', () => setSegment(null));
-        // Each chip previews what its shape is; the line stays with the current shape otherwise.
-        const caption = (text: string) => { dom.$('#shape-caption').textContent = text; };
-        listen(dom.$('#shape-templates'), 'pointerover', e => {
-            const button = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-template]');
-            const t = shapeChoices().find(x => x.id === button?.dataset.template);
-            if (t) caption(t.name + ': ' + t.description);
-        });
-        listen(dom.$('#shape-templates'), 'focusin', e => {
-            const button = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-template]');
-            const t = shapeChoices().find(x => x.id === button?.dataset.template);
-            if (t) caption(t.name + ': ' + t.description);
-        });
-        // Leaving a chip only restores the caption. The chips themselves must not be redrawn
-        // here: a touch tap ends with pointerleave before its click, and a redrawn chip would
-        // swallow that click.
-        const restoreCaption = () => {
-            const active = state().shape?.template ?? 'regular', t = shapeChoices().find(x => x.id === active);
-            caption(t ? t.name + ': ' + t.description : '');
-        };
-        listen(dom.$('#shape-templates'), 'pointerleave', restoreCaption);
-        listen(dom.$('#shape-templates'), 'focusout', restoreCaption);
         listen(dom.$('#shape-fold'), 'toggle', () => {
             const open = dom.$<HTMLDetailsElement>('#shape-fold').open;
             if (open !== selectionState.shapeEditing) selectionState.change({ shapeEditing: open });

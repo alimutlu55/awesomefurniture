@@ -27,6 +27,8 @@ const hasKneeSpace = ({ state, chosen }: Section) => openFloorsOf(state).has(cho
 export function createKneeSpaceCard({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createKneeSpaceCard');
   return {
+    /** Whether the section is open to the floor; undefined where it cannot be. */
+    kneeSpace: (section: Section) => offersOpenFloor(studioCtx, section.state, section.chosen.bay) ? { open: hasKneeSpace(section) } : undefined,
     /** The card, none where the section cannot be open to the floor. */
     kneeSpaceCard(section: Section): string[] {
       if (!offersOpenFloor(studioCtx, section.state, section.chosen.bay)) return [];

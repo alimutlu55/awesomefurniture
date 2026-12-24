@@ -47,6 +47,7 @@ export function drawingMarkup({ profile, points, pick, guides, px, problem, box,
   if (profile.view === 'side') out.push(`<text class="shape-room" x="${n(box.x + box.w - 8 * px)}" y="${n(box.y + box.h - 8 * px)}" font-size="${n(11 * px)}" text-anchor="end">Room →</text>`);
   // The shape: filled, its outline, and the picked edge above it.
   out.push(`<path class="shape-solid${problem ? ' problem' : ''}" d="M${points.map(P).join('L')}Z"/>`);
+  if (profile.inside?.length) out.push(`<path class="shape-inside" d="${profile.inside.map(({ x, y0, y1 }) => `M${P({ x, y: y0 })}V${n(-y1)}`).join('')}"/>`);
   for (const g of guides) {
     const near = Math.abs(g.delta ?? 0) > .001;
     out.push(`<path class="shape-guide${near ? ' near' : ''}" d="M${P(g.a)}L${P(g.b)}"/>`);

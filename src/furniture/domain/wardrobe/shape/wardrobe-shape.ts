@@ -63,7 +63,7 @@ export function isRegularShape(shape: WardrobeShape | undefined): boolean {
 /** Net inner section widths, shared out by weight in whole millimetres (shareMillimetres), so the bays
  * plus every side panel and partition add up to the outer width exactly, with nothing lost to rounding.
  * A width off the millimetre grid (older saves) keeps its fraction in the last bay. */
-type SectionDesign = Pick<ShapedDesign, 'w' | 'n' | 'wt'> & PanelStockDesign & { unit?: string | undefined };
+export type SectionDesign = Pick<ShapedDesign, 'w' | 'n' | 'wt'> & PanelStockDesign & { unit?: string | undefined };
 export function sectionWidths(studioCtx: StudioContext, design: SectionDesign): number[] {
   if (installationKind(design)) return [design.w];
   const iw = design.w - (design.n + 1) * wardrobePanelThickness(studioCtx, design), mm = toMm(iw);

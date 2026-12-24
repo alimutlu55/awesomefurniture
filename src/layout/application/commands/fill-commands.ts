@@ -23,8 +23,9 @@ interface Ports {
   resize(axis: 'w' | 'h', value: number): boolean;
 }
 /** What filling the space beside the selected piece comes to, for the button that does it: fitted between two walls, or a
- * wall and something else, `space` apart; or grown by the `space` left beside it. Centimetres. */
-export interface FillOffer { readonly between: 'walls' | 'wall' | 'pieces'; readonly space: number }
+ * wall and something else, `space` apart; or grown by the `space` left beside it. Centimetres.
+ * `strips`: how many of its ends a filler strip then closes. */
+export interface FillOffer { readonly between: 'walls' | 'wall' | 'pieces'; readonly space: number; readonly strips: number }
 
 /** Filling the gap beside a piece. Kitchen units stand between walls and neighbours that are rarely a whole number of
  * unit widths apart, and a cabinet maker fills what is left by making a unit wider (up to FILL_REACH each side). A
@@ -99,7 +100,8 @@ export function createFillCommands({ getScene, active, checkpoint, discardCheckp
     fillOffer(): FillOffer | null {
       const fit = fitOf(active());
       if (!fit) return null;
-      return fit.second || fit.between === 'pieces' ? { between: 'pieces', space: fillableSpace() } : { between: fit.between, space: fit.space };
+      const strips = Object.keys(fit.strips).length;
+      return fit.second || fit.between === 'pieces' ? { between: 'pieces', space: fillableSpace(), strips } : { between: fit.between, space: fit.space, strips };
     },
     /** Fits the selected piece into the space beside it, between the walls or neighbours on either side: one undo step.
      * At a wall it leaves the gap its filler strip closes, and its doors are made equal. */

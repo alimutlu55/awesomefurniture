@@ -1,17 +1,12 @@
 import { createKneeSpaceCard } from './knee-space-card';
-import { pickerPreview } from '../../room/presentation/picker-preview';
+import { createAddPages } from './add-pages';
+import { fittingAttributes, fittingGroups, fittingName, isFull } from './fitting-cards';
+import { fittingPicture } from '../../furniture/presentation/fitting-picture';
 import { categoriesForSpace, createAddSuggestions, menuGroup, orderForSpace } from './add-suggestions.js';
-import { productArt as wardrobeFittingArt } from '../../furniture/presentation/product-art.js';
-import { kitchenFittingArt } from '../../furniture/presentation/kitchen-art';
-import { suits } from '../../design/domain/wardrobe/fittings';
 import { FURNITURE } from '../../furniture/domain/furniture';
 import { furnitureTraits } from '../../design/domain/furniture/furniture-traits';
-/** Card art: a kitchen fitting's front, or the wardrobe fitting's drawing (a shelf on a cupboard's pins draws as a shelf). @param {string} k */
-const productArt = k => pickerPreview(k, () => suits(k, 'wardrobe') ? wardrobeFittingArt(k) : kitchenFittingArt(k));
-import { shelfPossession } from '../../design/domain/wardrobe/possessions';
-import { fitting } from '../../design/domain/wardrobe/fittings';
+import { FITTING_GROUPS } from '../../design/domain/wardrobe/fittings';
 import { tags } from '../../kit/presentation/storage-tags.js';
-import { MODS } from '../../furniture/domain/wardrobe/catalog.js';
 import { esc, icon } from '../../kit/presentation/editor-format.js';
 import { createShapeArt } from '../../furniture/presentation/shape-art';
 import { createCatalogArt } from '../../furniture/presentation/catalog-art';
@@ -38,12 +33,13 @@ const SCENE_CATEGORIES = ['room', 'wall', 'utilities', 'openings', 'ceilings', '
  *   allowSketch?: boolean;
  *   allowStudio?: boolean;
  *   readyMade?: import('./furniture-catalog').ReadyMadeCards;
+ *   roomPage?: ReturnType<typeof import('../../layout/presentation/room-page').createRoomPage>;
  *   open?: () => boolean }} ports */
 export function createAddMenuPresenter({ studioCtx, $, model, geometry, addCabinet, roomProducts = () => '', kitchenProducts = () => '', addUnit = () => {}, offer,
-    allowAutoDesign = piece => furnitureTraits(piece).autoDesign, allowSketch = true, allowStudio = true, readyMade, open = () => false }) {
+    allowAutoDesign = piece => furnitureTraits(piece).autoDesign, allowSketch = true, allowStudio = true, readyMade, roomPage, open = () => false }) {
     requireStudioCtx(studioCtx, 'createAddMenuPresenter');
     const { templateArt } = createShapeArt({ studioCtx });
-    const { kneeSpaceCard, placeOfCard } = createKneeSpaceCard({ studioCtx });
+    const { kneeSpace, kneeSpaceCard, placeOfCard } = createKneeSpaceCard({ studioCtx });
     const addMenu = createAddSuggestions(studioCtx, () => model.activeCabinet(), geometry, offer.offersFitting, open);
     /** @type {ReturnType<typeof createFurnitureCatalog> | undefined} */
     let made;
@@ -57,23 +53,33 @@ export function createAddMenuPresenter({ studioCtx, $, model, geometry, addCabin
             else addCabinet(false, 'regular', undefined, presetChoice(studioCtx, start.preset.id, empty));
         },
     });
+    const pages = createAddPages({
+        document: $('#pop2').ownerDocument, sheet: $('#pop2'), room: roomPage,
+        fittings() {
+            const cards = [...addMenu.addSuggestions().list, ...moreCards()];
+            return { groups: fittingGroups(cards, kneeSpace(model.activeCabinet())), full: isFull(cards) };
+        },
+        plans: () => allowAutoDesign(model.activeCabinet().state), plan: () => $('#launch-wizard').click(),
+    });
+    /** What else fits the piece (fitting-fit.ts, D4), the best first. */
+    const moreCards = () => addMenu.moreSuggestions().filter(x => x.fit).sort((a, c) => c.s - a.s || a.o - c.o);
     function fittingChoices(categories, shapes, shapeButton) {
         const { list, intent } = addMenu.addSuggestions(), ranked = list.slice().sort((a, c) => (Number(c.fit) - Number(a.fit)) || c.s - a.s || a.o - c.o), feat = ranked.slice(0, 6);
         // More: the rest of what suits the space, then everything else that fits the piece (fitting-fit.ts, D4).
-        const more = addMenu.moreSuggestions().filter(x => x.fit).sort((a, c) => c.s - a.s || a.o - c.o);
-        const set = new Set(feat.map(x => x.k)), rest = [...list.filter(x => !set.has(x.k)).sort((a, c) => (Number(c.fit) - Number(a.fit)) || c.s - a.s || a.o - c.o), ...more], nm = x => x.label ?? (x.k === 'divider' ? 'Divider' : shelfPossession(x.k) ? shelfPossession(x.k).label : fitting(x.k)?.menu?.label ?? MODS[x.k].n), attr = x => x.k === 'divider' ? 'data-a="divider"' : shelfPossession(x.k) ? 'data-possession="' + x.k + '"' : 'data-m="' + x.k + '"';
+        const more = moreCards();
+        const set = new Set(feat.map(x => x.k)), rest = [...list.filter(x => !set.has(x.k)).sort((a, c) => (Number(c.fit) - Number(a.fit)) || c.s - a.s || a.o - c.o), ...more], nm = fittingName, attr = fittingAttributes;
         $('#add-intent').innerHTML = tags([(intent.match(/<b>(.*?)<\/b>/)?.[1] || '').replace(/\.$/, '').replace('Low space at floor level', 'Floor zone').replace('Roomy space within reach', 'Within reach').replace('Reaches above your ', 'Above reach ')]);
-        $('#padd').innerHTML = feat.map(x => '<button type="button" ' + attr(x) + (!x.fit ? ' class="no" aria-disabled="true"' : x.warn ? ' class="warn"' : '') + ' title="' + esc(nm(x) + (x.fit ? (x.warn ? ' · ' + x.hint : '') : ' · ' + x.hint)) + '">' + productArt(x.k) + '<span>' + nm(x) + '</span>' + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</button>').join('');
-        $('#padd2').innerHTML = rest.map(x => '<button type="button" ' + attr(x) + ' class="' + (!x.fit ? 'no' : x.warn ? 'warn' : '') + '" aria-disabled="' + !x.fit + '" title="' + esc(nm(x) + (x.hint ? ' · ' + x.hint : '')) + '">' + productArt(x.k) + '<span>' + nm(x) + '</span>' + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</button>').join('');
+        $('#padd').innerHTML = feat.map(x => '<button type="button" ' + attr(x) + (!x.fit ? ' class="no" aria-disabled="true"' : x.warn ? ' class="warn"' : '') + ' title="' + esc(nm(x) + (x.fit ? (x.warn ? ' · ' + x.hint : '') : ' · ' + x.hint)) + '">' + fittingPicture(x.k) + '<span>' + nm(x) + '</span>' + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</button>').join('');
+        $('#padd2').innerHTML = rest.map(x => '<button type="button" ' + attr(x) + ' class="' + (!x.fit ? 'no' : x.warn ? 'warn' : '') + '" aria-disabled="' + !x.fit + '" title="' + esc(nm(x) + (x.hint ? ' · ' + x.hint : '')) + '">' + fittingPicture(x.k) + '<span>' + nm(x) + '</span>' + (x.hint ? '<small>' + esc(x.hint) + '</small>' : '') + '</button>').join('');
         $('#more-count').textContent = String(rest.length);
         // Menu groups and phone order come from the fittings registry (fittings.ts, `menu`).
         const group = menuGroup;
         $('#padd-shapes').innerHTML = shapes.map(t => shapeButton(t, '')).join('');
         // The phone sheet follows the selected space: products and category pills in the order that suits it.
-        const forSpace = [...orderForSpace(list), ...more], pillOf = { storage: ['Storage', 'seasonal'], hanging: ['Hanging', 'short'], drawers: ['Drawers', 'drawer'], shelves: ['Shelves', 'shelf'], doors: ['Doors', 'cabinet'], appliances: ['Appliances', 'oven'] };
+        const forSpace = [...orderForSpace(list), ...more];
         // Only the categories this furniture offers anything in (a kitchen cabinet has no hanging, a wardrobe no appliances).
-        const offered = Object.keys(pillOf).filter(key => forSpace.some(x => menuGroup(x.k) === key));
-        const pills = categoriesForSpace(forSpace, offered).map(key => [key, ...pillOf[key]]);
+        const offered = FITTING_GROUPS.filter(({ key }) => forSpace.some(x => menuGroup(x.k) === key));
+        const pills = categoriesForSpace(forSpace, offered.map(({ key }) => key)).map(key => offered.find(of => of.key === key)).map(({ key, label, icon }) => [key, label, icon]);
         // Auto design takes the Add item pill's place in this row. Add item stays as the hidden "all" filter the sheet opens on.
         // Only furniture that Auto design can plan offers it (wardrobes, not cabinets).
         const autoDesign = allowAutoDesign(model.activeCabinet().state) ? '<button type="button" data-auto-design>'+icon('spark')+'<span>Auto design</span></button>' : '';
@@ -85,7 +91,7 @@ export function createAddMenuPresenter({ studioCtx, $, model, geometry, addCabin
         const scenePills = [...(allowStudio ? [['room', 'Walls', 'room-wall']] : []), ['wardrobe', 'Wardrobe', 'wardrobe'], ['kitchen', 'Cabinets', 'cabinet'], ...wallPills, ...(allowStudio ? [['furnishings', 'Furnishings', 'bed']] : [])];
         categories.innerHTML = autoDesign + [...scenePills, ...pills].map(([key, name, ic]) => '<button type="button" data-category="' + key + '" aria-pressed="false"' + tab(key) + wallTab(key) + studioTab(key) + (SCENE_CATEGORIES.includes(key) ? ' hidden' : '') + '>' + icon(ic) + '<span>' + name + '</span></button>').join('');
         (/** @type {HTMLButtonElement | null} */ (categories.querySelector('[data-auto-design]')))?.addEventListener('click', () => $('#launch-wizard').click());
-        const cards = forSpace.map(x => '<button type="button" '+attr(x)+' data-product-category="'+group(x.k)+'" aria-disabled="'+!x.fit+'" class="'+(!x.fit?'no':x.warn?'warn':'')+'" title="'+esc(nm(x)+(x.hint?' · '+x.hint:''))+'">'+productArt(x.k)+'<span>'+nm(x)+'</span></button>');
+        const cards = forSpace.map(x => '<button type="button" '+attr(x)+' data-product-category="'+group(x.k)+'" aria-disabled="'+!x.fit+'" class="'+(!x.fit?'no':x.warn?'warn':'')+'" title="'+esc(nm(x)+(x.hint?' · '+x.hint:''))+'">'+fittingPicture(x.k)+'<span>'+nm(x)+'</span></button>');
         // Knee space, among them though it is not a fitting (knee-space-card.ts); in no category of its own.
         const piece = model.activeCabinet();
         cards.splice(placeOfCard(piece.state, list.length), 0, ...kneeSpaceCard(piece));
@@ -102,12 +108,14 @@ export function createAddMenuPresenter({ studioCtx, $, model, geometry, addCabin
     function syncAddChoices() {
         if (shownFor !== space()) renderAddChoices();
         else if ($('#pop2').dataset.addContext === 'furniture') catalogue().sync();
+        else pages.sync();
     }
     function renderAddChoices() {
         shownFor = space();
         const browser = $('#pop2').querySelector('.mobile-add-browser');
         const categories = browser.querySelector('.mobile-add-categories'), products = browser.querySelector('.mobile-add-products');
         const context = $('#pop2').dataset.addContext;
+        pages.open(context);
         const heading = categories.ownerDocument.createElement('b');
         heading.className = 'add-context-title';
         // Add furniture is a catalogue of its own (furniture-catalog.ts), and fills the sheet.

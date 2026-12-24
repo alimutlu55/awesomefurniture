@@ -1,4 +1,4 @@
-import { popularPaints, loadPaints, paintLabel, searchPaints, type PaintColour } from '../domain/paints/paint-catalogue';
+import { popularByFamily, popularPaints, loadPaints, paintLabel, searchPaints, type PaintColour } from '../domain/paints/paint-catalogue';
 import { PAINT_FAMILIES } from '../domain/paints/paint-family';
 import { WALL_FINISHES, WALL_PAINTS, paintWalls, wallAppearance, type WallPaint } from '../domain/studio-paint';
 import type { Studio, StudioWall, WallFinish } from '../../design/domain/studio/studio';
@@ -14,6 +14,9 @@ interface PaintPanelPorts {
     /** Nothing is chosen and the room is painted: every wall takes the colour, shown from the first wall. */
     whole?(): boolean;
 }
+/** One colour as a card shows it; `on`: the walls have it. A maker's paint has an `id`. */
+export interface PaintSample { readonly id?: string | undefined; readonly color: string; readonly name: string; readonly line: string; readonly on: boolean }
+
 /** A closed row shows two lines of three; an open one grows a page at a time, so a family of hundreds stays quick. */
 const ROW_PREVIEW = 6, PAGE = 60;
 const MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>';
@@ -161,18 +164,37 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         listen(search, 'input', () => { shown.delete('results'); render(); });
     }
     let requested = false;
+    /** The makers' colours load once; what could not load is asked for again the next time. */
+    function load(then: () => void, failed: () => void) {
+        if (requested) return;
+        requested = true;
+        loadPaints().then(all => { paints = all; then(); }, () => { requested = false; failed(); });
+    }
     return {
         root,
+        /** The colour of the walls and, with it, popular ones that do not look alike: `count` in all, for who shows a few. Until
+         * the makers' colours are there it is the walls' own alone; `loaded` is called once they are. */
+        samples(count: number, loaded: () => void): PaintSample[] {
+            const wall = getStudio()?.walls[0];
+            if (!wall) return [];
+            if (!paints) load(() => { loaded(); if (body) render(); }, () => {});
+            const look = wallAppearance(wall), line = (paint: PaintColour | undefined) => paint ? paintLabel(paint).line : '';
+            const others = popularByFamily(paints ?? []).filter(paint => paint.id !== look.paint && paint.hex !== look.color);
+            return [{ id: look.paint, color: look.color, name: nameOf(wall), line: line(byId(look.paint)), on: true },
+                ...others.slice(0, count - 1).map(paint => ({ id: paint.id, color: paint.hex, name: paintLabel(paint).name, line: line(paint), on: false }))];
+        },
+        /** Gives every wall a paint, as one undo step. */
+        paintRoom(id: string) {
+            const wall = getStudio()?.walls[0], paint = byId(id);
+            if (wall && paint) editStudio(studio => paintWalls(studio, wall.id, { color: paint.hex, paint: id }, true));
+        },
         /** Called on every selection change: until Paint is opened (its panel attached), there is nothing to draw or load. */
         render() {
             if (!body) { if (!root.isConnected) return; build(); }
-            if (!requested) {
-                requested = true;
-                loadPaints().then(all => { paints = all; render(); }, () => {
-                    requested = false; built = '';
-                    body.replaceChildren(Object.assign(document.createElement('p'), { className: 'mp-empty', textContent: 'The colours could not load. Open Paint again to retry.' }));
-                });
-            }
+            load(render, () => {
+                built = '';
+                body.replaceChildren(Object.assign(document.createElement('p'), { className: 'mp-empty', textContent: 'The colours could not load. Open Paint again to retry.' }));
+            });
             render();
         },
     };

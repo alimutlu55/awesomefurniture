@@ -14,7 +14,6 @@ import { maxHeight, shapeProblems } from '../../src/furniture/domain/wardrobe/sh
 import { nothingChosen, type EditorCabinet } from '../../src/editing/application/projects/editor-scene';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
-import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { selectionOf } from '../helpers/selection';
 import { editsOf } from '../helpers/edits';
@@ -139,7 +138,7 @@ test('a handle stops at the ceiling, can move back down, and commits one undo st
   const inspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO,
     dom: {} as never, model: s.model, sceneCommands: s.commands,
     picking: { frontPoint: () => pointer }, selectionState: selectionOf(s.model, { focusOn: true }),
-    history: s.history, redraws: s.redraws, callbacks: {}, offer: furnitureOffer(platformPort),
+    history: s.history, redraws: s.redraws, callbacks: {},
   });
   const event = { pointerId: 1, preventDefault() {}, stopPropagation() {} } as PointerEvent;
   const target = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;

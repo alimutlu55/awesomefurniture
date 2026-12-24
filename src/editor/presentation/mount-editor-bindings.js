@@ -48,6 +48,7 @@ import { createSettingsPanel } from '../../kit/presentation/settings-panel';
 import { createNextSteps } from './next-steps';
 import { roomToolAction } from './room-tool-actions.js';
 import { bindLeftBar } from './left-bar-wiring';
+import { createChosenPicture } from './chosen-picture';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
 export function mountEditorBindings(ports) {
     const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, commandsOf, sceneCommands, history, changes, redraws, itemMenus, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track } = ports;
@@ -382,6 +383,7 @@ export function mountEditorBindings(ports) {
         else if (!doorToolAction(key, { selectionState, changes, model, commands, openControls, $, frontMotion, studioCtx })) openControls(key);
     };
     const leftBar = bindLeftBar({ dom, model, selectionState, history, changes, lifetime, viewModes, inspector, tools, make, allowStudio, shell, runTool, endTools, turned: () => refreshContextualToolbar($('#toolbar')),
+        describe: () => title.describe(selectionNow()), picture: createChosenPicture({ studioCtx, offer, model, selectionState }),
         selection: selectionNow, wholePiece: () => furnitureKind(model.activeCabinet().state), capabilities, allowed });
     const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: () => doors.placing() ? [] : tools.tools(), sections: leftBar, suggest: createNextSteps({ model, studioCtx }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
         used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:toolState,

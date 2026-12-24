@@ -1,6 +1,7 @@
-import { LEFT_BAR_SECTIONS, leftBarSection, nextSection, sectionOf, sectionTool, type LeftBarSection, type SectionId } from '../../layout/domain/pieces/left-bar-sections';
+import { LEFT_BAR_SECTIONS, leftBarSection, nextSection, sectionHeading, sectionOf, sectionTool, type LeftBarSection, type SectionId } from '../../layout/domain/pieces/left-bar-sections';
 import { icon } from '../../kit/presentation/editor-format.js';
 import type { Choice, createLeftBarChoice } from './left-bar-choice';
+import type { createLeftBarHead } from './left-bar-head';
 import type { createLeftBarPanels } from './left-bar-panels';
 
 export interface LeftBarPorts {
@@ -13,7 +14,9 @@ export interface LeftBarPorts {
   readonly show: HTMLElement;
   /** Whether the editor is wide enough for the bar. */
   readonly wide: { readonly matches: boolean } & Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
-  readonly panels: Pick<ReturnType<typeof createLeftBarPanels>, 'listen' | 'section' | 'guest' | 'any' | 'close'>;
+  readonly panels: Pick<ReturnType<typeof createLeftBarPanels>, 'listen' | 'section' | 'tool' | 'guest' | 'any' | 'close'>;
+  /** What stands over the panel of the open section. */
+  readonly head: Pick<ReturnType<typeof createLeftBarHead>, 'render' | 'listen'>;
   readonly choice: ReturnType<typeof createLeftBarChoice>;
   readonly changes: { listen(heard: () => void): () => void };
   /** How many edits the design has seen: another choice that came with one was made by it, not by a tap. */
@@ -42,10 +45,10 @@ export interface LeftBarPorts {
  * panel and it stays hidden, whatever they choose, until they press a section; a panel something else opens meanwhile shows
  * until it is closed. The panels themselves are the editor's own (left-bar-panels.ts), opened by their own tools.
  */
-export function createLeftBar({ document, app, hide, show, wide, panels, choice, changes, edits, has, run, endTools, toDesign, toPiece, report, turned, remembered, lifetime }: LeftBarPorts) {
+export function createLeftBar({ document, app, hide, show, wide, panels, head, choice, changes, edits, has, run, endTools, toDesign, toPiece, report, turned, remembered, lifetime }: LeftBarPorts) {
   const sections = LEFT_BAR_SECTIONS.filter(section => has(section.id)), buttons = new Map<SectionId, HTMLElement>();
   /** What was chosen, and how many edits there were, when the bar last looked. */
-  let was: Choice = { key: null, kind: '', tools: [], home: 'add' }, seen = edits();
+  let was: Choice = { key: null, kind: '', tools: [], home: 'add', whole: undefined }, seen = edits();
   /** The section last open, and the kind of part its panel was opened for. */
   let last: SectionId | null = null, openedFor = '';
   /** The section that is marked. */
@@ -86,6 +89,8 @@ export function createLeftBar({ document, app, hide, show, wide, panels, choice,
       b.setAttribute('aria-current', String(id === at));
       b.setAttribute('aria-disabled', String(!can(id)));
     }
+    // With a panel of no section over it the head stays as it is: it is covered.
+    if (at) head.render(sectionHeading(at, panels.tool()), leftBarSection(at));
     if (at !== marked) { marked = at; turned(); }
   }
 
@@ -139,6 +144,14 @@ export function createLeftBar({ document, app, hide, show, wide, panels, choice,
     draw();
   }
 
+  // Something else is chosen in the head: the same section, for that.
+  head.listen(choose => {
+    const id = marked;
+    opening = true;
+    try { choose(); } finally { opening = false; }
+    if (id) open(id, true);
+    draw();
+  });
   // The button that was pressed goes away with it: the one that undoes it takes the focus.
   lifetime.listen(hide, 'click', () => { remembered.hidden = true; panels.close(true); draw(); show.focus(); });
   lifetime.listen(show, 'click', () => { remembered.hidden = false; nothingFor = null; settle(); hide.focus(); });

@@ -1,7 +1,8 @@
 // Finding a piece in Add furniture: by a part of a word, without accents and capitals, by a size, and by the room there is.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fitsIn, pagesOf, searchFor } from '../../src/furniture/domain/catalog-search';
+import { searchFor } from '../../src/basics/domain/language/word-search';
+import { fitsIn, pagesOf } from '../../src/furniture/domain/catalog-search';
 import { furnitureCatalog } from '../../src/furniture/domain/catalog-pieces';
 import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';

@@ -37,6 +37,7 @@ export function createStudioResizePanel({ dom, fields, selection, prepare, paint
     }
     section.append(fields.root);
     section.querySelector('h2')!.textContent = view === 'opens' ? 'Opens' : 'Size';
+    if (view === 'opens') section.dataset.view = 'door-opens'; else delete section.dataset.view;
     prepare(); takeMobilePanel(dom, panel);
     panel.dataset.roomResize = ''; panel.dataset.contextSection = 'resize'; panel.dataset.sheetPosition = 'compact';
     fields.render();

@@ -3,7 +3,7 @@
    put together on the whole view) there is no bar, and its panels are the sheets of mobile-sheet.css.
    `--left-bar` is what it takes of the left: the room and all that stands over it begin there. */
 #left-bar,#left-panel{display:contents}
-#app:not([data-left-bar]) :is(#left-rail,#left-bar-hide){display:none!important}
+#app:not([data-left-bar]) :is(#left-rail,#left-bar-hide,#left-head){display:none!important}
 
 #app[data-left-bar]{
  --rail-width:80px;--panel-width:412px;--bar-gap:12px;--bar-head:66px;
@@ -43,23 +43,47 @@
 #left-rail #left-bar-show{margin-top:auto}
 #app[data-left-bar="open"] #left-bar-show{display:none}
 
-/* The panel. A section fills it; one of no section (the design check, the welcome) lies over that until it is closed. */
-#app[data-left-bar="open"] #left-panel{position:relative;display:block;width:var(--panel-width)}
+/* The panel: the head, and under it the section, which scrolls. A panel of no section (the design check, the welcome) lies
+   over both until it is closed, with a heading and a cross of its own. */
+#app[data-left-bar="open"] #left-panel{position:relative;display:flex;flex-direction:column;width:var(--panel-width)}
 #app[data-left-bar="hidden"] #left-panel{display:none}
+/* The head and the panel under it leave the same place at the side for a scroll bar, so their cards end at one line. */
+#left-head{flex:none;padding:22px 16px 14px 20px}
+#left-head,#app[data-left-bar] #left-panel>:is(#left,.pop){scrollbar-gutter:stable;scrollbar-width:thin}
+#left-head{overflow:hidden}
+#left-head[hidden]{display:none}
+#left-head .bar-title{padding-right:52px}
+#left-head .bar-about{margin-top:6px;padding-right:46px}
+.bar-who:not([hidden]){
+ position:relative;box-sizing:border-box;display:flex;align-items:center;gap:10px;min-height:52px;margin-top:14px;padding:6px 12px 6px 6px;border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card)
+}
+.bar-who>i:not([hidden]){flex:none;width:46px;height:38px;display:grid;place-items:center;overflow:hidden;border-radius:8px;background:var(--bar-tile)}
+.bar-who>i>:is(img,svg.product-art,.door-photo){position:static;display:block;width:100%;height:100%;object-fit:cover;background-size:cover;background-position:center}
+.bar-who>i>.ic{width:20px;height:20px}
+.bar-who>i[hidden]+span{padding-left:8px}
+.bar-who>span{flex:1;min-width:0}
+.bar-who b{display:block;font-size:13px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-who small{display:block;font-size:12px;line-height:1.35;color:var(--bar-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-who small.bad{color:var(--bad)}
+.bar-who>.ic{flex:none;width:18px;height:18px;color:var(--bar-mute)}
+.bar-who:not(.opens)>.ic{display:none}
+/* The menu is the browser's own, over the whole card. */
+#app .bar-who select{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;font-size:13px}
+.bar-who.opens:hover{border-color:var(--bar-quiet)}
+.bar-who:focus-within{outline:2px solid var(--acc);outline-offset:2px}
 #app[data-left-bar] #left-panel>:is(#left,.pop){
- position:absolute;z-index:1;inset:0;box-sizing:border-box;width:auto;height:auto;max-width:none;max-height:none;padding:0 20px 28px;border:0;border-radius:0;background:var(--bar-ground);
- box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;transition:none;animation:none;--mobile-sheet-exit:none;
- overflow:hidden auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#0000002e transparent
+ position:relative;z-index:1;flex:1;min-height:0;box-sizing:border-box;width:auto;height:auto;max-width:none;max-height:none;padding:2px 16px 28px 20px;border:0;border-radius:0;background:var(--bar-ground);
+ inset:auto;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;transition:none;animation:none;--mobile-sheet-exit:none;
+ overflow:hidden auto;overscroll-behavior-y:contain;scrollbar-color:#0000002e transparent
 }
-#app[data-left-bar] #left-panel>:is(#left,.pop).editor-panel{z-index:2}
+#app[data-left-bar] #left-panel>.editor-panel{position:absolute;z-index:2;inset:0;padding-top:0}
 :host([data-theme="dark"]) #app[data-left-bar] #left-panel>:is(#left,.pop){scrollbar-color:#ffffff2e transparent}
-#app[data-left-bar] #left-panel>*>.ph{
- position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;min-height:var(--bar-head);margin:0 -20px 8px;padding:16px 66px 8px 22px;border:0;background:var(--bar-ground)
+#app[data-left-bar] #left-panel>:is(#left,.pop:not(.editor-panel))>.ph{display:none}
+#app[data-left-bar] #left-panel>.editor-panel>.ph{
+ position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;min-height:var(--bar-head);margin:0 -16px 8px -20px;padding:16px 18px 8px 22px;border:0;background:var(--bar-ground)
 }
-#app[data-left-bar] #left-panel>*>.ph b{color:var(--ink);font-size:22px;font-weight:650;letter-spacing:-.4px;line-height:1.15}
-#app[data-left-bar] #left-panel>.editor-panel>.ph{padding-right:18px}
-/* A section is closed for another one, or the whole panel is hidden: it has no cross of its own. */
-#app[data-left-bar] #left-panel>:is(#left,.pop:not(.editor-panel))>.ph .pbtns,#app[data-left-bar] .make-close{display:none}
+#app[data-left-bar] #left-panel>.editor-panel>.ph b{color:var(--ink);font-size:22px;font-weight:650;letter-spacing:-.4px;line-height:1.15}
+#app[data-left-bar] .make-close{display:none}
 #left-bar-hide,#app[data-left-bar] .editor-panel .pbtns button{
  width:40px;height:40px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--bar-round);color:var(--ink);cursor:pointer
 }
@@ -70,6 +94,8 @@
 #app[data-left-bar] #left-panel:has(>.editor-panel.show:not(.make-panel)) #left-bar-hide{display:none}
 #app[data-left-bar] :is(#left-rail,#left-panel) :is(button,select,input):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
-/* What the bar holds now stands nowhere else. */
-#app[data-left-bar] :is(#designs-back,#designs-separator,#sidebar-toggle){display:none!important}
-#app[data-left-bar] #view-modes{left:calc(var(--left-bar) + 12px)}
+/* The Add sheet has a page of its own there (add-pages.ts). */
+#app[data-left-bar] #pop2[data-page]>.mobile-add-browser{display:none}
+
+/* What the bar holds now stands nowhere else: Room and Add say what is worked on, and the plan is a tool. */
+#app[data-left-bar] :is(#designs-back,#designs-separator,#sidebar-toggle,#view-modes){display:none!important}

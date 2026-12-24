@@ -84,7 +84,7 @@ try {
   assert.equal(await gallery.count(), 0);
   assert.deepEqual(await catalog.locator('[data-fc-room]').allTextContents(),
     ['All rooms','Bedroom','Living room','Hallway','Kitchen','Laundry','Dressing room']);
-  assert.equal(await catalog.locator('.fc-rail').count(),0);
+  assert.equal(await catalog.locator('.rail-cards').count(),0);
   assert.deepEqual(await catalog.locator('[data-fc-category]').evaluateAll(nodes=>nodes.map(n=>n.dataset.fcCategory)),
     ['wardrobe','chests','sideboards','shoe-cabinets','kitchen','laundry','dressings']);
   await catalog.locator('[data-fc-category=kitchen]').click();
