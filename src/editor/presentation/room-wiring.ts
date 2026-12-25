@@ -6,7 +6,6 @@ import { createRoomPieceEditor, hitPieceKey } from '../../layout/presentation/ro
 import { pieceWall, roomPieceKey, selectedPiece } from '../../layout/domain/pieces/pieces';
 import { createFurnishingPanel } from '../../layout/presentation/furnishing-panel';
 import { createStudioFields } from '../../layout/presentation/studio-fields';
-import { createRoomShapes } from '../../layout/presentation/room-shapes';
 import { createStudioResizePanel } from '../../layout/presentation/studio-resize-panel';
 import { createStudioPaintPanel } from '../../room/presentation/studio-paint-panel';
 import { createFixturePanel } from '../../layout/presentation/fixture-panel';
@@ -167,7 +166,6 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
     const typeAndFinish = { root: dom.document.createElement('div'), show(view: 'fixture-type' | 'fixture-finish') { fixturePanel!.show(view); furnishingPanel!.show(view); } };
     typeAndFinish.root.append(fixturePanel.root, furnishingPanel.root);
     resizePanel = createStudioResizePanel({ dom, fields, selection: editor.selection, paint: paintPanel, shape, fixture: typeAndFinish,
-        roomShapes: createRoomShapes({ document: dom.document as Document, getStudio: () => model.scene.studio, place: id => { sceneCommands.addStudioRoom(id); } }),
         prepare: () => { dom.$('#px').click(); late.camera().camRelease(); } });
 
     /** Escape leaves the room part; Delete removes it. Other keys are not meant for the wardrobes then. */
