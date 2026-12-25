@@ -57,7 +57,7 @@
 .xp-size legend span,.xp-size label,.xp-size small{color:var(--mute);font:500 12px system-ui}
 .xp-size label span{margin-top:4px;display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding-right:7px}
 .xp-size label span:focus-within{outline:2px solid var(--ink)}
-.xp-size label input[type=number]{background:none;min-width:0;width:100%;color:var(--ink);font:600 16px system-ui;padding:9px 0 9px 8px;outline:none;appearance:textfield}
+.xp-size label input:is([type=number],[data-number]){background:none;min-width:0;width:100%;color:var(--ink);font:600 16px system-ui;padding:9px 0 9px 8px;outline:none;appearance:textfield}
 .xp-size input::-webkit-inner-spin-button,.xp-size input::-webkit-outer-spin-button{-webkit-appearance:none}
 .xp-welcome .xp-foot{gap:4px}
 .xp-welcome .xp-foot .xp-next:not(:disabled){background:var(--ink);color:var(--panel);padding-inline:16px}

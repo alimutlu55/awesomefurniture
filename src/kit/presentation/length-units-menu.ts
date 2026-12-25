@@ -1,5 +1,5 @@
 import { LENGTH_UNITS, type LengthUnit } from '../../basics/domain/geometry/length-units';
-import { bindLengthInputs } from './length-inputs';
+import { bindNumberInputs } from './number-inputs';
 import { currentLengthUnit, onLengthUnitChange, setLengthUnit } from './length-unit-state';
 
 interface Ports {
@@ -27,6 +27,6 @@ export function bindLengthUnits({ dom, lifetime, redraw }: Ports) {
     setLengthUnit(button.dataset.unit as LengthUnit);
   });
   lifetime.cleanup(onLengthUnitChange(unit => { show(unit); redraw(); }));
-  bindLengthInputs(menu.getRootNode() as ShadowRoot | Document, undo => lifetime.cleanup(undo));
+  bindNumberInputs(menu.getRootNode() as ShadowRoot | Document, undo => lifetime.cleanup(undo));
   lifetime.cleanup(() => row.remove());
 }

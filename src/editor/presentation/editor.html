@@ -35,15 +35,15 @@
 <aside id="left" aria-label="Cabinet properties">
  <div class="wardrobe-header"><h1><select id="wardrobe-select" aria-label="Selected wardrobe"></select></h1><button id="wardrobe-add" aria-label="Add wardrobe" title="Add wardrobe"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h11v16H4zM9.5 4v16M7.3 11.2v1.8M11.7 11.2v1.8M19 8.5v6M16 11.5h6"/></svg></button></div>
 <div id="left-body">
-<h2 class="ct">Size</h2><div id="wardrobe-size-drawing"></div>
+<h2 class="ct" data-wardrobe-section="resize">Size</h2><div id="wardrobe-size-drawing"></div>
 <div class="cabinet-shape-controls">
 <details class="fold shape-fold" id="shape-fold"><summary>Adjust panels</summary><div id="shape-panels" class="shape-panels"></div></details>
 </div><div id="sliders"></div>
-<h2>Sections</h2><div class="size-row bar-setting" id="section-row"><span>Sections</span><div id="nseg" role="group" aria-label="Number of sections"><button type="button" id="sec-minus" aria-label="Merge selected section" title="Merge selected section · Undo available">−</button><span id="section-count" aria-live="polite"></span><button type="button" id="sec-plus" aria-label="Split selected section" title="Split selected section · Undo available">+</button></div></div><div id="size-shapes" class="bar-only"></div><div id="size-sketch" hidden></div>
+<h2 data-wardrobe-section="sections">Sections</h2><div class="size-row bar-setting" id="section-row"><span>Sections</span><div id="nseg" role="group" aria-label="Number of sections"><button type="button" id="sec-minus" aria-label="Merge selected section" title="Merge selected section · Undo available">−</button><span id="section-count" aria-live="polite"></span><button type="button" id="sec-plus" aria-label="Split selected section" title="Split selected section · Undo available">+</button></div></div><div id="size-shapes" class="bar-only"></div><div id="size-sketch" hidden></div>
 
 
- <h2>Finish</h2><div class="row" id="fins"></div>
- <h2>Doors</h2><div class="door-grid"><button data-d="none">None</button><button data-d="hinged">Hinged</button><button data-d="glass">Glass</button><button id="open">Open / close</button></div>
+ <h2 data-wardrobe-section="material">Finish</h2><div class="row" id="fins"></div>
+ <h2 data-wardrobe-section="doors">Doors</h2><div class="door-grid"><button data-d="none">None</button><button data-d="hinged">Hinged</button><button data-d="glass">Glass</button><button id="open">Open / close</button></div>
 
 <div class="reset-row"><button type="button" id="reset-all" class="reset-wardrobe" title="Reset · Undo available"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg><span>Reset wardrobe</span></button><button type="button" id="remove-wardrobe" class="reset-wardrobe" title="Remove · Undo available" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg><span>Remove wardrobe</span></button></div>
 </div>

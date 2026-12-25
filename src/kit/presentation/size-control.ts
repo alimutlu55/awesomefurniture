@@ -1,4 +1,6 @@
 import { esc } from './editor-format.js';
+import { NUMBER_INPUT } from './number-inputs';
+import { lengthWithUnit } from './length-unit-state';
 
 const sliding = new WeakSet<HTMLInputElement>();
 /** Keep the track stable for the entire gesture; its value always reflects the applied geometry. */
@@ -83,10 +85,10 @@ export function bindSizeNumber({ input, lifetime, commit, started = () => {}, fi
 
 export function syncResizeFields(container: ParentNode) {
     for (const control of container.querySelectorAll('.resize-field-control')) {
-        const input = control.querySelector<HTMLInputElement>('input[type="number"]')!, range = control.querySelector<HTMLInputElement>('input[type="range"]')!;
+        const input = control.querySelector<HTMLInputElement>(NUMBER_INPUT)!, range = control.querySelector<HTMLInputElement>('input[type="range"]')!;
         syncSizeRange(range, input.min || '0', input.max || '400', input.value, input.disabled);
         range.setAttribute('aria-label', 'Adjust ' + input.getAttribute('aria-label')!.toLowerCase());
-        range.setAttribute('aria-valuetext', input.value + ' cm');
+        range.setAttribute('aria-valuetext', lengthWithUnit(Number(input.value)));
     }
 }
 

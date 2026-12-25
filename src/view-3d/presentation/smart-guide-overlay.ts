@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import { createInteriorSmartGuides } from '../../furniture/presentation/interior-smart-guides';
 import { cabinetFrame, createSceneSmartGuides, rotationSmartGuides } from '../../layout/presentation/scene-smart-guides';
+import { NUMBER_INPUT } from '../../kit/presentation/number-inputs';
 import { roomSmartGuides } from '../../room/presentation/room-smart-guides';
 import { isAligned, selectSmartGuides, type GuidePoint, type SmartGuide } from '../../kit/presentation/smart-guides';
 import type { CreateCabinetRendererPorts } from './cabinet-renderer.ports';
@@ -45,8 +46,8 @@ export function createSmartGuideOverlay({ studioCtx, dom, model, resources, inte
                 side: active.dataset.side === 'rear' ? 'rear' : 'front', axis: active.dataset.k! } };
         }
         if (!active.hasAttribute('data-smart-guide-active')) return null;
-        const input = active.matches('input[type="number"]') ? active
-            : active.closest('.resize-field-control')?.querySelector<HTMLElement>('input[type="number"]');
+        const input = active.matches(NUMBER_INPUT) ? active
+            : active.closest('.resize-field-control')?.querySelector<HTMLElement>(NUMBER_INPUT);
         return input ? { key: input.dataset.roomField ?? dom.controlId(input), room: input.dataset.roomField !== undefined } : null;
     }
     function candidates(): { key: string; guides: SmartGuide[] } {

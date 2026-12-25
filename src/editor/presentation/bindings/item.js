@@ -68,7 +68,7 @@ export function bindItemPanel({ dom, interactions, selectionState, geometry, mod
             + '<div class="pr door-hang fitting-option" id="itray" role="group" aria-label="How the shoe tray lies" hidden><span>Tray</span><div class="door-hang-seg">'
             + '<button type="button" data-tray="flat" title="A level tray">Flat</button>'
             + '<button type="button" data-tray="angled" title="Angled down towards the front: the shoes show their toes">Angled</button></div></div>'
-            + '<div class="pr door-hang fitting-option" id="iset" role="group" aria-label="Which set of bins" hidden><span>Bins</span><div class="door-hang-seg">'
+            + '<div class="pr door-hang fitting-option" id="iset" role="group" aria-label="Which set of bins" data-i18n-sense="bins" hidden><span>Bins</span><div class="door-hang-seg">'
             + '<button type="button" data-set="tall">Tall</button><button type="button" data-set="low" title="Leaves room over it for a sink’s bowl">Low</button></div></div>');
     }
     lifetime.listen($('#pop3'), 'click', e => {

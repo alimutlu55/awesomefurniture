@@ -11,7 +11,7 @@ const ROWS = [['thickness', 'Thickness'], ['edge', 'Edge'], ['front', 'Overhang,
 /** Legs & top's rows for the chosen piece's top (furniture/application/commands/top-commands.ts, legs-top-panel.ts): how thick it is,
  * its edge, and how far it stands out past the fronts and past the sides.
  * A row that does not apply is hidden; a choice the piece cannot take now is dimmed and says why when pressed. */
-export const topRows = () => ROWS.map(([row, label]) => choiceRow('top-' + row, label)).join('');
+export const topRows = () => ROWS.map(([row, label]) => choiceRow('top-' + row, label, '', row === 'edge' ? 'edge' : '')).join('');
 
 /** The change a press on one of the rows' buttons asks for, or null for any other button. */
 export function topEditOf(button: HTMLElement): TopEdit | null {

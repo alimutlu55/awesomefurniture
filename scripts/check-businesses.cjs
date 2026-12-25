@@ -181,7 +181,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
 
       // B76: the Size panel's fields offer joinery's limits, not the platform's: the wardrobe's carcass 19–22 mm;
       // a base unit's plinth 10–16 cm and front thickness 1.8–2.6 cm. The number field shows joinery's millimetres (its
-      // attributes; its min and max properties read centimetres, length-inputs.ts); the slider works in centimetres.
+      // attributes; its min and max properties read centimetres, number-inputs.ts); the slider works in centimetres.
       const ends = locator => locator.evaluate(input => {
         const range = input.closest('.size-control')?.querySelector('input[type="range"]');
         return { input: [input.getAttribute('min'), input.getAttribute('max')], ...(range ? { range: [range.min, range.max] } : {}) };

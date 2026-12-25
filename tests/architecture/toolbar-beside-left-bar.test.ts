@@ -65,4 +65,7 @@ test('a phone is offered what comes next for the piece that is chosen, and nothi
   assert.deepEqual(next('wardrobe', { ...inside, doors: 'hinged' }), ['make'], 'one that is whole');
   assert.deepEqual(next('wardrobe', wardrobe({ secs: [[]], n: 1, w: 80, doors: 'hinged', dividers: [{ i: 0, orientation: 'horizontal', x: 0, y: 40 }] })), ['make'], 'a fixed shelf is a fitting too');
   for (const selection of ['none', 'all', 'leaf', 'item', 'wall', 'several', 'placing']) assert.deepEqual(next(selection, inside), [], selection);
+  const said = (items: readonly object[]) => stepsOf('wardrobe', [wardrobe({ secs: [items], n: 1, w: 80, h: 200, doors: 'none' })])[0]!.text;
+  assert.equal(said([{ k: 'drawer', h: 20 }]), 'See how it is built.', 'a piece with room left is not called filled');
+  assert.equal(said([{ k: 'shelf', h: 60 }, { k: 'shelf', h: 60 }, { k: 'shelf', h: 65 }]), 'Filled. See how it is built.');
 });

@@ -24,6 +24,7 @@ export function mountMakeChrome({ doc, lifetime, app, panels, view, desktop, bac
   const panel = doc.createElement('div');
   panel.className = 'pop editor-panel make-panel';
   panel.dataset.contextSection = 'make-parts';
+  panel.dataset.fixedUnit = '';
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Parts');
   panel.innerHTML = '<div class="ph"><b class="make-title" data-i18n-sense="board">Parts</b><span class="pbtns"><button type="button" class="make-back" aria-label="All parts" title="All parts">‹</button>'

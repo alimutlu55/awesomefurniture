@@ -15,7 +15,7 @@ export function createPiecePicker(ports: PiecePickerPorts) {
   let load: PickLoad | null = null;
   const picked: number[] = [];
   const bar = doc.createElement('div');
-  bar.className = 'piece-picker'; bar.hidden = true; bar.setAttribute('role', 'toolbar');
+  bar.className = 'piece-picker'; bar.hidden = true; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Selection');
   bar.innerHTML = `<button type="button" class="pp-close" data-pick-close aria-label="Cancel">${CROSS}</button><i class="pp-swatch" aria-hidden="true"></i>`
     + '<span class="pp-count" aria-live="polite"></span><button type="button" class="pp-apply" data-pick-apply>Apply</button>';
   const marks = createPieceMarks(view, id => ports.pieceScreen(id), ports.followers);
