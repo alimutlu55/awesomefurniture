@@ -99,12 +99,12 @@ test('3D studio renderer builds pickable meshes for wall utilities without cutti
     cabinetGroup.add(panel);
     scene.add(cabinetGroup);
 
-    syncFurnitureTransparency([cabinetGroup], true, scene);
+    syncFurnitureTransparency([cabinetGroup], () => true, scene);
     assert.equal(panel.material.transparent, true);
     assert.ok(Math.abs(panel.material.opacity - 0.22) < 1e-6);
     assert.equal(panel.material.depthWrite, false);
 
-    syncFurnitureTransparency([cabinetGroup], false, scene);
+    syncFurnitureTransparency([cabinetGroup], () => false, scene);
     assert.equal(panel.material, origMat);
     assert.equal(panel.material.opacity, 1);
     renderer.dispose();

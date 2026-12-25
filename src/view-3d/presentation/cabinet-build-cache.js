@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { collectRenderAssets, disposeCabinetGroup } from './render-disposal';
+import { stepBack } from './wardrobe-occlusion';
 import { drawnSettings } from '../../design/domain/design-settings';
 
 /** What the selection adds to the drawing of the piece it is in. */
@@ -59,6 +60,7 @@ export function createCabinetBuildCache({ resources, boards, clothes, bags, trou
         const entry = cache.get(id);
         if (entry) {
             resources.scene.remove(entry.Gr);
+            stepBack(entry.Gr, false);
             disposeCabinetGroup(entry.Gr, sharedMaterials, sharedGeometries);
             entry.labs?.forEach(l => {
                 if (!l.el?.classList?.contains('shape-handle') && !l.el?.classList?.contains('array-grip')) {

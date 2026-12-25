@@ -72,6 +72,7 @@ interface EditorControls {
     "#left-bar": HTMLElementTagNameMap["div"];
     "#left-rail": HTMLElementTagNameMap["nav"];
     "#left-bar-back": HTMLElementTagNameMap["button"];
+    "#left-sections": HTMLElementTagNameMap["div"];
     "#left-bar-show": HTMLElementTagNameMap["button"];
     "#left-bar-hide": HTMLElementTagNameMap["button"];
     "#left-panel": HTMLElementTagNameMap["div"];

@@ -52,15 +52,14 @@ export function handToView({ interactionState: state, interactions, camera, touc
 }
 
 /** Whether the press is not for the furniture: a tool that is on has it, or the room. */
-export function takenBefore({ measure, make, picker, doors, room, picking, renderState }:
-    Pick<Ports, 'measure' | 'make' | 'picker' | 'doors' | 'room' | 'picking' | 'renderState'>, e: PointerEvent): boolean {
+export function takenBefore({ measure, make, picker, doors, room }: Pick<Ports, 'measure' | 'make' | 'picker' | 'doors' | 'room'>, e: PointerEvent): boolean {
   // Measuring: a press on a surface starts a measure there (measure-tool.ts); off every surface the drag turns the view.
   if (measure?.grab(e)) return true;
   // In Make nothing is dragged: a drag turns the view and a tap picks a part, as on empty space. So while picking pieces,
   // and in Fronts, where a tap hangs or chooses a door (door-mode.ts).
   if (make?.active || picker?.active() || doors?.active()) return true;
-  // The selected room surface moves unless furniture is in front of it.
-  return !!room?.grab(e, picking.cast(e, renderState.allHits));
+  // What is chosen of the room moves, whatever furniture stands in front of it: that is locked meanwhile.
+  return !!room?.grab(e);
 }
 
 /** What the press is on: the chosen fitting or divider (`part`), or else the piece under the pointer (`piece`). Two selection

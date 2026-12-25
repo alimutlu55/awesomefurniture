@@ -1,4 +1,5 @@
 import { optionalControl } from '../../../kit/presentation/editor-dom.js';
+import { roomOpen } from '../../../editing/application/layer';
 import { panelsOverRoom } from '../../../kit/presentation/panel-over-room';
 import { deleteKey, letterKey, moveKey, turnKey, walkKey } from './cabinet-keys.js';
 /** Escape and other global keys.
@@ -8,7 +9,8 @@ export function bindEscapeKey(ports) {
     const { dom, lifetime } = ports;
     lifetime.listen(dom.window, 'keydown', e => {
         if (e.key === 'Escape' && releaseOne(ports)) return;
-        if (notForThePiece(dom, e)) return;
+        // In Room the furniture is locked, to the keys too: there the letters are the plan's (W draws a wall).
+        if (roomOpen(ports.selectionState) || notForThePiece(dom, e)) return;
         // The first whose key it is takes it.
         turnKey(ports, e) || moveKey(ports, e) || walkKey(ports, e) || deleteKey(ports, e) || letterKey(ports, e);
     });

@@ -1,7 +1,6 @@
 import { MAX_LEAVES } from '../../../design/domain/wardrobe/front-settings';
 import { FURNITURE } from '../../../furniture/domain/furniture';
 import { moduleCapabilities } from '../../../furniture/domain/part-capabilities';
-import { onSectionPage, opensSection } from './left-bar-sections';
 /** Selection-specific editing commands, independent of DOM and viewport layout. */
 /** Furniture tools act on the selected piece. Moving needs no tool: drag the furniture, item or divider. */
 /**
@@ -126,7 +125,12 @@ export const allMoreActions = [['share', 'Share']];
 /** Tools: each changes what a tap on the furniture does until Done, whatever is selected. They stand in every More of
  * Furniture under Tools (the toolbar's drawer). Copy finish is the panels' Select: the pieces that take a finish. */
 export const TOOL_ACTIONS = [['measure', 'Measure'], ['copy-finish', 'Copy finish'], ['select-several', 'Select several']];
-/** The tools that take a part away. On a bar they are the bin beside the part's name, never a tool among the others. */
+/** The tools that work on the furniture as it stands in the 3D view: a front that opens, a point that is measured, pieces
+ * picked one by one, a board that is placed, a piece taken apart. A plan shows none of that, so from there they go to the 3D view. */
+const MODEL_TOOLS = [...TOOL_ACTIONS.map(([key]) => key), 'open-all', 'open-fronts', 'open-drawer', 'leaf-open', 'leaf-divide', 'leaf-shelf', 'make', 'cutting-list'];
+/** @param {string} key */
+export const needsModel = key => MODEL_TOOLS.includes(key);
+/** The tools that take a part away. On a phone's bar they are the bin beside the part's name, never a tool among the others. */
 const REMOVE_TOOLS = ['remove', 'leaf-remove'];
 /** @param {string} key */
 export const isRemoveTool = key => REMOVE_TOOLS.includes(key);
@@ -168,7 +172,7 @@ export function personTools() {
         fitting: [...PART_TOOLS.fitting, ...PART_TOOLS.fittingMore], board: PART_TOOLS.board,
         none: actions.none, studio: actions.studio,
         // The bars of several pieces at once hold the piece's own tools too (Add, Drawings): only theirs are listed here.
-        all: [['all-finish'], ['all-doors'], ['line-up'], ['several-duplicate'], ['several-done'], OPEN_ALL], tools: [...TOOL_ACTIONS, PLAN], installation: [...actions.installation, ...installationMoreActions],
+        all: [['all-finish'], ['all-doors'], ['line-up'], ['several-duplicate'], ['several-done'], OPEN_ALL], tools: TOOL_ACTIONS, installation: [...actions.installation, ...installationMoreActions],
         fixture: [...actions.fixture, ...Object.values(roomPieceType), ['fixture-size'], ['fixture-finish'], ['turn']],
         make: [...actions.make, ...makeViewActions], wall: actions.wall,
         // A door is an opening and every built-in a ceiling shape: their bars differ, the parts an agent reaches do not.
@@ -227,56 +231,43 @@ function toolsOf(selection, capabilities, allowed = allAllowed) {
     const { bar, overflow, more } = barOf(selection, capabilities, allowed), tools = [...bar, ...overflow];
     return [...tools, ...(more ? moreActionsFor(selection, allowed, capabilities) : []).filter(([key]) => !tools.some(([other]) => other === key))];
 }
-/** The keys of those it can use now: a phone's, or those it has beside the left bar.
- * @param {string} selection @param {object} [capabilities] @param {(key: string) => boolean} [allowed] @param {boolean} [beside] @returns {string[]} */
-export const usableTools = (selection, capabilities, allowed = allAllowed, beside = false) =>
-    (beside ? toolsBeside : toolsOf)(selection, capabilities, allowed).map(([key]) => key).filter(key => !blockedReason(selection, capabilities, key));
+/** The keys of those it can use now.
+ * @param {string} selection @param {object} [capabilities] @param {(key: string) => boolean} [allowed] @returns {string[]} */
+export const usableTools = (selection, capabilities, allowed = allAllowed) =>
+    toolsOf(selection, capabilities, allowed).map(([key]) => key).filter(key => !blockedReason(selection, capabilities, key));
 /** Whether a selection has a More of its own (beside one that only holds the tools that did not fit its bar).
  * @param {string} selection @param {object} [capabilities] */
 export const hasOwnMore = (selection, capabilities, allowed = allAllowed) => barOf(selection, capabilities, allowed).more;
 
-const PLAN = ['plan', '2D plan', 'The room from above'], OPEN_ALL = ['open-all', 'Open doors', 'Open or close every front in the room'];
-const [MEASURE, COPY_FINISH] = TOOL_ACTIONS;
-/** What only the bar beside the left bar has: a phone turns a piece by its handle and has the plan in its Room switch. */
+const OPEN_ALL = ['open-all', 'Open doors', 'Open or close every front in the room'];
+const [MEASURE] = TOOL_ACTIONS;
+/** What only the bar beside the left bar has: a phone turns a piece by its handle. */
 const BESIDE_ONLY = {
     piece: [['turn-piece', 'Turn', 'Turn it a quarter', 'turn']],
-    none: [PLAN, MEASURE], all: [OPEN_ALL, PLAN], run: [OPEN_ALL, PLAN], studio: [PLAN, MEASURE], wall: [PLAN, MEASURE],
-    several: [COPY_FINISH, ['several-done', 'Done']], make: [['drawings', 'Drawings']],
+    none: [MEASURE], all: [OPEN_ALL], run: [OPEN_ALL], studio: [MEASURE], several: [['several-done', 'Done']],
 };
-const EVERY_PIECE = ['open-all', 'measure', 'select-several', 'plan'];
-/** What stands on the bar beside the left bar, in this order: what is done to the selection at once. Its other tools are in
- * More, so a new tool stands there until it is named here. */
+const EVERY_PIECE = ['open-all', 'measure', 'select-several'];
+/** What stands on the bar beside the left bar, in this order: what is done to the selection at once. Whatever else a selection
+ * can do is chosen in the left bar (left-bar-sections.ts). */
 const BESIDE_BAR = {
-    piece: ['open-fronts', 'duplicate', 'turn-piece', 'measure'],
-    front: ['leaf-open', 'leaf-divide', 'leaf-shelf', 'leaf-hinge', ...Array.from({ length: MAX_LEAVES }, (_, n) => 'leaves-' + (n + 1)), 'leaf-facts'],
-    fitting: ['open-drawer', 'duplicate', 'stores', 'item-hinge'],
+    piece: ['open-fronts', 'duplicate', 'turn-piece', 'measure', 'reset'],
+    front: ['leaf-open', 'leaf-hinge', ...Array.from({ length: MAX_LEAVES }, (_, n) => 'leaves-' + (n + 1)), 'leaf-divide', 'leaf-shelf',
+        'leaf-join-up', 'leaf-join-down', 'leaf-join-left', 'leaf-join-right', 'leaf-separate', 'leaf-facts'],
+    fitting: ['open-drawer', 'stores', 'item-hinge', 'duplicate'],
     board: ['shelf-held', 'duplicate'],
-    none: ['plan', 'measure'], all: EVERY_PIECE, run: EVERY_PIECE, several: ['line-up', 'several-duplicate', 'copy-finish'],
+    none: ['measure'], all: EVERY_PIECE, run: EVERY_PIECE, several: ['line-up', 'several-duplicate', 'several-done'], make: ['make-done'],
     installation: ['duplicate'], fixture: ['duplicate'],
-    make: ['make-assembly', 'make-fronts', 'make-measures', 'make-view'],
-    studio: ['plan', 'measure'], wall: ['split', 'plan', 'measure'], opening: ['duplicate'], door: ['door-opens', 'duplicate'],
-    ceiling: ['duplicate'], stairs: ['flip'], slope: ['slope-wall'], 'room-fixture': ['fixture-type', 'duplicate'], 'room-furnishing': ['furnishing-type', 'turn', 'duplicate'],
+    studio: ['measure'], wall: ['split'], opening: ['duplicate'], door: ['door-opens', 'duplicate'],
+    ceiling: ['duplicate'], stairs: ['flip'], slope: ['slope-wall'], 'room-fixture': ['duplicate'], 'room-furnishing': ['turn', 'duplicate'],
 };
-/** The tools that end what a person is in the middle of: on the bar beside the left bar, the arrow back beside its name. */
-const LEAVE_TOOLS = ['make-done', 'several-done'];
-/** Every tool a selection has there, each once. */
-function toolsBeside(selection, capabilities, allowed) {
-    const part = partOf(selection), only = BESIDE_ONLY[part ?? selection] ?? [];
-    return [...toolsOf(selection, capabilities, allowed), ...(part ? partTools(only, capabilitiesOf(selection, capabilities)) : only).filter(([key]) => allowed(key))];
-}
 /**
- * The tools of a selection beside the left bar, on a wider screen: those on the `bar`, those in its `more`, and the one that
- * leaves it. A tool that a section of the left bar opens with (a size, a finish, what to add: left-bar-sections.ts) or has on its page stands
- * here nowhere. `shared`: the tools of TOOL_ACTIONS there are now; Make has a bar of its own.
+ * The toolbar's tools beside the left bar, on a wider screen: what is done to the selection at once, and last what takes it
+ * away. `shared`: the tools of TOOL_ACTIONS there are now.
  * @param {string} selection @param {object | undefined} capabilities @param {(key: string) => boolean} allowed @param {string[][]} [shared]
- * @returns {{ bar: string[][], more: string[][], leave: string[] | undefined }} */
+ * @returns {string[][]} */
 export function besideTools(selection, capabilities, allowed = allAllowed, shared = []) {
-    const order = BESIDE_BAR[partOf(selection) ?? selection] ?? [], own = toolsBeside(selection, capabilities, allowed);
-    const also = OWN_BAR.includes(selection) ? [] : shared.filter(([key]) => !own.some(([other]) => other === key));
-    const keys = own.map(([key]) => key), tools = [...own, ...also].filter(([key]) => !opensSection(key, keys) && !onSectionPage(key) && !isRemoveTool(key));
-    return {
-        bar: order.flatMap(key => tools.filter(([other]) => other === key)),
-        more: tools.filter(([key]) => !order.includes(key) && !LEAVE_TOOLS.includes(key)),
-        leave: tools.find(([key]) => LEAVE_TOOLS.includes(key)),
-    };
+    const part = partOf(selection), only = BESIDE_ONLY[part ?? selection] ?? [], removal = removeTool(selection, capabilities, allowed);
+    const tools = [...toolsOf(selection, capabilities, allowed), ...(part ? partTools(only, capabilitiesOf(selection, capabilities)) : only).filter(([key]) => allowed(key)), ...shared];
+    const bar = (BESIDE_BAR[part ?? selection] ?? []).map(key => tools.find(([other]) => other === key));
+    return [...bar, removal].filter(tool => tool !== undefined);
 }

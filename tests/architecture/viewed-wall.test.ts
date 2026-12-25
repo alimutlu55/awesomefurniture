@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
-import { viewedWall } from '../../src/room/domain/viewed-wall';
+import { nearestSpot, viewedWall } from '../../src/room/domain/viewed-wall';
 import { wallLine } from '../../src/design/domain/studio/studio';
 
 const room = rectangleStudio(200, 400);
@@ -34,4 +34,11 @@ test('the view gives the point on the wall straight ahead, so a new piece stands
     assert.ok(Math.abs(spot.along! - along) < 1e-6, `${spot.along} ≠ ${along}`);
   }
   assert.equal(viewedSpot(room, { x: 2000, z: 100 }, { x: 0, z: -1 })?.along, undefined, 'beyond the room: the faced wall, no point');
+});
+test('something dropped on the plan goes to the wall nearest it, in front of that point, of the room it is dropped in', () => {
+  for (const wall of room.walls) {
+    const line = wallLine(room, wall)!, near = { x: line.a.x + line.ux * 90 + line.nx * 20, z: line.a.z + line.uz * 90 + line.nz * 20 }, spot = nearestSpot(room, near)!;
+    assert.deepEqual([spot.wall, Math.round(spot.along! * 1e6) / 1e6], [wall.id, 90]);
+  }
+  assert.equal(nearestSpot({ ...room, walls: [] }, { x: 0, z: 0 }), undefined);
 });

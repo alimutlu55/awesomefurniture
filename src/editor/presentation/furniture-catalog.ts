@@ -8,7 +8,7 @@ import { esc, icon, measureNumber, unitSuffix } from '../../kit/presentation/edi
 import { translate } from '../../kit/presentation/i18n/language';
 import { createCardRail } from '../../kit/presentation/card-rail';
 import { createFindBar } from '../../kit/presentation/find-bar';
-import { chip, groupHeading as heading, headingLink, heroCard, lookToggle, nothingHere } from '../../kit/presentation/section-parts';
+import { chip, groupHeading as heading, heroCard, lookToggle, nothingHere } from '../../kit/presentation/section-parts';
 import { bindCatalogDrag } from '../../room/presentation/catalog-drag';
 
 export type ReadyMadeCards = ReturnType<typeof import('../../ideas/presentation/ready-made-placement').createReadyMade>;
@@ -28,9 +28,6 @@ export interface FurnitureCatalogPorts {
 
 /** So many categories show at first; the others follow when asked for. */
 const FIRST_CATEGORIES = 8;
-/** A sign that tells the rooms apart at a glance. A room without one has its name alone. */
-const ROOM_SIGNS: Readonly<Record<string, string>> = { living: '🛋️', bedroom: '🛏️', kitchen: '🍳', hallway: '🚪', laundry: '🧺', dressing: '👗',
-  office: '💼', bathroom: '🛁', dining: '🍷', kids: '🧸', garage: '🧰', gym: '🏋️' };
 
 const sizeText = ({ w, h, d }: NonNullable<CatalogPiece['size']>) => [w, h, d].map(measureNumber).join(' × ') + unitSuffix();
 
@@ -43,18 +40,18 @@ const sizeText = ({ w, h, d }: NonNullable<CatalogPiece['size']>) => [w, h, d].m
 export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf, add, allowSketch, ready, roomSize }: FurnitureCatalogPorts) {
   const pieces = new Map(catalog.pages.flatMap(page => page.pieces).map(piece => [piece.key, piece]));
   /** What a person chose here: the room and the filter stay while the editor is open, the category is picked each time. */
-  let room = 'all', space: Space = {}, open: string | null = null, asList = false, allCategories = false, allRooms = false;
+  let room = 'all', space: Space = {}, open: string | null = null, asList = false, allCategories = false;
 
   const host = document.createElement('div');
   host.className = 'furniture-catalog';
-  host.innerHTML = `<header class="fc-top bar-only"><nav class="fc-way" aria-label="Where you are"></nav><h2 class="bar-title"></h2><p class="bar-about"></p></header><div class="fc-body"></div>`;
+  host.innerHTML = `<header class="fc-top bar-only"><nav class="fc-way" aria-label="Where you are"></nav></header><div class="fc-body"></div>`;
   const find = createFindBar({ document, id: 'furniture-filter', typed: () => { draw(); }, cleared: () => { space = {}; room = 'all'; for (const field of find.fields.querySelectorAll('input')) field.value = ''; draw(); },
     filter: `<label class="bar-filter-one"><span>Room</span><select></select></label>
       <div role="group" aria-label="Fits in a space of"><b>Fits in a space of</b><div class="fc-space">${[['w', 'Width'], ['h', 'Height'], ['d', 'Depth']].map(([side, name]) =>
         `<label><span>${name}</span><i><input type="number" min="0" step="1" inputmode="decimal" data-fc-side="${side}"><small>cm</small></i></label>`).join('')}</div></div>` });
   const $ = <T extends HTMLElement>(selector: string) => host.querySelector<T>(selector)!;
   $('.fc-top').append(find.host);
-  const way = $('.fc-way'), title = $('h2'), about = $('.bar-about'), body = $('.fc-body'), rooms = $<HTMLSelectElement>('select');
+  const way = $('.fc-way'), body = $('.fc-body'), rooms = $<HTMLSelectElement>('select');
 
   /** The pages from a tile down to the one called `id`. */
   const trailTo = (id: string, pages: readonly CatalogPage[]): CatalogPage[] => {
@@ -101,13 +98,10 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
   }
 
   function drawHome(pages: readonly CatalogPage[]) {
-    const shown = allCategories ? pages : pages.slice(0, FIRST_CATEGORIES), more = catalog.rooms.length + 1;
-    title.textContent = 'Add furniture';
-    about.textContent = 'Place ready-made room layouts, browse categories, or sketch custom pieces';
+    const shown = allCategories ? pages : pages.slice(0, FIRST_CATEGORIES);
     body.innerHTML = (allowSketch ? SKETCH_HERO : '')
-      + heading('Filter by Room', undefined, headingLink(`data-fc-all-rooms aria-expanded="${allRooms}"`, allRooms ? 'Show less' : `View all (${more})`))
-      + `<div class="bar-chips fc-rooms${allRooms ? ' wrap' : ''}" role="group" aria-label="Room">${chip({ attributes: 'data-fc-room="all"', on: room === 'all', label: 'All rooms', sign: icon('home') })}${catalog.rooms.map(({ id, label }) =>
-        chip({ attributes: `data-fc-room="${esc(id)}"`, on: room === id, label, sign: ROOM_SIGNS[id] })).join('')}</div>`
+      + `<div class="fc-rooms sheet-only" role="group" aria-label="Room">${chip({ attributes: 'data-fc-room="all"', on: room === 'all', label: 'All rooms' })}${catalog.rooms.map(({ id, label }) =>
+        chip({ attributes: `data-fc-room="${esc(id)}"`, on: room === id, label })).join('')}</div>`
       + `<b class="fc-title sheet-only">Categories</b>${heading('Categories', pages.length, lookToggle(asList))}` + tiles(shown, allowSketch ? SKETCH_TILE : '')
       + (shown.length < pages.length ? `<button type="button" class="fc-more" data-fc-all>Show all ${pages.length} categories</button>` : '')
       + (pages.length ? '' : nothing('No piece fits this filter. Make the space larger, or draw the piece yourself.'));
@@ -117,10 +111,9 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
   function drawPage(trail: readonly CatalogPage[], pages: readonly CatalogPage[]) {
     const page = trail.at(-1)!, level = page.groups.length ? page : trail.at(-2) ?? page;
     const loose = page.pieces.filter(piece => !page.groups.some(group => group.pieces.includes(piece)));
-    title.textContent = page.label;
-    about.textContent = 'Tap + to add, or drag a piece into the room';
     way.innerHTML = [['', 'Add furniture'], ...trail.slice(0, -1).map(({ id, label }) => [id, label])].map(([id, label], i) =>
-      (i ? '<span aria-hidden="true">/</span>' : '') + `<button type="button" data-fc-category="${esc(id!)}">${i ? '' : icon('back')}<span>${esc(label!)}</span></button>`).join('');
+      (i ? '<span aria-hidden="true">/</span>' : '') + `<button type="button" data-fc-category="${esc(id!)}">${i ? '' : icon('back')}<span>${esc(label!)}</span></button>`).join('')
+      + `<span aria-hidden="true">/</span><b aria-current="page">${esc(page.label)}</b>`;
     body.innerHTML = '<button type="button" class="fc-back sheet-only" data-fc-category="">‹ All furniture</button>'
       + `<b class="fc-title sheet-only">${page.pieces.every(piece => piece.empty) ? 'Start with an empty shape' : esc(trail[0]!.label)}</b><small class="fc-path sheet-only">Tap to add or drag into the room</small>`
       + (level.groups.length ? `<div class="bar-chips wrap fc-groups bar-only" role="group" aria-label="${esc(level.label)}">${chip({ attributes: `data-fc-category="${esc(level.id)}"`, on: level === page, label: 'All', count: level.pieces.length })}${level.groups.map(({ id, label, pieces: held }) =>
@@ -140,8 +133,6 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
     };
     for (const page of pages) look(page, []);
     const categories = pages.filter(page => finds(said(page.label))), layouts = readyRooms().filter(layout => finds(said(layout.label, roomLabel(layout.item.room) ?? '')));
-    title.textContent = 'Add furniture';
-    about.textContent = 'Tap + to add, or drag a piece into the room';
     body.innerHTML = (categories.length ? heading('Categories', categories.length) + tiles(categories) : '')
       + (found.length ? heading('Pieces', found.length, lookToggle(asList)) + grid(found.map(pieceCard).join('')) : '')
       + (categories.length || found.length || layouts.length ? '' : nothing('Nothing was found. Try a shorter word, or draw the piece yourself.'));
@@ -188,7 +179,6 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
       goTo(open === null ? `[data-fc-category="${CSS.escape(from ?? '')}"]` : pressed!.closest('.fc-groups') ? `.fc-groups [data-fc-category="${CSS.escape(open)}"]` : '[data-fc-category=""]');
     }
     else if (asked.fcRoom !== undefined) { room = asked.fcRoom; goTo(`[data-fc-room="${CSS.escape(room)}"]`); }
-    else if (asked.fcAllRooms !== undefined) { allRooms = !allRooms; draw(); $('[data-fc-all-rooms]').focus({ preventScroll: true }); }
     else if (asked.fcAll !== undefined) { allCategories = true; draw(); host.querySelectorAll<HTMLElement>('.fc-tiles .fc-card .fc-tile')[FIRST_CATEGORIES]?.focus({ preventScroll: true }); }
     else if (asked.look !== undefined) { asList = asked.look === 'list'; draw(); $(`[data-look="${asked.look}"]`).focus({ preventScroll: true }); }
   };

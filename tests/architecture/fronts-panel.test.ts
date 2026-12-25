@@ -68,7 +68,6 @@ test('doors that differ are offered to be made equal, and a column of the piece 
   // With nothing selected no tool starts as the panel opens: only the panel itself says that it is there.
   await open.tap(open.editor!, -50, 100, 30);
   await page.press('Size');
-  await page.press('More');
   await page.press('Duplicate');
   await page.key('Escape');
   await page.key('Escape');

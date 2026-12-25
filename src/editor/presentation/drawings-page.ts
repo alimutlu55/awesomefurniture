@@ -1,6 +1,5 @@
 import { WORKSHOP, WORKSHOP_TOOLS, type WorkshopToolId } from '../../layout/domain/pieces/left-bar-sections';
-import { groupHeading, heroCard, nothingHere, row } from '../../kit/presentation/section-parts';
-import { catalogPhoto } from '../../furniture/presentation/catalog-art';
+import { groupHeading, nothingHere, row } from '../../kit/presentation/section-parts';
 
 /** One thing the workshop needs, as the part of the editor that makes it gives it to the page. */
 export interface WorkshopTool {
@@ -12,7 +11,7 @@ export interface WorkshopTool {
 /** Those there are, by their tool: a business that has one switched off has no line for it. */
 export type Workshop = Readonly<Partial<Record<string, WorkshopTool>>>;
 
-export interface MakePagePorts {
+export interface DrawingsPagePorts {
   readonly document: Pick<Document, 'createElement'>;
   /** What the panels of the left bar stand in. */
   readonly frame: HTMLElement;
@@ -41,24 +40,22 @@ const LINES: Readonly<Record<WorkshopToolId, Line>> = {
 };
 
 /**
- * Make beside the room: what a workshop needs of the design, on one page. Its big card takes the chosen piece apart; its
+ * Drawings beside the room: everything that comes out of the design as a whole, on one page and nowhere else there. Its
  * lines open what a phone has in its menu.
  */
-export function createMakePage({ document, frame, workshop, furnished }: MakePagePorts) {
+export function createDrawingsPage({ document, frame, workshop, furnished }: DrawingsPagePorts) {
   /** The page, made when it is first opened, and what brings the ends of its lines up to date. */
   function build() {
     const panel = document.createElement('div');
-    panel.className = 'pop make-page';
+    panel.className = 'pop drawings-page';
     panel.dataset.contextSection = WORKSHOP;
     panel.setAttribute('role', 'region');
-    panel.setAttribute('aria-label', 'Make');
+    panel.setAttribute('aria-label', 'Drawings');
     /** What is about the furniture says so in its attributes, and is there only with some in the room. */
     const only = (furniture: boolean) => furniture ? ' data-furnished' : '';
     const lines = WORKSHOP_TOOLS.filter(tool => workshop[tool]).map(tool => ({ tool, ...LINES[tool] }));
     const groups = [...new Set(lines.map(({ heading }) => heading))].map(heading => ({ heading, lines: lines.filter(line => line.heading === heading) }));
-    panel.innerHTML = (workshop.make ? '<div data-furnished>' + heroCard({ art: catalogPhoto('kitchen-bins'), title: 'See how it is built', text: 'Every part and joint, taken apart step by step',
-      tag: 'ASSEMBLY', action: { attributes: 'data-tool="make"', icon: 'apart', label: 'Open' } }) + '</div>' : '')
-      + '<div data-bare>' + nothingHere('There is no furniture in the room yet. Add a piece first.', '<button type="button" class="bar-do" data-tool="add">Add furniture</button>') + '</div>'
+    panel.innerHTML = '<div data-bare>' + nothingHere('There is no furniture in the room yet. Add a piece first.', '<button type="button" class="bar-do" data-tool="add">Add furniture</button>') + '</div>'
       + groups.map(({ heading, lines }) => `<div${only(!lines.some(({ bare }) => bare))}>${groupHeading(heading)}<div class="bar-rows">`
         + lines.map(({ tool, icon, title, note, bare }) => row({ attributes: `data-tool="${tool}"${only(!bare)}`, icon, title, note })).join('') + '</div></div>').join('');
     frame.append(panel);

@@ -15,6 +15,7 @@ import { isWorktopFixture, kitchenUnit } from '../../design/domain/kitchen/kitch
 import { getDecor } from '../../catalogue/domain/materials/decor-catalog';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { createDecorMaterial } from './cabinet-materials';
+import { stepBack } from './wardrobe-occlusion';
 import { DEFAULT_BOARD_MM } from '../../design/domain/make/board-stock';
 import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
@@ -69,6 +70,7 @@ export function createKitchenRunRenderer(studioCtx: StudioContext, scene: THREE.
 
   function clear() {
     worktops.length = 0; builtIn.clear();
+    stepBack(group, false);
     group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
     group.clear();
   }

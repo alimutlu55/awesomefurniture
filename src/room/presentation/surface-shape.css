@@ -49,8 +49,6 @@
 .surface-shape-actions{display:flex;gap:8px;margin-top:12px}
 .surface-shape-actions button{flex:1;min-height:40px;border-radius:12px}
 .surface-shape-actions button[hidden]{display:none}
-/* A drawing needs room: the panel widens while it shows one. */
-@media (min-width:901px){#left[data-context-section="surface-shape"]{width:min(420px,calc(100% - 56px))!important}}
 @media (min-width:901px){.surface-shape-actions :is([data-shape-act="undo"],[data-shape-act="redo"]){display:none}}
 @media (max-width:900px){
  .surface-shape-hint{display:none}

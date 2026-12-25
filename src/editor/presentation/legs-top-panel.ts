@@ -26,7 +26,7 @@ export interface LegsTopPanelPorts {
 
 /** The section of the settings panel it is shown as (furniture.css). */
 export const LEGS_TOP = 'legs-top';
-const STANDS: Readonly<Record<StandChoice, string>> = { plinth: 'Plinth', legs: 'Legs', floor: 'Floor', wall: 'Wall' };
+export const STANDS: Readonly<Record<StandChoice, string>> = { plinth: 'Plinth', legs: 'Legs', floor: 'Floor', wall: 'Wall' };
 /** Beside the room each way is a card: its picture, and what it means. */
 const STAND_CARDS: Readonly<Record<StandChoice, { readonly picture: string; readonly note: string }>> = {
   plinth: { picture: 'shape-regular', note: 'A closed base' }, legs: { picture: 'kitchen-base-empty', note: 'The floor in sight' },

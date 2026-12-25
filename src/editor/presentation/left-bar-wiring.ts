@@ -1,17 +1,15 @@
 import type { MountEditorBindingsPorts } from './mount-editor-bindings.ports';
-import type { ToolbarTitle } from '../../kit/presentation/toolbar-head';
 import { createLeftBar } from './left-bar';
 import { createLeftBarChoice, type LeftBarChoicePorts } from './left-bar-choice';
-import { createLeftBarHead } from './left-bar-head';
 import { createLeftBarPanels } from './left-bar-panels';
+import { createLeftBarValues, type LeftBarValuesPorts } from './left-bar-values';
+import { stepSection, type NextStep } from './next-steps';
 import { openAddSheet } from './shell-bindings.js';
-
-/** What the Add sheet shows for a tool that nobody pressed: it opens beside the room and changes nothing there, where the
- * tool itself lets go of what is chosen (Add) or opens the doors in front of it (Fittings). */
-const BESIDE: Readonly<Record<string, string>> = { add: 'furniture', 'add-item': 'beside' };
+import { requireStudioCtx } from '../../catalogue/domain/studio-context';
+import { sectionsFor } from '../../layout/domain/pieces/left-bar-sections';
 
 const KEY = 'wardrobeForge.leftBarHidden';
-/** Whether the person hid the left bar's panel, kept in the browser for every design. */
+/** Whether the person hid the left bar's words, kept in the browser for every design. */
 function rememberedHidden() {
   let hidden = false;
   try { hidden = globalThis.localStorage?.getItem(KEY) === '1'; } catch { /* storage is blocked: the bar opens as for the first time */ }
@@ -24,47 +22,47 @@ function rememberedHidden() {
   };
 }
 
-export interface LeftBarWiringPorts extends Pick<MountEditorBindingsPorts, 'dom' | 'model' | 'selectionState' | 'history' | 'changes' | 'lifetime' | 'inspector' | 'make' | 'shell'>,
-  Pick<LeftBarChoicePorts, 'selection' | 'wholePiece' | 'capabilities' | 'allowed'> {
-  readonly viewModes: Pick<ReturnType<typeof import('./view-modes').createViewModes>, 'change'>;
-  readonly tools: Pick<ReturnType<typeof import('./editor-tools').createEditorTools>, 'several' | 'leave'>;
-  readonly allowStudio: boolean;
-  /** What the panel of a tool changes, in words and as a picture. */
-  describe(tool: string): ToolbarTitle;
-  picture(tool: string): string;
+export interface LeftBarWiringPorts extends Pick<MountEditorBindingsPorts, 'studioCtx' | 'dom' | 'model' | 'selectionState' | 'history' | 'changes' | 'lifetime' | 'inspector' | 'make'>,
+  Pick<LeftBarChoicePorts, 'selection' | 'wholePiece' | 'capabilities' | 'allowed'>, Pick<LeftBarValuesPorts, 'several' | 'size' | 'paint' | 'toFix' | 'parts'> {
+  /** The next things to do with a selection, most useful first (next-steps.ts), and who hears that a person took one. */
+  suggest(selection: string): readonly NextStep[];
+  suggested(step: string): void;
   /** Runs a tool of what is chosen, as the toolbar does. */
   runTool(tool: string, trigger?: HTMLElement): void;
   /** Ends a tool whose bar stands in the toolbar's place (Measure, Copy finish, a board being placed). */
   endTools(): void;
-  /** Another section is open now, or none is. */
-  turned(): void;
 }
 
-/** The left bar as this editor has it: its places on the page, what is chosen, and what the sections open. */
-export function bindLeftBar({ dom, model, selectionState, history, changes, lifetime, viewModes, inspector, tools, make, allowStudio, shell, describe, picture, runTool, endTools, turned, ...ofChoice }: LeftBarWiringPorts) {
-  const { $ } = dom, app = $('#app'), leaveMake = () => { if (make?.active) make.act('make-done'); };
-  const choice = createLeftBarChoice({ model, selectionState, several: tools.several, ...ofChoice });
+/** Makes the left bar as this editor has it: its places on the page, what is chosen, what is chosen in it, and what the sections open. */
+export function createEditorLeftBar({ studioCtx, dom, model, selectionState, history, changes, lifetime, inspector, make, several, size, paint, toFix, parts, suggest, suggested, runTool, endTools, ...ofChoice }: LeftBarWiringPorts) {
+  requireStudioCtx(studioCtx, 'createEditorLeftBar');
+  const { $ } = dom, choice = createLeftBarChoice({ model, selectionState, several, ...ofChoice });
+  /** The first step that has a section in the bar as it is now. */
+  function next() {
+    const { tools, also } = choice.now(), there = sectionsFor(tools, also);
+    for (const step of suggest(ofChoice.selection())) {
+      const section = stepSection(step);
+      if (section && there.includes(section)) return { step: step.step, section };
+    }
+    return undefined;
+  }
   const bar = createLeftBar({
-    document: dom.document, app, hide: $('#left-bar-hide'), show: $('#left-bar-show'), wide: dom.matchMedia('(min-width:901px)'),
-    panels: createLeftBarPanels({ app, frame: $('#left-panel'), settings: $('#left'), add: $('#pop2'), lifetime }),
-    head: createLeftBarHead({ document: dom.document, root: $('#left-head'), describe, picture, choice, pieces: () => model.scene.wardrobes,
-      choosePiece: id => { inspector.selectCabinet(id); }, chooseAll: () => { inspector.clearFocus(); } }),
-    choice,
-    changes, edits: () => history.edits, lifetime, remembered: rememberedHidden(), endTools,
-    has: section => section !== 'room' || allowStudio,
+    document: dom.document, app: $('#app'), rail: $('#left-sections'), hide: $('#left-bar-hide'), show: $('#left-bar-show'), wide: dom.matchMedia('(min-width:901px)'),
+    panels: createLeftBarPanels({ app: $('#app'), frame: $('#left-panel'), settings: $('#left'), add: $('#pop2'), lifetime }),
+    choice, value: createLeftBarValues({ studioCtx, model, selectionState, several, size, paint, toFix, parts }), next: () => next()?.section,
+    changes, edits: () => history.edits, lifetime, remembered: rememberedHidden(), endTools, endMake: () => { make?.act('make-done'); },
+    took: () => { const taken = next(); if (taken) suggested(taken.step); },
     run(tool, asked) {
-      const sheet = asked ? undefined : BESIDE[tool];
-      if (sheet) openAddSheet({ dom, inspector }, sheet); else runTool(tool);
+      // Add furniture leaves what is chosen as it is; Fittings that nobody pressed does not open the doors in front of it.
+      if (tool === 'add' || tool === 'new' && selectionState.viewMode !== 'studio') openAddSheet({ dom, inspector }, 'furniture');
+      else if (tool === 'add-item' && !asked) openAddSheet({ dom, inspector }, 'beside');
+      else runTool(tool);
     },
-    toDesign(section) {
-      leaveMake();
-      if (tools.several()) tools.leave();
-      viewModes.change(section === 'room' ? 'studio' : 'furniture');
-      if (section === 'room') selectionState.change({ room: null }); else inspector.clearFocus();
-    },
-    toPiece() { leaveMake(); inspector.selectCabinet(model.scene.activeWardrobe); },
-    report: message => { shell.toast(message); }, turned,
   });
+  // Size holds Sketch for a piece that can be drawn anew.
+  const sketch = $('#size-sketch'), offerSketch = () => { sketch.hidden = !choice.now().tools.includes('sketch'); };
+  lifetime.cleanup(changes.listen(offerSketch));
+  offerSketch();
   // A button in a section that opens one of the editor's tools says which: a tool of a section opens that section.
   lifetime.listen($('#left-panel'), 'click', (event: Event) => {
     const button = (event.target as HTMLElement).closest<HTMLElement>('[data-tool]'), tool = button?.dataset.tool;

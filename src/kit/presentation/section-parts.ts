@@ -20,8 +20,6 @@ export const heroCard = ({ art, title, text, tag, action }: HeroCard) => `<div c
 
 /** What a group of cards is called, how many there are, and what else its line holds. */
 export const groupHeading = (title: string, count?: number, tools = '') => `<div class="bar-head bar-only"><b>${esc(title)}</b>${count === undefined ? '' : `<small>${count}</small>`}${tools}</div>`;
-/** The link at the end of a heading, to all of what is under it. */
-export const headingLink = (attributes: string, label: string) => `<button type="button" class="bar-link" ${attributes}>${esc(label)}${icon('next')}</button>`;
 
 /** Pictures or a list: how the cards of the page are shown. */
 export const lookToggle = (asList: boolean) => `<span class="bar-look" role="group" aria-label="Show as">${[['parts', 'Pictures', !asList], ['list', 'List', asList]].map(([sign, name, on]) =>

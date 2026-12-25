@@ -1,103 +1,113 @@
-/* The left bar (left-bar.ts): the icons of its sections and, beside them, the panel of the one that is open. `data-left-bar`
-   on the root says how it stands: `open`, or `hidden` down to the icons. Without it (up to 900px, and while a piece is being
-   put together on the whole view) there is no bar, and its panels are the sheets of mobile-sheet.css.
+/* The left bar (left-bar.ts): a button for each section of what is chosen and, beside them, the panel of the one that is open.
+   `data-left-bar` on the root says how it stands: `open`, or `hidden` down to its icons; `data-left-panel` is there while a
+   panel is. Without the first (up to 900px, and while a piece is being put together on the whole view) there is no bar, and
+   its panels are the sheets of mobile-sheet.css.
    `--left-bar` is what it takes of the left: the room and all that stands over it begin there. */
 #left-bar,#left-panel{display:contents}
-#app:not([data-left-bar]) :is(#left-rail,#left-bar-hide,#left-head){display:none!important}
+#app:not([data-left-bar]) #left-rail{display:none!important}
 
 #app[data-left-bar]{
- --rail-width:80px;--panel-width:412px;--bar-gap:12px;--bar-head:66px;
+ --rail-width:80px;--panel-width:clamp(264px,27vw,300px);--bar-gap:12px;--bar-pad:16px;--button-high:64px;
  --bar-ground:#fbf8f2;--rail-ground:#f5f0e6;--bar-hover:#ebe3d4;--bar-on:#232320;--bar-on-ink:#fff;--bar-quiet:#a29b8e;--bar-line:#e7e0d4;--bar-round:#efe9e0;
  --bar-card:#fff;--bar-tile:#f6efe4;--bar-field:#d9d2c6;--bar-mute:#5f5a51;--bar-tan:#eccfa4;--bar-tan-hover:#e4c18f;--bar-tag:#f3e9dc;--bar-tag-ink:#6d5c47;--bar-plan:#fefbf1;--bar-plan-line:#f0dcc6;--bar-plan-edge:#ead9c4;
+ --bar-next:#f6a94a;--bar-next-ink:#2b1a05;
  background:var(--studio-backdrop,var(--scene))
 }
-#app[data-left-bar="open"]{--left-bar:calc(var(--bar-gap) + var(--rail-width) + var(--panel-width))}
-#app[data-left-bar="hidden"]{--left-bar:calc(var(--bar-gap) + var(--rail-width))}
+#app[data-left-bar="hidden"]{--rail-width:60px;--button-high:44px}
+#app[data-left-bar]{--left-bar:calc(var(--bar-gap) + var(--rail-width))}
+#app[data-left-bar][data-left-panel]{--left-bar:calc(var(--bar-gap) + var(--rail-width) + var(--panel-width))}
 :host([data-theme="dark"]) #app[data-left-bar]{
  --bar-ground:#1b1e25;--rail-ground:#15171d;--bar-hover:#2a2e38;--bar-on:#f3efe7;--bar-on-ink:#1c1b19;--bar-quiet:#6f6b63;--bar-line:#2d313b;--bar-round:#2a2e38;
  --bar-card:#22262f;--bar-tile:#2a2e38;--bar-field:#3a3f4b;--bar-mute:#a9a49a;--bar-tag:#262a33;--bar-tag-ink:#c9bda8;--bar-plan:#20242c;--bar-plan-line:#2c313b;--bar-plan-edge:#363b46
 }
-@media (max-width:1199px){#app[data-left-bar]{--rail-width:74px;--panel-width:326px;--bar-gap:10px}}
+@media (max-width:1199px){#app[data-left-bar="open"]{--rail-width:74px}#app[data-left-bar]{--bar-gap:10px}}
 
 #app[data-left-bar] #left-bar{
  position:absolute;z-index:50;left:var(--bar-gap);top:var(--bar-gap);bottom:var(--bar-gap);display:flex;overflow:hidden;
  border-radius:28px;background:var(--bar-ground);box-shadow:0 10px 34px #2b20121f,0 1px 4px #2b201214
 }
 
-/* The icons. On a low window they scroll; Show stays at their foot. */
-#left-rail{
- flex:none;box-sizing:border-box;width:var(--rail-width);display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;
- overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;background:var(--rail-ground)
+/* The buttons. On a low window they scroll between the way back and the foot. */
+#left-rail{flex:none;box-sizing:border-box;width:var(--rail-width);display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;background:var(--rail-ground)}
+#left-sections{
+ flex:0 1 auto;min-height:0;align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:4px;
+ overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none
 }
-#left-rail::-webkit-scrollbar{display:none}
+#left-sections::-webkit-scrollbar{display:none}
 #left-rail button{
- flex:none;box-sizing:border-box;width:calc(var(--rail-width) - 12px);min-height:58px;padding:7px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
- border:0;border-radius:16px;background:none;color:var(--ink);font:500 11px/1.15 system-ui,sans-serif;text-align:center;cursor:pointer;hyphens:auto;overflow-wrap:anywhere
+ position:relative;flex:none;box-sizing:border-box;width:calc(var(--rail-width) - 12px);min-height:44px;padding:4px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ border:0;border-radius:16px;background:none;color:var(--ink);font:500 11px/14px system-ui,sans-serif;text-align:center;cursor:pointer
 }
-#left-rail .ic{width:23px;height:23px;flex:none}
-/* A long word (Hinzufügen, Oberfläche) stands on one line in the narrower strip too. */
-@media (max-width:1199px){#left-rail button{width:calc(var(--rail-width) - 6px);padding:7px 0}}
+#left-sections button{min-height:var(--button-high)}
+#left-rail :is(b,small){max-width:100%}
+#left-rail b{font-weight:600;hyphens:auto;overflow-wrap:anywhere}
+#left-rail small{max-width:calc(100% + 6px);font-size:11px;letter-spacing:-.02em;color:var(--bar-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#left-rail small[hidden]{display:none}
+#left-rail .ic{width:22px;height:22px;flex:none}
 #left-rail button:hover{background:var(--bar-hover)}
-#left-rail button[aria-current="true"],#left-rail button[aria-current="true"]:hover{background:var(--bar-on);color:var(--bar-on-ink)}
-#left-rail button[aria-disabled="true"]{color:var(--bar-quiet)}
-#left-rail hr{flex:none;width:40px;height:1px;margin:6px 0;border:0;background:var(--bar-line)}
-#left-rail :is(#left-bar-back,#left-bar-show){min-height:46px}
-#left-rail #left-bar-show{margin-top:auto}
-#app[data-left-bar="open"] #left-bar-show{display:none}
+#left-rail button[data-next]{background:var(--bar-next);color:var(--bar-next-ink)}
+#left-rail button[data-next]:hover{background:color-mix(in srgb,var(--bar-next) 88%,#fff)}
+#left-rail button[aria-expanded="true"],#left-rail button[aria-expanded="true"]:hover{background:var(--bar-on);color:var(--bar-on-ink)}
+#left-rail button:is([data-next],[aria-expanded="true"]) small{color:inherit;opacity:.82}
+/* A long word (Hinzufügen, Oberfläche) stands on one line in the narrower bar too. */
+@media (max-width:1199px){#left-rail button{width:calc(var(--rail-width) - 6px);padding-inline:0}}
+#left-rail :is(#left-bar-show,#left-bar-hide){min-height:36px;margin-top:auto;color:var(--bar-mute)}
+#left-rail :is(#left-bar-show,#left-bar-hide) .ic{width:20px;height:20px}
+#app[data-left-bar="open"] #left-bar-show,#app[data-left-bar="hidden"] #left-bar-hide{display:none}
+/* Down to the icons, a button keeps its name for who cannot see its picture. */
+#app[data-left-bar="hidden"] #left-sections :is(b,small){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* The panel: the head, and under it the section, which scrolls. A panel of no section (the design check, the welcome) lies
-   over both until it is closed, with a heading and a cross of its own. */
-#app[data-left-bar="open"] #left-panel{position:relative;display:flex;flex-direction:column;width:var(--panel-width)}
-#app[data-left-bar="hidden"] #left-panel{display:none}
-/* The head and the panel under it leave the same place at the side for a scroll bar, so their cards end at one line. */
-#left-head{flex:none;padding:22px 16px 14px 20px}
-#left-head,#app[data-left-bar] #left-panel>:is(#left,.pop){scrollbar-gutter:stable;scrollbar-width:thin}
-#left-head{overflow:hidden}
-#left-head[hidden]{display:none}
-#left-head .bar-title{padding-right:52px}
-#left-head .bar-about{margin-top:6px;padding-right:46px}
-.bar-who:not([hidden]){
- position:relative;box-sizing:border-box;display:flex;align-items:center;gap:10px;min-height:52px;margin-top:14px;padding:6px 12px 6px 6px;border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card)
-}
-.bar-who>i:not([hidden]){flex:none;width:46px;height:38px;display:grid;place-items:center;overflow:hidden;border-radius:8px;background:var(--bar-tile)}
-.bar-who>i>:is(img,svg.product-art,.door-photo){position:static;display:block;width:100%;height:100%;object-fit:cover;background-size:cover;background-position:center}
-.bar-who>i>.ic{width:20px;height:20px}
-.bar-who>i[hidden]+span{padding-left:8px}
-.bar-who>span{flex:1;min-width:0}
-.bar-who b{display:block;font-size:13px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bar-who small{display:block;font-size:12px;line-height:1.35;color:var(--bar-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bar-who small.bad{color:var(--bad)}
-.bar-who>.ic{flex:none;width:18px;height:18px;color:var(--bar-mute)}
-.bar-who:not(.opens)>.ic{display:none}
-/* The menu is the browser's own, over the whole card. */
-#app .bar-who select{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;font-size:13px}
-.bar-who.opens:hover{border-color:var(--bar-quiet)}
-.bar-who:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+/* The panel: the section that is open, which scrolls. One of no section (the design check, a colour's page) lies over it until
+   it is closed, with a heading and a cross of its own. */
+#app[data-left-bar] #left-panel{position:relative;display:none;flex-direction:column;width:var(--panel-width)}
+#app[data-left-bar][data-left-panel] #left-panel{display:flex}
 #app[data-left-bar] #left-panel>:is(#left,.pop){
- position:relative;z-index:1;flex:1;min-height:0;box-sizing:border-box;width:auto;height:auto;max-width:none;max-height:none;padding:2px 16px 28px 20px;border:0;border-radius:0;background:var(--bar-ground);
+ position:relative;z-index:1;flex:1;min-height:0;box-sizing:border-box;width:auto;height:auto;max-width:none;max-height:none;padding:var(--bar-pad) var(--bar-pad) 28px;border:0;border-radius:0;background:var(--bar-ground);
  inset:auto;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;transition:none;animation:none;--mobile-sheet-exit:none;
- overflow:hidden auto;overscroll-behavior-y:contain;scrollbar-color:#0000002e transparent
+ overflow:hidden auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#0000002e transparent
 }
 #app[data-left-bar] #left-panel>.editor-panel{position:absolute;z-index:2;inset:0;padding-top:0}
 :host([data-theme="dark"]) #app[data-left-bar] #left-panel>:is(#left,.pop){scrollbar-color:#ffffff2e transparent}
 #app[data-left-bar] #left-panel>:is(#left,.pop:not(.editor-panel))>.ph{display:none}
 #app[data-left-bar] #left-panel>.editor-panel>.ph{
- position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;min-height:var(--bar-head);margin:0 -16px 8px -20px;padding:16px 18px 8px 22px;border:0;background:var(--bar-ground)
+ position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;min-height:60px;margin:0 calc(-1*var(--bar-pad)) 8px;padding:12px 12px 8px var(--bar-pad);border:0;background:var(--bar-ground)
 }
-#app[data-left-bar] #left-panel>.editor-panel>.ph b{color:var(--ink);font-size:22px;font-weight:650;letter-spacing:-.4px;line-height:1.15}
-#app[data-left-bar] .make-panel .pbtns .make-close{display:none}
-#left-bar-hide,#app[data-left-bar] .editor-panel .pbtns button{
+#app[data-left-bar] #left-panel>.editor-panel>.ph b{color:var(--ink);font-size:18px;font-weight:650;letter-spacing:-.4px;line-height:1.15}
+#app[data-left-bar] .editor-panel .pbtns button{
  width:40px;height:40px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--bar-round);color:var(--ink);cursor:pointer
 }
-#left-bar-hide{position:absolute;z-index:21;right:18px;top:16px}
-#left-bar-hide .ic{width:20px;height:20px}
-#left-bar-hide:hover,#app[data-left-bar] .editor-panel .pbtns button:hover{background:var(--bar-hover)}
-#app[data-left-bar] #left-panel>.make-panel>.ph{padding-right:66px}
-#app[data-left-bar] #left-panel:has(>.editor-panel.show:not(.make-panel)) #left-bar-hide{display:none}
+#app[data-left-bar] .editor-panel .pbtns button:hover{background:var(--bar-hover)}
 #app[data-left-bar] :is(#left-rail,#left-panel) :is(button,select,input):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#app[data-left-bar] #left-rail button:focus-visible{outline-offset:-2px}
 
 /* The Add sheet has a page of its own there (add-pages.ts). */
 #app[data-left-bar] #pop2[data-page]>.mobile-add-browser{display:none}
 
-/* What the bar holds now stands nowhere else: Room and Add say what is worked on, and the plan is a tool. */
-#app[data-left-bar] :is(#designs-back,#designs-separator,#sidebar-toggle,#view-modes){display:none!important}
+/* The switch over the middle of the room: the layer, what is chosen in it as the last step, and under them how it is seen. On a
+   window with less room it stands in the middle of what the time and the AI image leave free. */
+#app[data-left-bar] #view-modes{
+ --top-right:var(--bar-gap);left:calc(var(--left-bar) + var(--bar-gap));right:var(--top-right);top:var(--bar-gap);width:fit-content;margin-inline:auto;
+ box-sizing:border-box;height:44px;max-width:calc(100% - var(--left-bar) - 528px);padding:4px;gap:4px;border-radius:22px;justify-content:center
+}
+@media (max-width:1439px){#app[data-left-bar] #view-modes{--top-right:264px;max-width:calc(100% - var(--left-bar) - var(--bar-gap) - var(--top-right))}}
+#app[data-left-bar] #view-modes>.tb{
+ flex:none;min-width:110px;height:36px;min-height:0;padding:0 14px;border-radius:16px;color:var(--ink);font-size:15px;font-weight:600;white-space:nowrap
+}
+#app[data-left-bar] #view-modes>.tb:hover{background:var(--bar-round)}
+#app[data-left-bar] #view-modes>.tb:is([aria-pressed="true"],[aria-current="true"]){background:var(--bar-on);color:var(--bar-on-ink)}
+/* The layer is a step back, once something in it is chosen. */
+#app[data-left-bar] #view-modes:has([data-chosen])>[data-view-mode][aria-pressed="true"]{background:none;color:var(--ink)}
+#app[data-left-bar] #view-modes:has([data-chosen])>[data-view-mode][aria-pressed="true"]:hover{background:var(--bar-round)}
+#app[data-left-bar] #view-modes>[data-chosen]{flex:0 1 auto;min-width:56px;display:block;overflow:hidden;text-overflow:ellipsis}
+#app[data-left-bar] #view-modes .studio-format-seg{top:calc(100% + 8px);left:50%;transform:translateX(-50%);height:32px;box-sizing:border-box;padding:2px;border-radius:16px}
+#app[data-left-bar] #view-modes .studio-format-seg button{height:26px;min-width:52px;padding:0 10px;border-radius:12px;font-size:13px;color:var(--ink)}
+#app[data-left-bar] #view-modes .studio-format-seg button[aria-pressed="true"]{background:var(--bar-on);color:var(--bar-on-ink)}
+@media (max-width:1199px){#app[data-left-bar] #view-modes>.tb{min-width:0;padding:0 11px;font-size:13px}}
+#app[data-left-bar] .edit-notice{top:calc(var(--bar-gap) + 96px)}
+
+/* What stands at the right of it: as high. */
+#app[data-left-bar] #topright{top:var(--bar-gap);right:var(--bar-gap);box-sizing:border-box;height:44px;padding:4px;border-radius:22px}
+#app[data-left-bar] #topright>:is(.tb,button),#app[data-left-bar] #topright :is(#fitchip,#menu-btn){height:36px;min-height:0}
+
+/* What the bar holds stands nowhere else. */
+#app[data-left-bar] :is(#designs-back,#designs-separator,#sidebar-toggle){display:none!important}

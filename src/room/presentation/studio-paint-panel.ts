@@ -1,4 +1,4 @@
-import { popularByFamily, popularPaints, loadPaints, paintLabel, searchPaints, type PaintColour } from '../domain/paints/paint-catalogue';
+import { popularPaints, loadPaints, paintLabel, searchPaints, type PaintColour } from '../domain/paints/paint-catalogue';
 import { PAINT_FAMILIES } from '../domain/paints/paint-family';
 import { WALL_FINISHES, WALL_PAINTS, paintWalls, wallAppearance, type WallPaint } from '../domain/studio-paint';
 import type { Studio, StudioWall, WallFinish } from '../../design/domain/studio/studio';
@@ -14,8 +14,6 @@ interface PaintPanelPorts {
     /** Nothing is chosen and the room is painted: every wall takes the colour, shown from the first wall. */
     whole?(): boolean;
 }
-/** One colour as a card shows it; `on`: the walls have it. A maker's paint has an `id`. */
-export interface PaintSample { readonly id?: string | undefined; readonly color: string; readonly name: string; readonly on: boolean }
 
 /** A closed row shows two lines of three; an open one grows a page at a time, so a family of hundreds stays quick. */
 const ROW_PREVIEW = 6, PAGE = 60;
@@ -58,9 +56,10 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
     const selected = () => { const s = getSelection(); return s?.kind === 'wall' ? getStudio()?.walls.find(w => w.id === s.id) : !s && whole() ? getStudio()?.walls[0] : undefined; };
     const byId = (id: string | undefined) => (id ? paints?.find(p => p.id === id) : undefined);
     /** A wall's colour by name: the maker's paint, else one of the plain colours rooms had before, else its value. */
-    function nameOf(wall: StudioWall) {
+    /** The name of a wall's colour; undefined: it is a colour of the person's own, or its maker's are not loaded. */
+    function nameOf(wall: StudioWall): string | undefined {
         const look = wallAppearance(wall), paint = byId(look.paint);
-        return paint ? paintLabel(paint).name : WALL_PAINTS.find(p => p.color === look.color)?.name ?? look.color;
+        return paint ? paintLabel(paint).name : WALL_PAINTS.find(p => p.color === look.color)?.name;
     }
     function card(p: PaintColour) {
         const b = button('mp-card', '', { paintId: p.id, paintColor: p.hex });
@@ -112,7 +111,7 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         const look = wallAppearance(wall);
         // The wall's paint as it is, with its sheen (chosen under More): "Selected · Satin".
         current.querySelector('small')!.textContent = `Selected · ${WALL_FINISHES.find(f => f.id === look.finish)!.name}`;
-        current.querySelector('b')!.textContent = nameOf(wall);
+        current.querySelector('b')!.textContent = nameOf(wall) ?? look.color;
         current.querySelector('i')!.style.background = look.color;
         const everyWall = $<HTMLButtonElement>('[data-paint-all]');
         everyWall.closest<HTMLElement>('.pp-sheen')!.hidden = whole();
@@ -178,21 +177,15 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
     }
     return {
         root,
-        /** The colour of the walls and, with it, popular ones that do not look alike: `count` in all, for who shows a few. Until
-         * the makers' colours are there it is the walls' own alone; `loaded` is called once they are. */
-        samples(count: number, loaded: () => void): PaintSample[] {
-            const wall = getStudio()?.walls[0];
-            if (!wall) return [];
-            load(loaded);
-            const look = wallAppearance(wall);
-            const others = popularByFamily(paints ?? []).filter(paint => paint.id !== look.paint && paint.hex !== look.color);
-            return [{ id: look.paint, color: look.color, name: nameOf(wall), on: true },
-                ...others.slice(0, count - 1).map(paint => ({ id: paint.id, color: paint.hex, name: paintLabel(paint).name, on: false }))];
-        },
-        /** Gives every wall a paint, as one undo step. */
-        paintRoom(id: string) {
-            const wall = getStudio()?.walls[0], paint = byId(id);
-            if (wall && paint) editStudio(studio => paintWalls(studio, wall.id, { color: paint.hex, paint: id }, true));
+        /** What the chosen wall is painted with, or with no wall chosen what the walls have in common; `loaded` is called once
+         * the makers' colours are there, which a paint has its name from. */
+        shown(loaded: () => void): { readonly text: string; readonly asWritten: boolean } | undefined {
+            const studio = getStudio(), one = getSelection(), walls = one ? studio?.walls.filter(({ id }) => id === one.id) : studio?.walls;
+            if (!walls?.length) return undefined;
+            if (walls.some(wall => wallAppearance(wall).paint)) load(loaded);
+            if (new Set(walls.map(wall => wallAppearance(wall).color)).size > 1) return { text: 'Mixed', asWritten: false };
+            const text = nameOf(walls[0]!);
+            return text === undefined ? undefined : { text, asWritten: !!byId(wallAppearance(walls[0]!).paint) };
         },
         /** Called on every selection change: until Paint is opened (its panel attached), there is nothing to draw or load. */
         render() {

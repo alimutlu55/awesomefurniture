@@ -1,10 +1,8 @@
 import { closeEditorPanels } from '../../kit/presentation/mobile-panel-owner.js';
 import { sectionOf, type SectionId } from '../../layout/domain/pieces/left-bar-sections';
 
-/** What the Add sheet adds to when it is furniture; whatever else it names is a part of the room. */
-const FURNITURE = ['furniture', 'wardrobe', 'kitchen'];
 /** The panels that are not called after a tool that opens them. */
-const CALLED: Readonly<Record<string, SectionId>> = { 'surface-shape': 'size', material: 'finish' };
+const CALLED: Readonly<Record<string, SectionId>> = { 'surface-shape': 'size', material: 'finish', 'make-parts': 'make' };
 
 export interface LeftBarPanelsPorts {
   /** The editor's root: `props-open` while the settings panel is open. */
@@ -34,7 +32,7 @@ export function createLeftBarPanels({ app, frame, settings, add, lifetime }: Lef
     return panel.dataset.roomResize === undefined ? called : panel.querySelector<HTMLElement>(`[data-studio-resize][data-wardrobe-controls="${called}"]`)?.dataset.view ?? called;
   }
   function sectionIn(panel: HTMLElement): SectionId | null {
-    if (panel === add) return add.dataset.addContext === undefined ? 'fittings' : FURNITURE.includes(add.dataset.addContext) ? 'add' : 'room';
+    if (panel === add) return add.dataset.addContext === undefined ? 'fittings' : 'add';
     const tool = toolIn(panel);
     return sectionOf(tool)?.id ?? CALLED[tool] ?? null;
   }
@@ -56,10 +54,6 @@ export function createLeftBarPanels({ app, frame, settings, add, lifetime }: Lef
     listen,
     /** The section that is open; null: none is. */
     section: () => shown().map(sectionIn).find(section => section !== null) ?? null,
-    /** The tool whose panel shows there. */
-    tool: () => shown().filter(panel => sectionIn(panel) !== null).map(toolIn)[0] ?? '',
-    /** Whether a panel of no section lies over it. */
-    guest: () => shown().some(isGuest),
     any: () => shown().length > 0,
     /** Closes what is open; the panels of no section stay, unless `all` go. */
     close: (all = false) => { closeEditorPanels(app, shown().filter(panel => panel !== settings && (all || !isGuest(panel)))); },

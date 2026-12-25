@@ -83,8 +83,7 @@ test('what goes on by itself is drawn at every frame to its end', { timeout }, a
   await rest();
   await selectPiece();
   await page.press('Make');
-  await page.press('Open');
-  await page.press('Assembly');
+  await page.press(/^Assembly/);
   await drawnFor(6, 'the film of the assembly plays');
   assert.deepEqual(errors, []);
 });

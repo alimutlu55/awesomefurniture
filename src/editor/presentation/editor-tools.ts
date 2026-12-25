@@ -108,7 +108,7 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
         return (...args: unknown[]) => {
           const ids = scope();
           if (!ids) return (own as (...a: unknown[]) => unknown).apply(target, args);
-          // The doors' kind goes only to the pieces with doors of their own that can be of it: never onto a drawer unit or over an appliance.
+          // The doors' kind goes only to the pieces that can be of it: never onto a drawer unit or over an appliance.
           const state = (id: number) => pieces().find(p => p.id === id)?.state;
           const takers = name === 'setDoors' ? ids.filter(id => { const s = state(id); return !!s && takesDoorKind(s, args[0]); })
             : FRONT_CHOICES.has(name) ? ids.filter(id => { const s = state(id); return !!s && hasFronts(s); }) : ids;

@@ -80,7 +80,7 @@ const BY_TOOL: Readonly<Record<string, string>> = {
 const VIEW_ONLY: readonly string[] = [
   'piece:open-fronts', 'front:leaf-open', 'fitting:open-drawer',
   // Measure reads the room, Select several picks pieces and Done ends that, the plan is the room from above: none changes the design.
-  'tools:measure', 'tools:select-several', 'all:several-done', 'tools:plan', 'all:open-all',
+  'tools:measure', 'tools:select-several', 'all:several-done', 'all:open-all',
   'make:make-done', 'make:make-assembly', 'make:make-fronts', 'make:make-measures', 'make:make-view', 'make:view-iso', 'make:view-front',
   'make:view-side', 'make:view-top', 'make:look-lines', 'make:look-material', 'make:look-xray', 'make:make-open', 'make:make-numbers', 'make:make-apart',
   'feature:marketing-site', 'feature:welcome', 'feature:moods', 'feature:analytics',

@@ -92,9 +92,8 @@ test('a wardrobe: its sections, doors, dividers and fittings, its menus, and how
     await pressUnseen('pop2', '.pmin');
     assert.ok(shows('button', 'Drawer'));
     await page.press('Hide the bar');
-    assert.ok(!shows('button', 'Drawer'), 'the fittings are hidden');
-    await page.press('Show');
-    assert.ok(shows('button', 'Drawer'));
+    assert.ok(shows('button', 'Drawer'), 'the bar is reduced to its icons, the fittings stay');
+    await page.press('Show the bar');
     await pressUnseen('pill-menu', '[data-m="drawer"]');
     assert.equal(drawer().k, 'drawer');
     await open.tap(editor, 60, 20, 30);
@@ -153,8 +152,7 @@ test('a wardrobe: its sections, doors, dividers and fittings, its menus, and how
   });
 
   await t.test('emptied and removed', async () => {
-    await page.press('More');
-    await page.press('Reset');
+      await page.press('Reset');
     assert.deepEqual(piece().secs.flat(), []);
     await page.press('Remove wardrobe 1');
     assert.equal(saved().length, 1);
@@ -216,11 +214,12 @@ test('a design come back to: what the page says of it, its menus and dialogs, th
 
   await t.test('a room, and its plan', async () => {
     await page.press('Room');
-    await page.press('Rectangle room');
+    await page.press('Size');
+    await page.press(/^Rectangle/);
     assert.equal(saved().studio!.walls.length, 4);
-    await page.press('Open plan');
+    await page.press('2D');
     assert.ok(!inEditor('.studio-2d-planner')!.hidden);
-    await page.press('3D room');
+    await page.press('3D');
     assert.ok(inEditor('.studio-2d-planner')!.hidden);
   });
 

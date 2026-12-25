@@ -4,7 +4,7 @@ import type { createStudioFields } from './studio-fields';
 import type { RoomSelection } from '../../editing/application/room-selection';
 
 /** All room sizes use the wardrobe's existing panel and shared sizing controls. */
-export function createStudioResizePanel({ dom, fields, selection, prepare, paint, shape, fixture }: {
+export function createStudioResizePanel({ dom, fields, selection, prepare, paint, shape, fixture, roomShapes }: {
   dom: ReturnType<typeof createEditorDom>; fields: ReturnType<typeof createStudioFields>;
   selection(): RoomSelection; prepare(): void;
   paint?: { root: HTMLElement; render(): void };
@@ -12,6 +12,8 @@ export function createStudioResizePanel({ dom, fields, selection, prepare, paint
   shape?: { root: HTMLElement; render(): void };
   /** A fixture's or furnishing's Type and Finish choices. */
   fixture?: { root: HTMLElement; show(view: 'fixture-type' | 'fixture-finish'): void };
+  /** The shapes a room can have, under the whole room's sizes. */
+  roomShapes?: { root: HTMLElement; render(): void };
 }) {
   const panel = dom.$('#left'), app = dom.$('#app');
   let section: HTMLElement | null = null;
@@ -36,6 +38,7 @@ export function createStudioResizePanel({ dom, fields, selection, prepare, paint
       dom.$('#left-body').append(section);
     }
     section.append(fields.root);
+    if (view === 'room' && roomShapes) { roomShapes.render(); section.append(roomShapes.root); } else roomShapes?.root.remove();
     section.querySelector('h2')!.textContent = view === 'opens' ? 'Opens' : 'Size';
     if (view === 'opens') section.dataset.view = 'door-opens'; else delete section.dataset.view;
     prepare(); takeMobilePanel(dom, panel);

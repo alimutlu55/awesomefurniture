@@ -107,7 +107,9 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
   function clearTop(box: ReturnType<typeof drawingBox>) {
     const W = svg.clientWidth || stage.clientWidth, cap = parseFloat(getComputedStyle(svg).maxHeight);
     if (!(W > 0)) return box;
-    const H = Math.min(W * box.h / box.w, Number.isFinite(cap) ? cap : Infinity), clear = 46;
+    const H = Math.min(W * box.h / box.w, Number.isFinite(cap) ? cap : Infinity);
+    // In a narrow drawing the width over the part has no place beside the switch: it stands below it.
+    const clear = W < 300 ? 60 : 46;
     if (!(H > clear * 2)) return box;
     const h = box.h / (1 - clear / H), w = box.w * h / box.h;
     return { x: box.x - (w - box.w) / 2, y: box.y - (h - box.h), w, h };

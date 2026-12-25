@@ -12,12 +12,21 @@ interface ViewModePorts {
     allowStudio?: boolean;
     /** Ends a tool whose bar stands in the toolbar's place (Measure, the finish picker, a board being placed for doors): it is for the view being left. */
     endTools?: () => void;
+    /** The names of what is chosen in the layer, from the whole to the part; none: nothing is. */
+    path?: () => readonly string[];
+    /** Goes back to what so many of those names stand for; none: to the layer with nothing chosen. */
+    backTo?: (names: number) => void;
 }
 
-/** Modes own selection scope; changing a view never changes the design, its history or where the camera stands. */
-export function createViewModes({ dom, selectionState, changes, inspector, shell, planner, lifetime, onStudioFormatChange, allowStudio = true, endTools }: ViewModePorts) {
+/**
+ * The switch at the top: the layer that is worked on, the room or the furniture, what is chosen in it as further steps, and
+ * under them how it is seen, as a plan or as the model. A layer owns what can be selected; how it is seen says nothing of
+ * that, and neither changes the design, its history or where the camera stands.
+ */
+export function createViewModes({ dom, selectionState, changes, inspector, shell, planner, lifetime, onStudioFormatChange, allowStudio = true, endTools, path = () => [], backTo = () => {} }: ViewModePorts) {
     const { $ } = dom;
     const switcher = $('#view-modes');
+    let named = '';
 
     if (!allowStudio) {
         switcher?.querySelectorAll?.('button[data-view-mode]').forEach(button => button.remove());
@@ -27,13 +36,33 @@ export function createViewModes({ dom, selectionState, changes, inspector, shell
             formatSeg = dom.document.createElement('span');
             formatSeg.className = 'studio-format-seg';
             formatSeg.setAttribute('role', 'group');
-            formatSeg.setAttribute('aria-label', 'Room view');
+            formatSeg.setAttribute('aria-label', 'View');
             formatSeg.innerHTML = `
                 <button type="button" data-studio-format="2d" aria-pressed="false">2D</button>
                 <button type="button" data-studio-format="3d" aria-pressed="true">3D</button>
             `;
             switcher.appendChild(formatSeg);
         }
+    }
+
+    /** What is chosen, as steps after its layer. */
+    function showPath() {
+        const names = path(), now = JSON.stringify([selectionState.viewMode, names]);
+        if (now === named) return;
+        named = now;
+        const focus = (switcher.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement | null, step = switcher.contains(focus) ? focus?.dataset.chosen : undefined;
+        switcher.querySelectorAll('[data-chosen]').forEach(step => step.remove());
+        switcher.querySelector(`[data-view-mode="${selectionState.viewMode}"]`)?.after(...names.map((name, i) => {
+            const step = dom.document.createElement('button');
+            step.type = 'button';
+            step.className = 'tb';
+            step.dataset.chosen = String(i + 1);
+            if (i === names.length - 1) step.setAttribute('aria-current', 'true');
+            step.textContent = name;
+            return step;
+        }));
+        // They are made anew: a step that was pressed by keyboard keeps the focus.
+        if (step) switcher.querySelector<HTMLElement>(`[data-chosen="${step}"]`)?.focus();
     }
 
     const sync = () => {
@@ -52,15 +81,12 @@ export function createViewModes({ dom, selectionState, changes, inspector, shell
                 button.setAttribute('aria-pressed', String(button.dataset.studioFormat === selectionState.studioView));
             }
         });
+        if (allowStudio) showPath();
     };
 
-    /** Where a person was when they opened the plan: in the room, unless togglePlan took them there. */
-    let planFrom = selectionState.viewMode;
+    /** The same layer with the same thing chosen, seen the other way. */
     const setStudioFormat = (format: '2d' | '3d') => {
-        if (!allowStudio) return;
-        if (selectionState.viewMode !== 'studio') return;
-        if (selectionState.studioView === format) return;
-        planFrom = 'studio';
+        if (!allowStudio || selectionState.studioView === format) return;
         changes.together(() => {
             endTools?.();
             selectionState.change({ studioView: format });
@@ -81,38 +107,21 @@ export function createViewModes({ dom, selectionState, changes, inspector, shell
             const wizard = optionalControl(dom, '#wizard');
             if (wizard && !wizard.hidden) planner.closeWizard();
             inspector.clearFocus();
-            selectionState.change({ viewMode: mode, studioView: '3d', room: null, pendingStudioAction: null });
+            selectionState.change({ viewMode: mode, room: null, pendingStudioAction: null });
             sync();
-            onStudioFormatChange?.('3d');
         });
     };
 
     lifetime.listen(switcher, 'click', (e: Event) => {
-        const target = e.target as Element;
-        const modeBtn = target.closest<HTMLButtonElement>('button[data-view-mode]');
-        if (modeBtn && (modeBtn.dataset.viewMode === 'studio' || modeBtn.dataset.viewMode === 'furniture')) {
-            change(modeBtn.dataset.viewMode);
-            return;
+        const button = (e.target as Element).closest<HTMLButtonElement>('button'), { viewMode, studioFormat, chosen } = button?.dataset ?? {};
+        if (viewMode === 'studio' || viewMode === 'furniture') {
+            // The layer that is worked on already: what is chosen in it lets go, where the switch says what that is.
+            if (viewMode === selectionState.viewMode && path().length) backTo(0); else change(viewMode);
         }
-        const formatBtn = target.closest<HTMLButtonElement>('button[data-studio-format]');
-        const format = formatBtn?.dataset.studioFormat;
-        if (format === '2d' || format === '3d') {
-            setStudioFormat(format);
-        }
+        else if (studioFormat === '2d' || studioFormat === '3d') setStudioFormat(studioFormat);
+        else if (chosen && Number(chosen) < path().length) backTo(Number(chosen));
     });
 
-    /** The room from above, from wherever a person is; from there, back to where they were, or to the part of the room they chose. */
-    const togglePlan = () => {
-        if (selectionState.studioView === '2d') {
-            if (planFrom === 'furniture' && !selectionState.room) change('furniture'); else setStudioFormat('3d');
-            return;
-        }
-        const from = selectionState.viewMode;
-        change('studio');
-        setStudioFormat('2d');
-        planFrom = from;
-    };
-
     sync();
-    return { change, sync, setStudioFormat, togglePlan };
+    return { change, sync, setStudioFormat };
 }

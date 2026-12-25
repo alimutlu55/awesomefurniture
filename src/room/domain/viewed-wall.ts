@@ -42,6 +42,20 @@ export function viewedSpot(studio: Studio, origin: FloorVector, direction: Floor
   return hit ? { wall: hit.id, along: hit.along } : facing ? { wall: facing.id } : undefined;
 }
 
+/** The wall nearest a point of the floor, of the room that point is in, and how far along it the point lies. */
+export function nearestSpot(studio: Studio, point: FloorVector): ViewedSpot | undefined {
+  const room = roomHolding(planRooms(studio), point);
+  let best: { wall: string; along: number; distance: number } | undefined;
+  for (const wall of studio.walls) {
+    const line = wallLine(studio, wall);
+    if (!line || line.length < .01 || room && !room.walls.includes(wall.id)) continue;
+    const along = Math.max(0, Math.min(line.length, (point.x - line.a.x) * line.ux + (point.z - line.a.z) * line.uz));
+    const distance = Math.hypot(line.a.x + line.ux * along - point.x, line.a.z + line.uz * along - point.z);
+    if (!best || distance < best.distance) best = { wall: wall.id, along, distance };
+  }
+  return best && { wall: best.wall, along: best.along };
+}
+
 /** The room of a plan the person is looking at: the one holding the point the camera is focused on (its orbit
  * target, or where a dragged card is dropped), else the one the viewer stands in, else the one nearest the focus;
  * with no focus, the first the view's ray reaches. Undefined when the ray reaches none. */

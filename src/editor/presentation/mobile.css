@@ -7,6 +7,12 @@
 /* What the editor says (edit-notice.ts): at every size, in the room beside an open panel (`--left-bar`: what it takes of the
    left on a desktop, mobile-sheet.css), under the top bars. Not hidden while a size is set: most refusals are of a size. */
 .edit-notice{position:absolute;z-index:40;left:calc(50% + var(--left-bar,0px)/2);top:calc(68px + var(--safe-top));transform:translateX(-50%);box-sizing:border-box;max-width:min(560px,calc(100% - 24px - var(--left-bar,0px)));width:max-content;padding:10px 14px;background:var(--ink);color:var(--panel);border-radius:12px;font-size:13px;text-align:center;pointer-events:none}
+/* On a phone 2D / 3D stands under the top bar on the left: what is said comes below it. */
+@media (max-width:900px){
+ .edit-notice{top:calc(134px + var(--safe-top))}
+ #app .ai-news{top:calc(134px + var(--safe-top))}
+ #app:has(.ai-news > div) .edit-notice{top:calc(208px + var(--safe-top))}
+}
 .mobile-add-browser{display:none}
 /* Top tools share a single glass surface, with no inner elevated containers. */
 #topright{right:28px;padding:5px;gap:2px;border-radius:28px}

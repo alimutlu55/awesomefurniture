@@ -6,6 +6,7 @@ import { createRoomPieceEditor, hitPieceKey } from '../../layout/presentation/ro
 import { pieceWall, roomPieceKey, selectedPiece } from '../../layout/domain/pieces/pieces';
 import { createFurnishingPanel } from '../../layout/presentation/furnishing-panel';
 import { createStudioFields } from '../../layout/presentation/studio-fields';
+import { createRoomShapes } from '../../layout/presentation/room-shapes';
 import { createStudioResizePanel } from '../../layout/presentation/studio-resize-panel';
 import { createStudioPaintPanel } from '../../room/presentation/studio-paint-panel';
 import { createFixturePanel } from '../../layout/presentation/fixture-panel';
@@ -30,7 +31,7 @@ interface RoomWiringPorts {
     readonly sceneCommands: StudioEditorPorts['sceneCommands'] & import('../../layout/presentation/room-piece-editor').RoomPieceEditorPorts['sceneCommands']
         & Parameters<typeof createFixturePanel>[0]['sceneCommands']
         & Parameters<typeof createFurnishingPanel>[0]['sceneCommands']
-        & Pick<ReturnType<typeof import('../../layout/application/commands/scene-commands').createSceneCommands>, 'resizeWallLength' | 'addPiece' | 'previewPiece' | 'commitPiece'>;
+        & Pick<ReturnType<typeof import('../../layout/application/commands/scene-commands').createSceneCommands>, 'resizeWallLength' | 'addStudioRoom' | 'addPiece' | 'previewPiece' | 'commitPiece'>;
     readonly history: Pick<DesignHistory, 'begin'>;
     readonly redraws: Redraws;
     readonly picking: {
@@ -166,6 +167,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
     const typeAndFinish = { root: dom.document.createElement('div'), show(view: 'fixture-type' | 'fixture-finish') { fixturePanel!.show(view); furnishingPanel!.show(view); } };
     typeAndFinish.root.append(fixturePanel.root, furnishingPanel.root);
     resizePanel = createStudioResizePanel({ dom, fields, selection: editor.selection, paint: paintPanel, shape, fixture: typeAndFinish,
+        roomShapes: createRoomShapes({ document: dom.document as Document, getStudio: () => model.scene.studio, place: id => { sceneCommands.addStudioRoom(id); } }),
         prepare: () => { dom.$('#px').click(); late.camera().camRelease(); } });
 
     /** Escape leaves the room part; Delete removes it. Other keys are not meant for the wardrobes then. */
@@ -184,7 +186,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         // Typing, and keys inside the toolbar's popover (Escape closes it first), are not for the room.
         if (target && (['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName) || target.closest?.('.contextual-popover,.surface-shape'))) return;
         // The plan owns Escape while a pointer edit is active, including cancellation of its preview.
-        if (k.key === 'Escape' && selectionState.viewMode === 'studio' && selectionState.studioView === '2d') return;
+        if (k.key === 'Escape' && selectionState.studioView === '2d') return;
         if (k.key === 'Escape') editor.select(null);
         else if (k.key === 'Delete' || k.key === 'Backspace') editor.act('remove');
         else if (onPiece() && k.key.startsWith('Arrow')) {
@@ -270,12 +272,10 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         editor, resizePanel, paints: paintPanel, show, actOnWall, addFixture, addFurnishing, openShape,
         /** Dragging the selected wall, opening or ceiling by its surface on the canvas. */
         surface: {
-            grab(e: PointerEvent, wardrobe: THREE.Intersection | undefined) {
-                const sel = editor.selection();
-                if (!sel) return false;
+            grab(e: PointerEvent) {
+                if (!editor.selection()) return false;
                 const hit = picking.cast(e, late.rendering().studioPickables());
-                const ghosted = sel.kind === 'wall' || sel.kind === 'opening';
-                if (!hit || (!ghosted && wardrobe && wardrobe.distance < hit.distance)) return false;
+                if (!hit) return false;
                 if (hitPieceKey(hit.object.userData)) return pieces.grab(e, hit as never, e.target as HTMLElement);
                 return editor.grab(e, hit as never, e.target as HTMLElement);
             },

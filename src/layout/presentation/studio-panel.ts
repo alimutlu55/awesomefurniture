@@ -1,5 +1,5 @@
 import { pickerPreview } from '../../room/presentation/picker-preview';
-import { ROOM_PARTS, roomPartArt, studioChoices } from '../../room/presentation/studio-art';
+import { ROOM_PARTS, roomPartArt } from '../../room/presentation/studio-art';
 import { isWallUtility, OPENING_KINDS } from '../../design/domain/studio/wall-utilities';
 import { STUDIO_DEFAULTS, type OpeningKind } from '../../design/domain/studio/studio';
 import { CEILING_SHAPES } from '../../room/domain/studio-ceiling';
@@ -8,6 +8,7 @@ import { FIXTURES } from '../../design/domain/studio/fixtures/fixture-kinds';
 import { fixtureCardArt } from './fixture-art';
 import { FURNISHINGS } from '../../design/domain/studio/furnishings/furnishing-kinds';
 import { furnishingCardArt } from './furnishing-art';
+import { roomShapes } from './room-shapes';
 import { esc, measureNumber, unitSuffix } from '../../kit/presentation/editor-format.js';
 import type { ProductGroup } from '../../kit/presentation/product-page';
 import type { RoomSelection } from '../../editing/application/room-selection';
@@ -60,7 +61,7 @@ const kindNote = (types: readonly { readonly size: { readonly width: number; rea
 /** Walls offers a wall and built-in room plans.
  * Openings and utilities belong to the selected wall's Add menu. */
 export function createStudioPanel({ dom, model, sceneCommands, getSelection, callbacks }: StudioPanelPorts) {
-  let choices: ReturnType<typeof studioChoices> | null = null;
+  let choices: ReturnType<typeof roomShapes> | undefined;
   const active = () => model.scene.studio?.template ?? 'none';
   const room = () => !!model.scene.studio;
 
@@ -76,7 +77,7 @@ export function createStudioPanel({ dom, model, sceneCommands, getSelection, cal
     ...FIXTURES.map(({ key, name, description, types }): RoomProduct => ({ category: 'fixtures', attributes: `data-add-fixture="${key}"`, name, description, note: kindNote(types), art: pickerPreview(key, () => fixtureCardArt(key)) })),
     ...FURNISHINGS.map(({ key, name, description, types }): RoomProduct => ({ category: 'furnishings', attributes: `data-add-furnishing="${key}"`, name, description, note: kindNote(types), art: pickerPreview(key, () => furnishingCardArt(key)) })),
   ];
-  const rooms = () => (choices ??= studioChoices('product-art studio-plan-art')).map(({ id, name, description, art }) => ({ id, name, description, art: pickerPreview('plan-' + id, () => art) }));
+  const rooms = () => choices ??= roomShapes();
 
   const button = ({ attributes, name, description, art, blocked }: RoomProduct, extra = '') =>
     `<button type="button" class="room-product${blocked ? ' no' : ''}" ${attributes}${blocked ? ' aria-disabled="true"' : ''}${extra} title="${esc(blocked ?? description)}">${art}<span>${esc(name)}</span></button>`;
@@ -131,5 +132,5 @@ export function createStudioPanel({ dom, model, sceneCommands, getSelection, cal
     });
   }
 
-  return { render, products, groups, rooms, bind };
+  return { render, products, groups, bind };
 }

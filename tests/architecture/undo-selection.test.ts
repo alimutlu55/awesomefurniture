@@ -55,7 +55,6 @@ test('with nothing selected, a fitting that an undone step brings back is not se
 test('a selected piece that a step takes away lets go, with its panel; no other piece is selected for it', { timeout }, async t => {
   const open = await wardrobes(t, 1);
   await tapPiece(open, 0);
-  await page.press('More');
   await page.press('Duplicate');
   assert.match(title(open), /^Wardrobe 2/);
   await page.press('Fronts');

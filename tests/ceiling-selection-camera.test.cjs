@@ -38,7 +38,7 @@ function fixture(t, width, shape = 'landing', wall = 'w1') {
     const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort }); commands.followCeilings();
     const { history, changes, redraws } = editsOf(model), selectionState = selectionOf(model, { viewMode: 'studio', focusOn: true }, changes);
     const interactionState = createInteractionState(), cameraState = createCameraState();
-    const element = () => ({ dataset: {}, classList: { contains: () => true, add() {}, remove() {} }, append() {}, click() {}, setAttribute() {}, getRootNode: () => ({ querySelectorAll: () => [] }),
+    const element = () => ({ dataset: {}, classList: { contains: () => true, add() {}, remove() {} }, append() {}, click() {}, setAttribute() {}, addEventListener() {}, getRootNode: () => ({ querySelectorAll: () => [] }),
         querySelector(selector) {
             // Combined Size mounts the original numeric controls beside the drawing.
             const field = selector.match(/^\[data-room-field="([^"]+)"\]$/)?.[1];

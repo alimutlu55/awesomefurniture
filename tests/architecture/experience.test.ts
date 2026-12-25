@@ -11,6 +11,7 @@ import { dollyZoom } from '../../src/view-3d/presentation/workshop-lens';
 import { stageShift } from '../../src/website/presentation/experience/stage-framing';
 import { fitSummary } from '../../src/website/presentation/experience/reveal';
 import { createSceneLooks, surfaceLook } from '../../src/view-3d/presentation/scene-looks';
+import { createCabinetBuildCache } from '../../src/view-3d/presentation/cabinet-build-cache.js';
 import { syncFurnitureTransparency } from '../../src/view-3d/presentation/wardrobe-occlusion';
 import { TIMES_OF_DAY, createDaylight } from '../../src/view-3d/presentation/daylight';
 import { MIDDAY_LIGHT } from '../../src/view-3d/presentation/scene-lighting';
@@ -144,15 +145,42 @@ test('seeing through the furniture at any hour never writes a surface’s textur
   scene.add(furniture);
   const looks = createSceneLooks({ scene });
   looks.set({ look: 'living', env: .6, emissive: .8 });
-  syncFurnitureTransparency([furniture], true, scene);
+  syncFurnitureTransparency([furniture], () => true, scene);
   const ghost = (furniture.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
   assert.notEqual(ghost, board, 'the furniture is seen through');
   assert.equal(ghost.map, map, 'with its own texture');
   assert.equal(written, 0, 'and no texture was encoded to get there');
-  syncFurnitureTransparency([furniture], false, scene);
+  syncFurnitureTransparency([furniture], () => false, scene);
   looks.set({ look: 'living', env: 1, emissive: 1 });
   assert.equal(board.envMapIntensity, 1);
   looks.dispose();
+});
+
+test('only the pieces that are asked for are faded, and the tops and plinths they share with them', () => {
+  const scene = new THREE.Scene(), box = () => { const group = new THREE.Group(); group.add(new THREE.Mesh(new THREE.BoxGeometry(10, 10, 2), new THREE.MeshStandardMaterial())); return group; };
+  const [chosen, other, shared] = [box(), box(), box()], opacity = (group: THREE.Object3D) => ((group.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial).opacity;
+  shared.name = 'kitchen-runs'; scene.add(shared);
+  syncFurnitureTransparency([chosen, other], piece => piece !== chosen, scene);
+  assert.deepEqual([opacity(chosen) < 1, opacity(other) < 1, opacity(shared) < 1], [false, true, true]);
+  syncFurnitureTransparency([chosen, other], () => false, scene);
+  assert.deepEqual([chosen, other, shared].map(opacity), [1, 1, 1]);
+});
+
+test('a mirror is left out while its piece is faded, and a faded piece taken down lets go of its own materials', () => {
+  const scene = new THREE.Scene(), piece = new THREE.Group(), own = new THREE.MeshStandardMaterial(), glass = new THREE.MeshStandardMaterial(), gone: string[] = [];
+  own.addEventListener('dispose', () => gone.push('board')); glass.addEventListener('dispose', () => gone.push('mirror'));
+  const mirror = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 1), glass);
+  mirror.userData.planarMirror = true;
+  piece.add(new THREE.Mesh(new THREE.BoxGeometry(10, 10, 2), own), mirror); scene.add(piece);
+  const kept = createCabinetBuildCache({ resources: { scene } } as unknown as Parameters<typeof createCabinetBuildCache>[0]);
+  kept.set(1, { key: '', Gr: piece, hits: [], outs: [], ihits: [], itemGroups: [], pivots: [], garments: [], dividerVisuals: [], labs: [] });
+  syncFurnitureTransparency([piece], () => true, scene);
+  assert.equal(mirror.visible, false);
+  syncFurnitureTransparency([piece], () => false, scene);
+  assert.equal(mirror.visible, true);
+  syncFurnitureTransparency([piece], () => true, scene);
+  kept.disposeAll(new Set(), new Set());
+  assert.deepEqual(gone.sort(), ['board', 'mirror']);
 });
 
 test('the day starts from the editor’s own light, and each section gets a light under its top', () => {

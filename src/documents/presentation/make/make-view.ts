@@ -51,7 +51,7 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
   const { overlay, panel } = mountMakeChrome({ doc, lifetime, app, panels: dom.$('#left-panel'), view, desktop, close: () => hidePanel() });
 
   const st = { piece: null as MakePiece | null, pose: { x: 0, y: 0, z: 0, angle: 0 }, look: 'lines' as MakeLook, apartOn: false, apart: 0, openOn: false, open: 0,
-    solidFronts: false, measures: true, numbers: false, selected: null as number | null, panel: 'closed' as 'closed' | 'list' | 'part', marks: '',
+    solidFronts: false, measures: true, numbers: false, from: 'iso' as View, selected: null as number | null, panel: 'closed' as 'closed' | 'list' | 'part', marks: '',
     id: -1, tab: 'parts' as PanelTab, cut: null as CutLayout | null, building: null as ReadonlySet<number> | null, filming: false, studio: false, explore: false,
     // The film's camera: following the director's shots, and gliding back to them after the person has looked around.
     follow: true, shots: null as ((t: number) => Pose) | null, shotsFor: '', glide: null as { from: Pose; left: number } | null };
@@ -223,14 +223,17 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
     const parts = st.piece.parts, at = parts.findIndex(p => p.n === st.selected);
     select(parts[(at + by + parts.length) % parts.length]!.n, 'step');
   }
-  /** Marks Make's toggles in the bottom toolbar as on or off. */
+  /** Marks Make's tools as on or off, in the bottom toolbar and in the left bar. */
   function pressed() {
-    const set = (key: string, on: boolean) => doc.querySelector(`[data-action="${key}"]`)?.setAttribute('aria-pressed', String(on));
-    set('make-apart', st.apartOn); set('make-open', st.openOn); set('make-fronts', st.solidFronts); set('make-measures', st.measures); set('make-parts', st.panel !== 'closed');
+    const set = (key: string, on: boolean) => { for (const button of app.querySelectorAll(`[data-action="${key}"],[data-tool="${key}"]`)) button.setAttribute('aria-pressed', String(on)); };
+    set('make-apart', st.apartOn); set('make-open', st.openOn); set('make-fronts', st.solidFronts); set('make-measures', st.measures); set('make-parts', st.panel !== 'closed'); set('make-numbers', st.numbers);
+    for (const look of ['material', 'lines', 'xray'] satisfies MakeLook[]) set('look-' + look, st.look === look);
+    for (const from of ['iso', 'front', 'side', 'top'] satisfies View[]) set('view-' + from, st.from === from);
   }
   /** Squares the editor's camera on the piece: from the front, the side or above; 3D is the editor's own framing. */
   function look(at: View) {
     if (!st.piece) return;
+    st.from = at;
     if (at === 'iso') { ports.camera.frameWardrobe(); return; }
     const angle = st.pose.angle * Math.PI / 180;
     ports.camera.frameBox(bounds(), angle + (at === 'side' ? Math.PI / 2 : 0), at === 'top' ? 1.35 : 0, 1.12);
@@ -262,7 +265,7 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
     if (!piece || !cabinet) { ports.toast('Select a wardrobe or cabinet to make'); return; }
     ports.closePanels();
     Object.assign(st, { piece, pose: { x: cabinet.x, y: cabinet.y || 0, z: cabinet.z, angle: cabinet.angle }, apartOn: false, apart: 0, selected: null, marks: '',
-      id: cabinet.id, tab, cut: null, openOn: false, open: 0, filming: false });
+      id: cabinet.id, tab, cut: null, openOn: false, open: 0, filming: false, from: 'iso' });
     player.load(piece, -(cabinet.y || 0), buildsLying(piece, ports.scene())); player.seek(0);
     make3d.show(piece, st.pose, roomSolids(input));
     make3d.setLook(st.look);
