@@ -29,8 +29,8 @@ import { createHoodCommands } from './hood-commands';
 import { createWorktopCommands } from './worktop-commands';
 
 /** Where a new unit goes. `beside`: true joins the selected piece, else the kitchen unit added last; 'row' (Add furniture)
- * joins the kitchen's row in the room in view; false goes straight into the middle of the room. Whatever finds no place
- * beside a row goes into the middle too. */
+ * joins the kitchen's row in the room in view, else goes on a free wall there; false goes straight into the middle of the
+ * room, where whatever finds no other place goes too. */
 /** `empty`: the preset's unit as an empty carcass (C5). */
 /** For a sink, hob or hood in a design spec: `size`, how wide and deep it is before its place is looked for, and `at`,
  * exactly where it is put (the spec says whether that is on a worktop once its whole kitchen stands). `ownPlace`: it is given
@@ -97,6 +97,11 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
   function placeNear(anchor: EditorCabinet, cabinet: EditorCabinet): EditorCabinet | null {
     const scene = getScene();
     return pieceOf(studioCtx, cabinet).placeNear(roomOf(studioCtx, scene.studio, scene.wardrobes), cabinet, anchor, fits);
+  }
+
+  function onFreeWall(cabinet: EditorCabinet, { placementWall, placementAlong }: KitchenPlacement): EditorCabinet | null {
+    const scene = getScene();
+    return pieceOf(studioCtx, cabinet).placeOnFreeWall(roomOf(studioCtx, scene.studio, scene.wardrobes), cabinet, fits, { wallId: placementWall, near: placementAlong });
   }
 
   /** Puts new units in as one undo step, the last one selected. */
@@ -199,9 +204,9 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
         }
         return null;
       };
-      // It joins a row at one of its ends, else stands in the middle of the room (placeAlone): no wall is searched for a place.
+      // It joins a row at one of its ends. From Add furniture it goes on a free wall else. The middle of the room is the last place.
       const source = beside === false ? null : beside === 'row' ? rowAnchor(spot.placementWall) : anchor;
-      return keep((source ? addNear(source) : null) ?? placeAlone(fresh, spot), preset.name);
+      return keep((source ? addNear(source) : null) ?? (beside === 'row' ? onFreeWall(fresh, spot) : null) ?? placeAlone(fresh, spot), preset.name);
     },
 
     /** A copy of the selected unit beside it, including its appliances and front settings. */
