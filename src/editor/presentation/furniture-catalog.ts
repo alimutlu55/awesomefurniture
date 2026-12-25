@@ -92,7 +92,7 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
     showReady('Ready-made', readyRooms().map(roomCard));
   }
 
-  function drawPage(trail: readonly CatalogPage[], pages: readonly CatalogPage[]) {
+  function drawPage(trail: readonly CatalogPage[]) {
     const page = trail.at(-1)!, level = page.groups.length ? page : trail.at(-2) ?? page;
     const loose = page.pieces.filter(piece => !page.groups.some(group => group.pieces.includes(piece)));
     way.innerHTML = [['', 'Add furniture'], ...trail.slice(0, -1).map(({ id, label }) => [id, label])].map(([id, label], i) =>
@@ -103,7 +103,7 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
       + (level.groups.length ? `<div class="bar-chips wrap fc-groups bar-only" role="group" aria-label="${esc(level.label)}">${chip({ attributes: `data-fc-category="${esc(level.id)}"`, on: level === page, label: 'All', count: level.pieces.length })}${level.groups.map(({ id, label, pieces: held }) =>
         chip({ attributes: `data-fc-category="${esc(id)}"`, on: id === page.id, label, count: held.length })).join('')}</div>` : '')
       + grid(loose.map(pieceCard).join('') + page.groups.map(group => heading(group.label) + group.pieces.map(pieceCard).join('')).join(''));
-    const filled = page.filled && pages.find(({ id }) => id === page.filled!.category)?.pieces.filter(piece => !piece.empty);
+    const filled = page.filled && catalog.pages.find(({ id }) => id === page.filled!.category)?.pieces.filter(piece => !piece.empty);
     if (filled) showReady(page.filled!.title, filled.map(pieceCard));
   }
 
@@ -126,11 +126,11 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
     const pages = catalog.pages.filter(inRoom), trail = open === null ? [] : trailTo(open, pages);
     find.show('Search');
     for (const tab of rooms.querySelectorAll<HTMLElement>('button')) tab.setAttribute('aria-pressed', String(tab.dataset.fcRoom === room));
-    // A category that is open has the same pieces for every room.
-    rooms.hidden = !find.question() && trail.length > 0;
+    // A category that is open has the same pieces for every room, and one room is no choice.
+    rooms.hidden = catalog.rooms.length < 2 || !find.question() && trail.length > 0;
     way.replaceChildren();
     if (find.question()) drawFound(pages);
-    else if (trail.length) drawPage(trail, pages);
+    else if (trail.length) drawPage(trail);
     else drawHome(pages);
   }
   /** Shows another part of the catalogue from its top. */
@@ -142,6 +142,12 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
     [...host.querySelectorAll<HTMLElement>(focus)].find(element => element.checkVisibility?.() ?? true)?.focus({ preventScroll: true });
   }
 
+  // A mouse has one wheel, and the row goes on to the side.
+  rooms.onwheel = event => {
+    if (event.deltaX || rooms.scrollWidth <= rooms.clientWidth) return;
+    event.preventDefault();
+    rooms.scrollBy({ left: event.deltaY, behavior: 'instant' });
+  };
   host.onclick = event => {
     const pressed = (event.target as HTMLElement).closest<HTMLElement>('button'), asked = pressed?.dataset;
     if (!asked) return;
@@ -155,6 +161,7 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
     }
     else if (asked.fcRoom !== undefined) {
       room = asked.fcRoom;
+      open = null;
       goTo();
       // In the middle of the row, the rooms on both sides of it can be seen.
       rooms.scrollLeft = pressed!.offsetLeft - rooms.offsetLeft - (rooms.clientWidth - pressed!.offsetWidth) / 2;

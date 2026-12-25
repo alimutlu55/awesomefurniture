@@ -94,11 +94,25 @@ test('one room, for the categories, the search and the ready-made rooms; an open
   assert.deepEqual([names(), pieces(), rooms.hidden], [[], [], false], 'what is searched is the room that is marked');
   type('.bar-find input', '');
   press('.fc-tile[data-fc-category="kitchen"]');
+  type('.bar-find input', 'sink');
+  press('[data-fc-room="bedroom"]');
+  type('.bar-find input', '');
+  press('[data-fc-room="kitchen"]');
+  assert.deepEqual(names(), ['Kitchen cabinets'], 'another room is another page: the category that was open is closed');
+  press('.fc-tile[data-fc-category="kitchen"]');
   assert.ok(rooms.hidden);
   press('.fc-way [data-fc-category=""]');
   assert.ok(!rooms.hidden);
   press('[data-fc-room="all"]');
   assert.equal(names().length, platform.pages.length);
+});
+
+test('what is ready made for a category is there whatever the room', () => {
+  const { press, texts } = opened(), rail = () => { press('.fc-tile[data-fc-category="wardrobe"]'); return texts('.card-rail > b'); }, all = rail();
+  assert.equal(all.length, 1);
+  press('.fc-way [data-fc-category=""]');
+  press('[data-fc-room="hallway"]');
+  assert.deepEqual(rail(), all);
 });
 
 test('opened again it is on the categories, with the room that was chosen', () => {

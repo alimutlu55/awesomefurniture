@@ -41,7 +41,7 @@
 #left-sections button{min-height:var(--button-high)}
 #left-rail :is(b,small){max-width:100%}
 #left-rail b{font-weight:inherit;hyphens:auto;overflow-wrap:anywhere}
-#left-rail small{max-width:calc(100% + 6px);font-size:11px;letter-spacing:-.02em;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#left-rail small{max-width:calc(100% + 6px);font-size:11px;letter-spacing:-.02em;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #left-rail small[hidden]{display:none}
 #left-rail .ic{width:22px;height:22px;flex:none}
 #left-rail button:hover{background:color-mix(in srgb,var(--bar-soft) 60%,transparent)}

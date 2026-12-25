@@ -141,7 +141,6 @@
  .card-rail>.bar-about{margin:0 0 10px}
  .card-rail>b{min-height:30px;display:flex;align-items:center}
  .rail-tools,.rail-paging{display:flex;align-items:center;gap:6px}
- .rail-paging[hidden]{display:none}
  #app .rail-paging button{width:30px;height:30px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--bar-round);color:inherit;font:18px/1 system-ui}
  #app .rail-paging button:hover{background:var(--bar-hover)}
  .rail-cards{display:flex;gap:var(--card-gap,12px);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}

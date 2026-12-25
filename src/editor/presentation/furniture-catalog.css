@@ -57,6 +57,7 @@
 @media (max-width:900px) and (pointer:coarse){#app .fc-rooms button{min-height:44px}}
 
 @media (min-width:901px){
+ .furniture-catalog{--card-gap:18px 14px}
  #pop2[data-add-context="furniture"] :is(.mobile-add-categories,.mobile-add-products){display:none!important}
  #app .furniture-catalog .fc-product{touch-action:pan-y pinch-zoom}
  .fc-top{position:sticky;top:calc(-1*var(--bar-pad));z-index:20;margin:calc(-1*var(--bar-pad)) calc(-1*var(--bar-pad)) 0;padding:var(--bar-pad) var(--bar-pad) 12px;background:var(--bar-ground)}
@@ -69,26 +70,26 @@
 
  #app .furniture-catalog .bar-find label{height:42px;border:0;background:var(--bar-soft)}
  #app .furniture-catalog .bar-find input{height:42px}
+ #app .furniture-catalog .bar-find input::placeholder{opacity:1}
 
  /* The rooms, in one line of words that goes on to the side. */
- .fc-rooms:not([hidden]){display:flex;gap:18px;margin:12px calc(-1*var(--bar-pad)) 0 0;padding-right:var(--bar-pad);border-bottom:1px solid var(--bar-rule);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-behavior:smooth}
+ .fc-rooms:not([hidden]){display:flex;gap:18px;margin:12px calc(-1*var(--bar-pad)) 0 0;padding-right:var(--bar-pad);border-bottom:1px solid var(--bar-rule);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
  #app .fc-rooms button{flex:none;min-height:36px;padding:0;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--bar-mute);font:inherit;font-size:13px;white-space:nowrap}
  #app .fc-rooms button:hover{color:var(--ink)}
  #app .fc-rooms button[aria-pressed="true"]{border-bottom-color:var(--ink);color:var(--ink);font-weight:600}
  #app[data-left-bar] #left-panel .fc-rooms button:focus-visible{outline-offset:-2px}
 
  /* A picture and, under it, what it is: without a frame. */
- .furniture-catalog .bar-cards{gap:18px 14px}
  #app .furniture-catalog .bar-card,#app .furniture-catalog .bar-card:hover{padding:0;border:0;background:none;box-shadow:none}
  #app .furniture-catalog .bar-card>:is(img,svg.product-art){aspect-ratio:1.3;border-radius:12px}
  #app .furniture-catalog .bar-card:hover>:is(img,svg.product-art){outline:1px solid var(--bar-quiet);outline-offset:-1px}
  #app .furniture-catalog .bar-card>:is(b,span){margin:8px 0 0;font-weight:500;line-height:17px;hyphens:auto;overflow-wrap:anywhere}
  #app .furniture-catalog .bar-card>small{margin:0;line-height:16px}
  /* What is ready made: two at first, and the others with See all. */
- .furniture-catalog .rail-paging{display:none}
  .furniture-catalog .rail-cards:not(.expanded){margin:0;padding:0}
- .furniture-catalog .rail-cards{display:grid;grid-template-columns:repeat(var(--card-columns),minmax(0,1fr));gap:18px 14px;overflow:visible}
+ .furniture-catalog .rail-cards{display:grid;grid-template-columns:repeat(var(--card-columns),minmax(0,1fr));overflow:visible}
  #app .furniture-catalog .rail-cards:not(.expanded)>*{width:auto}
  .furniture-catalog .rail-cards:not(.expanded)>:nth-child(n+3){display:none}
  #app .fc-more{width:100%;min-height:42px;margin:-10px 0 24px;border:1px solid var(--bar-field);border-radius:12px;background:none;color:inherit;font-size:13px;font-weight:600}
 }
+@media (min-width:901px) and (prefers-reduced-motion:no-preference){.fc-rooms{scroll-behavior:smooth}}
