@@ -31,6 +31,10 @@ export function starterDesignFromUrl(
   return starter.kind === 'wardrobe' && !offer.offersShape(starter.shape) ? null : starter;
 }
 
+/** The category of Add furniture that opens beside a starter's piece: a kitchen goes on with its next cabinet. None: the piece
+ * is what is worked on first. */
+export const starterCategory = (starter: StarterDesign) => starter.kind === 'kitchen' ? 'kitchen' : undefined;
+
 function requestedStarter(url: URL): StarterDesign | null {
   const { searchParams: params, hash } = url;
   if (/(?:^#|&)(?:design|spec)=/.test(hash) || params.has('session') || params.has('project') || params.has('view')) return null;

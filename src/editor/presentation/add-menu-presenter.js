@@ -166,5 +166,7 @@ export function createAddMenuPresenter({ studioCtx, $, model, geometry, addCabin
         // The wall opens on utilities.
         show(context === 'wall' ? 'utilities' : context === 'studio' ? 'room' : context ?? 'all');
     }
-    return { renderAddChoices, syncAddChoices };
+    /** Turns Add furniture, which is open, to one of its categories. @param {string} id */
+    const showCategory = id => { catalogue().show(id); };
+    return { renderAddChoices, syncAddChoices, showCategory };
 }

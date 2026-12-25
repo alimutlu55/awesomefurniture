@@ -80,6 +80,9 @@ export interface MountEditorOptions {
     keepWork?: KeepWorkOffer | undefined;
     /** Asks whether a visit's steps may be kept together; given, the menu has its switch (src/app/usage-consent.ts). */
     usageConsent?: UsageConsentPort | undefined;
+    /** Given, the design was just begun for this person (a start link) and opens on its main piece, chosen, with that piece's
+     * own first section beside it, or with `category` of Add furniture where the next piece comes first. */
+    begin?: { readonly category?: string | undefined } | undefined;
     cameraPerspective?: 'front' | 'scene' | undefined;
     /** Scene keeps the photographic backdrop for embedded product previews. */
     backdrop?: 'paper' | 'scene' | undefined;
@@ -102,7 +105,7 @@ const mounted = new WeakSet<HTMLElement>();
 /** Each editor owns a separate DOM tree, controls, focus, working scene and lifetime. */
 export function mountEditor({
     root, initialScene, shareLink, onBack, credits, images, account, analytics = noopAnalytics,
-    designId, onDesignEdit, returnVisit, keepWork, usageConsent, cameraPerspective, backdrop = 'paper', features, specOffer, backgroundWork, studio, legalPages,
+    designId, onDesignEdit, returnVisit, keepWork, usageConsent, begin, cameraPerspective, backdrop = 'paper', features, specOffer, backgroundWork, studio, legalPages,
 }: MountEditorOptions) {
     if (mounted.has(root))
         throw new Error('This container already contains a mounted editor.');
@@ -135,7 +138,7 @@ export function mountEditor({
     let editor:ReturnType<typeof startEditor>|undefined;
     try {
         editor = startEditor(initialScene, dom, shareLink, credits, images, account, cameraPerspective, analytics.track, onDesignEdit,
-            { returnVisit, keepWork, usageConsent }, features, studio, specOffer, backgroundWork, designId, legalPages);
+            { returnVisit, keepWork, usageConsent }, features, studio, specOffer, backgroundWork, designId, legalPages, begin);
         if (onBack) {
             dom.$('#view-modes').setAttribute('aria-label', 'Design navigation and editing mode');
             dom.$('#designs-separator').hidden = false;
