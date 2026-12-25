@@ -45,7 +45,7 @@ export function doorStyleHtml(catalog: Pick<StudioContext, 'offered'>): string {
  */
 export function appendDoorStyle(root: HTMLElement, commands: Commands, catalog: Pick<StudioContext, 'offered'>) {
   const document = root.ownerDocument, section = document.createElement('div');
-  section.className = 'door-style'; section.dataset.doorStyle = '';
+  section.className = 'door-style bar-group'; section.dataset.doorStyle = '';
   section.innerHTML = doorStyleHtml(catalog);
   for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-style]')) b.onclick = () => commands.setFrontStyle(b.dataset.frontStyle!);
   // The gap's buttons are redrawn by syncDoorStyle when the piece's range differs, so one click handler serves them all.

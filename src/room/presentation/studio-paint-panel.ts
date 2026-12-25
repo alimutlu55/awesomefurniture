@@ -37,10 +37,11 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         Object.assign(b.dataset, data); return b;
     };
     const $ = <T extends Element>(s: string) => root.querySelector<T>(s)!;
-    let current: HTMLElement, body: HTMLElement, search: HTMLInputElement;
+    let current: HTMLElement, body: HTMLElement, search: HTMLInputElement, find: ReturnType<typeof createFindBar>, looking = false;
+    /** Beside the room the search is the bar's (find-bar.ts); in a sheet it is the magnifier's. */
+    const beside = () => !!root.closest('[data-left-bar]'), question = () => beside() ? find.question() : search.value.trim();
     /** Other words are searched for: what is found starts with its first page. */
-    const asked = () => { shown.delete('results'); root.classList.toggle('searching', !!question()); render(); };
-    const find = createFindBar({ document, typed: asked }), question = () => find.question() || search.value.trim();
+    const asked = () => { shown.delete('results'); render(); };
     /** The panel's controls, made the first time it opens (wiring them is wire(), below). */
     function build() {
         root.innerHTML = `<div class="mp"><div class="bar-top bar-only"></div><div class="mp-tools sheet-only"><b class="mp-title">Paint</b>
@@ -51,10 +52,11 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
             <i aria-hidden="true"></i><span><small></small><b></b></span></div></div></div>
           <div class="mp-body" aria-live="polite"></div></div>
         <details class="mp-more-section bar-fold"><summary>More</summary>
-          <div class="pp-sheen"><span>Sheen</span><div class="pp-chips bar-options" role="group" aria-label="Sheen" data-paint-sheens></div></div>
-          <div class="pp-sheen"><span>All walls</span><div class="bar-options"><button type="button" class="mp-chip" data-paint-all>Use on every wall</button></div></div></details>`;
+          <div class="pp-sheen bar-setting"><span>Sheen</span><div class="pp-chips bar-options" role="group" aria-label="Sheen" data-paint-sheens></div></div>
+          <div class="pp-sheen bar-setting"><span>All walls</span><div class="bar-options"><button type="button" class="mp-chip" data-paint-all>Use on every wall</button></div></div></details>`;
         current = $<HTMLElement>('[data-paint-current]'); body = $<HTMLElement>('.mp-body'); search = $<HTMLInputElement>('.mp-search');
         $<HTMLElement>('[data-paint-sheens]').append(...WALL_FINISHES.map(f => button('mp-chip', f.name, { wallFinish: f.id })));
+        find = createFindBar({ document, typed: asked });
         $<HTMLElement>('.bar-top').append(find.host);
         find.show('Search by name or code…');
         wire();
@@ -111,6 +113,8 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         const wall = selected(), studio = getStudio();
         if (!wall || !studio) return;
         const look = wallAppearance(wall);
+        // While searching, the wall's own tile gives its place to the results.
+        root.classList.toggle('searching', beside() ? !!question() : looking);
         // The wall's paint as it is, with its sheen (chosen under More): "Selected · Satin".
         current.querySelector('small')!.textContent = `Selected · ${WALL_FINISHES.find(f => f.id === look.finish)!.name}`;
         current.querySelector('b')!.textContent = nameOf(wall);
@@ -155,10 +159,11 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         // The magnifier only opens search; Cancel closes it (as in Finish).
         const tools = $<HTMLElement>('.mp-tools');
         const searching = (on: boolean) => {
-            // While searching, the wall's own tile gives its place to the results.
-            tools.classList.toggle('searching', on); root.classList.toggle('searching', on);
+            looking = on;
+            tools.classList.toggle('searching', on);
             search.hidden = !on; $<HTMLElement>('[data-mp-cancel]').hidden = !on;
-            if (!on) { search.value = ''; shown.delete('results'); render(); }
+            if (!on) { search.value = ''; shown.delete('results'); }
+            render();
         };
         $<HTMLButtonElement>('[data-mp-search]').onclick = () => { searching(true); search.focus({ preventScroll: true }); };
         $<HTMLButtonElement>('[data-mp-cancel]').onclick = () => searching(false);

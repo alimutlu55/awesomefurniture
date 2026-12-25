@@ -36,8 +36,8 @@ const GROUPS: readonly Group[] = [
 ];
 
 /** One side: its wall, the strip's width while it is on, and the switch. */
-const line = (side: StripSide) => `<div class="strip-row" data-strip="${side}" hidden><span>${STRIP_WALLS[side]}</span>`
-  + `<label class="strip-width"><input type="number" inputmode="decimal" step="0.1" min="${cm(WALL_STRIP_MM.min)}" max="${cm(WALL_STRIP_MM.max)}" aria-label="Filler strip width: ${STRIP_WALLS[side]}"><small>cm</small></label>`
+const line = (side: StripSide) => `<div class="strip-row bar-setting" data-strip="${side}" hidden><span>${STRIP_WALLS[side]}</span>`
+  + `<label class="strip-width bar-number"><input type="number" inputmode="decimal" step="0.1" min="${cm(WALL_STRIP_MM.min)}" max="${cm(WALL_STRIP_MM.max)}" aria-label="Filler strip width: ${STRIP_WALLS[side]}"><small>cm</small></label>`
   + '<div class="door-hang-seg" hidden></div>'
   + `<button type="button" class="strip-switch" role="switch" aria-checked="false" aria-label="Filler strip: ${STRIP_WALLS[side]}"><i></i></button></div>`;
 

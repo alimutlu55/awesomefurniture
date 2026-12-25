@@ -3,7 +3,7 @@
 @media (min-width:901px){
  #app[data-left-bar] #left [data-wardrobe-controls]>h2{display:none!important}
 
- /* Size: the drawing, its numbers under it, the sections and the shapes. */
+ /* Size: the drawing with its numbers, the sections and the shapes. */
  #app[data-left-bar] #left .surface-shape-stage{border-radius:12px;background:var(--bar-tile)}
  #app[data-left-bar] #left .surface-shape-svg .shape-wall{fill:none}
  #app[data-left-bar] #left .surface-shape-svg .shape-solid{fill:var(--bar-tan);fill-opacity:.5}
@@ -19,7 +19,7 @@
  .room-fields>label{display:grid;gap:6px;margin:0 0 12px;font-size:13px;font-weight:500}
  #app .room-fields>label>:is(select,input){box-sizing:border-box;width:100%;height:40px;padding:0 10px;border:0;border-radius:12px;background:var(--bar-soft);color:var(--ink);font:inherit}
  #app[data-left-bar] #left .construction-fields:not([hidden]){margin:0 0 18px;border-top:1px solid var(--bar-rule)}
- #app[data-left-bar] #left-panel #left :is(#section-row,.piece-stand-row){margin:0 0 18px}
+ #app[data-left-bar] #left-panel #left #section-row{margin:0 0 18px}
  #app[data-left-bar] #left #nseg{gap:4px;padding:0;background:none}
  #app[data-left-bar] #left #nseg button{width:34px;min-width:0;height:34px;min-height:0;border:0;border-radius:8px;background:var(--bar-soft);color:var(--ink);font-size:16px;line-height:1}
  #app[data-left-bar] #left #nseg button:hover{background:var(--bar-round)}
@@ -41,6 +41,8 @@
  #app[data-left-bar] #left .hp .hp-handles{min-height:calc(100vh - 300px)}
  /* A chosen card at the top keeps its ring under the tabs. */
  .front-panel [role="tabpanel"]{padding-top:6px}
+ /* The reason a style cannot be taken stands where its note stood. */
+ #left-panel .bar-card:disabled>[data-style-note]{display:none!important}
  .leaf-panel .lp-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;margin:0 0 12px;font-size:13px;color:var(--bar-mute)}
  #left-panel :is(.door-style-note,.hp-note,.mp-empty,.fixture-note){margin:-10px 0 18px;font-size:12px;line-height:1.4;color:var(--bar-mute)}
  #app[data-left-bar] #left .hp :is([data-handle-none],[data-leaf-handle-none])>.bar-pic>svg{padding:22%}

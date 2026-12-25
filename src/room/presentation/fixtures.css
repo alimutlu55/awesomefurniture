@@ -5,8 +5,6 @@
 .fixture-panel{display:block}
 .fixture-lead{margin:0 0 10px;color:var(--mute);font-size:12px}
 .fixture-note{margin:12px 0 0;color:var(--mute);font-size:11px;line-height:1.4}
-.fixture-swatches i.finish-ceramic{background-image:radial-gradient(circle at 32% 28%,#fff9 0 18%,#fff0 46%)}
-.fixture-swatches i.finish-metal{background-image:linear-gradient(135deg,#fff8 0,#fff0 38%,#0002 62%,#fff4 100%)}
 @media (max-width:900px){
 .fixture-label{display:block;margin:16px 0 8px;font-size:12px}
 .fixture-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}

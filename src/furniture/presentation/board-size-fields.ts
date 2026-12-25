@@ -30,7 +30,7 @@ export function mountBoardSizeFields({ dom, lifetime, model, history, changes, g
   const panel = dom.$('#pop4'), heightRow = dom.$('#divider-height-row');
   const row = dom.document.createElement('div');
   row.className = 'item-size-pair'; row.hidden = true;
-  row.innerHTML = '<label class="item-size-label"><span>Width</span><span class="item-size-field">'
+  row.innerHTML = '<label class="item-size-label"><span>Width</span><span class="item-size-field bar-number">'
     + '<input type="number" step="0.5" min="15" inputmode="decimal" aria-label="Shelf width"><small>cm</small></span></label>';
   heightRow.after(row);
   const width = row.querySelector('input')!;

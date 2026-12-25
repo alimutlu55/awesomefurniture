@@ -147,35 +147,35 @@
  #app[data-left-bar] #left-panel .bar-fold[open]>summary::after{transform:rotate(135deg)}
 
  /* A setting: its name, and after it its number or its choices. A thin line stands between two. */
- #app[data-left-bar] #left-panel :is(.door-hang:not(.bar-head),.resize-field-control>.size-row,.surface-shape-field,#section-row,.piece-stand-row,.strip-row,.pp-sheen){
+ #app[data-left-bar] #left-panel :is(.bar-setting,.door-hang:not(.bar-head),.resize-field-control>.size-row){
   display:flex;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:6px 10px;box-sizing:border-box;width:auto;min-height:46px;margin:0;padding:6px 0;border:0;border-radius:0;background:none;color:var(--ink);font-size:13px;font-weight:500;line-height:1.3
  }
- #app[data-left-bar] #left-panel :is(.door-hang,.strip-row,.pp-sheen)>span{flex:0 1 auto;color:inherit;font:inherit}
- #app[data-left-bar] #left-panel :is(.door-hang:not(.bar-head),.resize-field-control,.surface-shape-field,.strip-row,.pp-sheen):not([hidden])~:is(.door-hang:not(.bar-head),.resize-field-control,.surface-shape-field,.strip-row,.pp-sheen){border-top:1px solid var(--bar-rule)}
- #app[data-left-bar] #left-panel :is(.size-field,.item-size-field,.strip-width){
+ #app[data-left-bar] #left-panel :is(.bar-setting,.door-hang)>span:first-child{flex:0 1 auto;color:inherit;font:inherit}
+ #app[data-left-bar] #left-panel :is(.bar-setting,.door-hang:not(.bar-head),.resize-field-control):not([hidden])~:is(.bar-setting,.door-hang:not(.bar-head),.resize-field-control){border-top:1px solid var(--bar-rule)}
+ #app[data-left-bar] #left-panel :is(.bar-number,.size-field){
   flex:none;display:flex;align-items:center;gap:4px;box-sizing:border-box;width:88px!important;max-width:none;height:34px;margin:0;padding:0 10px;border:0;border-radius:8px;background:var(--bar-soft)
  }
- #app[data-left-bar] #left-panel :is(.size-field,.item-size-field,.strip-width):focus-within{outline:2px solid var(--acc);outline-offset:1px}
- #app[data-left-bar] #left-panel :is(.size-field,.item-size-field,.strip-width) input{
+ #app[data-left-bar] #left-panel :is(.bar-number,.size-field):focus-within{outline:2px solid var(--acc);outline-offset:1px}
+ #app[data-left-bar] #left-panel :is(.bar-number,.size-field) input{
   flex:1;width:0!important;min-width:0;height:34px;min-height:0!important;margin:0;padding:0!important;border:0!important;outline:0;background:none;color:var(--ink);font:inherit;font-size:13px!important;font-weight:600;text-align:right;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield
  }
- #app[data-left-bar] #left-panel :is(.size-field,.item-size-field,.strip-width) input::-webkit-inner-spin-button{appearance:none;margin:0}
- #app[data-left-bar] #left-panel :is(.size-field,.item-size-field,.strip-width) small{font-size:12px;font-weight:400;color:var(--bar-mute)}
+ #app[data-left-bar] #left-panel :is(.bar-number,.size-field) input::-webkit-inner-spin-button{appearance:none;margin:0}
+ #app[data-left-bar] #left-panel :is(.bar-number,.size-field) small{font-size:12px;font-weight:400;color:var(--bar-mute)}
  #app[data-left-bar] #left-panel .resize-field-control:not(.run-size){margin:0;padding:0}
  #app[data-left-bar] #left-panel .resize-field-control .size-range{height:26px;margin:-4px 0 8px}
  /* Its choices, side by side: what is chosen has the ring too. */
- #app[data-left-bar] #left-panel :is(.door-hang-seg,.bar-options,.surface-shape-actions):not([hidden]){display:flex;flex-wrap:wrap;gap:6px;padding:0;border-radius:0;background:none}
- #app[data-left-bar] #left-panel :is(.door-hang-seg,.bar-options,.surface-shape-actions) button:not([hidden]){
+ #app[data-left-bar] #left-panel :is(.bar-options,.door-hang-seg):not([hidden]){display:flex;flex-wrap:wrap;gap:6px;padding:0;border-radius:0;background:none}
+ #app[data-left-bar] #left-panel :is(.bar-options,.door-hang-seg) button:not([hidden]){
   flex:none;width:auto;min-width:0;height:auto;min-height:34px;padding:0 11px;gap:6px;border:0;border-radius:8px;background:var(--bar-soft);box-shadow:none;color:var(--ink);font:inherit;font-size:13px;font-weight:500;white-space:nowrap
  }
- #app[data-left-bar] #left-panel :is(.door-hang-seg,.bar-options,.surface-shape-actions) button:hover{background:var(--bar-round)}
- #app[data-left-bar] #left-panel :is(.door-hang-seg,.bar-options,.surface-shape-actions) button:is(.on,[aria-pressed="true"]){background:none;box-shadow:inset 0 0 0 2px var(--bar-on)}
+ #app[data-left-bar] #left-panel :is(.bar-options,.door-hang-seg) button:hover{background:var(--bar-round)}
+ #app[data-left-bar] #left-panel :is(.bar-options,.door-hang-seg) button:is(.on,[aria-pressed="true"]){background:none;box-shadow:inset 0 0 0 2px var(--bar-on)}
  #app[data-left-bar] #left-panel .bar-options{margin:0 0 24px}
  #app[data-left-bar] #left-panel .bar-options+.bar-options{margin-top:-14px}
- #app[data-left-bar] #left-panel .pp-sheen .bar-options{margin:0}
+ #app[data-left-bar] #left-panel .bar-setting .bar-options{margin:0}
 
  /* What stands under its own heading ends with the space of a group, whatever it ends with. */
- #app[data-left-bar] #left-panel :is(.mp-row,.door-type,.door-style,.leg-styles,.legs-top [role="tabpanel"]){margin:0 0 24px}
+ #app[data-left-bar] #left-panel :is(.bar-group,.mp-row){margin:0 0 24px}
 
  /* A panel of tabs with all its pages on one (panel-tabs.ts). */
  #app[data-left-bar] #left-panel .all-beside>[role="tabpanel"][hidden]{display:block!important}

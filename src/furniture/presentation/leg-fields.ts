@@ -11,7 +11,7 @@ import { currentLengthUnit, lengthWithUnit } from '../../kit/presentation/length
 
 /** Legs & top's rows for the legs the chosen piece stands on (furniture/application/commands/leg-offer.ts), under how it stands
  * (legs-top-panel.ts): their style by its picture, their height, and a wooden one's colour. Hidden for a piece not on legs. */
-export const legRows = () => '<div class="leg-styles" role="group" aria-label="Leg style" data-leg-style-row hidden>' + groupHeading('Legs') + '<div class="leg-cards bar-cards three"></div></div>'
+export const legRows = () => '<div class="leg-styles bar-group" role="group" aria-label="Leg style" data-leg-style-row hidden>' + groupHeading('Legs') + '<div class="leg-cards bar-cards three"></div></div>'
   + choiceRow('leg-height', 'Height') + choiceRow('leg-finish', 'Colour', 'leg-colours');
 
 /** The change a press on one of the rows' buttons asks for, or null for any other button. */

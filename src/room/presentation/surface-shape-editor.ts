@@ -39,7 +39,7 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
     + `aria-label="Shape drawing. Drag corners and edges; arrow keys move what is picked"></svg>`
     + `<div class="surface-shape-pill" role="toolbar" aria-label="Edit what is picked" hidden></div><div class="surface-shape-badge" role="status" hidden></div></div>`
     + `<p class="surface-shape-reference-key" hidden>Dashed: adjoining walls · Aligns within 10 mm</p>`
-    + `<div class="surface-shape-fields"></div><div class="surface-shape-actions"><button type="button" data-shape-act="undo" aria-label="Undo">Undo</button>`
+    + `<div class="surface-shape-fields"></div><div class="surface-shape-actions bar-options"><button type="button" data-shape-act="undo" aria-label="Undo">Undo</button>`
     + `<button type="button" data-shape-act="redo" aria-label="Redo">Redo</button><button type="button" data-shape-act="flip">Flip</button>`
     + `<button type="button" data-shape-act="reset">Full wall</button></div>`;
   const $ = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;

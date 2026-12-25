@@ -47,7 +47,7 @@ export function createFixturePanel({ document, getStudio, getSelection, sceneCom
   }
   const finishMarkup = (f: StudioFixture) => fixturePiece(studioCtx, f).finishGroups().map(({ id: group, choices }) => {
     const chosen = f[group] ?? choices[0]!.id;
-    return finishChoices(FINISH_NAMES[group], choices.map(x => ({ attributes: `data-fixture-finish="${group}:${x.id}"`, on: x.id === chosen, name: x.name, color: x.color })), `finish-${group}`);
+    return finishChoices(FINISH_NAMES[group], choices.map(x => ({ attributes: `data-fixture-finish="${group}:${x.id}"`, on: x.id === chosen, name: x.name, color: x.color })));
   }).join('');
 
   function render() {

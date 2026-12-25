@@ -11,7 +11,7 @@ export const typeChoices = (label: string, choices: readonly TypeChoice[], class
 export const choicesHeading = (label: string) => `<b class="fixture-label bar-head">${esc(label)}</b>`;
 
 export interface FinishChoice { readonly attributes: string; readonly on: boolean; readonly name: string; readonly color: string }
-/** One group of finishes under its name; `surface` says how it shines (`finish-…`). */
-export const finishChoices = (label: string, choices: readonly FinishChoice[], surface = '') => choicesHeading(label)
+/** One group of finishes under its name. */
+export const finishChoices = (label: string, choices: readonly FinishChoice[]) => choicesHeading(label)
   + `<div class="fixture-swatches bar-cards three" role="group" aria-label="${esc(label)}">`
-  + choices.map(({ attributes, on, name, color }) => `<button type="button" class="bar-card" ${attributes} aria-pressed="${on}" title="${esc(name)}"><i class="bar-pic${surface && ' ' + surface}" style="background-color:${color}"></i><span>${esc(name)}</span></button>`).join('') + '</div>';
+  + choices.map(({ attributes, on, name, color }) => `<button type="button" class="bar-card" ${attributes} aria-pressed="${on}" title="${esc(name)}"><i class="bar-pic" style="background:${color}"></i><span>${esc(name)}</span></button>`).join('') + '</div>';

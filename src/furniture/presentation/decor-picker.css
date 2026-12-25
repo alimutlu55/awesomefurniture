@@ -223,6 +223,7 @@
 .sd h5 small { font-weight:500; color:var(--mute,#7d725f); }
 .sd .dm-layouts { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px; overflow:visible; }
 .sd .dm-layout { min-width:0; }
+.sd .dm-layout .bar-pic { display:block; }
 .sd .dm-layout.on, .sd .dm-layout.on:is(:hover,:focus) { background:#fff; color:var(--acc); box-shadow:inset 0 0 0 2px var(--acc); }
 .sd .dm-layout:disabled { opacity:.4; }
 .sd .dm-layout small { display:block; margin-top:2px; font-weight:500; color:var(--mute,#7d725f); }

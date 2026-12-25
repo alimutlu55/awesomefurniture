@@ -68,7 +68,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
         <button type="button" class="mp-card mp-handle bar-card" data-handle-none${pushOffered ? '' : ' hidden'}>${pushArt}<b>Push to open</b></button></div></section>
       <section class="mp-row" data-row="colour"><h4 class="bar-head">Colour</h4><div class="hp-dots bar-cards three">${colours.map(f => dot('handle-finish', f)).join('')}</div></section>
       <section class="mp-row" data-row="size"><h4 class="bar-head">Size</h4><div class="hp-chips bar-options"></div></section>
-      <div class="hp-hang"></div>
+      <div class="hp-hang bar-group"></div>
       <section class="mp-row" data-row="fittings"><h4 class="bar-head">Fittings inside</h4><div class="hp-dots bar-cards three">${fittings.map(f => dot('accessory-finish', f)).join('')}</div></section>
       <div data-hp-others hidden>${lowCard({ attributes: 'data-hp-give', art: icon('several'), title: 'Use them on other pieces', text: 'Choose them in the room' })}</div>
     </div>`;
