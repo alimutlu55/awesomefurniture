@@ -45,7 +45,7 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
   panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Design check');
   panel.innerHTML = '<div class="ph"><b>Design check</b><span class="pbtns"><button type="button" class="insight-close" aria-label="Close" title="Close">×</button></span></div>'
     + '<div class="in-head" role="status" aria-live="polite"></div>'
-    + `<div class="in-tabs" role="tablist">${visibleTabs.map(t => `<button type="button" role="tab" data-tab="${t}">${TAB_LABEL[t]}</button>`).join('')}</div>`
+    + `<div class="in-tabs bar-tabs" role="tablist">${visibleTabs.map(t => `<button type="button" role="tab" data-tab="${t}">${TAB_LABEL[t]}</button>`).join('')}</div>`
     + '<div class="in-body" role="tabpanel"></div>';
   const page = createPageHead(doc, () => { hide(); });
   panel.prepend(pageTop(doc, page.host));

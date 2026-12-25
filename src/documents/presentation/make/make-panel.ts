@@ -10,9 +10,12 @@ import { stockSheetOf } from '../../../furniture/domain/make/stock-sheet';
 import { cuttingTab, createMakePanelTabs, fittingIcon, type OfferedMethods, type PanelTab, tabsHtml } from './make-panel-tabs';
 import { paxKitPicker } from './pax-assembly-studio';
 import { drillingSummary, holeSize, partDrilling, createMakeSheet, partTileSvg } from './make-sheet';
+import { lowCard } from '../../../kit/presentation/section-parts';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+/** The sign of Assembly Studio in its low row beside the room. */
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 const BANDS = ['catalog', 0, .4, 1, 2] as const;
 
 /** What the panel shows: every part, or one part with its drawing. */
@@ -46,7 +49,8 @@ export function pieceTabs(view: PanelView) {
   const body = view.tab === 'hardware' ? createMakePanelTabs({ studioCtx: view.studioCtx }).hardwareTab(view.piece, allowAssembly, view.methods)
     : view.tab === 'cutting' ? cuttingTab(view.cut(), stockSheetOf(view.piece.piece.design), view.material, allowDrawings, hasMachining) : partsList(view);
   const studioShortcut = allowAssembly
-    ? '<button type="button" class="make-studio-shortcut" data-assembly><span class="make-studio-symbol">▷</span>'
+    ? lowCard({ attributes: 'data-assembly', art: PLAY, title: 'Assembly Studio', text: 'Watch and explore, step by step.' })
+      + '<button type="button" class="make-studio-shortcut sheet-only" data-assembly><span class="make-studio-symbol">▷</span>'
       + '<span><b>Assembly Studio</b><small>Watch and explore, step by step.</small></span><span>›</span></button>'
       + (!view.piece.piece.design.product ? paxKitPicker() : '')
     : '';
@@ -62,7 +66,7 @@ function partsList(ports: PanelView) {
     + `<b>${length(p.cut.length)} × ${length(p.cut.width)}</b></button>`).join('')}</div>`;
 
   const hardwareRows = piece.buy.length
-    ? `<div class="make-line" style="margin-top:12px"><span>Hardware &amp; Components</span><span><b>${piece.buy.reduce((s, b) => s + b.qty, 0)} items</b></span></div>`
+    ? `<div class="make-line make-title-line"><span>Hardware &amp; Components</span><span><b>${piece.buy.reduce((s, b) => s + b.qty, 0)} items</b></span></div>`
       + `<div class="make-rows">${piece.buy.map(b => {
         const disp = hardwareDisplay(b);
         const inner = `${fittingIcon(b.kind)}<span class="make-name">${esc(disp.name)}`
@@ -88,7 +92,7 @@ function partsList(ports: PanelView) {
 function estimateCard(quotes: readonly Quote[], designCheck = true) {
   if (!quotes.length) return '';
   const currency = quotes[0]!.currency;
-  return '<section class="make-estimate" aria-label="What it costs to build"><div class="make-line"><span>What it costs to build</span>'
+  return '<section class="make-estimate" aria-label="What it costs to build"><div class="make-line make-title-line"><span>What it costs to build</span>'
     + (designCheck ? '<button type="button" class="make-estimate-more" data-price>Every line ›</button>' : '')
     + '</div><div class="make-estimate-ways">'
     + quotes.map(q => `<div class="make-estimate-way"><span>${esc(q.profile.label)}</span><b>${money(q.total, currency)}</b>`
@@ -106,7 +110,8 @@ export function partDetail(ports: PanelView) {
   const deducted = cut.length !== part.cut.length || cut.width !== part.cut.width, onSite = cutOnSite(part);
   const holes = drillingSummary(drilling);
   const studioShortcut = assembly
-    ? `<button type="button" class="make-studio-shortcut" data-assembly-part="${part.n}">View this assembly stage <span>→</span></button>`
+    ? lowCard({ attributes: `data-assembly-part="${part.n}"`, art: PLAY, title: 'View this assembly stage' })
+      + `<button type="button" class="make-studio-shortcut sheet-only" data-assembly-part="${part.n}">View this assembly stage <span>→</span></button>`
     : '';
   return studioShortcut
     + `<div class="make-size" translate="no">${length(part.cut.length)} × ${length(part.cut.width)} × ${length(part.cut.thickness)}</div>`
@@ -116,7 +121,7 @@ export function partDetail(ports: PanelView) {
     + partSheetSvg(part, length, decor, band, true, drilling)
     + (holes.length ? `<div class="make-chips">${holes.map(h => `<span class="make-chip"><svg class="make-ico" viewBox="0 0 24 24" aria-hidden="true">`
       + (h.slot ? '<rect x="3" y="9" width="18" height="6" rx="3"/>' : `<circle cx="12" cy="12" r="6"${h.depth ? '' : ' class="through"'}/>`) + `</svg><span><span>${holeSize(h)}</span> ×${h.qty}</span></span>`).join('')}</div>` : '')
-    + (banded ? `<div class="make-line"><span>Edge banding</span><span class="unit-seg" role="group" aria-label="Edge banding taken off the cut size">`
+    + (banded ? `<div class="make-line bar-setting"><span>Edge banding</span><span class="unit-seg bar-options" role="group" aria-label="Edge banding taken off the cut size">`
       + BANDS.map(v => `<button type="button" data-band="${v}" aria-pressed="${band === v}">${v === 'catalog' ? 'Auto' : v}</button>`).join('') + '</span></div>' : '')
     + '<div class="make-line make-steps"><button type="button" data-step="-1">Previous</button><button type="button" data-step="1">Next</button></div>';
 }
