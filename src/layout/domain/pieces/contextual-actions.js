@@ -128,7 +128,7 @@ export const allMoreActions = [['share', 'Share']];
 export const TOOL_ACTIONS = [['measure', 'Measure'], ['copy-finish', 'Copy finish'], ['select-several', 'Select']];
 /** The tools that work on the furniture as it stands in the 3D view: a front that opens, a point that is measured, pieces
  * picked one by one, a board that is placed, a piece taken apart. A plan shows none of that, so from there they go to the 3D view. */
-const MODEL_TOOLS = [...TOOL_ACTIONS.map(([key]) => key), 'open-all', 'open-fronts', 'open-drawer', 'leaf-open', 'leaf-divide', 'leaf-shelf', 'make', 'cutting-list'];
+const MODEL_TOOLS = [...TOOL_ACTIONS.map(([key]) => key), 'open-all', 'open-fronts', 'open-drawer', 'leaf-open', 'leaf-divide', 'leaf-shelf', 'make'];
 /** @param {string} key */
 export const needsModel = key => MODEL_TOOLS.includes(key);
 /** The tools that take a part away. On a phone's bar they are the bin beside the part's name, never a tool among the others. */

@@ -34,7 +34,6 @@ const LINES: Readonly<Record<WorkshopToolId, Line>> = {
   check: { heading: CHECK, icon: 'built', title: 'Design check', note: 'Weights, gaps and safety' },
   storage: { heading: CHECK, icon: 'stores', title: 'Storage and fit', note: 'How much it holds' },
   drawings: { heading: TAKE, icon: 'drawings', title: 'Technical drawings', note: 'PDF with every size', bare: true },
-  'cutting-list': { heading: TAKE, icon: 'parts', title: 'Parts and cutting list', note: 'Boards, edges, hardware' },
   pictures: { heading: TAKE, icon: 'camera', title: 'Export images & 3D', note: 'PNG and 3D files' },
   share: { heading: SHOW, icon: 'share', title: 'Share', note: 'A link anyone can open', bare: true },
 };
