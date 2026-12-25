@@ -97,6 +97,7 @@
 #app[data-left-bar] #view-modes .studio-format-seg button{height:26px;min-width:52px;padding:0 10px;border-radius:12px;font-size:13px;color:var(--ink)}
 #app[data-left-bar] #view-modes .studio-format-seg button[aria-pressed="true"]{background:var(--bar-on);color:var(--bar-on-ink)}
 @media (max-width:1199px){#app[data-left-bar] #view-modes>.tb{min-width:0;padding:0 11px;font-size:13px}}
+@media (max-width:1000px){#app[data-left-bar] #view-modes{gap:0}#app[data-left-bar] #view-modes>.tb{padding:0 7px}}
 #app[data-left-bar] .edit-notice{top:calc(var(--bar-gap) + 96px)}
 
 /* What stands at the right of it: as high. */
