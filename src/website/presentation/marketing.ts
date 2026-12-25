@@ -9,6 +9,7 @@ import { mountLanguagePicker } from './language-picker';
 import { mountCopyButtons } from './copy-buttons';
 import { mountWardrobeStudy } from './wardrobe-study';
 import { keepEarlyLines } from './early-lines';
+import { letPaperScroll } from './paper-scrolls';
 import type { TrackEvent } from '../../usage/application/analytics-port';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 
@@ -102,7 +103,9 @@ export function startMarketing({ track, loadCatalog, returning = false }: {
       if (button) pendingControl = button;
     };
     wardrobePlanner.addEventListener('click', captureEarlyTap);
-    const early = keepEarlyLines(wardrobePlanner.querySelector<SVGSVGElement>('[data-wardrobe-sketch] > svg')!);
+    const card = wardrobePlanner.querySelector<HTMLElement>('[data-wardrobe-sketch]')!;
+    letPaperScroll(card);
+    const early = keepEarlyLines(card.querySelector<SVGSVGElement>('svg.sk-svg')!);
     const activateEvents = ['pointermove', 'pointerdown', 'touchstart', 'focusin', 'input', 'keydown'] as const;
     const activate = () => {
       if (loading) return;
