@@ -1,4 +1,4 @@
-// Add furniture as a person uses it: the categories and their groups, search, the filter, and what each card does.
+// Add furniture as a person uses it: the categories and their groups, search, the rooms, and what each card does.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { page } from '../helpers/browser-page';
@@ -30,25 +30,22 @@ function opened(change: Partial<FurnitureCatalogPorts> = {}) {
   return { app, host, open, added, noted, all, texts, type,
     press: (selector: string) => { const [button] = all(selector); assert.ok(button, selector); button.click(); },
     /** The page that is open; on the first one there is nothing to go back to. */
-    title: () => texts('.fc-way [aria-current="page"]')[0] ?? 'Add furniture', names: () => texts('.fc-tiles .fc-card b'), pieces: () => texts('.fc-pieces .fc-product > span'), heads: () => texts('.fc-body .bar-head').map(text => text.replace(/\s+/g, ' ')) };
+    title: () => texts('.fc-way [aria-current="page"]')[0] ?? 'Add furniture', names: () => texts('.fc-tiles [data-fc-category] b'), pieces: () => texts('.fc-pieces .fc-product > span'), heads: () => texts('.fc-body .bar-head').map(text => text.replace(/\s+/g, ' ')) };
 }
 
-test('it opens on the categories, each with its count and room; the + adds what the category is shown by', () => {
-  const { names, title, texts, press, added, all } = opened();
+test('it opens on the categories, each with its count', () => {
+  const { names, title, texts, all } = opened();
   assert.equal(title(), 'Add furniture');
   assert.deepEqual(names(), platform.pages.map(category => category.label));
-  assert.deepEqual(texts('[data-fc-category="kitchen"] small span'), ['25 models', 'Kitchen']);
+  assert.deepEqual(texts('[data-fc-category="kitchen"] small'), ['25 models']);
   assert.equal(all('h2').length, 0, 'the lit button of the left bar says what the panel is');
-  press('.fc-card [data-fc-add="kitchen-drawers"]');
-  assert.deepEqual(added, ['kitchen-drawers']);
-  assert.equal(title(), 'Add furniture', 'and the page stays');
 });
 
 test('a category shows its pieces under its groups; a chip shows one group, and the way back leads to both', () => {
   const { host, press, title, heads, pieces, texts, added } = opened();
   press('.fc-tile[data-fc-category="kitchen"]');
   assert.equal(title(), 'Kitchen cabinets');
-  assert.deepEqual(heads(), ['Base cabinets10', 'Wall cabinets5', 'Tall cabinets5', 'Strips and panels2', 'Empty carcasses3']);
+  assert.deepEqual(heads(), ['Base cabinets', 'Wall cabinets', 'Tall cabinets', 'Strips and panels', 'Empty carcasses']);
   assert.equal(pieces().length, 25);
   press('.fc-groups [data-fc-category="kitchen-tall"]');
   assert.equal(title(), 'Tall cabinets');
@@ -87,32 +84,35 @@ test('search takes the words a person reads: those of their language, with or wi
   assert.deepEqual(pieces(), ['Microwave wall unit']);
 });
 
-test('the filter: one room for the chips, the list and the ready-made rooms, and the space there is for a piece', () => {
-  const { host, press, type, names, texts, all } = opened(), select = host.querySelector('select')!, marked = () => host.querySelector('[data-filter]')!.classList.contains('on');
-  assert.ok(!marked());
+test('one room, for the categories, the search and the ready-made rooms; an open category has the same pieces for every room', () => {
+  const { host, press, type, names, texts, pieces } = opened(), rooms = host.querySelector<HTMLElement>('.fc-rooms')!, chosen = () => texts('.fc-rooms [aria-pressed="true"]');
+  assert.deepEqual(texts('.fc-rooms button').slice(1), ['Kitchen', 'Bedroom', 'Living room', 'Hallway', 'Laundry', 'Dressing room']);
   press('[data-fc-room="kitchen"]');
-  assert.deepEqual(names(), ['Kitchen cabinets']);
-  assert.deepEqual([select.value, marked()], ['kitchen', true]);
+  assert.deepEqual([names(), chosen()], [['Kitchen cabinets'], ['Kitchen']]);
   assert.deepEqual(texts('.rail-cards b'), ['One-wall kitchen', 'Corner kitchen']);
-  select.value = 'all'; select.dispatchEvent(new Event('change', { bubbles: true }));
-  assert.equal(names().length, platform.pages.length);
-  type('[data-fc-side="w"]', '60'); type('[data-fc-side="h"]', '100');
-  assert.deepEqual(names(), ['Wardrobes', 'Kitchen cabinets', 'Laundry']);
+  type('.bar-find input', 'wardrobe');
+  assert.deepEqual([names(), pieces(), rooms.hidden], [[], [], false], 'what is searched is the room that is marked');
+  type('.bar-find input', '');
   press('.fc-tile[data-fc-category="kitchen"]');
-  assert.ok(all('.fc-product small').every(small => { const [w, h] = small.textContent!.split(' × ').map(parseFloat); return w! <= 60 && h! <= 100; }));
-  press('[data-filter-clear]');
-  assert.ok(!marked());
-  assert.equal(all('.fc-pieces .fc-product').length, 25);
+  type('.bar-find input', 'sink');
+  press('[data-fc-room="bedroom"]');
+  type('.bar-find input', '');
+  press('[data-fc-room="kitchen"]');
+  assert.deepEqual(names(), ['Kitchen cabinets'], 'another room is another page: the category that was open is closed');
+  press('.fc-tile[data-fc-category="kitchen"]');
+  assert.ok(rooms.hidden);
+  press('.fc-way [data-fc-category=""]');
+  assert.ok(!rooms.hidden);
+  press('[data-fc-room="all"]');
+  assert.equal(names().length, platform.pages.length);
 });
 
-test('a phone’s sheet has no fields for the space there is, and shows every piece', () => {
-  const { app, open, type, names } = opened();
-  type('[data-fc-side="w"]', '40');
-  assert.ok(names().length < platform.pages.length);
-  delete app.dataset.leftBar; open();
-  assert.equal(names().length, platform.pages.length);
-  app.dataset.leftBar = 'open'; open();
-  assert.ok(names().length < platform.pages.length, 'beside the room again, with the space that is written there');
+test('what is ready made for a category is there whatever the room', () => {
+  const { press, texts } = opened(), rail = () => { press('.fc-tile[data-fc-category="wardrobe"]'); return texts('.card-rail > b'); }, all = rail();
+  assert.equal(all.length, 1);
+  press('.fc-way [data-fc-category=""]');
+  press('[data-fc-room="hallway"]');
+  assert.deepEqual(rail(), all);
 });
 
 test('opened again it is on the categories, with the room that was chosen', () => {
@@ -136,10 +136,10 @@ test('it grows with the catalogue: eight categories at first and the others when
   assert.equal(all('[data-fc-all]').length, 0);
 });
 
-test('ready-made rooms: one of each kind first, with room and size; a press places it', () => {
+test('ready-made rooms: one of each kind first, with its size; a press places it', () => {
   const { texts, press, noted } = opened();
   assert.deepEqual(texts('.rail-cards b'), ['One-wall kitchen', 'Bedroom with a wardrobe wall', 'Corner kitchen']);
-  assert.deepEqual(texts('[data-design-card="k1"] small span'), ['Kitchen', '420 × 360 cm']);
+  assert.deepEqual(texts('[data-design-card="k1"] small'), ['420 × 360 cm']);
   press('[data-design-card="b1"]');
   assert.deepEqual(noted.filter(note => !note.startsWith('impression')), ['selected b1', 'placed b1']);
 });

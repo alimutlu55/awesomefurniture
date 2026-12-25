@@ -8,27 +8,27 @@
 
 #app[data-left-bar]{
  --rail-width:80px;--panel-width:clamp(264px,27vw,300px);--bar-gap:12px;--bar-pad:16px;--button-high:64px;
- --bar-ground:#fbf8f2;--rail-ground:#f5f0e6;--bar-hover:#ebe3d4;--bar-on:#232320;--bar-on-ink:#fff;--bar-quiet:#a29b8e;--bar-line:#e7e0d4;--bar-round:#efe9e0;
+ --bar-ground:#fff;--bar-soft:#f4f2ed;--bar-rule:#efede8;--bar-hover:#ebe3d4;--bar-on:#232320;--bar-on-ink:#fff;--bar-quiet:#a29b8e;--bar-line:#e7e0d4;--bar-round:#efe9e0;
  --bar-card:#fff;--bar-tile:#f6efe4;--bar-field:#d9d2c6;--bar-mute:#5f5a51;--bar-tan:#eccfa4;--bar-tan-hover:#e4c18f;--bar-tag:#f3e9dc;--bar-tag-ink:#6d5c47;--bar-plan:#fefbf1;--bar-plan-line:#f0dcc6;--bar-plan-edge:#ead9c4;
- --bar-next:#f6a94a;--bar-next-ink:#2b1a05;
  background:var(--studio-backdrop,var(--scene))
 }
 #app[data-left-bar="hidden"]{--rail-width:60px;--button-high:44px}
 #app[data-left-bar]{--left-bar:calc(var(--bar-gap) + var(--rail-width))}
 #app[data-left-bar][data-left-panel]{--left-bar:calc(var(--bar-gap) + var(--rail-width) + var(--panel-width))}
 :host([data-theme="dark"]) #app[data-left-bar]{
- --bar-ground:#1b1e25;--rail-ground:#15171d;--bar-hover:#2a2e38;--bar-on:#f3efe7;--bar-on-ink:#1c1b19;--bar-quiet:#6f6b63;--bar-line:#2d313b;--bar-round:#2a2e38;
+ --bar-ground:#1b1e25;--bar-soft:#2a2e38;--bar-rule:#2d313b;--bar-hover:#2a2e38;--bar-on:#f3efe7;--bar-on-ink:#1c1b19;--bar-quiet:#6f6b63;--bar-line:#2d313b;--bar-round:#2a2e38;
  --bar-card:#22262f;--bar-tile:#2a2e38;--bar-field:#3a3f4b;--bar-mute:#a9a49a;--bar-tag:#262a33;--bar-tag-ink:#c9bda8;--bar-plan:#20242c;--bar-plan-line:#2c313b;--bar-plan-edge:#363b46
 }
 @media (max-width:1199px){#app[data-left-bar="open"]{--rail-width:74px}#app[data-left-bar]{--bar-gap:10px}}
 
 #app[data-left-bar] #left-bar{
  position:absolute;z-index:50;left:var(--bar-gap);top:var(--bar-gap);bottom:var(--bar-gap);display:flex;overflow:hidden;
- border-radius:28px;background:var(--bar-ground);box-shadow:0 10px 34px #2b20121f,0 1px 4px #2b201214
+ border-radius:22px;background:var(--bar-ground);box-shadow:0 0 0 1px #0000000d,0 8px 30px #3b2f1a14
 }
 
 /* The buttons. On a low window they scroll between the way back and the foot. */
-#left-rail{flex:none;box-sizing:border-box;width:var(--rail-width);display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;background:var(--rail-ground)}
+#left-rail{flex:none;box-sizing:border-box;width:var(--rail-width);display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0}
+#app[data-left-panel] #left-rail{border-right:1px solid var(--bar-rule)}
 #left-sections{
  flex:0 1 auto;min-height:0;align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:4px;
  overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none
@@ -36,22 +36,19 @@
 #left-sections::-webkit-scrollbar{display:none}
 #left-rail button{
  position:relative;flex:none;box-sizing:border-box;width:calc(var(--rail-width) - 12px);min-height:44px;padding:4px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
- border:0;border-radius:16px;background:none;color:var(--ink);font:500 11px/14px system-ui,sans-serif;text-align:center;cursor:pointer
+ border:0;border-radius:12px;background:none;color:var(--bar-mute);font:500 11px/14px system-ui,sans-serif;text-align:center;cursor:pointer
 }
 #left-sections button{min-height:var(--button-high)}
 #left-rail :is(b,small){max-width:100%}
-#left-rail b{font-weight:600;hyphens:auto;overflow-wrap:anywhere}
-#left-rail small{max-width:calc(100% + 6px);font-size:11px;letter-spacing:-.02em;color:var(--bar-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#left-rail b{font-weight:inherit;hyphens:auto;overflow-wrap:anywhere}
+#left-rail small{max-width:calc(100% + 6px);font-size:11px;letter-spacing:-.02em;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #left-rail small[hidden]{display:none}
 #left-rail .ic{width:22px;height:22px;flex:none}
-#left-rail button:hover{background:var(--bar-hover)}
-#left-rail button[data-next]{background:var(--bar-next);color:var(--bar-next-ink)}
-#left-rail button[data-next]:hover{background:color-mix(in srgb,var(--bar-next) 88%,#fff)}
-#left-rail button[aria-expanded="true"],#left-rail button[aria-expanded="true"]:hover{background:var(--bar-on);color:var(--bar-on-ink)}
-#left-rail button:is([data-next],[aria-expanded="true"]) small{color:inherit;opacity:.82}
+#left-rail button:hover{background:color-mix(in srgb,var(--bar-soft) 60%,transparent)}
+#left-rail button[aria-expanded="true"],#left-rail button[aria-expanded="true"]:hover{background:var(--bar-soft);color:var(--ink);font-weight:600}
 /* A long word (Hinzufügen, Oberfläche) stands on one line in the narrower bar too. */
 @media (max-width:1199px){#left-rail button{width:calc(var(--rail-width) - 6px);padding-inline:0}}
-#left-rail :is(#left-bar-show,#left-bar-hide){min-height:36px;margin-top:auto;color:var(--bar-mute)}
+#left-rail :is(#left-bar-show,#left-bar-hide){min-height:36px;margin-top:auto}
 #left-rail :is(#left-bar-show,#left-bar-hide) .ic{width:20px;height:20px}
 #app[data-left-bar="open"] #left-bar-show,#app[data-left-bar="hidden"] #left-bar-hide{display:none}
 /* Down to the icons, a button keeps its name for who cannot see its picture. */

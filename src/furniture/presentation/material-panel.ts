@@ -9,7 +9,7 @@ import { boardFinishZones, decorAllowedOnPiece, materialZoneFields, resolveMater
 import type { DesignerPalette } from '../../catalogue/domain/materials/designer-palettes';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { isSingleBoardUnit } from '../../design/domain/kitchen/kitchen-units';
-import { createFindBar } from '../../kit/presentation/find-bar';
+import { createFilteredFindBar } from '../../kit/presentation/find-bar';
 import { keepRowInPlace } from '../../kit/presentation/panel-rows';
 import { about, chipLine, row as openingRow } from '../../kit/presentation/section-parts';
 import { translate } from '../../kit/presentation/i18n/language';
@@ -104,8 +104,8 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
   const library = finishLibrary(document);
   let shelf: 'all' | 'recent' | 'saved' = 'all', fronts = false, preferFronts = false;
   const whole = $<HTMLButtonElement>('[data-whole]');
-  const find = createFindBar({ document, id: 'finish-filter', typed: () => render(true), cleared: () => { shelf = 'all'; render(true); },
-    filter: '<label class="bar-filter-one"><span>Show</span><select><option value="all">Everything</option><option value="recent">Recently used</option><option value="saved">Favorites</option></select></label>' });
+  const find = createFilteredFindBar({ document, typed: () => render(true) }, { id: 'finish-filter', cleared: () => { shelf = 'all'; render(true); },
+    fields: '<label class="bar-filter-one"><span>Show</span><select><option value="all">Everything</option><option value="recent">Recently used</option><option value="saved">Favorites</option></select></label>' });
   const kept = find.fields.querySelector('select')!;
   kept.onchange = () => { shelf = kept.value as typeof shelf; render(true); };
   const palettes = createPaletteRail({ studioCtx, document, palettes: ports.palettes, use: id => { if (ports.palette(id)) signal('whole'); } });

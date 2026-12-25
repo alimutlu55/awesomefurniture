@@ -20,8 +20,6 @@ export interface LeftBarPorts {
   readonly choice: Pick<ReturnType<typeof createLeftBarChoice>, 'now'>;
   /** What is chosen now in a section, in a word (left-bar-values.ts). */
   value(section: SectionId): SectionValue | undefined;
-  /** The section of the next step; undefined: nothing in particular follows. */
-  next(): SectionId | undefined;
   readonly changes: { listen(heard: () => void): () => void };
   /** How many edits the design has seen: another choice that came with one was made by it, not by a tap. */
   edits(): number;
@@ -31,8 +29,6 @@ export interface LeftBarPorts {
   endTools(): void;
   /** Puts the piece that Make shows taken apart together again. */
   endMake(): void;
-  /** A person pressed the button of the next step. */
-  took(): void;
   /** Whether the person hid the words, as this device remembers it. */
   readonly remembered: { hidden: boolean };
   readonly lifetime: { listen(target: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>, type: string, heard: (event: Event) => void): void; cleanup(dispose: () => void): void };
@@ -42,19 +38,19 @@ export interface LeftBarPorts {
 interface Face { readonly button: HTMLElement; readonly name: HTMLElement; readonly value: HTMLElement; said: string }
 
 /**
- * The left bar: a button for each section that what is chosen has (left-bar-sections.ts), with what is chosen in it now, and
- * the next step marked. A press opens the section's panel beside the bar, and closes it again. An open panel follows the
+ * The left bar: a button for each section that what is chosen has (left-bar-sections.ts), with what is chosen in it now.
+ * A press opens the section's panel beside the bar, and closes it again. An open panel follows the
  * choice while another part has the section too, and closes with it otherwise. With nothing chosen in Furniture Add furniture
  * is open where no other section is, unless the person closed it. The panels themselves are the editor's own (left-bar-panels.ts), opened by
  * their own tools.
  */
-export function createLeftBar({ document, app, rail, hide, show, wide, panels, choice, value, next, changes, edits, run, endTools, endMake, took, remembered, lifetime }: LeftBarPorts) {
+export function createLeftBar({ document, app, rail, hide, show, wide, panels, choice, value, changes, edits, run, endTools, endMake, remembered, lifetime }: LeftBarPorts) {
   const faces = new Map<SectionId, Face>();
   /** What was chosen, and how many edits there were, when the bar last looked. */
   let was: Choice | null = null, seen = edits();
   /** The kind of part that the open panel was opened for. */
   let openedFor = '';
-  let opening = false, suggested: SectionId | undefined;
+  let opening = false;
   /** The person closed Add furniture and has not opened it again. */
   let putAway = false;
 
@@ -104,13 +100,11 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
     app.toggleAttribute('data-left-panel', open);
     const ids = sectionsNow(now, at), standing = ids.map(id => face(id));
     if (standing.some(({ button }, i) => rail.children[i] !== button) || rail.children.length !== ids.length) rail.replaceChildren(...standing.map(({ button }) => button));
-    suggested = next();
     standing.forEach((shown, i) => {
       const id = ids[i]!;
       call(shown, sectionLabel(id, [...now.tools, ...now.also]));
       say(shown, value(id));
       shown.button.setAttribute('aria-expanded', String(id === at));
-      shown.button.toggleAttribute('data-next', id === suggested && id !== at);
     });
   }
 
@@ -156,7 +150,6 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
   /** A person presses a section: its panel opens, or, where it is the open one, closes. */
   function press(id: SectionId) {
     const at = panels.section();
-    if (id === suggested) took();
     if (choice.now().making) { opening = true; try { endMake(); } finally { opening = false; } }
     if (id === at) {
       endTools();

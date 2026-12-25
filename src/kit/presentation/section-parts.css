@@ -47,16 +47,20 @@
  #app .bar-do{min-height:36px;margin-left:auto;padding:0 11px 0 9px;gap:5px;border:0;border-radius:8px;background:var(--bar-tan);color:#1f1e1b;font-size:13px;font-weight:600}
  #app .bar-do:hover{background:var(--bar-tan-hover)}
  .bar-do .ic{width:16px;height:16px;stroke-width:2}
- /* The same ground, in one low row. */
+ /* One low row: a picture on squared paper, what it is, and an arrow. */
  #app .bar-low{
-  display:grid;grid-template-columns:44px minmax(0,1fr) 36px;gap:10px;align-items:center;box-sizing:border-box;width:100%;margin:0 0 16px;padding:8px 10px;border:1px solid var(--bar-plan-edge);border-radius:16px;
-  background:var(--bar-plan);box-shadow:0 1px 4px #8a6a3a14;color:var(--ink);font:650 15px/1.25 system-ui,sans-serif;letter-spacing:-.01em;text-align:left;cursor:pointer
+  display:grid;grid-template-columns:56px minmax(0,1fr) 18px;gap:11px;align-items:center;box-sizing:border-box;width:100%;height:auto;margin:0 0 18px;padding:7px 11px 7px 7px;border:1px solid var(--bar-line);border-radius:16px;
+  background:var(--bar-card);color:var(--ink);font:inherit;text-align:left;cursor:pointer
  }
- .bar-low b{font-weight:inherit}
- .bar-low>svg{display:block;width:100%}
- .bar-low>i{display:grid;place-items:center;height:36px;border-radius:8px;background:var(--bar-tan);color:#1f1e1b}
- .bar-low>i .ic{width:16px;height:16px;stroke-width:2}
- #app .bar-low:hover>i{background:var(--bar-tan-hover)}
+ #app .bar-low:hover{border-color:var(--bar-quiet)}
+ .bar-low>i{
+  display:grid;place-items:center;aspect-ratio:1;border-radius:12px;
+  background:linear-gradient(#82683f12 1px,transparent 1px) 0 0/14px 14px,linear-gradient(90deg,#82683f12 1px,transparent 1px) 0 0/14px 14px,var(--bar-soft)
+ }
+ .bar-low>i svg{width:72%;height:auto}
+ .bar-low b{display:block;font-size:13px;font-weight:600;line-height:17px;letter-spacing:-.01em}
+ .bar-low small{display:block;margin-top:1px;font-size:12px;line-height:15px;color:var(--bar-mute)}
+ .bar-low>.ic{width:18px;height:18px}
 
  /* Headings, and what their line ends with. */
  .bar-head{display:flex;align-items:center;gap:8px;min-height:30px;margin-bottom:10px}
@@ -137,7 +141,6 @@
  .card-rail>.bar-about{margin:0 0 10px}
  .card-rail>b{min-height:30px;display:flex;align-items:center}
  .rail-tools,.rail-paging{display:flex;align-items:center;gap:6px}
- .rail-paging[hidden]{display:none}
  #app .rail-paging button{width:30px;height:30px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--bar-round);color:inherit;font:18px/1 system-ui}
  #app .rail-paging button:hover{background:var(--bar-hover)}
  .rail-cards{display:flex;gap:var(--card-gap,12px);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}

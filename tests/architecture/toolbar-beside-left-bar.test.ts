@@ -2,11 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { besideTools, contextualActions, overflowActions, moreActionsFor, furnitureContexts, usableTools, TOOL_ACTIONS } from '../../src/layout/domain/pieces/contextual-actions.js';
 import { heldBySection, opensSection } from '../helpers/left-bar-sections';
-import { sectionsFor, WORKSHOP } from '../../src/layout/domain/pieces/left-bar-sections';
-import { createNextSteps, stepSection } from '../../src/editor/presentation/next-steps';
+import { createNextSteps } from '../../src/editor/presentation/next-steps';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { FURNITURE } from '../../src/furniture/domain/furniture';
 import { moduleCapabilities } from '../../src/furniture/domain/part-capabilities';
 import { furnishingPiece, fixturePiece } from '../../src/layout/domain/pieces/pieces';
@@ -61,21 +59,10 @@ const wardrobe = (change: object = {}) => ({ ...createEditorState(PLATFORM_STUDI
 const scene = (states: readonly object[]) => ({ wardrobes: states.map((state, i) => ({ id: i + 1, name: 'Piece ' + (i + 1), state, x: i * 400, y: 0, z: 0, angle: 0 })), activeWardrobe: 1 }) as unknown as EditorScene;
 const stepsOf = (selection: string, states: readonly object[] = []) => createNextSteps({ model: { scene: scene(states) }, studioCtx: PLATFORM_STUDIO })(selection);
 
-test('the next step is a section the left bar has for what is chosen', () => {
-  const inside = wardrobe({ secs: [[{ k: 'shelves', h: 60 }]], n: 1, w: 80 }), next = (selection: string, state?: object) => {
-    const there = sectionsFor([...usableTools(selection), ...(['none', 'all', 'run'].includes(selection) ? [WORKSHOP] : [])]);
-    return stepsOf(selection, state ? [state] : []).flatMap(step => stepSection(step) ?? []).find(section => there.includes(section));
-  };
-  assert.equal(next('none'), 'add', 'an empty room starts with a piece');
-  assert.equal(next('all', inside), 'drawings');
-  assert.equal(next('wardrobe', wardrobe({ secs: [[]], n: 1, w: 80 })), 'fittings', 'a piece with nothing inside');
-  assert.equal(next('wardrobe', { ...inside, doors: 'none' }), 'fronts', 'an open one');
-  assert.equal(next('wardrobe', { ...inside, doors: 'hinged' }), 'make', 'one that is whole');
-  assert.equal(next('wardrobe', wardrobe({ secs: [[]], n: 1, w: 80, doors: 'hinged', dividers: [{ i: 0, orientation: 'horizontal', x: 0, y: 40 }] })), 'make', 'a fixed shelf is a fitting too');
-  for (const selection of ['leaf', 'item', 'wall', 'several', 'placing']) assert.equal(next(selection, inside), undefined, selection + ' has nothing in particular to follow');
-});
-
-test('a kitchen cabinet that hangs its own fronts is not offered doors', () => {
-  const steps = stepsOf('kitchen', [createKitchenDesign(PLATFORM_STUDIO, 'base')]).map(step => step.step);
-  assert.ok(!steps.includes('add-doors'), steps.join(', '));
+test('a phone is offered what comes next for the piece that is chosen, and nothing where nothing follows', () => {
+  const inside = wardrobe({ secs: [[{ k: 'shelves', h: 60 }]], n: 1, w: 80 }), next = (selection: string, state?: object) => stepsOf(selection, state ? [state] : []).map(({ tool }) => tool);
+  assert.deepEqual(next('wardrobe', wardrobe({ secs: [[]], n: 1, w: 80 })), ['auto'], 'a piece with nothing inside');
+  assert.deepEqual(next('wardrobe', { ...inside, doors: 'hinged' }), ['make'], 'one that is whole');
+  assert.deepEqual(next('wardrobe', wardrobe({ secs: [[]], n: 1, w: 80, doors: 'hinged', dividers: [{ i: 0, orientation: 'horizontal', x: 0, y: 40 }] })), ['make'], 'a fixed shelf is a fitting too');
+  for (const selection of ['none', 'all', 'leaf', 'item', 'wall', 'several', 'placing']) assert.deepEqual(next(selection, inside), [], selection);
 });

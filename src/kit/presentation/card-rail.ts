@@ -19,8 +19,8 @@ export function createCardRail(document: Document, { title, about, cards, opens 
   const section = document.createElement('section');
   section.className = 'card-rail';
   section.innerHTML = `<b>${esc(title)}</b><div class="rail-tools">
-    ${cards.length > 2 ? `<div class="rail-paging"><button type="button" data-step="-1" aria-label="Previous">‹</button>
-      <button type="button" data-step="1" aria-label="Next">›</button></div>${opens ? '<button type="button" data-expand aria-expanded="false">See all</button>' : ''}` : ''}
+    ${cards.length <= 2 ? '' : opens ? '<button type="button" data-expand aria-expanded="false">See all</button>'
+      : '<div class="rail-paging"><button type="button" data-step="-1" aria-label="Previous">‹</button><button type="button" data-step="1" aria-label="Next">›</button></div>'}
     </div>${about ? `<p class="bar-about bar-only">${esc(about)}</p>` : ''}
     <div class="rail-cards"></div><button type="button" data-more hidden>Load more</button>`;
   const rail = section.querySelector<HTMLElement>('.rail-cards')!, more = section.querySelector<HTMLButtonElement>('[data-more]')!;
@@ -48,7 +48,6 @@ export function createCardRail(document: Document, { title, about, cards, opens 
   if (toggle) toggle.onclick = () => {
     const expand = rail.classList.toggle('expanded');
     if (expand) offset = rail.scrollLeft;
-    paging?.toggleAttribute('hidden', expand);
     toggle.textContent = expand ? 'Show less' : 'See all';
     toggle.setAttribute('aria-expanded', String(expand));
     rail.replaceChildren();
