@@ -2394,7 +2394,7 @@
   "Seen from": "Visto de",
   "Shape drawing. Drag corners and edges; arrow keys move what is picked": "Desenho da forma. Arraste cantos e arestas; as setas movem o que está escolhido",
   "Edit what is picked": "Editar a seleção",
-  "Dashed: adjoining walls · Aligns within 10 mm": "Tracejado: paredes contíguas · alinha a 10 mm",
+  "Dashed: adjoining walls · Aligns within {0}": "Tracejado: paredes contíguas · alinha a {0}",
   "Seen from the side": "Visto de lado",
   "Seen face on from the room": "Visto de frente a partir da divisão",
   "Remove corner": "Remover canto",
@@ -5733,5 +5733,7 @@
   "Finish (left bar)": "Material",
   "Copy finish (left bar)": "Copiar material",
   "Size (left bar)": "Medidas",
-  "Drawings (left bar)": "Desenhos"
+  "Drawings (left bar)": "Desenhos",
+  "Raised wall": "Parede elevada",
+  "Lifts the wall and leaves open space under it": "Eleva a parede e deixa espaço livre por baixo"
 }

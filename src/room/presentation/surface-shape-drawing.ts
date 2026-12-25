@@ -7,6 +7,9 @@ import type { GuideLine } from '../../kit/presentation/smart-guides';
 export type ShapePick = { readonly kind: 'vertex' | 'edge'; readonly index: number } | null;
 export interface ShapeGuide extends GuideLine<Vec> { readonly delta?: number }
 
+/** Pixels an edge's length takes outside its edge: the gap to it, and the number. */
+export const EDGE_LABEL_ROOM = 24;
+
 /** The drawing's frame in centimetres, y up: the wall (or the room in section) with a margin for labels. */
 export function drawingBox(profile: SurfaceProfile, points: readonly Vec[]) {
   const references = profile.adjoining?.flatMap(w => [...w.points]) ?? [];

@@ -2394,7 +2394,7 @@
   "Seen from": "Widok z",
   "Shape drawing. Drag corners and edges; arrow keys move what is picked": "Rysunek kształtu. Przeciągaj narożniki i krawędzie; strzałki przesuwają zaznaczenie",
   "Edit what is picked": "Edytuj zaznaczenie",
-  "Dashed: adjoining walls · Aligns within 10 mm": "Linia przerywana: sąsiednie ściany · przyciąganie do 10 mm",
+  "Dashed: adjoining walls · Aligns within {0}": "Linia przerywana: sąsiednie ściany · przyciąganie do {0}",
   "Seen from the side": "Widok z boku",
   "Seen face on from the room": "Widok na wprost z pomieszczenia",
   "Remove corner": "Usuń narożnik",
@@ -5733,5 +5733,7 @@
   "Finish (left bar)": "Dekor",
   "Copy finish (left bar)": "Kopiuj dekor",
   "Size (left bar)": "Wymiary",
-  "Drawings (left bar)": "Rysunki"
+  "Drawings (left bar)": "Rysunki",
+  "Raised wall": "Ściana uniesiona",
+  "Lifts the wall and leaves open space under it": "Podnosi ścianę i zostawia pod nią wolną przestrzeń"
 }
