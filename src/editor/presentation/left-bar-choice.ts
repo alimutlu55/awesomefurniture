@@ -14,8 +14,8 @@ export interface Choice {
   readonly tools: readonly string[];
   /** The chosen piece is shown taken apart (Make). */
   readonly making: boolean;
-  /** Its first section opens by itself: Add furniture with nothing chosen. Not for the room as a whole, not while a board is
-   * being placed, and not for a sliding door, whose Fronts are its piece's: to open them is to let go of the door. */
+  /** Its first section opens by itself: Add with nothing chosen, in Room as in Furniture. Not while a board is being placed, and
+   * not for a sliding door, whose Fronts are its piece's: to open them is to let go of the door. */
   readonly opens: boolean;
 }
 
@@ -52,7 +52,7 @@ export function createLeftBarChoice({ model, selectionState, selection, wholePie
       const name = selection(), making = name === 'make', about = making || name === 'placing' ? wholePiece() : name, nothing = NOTHING[about];
       if (nothing) {
         const workshop = selectionState.viewMode === 'studio' ? [] : [WORKSHOP];
-        return { key: null, kind: nothing, tools: [...toolsOf(about), ...workshop], making, opens: nothing === 'all' };
+        return { key: null, kind: nothing, tools: [...toolsOf(about), ...workshop], making, opens: true };
       }
       // Nothing can be changed on several pieces until one is picked.
       const { leaf } = selectionState, picked = several(), tools = picked && !picked.length ? [] : toolsOf(about);

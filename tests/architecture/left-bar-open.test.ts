@@ -1,5 +1,5 @@
 // The left bar in the editor: its buttons are what can be done with what is chosen; a panel opens where it is pressed, and
-// Add furniture by itself with nothing chosen.
+// Add by itself with nothing chosen.
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { openAgain, page } from '../helpers/mounted-editor';
@@ -66,7 +66,7 @@ test('with nothing chosen it has what goes for the whole design; a chosen piece 
   assert.deepEqual(open.errors, []);
 });
 
-test('with nothing chosen in Furniture, Add furniture is open; who closes it has it closed', { timeout }, async t => {
+test('with nothing chosen Add is open, in Furniture and in Room; who closes it has it closed', { timeout }, async t => {
   const open = await wardrobes(t), name = () => root(open).querySelector('[data-section="add"]')!.getAttribute('aria-label');
   assert.deepEqual([bar(open), name()], ['open add', 'Add furniture']);
   await tapPiece(open, 0);
@@ -80,9 +80,20 @@ test('with nothing chosen in Furniture, Add furniture is open; who closes it has
   assert.equal(bar(open), 'open', 'a panel that is closed leaves none');
   await page.press('Add furniture');
   await page.press('Room');
-  assert.deepEqual([bar(open), name()], ['open', 'Add'], 'Room opens nothing by itself');
+  assert.deepEqual([bar(open), name()], ['open add', 'Add'], 'Room has its own');
+  await page.press('Size');
   await page.press('Furniture');
-  assert.deepEqual([bar(open), name()], ['open add', 'Add furniture']);
+  assert.deepEqual([bar(open), name()], ['open add', 'Add furniture'], 'its sizes stay in Room');
+  await page.press('Room');
+  assert.equal(bar(open), 'open add');
+  await page.press('Hide panel');
+  await page.press('Furniture');
+  assert.equal(bar(open), 'open', 'closed in one, it is closed in the other');
+  await page.press('Room');
+  assert.equal(bar(open), 'open');
+  await page.press('Furniture');
+  await page.press('Show panel');
+  assert.equal(bar(open), 'open add');
   await page.press('Add furniture');
   await tapPiece(open, 0);
   await page.key('Escape');
