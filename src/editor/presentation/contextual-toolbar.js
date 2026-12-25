@@ -67,7 +67,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     const icons = {'open-all':icon('open'),'turn-piece':icon('turn'),new:icon('plus'),auto:icon('spark'),'add-item':icon('plus'),fronts:icon('material'),handles:icon('doors'),resize:icon('sliders'),'legs-top':icon('legs-top'),
         shape:icon('wardrobe'),sections:icon('divider'),duplicate:ibIcon('dup'),remove:ibIcon('del'),'leaf-remove':ibIcon('del'),replace:ibIcon('typ'),
         'wall-size':icon('sliders'),'opening-size':icon('sliders'),split:icon('split'),'wall-paint':icon('material'),door:icon('room-door'),window:icon('room-window'),
-        'room-size':icon('sliders'),'room-paint':icon('material'),'door-opens':icon('room-door'),
+        'room-size':icon('sliders'),'room-paint':icon('material'),'draw-wall':icon('room-wall'),'door-opens':icon('room-door'),
         'slope-wall':icon('room-wall'),turn:icon('turn'),'ceiling-size':icon('sliders'),'ceiling-shape':icon('room-stairs'),'surface-shape':icon('shape-edit'),flip:icon('flip'),
         'fixture-type':icon('fixture-type'),'furnishing-type':icon('furnishing-type'),'fixture-size':icon('sliders'),'fixture-finish':icon('material'),make:icon('make'),drawings:icon('drawings'),sketch:icon('sketch'),
         'make-done':icon('done'),'make-assembly':icon('apart'),'make-apart':icon('apart'),'make-fronts':icon('doors'),'make-measures':icon('dims'),'make-view':icon('view'),'make-parts':icon('parts'),

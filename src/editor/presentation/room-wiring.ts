@@ -97,6 +97,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
                 if (resizePanel?.showing('wall-paint') && room.selection() && (resizePanel.whole() || room.selection()?.kind !== 'wall')) resizePanel.close();
             },
             openFields, report: m => late.report(m),
+            sizingRoom: () => !!resizePanel?.whole() && resizePanel.showing('resize'),
         },
     });
     const pieces = createRoomPieceEditor({ studioCtx, model, sceneCommands, history, redraws, selection: room.selection,

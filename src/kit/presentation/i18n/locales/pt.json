@@ -5734,5 +5734,13 @@
   "Size (left bar)": "Medidas",
   "Drawings (left bar)": "Desenhos",
   "Raised wall": "Parede elevada",
-  "Lifts the wall and leaves open space under it": "Eleva a parede e deixa espaço livre por baixo"
+  "Lifts the wall and leaves open space under it": "Eleva a parede e deixa espaço livre por baixo",
+  "Draw wall": "Desenhar parede",
+  "Draw walls from point to point": "Desenhar paredes de ponto a ponto",
+  "Tap where the wall starts": "Toque onde a parede começa",
+  "Tap where it ends": "Toque onde termina",
+  "Plinth, panels and thicknesses": "Rodapé, painéis e espessuras",
+  "Length {0}": "Comprimento {0}",
+  "Width {0}": "Largura {0}",
+  "Ceiling height {0}": "Pé-direito {0}"
 }
