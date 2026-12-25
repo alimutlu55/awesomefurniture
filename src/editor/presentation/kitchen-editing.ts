@@ -38,8 +38,8 @@ export function mountKitchenEditing(ports: KitchenEditingPorts) {
   const { dom, model, sceneCommands, history, lifetime, picking, renderState, resources, cameraState, selectionState, changes, redraws, offer, studioCtx,
   inspector, shell, track } = ports;
   const kitchenPanel = createKitchenPanel({ studioCtx, dom, add: (preset, empty) => {
-    // From a selected cabinet's Add it joins that cabinet; from Add furniture it goes on the wall in view.
-    const beside = dom.$('#pop2').dataset.addContext === 'kitchen';
+    // From a selected cabinet's Add it joins that cabinet; from Add furniture the kitchen's row in the room in view.
+    const beside = dom.$('#pop2').dataset.addContext === 'kitchen' || 'row';
     return changes.together(() => {
       const unit = sceneCommands.addKitchenUnit(preset, { ...catalogPlacement(model.scene.studio, resources.cam, resources.cv, cameraState.tgt), beside, ...(empty ? { empty } : {}) });
       if (!unit) return false;
