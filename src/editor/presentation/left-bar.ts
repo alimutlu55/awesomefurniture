@@ -38,7 +38,7 @@ interface Face { readonly button: HTMLElement; readonly name: HTMLElement }
  * chosen in it is in its panel. Drawings also has the number of things to fix, while there are any.
  * A press opens the section's panel beside the bar, and closes it again; the button at the foot closes the one that is open,
  * and opens the last one. The panel that was pressed follows the choice while another part has the section too. Where none is
- * open the first one of what is chosen opens by itself, and with nothing chosen in Furniture Add furniture, unless the person
+ * open the first one of what is chosen opens by itself, and with nothing chosen Add, in Room as in Furniture, unless the person
  * closed the panel: then it stays closed until they open it. The panels themselves are the editor's own (left-bar-panels.ts),
  * opened by their own tools.
  */
