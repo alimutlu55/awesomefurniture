@@ -5,14 +5,13 @@ import type { createLeftBarPanels } from './left-bar-panels';
 
 export interface LeftBarPorts {
   readonly document: Pick<Document, 'createElement'>;
-  /** The editor's root, which says how the bar stands: `data-left-bar` is `open`, or `hidden` down to its icons; without it
-   * there is no bar, and the panels lie over the room. `data-left-panel` is there while a panel is open beside it. */
+  /** The editor's root, which says how the bar stands: without `data-left-bar` there is no bar, and the panels lie over the
+   * room. `data-left-panel` is there while a panel is open beside it. */
   readonly app: HTMLElement;
   /** What holds the buttons of the sections. */
   readonly rail: HTMLElement;
-  /** The button at the foot of the bar that leaves only its icons, and the one that gives the words back. */
-  readonly hide: HTMLElement;
-  readonly show: HTMLElement;
+  /** The button at the foot of the bar, which closes the panel and opens it again. */
+  readonly foot: HTMLElement;
   /** Whether the editor is wide enough for the bar. */
   readonly wide: { readonly matches: boolean } & Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
   readonly panels: Pick<ReturnType<typeof createLeftBarPanels>, 'listen' | 'section' | 'any' | 'close'>;
@@ -28,8 +27,6 @@ export interface LeftBarPorts {
   endTools(): void;
   /** Puts the piece that Make shows taken apart together again. */
   endMake(): void;
-  /** Whether the person hid the words, as this device remembers it. */
-  readonly remembered: { hidden: boolean };
   readonly lifetime: { listen(target: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>, type: string, heard: (event: Event) => void): void; cleanup(dispose: () => void): void };
 }
 
@@ -39,12 +36,13 @@ interface Face { readonly button: HTMLElement; readonly name: HTMLElement }
 /**
  * The left bar: a button for each section that what is chosen has (left-bar-sections.ts), by its icon and its name; what is
  * chosen in it is in its panel. Drawings also has the number of things to fix, while there are any.
- * A press opens the section's panel beside the bar, and closes it again. The panel that was pressed follows the choice
- * while another part has the section too. Where none is open the first one of what is chosen opens by itself, and with
- * nothing chosen in Furniture Add furniture, unless the person closed the panel. The panels themselves are the editor's
- * own (left-bar-panels.ts), opened by their own tools.
+ * A press opens the section's panel beside the bar, and closes it again; the button at the foot closes the one that is open,
+ * and opens the last one. The panel that was pressed follows the choice while another part has the section too. Where none is
+ * open the first one of what is chosen opens by itself, and with nothing chosen in Furniture Add furniture, unless the person
+ * closed the panel: then it stays closed until they open it. The panels themselves are the editor's own (left-bar-panels.ts),
+ * opened by their own tools.
  */
-export function createLeftBar({ document, app, rail, hide, show, wide, panels, choice, toFix, changes, edits, run, endTools, endMake, remembered, lifetime }: LeftBarPorts) {
+export function createLeftBar({ document, app, rail, foot, wide, panels, choice, toFix, changes, edits, run, endTools, endMake, lifetime }: LeftBarPorts) {
   const faces = new Map<SectionId, Face>();
   /** What was chosen, and how many edits there were, when the bar last looked. */
   let was: Choice | null = null, seen = edits();
@@ -52,15 +50,13 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
   let openedFor = '';
   /** The section that the person pressed, for what is chosen now; another one that is open came by itself. */
   let pressed: SectionId | null = null;
+  /** The section that was open last. */
+  let last: SectionId | null = null;
   let opening = false;
   /** Measure or Copy finish has the room: the settings panel gave way to it. */
   let busy = false;
-  /** The person closed the panel and has not opened a section since: Add furniture with nothing chosen, any with something. */
-  const putAway = { resting: false, chosen: false }, state = ({ key }: Choice) => key === null ? 'resting' : 'chosen';
-  /** The person closed (`away`) or opened a section: with nothing chosen only Add furniture counts. */
-  function remember(id: SectionId, now: Choice, away: boolean) {
-    if (now.key !== null || now.opens && id === 'add') putAway[state(now)] = away;
-  }
+  /** The person closed the panel, and has not opened one since. */
+  let away = false;
 
   function face(id: SectionId): Face {
     const known = faces.get(id);
@@ -106,8 +102,9 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
 
   function draw() {
     const there = stands(), open = there && panels.any(), at = there ? panels.section() : null, now = choice.now();
-    if (there) app.dataset.leftBar = remembered.hidden ? 'hidden' : 'open'; else delete app.dataset.leftBar;
+    app.toggleAttribute('data-left-bar', there);
     app.toggleAttribute('data-left-panel', open);
+    if (at) last = at;
     const ids = sectionsNow(now, at), standing = ids.map(id => face(id));
     if (standing.some(({ button }, i) => rail.children[i] !== button) || rail.children.length !== ids.length) rail.replaceChildren(...standing.map(({ button }) => button));
     standing.forEach((shown, i) => {
@@ -116,6 +113,9 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
       if (id === 'drawings') markFaults(shown);
       shown.button.setAttribute('aria-expanded', String(id === at));
     });
+    const does = open ? 'Hide panel' : 'Show panel';
+    foot.hidden = !open && !ids.length;
+    if (foot.dataset.label !== does) { foot.dataset.label = foot.title = does; foot.setAttribute('aria-label', does); }
   }
 
   /** Opens a section for what is chosen now. */
@@ -123,7 +123,7 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
     const tool = sectionTool(id, choice.now().tools);
     if (!tool) return;
     opening = true;
-    if (asked) { remember(id, choice.now(), false); pressed = id; }
+    if (asked) { away = false; pressed = id; }
     try {
       panels.close(asked);
       if (asked) endTools();
@@ -138,9 +138,9 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
   /** After anything: an open panel is about what is chosen, or it closes. */
   function settle() {
     if (opening) return;
-    if (!stands()) { if (app.dataset.leftBar) panels.close(); draw(); return; }
+    if (!stands()) { if (app.hasAttribute('data-left-bar')) panels.close(); draw(); return; }
     // The bar has just come, the window being wide enough now: what is open was a sheet, and opens again as a panel.
-    const came = app.dataset.leftBar === undefined;
+    const came = !app.hasAttribute('data-left-bar');
     if (came) draw();
     const now = choice.now(), before = was, added = edits() !== seen, at = panels.section();
     const other = !before || now.key !== before.key || now.kind !== before.kind;
@@ -159,29 +159,31 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
     // When that is done, or the bar is back, the one that was open is too.
     const back = busy || came;
     busy = app.classList.contains('picking');
-    if (now.opens && !putAway[state(now)] && !panels.any() && !busy) {
+    if (now.opens && !away && !panels.any() && !busy) {
       const next = back && pressed && sectionTool(pressed, now.tools) ? pressed : first;
       if (next) open(next, false);
     }
     draw();
   }
 
-  /** A person presses a section: its panel opens, or, where it is the open one, closes. */
-  function press(id: SectionId) {
-    const at = panels.section();
+  /** A person opens a section, or closes the panel (null). */
+  function turn(to: SectionId | null) {
     if (choice.now().making) { opening = true; try { endMake(); } finally { opening = false; } }
-    if (id === at) {
+    if (to) open(to, true);
+    else {
       endTools();
       panels.close(true);
-      was = choice.now(); pressed = null;
-      remember(id, was, true);
-    } else open(id, true);
+      was = choice.now(); pressed = null; away = true;
+    }
     draw();
   }
+  /** A person presses a section: its panel opens, or, where it is the open one, closes. */
+  const press = (id: SectionId) => { turn(id === panels.section() ? null : id); };
 
-  // The button that was pressed goes away with it: the one that undoes it takes the focus.
-  lifetime.listen(hide, 'click', () => { remembered.hidden = true; draw(); show.focus(); });
-  lifetime.listen(show, 'click', () => { remembered.hidden = false; draw(); hide.focus(); });
+  lifetime.listen(foot, 'click', () => {
+    const { tools } = choice.now();
+    turn(panels.any() ? null : last && sectionTool(last, tools) ? last : sectionsFor(tools)[0] ?? null);
+  });
   lifetime.listen(wide, 'change', settle);
   lifetime.cleanup(changes.listen(settle));
   panels.listen(settle);

@@ -1,6 +1,5 @@
 /* The left bar (left-bar.ts): a button for each section of what is chosen and, beside them, the panel of the one that is open.
-   `data-left-bar` on the root says how it stands: `open`, or `hidden` down to its icons; `data-left-panel` is there while a
-   panel is. Without the first (up to 900px, and while a piece is being put together on the whole view) there is no bar, and
+   `data-left-bar` on the root says that it stands, `data-left-panel` that a panel is open. Without the first (up to 900px, and while a piece is being put together on the whole view) there is no bar, and
    its panels are the sheets of mobile-sheet.css.
    `--left-bar` is what it takes of the left: the room and all that stands over it begin there. */
 #left-bar,#left-panel{display:contents}
@@ -12,14 +11,13 @@
  --bar-card:#fff;--bar-tile:#f6efe4;--bar-field:#d9d2c6;--bar-mute:#5f5a51;--bar-tan:#eccfa4;--bar-tan-hover:#e4c18f;
  background:var(--studio-backdrop,var(--scene))
 }
-#app[data-left-bar="hidden"]{--rail-width:60px;--button-high:44px}
 #app[data-left-bar]{--left-bar:calc(var(--bar-gap) + var(--rail-width))}
 #app[data-left-bar][data-left-panel]{--left-bar:calc(var(--bar-gap) + var(--rail-width) + var(--panel-width))}
 :host([data-theme="dark"]) #app[data-left-bar]{
  --bar-ground:#1b1e25;--bar-soft:#2a2e38;--bar-rule:#2d313b;--bar-hover:#2a2e38;--bar-on:#f3efe7;--bar-on-ink:#1c1b19;--bar-quiet:#6f6b63;--bar-line:#2d313b;--bar-round:#2a2e38;
  --bar-card:#22262f;--bar-tile:#2a2e38;--bar-field:#3a3f4b;--bar-mute:#a9a49a
 }
-@media (max-width:1199px){#app[data-left-bar="open"]{--rail-width:74px}#app[data-left-bar]{--bar-gap:10px}}
+@media (max-width:1199px){#app[data-left-bar]{--rail-width:74px;--bar-gap:10px}}
 
 #app[data-left-bar] #left-bar{
  position:absolute;z-index:50;left:var(--bar-gap);top:var(--bar-gap);bottom:var(--bar-gap);display:flex;overflow:hidden;
@@ -39,7 +37,6 @@
  border:0;border-radius:12px;background:none;color:var(--bar-mute);font:500 12px/14px system-ui,sans-serif;text-align:center;cursor:pointer
 }
 #left-sections button{min-height:var(--button-high)}
-#app[data-left-bar="hidden"] #left-rail button{width:48px}
 /* A name breaks between its words only: each has the room of the button (left-bar.test.ts keeps them short enough). */
 #left-rail b{font-weight:inherit}
 #left-rail .ic{width:21px;height:21px;flex:none}
@@ -50,10 +47,9 @@
 #left-rail small{
  position:absolute;top:4px;left:calc(50% + 6px);box-sizing:border-box;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#b9480f;color:#fff;font-size:11px;font-weight:600;line-height:16px
 }
-#left-rail :is(#left-bar-show,#left-bar-hide){margin-top:auto}
-#app[data-left-bar="open"] #left-bar-show,#app[data-left-bar="hidden"] #left-bar-hide{display:none}
-/* Down to the icons, a button keeps its name for who cannot see its picture. */
-#app[data-left-bar="hidden"] #left-sections b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* The foot closes the panel or opens it: its arrow points the way it goes. */
+#left-rail #left-panel-turn{margin-top:auto}
+#app:not([data-left-panel]) #left-panel-turn path+path{transform:rotate(180deg);transform-origin:15.25px 12px}
 
 /* The panel: the section that is open, which scrolls. One of no section (the design check, a colour's page) lies over it until
    it is closed, with a heading and a cross of its own. */

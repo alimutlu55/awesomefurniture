@@ -9,7 +9,7 @@ type Open = Awaited<ReturnType<typeof openAgain>>;
 const root = (open: Open) => open.root.shadowRoot!;
 const buttons = (open: Open, state = '') => [...root(open).querySelectorAll<HTMLElement>('[data-section]' + state)].map(button => button.dataset.section);
 /** How the bar stands, and the section that is open. */
-const bar = (open: Open) => `${open.control('app').dataset.leftBar ?? 'none'} ${buttons(open, '[aria-expanded="true"]').join()}`.trim();
+const bar = (open: Open) => `${open.control('app').hasAttribute('data-left-bar') ? 'open' : 'none'} ${buttons(open, '[aria-expanded="true"]').join()}`.trim();
 /** What the switch at the top says: the open layer, and what is chosen in it. */
 const path = (open: Open) => [...root(open).querySelectorAll<HTMLElement>('[data-view-mode][aria-pressed="true"],[data-chosen]')].map(step => step.textContent!.trim());
 const PIECE = ['fittings', 'fronts', 'finish', 'size', 'legs', 'make'], NOTHING = ['add', 'fronts', 'finish', 'drawings'];
@@ -58,7 +58,7 @@ test('with nothing chosen it has what goes for the whole design; a chosen piece 
   await tapPiece(open, 0);
   assert.equal(bar(open), 'open', 'and stays closed, for the next piece too');
   await page.key('Escape');
-  assert.equal(bar(open), 'open add', 'but Add furniture was not what was closed');
+  assert.equal(bar(open), 'open', 'nor with nothing chosen');
   await tapPiece(open, 0);
   await page.press('Finish');
   await page.key('Escape');
@@ -77,7 +77,8 @@ test('with nothing chosen in Furniture, Add furniture is open; who closes it has
   await page.press('Fronts');
   assert.equal(bar(open), 'open fronts');
   await page.press('Fronts');
-  assert.equal(bar(open), 'open add', 'another section that is closed leaves it open');
+  assert.equal(bar(open), 'open', 'a panel that is closed leaves none');
+  await page.press('Add furniture');
   await page.press('Room');
   assert.deepEqual([bar(open), name()], ['open', 'Add'], 'Room opens nothing by itself');
   await page.press('Furniture');
@@ -101,17 +102,27 @@ test('an empty room has Add furniture open too', { timeout }, async t => {
   assert.deepEqual(open.errors, []);
 });
 
-test('hidden, it stays down to its icons whatever is chosen or opened, on this device', { timeout }, async t => {
-  const open = await wardrobes(t);
-  await page.press('Hide the bar');
-  assert.equal(bar(open), 'hidden add');
+test('the button at the foot closes the panel, whatever is chosen next, and opens the last one again', { timeout }, async t => {
+  const open = await wardrobes(t), foot = () => open.control('left-panel-turn').title;
   await tapPiece(open, 0);
   await page.press('Size');
-  assert.equal(bar(open), 'hidden size');
-  assert.equal(page.window.localStorage.getItem('wardrobeForge.leftBarHidden'), '1');
-  await page.press('Show the bar');
+  assert.deepEqual([bar(open), foot()], ['open size', 'Hide panel']);
+  await page.press('Hide panel');
+  assert.deepEqual([bar(open), buttons(open), foot()], ['open', PIECE, 'Show panel'], 'the bar keeps its buttons');
+  await tapPiece(open, 1);
+  assert.equal(bar(open), 'open', 'another piece does not open it');
+  await page.press('Show panel');
   assert.equal(bar(open), 'open size');
-  assert.equal(page.window.localStorage.getItem('wardrobeForge.leftBarHidden'), null);
+  await page.press('Hide panel');
+  await page.key('Escape');
+  assert.equal(bar(open), 'open');
+  await page.press('Show panel');
+  assert.equal(bar(open), 'open add', 'the first one, where the last is not there');
+  await page.press('Hide panel');
+  await page.press('Fronts');
+  assert.equal(bar(open), 'open fronts', 'a section opens it too');
+  await tapPiece(open, 0);
+  await page.press('Size');
   await page.resize(800, t);
   await page.resize(1280, t);
   assert.equal(bar(open), 'open size', 'a window made narrow and wide again has the section that was open');
