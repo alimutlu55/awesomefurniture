@@ -18,7 +18,7 @@
   width:96px;max-width:100%;min-width:0;box-sizing:border-box;
  }
  #app #toolbar .contextual-actions .tb>span{
-  white-space:normal!important;text-align:center;max-width:calc(100% - 4px);line-height:12px!important;hyphens:auto
+  white-space:normal!important;text-align:center;max-width:calc(100% - 4px);line-height:12px!important
  }
  #app #toolbar .contextual-actions .tb[data-action="new"]>span{font-size:11px!important}
  #app #toolbar:is(:lang(de),:lang(es)) .contextual-history-label{display:none}
@@ -69,7 +69,7 @@
  #app #toolbar[data-context] .tb{height:54px;min-height:54px;gap:5px;border-radius:16px}
  #app #toolbar[data-context] .tb .ic{width:21px;height:21px;stroke-width:1.75}
  #app #toolbar[data-context] .contextual-actions .tb>span{
-  white-space:nowrap!important;hyphens:none;font-size:clamp(10px,2.7vw,12px)!important;
+  white-space:nowrap!important;font-size:clamp(10px,2.7vw,12px)!important;
   line-height:14px!important;font-weight:550;letter-spacing:-.02em
  }
  #app #toolbar[data-context] .contextual-history-label{display:none}
