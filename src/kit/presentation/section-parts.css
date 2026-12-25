@@ -47,6 +47,16 @@
  #app .bar-do{min-height:36px;margin-left:auto;padding:0 11px 0 9px;gap:5px;border:0;border-radius:8px;background:var(--bar-tan);color:#1f1e1b;font-size:13px;font-weight:600}
  #app .bar-do:hover{background:var(--bar-tan-hover)}
  .bar-do .ic{width:16px;height:16px;stroke-width:2}
+ /* The same ground, in one low row. */
+ #app .bar-low{
+  display:grid;grid-template-columns:44px minmax(0,1fr) 36px;gap:10px;align-items:center;box-sizing:border-box;width:100%;margin:0 0 16px;padding:8px 10px;border:1px solid var(--bar-plan-edge);border-radius:16px;
+  background:var(--bar-plan);box-shadow:0 1px 4px #8a6a3a14;color:var(--ink);font:650 15px/1.25 system-ui,sans-serif;letter-spacing:-.01em;text-align:left;cursor:pointer
+ }
+ .bar-low b{font-weight:inherit}
+ .bar-low>svg{display:block;width:100%}
+ .bar-low>i{display:grid;place-items:center;height:36px;border-radius:8px;background:var(--bar-tan);color:#1f1e1b}
+ .bar-low>i .ic{width:16px;height:16px;stroke-width:2}
+ #app .bar-low:hover>i{background:var(--bar-tan-hover)}
 
  /* Headings, and what their line ends with. */
  .bar-head{display:flex;align-items:center;gap:8px;min-height:30px;margin-bottom:10px}

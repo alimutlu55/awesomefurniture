@@ -18,6 +18,10 @@ export interface HeroCard {
 export const heroCard = ({ art, title, text, tag, action }: HeroCard) => `<div class="bar-hero bar-only">${art}<div><b>${esc(title)}</b><p>${esc(text)}</p>`
   + `<div>${tag ? `<small>${esc(tag)}</small>` : ''}<button type="button" class="bar-do" ${action.attributes}>${icon(action.icon)}<span>${esc(action.label)}</span></button></div></div></div>`;
 
+export interface LowCard { readonly attributes: string; readonly art: string; readonly title: string; readonly icon: string }
+/** One thing to do, in one low row that is pressed anywhere. */
+export const lowCard = ({ attributes, art, title, icon: sign }: LowCard) => `<button type="button" class="bar-low bar-only" ${attributes}>${art}<b>${esc(title)}</b><i aria-hidden="true">${icon(sign)}</i></button>`;
+
 /** What a group of cards is called, how many there are, and what else its line holds. */
 export const groupHeading = (title: string, count?: number, tools = '') => `<div class="bar-head bar-only"><b>${esc(title)}</b>${count === undefined ? '' : `<small>${count}</small>`}${tools}</div>`;
 
