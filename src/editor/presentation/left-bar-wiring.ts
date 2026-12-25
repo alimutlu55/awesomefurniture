@@ -5,6 +5,7 @@ import { createLeftBarPanels } from './left-bar-panels';
 import { createLeftBarValues, type LeftBarValuesPorts } from './left-bar-values';
 import { stepSection, type NextStep } from './next-steps';
 import { openAddSheet } from './shell-bindings.js';
+import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 import { sectionsFor } from '../../layout/domain/pieces/left-bar-sections';
 
 const KEY = 'wardrobeForge.leftBarHidden';
@@ -34,6 +35,7 @@ export interface LeftBarWiringPorts extends Pick<MountEditorBindingsPorts, 'stud
 
 /** Makes the left bar as this editor has it: its places on the page, what is chosen, what is chosen in it, and what the sections open. */
 export function createEditorLeftBar({ studioCtx, dom, model, selectionState, history, changes, lifetime, inspector, make, several, size, paint, toFix, parts, suggest, suggested, runTool, endTools, ...ofChoice }: LeftBarWiringPorts) {
+  requireStudioCtx(studioCtx, 'createEditorLeftBar');
   const { $ } = dom, choice = createLeftBarChoice({ model, selectionState, several, ...ofChoice });
   /** The first step that has a section in the bar as it is now. */
   function next() {

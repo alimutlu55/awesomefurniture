@@ -84,7 +84,13 @@ export function createPieceCloseUp({ settings, canvas, camera, cameraState, near
     camera.cameraFlyTo({ ...back, dist: back.dist * height() / back.height }, true);
     cameraState.vzT = back.vz;
   }
-  const settle = () => { if (before && !wanted()) leave(); };
+  /** Goes to the piece that is chosen among several, or to another one, unless the person has taken the view over. */
+  function follow() {
+    if (!near()) return;
+    if (!before) enter(); else if (!moved && piece()?.id !== shown) frame();
+  }
+  /** Once it is close it stays with what is chosen, however that was; a press on the canvas may still become a drag. */
+  const settle = () => { if (before && !wanted()) leave(); else if (before && !down) follow(); };
   settings.listen(settle);
   lifetime.cleanup(changes.listen(settle));
   lifetime.listen(canvas, 'pointerdown', e => { down = { x: (e as PointerEvent).clientX, y: (e as PointerEvent).clientY }; dragged = false; });
@@ -94,12 +100,9 @@ export function createPieceCloseUp({ settings, canvas, camera, cameraState, near
     if (before) moved = true;
   });
   lifetime.listen(canvas, 'wheel', () => { if (before) moved = true; });
-  // A tap that chose a piece, or another one: the view goes to it, unless the person has taken the view over.
-  lifetime.listen(canvas, 'click', () => {
-    down = null;
-    if (dragged || !near()) return;
-    if (!before) enter(); else if (!moved && piece()?.id !== shown) frame();
-  });
+  for (const end of ['pointerup', 'pointercancel']) lifetime.listen(canvas, end, () => { down = null; });
+  // A tap that chose a piece, or another one.
+  lifetime.listen(canvas, 'click', () => { if (!dragged) follow(); });
   // The sheet a phone shows the panel in leaves less of the view: the piece is fitted again into what is left, a frame
   // after the camera has taken the new size itself.
   const Resize = win?.ResizeObserver, sized = Resize ? new Resize(() => {
@@ -108,5 +111,5 @@ export function createPieceCloseUp({ settings, canvas, camera, cameraState, near
   }) : null;
   sized?.observe(canvas);
   lifetime.cleanup(() => { sized?.disconnect(); if (frameId) win?.cancelAnimationFrame(frameId); });
-  return { enter };
+  return { enter, follow };
 }

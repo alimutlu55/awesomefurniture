@@ -23,12 +23,12 @@ test('one change writes all that goes together, then tells once', () => {
   assert.deepEqual(e.shown, [[2, 1, true, true]]);
 });
 
-test('working on the furniture leaves the room, and what waited for a wall', () => {
+test('working on the furniture leaves the room, and what waited for a wall, seen as it was', () => {
   const e = editor();
   e.selection.change({ viewMode: 'studio', studioView: '2d', room: { kind: 'wall', id: 'w1' }, pendingStudioAction: 'door' });
   assert.deepEqual([e.selection.room?.id, e.selection.studioView, e.selection.pendingStudioAction], ['w1', '2d', 'door']);
   e.selection.toFurniture();
-  assert.deepEqual([e.selection.viewMode, e.selection.studioView, e.selection.room, e.selection.pendingStudioAction, e.selection.focusOn], ['furniture', '3d', null, null, true]);
+  assert.deepEqual([e.selection.viewMode, e.selection.studioView, e.selection.room, e.selection.pendingStudioAction, e.selection.focusOn], ['furniture', '2d', null, null, true]);
 });
 
 test('nobody else can write it, not even by Object.assign', () => {

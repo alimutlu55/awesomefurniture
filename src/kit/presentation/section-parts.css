@@ -6,7 +6,6 @@
 
 @media (min-width:901px){
  .sheet-only{display:none!important}
- .bar-title{margin:0;font-size:22px;font-weight:650;letter-spacing:-.02em;line-height:1.2;color:var(--ink)}
  .bar-about{margin:0;font-size:13px;line-height:1.4;color:var(--bar-mute)}
 
  /* The search, and the filter beside it. */

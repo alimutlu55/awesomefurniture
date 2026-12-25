@@ -1,13 +1,21 @@
 import { Vector3, type Camera } from 'three';
 import type { Studio } from '../../design/domain/studio/studio';
-import { viewedPlacement } from './viewed-placement';
+import { nearestSpot } from '../domain/viewed-wall';
+import { placementAt, viewedPlacement } from './viewed-placement';
 
 // Only the synchronous Add action sees this point. Click and keyboard additions keep their normal placement.
-const drops = new WeakMap<HTMLElement, {x:number; y:number}>();
+const drops = new WeakMap<HTMLElement, {x:number; y:number; floor:FloorPoint | undefined}>();
+interface FloorPoint { readonly x: number; readonly z: number }
+/** Where a point of the page lies on the floor of the plan drawn over the canvas; none while the plan is away. */
+type FloorAt = (clientX: number, clientY: number) => FloorPoint | undefined;
+const plans = new WeakMap<HTMLElement, FloorAt>();
+/** Tells where a card dropped on the plan over `canvas` lands. */
+export const dropsOnPlan = (canvas: HTMLElement, floorAt: FloorAt) => { plans.set(canvas, floorAt); };
 /** `focus`: the point the camera is focused on (its orbit target). A card dropped on the room is focused where it lands
- * on the floor instead, so it goes into the room it was dropped on. */
-export function catalogPlacement(studio: Studio | null | undefined, camera: Camera, canvas: HTMLElement, focus?: { readonly x: number; readonly z: number }) {
+ * on the floor instead, so it goes into the room it was dropped on. On the plan it goes to the wall nearest that point. */
+export function catalogPlacement(studio: Studio | null | undefined, camera: Camera, canvas: HTMLElement, focus?: FloorPoint) {
   const p = drops.get(canvas);
+  if (studio && p?.floor) return placementAt(nearestSpot(studio, p.floor));
   const ray = p && new Vector3(p.x,p.y,.5).unproject(camera).sub(camera.position).normalize();
   const landed = ray && ray.y < -1e-6 ? camera.position.clone().addScaledVector(ray, -camera.position.y / ray.y) : undefined;
   return viewedPlacement(studio,camera,ray,landed ?? focus);
@@ -60,7 +68,7 @@ export function bindCatalogDrag(container: HTMLElement) {
       const rect = canvas!.getBoundingClientRect(), x = (e.clientX-rect.left)/rect.width, y = (e.clientY-rect.top)/rect.height;
       const panel = container.closest('[data-add-context]')?.getBoundingClientRect();
       if (x<0 || y<0 || x>1 || y>1 || (panel && e.clientX>=panel.left && e.clientX<=panel.right && e.clientY>=panel.top && e.clientY<=panel.bottom)) return;
-      drops.set(canvas!,{x:2*x-1,y:1-2*y});
+      drops.set(canvas!,{x:2*x-1,y:1-2*y,floor:plans.get(canvas!)?.(e.clientX,e.clientY)});
       try { card!.click(); } finally { drops.delete(canvas!); }
     }
     card.setPointerCapture(pointerId);

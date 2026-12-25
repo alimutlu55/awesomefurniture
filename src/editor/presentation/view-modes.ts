@@ -50,6 +50,7 @@ export function createViewModes({ dom, selectionState, changes, inspector, shell
         const names = path(), now = JSON.stringify([selectionState.viewMode, names]);
         if (now === named) return;
         named = now;
+        const focus = (switcher.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement | null, step = switcher.contains(focus) ? focus?.dataset.chosen : undefined;
         switcher.querySelectorAll('[data-chosen]').forEach(step => step.remove());
         switcher.querySelector(`[data-view-mode="${selectionState.viewMode}"]`)?.after(...names.map((name, i) => {
             const step = dom.document.createElement('button');
@@ -60,6 +61,8 @@ export function createViewModes({ dom, selectionState, changes, inspector, shell
             step.textContent = name;
             return step;
         }));
+        // They are made anew: a step that was pressed by keyboard keeps the focus.
+        if (step) switcher.querySelector<HTMLElement>(`[data-chosen="${step}"]`)?.focus();
     }
 
     const sync = () => {

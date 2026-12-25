@@ -114,11 +114,10 @@ export function deleteKey(ports, e) {
     return true;
 }
 
-/** A fitting's letter adds it to the furniture in view: in Room the letters are the plan's (W draws a wall).
- * @param {Pick<Ports, 'selectionState' | 'commands'>} ports
+/** A fitting's letter adds it to the furniture in view.
+ * @param {Pick<Ports, 'commands'>} ports
  * @param {KeyboardEvent} e */
-export function letterKey({ selectionState, commands }, e) {
-    if (selectionState.viewMode === 'studio') return false;
+export function letterKey({ commands }, e) {
     const letter = e.key.toLowerCase(), kind = Object.keys(MODS).find(x => MODS[x].k.toLowerCase() === letter);
     if (kind) commands.addMod(/** @type {import('../../../design/domain/wardrobe/wardrobe').ItemKind} */ (kind));
     return !!kind;

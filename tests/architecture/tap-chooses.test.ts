@@ -22,13 +22,13 @@ interface Under {
 type View = 'studio' | 'furniture';
 
 /** Two wardrobes, the first with a drawer, folded clothes and a divider in its first section; `chosen`: the first is. */
-function editor(chosen: boolean, { view = 'studio-3d' as View | 'studio-3d', panelOpen = false, room = true, takesWalls = true } = {}) {
+function editor(chosen: boolean, { view = 'furniture' as View, panelOpen = false, room = true, takesWalls = true } = {}) {
   const model = createEditorModel(PLATFORM_STUDIO), one = model.activeCabinet(), state = one.state, told: string[] = [];
   Object.assign(state, { w: 200, h: 200, n: 2, secs: [[{ k: 'drawer', h: 22 }, { k: 'folded', h: 28 }], [], [], [], [], []], dividers: [{ i: 0, orientation: 'horizontal', y: 120, x0: 0, x1: 90 }] });
   chooseInside(one, { bay: 1 });
   model.scene.wardrobes.push({ ...structuredClone(one), id: 2, x: 300 });
   const changes = createChanges(), geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state);
-  const selection = selectionOf(model, { focusOn: chosen, viewMode: (view === 'studio-3d' ? 'both' : view) as View, pendingStudioAction: 'window' }, changes);
+  const selection = selectionOf(model, { focusOn: chosen, viewMode: view, pendingStudioAction: 'window' }, changes);
   let under: Under = {};
   const shown = { times: 0 };
   changes.listen(() => { shown.times++; });
@@ -126,19 +126,19 @@ test('the frame of a piece chooses it whole, also from a fitting in it', () => {
   assert.equal(e.tap({ frame: 2 }), 'the other piece');
 });
 
-test('a wall is chosen where no furniture is before it, and lets go as something else is tapped', () => {
-  const e = editor(true);
+test('in Room a wall is chosen, also through the furniture before it, and lets go as something else is tapped', () => {
+  const e = editor(true, { view: 'studio' });
   assert.equal(e.tap({ wall: 80, opening: { far: 100 } }), 'the wall');
-  assert.equal(e.tap({ wall: 120, opening: { far: 100 } }), 'the piece');
-  assert.equal(e.tap({ wall: 120 }), 'the wall');
+  assert.equal(e.tap({ wall: 120, opening: { far: 100 } }), 'the wall', 'the furniture is see-through');
   assert.equal(e.tap({}), 'nothing');
-  assert.equal(editor(true, { takesWalls: false }).tap({ wall: 80, opening: {} }), 'the piece, bay 0', 'one the room does not take');
-  assert.equal(editor(true, { room: false }).tap({ wall: 80, opening: {} }), 'the piece, bay 0');
+  assert.equal(editor(true, { view: 'studio', takesWalls: false }).tap({ wall: 80, opening: {} }), 'nothing', 'one the room does not take');
+  assert.equal(editor(true, { view: 'studio', room: false }).tap({ wall: 80, opening: {} }), 'nothing');
 });
 test('Room takes only what is the room’s, Furniture only the furniture', () => {
   assert.equal(editor(true, { view: 'studio' }).tap({ opening: {}, fitting: {}, door: { bay: 1 }, frame: 1 }), 'nothing');
   assert.equal(editor(true, { view: 'studio' }).tap({ wall: 200, opening: { far: 100 } }), 'the wall');
   assert.equal(editor(true, { view: 'furniture' }).tap({ wall: 80 }), 'nothing');
+  assert.equal(editor(true, { view: 'furniture' }).tap({ wall: 80, opening: { far: 100 } }), 'the piece, bay 0', 'behind a wall it is reached too');
 });
 test('beside everything a tap lets go, and a second one soon after and close by shows everything', () => {
   const e = editor(true), at = (x: number, time: number) => e.tap({ at: { x, y: 0 }, time });
@@ -154,8 +154,7 @@ test('beside everything a tap lets go, and a second one soon after and close by 
 
 test('the pointer shows a hand over what a tap would choose, and the space it would', () => {
   const e = editor(true);
-  assert.deepEqual([e.rest({}), e.rest({ opening: { bay: 1 } }), e.rest({ wall: 50 })], ['grab', 'pointer', 'pointer']);
-  assert.equal(editor(true, { view: 'furniture' }).rest({ wall: 50 }), 'grab');
+  assert.deepEqual([e.rest({}), e.rest({ opening: { bay: 1 } }), e.rest({ wall: 50 })], ['grab', 'pointer', 'grab']);
   assert.deepEqual([editor(true, { view: 'studio' }).rest({ opening: {} }), editor(true, { view: 'studio' }).rest({ wall: 50 })], ['grab', 'pointer']);
   e.selection.change({ deep: true });
   const drawing = { visible: false, userData: {} as { s?: boolean } }, chosen = { visible: false, userData: { s: true } };

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { besideTools, contextualActions, overflowActions, moreActionsFor, furnitureContexts, usableTools, TOOL_ACTIONS } from '../../src/layout/domain/pieces/contextual-actions.js';
-import { heldBySection, opensSection, sectionsFor, WORKSHOP } from '../../src/layout/domain/pieces/left-bar-sections';
+import { heldBySection, opensSection } from '../helpers/left-bar-sections';
+import { sectionsFor, WORKSHOP } from '../../src/layout/domain/pieces/left-bar-sections';
 import { createNextSteps, stepSection } from '../../src/editor/presentation/next-steps';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';

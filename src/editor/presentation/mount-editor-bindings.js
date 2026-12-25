@@ -328,7 +328,6 @@ export function mountEditorBindings(ports) {
     const faulty = () => furnitureOpen(selectionState) && !make?.active && !panelsOverRoom(elements.app) ? checked.faulty() : [];
     const faults = createPieceMarks($('#view'), picking.pieceScreen, resources.followers, 'problem'), markFaults = () => { faults.show(faulty()); };
     lifetime.cleanup(faults.dispose);
-    lifetime.cleanup(changes.listen(markFaults));
     lifetime.cleanup(checked.listen(markFaults));
     planner2D = allowStudio && room ? createStudio2DPlanner({ studioCtx,
         dom, model, sceneCommands, history, selectionState, changes,
@@ -356,7 +355,10 @@ export function mountEditorBindings(ports) {
         dom, selectionState, changes, inspector, shell, planner, lifetime, allowStudio, endTools,
         // A phone has the names in the toolbar.
         path: () => panelsOverRoom(elements.app) ? [] : title.path(selectionNow()), backTo: title.backTo,
-        onStudioFormatChange: format => { if (format === '2d') planner2D?.show(); else planner2D?.hide(); },
+        onStudioFormatChange: format => {
+            // Pieces are picked on the model: the plan has one piece chosen.
+            if (format === '2d') { tools.leave(); planner2D?.show(); } else { planner2D?.hide(); closeUp.follow(); }
+        },
     });
     const drawingsPage = createDrawingsPage({ document, frame: $('#left-panel'), workshop, furnished: () => model.scene.wardrobes.length > 0 });
     lifetime.cleanup(changes.listen(drawingsPage.sync));
@@ -410,6 +412,7 @@ export function mountEditorBindings(ports) {
         allowed,
         getSelection: () => {
             viewModes.sync();
+            markFaults();
             if (!make?.active && selectionState.studioView === '2d') planner2D?.render();
             return selectionNow();
         },

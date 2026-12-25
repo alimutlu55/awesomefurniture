@@ -11,6 +11,7 @@ import { dollyZoom } from '../../src/view-3d/presentation/workshop-lens';
 import { stageShift } from '../../src/website/presentation/experience/stage-framing';
 import { fitSummary } from '../../src/website/presentation/experience/reveal';
 import { createSceneLooks, surfaceLook } from '../../src/view-3d/presentation/scene-looks';
+import { createCabinetBuildCache } from '../../src/view-3d/presentation/cabinet-build-cache.js';
 import { syncFurnitureTransparency } from '../../src/view-3d/presentation/wardrobe-occlusion';
 import { TIMES_OF_DAY, createDaylight } from '../../src/view-3d/presentation/daylight';
 import { MIDDAY_LIGHT } from '../../src/view-3d/presentation/scene-lighting';
@@ -163,6 +164,23 @@ test('only the pieces that are asked for are faded, and the tops and plinths the
   assert.deepEqual([opacity(chosen) < 1, opacity(other) < 1, opacity(shared) < 1], [false, true, true]);
   syncFurnitureTransparency([chosen, other], () => false, scene);
   assert.deepEqual([chosen, other, shared].map(opacity), [1, 1, 1]);
+});
+
+test('a mirror is left out while its piece is faded, and a faded piece taken down lets go of its own materials', () => {
+  const scene = new THREE.Scene(), piece = new THREE.Group(), own = new THREE.MeshStandardMaterial(), glass = new THREE.MeshStandardMaterial(), gone: string[] = [];
+  own.addEventListener('dispose', () => gone.push('board')); glass.addEventListener('dispose', () => gone.push('mirror'));
+  const mirror = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 1), glass);
+  mirror.userData.planarMirror = true;
+  piece.add(new THREE.Mesh(new THREE.BoxGeometry(10, 10, 2), own), mirror); scene.add(piece);
+  const kept = createCabinetBuildCache({ resources: { scene } } as unknown as Parameters<typeof createCabinetBuildCache>[0]);
+  kept.set(1, { key: '', Gr: piece, hits: [], outs: [], ihits: [], itemGroups: [], pivots: [], garments: [], dividerVisuals: [], labs: [] });
+  syncFurnitureTransparency([piece], () => true, scene);
+  assert.equal(mirror.visible, false);
+  syncFurnitureTransparency([piece], () => false, scene);
+  assert.equal(mirror.visible, true);
+  syncFurnitureTransparency([piece], () => true, scene);
+  kept.disposeAll(new Set(), new Set());
+  assert.deepEqual(gone.sort(), ['board', 'mirror']);
 });
 
 test('the day starts from the editor’s own light, and each section gets a light under its top', () => {

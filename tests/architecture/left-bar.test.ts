@@ -1,7 +1,8 @@
 // The left bar: which sections what is chosen has, whether an open one stays for another choice, and that every tool has its one place.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { heldBySection, LEFT_BAR_SECTIONS, opensSection, sectionOf, sectionsFor, sectionTool, staysOpen, WORKSHOP, WORKSHOP_TOOLS, type Moment } from '../../src/layout/domain/pieces/left-bar-sections';
+import { heldBySection, opensSection } from '../helpers/left-bar-sections';
+import { LEFT_BAR_SECTIONS, sectionOf, sectionsFor, sectionTool, staysOpen, WORKSHOP, WORKSHOP_TOOLS, type Moment } from '../../src/layout/domain/pieces/left-bar-sections';
 import { personTools, usableTools } from '../../src/layout/domain/pieces/contextual-actions.js';
 import { FURNITURE } from '../../src/furniture/domain/furniture';
 import { ICONP } from '../../src/kit/presentation/editor-format.js';
