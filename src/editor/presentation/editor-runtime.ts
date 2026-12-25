@@ -1,3 +1,4 @@
+import { createMessageCard } from '../../kit/presentation/components/message-card';
 import { createReadyMade } from '../../ideas/presentation/ready-made-placement';
 import { Vector3 } from 'three';
 import { bindKitchenConstruction } from '../../layout/presentation/kitchen-construction-fields';
@@ -403,6 +404,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             // While the welcome previews a space, the design saved and reported is still the one it opened over.
             snapshot: model.snapshot, viewport, replaceDesign, playAssembly: experience.playAssembly, scene: () => experience.persisted() ?? model.scene,
             notify: (message: string) => shell.toast(message, undefined, 12000),
+            tell: createMessageCard({ app: dom.$('#app'), lifetime }),
             preview: () => experience.neutral(() => rendering.unfaded(() => capturePreview(
                 resources.R, resources.scene, resources.cam, dom.host.ownerDocument,
                 camera.sceneBox(), camera.cameraFitDistance, (model.activeCabinet().angle ?? 0) * Math.PI / 180,

@@ -23,7 +23,7 @@ export const icon = (key: string) => `<svg class="cr-icon" viewBox="0 0 24 24" a
 /** "30 AI images" */
 const uses = (credits: number, f: Feature) => plural(Math.floor(credits / f.cost), f.unit.one, f.unit.many);
 /** "30 AI images or 12 drawing sets": what a number of credits buys, for the hero. */
-export const worth = (credits: number, features: readonly Feature[]) => features.map(f => uses(credits, f)).join(' or ');
+export const worth = (credits: number, features: readonly Feature[]) => features.filter(f => credits >= f.cost).map(f => uses(credits, f)).join(' or ');
 
 /** The sheet: hero balance, the shop, the email step, activity, and the confirming and celebration states. */
 export function walletShell(legalPages = false) {
@@ -50,14 +50,14 @@ export function walletShell(legalPages = false) {
 }
 
 export function packCards(packs: readonly Pack[], features: readonly Feature[], selected: string) {
-  // A pack card counts its credits in the first feature of the catalog, the one most people buy for.
-  const headline = features[0], intros = packs.filter(p => p.intro).length;
+  // A pack counts its credits in every feature there is: they buy the one or the other.
+  const buys = (credits: number) => worth(credits, features), intros = packs.filter(p => p.intro).length;
   return packs.map((p, index) => {
     const on = p.id === selected, open = `role="radio" data-pack="${escape(p.id)}" aria-checked="${on}" tabindex="${on ? 0 : -1}"`;
     // The small first pack is one slim row: its credits, what they buy and the price, nothing to compare.
     if (p.intro) {
       return `<button type="button" ${open} class="cr-pack cr-pack--intro">${coin()}<span class="cr-intro-copy"><span class="cr-pack-name">${escape(p.label)}</span>`
-        + `<span class="cr-pack-credits"><b>${p.total}</b> credits${headline ? ' · ' + uses(p.total, headline) : ''}</span></span>`
+        + `<span class="cr-pack-credits"><b>${p.total}</b> credits</span><span class="cr-pack-uses">${buys(p.total)}</span></span>`
         + `<span class="cr-pack-price">${money(p.price, p.currency)}</span></button>`;
     }
     const i = index - intros;
@@ -67,7 +67,7 @@ export function packCards(packs: readonly Pack[], features: readonly Feature[], 
       + `<span class="cr-pack-name">${escape(p.label)}</span>`
       + `<span class="cr-pack-credits"><b>${p.total}</b> credits</span>`
       + (p.bonus ? `<span class="cr-bonus">+${p.bonus} bonus</span>` : '<span class="cr-bonus cr-bonus--none"></span>')
-      + (headline ? `<span class="cr-pack-uses">${uses(p.total, headline)}</span>` : '')
+      + `<span class="cr-pack-uses">${buys(p.total)}</span>`
       + `<span class="cr-pack-foot"><span class="cr-pack-price">${money(p.price, p.currency)}</span>`
       + (p.saving ? `<span class="cr-save">Save ${p.saving}%</span>` : '') + '</span></button>';
   }).join('');
@@ -77,7 +77,8 @@ export function packCards(packs: readonly Pack[], features: readonly Feature[], 
 export function featureList(features: readonly Feature[]) {
   return '<h3 class="cr-subtitle">What credits buy</h3><ul>' + features.map(f => `<li>${icon(f.icon)}<span><b>${escape(f.label)}</b>`
     + `<small>${escape(f.freeLeft ? `Your first ${f.freeLeft === 1 ? 'one is' : f.freeLeft + ' are'} free. ` : '')}${escape(f.description)}</small></span>`
-    + `<span class="cr-price">${f.cost}${coin()}</span></li>`).join('') + '</ul>';
+    + `<span class="cr-price">${f.cost}${coin()}</span></li>`).join('') + '</ul>'
+    + '<p class="cr-free">Designing, the design check, the parts list and the assembly film are free.</p>';
 }
 
 const day = (iso: string) => new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));

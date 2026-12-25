@@ -47,6 +47,7 @@ import studio2DStylesheet from '../../room/presentation/studio-2d.css?raw';
 import makeStylesheet from '../../documents/presentation/make/make.css?raw';
 import sketchStylesheet from '../../ideas/presentation/sketch/sketch.css?raw';
 import sketchPhoneStylesheet from '../../ideas/presentation/sketch/sketch-phone.css?raw';
+import messageCardStylesheet from '../../kit/presentation/components/message-card.css?raw';
 import introCardStylesheet from '../../kit/presentation/components/intro-card.css?raw';
 import insightStylesheet from '../../checks/presentation/insight.css?raw';
 import backdropStylesheet from '../../room/presentation/studio-backdrop.css?raw';
@@ -120,7 +121,7 @@ export function mountEditor({
         shapeStylesheet, studioStylesheet, studio2DStylesheet, fixturesStylesheet, surfaceShapeStylesheet, toolbarLayoutStylesheet, doorMarksStylesheet, furnitureStylesheet, legsTopStylesheet, focusedEditingStylesheet, tactileStylesheet,
         measurementStylesheet, smartGuideStylesheet, drawingsStylesheet, designImageStylesheet,
         creditsStylesheet, accountStylesheet, decorStylesheet, experienceStylesheet, welcomeStylesheet, firstVisitStyles, wardrobeStepsStyles, loadingStylesheet, languageStylesheet,
-        makeStylesheet, sketchStylesheet, sketchPhoneStylesheet, introCardStylesheet, backdropStylesheet, insightStylesheet, returnCardStylesheet, usageConsentStylesheet, leftBarStylesheet, toolbarBesideStylesheet, sectionPartsStylesheet, leftBarSectionsStylesheet, furnitureCatalogStylesheet].join('\n'), controlIds);
+        makeStylesheet, sketchStylesheet, sketchPhoneStylesheet, messageCardStylesheet, introCardStylesheet, backdropStylesheet, insightStylesheet, returnCardStylesheet, usageConsentStylesheet, leftBarStylesheet, toolbarBesideStylesheet, sectionPartsStylesheet, leftBarSectionsStylesheet, furnitureCatalogStylesheet].join('\n'), controlIds);
     style.textContent = ':host{display:block;position:relative;container-type:size;overflow:hidden;height:100%;width:100%}\n' + styles;
     shadow.innerHTML = markup;
     shadow.prepend(style);
@@ -157,6 +158,8 @@ export function mountEditor({
             replaceDesign: mountedEditor.replaceDesign,
             scene: mountedEditor.scene,
             notify: mountedEditor.notify,
+            /** Tells something that stays until it is closed; `null` takes it away. */
+            tell: mountedEditor.tell,
             preview: mountedEditor.preview,
             frameFront: mountedEditor.frameFront,
             frameSymmetric: mountedEditor.frameSymmetric,

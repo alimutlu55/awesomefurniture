@@ -10,6 +10,8 @@ export interface ImageJob {
   /** The credits held for it, by their id in the ledger. */
   readonly spendId: string;
   readonly style: RenderStyle;
+  /** The design it is made of; null when the order did not say. */
+  readonly designId: string | null;
   readonly status: ImageState;
   /** Why there is no image, when it failed: a code, never a provider's words. */
   readonly failure: string | null;

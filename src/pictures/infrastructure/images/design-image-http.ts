@@ -33,7 +33,7 @@ const limited = () => withHeader(failure(429, 'RATE_LIMITED', 'Please wait a min
 /** What every image request is answered where images are not set up: no key, or nowhere to keep them. */
 export const imagesUnavailable = () => failure(503, 'NOT_CONFIGURED', 'Image generation is temporarily unavailable. Please try again later.');
 
-const view = (job: ImageJob): DesignImageView => ({ id: job.id, style: job.style, status: job.status, failure: job.failure,
+const view = (job: ImageJob): DesignImageView => ({ id: job.id, style: job.style, designId: job.designId, status: job.status, failure: job.failure,
   createdAt: job.createdAt, availableUntil: job.status === 'ready' ? job.expiresAt : null });
 
 const fromElsewhere = (request: Request) => {

@@ -32,8 +32,8 @@ const LEADS = {
   'keep-work': 'Your designs open only from this browser. An account keeps them safe and opens them on any device. It is free.',
 } as const;
 const COPY: Record<AccountView, readonly [string, string]> = {
-  'sign-up': ['Sign up', ''],
-  'sign-in': ['Log in', ''],
+  'sign-up': ['Create account', ''],
+  'sign-in': ['Sign in', ''],
   confirm: ['Check your email', ''],
   forgot: ['Reset your password', 'We will email you a code to choose a new password.'],
   reset: ['Choose a new password', ''],
@@ -48,7 +48,7 @@ export function offerCopy(offer: GuestOffer, email: string) {
 }
 
 /**
- * "Sign in / Sign up" last in the ⋮ menu, and the sheet it opens: Google, or an email and a password with a
+ * "Sign in / Create account" last in the ⋮ menu, and the sheet it opens: Google, or an email and a password with a
  * code to confirm the email. Designing never needs an account; credits do (the wallet opens this sheet).
  */
 export function bindAccount({ dom, lifetime, platform, closeMenu, toast, track = () => {}, legalPages = false }: Ports) {
@@ -94,7 +94,7 @@ export function bindAccount({ dom, lifetime, platform, closeMenu, toast, track =
     if (starting) {
       input(credentials, 'password').autocomplete = next === 'sign-up' ? 'new-password' : 'current-password';
       $('.ac-hint', credentials).hidden = next !== 'sign-up';
-      $('.ac-submit', credentials).textContent = next === 'sign-up' ? 'Sign up' : 'Log in';
+      $('.ac-submit', credentials).textContent = next === 'sign-up' ? 'Create account' : 'Sign in';
       $('.ac-to-forgot', credentials).hidden = next !== 'sign-in';
       switchPrompt.textContent = next === 'sign-up' ? 'Already have an account?' : 'New here?';
       switchAction.textContent = next === 'sign-up' ? 'Sign in' : 'Create account';

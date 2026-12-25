@@ -47,7 +47,7 @@ function database(answer: (request: Request) => unknown = () => []) {
 }
 const row = { id: ID + '1', user_id: 'person', business_id: 'furnidraw', spend_id: 'hold', style: 'studio', status: 'making', failure: null, mime_type: null,
   created_at: '2026-12-23T12:00:00+00:00', expires_at: '2026-12-30T12:00:00+00:00' };
-const job: ImageJob = { id: ID + '1', owner: { userId: 'person', business: 'furnidraw' }, spendId: 'hold', style: 'studio', status: 'making', failure: null,
+const job: ImageJob = { id: ID + '1', owner: { userId: 'person', business: 'furnidraw' }, spendId: 'hold', style: 'studio', designId: null, status: 'making', failure: null,
   mimeType: null, createdAt: '2026-12-23T12:00:00.000Z', expiresAt: '2026-12-30T12:00:00.000Z' };
 
 test('a record goes in and comes back whole, its times written the one way the file names are', async () => {
@@ -58,6 +58,22 @@ test('a record goes in and comes back whole, its times written the one way the f
   assert.deepEqual(asked, ['POST design_images', `GET design_images id=eq.${job.id}`,
     'GET design_images user_id=eq.person business_id=eq.furnidraw order=created_at.desc limit=100']);
   assert.deepEqual(bodies, [{ ...row, created_at: job.createdAt, expires_at: job.expiresAt }]);
+});
+
+test('an image is noted with the design it is made of, and is taken all the same by a database without a place for that', async () => {
+  const of = { ...job, designId: ID + '7' }, there = database(request => request.method === 'POST' ? [] : [{ ...row, design_id: of.designId }]);
+  await there.records.add(of);
+  assert.equal((there.bodies[0] as { design_id?: string }).design_id, of.designId);
+  assert.deepEqual(await there.records.read(job.id), of);
+  for (const code of ['PGRST204', '42703']) {
+    let tries = 0;
+    const without = database(() => tries++ ? [] : Response.json({ code, message: 'There is no column design_id.' }, { status: 400 }));
+    await without.records.add(of);
+    assert.deepEqual(without.bodies.map(body => 'design_id' in (body as object)), [true, false]);
+  }
+  const refused = database(() => Response.json({ code: '23505', message: 'Paid for already.' }, { status: 409 }));
+  await assert.rejects(refused.records.add(of));
+  assert.equal(refused.bodies.length, 1, 'any other refusal stands');
 });
 
 test('a job is ended and its credits are settled in one call of the database, which says how the job then is', async () => {

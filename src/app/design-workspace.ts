@@ -175,7 +175,7 @@ export function createDesignWorkspace({
         firstWork = true;
         analytics.track('design_first_work_committed', { time_to_first_work_ms: Date.now() - opened, piece_count: pieceCount });
       },
-      onBack: () => { leaveFor('designs'); }, images: imaging ? { images: imaging.images, show: () => { leaveFor('beside'); } } : undefined,
+      onBack: () => { leaveFor('designs'); }, images: imaging ? { images: imaging.images, design: () => sessions?.id ?? currentId, show: () => { leaveFor('beside'); } } : undefined,
       shareLink: features.panel('share') ? share : undefined,
     });
     shareOpen = features.panel('share') ? share : null;
