@@ -146,7 +146,7 @@ export function bindDrawingsViewer(ports: Ports) {
     try {
       if (credits && !await credits.charge(FEATURE)) return;
       if (disposed || token !== generation) return;
-      list.replaceChildren(createLoadingPlaceholder(page, 'Preparing your drawings…', 'canvas'));
+      list.replaceChildren(createLoadingPlaceholder(page, 'Preparing your drawings…', 'canvas')); jump.replaceChildren();
       count.textContent = 'Preparing your drawings…'; panel.hidden = false; save.disabled = true;
       panel.querySelector<HTMLButtonElement>('.drawings-close')!.focus();
       await paintLoading(panel);
