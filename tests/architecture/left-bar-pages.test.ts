@@ -280,20 +280,19 @@ test('Drawings: each line opens what it names', { timeout }, async t => {
   assert.deepEqual(open.errors, []);
 });
 
-test('Drawings says how much is to be fixed, on its button and on its page, as the design is now, and the piece is marked', { timeout }, async t => {
-  const open = await wardrobes(t), said = () => root(open).querySelector('[data-section="drawings"] small')?.textContent, marks = () => root(open).querySelectorAll('.pp-mark.problem').length;
-  assert.deepEqual([said(), marks()], [undefined, 0]);
+test('Drawings says how much is to be fixed, on its button and on its page, as the design is now', { timeout }, async t => {
+  const open = await wardrobes(t), said = () => root(open).querySelector('[data-section="drawings"] small')?.textContent;
+  assert.equal(said(), undefined);
   await choose(open, 0);
   await page.press('Size');
   await page.type(/^Width/, '300');
-  assert.equal(marks(), 1);
   await page.key('Escape');
   assert.match(said()!, /^\d+$/);
   await page.press('Drawings');
   const toFix = () => root(open).querySelector('.drawings-page .insight-count.bad')?.textContent;
   assert.equal(said(), toFix());
   await page.press('Undo');
-  assert.deepEqual([said(), marks(), toFix()], [undefined, 0, undefined]);
+  assert.deepEqual([said(), toFix()], [undefined, undefined]);
   assert.deepEqual(open.errors, []);
 });
 

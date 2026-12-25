@@ -37,29 +37,11 @@ export function wardrobeDrawing(sketch: Sketch, screen = { w: 1130, h: 540 }): s
 export interface HookLabels { readonly width: string; readonly height: string; readonly depth: string; readonly undo: string }
 const ENGLISH_HOOK: HookLabels = { width: 'Width', height: 'Height', depth: 'Depth', undo: 'Undo the last line' };
 
-interface SketchControlsCopy {
-  readonly tryLabel: string;
-  readonly twoBay: string;
-  readonly threeBay: string;
-  readonly clear: string;
-  readonly units: string;
-}
-
-const SKETCH_CONTROLS: Readonly<Record<string, SketchControlsCopy>> = {
-  en: { tryLabel: 'Quick layout', twoBay: '2-bay', threeBay: '3-bay', clear: 'Clear', units: 'Units' },
-  de: { tryLabel: 'Schnellstart', twoBay: '2 Abteile', threeBay: '3 Abteile', clear: 'Leeren', units: 'Einheiten' },
-  fr: { tryLabel: 'Aperçu rapide', twoBay: '2 modules', threeBay: '3 modules', clear: 'Effacer', units: 'Unités' },
-  es: { tryLabel: 'Inicio rápido', twoBay: '2 módulos', threeBay: '3 módulos', clear: 'Limpiar', units: 'Unidades' },
-  pl: { tryLabel: 'Szybki układ', twoBay: '2 sekcje', threeBay: '3 sekcje', clear: 'Wyczyść', units: 'Jednostki' },
-  pt: { tryLabel: 'Início rápido', twoBay: '2 módulos', threeBay: '3 módulos', clear: 'Limpar', units: 'Unidades' },
-  tr: { tryLabel: 'Hızlı düzen', twoBay: '2 bölmeli', threeBay: '3 bölmeli', clear: 'Temizle', units: 'Birimler' },
-};
-
-const controlsFor = (lang: string): SketchControlsCopy => SKETCH_CONTROLS[lang] ?? SKETCH_CONTROLS.en!;
+/** What the choice between cm and in is called, in the page's language. */
+const UNITS: Readonly<Record<string, string>> = { en: 'Units', de: 'Einheiten', fr: 'Unités', es: 'Unidades', pl: 'Jednostki', pt: 'Unidades', tr: 'Birimler' };
 
 /** The size fields of the drawing: width, height and depth in centimetres (or inches via toggle), within Sketch bounds. */
 export function hookFields(labels: HookLabels = ENGLISH_HOOK, lang = 'en'): string {
-  const ctrl = controlsFor(lang);
   const field = (key: keyof typeof WARDROBE_START, label: string) => {
     const [min, max] = SKETCH_FRAME[key];
     return `<label><span>${e(label)}</span><input name="${key}" type="number" inputmode="decimal" min="${min}" max="${max}" step="0.1"`
@@ -69,13 +51,7 @@ export function hookFields(labels: HookLabels = ENGLISH_HOOK, lang = 'en'): stri
     + `<fieldset class="wardrobe-measurements"><legend class="sr-only">${e(labels.width)} × ${e(labels.height)} × ${e(labels.depth)}</legend>`
     + `${field('w', labels.width)}${field('h', labels.height)}${field('d', labels.depth)}</fieldset>`
     + `<div class="wardrobe-quickbar">`
-    + `<div class="wardrobe-presets" role="group" aria-label="${e(ctrl.tryLabel)}">`
-    + `<span class="quickbar-label">${e(ctrl.tryLabel)}</span>`
-    + `<button type="button" data-sketch-preset="two-bay">${e(ctrl.twoBay)}</button>`
-    + `<button type="button" data-sketch-preset="three-bay">${e(ctrl.threeBay)}</button>`
-    + `<button type="button" data-sketch-preset="clear">${e(ctrl.clear)}</button>`
-    + `</div>`
-    + `<div class="unit-toggle" role="group" aria-label="${e(ctrl.units)}">`
+    + `<div class="unit-toggle" role="group" aria-label="${e(UNITS[lang] ?? UNITS.en!)}">`
     + `<button type="button" data-unit-choice="cm" aria-pressed="true">cm</button>`
     + `<button type="button" data-unit-choice="in" aria-pressed="false">in</button>`
     + `</div>`

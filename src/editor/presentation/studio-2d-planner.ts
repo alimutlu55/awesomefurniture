@@ -36,8 +36,6 @@ export interface Studio2DPlannerPorts {
   readonly callbacks: {
     onSwitch3D?: () => void;
     clearFurnitureFocus: () => void;
-    /** The pieces with a problem, which are marked. */
-    faulty?: () => readonly number[];
   };
   readonly listen: (target: EventTarget, type: string, handler: (e: Event) => void, options?: boolean | AddEventListenerOptions) => void;
   readonly observe: ReturnType<typeof import('../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>['observe'];
@@ -209,7 +207,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
       lastHandleZoom = transform.zoom;
       handlesGroup.innerHTML = studio && open ? renderHandles(studio, sel, transform.zoom) : '';
     }
-    const furniture = renderFurniture(model.scene.wardrobes, activeCabinet, callbacks.faulty?.());
+    const furniture = renderFurniture(model.scene.wardrobes, activeCabinet);
     if (furniture !== lastFurniture) furnGroup.innerHTML = lastFurniture = furniture;
     utilitiesGroup.innerHTML = renderUtilities(studio ?? null, sel, transform.zoom);
   }

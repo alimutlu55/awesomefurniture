@@ -65,7 +65,6 @@
 .sp2d-furn-front{stroke:#574838;stroke-width:2.5}
 .sp2d-furn-bay{stroke:rgba(120,105,88,.4);stroke-width:1;stroke-dasharray:2,2}
 .sp2d-furniture-item.active .sp2d-furn-body{stroke:#0284c7;stroke-width:2;fill:rgba(186,230,253,.45)}
-.sp2d-furniture-item.faulty .sp2d-furn-body{stroke:var(--bad);stroke-width:2.5}
 
 /* Handles & Selection Targets */
 .sp2d-hit-target{cursor:pointer}

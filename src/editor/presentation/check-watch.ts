@@ -17,7 +17,7 @@ export interface CheckWatchPorts {
 export type CheckWatch = ReturnType<typeof createCheckWatch>;
 
 /** The design check as the editor shows it all the time: it looks again a moment after each change, and says what must be put
- * right before the furniture can be built, and on which pieces. */
+ * right before the furniture can be built. */
 export function createCheckWatch({ engine, scene, changes, lifetime, checks }: CheckWatchPorts) {
   const heard = new Set<() => void>();
   let timer: ReturnType<typeof lifetime.timeout> = 0;
@@ -36,8 +36,6 @@ export function createCheckWatch({ engine, scene, changes, lifetime, checks }: C
   return {
     /** How many things must be put right; undefined: it has not looked yet, or there is nothing to look at. */
     toFix: (): number | undefined => evaluation()?.counts.blocking,
-    /** The pieces they are about. */
-    faulty: (): number[] => [...new Set((evaluation()?.findings ?? []).flatMap(({ severity, piece, pieces }) => severity !== 'blocking' ? [] : pieces ?? (piece === undefined ? [] : [piece])))],
     /** Hears of every look. Answers how to stop. */
     listen(hear: () => void) { heard.add(hear); return () => { heard.delete(hear); }; },
   };

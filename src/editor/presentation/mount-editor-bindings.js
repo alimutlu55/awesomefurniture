@@ -52,8 +52,6 @@ import { createDrawingsPage } from './drawings-page';
 import { createMakeToolsPage } from './make-tools-page';
 import { WORKSHOP } from '../../layout/domain/pieces/left-bar-sections';
 import { needsModel } from '../../layout/domain/pieces/contextual-actions.js';
-import { createPieceMarks } from '../../kit/presentation/piece-marks';
-import { furnitureOpen } from '../../editing/application/layer';
 import { panelsOverRoom } from '../../kit/presentation/panel-over-room';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
 export function mountEditorBindings(ports) {
@@ -324,16 +322,10 @@ export function mountEditorBindings(ports) {
         optionalControl(dom, '#walls-btn')?.remove();
         $('#pop2').querySelector('.room-add')?.remove();
     }
-    // The pieces that must be put right are marked while the furniture is worked on, in both views; a phone counts them in its menu.
-    const faulty = () => furnitureOpen(selectionState) && !make?.active && !panelsOverRoom(elements.app) ? checked.faulty() : [];
-    const faults = createPieceMarks($('#view'), picking.pieceScreen, resources.followers, 'problem'), markFaults = () => { faults.show(faulty()); };
-    lifetime.cleanup(faults.dispose);
-    lifetime.cleanup(checked.listen(markFaults));
     planner2D = allowStudio && room ? createStudio2DPlanner({ studioCtx,
         dom, model, sceneCommands, history, selectionState, changes,
         callbacks: {
             clearFurnitureFocus: () => inspector.clearFocus(),
-            faulty,
         },
         listen: lifetime.listen,
         observe: lifetime.observe,
@@ -404,13 +396,12 @@ export function mountEditorBindings(ports) {
     const suggest = createNextSteps({ model, studioCtx });
     const leftBar = createEditorLeftBar({ studioCtx, dom, model, selectionState, history, changes, lifetime, inspector, make, runTool, endTools,
         several: tools.several, toFix: checked.toFix, selection: selectionNow, wholePiece: () => furnitureKind(model.activeCabinet().state), capabilities, allowed });
-    lifetime.cleanup(checked.listen(() => { leftBar.refresh(); if (selectionState.studioView === '2d') planner2D?.render(); }));
+    lifetime.cleanup(checked.listen(() => leftBar.refresh()));
     const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: () => doors.placing() ? [] : tools.tools(), suggest, suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
         used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:leafToolState({ selectionState, model, frontMotion }),
         allowed,
         getSelection: () => {
             viewModes.sync();
-            markFaults();
             if (!make?.active && selectionState.studioView === '2d') planner2D?.render();
             return selectionNow();
         },

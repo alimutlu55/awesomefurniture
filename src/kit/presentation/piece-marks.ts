@@ -1,13 +1,9 @@
 import type { ViewFollowers } from './view-followers';
 
-const SIGNS = {
-  picked: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
-  problem: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v8.5M12 18.4v.1"/></svg>',
-};
+const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 
-/** Marks on pieces, kept on them as the view turns: a tick on those that are picked (the finish picker's, Select's), or
- * a sign on those with a problem. */
-export function createPieceMarks(view: HTMLElement, pieceScreen: (id: number) => { x: number; y: number } | null, followers: ViewFollowers, sign: keyof typeof SIGNS = 'picked') {
+/** Marks on pieces, kept on them as the view turns: a tick on those that are picked (the finish picker's, Select's). */
+export function createPieceMarks(view: HTMLElement, pieceScreen: (id: number) => { x: number; y: number } | null, followers: ViewFollowers) {
   const doc = view.ownerDocument;
   const marks = doc.createElement('div');
   marks.className = 'pp-marks'; marks.hidden = true;
@@ -34,7 +30,7 @@ export function createPieceMarks(view: HTMLElement, pieceScreen: (id: number) =>
       marks.replaceChildren(...ids.map(id => {
         const kept = shown.get(id);
         if (kept) return kept;
-        const mark = doc.createElement('span'); mark.className = 'pp-mark ' + sign; mark.dataset.piece = String(id); mark.innerHTML = SIGNS[sign];
+        const mark = doc.createElement('span'); mark.className = 'pp-mark picked'; mark.dataset.piece = String(id); mark.innerHTML = TICK;
         return mark;
       }));
       if (ids.length) { followers.add(place); place(); } else followers.delete(place);
