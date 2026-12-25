@@ -1,6 +1,7 @@
 import { usableTools } from '../../layout/domain/pieces/contextual-actions.js';
 import { WORKSHOP } from '../../layout/domain/pieces/left-bar-sections';
 import type { Selection } from '../../editing/application/selection';
+import { parseLeafKey } from '../../furniture/domain/wardrobe/front-styles';
 import type { EditorModel } from '../../editing/application/projects/editor-model';
 
 /** What is chosen, as the left bar asks for it. */
@@ -13,8 +14,9 @@ export interface Choice {
   readonly tools: readonly string[];
   /** The chosen piece is shown taken apart (Make). */
   readonly making: boolean;
-  /** Nothing is chosen in Furniture: the bar stands as it starts, with Add furniture open. */
-  readonly resting: boolean;
+  /** Its first section opens by itself: Add furniture with nothing chosen. Not for the room as a whole, not while a board is
+   * being placed, and not for a sliding door, whose Fronts are its piece's: to open them is to let go of the door. */
+  readonly opens: boolean;
 }
 
 export interface LeftBarChoicePorts {
@@ -50,12 +52,12 @@ export function createLeftBarChoice({ model, selectionState, selection, wholePie
       const name = selection(), making = name === 'make', about = making || name === 'placing' ? wholePiece() : name, nothing = NOTHING[about];
       if (nothing) {
         const workshop = selectionState.viewMode === 'studio' ? [] : [WORKSHOP];
-        return { key: null, kind: nothing, tools: [...toolsOf(about), ...workshop], making, resting: nothing === 'all' };
+        return { key: null, kind: nothing, tools: [...toolsOf(about), ...workshop], making, opens: nothing === 'all' };
       }
       // Nothing can be changed on several pieces until one is picked.
-      const picked = several(), tools = picked && !picked.length ? [] : toolsOf(about);
+      const { leaf } = selectionState, picked = several(), tools = picked && !picked.length ? [] : toolsOf(about);
       // Furniture is added with nothing chosen; what is chosen has only its own sections.
-      return { key: key(about), kind: about, tools: selectionState.viewMode === 'studio' ? tools : tools.filter(tool => tool !== 'new'), making, resting: false };
+      return { key: key(about), kind: about, tools: selectionState.viewMode === 'studio' ? tools : tools.filter(tool => tool !== 'new'), making, opens: name !== 'placing' && !(leaf && !parseLeafKey(leaf.key)) };
     },
   };
 }

@@ -57,6 +57,9 @@ test('with nothing chosen it has what goes for the whole design; a chosen piece 
   assert.equal(bar(open), 'open', 'pressed again, it closes');
   await tapPiece(open, 0);
   assert.equal(bar(open), 'open', 'and stays closed, for the next piece too');
+  await page.key('Escape');
+  assert.equal(bar(open), 'open add', 'but Add furniture was not what was closed');
+  await tapPiece(open, 0);
   await page.press('Finish');
   await page.key('Escape');
   assert.deepEqual([path(open), bar(open), buttons(open)], [['Furniture'], 'open add', NOTHING], 'a panel for one piece does not turn into one for every piece');
@@ -109,6 +112,9 @@ test('hidden, it stays down to its icons whatever is chosen or opened, on this d
   await page.press('Show the bar');
   assert.equal(bar(open), 'open size');
   assert.equal(page.window.localStorage.getItem('wardrobeForge.leftBarHidden'), null);
+  await page.resize(800, t);
+  await page.resize(1280, t);
+  assert.equal(bar(open), 'open size', 'a window made narrow and wide again has the section that was open');
   assert.deepEqual(open.errors, []);
 });
 
@@ -211,6 +217,41 @@ test('a section that is opened ends Measure, and Fronts does not start again und
   assert.equal(bar(open), 'open', 'while Measure has the room no other section comes');
   await page.press('Done');
   assert.equal(bar(open), 'open finish', 'then the one that was open is back');
+  assert.deepEqual(open.errors, []);
+});
+
+test('no section opens by itself while a divider is placed, or in place of a sliding door', { timeout }, async t => {
+  const open = await openAgain(t, { kind: 'wardrobe', width: 250, shape: 'regular' }, () => {});
+  await tapPiece(open, 0);
+  await page.press('Fronts');
+  await page.press('Add divider');
+  assert.equal(bar(open), 'open', 'the board is placed first');
+  await page.press('Cancel');
+  await page.press('Sliding doors');
+  await page.key('Escape');
+  await page.key('Escape');
+  await tapPiece(open, 0);
+  assert.equal(bar(open), 'open fittings');
+  await open.tap(open.editor!, open.design().wardrobes[0]!.x - 60, 100, open.design().wardrobes[0]!.z + 32);
+  assert.deepEqual([path(open).length, bar(open), buttons(open)], [3, 'open', ['fronts', 'finish', 'size']], 'the door stays chosen');
+  assert.deepEqual(open.errors, []);
+});
+
+test('no section opens by itself over the design check: it stays until it is closed', { timeout }, async t => {
+  const open = await wardrobes(t, 1), check = () => root(open).querySelector('.insight.show');
+  await tapPiece(open, 0);
+  await page.press('Size');
+  await page.type(/^Width/, '300');
+  await page.press('Make');
+  await page.press(/^Assembly/);
+  await page.press('Design check');
+  assert.ok(check(), 'it opens');
+  root(open).querySelector<HTMLElement>('.insight [data-fix]')!.click();
+  await page.pause();
+  assert.ok(check(), 'and stays for what else is to be fixed');
+  root(open).querySelector<HTMLElement>('.insight-close')!.click();
+  await page.pause();
+  assert.equal(bar(open), 'open fittings', 'then the first section is back');
   assert.deepEqual(open.errors, []);
 });
 

@@ -22,7 +22,7 @@ export interface LeftBarPorts {
   readonly changes: { listen(heard: () => void): () => void };
   /** How many edits the design has seen: another choice that came with one was made by it, not by a tap. */
   edits(): number;
-  /** Runs a tool that opens a panel: `asked` by the person, or because its section stays open for another choice. */
+  /** Runs a tool that opens a panel: `asked` by the person, or because its section stays open for another choice or opens by itself. */
   run(tool: string, asked: boolean): void;
   /** Ends what a person is in the middle of (Measure, Copy finish, a board being placed), where a tap in the room is its own. */
   endTools(): void;
@@ -53,10 +53,14 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
   /** The section that the person pressed, for what is chosen now; another one that is open came by itself. */
   let pressed: SectionId | null = null;
   let opening = false;
-  /** Measure or Copy finish has the room, and closed the panel for it. */
+  /** Measure or Copy finish has the room: the settings panel gave way to it. */
   let busy = false;
-  /** The person closed the panel and has not opened a section since. */
-  let putAway = false;
+  /** The person closed the panel and has not opened a section since: Add furniture with nothing chosen, any with something. */
+  const putAway = { resting: false, chosen: false }, state = ({ key }: Choice) => key === null ? 'resting' : 'chosen';
+  /** The person closed (`away`) or opened a section: with nothing chosen only Add furniture counts. */
+  function remember(id: SectionId, now: Choice, away: boolean) {
+    if (now.key !== null || now.opens && id === 'add') putAway[state(now)] = away;
+  }
 
   function face(id: SectionId): Face {
     const known = faces.get(id);
@@ -119,7 +123,7 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
     const tool = sectionTool(id, choice.now().tools);
     if (!tool) return;
     opening = true;
-    if (asked) { putAway = false; pressed = id; }
+    if (asked) { remember(id, choice.now(), false); pressed = id; }
     try {
       panels.close(asked);
       if (asked) endTools();
@@ -151,12 +155,12 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
       const stays = at !== null && (at === pressed || !has || at === first) && staysOpen({ showing: at, before: before?.tools ?? [], tools, chosen: now.key !== null, added });
       if (!stays) { pressed = null; panels.close(); } else if (has && now.kind !== openedFor) open(at, false);
     }
-    // Where none is open the first one opens, but not for the room as a whole, not where the person closed the panel, and
-    // not while a tool has the room: when that is done, the section it closed is back.
-    const done = busy;
+    // With no panel open the first section opens, but not where the person closed it, and not while a tool has the room.
+    // When that is done, or the bar is back, the one that was open is too.
+    const back = busy || came;
     busy = app.classList.contains('picking');
-    if ((now.resting || now.key !== null) && !putAway && !panels.section() && !busy) {
-      const next = done && pressed && sectionTool(pressed, now.tools) ? pressed : first;
+    if (now.opens && !putAway[state(now)] && !panels.any() && !busy) {
+      const next = back && pressed && sectionTool(pressed, now.tools) ? pressed : first;
       if (next) open(next, false);
     }
     draw();
@@ -170,7 +174,7 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
       endTools();
       panels.close(true);
       was = choice.now(); pressed = null;
-      if (was.key !== null || was.resting && id === 'add') putAway = true;
+      remember(id, was, true);
     } else open(id, true);
     draw();
   }
