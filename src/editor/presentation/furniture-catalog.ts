@@ -79,8 +79,8 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
 
   const pieceCard = (piece: CatalogPiece) => `<button type="button" class="bar-card fc-product" data-fc-add="${esc(piece.key)}" title="${esc(piece.name + ' · ' + piece.description)}">${pictureOf(piece)}`
     + `<span>${esc(piece.name)}</span><small class="bar-only">${esc(piece.size ? sizeText(piece.size) : piece.description)}</small></button>`;
-  const categoryCard = ({ id, label, pieces: held, face }: CatalogPage) => `<button type="button" class="bar-card fc-tile" data-fc-category="${esc(id)}" title="${esc(label)}">${pictureOf(face)}`
-    + `<b>${esc(label)}</b><small class="bar-only">${held.length === 1 ? '1 model' : held.length + ' models'}</small></button>`;
+  const categoryCard = ({ id, label, face }: CatalogPage) => `<button type="button" class="bar-card fc-tile" data-fc-category="${esc(id)}" title="${esc(label)}">${pictureOf(face)}`
+    + `<b>${esc(label)}</b></button>`;
   const roomCard = (layout: StarterLayout) => {
     const { width, depth } = roomSize(layout);
     return `<button type="button" class="bar-card fc-tile" data-design-card="${esc(layout.id)}" title="${esc(layout.label)}"><img alt="" loading="lazy" decoding="async" draggable="false" src="/onboarding/${encodeURIComponent(layout.id)}.jpg">`
