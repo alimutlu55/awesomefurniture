@@ -27,6 +27,23 @@ const label = (text: string) => `<p class="label" data-reveal>${e(text)}</p>`;
 const heading = (tag: 'h2', title: string, em: string, id: string) =>
   `<${tag} id="${id}" data-reveal>${e(title)} <em>${e(em)}</em></${tag}>`;
 
+const ENGLISH_HERO_STARTS: readonly [string, string][] = [
+  ['Custom closets', '/custom-closet-designer/'],
+  ['Kitchen planner', '/kitchen-cabinet-design-software/'],
+  ['Sliding wardrobes', '/sliding-door-wardrobe-designer/'],
+  ['Under stairs', '/under-stairs-wardrobe/'],
+  ['Cutlist generator', '/cabinet-cut-list-generator/'],
+];
+
+function heroStarts(c: MarketingCopy, h: HomeCopy): string {
+  const items: [string, string][] = c.lang === 'en'
+    ? [...ENGLISH_HERO_STARTS, [h.studio.workTitle, '#work']]
+    : [...pagesInLanguage(c.lang).slice(0, 5).map((g): [string, string] => [g.label, `/${g.slug}/`]), [h.studio.workTitle, '#work']];
+  return `<nav class="hero-starts" aria-label="${e(h.studio.workTitle)}" data-arrive>`
+    + items.map(([name, href]) => `<a href="${href}">${e(name)}</a>`).join('')
+    + `</nav>`;
+}
+
 function hero(c: MarketingCopy, h: HomeCopy): string {
   const s = h.studio, [first, second, third] = c.headline;
   return `<section class="hero" data-wardrobe-planner aria-labelledby="hero-title">
@@ -34,13 +51,15 @@ function hero(c: MarketingCopy, h: HomeCopy): string {
       <p class="eyebrow" data-arrive>${e(first)} ${e(second)} <em>${e(third)}</em></p>
       <h1 class="display" id="hero-title" data-arrive>${e(h.headline)}</h1>
       <p class="lede" data-arrive>${e(h.intro)}</p>
-      <div class="hero-hook" data-arrive>${hookFields(s)}
+      <div class="hero-hook" data-arrive>${hookFields(s, c.lang)}
         <p class="wardrobe-planner-status" role="status" data-nosnippet data-hint="${e(s.hint)}" data-invalid="${e(s.invalid)}">${e(s.hint)}</p>
       </div>
       <div class="hero-actions" data-arrive>
         <a class="btn" data-wardrobe-open rel="nofollow" href="${e(wardrobeStartHref(c.lang))}">${e(s.build)} <span aria-hidden="true">→</span></a>
-        <a class="btn ghost" href="#drawing">${e(s.more)}</a>
+        <a class="btn ghost" href="#work">${e(s.workTitle)}</a>
       </div>
+      <p class="hero-note" data-arrive>${e(c.note)}</p>
+      ${heroStarts(c, h)}
       ${askLine(c.lang)}
     </div>
     <div class="wordmark wordmark-upper" aria-hidden="true" data-part="up"><span>Furni</span></div>

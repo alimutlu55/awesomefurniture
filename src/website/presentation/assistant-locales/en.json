@@ -1,8 +1,8 @@
 {
   "slug": "ai-assistants",
   "label": "AI assistants",
-  "title": "Use FurniDraw with Claude, ChatGPT & Gemini (MCP)",
-  "description": "Connect the FurniDraw MCP server to your AI assistant in three steps, then design wardrobes, kitchens and rooms by asking. No account needed.",
+  "title": "AI Room & Furniture Designer for Claude, ChatGPT & Gemini",
+  "description": "Free AI room and furniture designer via Claude, ChatGPT & Gemini (MCP). Describe your room, closet or kitchen and open an editable 3D model — no signup.",
   "heading": "Design furniture with your AI assistant",
   "intro": "Three steps to connect it, three to use it.",
   "pick": "Your assistant",

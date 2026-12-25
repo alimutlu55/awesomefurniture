@@ -94,6 +94,13 @@ export function startMarketing({ track, loadCatalog, returning = false }: {
     openLinks.forEach(link => link.addEventListener('click', onUntouchedOpen));
 
     let loading = false;
+    let pendingControl: HTMLButtonElement | null = null;
+    const captureEarlyTap = (event: Event) => {
+      if (mounted) return;
+      const button = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-sketch-preset], [data-unit-choice]');
+      if (button) pendingControl = button;
+    };
+    wardrobePlanner.addEventListener('click', captureEarlyTap);
     const activateEvents = ['pointermove', 'pointerdown', 'touchstart', 'focusin', 'input', 'keydown'] as const;
     const activate = () => {
       if (loading) return;
@@ -101,8 +108,14 @@ export function startMarketing({ track, loadCatalog, returning = false }: {
       activateEvents.forEach(type => window.removeEventListener(type, activate, true));
       void Promise.all([import('./wardrobe-planner'), loadCatalog()]).then(([{ createWardrobePlanner }, studioCtx]) => {
         mounted = true;
+        wardrobePlanner.removeEventListener('click', captureEarlyTap);
         openLinks.forEach(link => link.removeEventListener('click', onUntouchedOpen));
         createWardrobePlanner({ studioCtx }).mountWardrobePlanner(wardrobePlanner, track, returning);
+        if (pendingControl) {
+          const replay = pendingControl;
+          pendingControl = null;
+          replay.click();
+        }
       }).catch(() => {
         wardrobePlanner.querySelector<HTMLElement>('.wardrobe-planner-status')!.textContent = 'The live drawing could not load. Build it in 3D opens this wardrobe in the editor.';
       });

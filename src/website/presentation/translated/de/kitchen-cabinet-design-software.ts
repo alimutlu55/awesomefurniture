@@ -6,9 +6,9 @@ export const page: Guide = {
   lang: 'de',
   translationOf: 'kitchen-cabinet-design-software',
   label: 'Küchenplaner online',
-  title: 'Küchenplaner online: Küchenschränke gratis in 3D | FurniDraw',
-  description: 'Küchenplaner online: Planen Sie Unter-, Hänge- und Hochschränke modular in 3D im Browser, '
-    + 'mit Arbeitsplatte, Sockel und Zuschnittliste für die Werkstatt.',
+  title: '3D Küchenplaner kostenlos online: Küchenschränke | FurniDraw',
+  description: '3D Küchenplaner kostenlos online im Browser: Unter-, Hänge- und Hochschränke modular planen, '
+    + 'mit durchgehender Arbeitsplatte, Sockel & Zuschnittliste.',
   eyebrow: 'MODULARE KÜCHENPLANUNG & 3D-CAD',
   heading: 'Küchenplaner online.\nUnter-, Hänge- und Hochschränke in 3D.',
   intro: 'Planen Sie modulare Unter-, Hänge- und Hochschränke direkt im Browser. '

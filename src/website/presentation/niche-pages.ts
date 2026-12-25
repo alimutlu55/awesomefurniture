@@ -4,12 +4,12 @@ import type { Guide } from './guide-types';
 export const nichePages: readonly Guide[] = [
   {
     slug: '2d-3d-room-planner',
-    label: '2D & 3D room planner',
-    title: '2D/3D Room Planner — Layouts & Cabinetry | FurniDraw',
-    description: 'Free online 2D and 3D room planner. '
-      + 'Draw floor plans, add doors and sloped ceilings, and fit custom wardrobes and cabinetry seamlessly.',
-    eyebrow: '2D/3D ROOM PLANNER & ARCHITECTURAL LAYOUT',
-    heading: '2D & 3D room planner.\nPlan fitted furniture in your space.',
+    label: '2D & 3D room & floor planner',
+    title: 'Free 2D/3D Room & Floor Planner for Cabinetry | FurniDraw',
+    description: 'Free online 2D/3D room and floor planner with AI renders. Draw walls, doors & sloped ceilings, '
+      + 'fit custom closets or kitchens & export shop drawings.',
+    eyebrow: 'FREE 2D/3D ROOM & FLOOR PLANNER',
+    heading: '2D & 3D room and floor planner.\nFit custom cabinetry into your real space.',
     intro: 'Draw walls, define room dimensions, place doors and windows, and design custom-fitted furniture in one synchronized 2D/3D workspace.',
     shape: 'regular',
     sections: [
@@ -124,14 +124,14 @@ export const nichePages: readonly Guide[] = [
   },
   {
     slug: 'walk-in-closet-planner',
-    label: 'Walk-in closet planner',
-    title: 'Walk-In Closet Planner — 3D Dressing Rooms | FurniDraw',
-    description: 'Plan custom walk-in closets and dressing rooms in 3D. '
-      + 'Design hanging bays, shoe shelves and drawers along every wall, with dimensioned drawings.',
-    eyebrow: 'WALK-IN CLOSET PLANNER & DRESSING ROOM CAD',
-    heading: 'Walk-in closet planner.\nDesign custom dressing rooms in 3D.',
-    intro: 'Transform spare rooms and dressing areas into luxury walk-in closets. '
-      + 'Configure U-shaped, L-shaped, and galley storage layouts with custom shelving, shoe shelves, and drawers.',
+    label: 'Walk-in closet & wardrobe planner',
+    title: 'Free 3D Walk-In Closet & Wardrobe Planner | FurniDraw',
+    description: 'Free online 3D walk-in closet & walk-in wardrobe planner. Design small or luxury dressing rooms '
+      + 'with hanging bays, shoe shelves, drawers & cut lists.',
+    eyebrow: 'WALK-IN CLOSET & WALK-IN WARDROBE PLANNER',
+    heading: 'Walk-in closet & wardrobe planner.\nDesign small or luxury dressing rooms in 3D.',
+    intro: 'Plan small walk-in closets or luxury dressing rooms in 3D—in inches or centimetres. '
+      + 'Compare U-shaped, L-shaped and galley layouts with hanging bays, shoe shelves and drawers.',
     shape: 'regular',
     sections: [
       {
@@ -247,14 +247,14 @@ export const nichePages: readonly Guide[] = [
   },
   {
     slug: 'cabinet-cut-list-generator',
-    label: 'Cabinet cut list generator',
-    title: 'Cabinet Cut List Generator — 3D Panel Schedules | FurniDraw',
-    description: 'Generate accurate cabinet cutting lists and panel schedules from 3D designs. '
-      + 'Finished dimensions, board thicknesses, and hardware counts.',
-    eyebrow: 'CABINET CUT LIST GENERATOR & WORKSHOP PLANS',
-    heading: 'Cabinet cut list generator.\n3D parts & workshop schedules.',
-    intro: 'Transform 3D cabinet designs into accurate workshop cutting lists. '
-      + 'Generate part-by-part dimensions, panel thicknesses, grain orientation, and hardware counts in one click.',
+    label: 'Cabinet cutlist & cut list generator',
+    title: 'Free Cabinet Cut List & Cutlist Generator (3D) | FurniDraw',
+    description: 'Free 3D cabinet cut list & cutlist generator. Turn wardrobe and kitchen designs into '
+      + 'millimetre panel cutlists, edge-banding marks & hardware counts.',
+    eyebrow: 'CABINET CUTLIST GENERATOR & WORKSHOP SCHEDULES',
+    heading: 'Cabinet cut list & cutlist generator.\n3D panel schedules ready to optimize.',
+    intro: 'Transform 3D wardrobe, closet and kitchen designs into accurate workshop cutlists. '
+      + 'Generate part-by-part dimensions, board thicknesses, grain direction and hardware counts ready for your saw or cutlist optimizer.',
     shape: 'regular',
     sections: [
       {
@@ -293,8 +293,9 @@ export const nichePages: readonly Guide[] = [
           + 'for edge banding thickness before cutting.',
       ],
       [
-        'Can I export the cutting list for sheet nesting software?',
-        'Yes. The parts list provides clean dimensional data that can be input into panel nesting and cut optimization software.',
+        'Can I export the cutting list for a cutlist optimizer or sheet nesting software?',
+        'Yes. The generated cutlist provides clean millimetre panel dimensions, quantities, board thicknesses and grain direction '
+          + 'ready to enter into panel nesting and cutlist optimizer tools.',
       ],
       [
         'Does the cut list include backing board grooves and rebates?',

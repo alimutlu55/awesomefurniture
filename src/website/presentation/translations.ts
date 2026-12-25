@@ -1,8 +1,8 @@
 import { english, type MarketingCopy } from './copy';
 
 const german: MarketingCopy = {
-  lang: 'de', name: 'Deutsch', title: 'FurniDraw — Möbel online planen: Schränke & Küchen',
-  description: "Planen Sie Einbauschränke und Küchenschränke online in 3D. Erstellen Sie bemaßte Zeichnungen und Zuschnittlisten. Kostenlos starten, ohne Konto.",
+  lang: 'de', name: 'Deutsch', title: 'Kleiderschrank Planer & 3D Küchenplaner kostenlos | FurniDraw',
+  description: "Kostenloser Kleiderschrank Planer, Schrank Konfigurator & 3D Küchenplaner online. Einbauschränke & Dachschrägenschränke mit Zuschnittliste, ohne Konto.",
   nav: ['Das Erlebnis', 'Die Details', 'Planungswissen'], start: 'Studio öffnen', eyebrow: "IHRE MÖBEL. VON DER IDEE BIS ZUM BAU.",
   headline: ["Gestalten.", "Konstruieren.", "Bauen."],
   intro: "Sehen Sie, was in Ihren Raum passt, arbeiten Sie die Konstruktion aus und erstellen Sie klare Pläne für den Bau. Alles in einem 3D-Studio.",
@@ -141,8 +141,8 @@ const spanish: MarketingCopy = {
 };
 
 const polish: MarketingCopy = {
-  lang: 'pl', name: 'Polski', title: 'Konfigurator mebli 3D online: szafy na wymiar i kuchnie | FurniDraw',
-  description: "Konfigurator mebli na wymiar online w 3D: szafy, komody i szafki kuchenne. Twórz zwymiarowane rysunki i listy cięcia. Zacznij bezpłatnie, bez konta.",
+  lang: 'pl', name: 'Polski', title: 'Projektowanie szafy na wymiar i kuchni 3D online | FurniDraw',
+  description: "Darmowe projektowanie szafy na wymiar i kuchni online w 3D. Zaplanuj szafy wnękowe, przesuwne i szafki kuchenne z rysunkami i listą cięcia, bez konta.",
   nav: ['Jak to działa', 'Detale', 'Poradnik'], start: 'Otwórz studio', eyebrow: "TWOJE MEBLE. OD POMYSŁU DO WYKONANIA.",
   headline: ["Zaprojektuj.", "Dopracuj.", "Zbuduj."],
   intro: "Zobacz, co pasuje do Twojej przestrzeni, dopracuj konstrukcję i przygotuj czytelne plany do wykonania mebli. Wszystko w jednym studiu 3D.",
@@ -234,8 +234,8 @@ const portuguese: MarketingCopy = {
 };
 
 const turkish: MarketingCopy = {
-  lang: 'tr', name: 'Türkçe', title: '3D Gardırop Tasarımı Online: Ücretsiz Başla | FurniDraw',
-  description: "Gardırobunu ve mutfak dolaplarını online 3D tasarla, ücretsiz başla. Ardından ölçülü çizimler ve parça listeleri hazırla.",
+  lang: 'tr', name: 'Türkçe', title: 'Ücretsiz 3D Dolap Tasarlama: Gardırop & Mutfak | FurniDraw',
+  description: "Ücretsiz online 3D dolap tasarlama, gardırop ve mutfak dolabı planlama programı. Ölçülü çizimler ve kesim listeleri oluştur — hesap açmadan başla.",
   nav: ['Deneyim', 'Detaylar', 'Tasarım notları'], start: 'Stüdyoyu aç', eyebrow: "MOBİLYANIZ. FİKİRDEN ÜRETİME.",
   headline: ["Tasarla.", "Detaylandır.", "Üret."],
   intro: "Alanınıza neyin uyduğunu görün, parçaların nasıl birleşeceğini planlayın ve üretim için net planlar hazırlayın. Hepsi tek bir 3D stüdyoda.",

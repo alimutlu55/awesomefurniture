@@ -165,6 +165,15 @@ nav a.l:hover, .guides-nav:hover { border-bottom-color: var(--pigment); }
 .hero .display { margin: 0; font: 600 clamp(32px, 3.6vw, 48px)/1.08 var(--sans); letter-spacing: -.028em; }
 .hero-hook { display: grid; gap: 10px; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.hero-note { margin: -8px 0 0; color: var(--muted); font: 400 13px/1.5 var(--sans); max-width: 52ch; }
+.hero-starts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
+.hero-starts a {
+  display: inline-flex; align-items: center; min-height: 30px; padding: 0 10px;
+  border: 1px solid var(--rule-strong); background: color-mix(in srgb, var(--ground) 72%, transparent);
+  color: var(--ink-2); text-decoration: none; font: 500 12px/1 var(--mono); letter-spacing: .02em;
+  transition: border-color .2s, color .2s, background .2s;
+}
+.hero-starts a:hover { border-color: var(--pigment); color: var(--pigment); background: var(--ground); }
 .hero-caption { position: absolute; z-index: 4; left: var(--edge); bottom: 22px; max-width: min(40vw, 460px); }
 
 .wordmark {
@@ -202,6 +211,18 @@ nav a.l:hover, .guides-nav:hover { border-bottom-color: var(--pigment); }
 .wardrobe-undo svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: square; }
 .wardrobe-undo[hidden] { display: none; }
 .wardrobe-undo:hover { color: var(--pigment); border-color: var(--pigment); }
+.wardrobe-hook-controls { display: grid; gap: 8px; min-width: 0; }
+.wardrobe-quickbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.wardrobe-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.quickbar-label { color: var(--muted); font: 500 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; margin-right: 2px; }
+.wardrobe-presets button, .unit-toggle button {
+  min-height: 28px; padding: 0 9px; border: 1px solid var(--rule-strong); background: color-mix(in srgb, var(--ground) 72%, transparent);
+  color: var(--ink); cursor: pointer; font: 500 12px/1 var(--mono); transition: background .15s, color .15s, border-color .15s;
+}
+.wardrobe-presets button:hover, .unit-toggle button:hover { border-color: var(--pigment); color: var(--pigment); }
+.unit-toggle { display: inline-flex; }
+.unit-toggle button + button { margin-left: -1px; }
+.unit-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--ground); border-color: var(--ink); position: relative; z-index: 1; }
 .wardrobe-measurements { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; border: 0; min-width: 0; }
 .wardrobe-measurements label {
   display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 2px 6px; min-width: 0; padding: 9px 12px 8px;
@@ -257,7 +278,7 @@ nav a.l:hover, .guides-nav:hover { border-bottom-color: var(--pigment); }
 .fig .fg-pivot { fill: var(--ink); }
 
 /* The door study: a tall section and a pinned stage. */
-.door-study { position: relative; height: 280vh; border-top: 1px solid var(--rule); background: var(--ground); }
+.door-study { position: relative; height: 180vh; border-top: 1px solid var(--rule); background: var(--ground); }
 .door-stage { position: sticky; top: var(--nav); height: calc(100svh - var(--nav)); display: flex; align-items: center; overflow: hidden; }
 .door-grid {
   display: grid; height: 100%; padding-top: clamp(28px, 6vh, 64px); padding-bottom: clamp(20px, 4vh, 40px);
@@ -388,6 +409,16 @@ footer a:hover { border-bottom-color: var(--pigment); }
 .guide-page { padding-top: clamp(40px, 6vw, 72px); padding-bottom: clamp(60px, 8vw, 100px); }
 .breadcrumb { margin-bottom: 30px; color: var(--muted); font: 500 12px/1.5 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
 .guide-hero { display: grid; gap: 22px; justify-items: start; max-width: 900px; margin-bottom: clamp(48px, 7vw, 90px); padding-bottom: clamp(40px, 6vw, 72px); border-bottom: 1px solid var(--rule); }
+.guide-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
+.guide-hero-actions .hero-note { margin: 0; }
+.guide-cta {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 36px; align-items: center;
+  margin-top: clamp(44px, 6vw, 72px); padding: clamp(24px, 4vw, 40px);
+  background: var(--ground-2); border: 1px solid var(--rule-strong);
+}
+.guide-cta-copy { display: grid; gap: 10px; }
+.guide-cta h2 { font-size: clamp(24px, 2.6vw, 34px); }
+.guide-cta .fine { text-transform: none; letter-spacing: 0; font: 400 14px/1.55 var(--sans); color: var(--ink-2); }
 .guide-hero h1 { max-width: 20ch; }
 .guide-byline { margin: -6px 0 0; color: var(--muted); font-size: 14px; }
 .guide-content { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 6vw, 90px); align-items: start; }
@@ -421,7 +452,7 @@ footer a:hover { border-bottom-color: var(--pigment); }
 .study-canvas { height: 420px; }
 .study-fallback { position: absolute; inset: 0; display: grid; place-items: center; }
 .study-fallback svg { width: 100%; height: 100%; }
-.study-bottomline { padding-top: 16px; }
+.study-bottomline { display: grid; gap: 10px; padding-top: 16px; }
 .study-shapes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--rule-strong); }
 .study-shapes button {
   min-height: 40px; padding: 0 8px; border: 0; border-left: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer;
@@ -429,11 +460,24 @@ footer a:hover { border-bottom-color: var(--pigment); }
 }
 .study-shapes button:first-child { border-left: 0; }
 .study-shapes button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
+.study-finishes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--rule-strong); }
+.study-finishes button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 36px; padding: 0 8px; border: 0; border-left: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer;
+  font: 500 12px/1.2 var(--sans);
+}
+.study-finishes button:first-child { border-left: 0; }
+.study-finishes button[aria-pressed="true"] { background: var(--ground-2); color: var(--pigment); box-shadow: inset 0 -2px 0 var(--pigment); }
+.swatch { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--rule-strong); flex: 0 0 auto; }
+.swatch-oak { background: #c8a678; }
+.swatch-smoked { background: #77604d; }
+.swatch-chalk { background: #faf8f1; }
 .study-controls { padding: 18px 0 8px; }
-.width-top { display: flex; justify-content: space-between; align-items: baseline; color: var(--muted); font: 500 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
-.width-top output { color: var(--ink); font: 500 22px var(--mono); letter-spacing: -.02em; }
+.width-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--muted); font: 500 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.width-meta { display: inline-flex; align-items: center; gap: 10px; }
+.width-top output { color: var(--ink); font: 500 20px var(--mono); letter-spacing: -.02em; text-transform: none; }
 #study-width { width: 100%; margin: 10px 0 0; accent-color: var(--ink); }
-.study-handoff { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.study-handoff { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--rule); justify-items: start; }
 .study-handoff p { margin: 0; color: var(--muted); font-size: 14px; }
 .kitchen-stage { aspect-ratio: 16 / 10; }
 .kitchen-badges { margin-top: 0; }
@@ -443,9 +487,9 @@ footer a:hover { border-bottom-color: var(--pigment); }
 .wardrobe-hero-head { display: grid; gap: 18px; justify-items: center; max-width: 820px; margin: 0 auto; text-align: center; }
 .wardrobe-hero h1 { font-size: clamp(38px, 4.6vw, 60px); line-height: 1.04; letter-spacing: -.03em; }
 .wardrobe-hero .sub { margin: 0 auto; }
-.wardrobe-hero-bar { display: flex; justify-content: center; align-items: stretch; gap: 10px; margin: 32px auto 18px; max-width: 100%; }
-.wardrobe-hero-bar .wardrobe-measurements { width: 440px; max-width: 100%; }
-.wardrobe-build { height: auto; }
+.wardrobe-hero-bar { display: flex; justify-content: center; align-items: flex-start; gap: 10px; margin: 32px auto 18px; max-width: 100%; }
+.wardrobe-hero-bar .wardrobe-hook-controls { width: 460px; max-width: 100%; }
+.wardrobe-build { min-height: 60px; }
 .wardrobe-hero .wardrobe-sketch { height: clamp(380px, 58vh, 620px); box-shadow: 0 40px 70px -46px rgba(26, 25, 23, .5); }
 .wardrobe-hero .wardrobe-planner-status { margin-top: 14px; text-align: center; }
 header [data-wardrobe-open] { white-space: nowrap; }
@@ -461,7 +505,7 @@ header [data-wardrobe-open] { white-space: nowrap; }
   .readout:nth-child(2) { border-right: 0; }
   .readout:nth-child(3) { padding-left: 0; }
   .readout:nth-child(n + 3) { border-top: 1px solid var(--rule); }
-  .close-grid { grid-template-columns: minmax(0, 1fr); }
+  .close-grid, .guide-cta { grid-template-columns: minmax(0, 1fr); }
   .close-actions { justify-content: flex-start; }
 }
 @media (max-width: 860px) {
@@ -487,10 +531,10 @@ header [data-wardrobe-open] { white-space: nowrap; }
   .hero-actions .btn { flex: 1 1 auto; }
   .figures { grid-template-columns: minmax(0, 1fr); }
   .figure-built .cutout { max-height: 420px; }
-  .door-study { height: 240vh; }
+  .door-study { height: 150vh; }
   .readout output { font-size: 24px; }
   .wardrobe-hero-bar { display: contents; }
-  .wardrobe-hero-bar .wardrobe-measurements { order: 2; width: 100%; margin: 24px 0 12px; }
+  .wardrobe-hero-bar .wardrobe-hook-controls { order: 2; width: 100%; margin: 24px 0 12px; }
   .wardrobe-hero .wardrobe-sketch { order: 3; height: clamp(340px, 54vh, 480px); }
   .wardrobe-hero .wardrobe-planner-status { order: 4; }
   .wardrobe-build { order: 5; margin-top: 14px; min-height: 50px; }

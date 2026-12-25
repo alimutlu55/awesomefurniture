@@ -289,6 +289,77 @@ export const guideArticles: readonly Guide[] = [
       ],
     ],
   },
+  {
+    slug: 'guides/custom-wardrobe-vs-modular-systems',
+    published: '2026-12-25',
+    updated: '2026-12-25',
+    label: 'Custom fitted wardrobe vs. modular systems (IKEA PAX)',
+    title: 'Custom Fitted Wardrobe vs Modular Systems (IKEA PAX): Fit Guide',
+    description: 'Compare custom fitted wardrobes with modular systems like IKEA PAX: fixed 50/75/100 cm widths '
+      + 'vs wall-to-wall alcoves, sloped ceilings, full height & cut lists.',
+    eyebrow: 'CUSTOM JOINERY VS. MODULAR WARDROBES',
+    heading: 'Custom fitted wardrobe vs. modular systems.\nWhen fixed modules fit—and when they don’t.',
+    intro: 'Flat-pack modular wardrobe systems like IKEA PAX are quick to price, but fixed widths and heights leave '
+      + 'dead space in alcoves, under stairs and beneath sloped ceilings. Compare exact dimensions before you commit.',
+    shape: 'alcove',
+    sections: [
+      {
+        title: 'Fixed module widths (50 / 75 / 100 cm) vs. exact wall-to-wall sizing.',
+        body: 'Modular wardrobe systems work in fixed frame increments—typically 50, 75 and 100 cm wide, and fixed heights such as '
+          + '201 or 236 cm. If your bedroom wall happens to be 204 cm wide with a 242 cm ceiling, modular frames fit neatly with small fillers. '
+          + 'If your alcove is 188 cm, 265 cm or 318 cm wide, fixed carcasses force you to leave 13–38 cm of unused gap or pack out '
+          + 'wide blank filler panels. In our [free 3D wardrobe designer](/wardrobe-designer/) or [custom closet designer](/custom-closet-designer/), '
+          + 'every bay divides your exact room width evenly with clean 30–50 mm scribing fillets.',
+      },
+      {
+        title: 'Where custom built-in wardrobes clearly beat flat-pack systems.',
+        body: 'Four common room features make standard rectangular modular frames impractical without heavy on-site cutting:',
+        list: [
+          'Chimney-breast alcoves with shallow depths (40–52 cm) or out-of-plumb plaster walls—plan these in our [alcove wardrobe designer](/alcove-wardrobe-designer/).',
+          'Loft conversions and eaves with pitched roofs—angled doors and raked tops require a [sloped ceiling wardrobe designer](/sloped-ceiling-wardrobe-designer/).',
+          'Triangular hallways beneath stairs—model stepped or sloped fronts in our [under stairs storage planner](/under-stairs-wardrobe/).',
+          'Tall ceilings (255–300 cm) where a 236 cm frame leaves a dusty gap above the wardrobe instead of full-height seasonal storage.',
+        ],
+      },
+      {
+        title: 'Board construction, depth & sliding door clearances.',
+        body: 'Custom joinery built from 18 mm MFC or veneered MDF with 6 mm rebated backs, full-height partitions and '
+          + 'chosen concealed hardware handles heavy shelves and tall doors without bowing. Modular systems use lighter honeycomb '
+          + 'or thinner panels to keep flat-pack weight down, and fixed depths (35 or 58 cm). If you are fitting a tight bedroom, '
+          + 'check how a custom-depth carcass behaves in our [sliding door wardrobe designer](/sliding-door-wardrobe-designer/) and '
+          + '[standard wardrobe dimensions guide](/guides/standard-wardrobe-dimensions/).',
+      },
+      {
+        title: 'How to compare both options for your exact room before buying.',
+        body: 'Measure your opening at three heights using our [measuring checklist](/guides/measure-for-a-fitted-wardrobe/), '
+          + 'then enter those exact numbers into FurniDraw free in your browser. Even if you later get quotes from a local carpenter '
+          + 'or compare against a modular planner, a dimensioned 3D model and [cabinet cutlist](/cabinet-cut-list-generator/) '
+          + 'lets every joiner quote on the exact same layout, board count and hardware schedule.',
+      },
+    ],
+    faqs: [
+      [
+        'When is a modular wardrobe like IKEA PAX better than a custom fitted wardrobe?',
+        'Modular frames work well on straight, level walls whose width closely matches 50, 75 or 100 cm multiples and standard '
+          + 'ceiling heights, especially if you want fast flat-pack self-assembly on a tight budget.',
+      ],
+      [
+        'Why do modular wardrobes waste space in alcoves and under sloped ceilings?',
+        'Because standard frames are rectangular and only come in fixed widths and heights. Any leftover centimetres on the sides '
+          + 'or above the top become boxed-in filler or unreachable dust traps, whereas custom joinery adapts to the exact opening.',
+      ],
+      [
+        'Can I design a custom alternative to PAX online for free?',
+        'Yes. Enter your wall width, height and depth in FurniDraw free in your browser—no signup needed—to split custom bays, '
+          + 'add rails, drawers and sliding or hinged doors, and export dimensioned drawings for a local joiner or DIY build.',
+      ],
+      [
+        'Is building a custom fitted wardrobe from a cut list cheaper than hiring a national fitted-wardrobe brand?',
+        'Often yes. Ordering pre-cut, edge-banded 18 mm boards from a local timber merchant using a verified cutlist and hiring '
+          + 'an independent carpenter to install them frequently costs less than national showroom brands while matching the exact room.',
+      ],
+    ],
+  },
 ];
 
 export const guidesHub: Guide = {
@@ -306,10 +377,11 @@ export const guidesHub: Guide = {
     {
       title: 'Planning and measuring built-in furniture.',
       body: 'Successful custom cabinetry starts on site with accurate dimensions. Learn how to record clear room dimensions, '
-        + 'handle out-of-plumb walls, and account for skirting boards and cornice details before designing in our '
-        + '[free online wardrobe designer](/wardrobe-designer/), [sliding door wardrobe designer](/sliding-door-wardrobe-designer/) '
-        + 'or [under stairs wardrobe planner](/under-stairs-wardrobe/). Consult our checklist on '
-        + '[how to measure for a fitted wardrobe](/guides/measure-for-a-fitted-wardrobe/).',
+        + 'handle out-of-plumb walls, and decide between custom joinery and flat-pack frames with our '
+        + '[custom fitted wardrobe vs. modular systems guide](/guides/custom-wardrobe-vs-modular-systems/). Plan directly in our '
+        + '[free online wardrobe designer](/wardrobe-designer/), [custom closet designer](/custom-closet-designer/), '
+        + '[sliding door wardrobe designer](/sliding-door-wardrobe-designer/) or [under stairs storage planner](/under-stairs-wardrobe/). '
+        + 'Consult our checklist on [how to measure for a fitted wardrobe](/guides/measure-for-a-fitted-wardrobe/).',
     },
     {
       title: 'Ergonomic standards for custom storage.',

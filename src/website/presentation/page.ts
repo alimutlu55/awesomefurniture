@@ -3,7 +3,7 @@ import { guides, type Guide } from './guides';
 import { informationPages } from './information-pages';
 import { homePath, languages } from './translations';
 import { escapeHtml as e } from './seo';
-import { studyMeasure, studySvg, type StudyShape } from './study';
+import { studyMeasure, studySvg, type StudyFinish, type StudyShape } from './study';
 import { STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH, starterDesignHref } from '../../ideas/domain/project/starter-design';
 import { stageSvg } from './stage-art';
 import { homeCopy } from './home-copy';
@@ -11,6 +11,7 @@ import { assistantsPath } from './assistants-copy';
 import { languageMenu } from './language-menu';
 import { wardrobeHero, wardrobeStartHref } from './wardrobe-hero';
 import { pageVersions, pagesInLanguage, type PageVersion } from './translated-pages';
+import { categoryPath, roomCopy, type Category } from './room-catalog';
 
 const arrow = '<span aria-hidden="true">↗</span>';
 
@@ -93,28 +94,37 @@ export const FEATURES: readonly FeaturePillar[] = [
   },
 ];
 
+const STUDY_FINISHES: readonly StudyFinish[] = ['oak', 'smoked', 'chalk'];
+
 function fittingRoom(c: MarketingCopy, shape: StudyShape = 'regular'): string {
   const { initial, min, max, step } = STARTER_WARDROBE_WIDTH;
   const measure = studyMeasure(initial, false, c.lang);
   const href = starterDesignHref(c.lang, { kind: 'wardrobe', width: initial, shape });
-  return `<div class="fitting-room" data-nosnippet data-shape="${shape}" data-view="drawing">
+  return `<div class="fitting-room" data-nosnippet data-shape="${shape}" data-view="drawing" data-finish="oak" data-units="cm">
     <div class="assembly-stage">
       <div class="study-canvas" id="study-canvas">
-        <div class="study-fallback">${studySvg({ width: initial, shape, finish: 'chalk', inches: false }, c.lang)}</div>
+        <div class="study-fallback">${studySvg({ width: initial, shape, finish: 'oak', inches: false }, c.lang)}</div>
       </div>
     </div>
     <div class="study-bottomline">
       <div class="study-shapes" role="group" aria-label="${e(c.shapes[0])}">
         ${STARTER_WARDROBE_SHAPES.map((id, i) => `<button type="button" data-shape="${id}" aria-pressed="${id === shape}">${e(c.shapes[i]!)}</button>`).join('')}
       </div>
+      <div class="study-finishes" role="group" aria-label="${e(c.finish)}">
+        ${STUDY_FINISHES.map((id, i) => `<button type="button" data-finish="${id}" aria-pressed="${id === 'oak'}"><i class="swatch swatch-${id}" aria-hidden="true"></i><span>${e(c.finishes[i]!)}</span></button>`).join('')}
+      </div>
     </div>
     <div class="study-controls">
       <div class="width-control"><div class="width-top"><label for="study-width">${e(c.width)}</label>
-        <div class="width-value"><output for="study-width" id="width-output" aria-label="${e(measure)}">${initial}</output></div></div>
+        <div class="width-meta"><div class="width-value"><output for="study-width" id="width-output" aria-label="${e(measure)}">${measure}</output></div>
+        <div class="unit-toggle" role="group" aria-label="${e(c.units)}">
+          <button type="button" data-unit="cm" aria-pressed="true">cm</button>
+          <button type="button" data-unit="in" aria-pressed="false">in</button>
+        </div></div></div>
         <input id="study-width" type="range" min="${min}" max="${max}" step="${step}" value="${initial}" aria-valuetext="${e(measure)}">
       </div>
     </div>
-    <div class="study-handoff"><a id="study-start" class="text-link" rel="nofollow" href="${e(href)}">${e(c.dimensionCta)} ${arrow}</a>
+    <div class="study-handoff"><a id="study-start" class="btn sm" rel="nofollow" href="${e(href)}">${e(c.dimensionCta)} ${arrow}</a>
       <p>${e(c.illustration)}</p></div>
   </div>`;
 }
@@ -180,11 +190,34 @@ export function siteHeader(c: MarketingCopy, guide: Guide, studio: { href: strin
     + `<a class="btn sm"${studio.wardrobe ? ' data-wardrobe-open' : ''} rel="nofollow" href="${e(studio.href)}">${e(h.page.openStudio)} ↗</a></nav></div></header>`;
 }
 
+/** Maps commercial & guide pages to matching visual /designs/<category>/ room galleries for stronger internal linking. */
+const RELATED_ROOMS: Readonly<Record<string, readonly Category[]>> = {
+  'wardrobe-designer': ['bedroom', 'dressing'],
+  'custom-closet-designer': ['dressing', 'bedroom'],
+  'walk-in-closet-planner': ['dressing', 'bedroom'],
+  'sliding-door-wardrobe-designer': ['bedroom', 'dressing'],
+  'alcove-wardrobe-designer': ['bedroom', 'living'],
+  'sloped-ceiling-wardrobe-designer': ['bedroom', 'under-stairs'],
+  'under-stairs-wardrobe': ['under-stairs', 'hallway'],
+  'kitchen-cabinet-design-software': ['kitchen', 'dining'],
+  'guides/kitchen-layout-planning': ['kitchen', 'laundry'],
+  'custom-cabinet-designer': ['living', 'hallway', 'dining'],
+  '3d-furniture-configurator': ['bedroom', 'living', 'kitchen'],
+  '2d-3d-room-planner': ['bedroom', 'kitchen', 'office'],
+  'cabinet-cut-list-generator': ['bedroom', 'kitchen'],
+  'furniture-making-software': ['bedroom', 'kitchen', 'garage'],
+  'furniture-technical-drawings': ['bedroom', 'kitchen'],
+  'guides/measure-for-a-fitted-wardrobe': ['bedroom', 'dressing'],
+  'guides/standard-wardrobe-dimensions': ['bedroom', 'dressing'],
+  'guides/closet-vs-wardrobe': ['dressing', 'bedroom'],
+  'guides/custom-wardrobe-vs-modular-systems': ['bedroom', 'dressing', 'under-stairs'],
+};
+
 export function guideBody(c: MarketingCopy, guide: Guide): string {
   const informational = informationPages.some(page => page.slug === guide.slug);
   // A translated page is laid out as the English page it translates (`translationOf`).
   const base = guide.translationOf ?? guide.slug, translated = !!guide.translationOf;
-  const kitchen = base === 'kitchen-cabinet-design-software';
+  const kitchen = base === 'kitchen-cabinet-design-software' || base === 'guides/kitchen-layout-planning';
   const wardrobe = base === 'wardrobe-designer';
   // The page's buttons open the editor on what the page is about, not on the welcome's questions: 28 of 31 people
   // who saw the welcome left it at its first question (analytics, November 2026).
@@ -207,6 +240,19 @@ export function guideBody(c: MarketingCopy, guide: Guide): string {
       + `</div></section>`
     : '';
 
+  const roomCategories = RELATED_ROOMS[base] ?? [];
+  const rooms = roomCopy(c.lang);
+  const roomLinksHtml = roomCategories.length
+    ? `<section class="related related-rooms"><div class="eyebrow">${e(h.studio.workTitle)}</div><div class="related-links">`
+      + roomCategories.map(key => `<a href="${categoryPath(c.lang, key)}">${e(rooms.groups[key])} ${arrow}</a>`).join('')
+      + `</div></section>`
+    : '';
+
+  const endCtaHtml = informational ? ''
+    : `<section class="guide-cta"><div class="guide-cta-copy"><p class="eyebrow">${e(h.ready)}</p>`
+      + `<h2>${e(h.closing)}</h2><p class="fine">${e(c.note)}</p></div>`
+      + `<div class="guide-cta-actions"><a class="btn" rel="nofollow" href="${e(studioHref)}">${e(kitchen ? p.kitchenOpen : c.start)} ${arrow}</a></div></section>`;
+
   // Siblings in the page's own language first; on a translated page, the English pages after them, marked as English.
   const siblings = translated ? pagesInLanguage(c.lang).filter(g => g.slug !== guide.slug) : [];
   const related = guides.filter(g => g.slug !== base && g.slug !== 'guides');
@@ -223,7 +269,8 @@ export function guideBody(c: MarketingCopy, guide: Guide): string {
     + (wardrobe ? wardrobeHero(c, h, guide, breadcrumb)
       : `<section class="guide-hero">${breadcrumb}`
         + `<div class="eyebrow">${e(guide.eyebrow)}</div><h1>${e(guide.heading).replace('\n', '<br>')}</h1><p class="sub">${e(guide.intro)}</p>`
-        + bylineHtml + `<a class="btn" rel="nofollow" href="${e(editorHref)}">${e(c.start)} ${arrow}</a></section>`)
+        + bylineHtml + `<div class="guide-hero-actions"><a class="btn" rel="nofollow" href="${e(editorHref)}">${e(kitchen ? p.kitchenOpen : c.start)} ${arrow}</a>`
+        + (!informational ? `<span class="hero-note">${e(c.note)}</span>` : '') + `</div></section>`)
     + `<div class="guide-content${informational ? ' information-content' : ''}"><article class="guide-article">${guide.sections.map(s =>
       `<section><h2>${e(s.title)}</h2><p>${renderBody(s.body)}</p>${s.list ? `<ul>${s.list.map(t => `<li>${renderBody(t)}</li>`).join('')}</ul>` : ''}</section>`).join('')}`
     + hubGrid
@@ -232,6 +279,8 @@ export function guideBody(c: MarketingCopy, guide: Guide): string {
     + `<a class="text-link" href="mailto:support@furnidraw.com">${e(p.contact)} support@furnidraw.com ${arrow}</a></article>`
     + `${informational ? '<div class="fitting-room" data-nosnippet style="display:none"></div>'
       : `<aside id="fitting-room" aria-label="${e(c.study)}">${kitchen ? kitchenStudy(c) : fittingRoom(c, guide.shape)}</aside>`}</div>`
+    + endCtaHtml
+    + roomLinksHtml
     + relatedHtml
     + `</main>${footerHtml(c)}`;
 }

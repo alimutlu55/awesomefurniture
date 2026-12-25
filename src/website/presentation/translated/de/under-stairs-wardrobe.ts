@@ -21,7 +21,7 @@ export const page: Guide = {
       body: 'Der dreieckige Raum unter einer Treppe ist wertvoll, aber schwer zu möblieren. '
         + 'Beginnen Sie in FurniDraw mit der Form „unter der Treppe“ und passen Sie ihren Umriss an Ihre Treppe an, '
         + 'auch mit einem ebenen Podest am hohen Ende. Für Dachboden und Abseiten gibt es dazu unseren '
-        + '[Planer für Schränke unter der Dachschräge (auf Englisch)](/sloped-ceiling-wardrobe-designer/).',
+        + '[Dachschrägenschrank-Planer](/de/dachschraegenschrank/).',
     },
     {
       title: 'Ideen für den Schrank unter der Treppe, nach Höhe geordnet.',

@@ -5,12 +5,12 @@ export const productPages: readonly Guide[] = [
   {
     slug: 'wardrobe-designer',
     label: 'Online wardrobe designer',
-    title: 'Free 3D Wardrobe Designer & Online Planner | FurniDraw',
-    description: 'Free online 3D wardrobe designer for fitted and built-in wardrobes. '
-      + 'Enter your room dimensions, plan rails, drawers and shelves, and export cut lists.',
-    eyebrow: 'FITTED & BUILT-IN WARDROBE PLANNER',
-    heading: 'Design a fitted wardrobe online.\nFree 3D wardrobe planner.',
-    intro: 'Enter your room dimensions and what you need to store. FurniDraw suggests rails, drawers and shelves you can rearrange in 3D.',
+    title: 'Free 3D Wardrobe Designer & Built-In Planner | FurniDraw',
+    description: 'Design custom, built-in and fitted wardrobes online free in 3D. '
+      + 'Enter room sizes, plan rails, drawers & sliding doors, and export cut lists — no signup.',
+    eyebrow: 'CUSTOM, BUILT-IN & FITTED WARDROBE PLANNER',
+    heading: 'Design a custom built-in wardrobe online.\nFree 3D wardrobe planner.',
+    intro: 'Enter your exact wall dimensions and what you need to store. FurniDraw builds custom, built-in and fitted wardrobes in 3D with rails, drawers, sliding or hinged doors and cutlists.',
     shape: 'regular',
     sections: [
       {
@@ -44,12 +44,13 @@ export const productPages: readonly Guide[] = [
         ],
       },
       {
-        title: 'Fitted or built-in: design for the space you have.',
-        body: '“Fitted” and “built-in” usually describe the same thing: a wardrobe made to fill the space between walls, '
-          + 'floor and ceiling instead of standing in front of them. Awkward rooms have their own starting points: '
-          + 'the [alcove wardrobe designer](/alcove-wardrobe-designer/), the [sloped ceiling wardrobe designer](/sloped-ceiling-wardrobe-designer/), '
-          + '[under stairs wardrobe design](/under-stairs-wardrobe/) and the [sliding door wardrobe designer](/sliding-door-wardrobe-designer/). '
-          + 'For a whole dressing room, use the [walk-in closet planner](/walk-in-closet-planner/).',
+        title: 'Fitted, built-in or custom closet: design for the space you have.',
+        body: '“Fitted”, “built-in” and “custom closet” all solve the same problem: storage built to fill the space between walls, '
+          + 'floor and ceiling instead of leaving awkward gaps. Awkward rooms have their own starting points: '
+          + 'the [custom closet designer](/custom-closet-designer/), [alcove wardrobe designer](/alcove-wardrobe-designer/), '
+          + '[sloped ceiling wardrobe designer](/sloped-ceiling-wardrobe-designer/), [under stairs storage planner](/under-stairs-wardrobe/) '
+          + 'and [sliding wardrobe designer](/sliding-door-wardrobe-designer/). For a whole dressing room, use the '
+          + '[walk-in closet planner](/walk-in-closet-planner/), or compare [custom fitted wardrobes vs. modular systems](/guides/custom-wardrobe-vs-modular-systems/).',
       },
       {
         title: 'Door front styles, carcass finishes & hardware clearances.',
@@ -107,14 +108,14 @@ export const productPages: readonly Guide[] = [
   },
   {
     slug: 'kitchen-cabinet-design-software',
-    label: 'Kitchen cabinet design software',
-    title: 'Kitchen Cabinet Design Software: Free 3D Planner | FurniDraw',
-    description: 'Plan modular kitchen cabinets in 3D in your browser. '
-      + 'Configure base, wall, and tall units with worktops, plinths, and workshop cut lists.',
-    eyebrow: 'MODULAR KITCHEN CABINET PLANNING & 3D CAD',
-    heading: 'Kitchen cabinet design software.\nPlan base, wall & tall units in 3D.',
-    intro: 'Plan modular base, wall and tall kitchen cabinets in your browser. '
-      + 'Design continuous worktops and plinths, review appliance openings, and export workshop-ready drawings.',
+    label: 'Kitchen planner & cabinet software',
+    title: 'Free 3D Kitchen Planner & Cabinet Design Software | FurniDraw',
+    description: 'Free online 3D kitchen planner and cabinet design software. '
+      + 'Plan base, wall & tall pantry cabinets with worktops, AI renders & cut lists — no signup.',
+    eyebrow: 'FREE 3D KITCHEN PLANNER & CABINET DESIGN SOFTWARE',
+    heading: 'Free 3D kitchen planner & cabinet software.\nPlan base, wall & tall pantry units.',
+    intro: 'Plan custom and modular kitchen cabinets free in 3D in your browser. '
+      + 'Arrange base, wall and tall pantry units with continuous worktops and plinths, preview AI renders, and export workshop drawings.',
     shape: 'regular',
     sections: [
       {
@@ -124,10 +125,11 @@ export const productPages: readonly Guide[] = [
           + 'walkway clearances and appliance access.',
       },
       {
-        title: 'Configure modular base, wall & tall cabinets.',
-        body: 'Build kitchen runs using standard modular cabinet carcasses: 600 mm, 800 mm, and 1000 mm base units; '
-          + 'tall pantry and appliance housings; and 720 mm or 900 mm overhead wall units. Carcasses share continuous '
-          + 'worktops and recessed plinths. Read our [kitchen layout planning guide](/guides/kitchen-layout-planning/) for ergonomics.',
+        title: 'Configure modular base, wall & tall pantry cabinets.',
+        body: 'Build small kitchens or open-plan L- and U-shaped runs using parametric carcasses: 600 mm, 800 mm, and 1000 mm base units; '
+          + 'tall pantry cabinets and appliance housings; and 720 mm or 900 mm wall cabinets. Carcasses share continuous '
+          + 'worktops and recessed plinths. Compare ready plans in our [kitchen layout gallery](/designs/kitchen/) or read our '
+          + '[kitchen layout planning guide](/guides/kitchen-layout-planning/) for ergonomics.',
         list: [
           'Modular base units with adjustable drawers, shelving, and pull-out organizers.',
           'Tall pantry units with pull-out storage, and housings for fridges and ovens.',
@@ -246,14 +248,14 @@ export const productPages: readonly Guide[] = [
   },
   {
     slug: 'under-stairs-wardrobe',
-    label: 'Under stairs wardrobe designer',
-    title: 'Under Stairs Wardrobe Design — Free 3D Planner | FurniDraw',
-    description: 'Design an under stairs wardrobe in 3D, free to start. '
-      + 'Fit coats, shoes and drawers beneath the slope, then get dimensioned drawings and a cut list.',
-    eyebrow: 'UNDER STAIRS STORAGE PLANNER',
-    heading: 'Under stairs wardrobe design.\nPlan shaped storage in 3D.',
-    intro: 'Turn the awkward space beneath your staircase into a wardrobe. '
-      + 'Set the slope, plan bays for coats, shoes and drawers, and get drawings made for that exact shape.',
+    label: 'Under stairs storage & wardrobe',
+    title: 'Under Stairs Storage & Wardrobe Designer (3D) | FurniDraw',
+    description: 'Free 3D under stairs storage & wardrobe planner. Design angled cupboards, '
+      + 'pull-out drawers & shoe storage under the stairs with cut lists — no signup.',
+    eyebrow: 'UNDER STAIRS STORAGE, CUPBOARD & WARDROBE PLANNER',
+    heading: 'Under stairs storage & wardrobe planner.\nDesign angled cupboards & drawers in 3D.',
+    intro: 'Turn the awkward space beneath your staircase into fitted storage. '
+      + 'Set the exact stair slope, plan cupboards for coats, shoes and pull-out drawers, and get dimensioned drawings for that exact angle.',
     shape: 'under-stairs',
     sections: [
       {
@@ -325,14 +327,14 @@ export const productPages: readonly Guide[] = [
   },
   {
     slug: '3d-furniture-configurator',
-    label: '3D furniture configurator',
-    title: 'Free 3D Furniture & Wardrobe Configurator | FurniDraw',
-    description: 'Free online 3D furniture configurator for custom wardrobes, chests, sideboards and cabinets. '
-      + 'Resize to the millimetre in real time with workshop cut lists.',
-    eyebrow: '3D FURNITURE CONFIGURATOR & PARAMETRIC DESIGN',
-    heading: '3D furniture configurator online.\nCustom wardrobes & cabinetry.',
-    intro: 'Configure custom wardrobes, closets, and modular cabinetry with real-time 3D parametric controls. '
-      + 'Tailor dimensions, materials, door styles, and hardware in your browser.',
+    label: '3D custom furniture designer',
+    title: 'Free 3D Custom Furniture Designer & Planner | FurniDraw',
+    description: 'Free online 3D furniture designer and parametric configurator. '
+      + 'Build custom wardrobes, closets, chests & cabinets with AI renders and cut lists.',
+    eyebrow: '3D CUSTOM FURNITURE DESIGNER & PARAMETRIC PLANNER',
+    heading: '3D custom furniture designer online.\nParametric wardrobes, closets & cabinets.',
+    intro: 'Design custom wardrobes, closets, sideboards and modular cabinetry in 3D with real-time parametric controls. '
+      + 'Tailor exact dimensions, wood finishes, door styles and hardware free in your browser.',
     shape: 'regular',
     sections: [
       {

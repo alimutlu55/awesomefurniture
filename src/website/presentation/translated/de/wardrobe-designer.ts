@@ -6,9 +6,9 @@ export const page: Guide = {
   lang: 'de',
   translationOf: 'wardrobe-designer',
   label: 'Kleiderschrank online planen',
-  title: 'Kleiderschrank online planen – kostenlos in 3D | FurniDraw',
-  description: 'Kleiderschrank planen: Einbauschrank nach Maß online gestalten, kostenlos starten. '
-    + 'In 3D für Ihren Raum, mit Maßzeichnungen und Zuschnittliste für den Tischler.',
+  title: 'Kleiderschrank Planer & Schrank Konfigurator 3D | FurniDraw',
+  description: 'Kostenloser Kleiderschrank Planer & Schrank Konfigurator online in 3D. '
+    + 'Einbauschrank nach Maß gestalten, Maßzeichnungen & Zuschnittliste für den Tischler.',
   eyebrow: 'KLEIDERSCHRANK- & EINBAUSCHRANKPLANER',
   heading: 'Einbauschrank online planen.\nKostenloser 3D-Kleiderschrankplaner.',
   intro: 'Geben Sie die Maße Ihres Raums ein und was Sie unterbringen möchten. '
@@ -53,7 +53,7 @@ export const page: Guide = {
       body: '„Einbauschrank“ und „Schrank nach Maß“ meinen meist dasselbe: einen Schrank, der den Raum zwischen Wänden, '
         + 'Boden und Decke ausfüllt, statt davor zu stehen. Für schwierige Räume gibt es eigene Ausgangspunkte: '
         + 'den [Planer für Nischenschränke (auf Englisch)](/alcove-wardrobe-designer/), den '
-        + '[Planer für Schränke unter der Dachschräge (auf Englisch)](/sloped-ceiling-wardrobe-designer/) '
+        + '[Dachschrägenschrank-Planer](/de/dachschraegenschrank/) '
         + 'und den [Schrank unter der Treppe](/de/schrank-unter-der-treppe/). Für ein ganzes Ankleidezimmer nutzen Sie den '
         + '[Planer für begehbare Kleiderschränke (auf Englisch)](/walk-in-closet-planner/).',
     },

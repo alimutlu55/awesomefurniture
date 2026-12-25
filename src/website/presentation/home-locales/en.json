@@ -10,8 +10,8 @@
       ]
     },
     {
-      "t": "3D Wardrobe & Closet Design Software",
-      "p": "Use FurniDraw as closet design software for built-in storage or a fitted wardrobe. Adjust width, height and depth, then arrange rails, shelves, drawers and doors around your belongings. Explore panel materials and front finishes in 3D. Parametric sizing updates the furniture as dimensions change, helping you compare alternatives before choosing a layout to discuss with your furniture maker.",
+      "t": "3D Custom Closet & Built-In Wardrobe Planner",
+      "p": "Use FurniDraw as a custom closet designer or built-in wardrobe planner. Adjust width, height and depth in centimetres or inches, then arrange hanging rails, shelves, drawers and sliding or hinged doors around your belongings. Explore realistic wood and matt finishes in 3D—parametric sizing updates every board as dimensions change.",
       "b": [
         "Parametric",
         "mm precision",
@@ -28,8 +28,8 @@
       ]
     },
     {
-      "t": "Cabinet Parts & Cutting List Generator",
-      "p": "Choose the internal fittings and review the panels, doors and hardware that make up your cabinet. The cabinet cutting list generator provides finished component dimensions and quantities for discussion with your workshop. Group parts by material and check each item against the design. Your maker still needs to confirm edge-banding deductions, joints and machining details; drilling plans are not included.",
+      "t": "Cabinet Parts & Cutlist Generator",
+      "p": "Choose internal fittings and inspect every panel, door and hardware item before anything is cut. The cabinet cutlist generator outputs finished panel dimensions grouped by board thickness alongside door hinge-cup and handle drilling sheets. Confirm site measurements and edge-banding deductions with your joiner or panel saw supplier before cutting.",
       "b": [
         "Assembly",
         "Hardware",
@@ -56,8 +56,8 @@
     }
   ],
   "start": "Start",
-  "headline": "Free 3D Furniture Design Software & Cut Lists",
-  "intro": "Design fitted wardrobes and kitchen cabinets in 3D in your browser, free to start. Get dimensioned drawings and cut lists to hand to your joiner.",
+  "headline": "Free 3D Wardrobe, Closet & Kitchen Planner",
+  "intro": "Design custom closets, built-in wardrobes and kitchen cabinets free in 3D in your browser—no signup. Preview AI room renders and export dimensioned drawings & cut lists.",
   "launch": "Launch the studio",
   "ready": "Ready when you are",
   "closing": "Open the studio and start with your room.",
@@ -157,7 +157,7 @@
     "moreInEnglish": "MORE GUIDES, IN ENGLISH",
     "wardrobeTitle": "Design a fitted wardrobe",
     "wardrobeTitleEm": "online.",
-    "wardrobeSub": "Free 3D wardrobe design in your browser, no account needed. Enter your dimensions, draw shelves and dividers, then build it in 3D.",
+    "wardrobeSub": "Free 3D custom, built-in & fitted wardrobe planner in your browser—no signup. Enter dimensions in cm or inches, draw shelves and dividers, then build it in 3D.",
     "kitchenModel": "3D CAD Model",
     "kitchenRender": "AI Visualisation",
     "kitchenModelAlt": "Modular kitchen cabinet 3D model",

@@ -3,6 +3,7 @@ import type { Guide } from './guide-types';
 import { page as deWardrobe } from './translated/de/wardrobe-designer';
 import { page as deKitchen } from './translated/de/kitchen-cabinet-design-software';
 import { page as deUnderStairs } from './translated/de/under-stairs-wardrobe';
+import { page as deSloped } from './translated/de/sloped-ceiling-wardrobe-designer';
 import { page as deCutList } from './translated/de/cabinet-cut-list-generator';
 import { page as frWardrobe } from './translated/fr/wardrobe-designer';
 import { page as frKitchen } from './translated/fr/kitchen-cabinet-design-software';
@@ -31,7 +32,7 @@ import { page as trCutList } from './translated/tr/cabinet-cut-list-generator';
  * for the people who search in that language, so a language can have pages of its own (Polish searches ask for furniture
  * drawings); the guides it links to that have no translation stay English. */
 export const translatedPages: readonly Guide[] = [
-  deWardrobe, deKitchen, deUnderStairs, deCutList,
+  deWardrobe, deKitchen, deUnderStairs, deSloped, deCutList,
   frWardrobe, frKitchen, frUnderStairs, frCutList,
   esWardrobe, esKitchen, esUnderStairs, esCutList,
   plWardrobe, plKitchen, plUnderStairs, plCutList, plDrawings,

@@ -86,15 +86,16 @@ export function seoHead(siteOrigin: string, copy: MarketingCopy, guide?: PageMet
         description: 'Begin designing without buying credits. AI images and drawing exports use the in-app credit system.',
       },
       featureList: [
-        '2D/3D room planner',
-        '3D furniture configurator',
-        'Online wardrobe designer',
-        'Kitchen cabinet design software',
-        'Cabinet cut list generator',
-        'Sloped ceiling wardrobe designer',
-        'Walk-in closet planner',
-        'Dimensioned technical drawings',
-        'AI realistic renders',
+        '2D/3D room and floor planner',
+        '3D custom furniture designer',
+        'Online custom closet & wardrobe planner',
+        'Sliding door wardrobe designer',
+        'Free 3D kitchen planner & cabinet design software',
+        'Cabinet cutlist & cutting list generator',
+        'Sloped ceiling & under-stairs storage designer',
+        'Walk-in closet & dressing room planner',
+        'Dimensioned technical drawings & door drilling sheets',
+        'AI room renders & AI assistant MCP integration (Claude, ChatGPT, Gemini)',
       ],
       publisher: { '@id': `${siteOrigin}/#organization` },
     },
@@ -190,7 +191,7 @@ export function seoHead(siteOrigin: string, copy: MarketingCopy, guide?: PageMet
     <meta name="robots" content="${indexable ? 'index,follow,max-image-preview:large' : 'noindex,follow'}">
     <link rel="canonical" href="${url}">
     ${alternates}
-    <meta property="og:type" content="website">
+    <meta property="og:type" content="${guide?.slug.startsWith('guides/') ? 'article' : 'website'}">
     <meta property="og:site_name" content="FurniDraw">
     <meta property="og:title" content="${escapeHtml(title)}">
     <meta property="og:description" content="${escapeHtml(description)}">

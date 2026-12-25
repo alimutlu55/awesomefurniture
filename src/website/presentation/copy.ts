@@ -40,9 +40,9 @@ export interface MarketingCopy {
 export const english: MarketingCopy = {
   lang: 'en',
   name: 'English',
-  title: 'Free 3D Furniture Design Software & Cut Lists | FurniDraw',
-  description: 'Design custom fitted wardrobes and kitchen cabinets free in 3D in your browser. '
-    + 'Get dimensioned drawings and cut lists for your joiner — no download.',
+  title: 'Free 3D Wardrobe, Closet & Kitchen Planner | FurniDraw',
+  description: 'Free online 3D wardrobe designer, custom closet & kitchen planner. '
+    + 'Design built-in cabinets, preview AI room renders, and export cut lists — no signup.',
   nav: ['Workflow', 'Features', 'Guides'],
   start: 'Open the studio',
   eyebrow: 'YOUR FURNITURE. FROM IDEA TO BUILD.',
@@ -91,8 +91,8 @@ export const english: MarketingCopy = {
   faqs: [
     [
       'What can I design with FurniDraw?',
-      'Custom fitted wardrobes, walk-in closets, alcove cupboards, under-stairs storage, and modular kitchen cabinets. '
-        + 'The studio includes 2D/3D rooms, materials, internal fittings, and dimensioned technical drawings.',
+      'Custom closets, built-in and fitted wardrobes, sliding door wardrobes, walk-in dressing rooms, alcove cupboards, '
+        + 'under-stairs storage, and modular kitchen cabinets. The studio includes 2D/3D floor plans, AI room renders, and dimensioned cutlists.',
     ],
     [
       'Do I need an account or an installation?',

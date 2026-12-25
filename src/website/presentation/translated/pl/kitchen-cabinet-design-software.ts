@@ -6,9 +6,9 @@ export const page: Guide = {
   lang: 'pl',
   translationOf: 'kitchen-cabinet-design-software',
   label: 'Program do projektowania kuchni',
-  title: 'Program do projektowania kuchni: konfigurator 3D online | FurniDraw',
-  description: 'Program do projektowania kuchni online w 3D, w przeglądarce. Zaplanuj szafki dolne, górne i wysokie '
-    + 'z blatem i cokołem oraz listę formatek dla warsztatu.',
+  title: 'Projektowanie kuchni online 3D: darmowy planer | FurniDraw',
+  description: 'Darmowe projektowanie kuchni online w 3D w przeglądarce. Zaplanuj szafki dolne, górne '
+    + 'i wysokie z ciągłym blatem, cokołem i listą formatek dla stolarza.',
   eyebrow: 'PROJEKTOWANIE KUCHNI MODUŁOWYCH I CAD 3D',
   heading: 'Program do projektowania kuchni.\nSzafki dolne, górne i wysokie w 3D.',
   intro: 'Zaplanuj modułowe szafki kuchenne – dolne, górne i wysokie – w przeglądarce. '
