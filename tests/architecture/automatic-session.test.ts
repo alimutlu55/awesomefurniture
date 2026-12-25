@@ -1,6 +1,7 @@
 import { PLATFORM_SOURCE, pageCatalogOf } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ProjectConflictError } from '../../src/saving/application/ports/project-repository';
 import { connectSessions } from '../../src/app/session-platform';
 import { MemoryProjectRepository } from '../../src/saving/infrastructure/persistence/memory/memory-project-repository';
 import { createBrowserDrafts } from '../../src/saving/infrastructure/persistence/browser-drafts';
@@ -305,7 +306,8 @@ test('an untouched design is kept before the page is left: in this browser while
   } });
   t.after(() => { if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow); else Reflect.deleteProperty(globalThis, 'window'); });
   const away = { save: () => Promise.reject(new Error('offline')), load: () => Promise.reject(new Error('offline')) };
-  for (const repository of [null, away]) for (const full of [false, true]) {
+  const removed = { save: () => Promise.reject(new ProjectConflictError()), load: () => Promise.resolve(null) };
+  for (const repository of [null, away, removed]) for (const full of [false, true]) {
     const data = new Map<string, string>();
     const disk: Storage = {
       get length() { return data.size; }, clear: () => data.clear(), key: index => [...data.keys()][index] ?? null, getItem: key => data.get(key) ?? null,
@@ -317,9 +319,10 @@ test('an untouched design is kept before the page is left: in this browser while
       { snapshot: model.snapshot, scene: () => model.scene } as never, undefined, id => started.push(id));
     await connection.ready;
     assert.equal(data.size, 0);
-    assert.equal(await connection.keep(), !full, `${repository ? 'cloud away' : 'no cloud'}, ${full ? 'no room' : 'room'}`);
+    const gone = repository === removed;
+    assert.equal(await connection.keep(), !full && !gone, `${gone ? 'removed elsewhere' : repository ? 'cloud away' : 'no cloud'}, ${full ? 'no room' : 'room'}`);
     assert.deepEqual(started, ['from-a-link'], 'it has an address from now on');
-    if (!full) assert.equal(drafts.read()?.document.wardrobes.length, 1, 'and opens next time');
+    if (!full && !gone) assert.equal(drafts.read()?.document.wardrobes.length, 1, 'and opens next time');
     await connection.dispose();
   }
 });

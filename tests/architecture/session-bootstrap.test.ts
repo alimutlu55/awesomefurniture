@@ -239,6 +239,15 @@ test('after signing in, the guest\'s work is offered, and a link to one of its d
   assert.deepEqual([unchecked.handover, unchecked.draft.document.id, unchecked.sharedSession], [{ status: 'pending' }, 'mine', null]);
 });
 
+test('a guest\'s design that never reached the cloud is offered after signing in too, not dropped with the guest', async () => {
+  signedInAs(ACCOUNT);
+  browser.kept.set('wardrobe:account:guest', JSON.stringify({ id: GUEST, accessToken: 'guest-token', refreshToken: 'guest-refresh', expiresAt: Date.now() + 3_600_000 }));
+  await draftsOf(GUEST).write({ document: { ...createProject('unsent', 'Hallway'), maxReach: 210 }, expectedRevision: null });
+  await inBrowser(GUEST, 'nothing-done', null, 'Untitled design', false);
+  assert.deepEqual((await open()).handover, { status: 'offer', designs: [{ id: 'unsent', name: 'Hallway' }], credits: 0 });
+  assert.ok(draftsOf(GUEST).read('unsent'));
+});
+
 test('without an identity the design stays in this browser: said, and only a design kept here opens by its address', async () => {
   server.refuses = { signup: 500 };
   const warning = 'Cloud save unavailable. Edit in this browser.';

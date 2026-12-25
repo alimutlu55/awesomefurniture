@@ -91,7 +91,9 @@ export function connectSessions(platform: SessionPlatform, editor: ReturnType<ty
      * and where that cannot be reached in this browser. False when neither could take it. */
     keep: () => ordered(async () => {
       begin(true);
-      try { await flush(); return true; } catch {
+      try { await flush(); return true; } catch (error) {
+        // Removed elsewhere: a copy here would not open again.
+        if (error instanceof DesignUnavailableError) return false;
         try { return !await tryCopy(drafts, { document: sceneToProject(saver.document, capture()), expectedRevision: saver.revision }); }
         catch { return false; }
       }

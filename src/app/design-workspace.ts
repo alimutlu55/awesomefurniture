@@ -83,7 +83,9 @@ export function createDesignWorkspace({
     saveDesignToLeave: keepToLeave,
   }, checkout) : undefined;
   // Signing out erases this browser's copy of the designs, so everything open is saved to the account first.
-  const account = features.panel('account') ? createAccountPlatform(platform, { save: () => ordered(async () => sessions ? sessions.save() : true), keep: keepToLeave }) : undefined;
+  const account = features.panel('account') ? createAccountPlatform(platform, { save: () => ordered(async () => sessions ? sessions.save() : true), 
+    // A start link that nobody touched builds its design again after signing in, in the account.
+    keep: () => initialStarterUrl && !sessions?.persisted && location.href === initialStarterUrl ? Promise.resolve(true) : keepToLeave() }) : undefined;
   const imaging = features.on('ai-images') ? createImagePlatform(platform, root.ownerDocument, analytics.track) : null;
   const transition = createLoadingState(root);
   const libraryAction = (action: AnalyticsEventMap['design_library_action']['action']) =>

@@ -9,7 +9,7 @@ import { authCaptchaOptions } from '../account/infrastructure/auth-captcha';
 interface AccountWorkspace {
   /** Saves the open design to the account; false when it could not. */
   save(): Promise<boolean>;
-  /** Keeps the open design before the page is loaded anew, one that was not touched yet too. */
+  /** Keeps the open design before the page is loaded anew, one that was not touched yet too, unless its address brings it back. */
   keep(): Promise<boolean>;
 }
 
