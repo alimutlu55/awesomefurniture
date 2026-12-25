@@ -1,3 +1,5 @@
+import { withDecimalSign, withInches } from '../figures';
+import { onLengthUnitChange } from '../length-unit-state';
 import { currentLanguage, onLanguageChange, translate, translateInSense } from './language';
 const ATTRIBUTES = ['aria-label', 'title', 'placeholder', 'data-tip', 'alt'];
 const OMIT = 'script,style,code,pre,textarea,[translate="no"],[data-user-content],[contenteditable]:not([contenteditable="false"])';
@@ -5,6 +7,12 @@ const OMIT = 'script,style,code,pre,textarea,[translate="no"],[data-user-content
 function inSense(source: string, element: Element | null): string {
   const sense = element?.closest<HTMLElement>('[data-i18n-sense]')?.dataset.i18nSense;
   return sense ? translateInSense(source, sense) : translate(source);
+}
+/** Words in the chosen language, numbers as it writes them (figures.ts). What a workshop reads in millimetres only (a cutting
+ * list, drawings, assembly steps) stands in an element with `data-fixed-unit`. */
+function shown(source: string, element: Element | null): string {
+  const said = inSense(source, element);
+  return withDecimalSign(element?.closest('[data-fixed-unit]') ? said : withInches(said));
 }
 type Root = HTMLElement | ShadowRoot;
 /** Localize the legacy imperative views at their DOM boundary. Canonical messages remain English in code.
@@ -19,7 +27,7 @@ export function bindLocalizedUi(root: Root): () => void {
     if (omitted(node.parentElement)) return;
     const old = texts.get(node), value = node.data;
     const source = old && value === old.displayed ? old.source : value;
-    const displayed = inSense(source, node.parentElement);
+    const displayed = shown(source, node.parentElement);
     texts.set(node, { source, displayed });
     if (value !== displayed) node.data = displayed;
   }
@@ -31,7 +39,7 @@ export function bindLocalizedUi(root: Root): () => void {
       if (node.getAttribute('data-i18n-preserve-attributes')?.split(' ').includes(name)) continue;
       const value = node.getAttribute(name); if (value === null) continue;
       const old = saved.get(name), source = old && value === old.displayed ? old.source : value;
-      const displayed = inSense(source, node); saved.set(name, { source, displayed });
+      const displayed = shown(source, node); saved.set(name, { source, displayed });
       if (value !== displayed) node.setAttribute(name, displayed);
     }
   }
@@ -58,6 +66,6 @@ export function bindLocalizedUi(root: Root): () => void {
     if (!stopped) observer.observe(root, options);
   };
   refresh();
-  const unsubscribe = onLanguageChange(refresh);
-  return () => { stopped = true; observer.disconnect(); unsubscribe(); };
+  const unsubscribe = [onLanguageChange(refresh), onLengthUnitChange(refresh)];
+  return () => { stopped = true; observer.disconnect(); for (const stop of unsubscribe) stop(); };
 }

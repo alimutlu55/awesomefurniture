@@ -36,7 +36,7 @@ const ICON = {
 export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem: string | undefined, fills: QuickFills, behind: number, fits: (patch: Partial<SketchCell>, apart?: boolean) => boolean = () => true): string {
   const on = (v: boolean) => ` aria-pressed="${v}"`, door = cell.front !== 'open';
   const tile = (attrs: string, icon: string, label: string, pressed: boolean) =>
-    `<button type="button" class="skp-tile" ${attrs}${on(pressed)}>${icon}<span>${esc(label)}</span></button>`;
+    `<button type="button" class="skp-tile" data-i18n-sense="space" ${attrs}${on(pressed)}>${icon}<span>${esc(label)}</span></button>`;
   /** A quick fill the business offers (sketch-fittings.ts `quickFills`), or the one the space already has. */
   const fill = (key: 'shelves' | 'drawers' | 'rail', icon: string, label: string) =>
     fills[key] || cell.fill === key ? tile(`data-fill="${key}"`, icon, label, cell.fill === key) : '';
@@ -71,7 +71,7 @@ function keptMarkup(cell: SketchCell): string {
   return rows.length ? `<ul class="skp-items">${rows.join('')}</ul>` : '';
 }
 
-const head = (name: string) => `<header class="skp-head"><b>${esc(name)}</b><button type="button" class="skp-x" data-close aria-label="Close">×</button></header>`;
+const head = (name: string) => `<header class="skp-head"><b data-i18n-sense="board">${esc(name)}</b><button type="button" class="skp-x" data-close aria-label="Close">×</button></header>`;
 /** A size to type. `short`: its name in a phone's bar, where the row has little room; it is read out in full. */
 const field = (attrs: string, label: string, v: number | null, short = label) => v === null ? ''
   : `<label class="skp-field"><span class="sk-long">${label}</span><span class="sk-short" aria-hidden="true">${short}</span><input aria-label="${label}" type="number" inputmode="decimal" step="0.1" min="0" ${attrs} value="${v}"></label>`;

@@ -1,6 +1,6 @@
-/** One row of choice buttons in the Size panel, as the door-hang rows are drawn. */
-export const choiceRow = (name: string, label: string, kind = '') =>
-  `<div class="door-hang${kind && ' ' + kind}" role="group" aria-label="${label}" data-${name}-row hidden><span>${label}</span><div class="door-hang-seg"></div></div>`;
+/** One row of choice buttons in the Size panel, as the door-hang rows are drawn. `sense`: what its words are meant in (localized-ui.ts). */
+export const choiceRow = (name: string, label: string, kind = '', sense = '') =>
+  `<div class="door-hang${kind && ' ' + kind}" role="group" aria-label="${label}"${sense && ` data-i18n-sense="${sense}"`} data-${name}-row hidden><span>${label}</span><div class="door-hang-seg"></div></div>`;
 
 /** Shows a row's choices with the chosen one pressed; a row with one choice or none is hidden. `shown`: what else the labels
  * depend on (the length unit), so they are written again when it changes. */

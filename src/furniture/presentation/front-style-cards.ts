@@ -26,8 +26,9 @@ export function panelPhoto(kind: string | undefined) {
 
 /** What each type of doors is, in a few words. */
 const TYPE_NOTES: Readonly<Record<string, string>> = { none: 'Open shelves', hinged: 'Open on hinges', glass: 'In a frame', sliding: 'Need no room in front' };
+const TYPE_NAMES: Readonly<Record<string, string>> = { none: 'None', hinged: 'Hinged', glass: 'Glass', sliding: 'Sliding' };
 /** What a door type's card shows: its photo and its name, and beside the room what it is. */
-export const typeCard = (kind: string, name: string) => `<span class="door-art bar-pic">${photo('panel-' + kind)}</span><span>${name}</span><small class="bar-only" data-type-note>${TYPE_NOTES[kind] ?? ''}</small>`;
+export const typeCard = (kind: string) => `<span class="door-art bar-pic">${photo('panel-' + kind)}</span><span>${TYPE_NAMES[kind] ?? ''}</span><small class="bar-only" data-type-note>${TYPE_NOTES[kind] ?? ''}</small>`;
 /** The doors a piece has are said on their type's card: how many, and how wide where they are alike. Cm. */
 export function sayDoors(card: HTMLElement, kind: string, widths: readonly number[] | undefined) {
   const [first, ...others] = widths ?? [], alike = first !== undefined && others.every(width => Math.abs(width - first) < .1);

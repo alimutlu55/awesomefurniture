@@ -56,7 +56,7 @@ test('no word of a section is longer than its button is wide, in any language', 
   const names = [...new Set(LEFT_BAR_SECTIONS.flatMap(({ label, labels }) => [label, ...Object.values(labels ?? {})]))];
   const long = APP_LANGUAGES.flatMap(({ code }) => {
     const messages = code === 'en' ? {} : JSON.parse(readFileSync(`src/kit/presentation/i18n/locales/${code}.json`, 'utf8')) as Record<string, string>;
-    return names.map(name => translateMessage(name, messages, code, 'left bar')).filter(name => name.split(' ').some(word => word.length > 9));
+    return names.map(name => translateMessage(name, messages, code, 'tool')).filter(name => name.split(' ').some(word => word.length > 9));
   });
   assert.deepEqual(long, []);
 });

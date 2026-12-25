@@ -228,28 +228,11 @@ export function mountEditorBindings(ports) {
     // Group the existing wardrobe controls without replacing their bindings.
     const body = $('#left-body');
     let group;
-    const sectionByHeading = {
-        Size: 'resize', Sections: 'sections', Finish: 'material', Doors: 'doors', Fronts: 'handles',
-        Wymiary: 'resize', Sekcje: 'sections', Wykończenie: 'material', Drzwi: 'doors',
-        Maße: 'resize', Abschnitte: 'sections', Oberfläche: 'material', Türen: 'doors',
-        Dimensions: 'resize', Finition: 'material', Portes: 'doors',
-        Medidas: 'resize', Secciones: 'sections', Acabado: 'material', Puertas: 'doors',
-        Dimensões: 'resize', Seções: 'sections', Acabamento: 'material', Portas: 'doors',
-        Boyut: 'resize', Bölümler: 'sections', Yüzey: 'material', Kapaklar: 'doors',
-    };
     for (const child of [...body.children]) {
         if (child.tagName === 'H2' || !group || child.classList.contains('reset-row')) {
             group = document.createElement('section');
-            const label = child.textContent.trim();
-            const nextId = child.nextElementSibling?.id;
-            const nextClass = child.nextElementSibling?.className;
-            const inferred = child.getAttribute('data-wardrobe-section')
-                || sectionByHeading[label]
-                || (nextId === 'sliders' ? 'resize'
-                    : nextId === 'fins' ? 'material'
-                    : nextClass && String(nextClass).includes('door-grid') ? 'doors'
-                    : nextId === 'section-row' ? 'sections' : null);
-            group.dataset.wardrobeControls = child.classList.contains('reset-row') ? 'reset' : (inferred || 'resize');
+            // Named by the heading's own mark, never by its words: those are in the page's language.
+            group.dataset.wardrobeControls = child.classList.contains('reset-row') ? 'reset' : (child.getAttribute('data-wardrobe-section') || 'resize');
             body.insertBefore(group, child);
         }
         group.append(child);
@@ -258,7 +241,6 @@ export function mountEditorBindings(ports) {
     leftHeader.className = 'ph left-ph';
     const leftTitle = document.createElement('b');
     leftTitle.id = 'left-title';
-    leftTitle.dataset.i18nSense = 'door or drawer';
     leftTitle.textContent = 'Size';
     const leftBtns = document.createElement('span');
     leftBtns.className = 'pbtns';
@@ -298,6 +280,8 @@ export function mountEditorBindings(ports) {
         delete $('#left').dataset.roomResize;
         $('#left').dataset.contextSection = key;
         $('#left').toggleAttribute('data-shaped', traits.shaped);
+        // Called as the tool that opened it.
+        leftTitle.dataset.i18nSense = sectionTitles[key] === 'Front' ? 'door or drawer' : 'tool';
         leftTitle.textContent = sectionTitles[key] || ($('#left').dataset.studioResize ? 'Wall Size' : 'Settings');
         elements.app.classList.add('props-open');
         elements.app.classList.remove('props-hidden', 'inspecting', 'adding');

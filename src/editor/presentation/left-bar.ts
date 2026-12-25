@@ -69,8 +69,8 @@ export function createLeftBar({ document, app, rail, foot, wide, panels, choice,
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.section = id;
-    // Its words have the width of the bar: a language has shorter ones for it where its own are too long.
-    button.dataset.i18nSense = 'left bar';
+    // Its words have the width of the bar: a language has shorter ones for it where its own are too long. A phone's toolbar has the same.
+    button.dataset.i18nSense = 'tool';
     button.innerHTML = `${icon(leftBarSection(id).icon)}<b></b>`;
     button.addEventListener('click', () => { press(id); });
     const made: Face = { button, name: button.querySelector('b')! };

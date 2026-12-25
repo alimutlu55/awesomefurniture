@@ -115,7 +115,7 @@ export function partDetail(ports: PanelView) {
       + `<button type="button" class="make-studio-shortcut sheet-only" data-assembly-part="${part.n}">View this assembly stage <span>→</span></button>`
     : '';
   return studioShortcut
-    + `<div class="make-size" translate="no">${length(part.cut.length)} × ${length(part.cut.width)} × ${length(part.cut.thickness)}</div>`
+    + `<div class="make-size">${length(part.cut.length)} × ${length(part.cut.width)} × ${length(part.cut.thickness)}</div>`
     + `<p class="make-sub">${part.boards.length > 1 ? `×${part.boards.length} · ` : ''}${esc(decor)}${banded && deducted ? ` · cut ${length(cut.length)} × ${length(cut.width)}` : ''}</p>`
     + (onSite ? `<p class="make-sub">${esc(onSite)}</p>` : '')
     + (part.boards[0]!.profile ? `<p class="make-sub make-edge">${esc(part.boards[0]!.profile.note)}</p>` : '')

@@ -45,7 +45,7 @@ export function createLegsTopPanel({ studioCtx, dom, model, sceneCommands, lifet
   const root = dom.document.createElement('section');
   root.className = 'hp legs-top all-beside';
   root.dataset.wardrobeControls = LEGS_TOP;
-  root.innerHTML = '<div class="hp-head sheet-only"><div class="hp-tabs" role="tablist" aria-label="Legs &amp; top">'
+  root.innerHTML = '<div class="hp-head sheet-only"><div class="hp-tabs" role="tablist" aria-label="Legs &amp; top" data-i18n-sense="of a piece">'
     + TABS.map(([key, label], i) => `<button type="button" role="tab" id="lt-tab-${key}" aria-controls="lt-${key}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ''}>${label}</button>`).join('') + '</div></div>'
     + TABS.map(([key], i) => `<div class="bar-group" id="lt-${key}" role="tabpanel" aria-labelledby="lt-tab-${key}"${i ? ' hidden' : ''}></div>`).join('');
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')], pages = [...root.querySelectorAll<HTMLElement>('[role="tabpanel"]')], [legs, top, sides] = pages as [HTMLElement, HTMLElement, HTMLElement];

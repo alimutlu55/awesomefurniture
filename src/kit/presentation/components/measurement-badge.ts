@@ -1,4 +1,5 @@
 import { currentLengthUnit, unitSuffix, lengthText } from '../length-unit-state';
+import { adoptNumberInput } from '../number-inputs';
 import { fromCm, toCm, lengthUnit } from '../../../basics/domain/geometry/length-units';
 /** Reusable measurement control. Features own values, validation and history;
  * this component owns pointer capture, keyboard access and exact number entry. */
@@ -67,6 +68,7 @@ export function bindMeasurementBadges({ layer, boundary, windowEvents, lifetime,
         input.type = 'number'; input.inputMode = 'decimal'; input.step = unit === 'in' ? 'any' : unit === 'mm' ? '1' : '0.1'; input.value = shown(initial);
         if (b.min !== undefined) input.min = shown(b.min);
         if (b.max !== undefined) input.max = shown(b.max);
+        adoptNumberInput(input);
         input.setAttribute('aria-label', el.getAttribute('aria-label') ?? 'Measurement in ' + lengthUnit(unit).name.toLowerCase());
         b.begin(); feedback.begin(initial); active(b.id); el.classList.add('is-editing');
         // What the badge showed comes back when the field closes, whether or not the view redraws it.

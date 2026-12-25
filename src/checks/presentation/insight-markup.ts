@@ -1,3 +1,4 @@
+import { currentLanguage } from '../../kit/presentation/i18n/language';
 import type { ChangeEntry } from '../application/engine-service';
 import type { Quote, QuoteGroup } from '../../build/domain/cost/quote';
 import type { Passport } from '../../build/domain/passport';
@@ -8,8 +9,8 @@ import type { CreditCurrency } from '../../catalogue/domain/credits/credit-catal
 
 export const escape = (value: string) => value.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
-/** An amount the way its buyers write it: zloty the Polish way, any other currency in the reader's format. */
-export const money = (amount: number, currency: string, digits = 0) => new Intl.NumberFormat(currency === 'pln' ? 'pl-PL' : undefined,
+/** An amount the way its buyers write it: zloty the Polish way, any other currency in the chosen language's format. */
+export const money = (amount: number, currency: string, digits = 0) => new Intl.NumberFormat(currency === 'pln' ? 'pl-PL' : currentLanguage(),
   { style: 'currency', currency: currency.toUpperCase(), maximumFractionDigits: digits, minimumFractionDigits: digits }).format(amount);
 
 export const hours = (minutes: number) => minutes < 90 ? Math.round(minutes) + ' min' : Math.round(minutes / 6) / 10 + ' h';

@@ -97,7 +97,7 @@ export function bindDoorChoice({ dom, commands, openFronts }) {
         const row = document.createElement('div');
         row.className = 'door-type bar-group'; row.dataset.doorType = ''; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Door type');
         row.innerHTML = '<div class="hp-handle-heading bar-head"><h4>Door type</h4></div>';
-        for (const b of /** @type {NodeListOf<HTMLElement>} */ (doorGrid.querySelectorAll('[data-d]'))) { b.className = 'bar-card'; b.innerHTML = typeCard(b.dataset.d ?? '', b.textContent ?? ''); }
+        for (const b of /** @type {NodeListOf<HTMLElement>} */ (doorGrid.querySelectorAll('[data-d]'))) { b.className = 'bar-card'; b.innerHTML = typeCard(b.dataset.d ?? ''); }
         doorGrid.className = 'door-grid door-styles bar-cards'; row.append(doorGrid);
         doorSlot.insertBefore(row, doorSlot.querySelector('[data-sliding-doors]'));
         if (open) { open.className = 'mp-pick hp-open bar-link'; row.firstElementChild?.append(open); }
