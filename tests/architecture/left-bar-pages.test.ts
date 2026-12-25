@@ -35,8 +35,7 @@ async function choose(open: Open, index: number) {
 /** Gives the room walls, and goes back to the furniture. */
 async function withRoom(open: Open) {
   await page.press('Room');
-  await page.press('Size');
-  await pressIn('.bar-cards', /^Rectangle/);
+  await pressIn('.product-page', /^Rectangle/);
   assert.equal(open.design().studio!.walls.length, 4);
 }
 
@@ -63,7 +62,12 @@ test('Fittings: a card puts its fitting in, a word finds it, and one group can b
 
 test('Room: its size is typed, its walls take a paint, and a door goes in', { timeout }, async t => {
   const open = await wardrobes(t);
+  await page.press('Room');
+  assert.equal(headings(open, '.product-page')[0], 'Add room', 'the first thing there is to do');
   await withRoom(open);
+  assert.equal(headings(open, '.product-page').at(-1), 'Add room', 'then one more thing to add, after the rest');
+  await page.press('Size');
+  assert.deepEqual(headings(open, '[data-studio-resize]'), [], 'nothing to add among its sizes');
   const paint = () => open.design().studio!.walls.map(({ paint, color }) => paint ?? color), was = paint();
   await page.type('Ceiling height', '280');
   assert.ok(open.design().studio!.corners.length && open.design().studio!.walls.every(({ height }) => height === undefined || height === 280));

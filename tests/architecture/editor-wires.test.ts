@@ -214,7 +214,6 @@ test('a design come back to: what the page says of it, its menus and dialogs, th
 
   await t.test('a room, and its plan', async () => {
     await page.press('Room');
-    await page.press('Size');
     await page.press(/^Rectangle/);
     assert.equal(saved().studio!.walls.length, 4);
     await page.press('2D');

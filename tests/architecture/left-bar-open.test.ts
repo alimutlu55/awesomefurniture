@@ -35,11 +35,10 @@ async function addToRoom(open: Open, card: string) {
 /** Opens Room and gives it walls. */
 async function roomOf(open: Open) {
   await page.press('Room');
-  await page.press('Size');
-  root(open).querySelector<HTMLElement>('[data-room-shape="bedroom"]')!.click();
+  root(open).querySelector<HTMLElement>('.product-page [data-studio="bedroom"]')!.click();
   await page.pause();
-  assert.equal(bar(open), 'open size', 'its sizes come next');
-  await page.press('Size');
+  assert.equal(bar(open), 'open add', 'what goes in it comes next');
+  await page.press('Add');
 }
 /** Taps the wall behind the furniture, over it. */
 const tapWall = (open: Open) => open.tap(open.editor!, 0, 240, Math.min(...open.design().studio!.corners.map(corner => corner.z)) + 5);

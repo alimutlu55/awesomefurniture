@@ -39,7 +39,6 @@ test('pieces picked on the model are let go with it: on the plan a choice goes t
 test('drawing walls ends with Room, and the keys of the furniture do nothing in it', { timeout }, async t => {
   const open = await wardrobes(t, 2), walls = () => open.design().studio!.walls.length;
   await page.press('Room');
-  await page.press('Size');
   await page.press(/^Rectangle/);
   for (const view of ['3D', '2D']) {
     await page.press(view);
