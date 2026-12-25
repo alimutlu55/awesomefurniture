@@ -1,6 +1,6 @@
 import { searchFor } from '../../basics/domain/language/word-search';
 import { translate } from './i18n/language';
-import { createFindBar } from './find-bar';
+import { createFilteredFindBar } from './find-bar';
 import { esc } from './editor-format.js';
 import { keepFocus } from './keep-focus';
 import { about, card, chip, groupHeading, lookToggle, nothingHere, type Card } from './section-parts';
@@ -32,8 +32,8 @@ export function createProductPage({ document, id, search, over = [], under = [] 
   host.className = 'product-page bar-only';
   chips.className = 'bar-chips'; chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Show');
   let groups: readonly ProductGroup[] = [], word: string | undefined, chosen = ALL, asList = false, fitting = false, drawn = '';
-  const find = search === undefined ? undefined : createFindBar({ document, id, typed: () => { draw(); }, cleared: () => { filter!.value = 'all'; fitting = false; draw(); },
-    filter: '<label class="bar-filter-one"><span>Show</span><select><option value="all">Everything</option><option value="fitting">Only what fits here</option></select></label>' });
+  const find = search === undefined ? undefined : createFilteredFindBar({ document, typed: () => { draw(); } }, { id, cleared: () => { filter!.value = 'all'; fitting = false; draw(); },
+    fields: '<label class="bar-filter-one"><span>Show</span><select><option value="all">Everything</option><option value="fitting">Only what fits here</option></select></label>' });
   const filter = find?.fields.querySelector('select');
   if (filter) filter.onchange = () => { fitting = filter.value === 'fitting'; draw(); };
   host.append(...(find ? [find.host] : []), ...over, chips, body, ...under);

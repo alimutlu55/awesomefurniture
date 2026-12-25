@@ -99,18 +99,6 @@ test('an empty room has Add furniture open too', { timeout }, async t => {
   assert.deepEqual(open.errors, []);
 });
 
-test('the next step is marked: a filled wardrobe without doors gets its fronts, one with doors is shown as it is built', { timeout }, async t => {
-  const open = await wardrobes(t, 1), next = () => buttons(open, '[data-next]');
-  await tapPiece(open, 0);
-  assert.deepEqual(next(), ['fronts']);
-  await page.press('Fronts');
-  assert.deepEqual(next(), [], 'what is open is not marked too');
-  await page.press('hinged doors');
-  await page.press('Fronts');
-  assert.deepEqual(next(), ['make']);
-  assert.deepEqual(open.errors, []);
-});
-
 test('hidden, it stays down to its icons whatever is chosen or opened, on this device', { timeout }, async t => {
   const open = await wardrobes(t);
   await page.press('Hide the bar');

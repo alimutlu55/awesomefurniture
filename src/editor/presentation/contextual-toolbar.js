@@ -16,14 +16,14 @@ const LABEL_ROOM = 4;
  * (part-capabilities.ts, piece-model.ts): its tools are built from it, and a tool it can do but not now is shown disabled with the reason. `describe` names the
  * selection for the bar's name line (toolbar-head.ts) and `up` goes back to what it is part of;
  * `tools` are More's tools (Measure...); `used` hears every tool run, from the bar, More or a
- * suggestion; `suggest` lists the next steps (next-steps.ts). On a phone (`compactLayout`) the bar holds a selection's first
+ * suggestion; `suggest` lists what a phone offers next (next-steps.ts). On a phone (`compactLayout`) the bar holds a selection's first
  * tools and offers a next step over itself; on a wider screen it stands beside the left bar and holds only what is done to
  * the selection at once (contextual-actions.js besideTools). */
 export function createContextualToolbar({ document, root, app, undo, redo, getSelection, getCapabilities, execute, replacements, controls, lifetime, autoDesign, state, compactLayout, allowed = () => true,
     describe = /** @type {(selection: string) => import('../../kit/presentation/toolbar-head').ToolbarTitle | undefined} */ (() => undefined), up = () => {},
     tools = /** @type {() => string[][]} */ (() => []),
     used = /** @type {(key: string, from: 'bar' | 'more' | 'suggestion') => void} */ (() => {}),
-    suggest = /** @type {(selection: string) => readonly import('./next-steps').NextStep[]} */ (() => []),
+    suggest = /** @type {(selection: string) => readonly import('../../kit/presentation/toolbar-suggestion').Suggestion[]} */ (() => []),
     suggested = /** @type {(step: string, outcome: 'taken' | 'closed') => void} */ (() => {}) }) {
     const defaults = document.createElement('div');
     defaults.className = 'contextual-defaults';
@@ -261,7 +261,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         const bar = wide ? besideTools(selection, can, allowed, tools()) : phone.filter(([key]) => key !== 'more');
         // Offered only where the selection has the tool and can use it now, or the step is a button of Size (Fit to wall, Fit between walls).
         const usable = [...usableTools(selection, can, allowed), 'fit-run'], steps = suggest(selection).filter(s => usable.includes(s.tool));
-        suggestion.render(wide ? [] : steps.flatMap(({ step, tool, offer }) => offer ? [{ ...offer, step, tool }] : []));
+        suggestion.render(wide ? [] : steps);
         current = { selection, can, more: wide ? [] : phoneMore(selection, can) };
         const removal = removeTool(selection, can, allowed);
         head.render(describe(selection), removal && { key: removal[0], label: removal[2] ?? removal[1], blocked: blockedReason(selection, can, removal[0]) });

@@ -404,7 +404,6 @@ export function mountEditorBindings(ports) {
     const suggest = createNextSteps({ model, studioCtx });
     const leftBar = createEditorLeftBar({ studioCtx, dom, model, selectionState, history, changes, lifetime, inspector, make, runTool, endTools,
         several: tools.several, size: () => title.size(selectionNow()), paint: () => room?.paints.shown(leftBar.refresh), toFix: checked.toFix, parts: checked.parts,
-        suggest, suggested: step => track?.('next_step_suggested', { step, outcome: 'taken' }),
         selection: selectionNow, wholePiece: () => furnitureKind(model.activeCabinet().state), capabilities, allowed });
     lifetime.cleanup(checked.listen(() => { leftBar.refresh(); if (selectionState.studioView === '2d') planner2D?.render(); }));
     const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: () => doors.placing() ? [] : tools.tools(), suggest, suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
