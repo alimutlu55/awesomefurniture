@@ -2,7 +2,7 @@ import { doorBuildProblem } from '../domain/door-build';
 import { findDecor } from '../../catalogue/domain/materials/decor-catalog';
 import { SLIDING_CARRIAGES, SLIDING_LIMITS, offeredSlidingGear, panelLayoutOf, slides, slidingLeafCounts, slidingSetup, slidingProblem, slidingStart } from '../../furniture/domain/wardrobe/sliding-doors';
 import { pulloutNotice, slidingAccess } from '../../furniture/domain/geometry/wardrobe-rules/sliding-access';
-import { depthForHangers } from '../../furniture/domain/wardrobe/door-fit';
+import { depthForHangers } from '../../furniture/domain/wardrobe/interior-values';
 import { hasTrait } from '../../design/domain/wardrobe/fittings';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { keptFirst } from '../../kit/presentation/kept-choice';

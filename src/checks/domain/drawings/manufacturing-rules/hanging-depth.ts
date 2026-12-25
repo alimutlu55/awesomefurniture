@@ -1,5 +1,5 @@
-import { minHangingDepthOf } from '../../../../furniture/domain/wardrobe/interior-values';
-import { depthForHangers, fittingDepthOf } from '../../../../furniture/domain/wardrobe/door-fit';
+import { depthForHangers, minHangingDepthOf } from '../../../../furniture/domain/wardrobe/interior-values';
+import { fittingDepthOf } from '../../../../furniture/domain/wardrobe/door-fit';
 import { hasTrait } from '../../../../design/domain/wardrobe/fittings';
 import { isKitchen } from '../../../../design/domain/furniture/furniture-traits';
 import { mm } from '../../../../basics/domain/drawings/drawing';
