@@ -14,7 +14,7 @@ import { boardFinishGroups, withBoardFinish, type LegacyFinish } from '../../../
 import { createCabinetGeometry } from '../geometry/cabinet-geometry';
 import { studioObstacles } from '../../../room/domain/studio-obstacles';
 import { cabinetPieceKind } from './piece-kinds';
-import { placeNearKitchenRun } from './kitchen-placement';
+import { placeNearKitchenRun, placeOnFreeWall } from './kitchen-placement';
 import { placeCabinet, type CabinetPlaceHint } from './cabinet-placement';
 import { piecePoint } from '../../../kit/domain/pieces/piece-motion';
 import { sizeAxes, type Piece } from './piece';
@@ -88,6 +88,9 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
     override place(room: Room, hint: CabinetPlaceHint = {}) { return placeCabinet(this.studioCtx, room, this.data, this.limits(), hint); }
     placeNear<T extends CabinetData>(room: Room, candidate: T, anchor: CabinetData, fits: (piece: T) => boolean) {
       return placeNearKitchenRun(this.studioCtx, room, candidate, anchor, fits);
+    }
+    placeOnFreeWall<T extends CabinetData>(room: Room, candidate: T, fits: (piece: T) => boolean, view?: Parameters<typeof placeOnFreeWall>[3]) {
+      return placeOnFreeWall(room, candidate, fits, view);
     }
 
     override obstruction(room: Room): Obstruction | null {

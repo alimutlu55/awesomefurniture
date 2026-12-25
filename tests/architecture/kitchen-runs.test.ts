@@ -175,7 +175,32 @@ test('a cabinet\'s own Add stands the new unit beside it, whatever wall is in vi
   near(Math.abs(d.x - a.x), 60, 'right beside it');
 });
 
-test('Add furniture puts a unit straight in the middle of the room, with no search for a place', () => {
+test('a cabinet from Add furniture goes on the wall, joins the row, then goes on to the other walls; the middle is last', async () => {
+  const { standsAgainst } = await import('../../src/room/domain/studio/studio-placement');
+  const room = rectangleStudio(400, 300, 260), bounds = studioBounds(room)!, s: EditorScene = { ...scene(), studio: room };
+  const commands = createSceneCommands(() => s, { studioCtx: platformPort, initialDesign: preset => createEditorState(platform, preset) });
+  const back = room.walls[0]!.id, add = (key: string) => commands.addKitchenUnit(key, { placementWall: back, placementAlong: 200, beside: 'row' })!;
+  const wallOf = (c: EditorCabinet) => room.walls.find(w => standsAgainst(room, w.id, c, c.state))?.id;
+  const first = add('base');
+  assert.equal(wallOf(first), back, 'the first one stands on the wall in view');
+  const drawers = add('drawers');
+  assert.equal(wallOf(drawers), back); near(Math.abs(drawers.x - first.x), (first.state.w + drawers.state.w) / 2, 'right beside the first');
+  // A piece that is no kitchen unit is chosen: the row is joined all the same.
+  s.wardrobes.push({ ...unit(50, 'base', 0, 200), state: createEditorState(platform, 'reach') } as never); s.activeWardrobe = 50; s.nextWardrobeId = 51;
+  const wall = add('upper');
+  assert.equal(wallOf(wall), back, 'a wall cabinet hangs on the same wall'); near(wall.y, 142, 'at its own height, over the row');
+  s.wardrobes = s.wardrobes.filter(c => c.id !== 50);
+  const tall = add('tall');
+  near(tall.y, 0, 'a tall one stands on the floor'); assert.equal(wallOf(tall), back, 'in the row');
+  const walls: (string | undefined)[] = [];
+  for (let n = 0; n < 30 && (!n || walls.at(-1)); n++) walls.push(wallOf(add('base')));
+  assert.ok(new Set(walls.filter(Boolean)).size > 1, 'the row is full: it goes on to another wall');
+  assert.equal(walls.at(-1), undefined, 'no wall has a place');
+  const last = s.wardrobes.at(-1)!;
+  near(last.x, Math.round((bounds.x0 + bounds.x1) / 2), 'the middle of the room'); near(last.z, Math.round((bounds.z0 + bounds.z1) / 2), 'across too');
+});
+
+test('a unit added with no row asked for goes straight into the middle of the room, with no search for a place', () => {
   const room = rectangleStudio(400, 300, 260), s: EditorScene = { ...scene(unit(1, 'base', 0, 0, 0, 60, 'sink')), studio: room };
   const commands = createSceneCommands(() => s, { studioCtx: platformPort, initialDesign: preset => createEditorState(platform, preset) });
   const bounds = studioBounds(room)!;
