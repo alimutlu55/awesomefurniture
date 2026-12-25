@@ -282,6 +282,24 @@ test('Drawings: each line opens what it names', { timeout }, async t => {
   assert.deepEqual(open.errors, []);
 });
 
+test('a set of drawings that cannot be made says each fault once, leads to the check, and goes to the sheet asked for', { timeout }, async t => {
+  const open = await wardrobes(t);
+  await choose(open, 0);
+  await page.press('Size');
+  await page.type(/^Width/, '300');
+  await page.key('Escape');
+  await page.press('Drawings');
+  await page.press(/^Technical drawings/);
+  const banner = root(open).querySelector('.drawings-release span')!.textContent!, faults = banner.split('. ').slice(1).join('. ').replace(/\.$/, '').split('; ');
+  assert.ok(faults.length && new Set(faults).size === faults.length, banner);
+  const jump = root(open).querySelector<HTMLSelectElement>('.drawings-jump')!, sheets = root(open).querySelectorAll('.drawings-sheet img');
+  assert.deepEqual([...jump.options].map(({ textContent }) => textContent), [...sheets].map(sheet => sheet.getAttribute('alt')));
+  await page.press('Fix in Design check');
+  assert.equal(page.all('dialog', 'Technical drawings').length, 0);
+  assert.ok(root(open).querySelector('.insight.show'), 'the check is open');
+  assert.deepEqual(open.errors, []);
+});
+
 test('Drawings says how much is to be fixed, on its button and on its page, as the design is now', { timeout }, async t => {
   const open = await wardrobes(t), said = () => root(open).querySelector('[data-section="drawings"] small')?.textContent;
   assert.equal(said(), undefined);

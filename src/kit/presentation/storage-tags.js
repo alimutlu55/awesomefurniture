@@ -21,7 +21,6 @@ export function issueTags(message) {
         [/seasonal storage starts/, 'Boxes below reach line'],
         [/box count exceeds|allocation exceeds/, 'Box limit exceeded'],
         [/switched off/, 'Boxes disabled'],
-        [/cost.*over/, 'Over budget'],
         [/overlap/, 'Overlap'],
         [/outside.*(?:geometry|space)|fixed coordinates/, 'Outside section'],
         [/contents exceed/, 'Height exceeded'],

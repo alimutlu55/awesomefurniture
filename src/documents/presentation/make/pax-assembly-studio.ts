@@ -1,12 +1,15 @@
 import { Vector3 } from 'three';
-import { PAX_CHAPTERS, PAX_KITS, PAX_MANUAL, paxDetail, paxLayout, paxState } from '../../../build/domain/pax-assembly';
+import { PAX_CHAPTERS, PAX_KITS, PAX_MANUAL, paxDetail, paxKitFor, paxLayout, paxState } from '../../../build/domain/pax-assembly';
 import { playhead, type Timeline } from '../../../build/domain/make-timeline';
 import type { MakePiece } from '../../../build/domain/make-parts';
 import type { DirectorCamera } from './make-director';
 
-export function paxKitPicker() {
+/** The guide for a purchased PAX kit: for a wardrobe the size of one, or with sliding doors; nothing for any other piece. */
+export function paxKitPicker({ size, sliding, piece }: MakePiece) {
+  const fits = paxKitFor(size), shown = fits < 0 ? PAX_KITS.length - 1 : fits;
+  if (piece.design.product || (fits < 0 && !sliding)) return '';
   return '<label class="make-pax-size"><span>PAX sliding door kit</span><select data-pax-size aria-label="PAX kit size">'
-    + PAX_KITS.map((kit, i) => `<option value="${i}"${i === 3 ? ' selected' : ''}>${kit.width} × ${kit.height} cm</option>`).join('')
+    + PAX_KITS.map((kit, i) => `<option value="${i}"${i === shown ? ' selected' : ''}>${kit.width} × ${kit.height} cm</option>`).join('')
     + '</select></label><button type="button" class="make-studio-shortcut" data-pax-assembly><span class="make-studio-symbol">▷</span>'
     + '<span><b>Install PAX sliding doors</b><small>Assembly guide for a purchased PAX kit</small></span><span>›</span></button>';
 }

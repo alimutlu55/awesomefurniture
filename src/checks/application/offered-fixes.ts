@@ -3,7 +3,8 @@ import type { DrawingInput } from '../../furniture/domain/placed-piece';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 import { createMisfit } from '../../build/application/projects/misfit';
 import type { EngineFinding, Evaluation, Fix, FixAction } from '../domain/rules/engine-rules';
-import { planBaySplit } from '../../furniture/domain/geometry/wardrobe-rules/bay-split';
+import { planBayParts } from '../../furniture/domain/geometry/wardrobe-rules/bay-split';
+import { noPartition } from '../domain/rules/split-fix';
 import { createSceneCommands } from '../../layout/application/commands/scene-commands';
 
 /**
@@ -25,8 +26,8 @@ export function createOfferedFixes({ studioCtx }: { readonly studioCtx: StudioCo
     return createSceneCommands(() => scene, { studioCtx }).setWallStrip(side, width);
   }
   /** Why the editor would not keep this bay parted as the design stands; null where it would. */
-  function whyNotSplit(input: DrawingInput, { piece, bay }: Extract<FixAction, { kind: 'split-bay' }>): string | null {
-    const before = sceneOf(input, piece), after = structuredClone(before), one = after.wardrobes.find(({ id }) => id === piece)!, plan = planBaySplit(studioCtx, one.state, bay);
+  function whyNotSplit(input: DrawingInput, { piece, bay, parts = 2 }: Extract<FixAction, { kind: 'split-bay' }>): string | null {
+    const before = sceneOf(input, piece), after = structuredClone(before), one = after.wardrobes.find(({ id }) => id === piece)!, plan = planBayParts(studioCtx, one.state, bay, parts);
     if (plan.ok === false) return plan.reason;
     one.state = plan.design;
     return newMisfit(before, after)?.what ?? null;
@@ -39,16 +40,16 @@ export function createOfferedFixes({ studioCtx }: { readonly studioCtx: StudioCo
   function offered(input: DrawingInput, evaluation: Evaluation): Evaluation {
     const tried = new Map<string, string | null>();
     const splitRefused = (action: Extract<FixAction, { kind: 'split-bay' }>): string | null => {
-      const bay = `${action.piece}.${action.bay}`;
-      if (!tried.has(bay)) tried.set(bay, whyNotSplit(input, action));
-      return tried.get(bay) ?? null;
+      const split = `${action.piece}.${action.bay}.${action.parts}`;
+      if (!tried.has(split)) tried.set(split, whyNotSplit(input, action));
+      return tried.get(split) ?? null;
     };
     /** A finding with this fix as it can be made. A `why` that ends in a full stop names the strip already. */
     const asOffered = (finding: EngineFinding, fix: Fix): EngineFinding => {
       const { action } = fix;
       if (action.kind === 'wall-strip' && !takesStrip(input, action)) return inWords(finding, fix, finding.why.endsWith('.') ? '' : fix.label);
       const why = action.kind === 'split-bay' ? splitRefused(action) : null;
-      return why === null ? finding : inWords(finding, fix, `A partition from top to bottom does not go here: ${why}`);
+      return why === null ? finding : inWords(finding, fix, noPartition(why));
     };
     return { ...evaluation, findings: evaluation.findings.map(finding => finding.fixes.reduce(asOffered, finding)) };
   }

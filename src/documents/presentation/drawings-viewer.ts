@@ -31,6 +31,9 @@ interface Ports {
   /** Pays for a drawing set (the first is free; a design stays open for its pass). Absent: drawings are free. */
   credits?: { badge(target: HTMLElement, feature: CreditFeatureKey): void; charge(feature: CreditFeatureKey): Promise<boolean> } | null;
   track?: TrackEvent | undefined;
+  toast(message: string): void;
+  /** Opens the Design check, where what blocks a set is fixed. Absent: the business has it switched off. */
+  openCheck?(): void;
   /** PDF Producer metadata (studio name). */
   producer: string;
 }
@@ -58,7 +61,7 @@ const fileName = (project: string) => fileNameOf(project + ' ' + translate('Tech
 /** "Technical drawings" in the editor menu: the design as a carpenter's drawing set (plan and wall elevations, every
  * dimension in millimetres) on A3 sheets to read on screen, zoomed, and saved as a PDF file the app writes itself. */
 export function bindDrawingsViewer(ports: Ports) {
-  const { studioCtx, dom, lifetime, scene, closeMenu, credits = null, track = () => {}, producer } = ports;
+  const { studioCtx, dom, lifetime, scene, closeMenu, credits = null, track = () => {}, producer, toast, openCheck } = ports;
   const { releaseDrawings } = createDrawingRelease({ studioCtx });
   const { document } = dom, page = dom.host.ownerDocument, menu = dom.$('#menu'), item = document.createElement('button');
   item.className = 'mi'; item.type = 'button'; item.setAttribute('role', 'menuitem');
@@ -71,14 +74,15 @@ export function bindDrawingsViewer(ports: Ports) {
   panel.className = 'drawings'; panel.hidden = true;
   panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', 'Technical drawings');
   panel.innerHTML = '<header class="drawings-bar"><div class="drawings-title"><h2>Technical drawings</h2><span class="drawings-count"></span></div>'
-    + '<div class="drawings-tools"><div class="drawings-zoom" role="group" aria-label="Zoom"><button type="button" data-zoom="-1" aria-label="Zoom out">−</button>'
+    + '<div class="drawings-tools"><select class="drawings-jump" aria-label="Go to sheet"></select><div class="drawings-zoom" role="group" aria-label="Zoom"><button type="button" data-zoom="-1" aria-label="Zoom out">−</button>'
     + '<button type="button" data-zoom="1" aria-label="Zoom in">+</button></div><button type="button" class="drawings-pdf">Save as PDF</button></div>'
     + '<button type="button" class="drawings-close" aria-label="Close technical drawings">×</button></header>'
-    + '<p class="drawings-release" role="status" hidden></p>'
+    + '<div class="drawings-release" role="status" hidden><span></span><button type="button" hidden>Fix in Design check</button></div>'
     + '<div class="drawings-sheets" tabindex="0" aria-label="Sheets"></div>';
   dom.$('#app').append(panel);
   const list = panel.querySelector<HTMLElement>('.drawings-sheets')!, count = panel.querySelector<HTMLElement>('.drawings-count')!;
-  const release = panel.querySelector<HTMLElement>('.drawings-release')!, save = panel.querySelector<HTMLButtonElement>('.drawings-pdf')!;
+  const jump = panel.querySelector<HTMLSelectElement>('.drawings-jump')!;
+  const release = panel.querySelector<HTMLElement>('.drawings-release')!, said = release.querySelector('span')!, toCheck = release.querySelector('button')!, save = panel.querySelector<HTMLButtonElement>('.drawings-pdf')!;
   let scale = 1, current: DrawingRelease | null = null;
   const saveLoading = createLoadingState(save);
   let disposed = false, generation = 0;
@@ -94,6 +98,16 @@ export function bindDrawingsViewer(ports: Ports) {
     panel.querySelector<HTMLButtonElement>('[data-zoom="1"]')!.disabled = next >= MAX_ZOOM - .001;
   };
   const step = (dir: number) => zoomTo(dir > 0 ? ZOOMS.find(z => z > scale + .01) ?? MAX_ZOOM : [...ZOOMS].reverse().find(z => z < scale - .01) ?? MIN_ZOOM);
+  /** The sheets as they lie in the list, and the one that is read: the last that starts in the upper half of the view. */
+  const sheets = () => [...list.querySelectorAll<HTMLElement>('.drawings-sheet')];
+  function markSheet() {
+    const { top, height } = list.getBoundingClientRect();
+    jump.selectedIndex = Math.max(0, sheets().filter(sheet => sheet.getBoundingClientRect().top <= top + height / 2).length - 1);
+  }
+  function goTo(sheet: number) {
+    const to = sheets()[sheet];
+    if (to) list.scrollTop += to.getBoundingClientRect().top - list.getBoundingClientRect().top - parseFloat(getComputedStyle(list).paddingTop || '0');
+  }
   /** Makes the set from the scene as it is now, checked for manufacture (drawing-release.ts). */
   function build() {
     const s = scene();
@@ -102,13 +116,20 @@ export function bindDrawingsViewer(ports: Ports) {
     // Each sheet is its own SVG document, as it prints: its hatching and styles resolve inside it, not in the editor.
     list.innerHTML = pages.map((sheet, i) => '<figure class="drawings-sheet"><img alt="' + (sheet.number + ' ' + sheet.title).replace(/"/g, '') + '" src="data:image/svg+xml;charset=utf-8,'
       + encodeURIComponent(marksToSvg(marks[i]!, { w: PAPER.w, h: PAPER.h }, String(sheet.number), sheet.title)) + '"></figure>').join('');
+    jump.replaceChildren(...pages.map(({ number, title }) => {
+      const option = document.createElement('option');
+      option.textContent = number + ' ' + title; option.translate = false; // A sheet's title is in the page's language already.
+      return option;
+    }));
     const checks = pages[0]?.issues?.length ?? 0;
     count.textContent = pages.length + (pages.length === 1 ? ' sheet' : ' sheets') + ' · A3 · mm' + (checks ? ' · ' + checks + (checks === 1 ? ' thing' : ' things') + ' to check' : '');
     count.classList.toggle('has-checks', checks > 0);
     // Fail closed: a set with blocking findings says so above the sheets, on every sheet and on the button.
     release.hidden = validation.ready;
-    release.textContent = validation.ready ? '' : 'Not for manufacture: ' + blocking.length + (blocking.length === 1 ? ' blocking finding' : ' blocking findings') + '. '
-      + blocking.slice(0, 3).map(f => f.message).join('; ') + (blocking.length > 3 ? '; see the Manufacturing check sheet' : '') + '.';
+    toCheck.hidden = !openCheck || blocking.every(f => f.area === 'drawing');
+    const what = [...new Set(blocking.map(f => f.message))];
+    said.textContent = validation.ready ? '' : 'Not for manufacture: ' + blocking.length + (blocking.length === 1 ? ' blocking finding' : ' blocking findings') + '. '
+      + what.slice(0, 3).join('; ') + (what.length > 3 ? '; see the Manufacturing check sheet' : '') + '.';
     save.textContent = validation.ready ? 'Save as PDF' : 'Save review PDF';
     save.title = validation.ready ? 'Save the drawings, checked for manufacture' : 'Save the drawings marked NOT FOR MANUFACTURE';
     return { blocking: blocking.length, rules: [...new Set(blocking.map(f => f.rule))], checks, summary: sceneSummary(s) };
@@ -117,18 +138,20 @@ export function bindDrawingsViewer(ports: Ports) {
   async function open(trigger: HTMLElement = item) {
     closeMenu();
     if (opening) return;
+    // Before anything is paid: a set of an empty room is worth no one's free one.
+    if (!scene().wardrobes.length) { toast('There is no furniture in the room yet. Add a piece first.'); return; }
     opening = true;
     opener = trigger;
     const token = ++generation;
     try {
       if (credits && !await credits.charge(FEATURE)) return;
       if (disposed || token !== generation) return;
-      list.replaceChildren(createLoadingPlaceholder(page, 'Preparing your drawings…', 'canvas'));
+      list.replaceChildren(createLoadingPlaceholder(page, 'Preparing your drawings…', 'canvas')); jump.replaceChildren();
       count.textContent = 'Preparing your drawings…'; panel.hidden = false; save.disabled = true;
       panel.querySelector<HTMLButtonElement>('.drawings-close')!.focus();
       await paintLoading(panel);
       if (disposed || panel.hidden || token !== generation) return;
-      const built = build(); scale = 1; zoomTo(1); list.scrollTo(0, 0);
+      const built = build(); scale = 1; zoomTo(1); list.scrollTo(0, 0); jump.selectedIndex = 0;
       track('drawings_opened', { sheet_count: current!.pages.length, ready_for_manufacture: current!.validation.ready, blocking_findings_count: built.blocking,
         blocking_rule_ids: built.rules, review_issues_count: built.checks, wardrobe_count: built.summary.wardrobes, kitchen_unit_count: built.summary.kitchens });
     } catch {
@@ -151,11 +174,14 @@ export function bindDrawingsViewer(ports: Ports) {
   }
   lifetime.listen(item, 'click', () => { void open(); });
   lifetime.listen(panel.querySelector('.drawings-close')!, 'click', close);
+  lifetime.listen(toCheck, 'click', () => { close(); openCheck?.(); });
+  lifetime.listen(jump, 'change', () => { goTo(jump.selectedIndex); });
+  lifetime.listen(list, 'scroll', markSheet);
   lifetime.listen(save, 'click', () => {
     if (saveLoading.active || !current) return;
     saveLoading.start(); save.disabled = true;
     void paintLoading(save).then(savePdf).catch(() => {
-      release.hidden = false; release.textContent = 'The PDF could not be prepared. Please try again.';
+      release.hidden = false; toCheck.hidden = true; said.textContent = 'The PDF could not be prepared. Please try again.';
     }).finally(() => { saveLoading.stop(); save.disabled = false; });
   });
   lifetime.listen(panel.querySelector('.drawings-zoom')!, 'click', e => {
@@ -167,7 +193,7 @@ export function bindDrawingsViewer(ports: Ports) {
     const e = event as KeyboardEvent;
     if (e.key === 'Escape') { e.stopPropagation(); close(); }
     if (e.key !== 'Tab') return;
-    const focusable = [...panel.querySelectorAll<HTMLElement>('button:not(:disabled),[tabindex="0"]')];
+    const focusable = [...panel.querySelectorAll<HTMLElement>('button:not(:disabled):not([hidden]),select,[tabindex="0"]')];
     const edge = e.shiftKey ? focusable[0] : focusable.at(-1), next = e.shiftKey ? focusable.at(-1) : focusable[0];
     if (page.activeElement === edge) { e.preventDefault(); next?.focus(); }
   });

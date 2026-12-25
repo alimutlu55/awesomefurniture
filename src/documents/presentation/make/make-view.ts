@@ -6,7 +6,7 @@ import { getDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import { pieceCutLayout, type CutLayout } from '../../../build/domain/make-cut-layout';
 import { makePiece, type MakePiece } from '../../../build/domain/make-parts';
 import { findingHoles } from '../../../build/domain/make-assembly';
-import { lengthText, onLengthUnitChange } from '../../../kit/presentation/length-unit-state';
+import { lengthText, lengthWithUnit, onLengthUnitChange } from '../../../kit/presentation/length-unit-state';
 import { onLanguageChange } from '../../../kit/presentation/i18n/language';
 import { animateMobileSheetClose } from '../../../kit/presentation/mobile-sheet-motion.js';
 import { createMake3d, MAKE_LAYER, type MakeLook } from './make-3d';
@@ -127,7 +127,7 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
     st.marks = key;
     overlay.setAttribute('viewBox', `0 0 ${w} ${h}`);
     const shown = { ...st, open: st.open > .02 ? st.open : 0, fixing: st.filming ? player.fixing() : null, adjusting: st.filming ? player.adjusting()?.gaps ?? null : null };
-    overlay.innerHTML = marksSvg(st.piece, shown, projector(), b => make3d.offsetOf(b), length, { w, h });
+    overlay.innerHTML = marksSvg(st.piece, shown, projector(), b => make3d.offsetOf(b), length, { w, h }, undefined, lengthWithUnit);
     return true;
   }
 

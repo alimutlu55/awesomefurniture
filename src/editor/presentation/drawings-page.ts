@@ -3,6 +3,8 @@ import { groupHeading, nothingHere, row } from '../../kit/presentation/section-p
 
 /** One thing the workshop needs, as the part of the editor that makes it gives it to the page. */
 export interface WorkshopTool {
+  /** What its line says under its name, where that is not what the page says of it. */
+  readonly note?: string;
   open(trigger?: HTMLElement): void;
   /** Puts what it says of itself (its price, what is still to fix) at the end of its line. Answers how to bring that up to
    * date, where it does not do so itself. */
@@ -33,7 +35,7 @@ const CHECK = 'Check it', TAKE = 'Take it to the workshop', SHOW = 'Show it';
 const LINES: Readonly<Record<WorkshopToolId, Line>> = {
   check: { heading: CHECK, icon: 'built', title: 'Design check', note: 'Weights, gaps and safety' },
   storage: { heading: CHECK, icon: 'stores', title: 'Storage and fit', note: 'How much it holds' },
-  drawings: { heading: TAKE, icon: 'drawings', title: 'Technical drawings', note: 'PDF with every size', bare: true },
+  drawings: { heading: TAKE, icon: 'drawings', title: 'Technical drawings', note: 'PDF with every size' },
   pictures: { heading: TAKE, icon: 'camera', title: 'Export images & 3D', note: 'PNG and 3D files' },
   share: { heading: SHOW, icon: 'share', title: 'Share', note: 'A link anyone can open', bare: true },
 };
@@ -56,7 +58,7 @@ export function createDrawingsPage({ document, frame, workshop, furnished }: Dra
     const groups = [...new Set(lines.map(({ heading }) => heading))].map(heading => ({ heading, lines: lines.filter(line => line.heading === heading) }));
     panel.innerHTML = '<div data-bare>' + nothingHere('There is no furniture in the room yet. Add a piece first.', '<button type="button" class="bar-do" data-tool="add">Add furniture</button>') + '</div>'
       + groups.map(({ heading, lines }) => `<div${only(!lines.some(({ bare }) => bare))}>${groupHeading(heading)}<div class="bar-rows">`
-        + lines.map(({ tool, icon, title, note, bare }) => row({ attributes: `data-tool="${tool}"${only(!bare)}`, icon, title, note })).join('') + '</div></div>').join('');
+        + lines.map(({ tool, icon, title, note, bare }) => row({ attributes: `data-tool="${tool}"${only(!bare)}`, icon, title, note: workshop[tool]!.note ?? note })).join('') + '</div></div>').join('');
     frame.append(panel);
     return { panel, refresh: [...panel.querySelectorAll<HTMLElement>('.bar-row')].flatMap(line => workshop[line.dataset.tool!]!.tag?.(line) ?? []) };
   }

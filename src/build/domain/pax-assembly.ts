@@ -10,6 +10,9 @@ export const PAX_KITS = [
 ] as const;
 export type PaxKit = typeof PAX_KITS[number];
 
+/** The kit a piece this wide and high takes, by its place in PAX_KITS, a centimetre either way; -1 where none does. */
+export const paxKitFor = ({ w, h }: { readonly w: number; readonly h: number }) => PAX_KITS.findIndex(kit => Math.abs(kit.width - w) <= 1 && Math.abs(kit.height - h) <= 1);
+
 export const PAX_CHAPTERS = [
   { id: 'cabinet', title: 'Level and secure the PAX frames', seconds: 4, pages: '5–7',
     instruction: 'With two people, confirm both PAX frames are upright, level, flush at the front and anchored to the wall. ' +

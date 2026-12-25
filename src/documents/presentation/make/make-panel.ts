@@ -48,11 +48,12 @@ export function pieceTabs(view: PanelView) {
     || view.piece.parts.some(p => partRoute(p.boards[0]!) === 'cnc' || !!p.boards[0]!.form);
   const body = view.tab === 'hardware' ? createMakePanelTabs({ studioCtx: view.studioCtx }).hardwareTab(view.piece, allowAssembly, view.methods)
     : view.tab === 'cutting' ? cuttingTab(view.cut(), stockSheetOf(view.piece.piece.design), view.material, allowDrawings, hasMachining) : partsList(view);
-  const studioShortcut = allowAssembly
+  // The film and the guide are about the parts: over the hardware and the sheets they would only stand in the way.
+  const studioShortcut = allowAssembly && view.tab === 'parts'
     ? lowCard({ attributes: 'data-assembly', art: PLAY, title: 'Assembly Studio', text: 'Watch and explore, step by step.' })
       + '<button type="button" class="make-studio-shortcut sheet-only" data-assembly><span class="make-studio-symbol">▷</span>'
       + '<span><b>Assembly Studio</b><small>Watch and explore, step by step.</small></span><span>›</span></button>'
-      + (!view.piece.piece.design.product ? paxKitPicker() : '')
+      + paxKitPicker(view.piece)
     : '';
   return tabsHtml(view.tab) + studioShortcut + body;
 }

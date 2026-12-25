@@ -35,7 +35,7 @@ export const createInsightFixes = ({ model, studioCtx, commands, sceneCommands, 
   }
   return (action: FixAction): boolean => applyFix(action, {
     scene: () => model.scene, select: id => selectionState.toFurniture({ piece: id }),
-    splitSelectedBay: () => commands.splitBay(), thickerShelves: makeCommands.thickerShelves,
+    splitSelectedBay: parts => commands.splitBay(parts), thickerShelves: makeCommands.thickerShelves,
     topThickness: mm => sceneCommands.setTop({ thicknessMm: mm }),
     setConstruction: makeCommands.setConstruction,
     setBayWidths: commands.setBayWidths, setSliding: commands.setSlidingDoors, raiseItem: commands.raiseItem,
