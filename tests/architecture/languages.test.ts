@@ -79,3 +79,10 @@ test('a panel is headed by the very word on its button', () => {
       assert.equal(messages[`${word} (tool)`], undefined, `${code}: "${word}" has no second word for its button`);
   }
 });
+
+test('the sections of the settings panel are found by a mark, never by the words of their headings', () => {
+  const page = readFileSync('src/editor/presentation/editor.html', 'utf8'), panel = page.slice(page.indexOf('id="left-body"'), page.indexOf('</aside>', page.indexOf('id="left-body"')));
+  const headings = panel.match(/<h2\b[^>]*>/g) ?? [];
+  assert.ok(headings.length);
+  for (const heading of headings) assert.match(heading, /data-wardrobe-section="/);
+});

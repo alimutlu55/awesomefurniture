@@ -5733,5 +5733,13 @@
   "Open (space)": "Abierto",
   "Top (of a piece)": "Tapa",
   "Square (edge)": "Recto",
-  "See how it is built.": "Mira cómo se construye."
+  "See how it is built.": "Mira cómo se construye.",
+  "Draw wall": "Dibujar pared",
+  "Draw walls from point to point": "Dibuja paredes de punto a punto",
+  "Tap where the wall starts": "Toca donde empieza la pared",
+  "Tap where it ends": "Toca donde termina",
+  "Plinth, panels and thicknesses": "Zócalo, paneles y grosores",
+  "Length {0}": "Longitud {0}",
+  "Width {0}": "Ancho {0}",
+  "Ceiling height {0}": "Altura del techo {0}"
 }

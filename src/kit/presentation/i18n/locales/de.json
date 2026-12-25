@@ -5733,5 +5733,13 @@
   "Open (space)": "Offen",
   "Top (of a piece)": "Platte",
   "Square (edge)": "Gerade",
-  "See how it is built.": "Sehen Sie, wie es gebaut wird."
+  "See how it is built.": "Sehen Sie, wie es gebaut wird.",
+  "Draw wall": "Wand zeichnen",
+  "Draw walls from point to point": "Wände von Punkt zu Punkt zeichnen",
+  "Tap where the wall starts": "Tippen Sie auf den Anfang der Wand",
+  "Tap where it ends": "Tippen Sie auf das Ende",
+  "Plinth, panels and thicknesses": "Sockel, Platten und Dicken",
+  "Length {0}": "Länge {0}",
+  "Width {0}": "Breite {0}",
+  "Ceiling height {0}": "Deckenhöhe {0}"
 }

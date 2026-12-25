@@ -1,5 +1,5 @@
 import { cabinetBox, pieceWall, selectedPiece } from '../domain/pieces/pieces';
-import { STUDIO_LIMITS, cornerDegree, wallFace, wallLine } from '../../design/domain/studio/studio';
+import { STUDIO_LIMITS, cornerDegree, roomHeight, wallFace, wallLine } from '../../design/domain/studio/studio';
 import type { OpeningKind, Studio, StudioWall } from '../../design/domain/studio/studio';
 import { moveCorner, moveOpening2D, moveWall, removeOpening, removeWall, splitWall } from '../../room/domain/studio-edit';
 import { OPENING_KINDS } from '../../design/domain/studio/wall-utilities';
@@ -11,6 +11,7 @@ import { cornerAngle, furthestValid, openingMeasures, wallGap } from '../../room
 import { ceilingOf, startExtend, wallOf, wantedRoom, type DragView, type RoomDrag, type WantedRoom } from '../../room/presentation/studio-handle-drags';
 import { measureNumber, unitSuffix } from '../../kit/presentation/editor-format.js';
 import { outerEdgeHeight, setOuterEdgeHeight } from '../../room/domain/ceiling-edge';
+import { rectangleRoom } from '../../room/domain/room-part-tools';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 
 const f = (v: number) => measureNumber(Math.round(v * 10) / 10) + unitSuffix();
@@ -82,9 +83,23 @@ export function createStudioEditor({ model, sceneCommands, history, redraws, pic
     const o = { x: line.nx * RULER, z: line.nz * RULER }, y = w.height + 12;
     return { a: { x: face.from.x + o.x, y, z: face.from.z + o.z }, b: { x: face.to.x + o.x, y, z: face.to.z + o.z }, text: f(face.length) };
   }
+  /** The room's own sizes, by the names their sliders have in Size: along the two walls that are its length and width, and up a corner. */
+  function roomRulers(studio: Studio): RoomMeasure[] {
+    const plan = rectangleRoom(studio), at = (id?: string) => { const w = wallOf(studio, id ?? ''), line = w && wallLine(studio, w), face = w && wallFace(studio, w); return line && face ? { line, face } : null; };
+    const side = (name: 'Length' | 'Width', id?: string): RoomMeasure | null => {
+      const wall = at(id);
+      if (!wall) return null;
+      const { face, line } = wall, p = (q: { x: number; z: number }) => ({ x: q.x + line.nx * RULER, y: 1, z: q.z + line.nz * RULER });
+      return { a: p(face.from), b: p(face.to), text: (name === 'Length' ? 'Length ' : 'Width ') + f(face.length) };
+    };
+    const corner = at(plan?.along ?? studio.walls[0]?.id)?.face.from, height = roomHeight(studio);
+    const up: RoomMeasure | null = corner ? { a: { ...corner, y: 0 }, b: { ...corner, y: height }, text: 'Ceiling height ' + f(height), axis: 'height' } : null;
+    return [side('Length', plan?.along), side('Width', plan?.across), up].filter((m): m is RoomMeasure => !!m);
+  }
   /** Rulers for the selection and adjoining surfaces affected by a drag. */
   function measures(): RoomMeasure[] {
     const studio = drag?.last ?? room(), s = selection();
+    if (studio && !s && callbacks.sizingRoom()) return roomRulers(studio);
     if (!studio || !s) return [];
     const w = selectedWall(studio);
     if (!w) return [];

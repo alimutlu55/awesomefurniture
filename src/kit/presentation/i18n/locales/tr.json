@@ -5733,5 +5733,13 @@
   "Open (space)": "Açık",
   "Top (of a piece)": "Üst tabla",
   "Square (edge)": "Düz",
-  "See how it is built.": "Nasıl yapıldığını görün."
+  "See how it is built.": "Nasıl yapıldığını görün.",
+  "Draw wall": "Duvar çiz",
+  "Draw walls from point to point": "Noktadan noktaya duvar çizin",
+  "Tap where the wall starts": "Duvarın başladığı yere dokunun",
+  "Tap where it ends": "Bittiği yere dokunun",
+  "Plinth, panels and thicknesses": "Baza, paneller ve kalınlıklar",
+  "Length {0}": "Uzunluk {0}",
+  "Width {0}": "Genişlik {0}",
+  "Ceiling height {0}": "Tavan yüksekliği {0}"
 }

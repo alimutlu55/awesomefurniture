@@ -58,7 +58,7 @@ export function createLeftBar({ document, app, rail, foot, wide, panels, choice,
   /** The section that was open last. */
   let last: SectionId | null = null;
   let opening = false;
-  /** Measure or Copy finish has the room: the settings panel gave way to it. */
+  /** Measure, Draw wall or Copy finish has the room: the panel gave way to it, and is back when that is done. */
   let busy = false;
   /** The person closed the panel, and has not opened one since. */
   let away = false;
@@ -148,6 +148,8 @@ export function createLeftBar({ document, app, rail, foot, wide, panels, choice,
     // The bar has just come, the window being wide enough now: what is open was a sheet, and opens again as a panel.
     const came = !app.hasAttribute('data-left-bar');
     if (came) draw();
+    const picking = app.classList.contains('picking');
+    if (picking && !busy) panels.close();
     const now = choice.now(), before = was, added = edits() !== seen, at = panels.section();
     const other = !before || now.key !== before.key || now.kind !== before.kind;
     const first = sectionsFor(now.tools)[0];
@@ -164,7 +166,7 @@ export function createLeftBar({ document, app, rail, foot, wide, panels, choice,
     // With no panel open the first section opens, but not where the person closed it, and not while a tool has the room.
     // When that is done, or the bar is back, the one that was open is too.
     const back = busy || came;
-    busy = app.classList.contains('picking');
+    busy = picking;
     if (now.opens && !away && !panels.any() && !busy) {
       const next = back && pressed && sectionTool(pressed, now.tools) ? pressed : first;
       if (next) open(next, false);

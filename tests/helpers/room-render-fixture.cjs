@@ -95,7 +95,7 @@ exports.roomRenderFixture = function (t, { run = 'along', width = 1280, wardrobe
     const disposers = [], lifetime = { cleanup: fn => disposers.push(fn) };
     let renderer;
     const editor = createStudioEditor({ studioCtx: PLATFORM_STUDIO, model, sceneCommands: commands, picking, selectionState, changes, history, redraws,
-        callbacks: { leaveFurniture() { selectionState.change({ focusOn: false }); }, selectionChanged() {}, openFields() {}, report: m => messages.push(m) } });
+        callbacks: { leaveFurniture() { selectionState.change({ focusOn: false }); }, selectionChanged() {}, openFields() {}, report: m => messages.push(m), sizingRoom: () => false } });
     const inspector = { inside: () => false, updateItemBar() {}, crumbUI() {} };
     const shapeInspector = createShapeInspector({ studioCtx: PLATFORM_STUDIO, dom, model, sceneCommands: commands, picking, selectionState,
         history, redraws, callbacks: {} });
