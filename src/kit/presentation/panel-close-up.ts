@@ -3,8 +3,10 @@ import type { SettingsPanel } from './settings-panel';
 /** A view of the camera: where it looks from and at (camera-controller.js camNow). */
 interface Pose { az: number; el: number; dist: number; x: number; y: number; z: number }
 
-export interface PieceCloseUpPorts {
+export interface PanelCloseUpPorts {
   readonly settings: SettingsPanel;
+  /** Whether the panel is a sheet over the room, as on a phone. Beside the room it hides nothing of it. */
+  sheet(): boolean;
   /** The canvas the model is drawn on: a drag on it is the person moving the view. */
   readonly canvas: HTMLElement;
   readonly camera: {
@@ -15,11 +17,9 @@ export interface PieceCloseUpPorts {
   };
   /** The view's own zoom, which a framing sets back (camera-types.ts). */
   readonly cameraState: { vzT: number };
-  /** Whether one piece among several is chosen: it is small in a view of the whole room. */
-  near(): boolean;
-  /** Hears of every change, what is chosen among them. */
-  readonly changes: { listen(heard: () => void): () => void };
-  /** The piece that is chosen: where it stands (centimetres, its turn in degrees) and its size. */
+  /** Whether the panel is one piece's among several: it is small in a view of the whole room. */
+  applies(): boolean;
+  /** The piece the panel is for: where it stands (centimetres, its turn in degrees) and its size. */
   piece(): { readonly id: number; readonly x: number; readonly z: number; readonly y?: number; readonly angle?: number; readonly state: { readonly w: number; readonly h: number; readonly d: number } } | undefined;
   /** Where a point of the piece's front is on the view: `x` from its left outer face, `y` from its floor (scene-picking.js). */
   frontScreen(x: number, y: number): { readonly x: number; readonly y: number; readonly behind: boolean };
@@ -34,14 +34,15 @@ const LEAST = 200;
 const BUTTONS = 66;
 
 /**
- * The view moves in on a piece that is tapped among several (a cabinet in a kitchen), so what is done to it is seen, follows
- * a tap onto another piece, and goes back to where it was once nothing is chosen. A piece alone keeps the view it has, unless
- * the sheet a phone shows its Fronts in leaves part of it out of view: then the view steps back until it is whole again, for
- * as long as the panel is open. Once the person moves the view themselves it is theirs: it stays as they left it.
+ * A phone's Fronts for one piece among several (a cabinet in a kitchen): the view moves in on the piece while the sheet is
+ * open, so a change to its doors is seen, follows a tap onto another piece, and goes back to where it was when the sheet
+ * closes. A piece alone keeps the view it has, unless the sheet leaves part of it out of view: then the view steps back until
+ * it is whole again. Once the person moves the view themselves it is theirs: it stays as they left it. Beside the room, and
+ * for every other panel, the view stays where it is, whatever is chosen.
  */
-export function createPieceCloseUp({ settings, canvas, camera, cameraState, near, changes, piece, frontScreen, lifetime }: PieceCloseUpPorts) {
+export function createPanelCloseUp({ settings, sheet, canvas, camera, cameraState, applies, piece, frontScreen, lifetime }: PanelCloseUpPorts) {
   const win = canvas.ownerDocument.defaultView;
-  let before: (Pose & { vz: number; height: number }) | null = null, moved = false, shown: number | undefined, down: { x: number; y: number } | null = null, dragged = false, frameId = 0;
+  let before: (Pose & { vz: number; height: number }) | null = null, moved = false, shown: number | undefined, down: { x: number; y: number } | null = null, frameId = 0;
   /** The view's height: the camera keeps what it shows the same size as a sheet makes the view shorter (camera-controller.js
    * keepScreenSize), so a distance kept across the panel opening and closing is kept per pixel of height. */
   const height = () => Math.max(1, canvas.getBoundingClientRect().height);
@@ -52,7 +53,7 @@ export function createPieceCloseUp({ settings, canvas, camera, cameraState, near
     shown = p.id;
     // Alone it is seen from where it was, only from further back.
     const { w, d, h } = p.state, turn = (p.angle ?? 0) * Math.PI / 180, y = (p.y ?? 0) + h / 2;
-    if (!near()) {
+    if (!applies()) {
       const now = camera.camNow(), [c, s] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
       camera.frameBox({ x: p.x, z: p.z, w: w * c + d * s, d: w * s + d * c, h, y }, now.az, now.el, 1.08, false, false, true);
       return;
@@ -60,8 +61,7 @@ export function createPieceCloseUp({ settings, canvas, camera, cameraState, near
     const across = Math.max(w, d, LEAST);
     camera.frameBox({ x: p.x, z: p.z, w: across, d: across, h: Math.max(h, LEAST), y }, turn + .2, .16, 1.2, false, false, true);
   }
-  /** Whether there is something to be close to. */
-  const wanted = () => near() || settings.shows('handles');
+  const open = () => sheet() && settings.shows('handles');
   /** Whether the piece's front stands whole in the view, clear of the buttons over it. */
   function whole() {
     const p = piece(), view = canvas.getBoundingClientRect();
@@ -70,7 +70,7 @@ export function createPieceCloseUp({ settings, canvas, camera, cameraState, near
     return [[0, 0], [w, 0], [w, h], [0, h]].map(([x, y]) => frontScreen(x!, y!)).every(c => !c.behind && c.x >= 0 && c.x <= view.width && c.y >= BUTTONS && c.y <= view.height);
   }
   function enter() {
-    if (before || (!near() && whole())) return;
+    if (before || !open() || (!applies() && whole())) return;
     before = { ...camera.camNow(), vz: cameraState.vzT, height: height() }; moved = false;
     frame();
   }
@@ -84,32 +84,25 @@ export function createPieceCloseUp({ settings, canvas, camera, cameraState, near
     camera.cameraFlyTo({ ...back, dist: back.dist * height() / back.height }, true);
     cameraState.vzT = back.vz;
   }
-  /** Goes to the piece that is chosen among several, or to another one, unless the person has taken the view over. */
-  function follow() {
-    if (!near()) return;
-    if (!before) enter(); else if (!moved && piece()?.id !== shown) frame();
-  }
-  /** Once it is close it stays with what is chosen, however that was; a press on the canvas may still become a drag. */
-  const settle = () => { if (before && !wanted()) leave(); else if (before && !down) follow(); };
-  settings.listen(settle);
-  lifetime.cleanup(changes.listen(settle));
-  lifetime.listen(canvas, 'pointerdown', e => { down = { x: (e as PointerEvent).clientX, y: (e as PointerEvent).clientY }; dragged = false; });
+  settings.listen(() => { if (before && !open()) leave(); });
+  lifetime.listen(canvas, 'pointerdown', e => { if (before) down = { x: (e as PointerEvent).clientX, y: (e as PointerEvent).clientY }; });
   lifetime.listen(canvas, 'pointermove', e => {
-    if (!down || Math.hypot((e as PointerEvent).clientX - down.x, (e as PointerEvent).clientY - down.y) <= DRAG) return;
-    dragged = true;
-    if (before) moved = true;
+    if (before && down && Math.hypot((e as PointerEvent).clientX - down.x, (e as PointerEvent).clientY - down.y) > DRAG) moved = true;
   });
   lifetime.listen(canvas, 'wheel', () => { if (before) moved = true; });
-  for (const end of ['pointerup', 'pointercancel']) lifetime.listen(canvas, end, () => { down = null; });
-  // A tap that chose a piece, or another one.
-  lifetime.listen(canvas, 'click', () => { if (!dragged) follow(); });
+  // A tap that chose another piece: the view goes to it, unless the person has taken the view over.
+  lifetime.listen(canvas, 'click', () => {
+    down = null;
+    if (!before || moved || !open() || !applies() || piece()?.id === shown) return;
+    frame();
+  });
   // The sheet a phone shows the panel in leaves less of the view: the piece is fitted again into what is left, a frame
   // after the camera has taken the new size itself.
   const Resize = win?.ResizeObserver, sized = Resize ? new Resize(() => {
-    if (moved || !wanted() || frameId) return;
-    frameId = win!.requestAnimationFrame(() => { frameId = 0; if (moved || !wanted()) return; if (before) frame(); else if (settings.shows('handles')) enter(); });
+    if (moved || !open() || frameId) return;
+    frameId = win!.requestAnimationFrame(() => { frameId = 0; if (moved || !open()) return; if (before) frame(); else enter(); });
   }) : null;
   sized?.observe(canvas);
   lifetime.cleanup(() => { sized?.disconnect(); if (frameId) win?.cancelAnimationFrame(frameId); });
-  return { enter, follow };
+  return { enter };
 }

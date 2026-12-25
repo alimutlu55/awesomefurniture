@@ -42,7 +42,7 @@ import { createSelectionTitle } from './selection-title';
 import { createEditorTools } from './editor-tools';
 import { createDoorsScope } from '../../doors/presentation/doors-scope';
 import { createEqualDoorsOffer } from '../../furniture/presentation/equal-doors-offer';
-import { createPieceCloseUp } from '../../kit/presentation/piece-close-up';
+import { createPanelCloseUp } from '../../kit/presentation/panel-close-up';
 import { editsAndPreviews } from '../../editing/application/redraws';
 import { createSettingsPanel } from '../../kit/presentation/settings-panel';
 import { createNextSteps } from './next-steps';
@@ -278,8 +278,8 @@ export function mountEditorBindings(ports) {
     leftBtns.append(leftClose);
     leftHeader.append(leftTitle, leftBtns);
     $('#left').prepend(leftHeader);
-    const closeUp = createPieceCloseUp({ settings, canvas: $('#view').querySelector('canvas') ?? $('#view'), camera, cameraState, changes, lifetime, piece: () => model.activeCabinet(),
-        frontScreen: picking.frontScreen, near: () => furnitureOpen(selectionState) && model.scene.wardrobes.length > 1 && !!selectionState.focusOn && !tools.several() });
+    const closeUp = createPanelCloseUp({ settings, sheet: () => panelsOverRoom(elements.app), canvas: $('#view').querySelector('canvas') ?? $('#view'), camera, cameraState, lifetime, piece: () => model.activeCabinet(),
+        frontScreen: picking.frontScreen, applies: () => model.scene.wardrobes.length > 1 && !!selectionState.focusOn && !tools.several() });
     const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Finish',
         handles: 'Fronts', 'legs-top': 'Legs & top', 'leaf-front': 'Front', 'drawer-front': 'Front', 'leaf-material': 'Finish', 'drawer-material': 'Finish' };
     const openControls = key => {
@@ -302,7 +302,7 @@ export function mountEditorBindings(ports) {
         elements.app.classList.add('props-open');
         elements.app.classList.remove('props-hidden', 'inspecting', 'adding');
         $('#left').scrollTop = 0;
-        // A panel never moves the view: it stays as the user left it. Fronts moves in on one piece among several (piece-close-up.ts).
+        // A panel never moves the view: it stays as the user left it. A phone's Fronts moves in on one piece among several (panel-close-up.ts).
         camera.camRelease();
         if (key === 'handles') { enterDoors($('#fins')); closeUp.enter(); }
         if (key === 'resize' || key === 'legs-top') changes.tell();
@@ -357,7 +357,7 @@ export function mountEditorBindings(ports) {
         path: () => panelsOverRoom(elements.app) ? [] : title.path(selectionNow()), backTo: title.backTo,
         onStudioFormatChange: format => {
             // Pieces are picked on the model: the plan has one piece chosen.
-            if (format === '2d') { tools.leave(); planner2D?.show(); } else { planner2D?.hide(); closeUp.follow(); }
+            if (format === '2d') { tools.leave(); planner2D?.show(); } else { planner2D?.hide(); }
         },
     });
     const drawingsPage = createDrawingsPage({ document, frame: $('#left-panel'), workshop, furnished: () => model.scene.wardrobes.length > 0 });
