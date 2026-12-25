@@ -45,7 +45,7 @@ const NONE = 'push-to-open';
 const shared = (values: readonly string[]): string | undefined => values.length && values.every(v => v === values[0]) ? values[0] : undefined;
 
 /**
- * Fronts for several pieces at once (every piece with nothing selected, or those picked with Select several).
+ * Fronts for several pieces at once (every piece with nothing selected, or those picked with Select).
  * The panel is drawn for one piece; here it is made true to them all: what is one piece's own business (its door
  * layout, drawing doors, the handle's side, opening it) gives way (styled off by `data-scope`), a choice shows as
  * chosen only where every piece it applies to has it, and a row whose pieces differ says Mixed. Made true while the panel is

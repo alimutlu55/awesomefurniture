@@ -78,7 +78,7 @@ const actions = {
     // A size is a selected cabinet's; a kitchen short of its wall is fitted by the suggestion over the bar (next-steps.ts).
     run: [['add', 'Add', 'Add a cabinet'], ['all-finish', 'Finish', 'Finish for every cabinet'],
         ['all-doors', 'Fronts', 'Fronts for every cabinet'], ['drawings', 'Drawings'], ['more', 'More']],
-    // Several pieces picked with Select several: lined up, copied, finished, given fronts or a user together.
+    // Several pieces picked with Select: lined up, copied, finished, given fronts or a user together.
     several: [['line-up', 'Line up', 'Line them up along the wall'], ['several-duplicate', 'Duplicate'], ['all-finish', 'Finish', 'Finish for these pieces'],
         ['all-doors', 'Fronts', 'Fronts for these pieces']],
     // A divider or shelf being placed (editor/door-mode.ts): its own row holds Cancel, Middle and Place.
@@ -124,7 +124,7 @@ export const studioMoreActions = [];
 export const allMoreActions = [['share', 'Share']];
 /** Tools: each changes what a tap on the furniture does until Done, whatever is selected. They stand in every More of
  * Furniture under Tools (the toolbar's drawer). Copy finish is the panels' Select: the pieces that take a finish. */
-export const TOOL_ACTIONS = [['measure', 'Measure'], ['copy-finish', 'Copy finish'], ['select-several', 'Select several']];
+export const TOOL_ACTIONS = [['measure', 'Measure'], ['copy-finish', 'Copy finish'], ['select-several', 'Select']];
 /** The tools that work on the furniture as it stands in the 3D view: a front that opens, a point that is measured, pieces
  * picked one by one, a board that is placed, a piece taken apart. A plan shows none of that, so from there they go to the 3D view. */
 const MODEL_TOOLS = [...TOOL_ACTIONS.map(([key]) => key), 'open-all', 'open-fronts', 'open-drawer', 'leaf-open', 'leaf-divide', 'leaf-shelf', 'make', 'cutting-list'];

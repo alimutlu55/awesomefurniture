@@ -133,7 +133,7 @@ export function createPaintCommands(studioCtx: StudioContext, getScene: () => Ed
       return refusedChange(change, pieces) ? 0 : paintPieces(pieces, p => put(p, change));
     },
     /** `change` on each of the picked pieces, in one undo step: what the Finish and Fronts panels choose while several
-     * pieces are theirs (nothing selected, or Select several), by commands of the caller's. One that cannot take it
+     * pieces are theirs (nothing selected, or Select), by commands of the caller's. One that cannot take it
      * stays as it was. Returns how many changed. */
     changePieces: (ids: readonly number[], change: (cabinet: EditorCabinet) => unknown): number => changePieces(getScene().wardrobes.filter(w => ids.includes(w.id)), change),
     /** The finish on every piece. */

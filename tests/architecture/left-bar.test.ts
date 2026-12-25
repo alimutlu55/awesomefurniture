@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { heldBySection, opensSection } from '../helpers/left-bar-sections';
-import { LEFT_BAR_SECTIONS, sectionOf, sectionsFor, sectionTool, staysOpen, WORKSHOP, WORKSHOP_TOOLS, type Moment } from '../../src/layout/domain/pieces/left-bar-sections';
+import { LEFT_BAR_SECTIONS, sectionLabel, sectionOf, sectionsFor, sectionTool, staysOpen, WORKSHOP, WORKSHOP_TOOLS, type Moment } from '../../src/layout/domain/pieces/left-bar-sections';
 import { personTools, usableTools } from '../../src/layout/domain/pieces/contextual-actions.js';
 import { FURNITURE } from '../../src/furniture/domain/furniture';
 import { ICONP } from '../../src/kit/presentation/editor-format.js';
@@ -42,6 +42,11 @@ test('a section opens what is chosen: a drawer has its own Fronts, a wall its ow
   assert.equal(sectionTool('finish', usableTools('all')), 'all-finish');
   assert.equal(sectionTool('fittings', usableTools('leaf')), undefined);
   assert.equal(sectionOf('duplicate'), undefined);
+});
+
+test('what Add adds is in its name where that is furniture', () => {
+  assert.deepEqual([usableTools('all'), ['add'], usableTools('studio'), usableTools('wall')].map(tools => sectionLabel('add', tools)), ['Add furniture', 'Add furniture', 'Add', 'Add']);
+  assert.equal(sectionLabel('size', usableTools('door')), 'Size');
 });
 
 /** Whether the open section is still open after something else is chosen. */

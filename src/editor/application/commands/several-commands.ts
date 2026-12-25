@@ -6,7 +6,7 @@ import { createSceneCommands } from '../../../layout/application/commands/scene-
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 
 /**
- * What is done to several picked pieces together (the toolbar's Select several): lined up, or copied. Worked out on a
+ * What is done to several picked pieces together (the toolbar's Select): lined up, or copied. Worked out on a
  * copy of the scene, so nothing half done ever shows; the editor puts the copy in as one undo step.
  */
 export type SeveralResult = { readonly ok: true; readonly scene: EditorScene; readonly changed: number } | { readonly ok: false; readonly message: string };

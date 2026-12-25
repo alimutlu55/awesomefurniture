@@ -205,7 +205,6 @@ test('a design come back to: what the page says of it, its menus and dialogs, th
   });
 
   await t.test('another piece, and its size in millimetres', async () => {
-    await page.press('Add');
     await page.press('Drawer unit');
     assert.deepEqual(saved().wardrobes.map(({ state }) => state.w), [240, 60]);
     await page.press('Size');

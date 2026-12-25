@@ -25,7 +25,7 @@ async function tapPlan(open: Open, selector: string, x = 300, y = 300) {
 
 test('pieces picked on the model are let go with it: on the plan a choice goes to the piece that is chosen there', { timeout }, async t => {
   const open = await wardrobes(t, 3), doors = () => open.design().wardrobes.map(({ state }) => state.doors);
-  await page.press('Select several');
+  await page.press('Select');
   for (const index of [0, 2]) await open.tap(open.editor!, ...at(open, index));
   await page.press('2D');
   await tapPlan(open, `[data-cabinet-id="${open.design().wardrobes[1]!.id}"] polygon`);
