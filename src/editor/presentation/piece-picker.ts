@@ -1,5 +1,6 @@
 import type { PickLoad, PiecePickerPorts } from '../../furniture/presentation/piece-picker.ports';
 import { createPieceMarks } from '../../kit/presentation/piece-marks';
+import { showInToolbarPlace } from './toolbar-place';
 
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
@@ -23,8 +24,7 @@ export function createPiecePicker(ports: PiecePickerPorts) {
   const count = bar.querySelector<HTMLElement>('.pp-count')!;
 
   function render() {
-    bar.hidden = !load;
-    view.classList.toggle('picking', !!load);
+    showInToolbarPlace(view, bar, !!load);
     marks.show(load ? picked : []);
     if (!load) return;
     swatch.style.backgroundColor = load.colour;

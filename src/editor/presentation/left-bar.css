@@ -7,8 +7,8 @@
 #app:not([data-left-bar]) #left-rail{display:none!important}
 
 #app[data-left-bar]{
- --rail-width:80px;--panel-width:clamp(264px,27vw,300px);--bar-gap:12px;--bar-pad:16px;--button-high:64px;
- --bar-ground:#fff;--bar-soft:#f4f2ed;--bar-rule:#efede8;--bar-hover:#ebe3d4;--bar-on:#232320;--bar-on-ink:#fff;--bar-quiet:#a29b8e;--bar-line:#e7e0d4;--bar-round:#efe9e0;
+ --rail-width:80px;--panel-width:clamp(264px,27vw,300px);--bar-gap:12px;--bar-pad:16px;--button-high:58px;
+ --bar-ground:#fff;--bar-soft:#f4f2ed;--bar-rule:#efede8;--bar-hover:#ebe3d4;--bar-on:#22231f;--bar-on-ink:#fff;--bar-quiet:#a29b8e;--bar-line:#e7e0d4;--bar-round:#efe9e0;
  --bar-card:#fff;--bar-tile:#f6efe4;--bar-field:#d9d2c6;--bar-mute:#5f5a51;--bar-tan:#eccfa4;--bar-tan-hover:#e4c18f;--bar-tag:#f3e9dc;--bar-tag-ink:#6d5c47;--bar-plan:#fefbf1;--bar-plan-line:#f0dcc6;--bar-plan-edge:#ead9c4;
  background:var(--studio-backdrop,var(--scene))
 }
@@ -35,24 +35,25 @@
 }
 #left-sections::-webkit-scrollbar{display:none}
 #left-rail button{
- position:relative;flex:none;box-sizing:border-box;width:calc(var(--rail-width) - 12px);min-height:44px;padding:4px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
- border:0;border-radius:12px;background:none;color:var(--bar-mute);font:500 11px/14px system-ui,sans-serif;text-align:center;cursor:pointer
+ position:relative;flex:none;box-sizing:border-box;width:68px;min-height:40px;padding:7px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+ border:0;border-radius:12px;background:none;color:var(--bar-mute);font:500 12px/14px system-ui,sans-serif;text-align:center;cursor:pointer
 }
 #left-sections button{min-height:var(--button-high)}
-#left-rail :is(b,small){max-width:100%}
-#left-rail b{font-weight:inherit;hyphens:auto;overflow-wrap:anywhere}
-#left-rail small{max-width:calc(100% + 6px);font-size:11px;letter-spacing:-.02em;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#left-rail small[hidden]{display:none}
-#left-rail .ic{width:22px;height:22px;flex:none}
-#left-rail button:hover{background:color-mix(in srgb,var(--bar-soft) 60%,transparent)}
-#left-rail button[aria-expanded="true"],#left-rail button[aria-expanded="true"]:hover{background:var(--bar-soft);color:var(--ink);font-weight:600}
-/* A long word (Hinzufügen, Oberfläche) stands on one line in the narrower bar too. */
-@media (max-width:1199px){#left-rail button{width:calc(var(--rail-width) - 6px);padding-inline:0}}
-#left-rail :is(#left-bar-show,#left-bar-hide){min-height:36px;margin-top:auto}
-#left-rail :is(#left-bar-show,#left-bar-hide) .ic{width:20px;height:20px}
+#app[data-left-bar="hidden"] #left-rail button{width:48px}
+/* A name breaks between its words only: each has the room of the button (left-bar.test.ts keeps them short enough). */
+#left-rail b{font-weight:inherit}
+#left-rail .ic{width:21px;height:21px;flex:none}
+/* Under the mouse a button is always weaker than the open one. */
+#app[data-left-bar] #left-rail button:hover{background:var(--bar-soft);color:var(--ink)}
+#app[data-left-bar] #left-rail button[aria-expanded="true"]{background:var(--bar-on);color:var(--bar-on-ink)}
+/* How much is to be fixed, at the corner of Drawings' icon. */
+#left-rail small{
+ position:absolute;top:4px;left:calc(50% + 6px);box-sizing:border-box;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#b9480f;color:#fff;font-size:11px;font-weight:600;line-height:16px
+}
+#left-rail :is(#left-bar-show,#left-bar-hide){margin-top:auto}
 #app[data-left-bar="open"] #left-bar-show,#app[data-left-bar="hidden"] #left-bar-hide{display:none}
 /* Down to the icons, a button keeps its name for who cannot see its picture. */
-#app[data-left-bar="hidden"] #left-sections :is(b,small){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#app[data-left-bar="hidden"] #left-sections b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* The panel: the section that is open, which scrolls. One of no section (the design check, a colour's page) lies over it until
    it is closed, with a heading and a cross of its own. */

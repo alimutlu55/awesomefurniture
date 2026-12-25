@@ -9,9 +9,8 @@ export interface Choice {
   readonly key: string | null;
   /** What it is: the same kind has the same panels. */
   readonly kind: string;
-  /** The tools it can use now, and those of the design as a whole that stand with them. */
+  /** The tools it can use now. */
   readonly tools: readonly string[];
-  readonly also: readonly string[];
   /** The chosen piece is shown taken apart (Make). */
   readonly making: boolean;
   /** Nothing is chosen in Furniture: the bar stands as it starts, with Add furniture open. */
@@ -51,12 +50,12 @@ export function createLeftBarChoice({ model, selectionState, selection, wholePie
       const name = selection(), making = name === 'make', about = making || name === 'placing' ? wholePiece() : name, nothing = NOTHING[about];
       if (nothing) {
         const workshop = selectionState.viewMode === 'studio' ? [] : [WORKSHOP];
-        return { key: null, kind: nothing, tools: [...toolsOf(about), ...workshop], also: [], making, resting: nothing === 'all' };
+        return { key: null, kind: nothing, tools: [...toolsOf(about), ...workshop], making, resting: nothing === 'all' };
       }
       // Nothing can be changed on several pieces until one is picked.
       const picked = several(), tools = picked && !picked.length ? [] : toolsOf(about);
-      const whole = !selectionState.room && !picked && about === wholePiece();
-      return { key: key(about), kind: about, tools, also: whole ? ['add'].filter(allowed) : [], making, resting: false };
+      // Furniture is added with nothing chosen; what is chosen has only its own sections.
+      return { key: key(about), kind: about, tools: selectionState.viewMode === 'studio' ? tools : tools.filter(tool => tool !== 'new'), making, resting: false };
     },
   };
 }

@@ -403,8 +403,7 @@ export function mountEditorBindings(ports) {
     };
     const suggest = createNextSteps({ model, studioCtx });
     const leftBar = createEditorLeftBar({ studioCtx, dom, model, selectionState, history, changes, lifetime, inspector, make, runTool, endTools,
-        several: tools.several, size: () => title.size(selectionNow()), paint: () => room?.paints.shown(leftBar.refresh), toFix: checked.toFix, parts: checked.parts,
-        selection: selectionNow, wholePiece: () => furnitureKind(model.activeCabinet().state), capabilities, allowed });
+        several: tools.several, toFix: checked.toFix, selection: selectionNow, wholePiece: () => furnitureKind(model.activeCabinet().state), capabilities, allowed });
     lifetime.cleanup(checked.listen(() => { leftBar.refresh(); if (selectionState.studioView === '2d') planner2D?.render(); }));
     const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: () => doors.placing() ? [] : tools.tools(), suggest, suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
         used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:leafToolState({ selectionState, model, frontMotion }),

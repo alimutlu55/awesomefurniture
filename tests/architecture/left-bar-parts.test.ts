@@ -9,8 +9,6 @@ import { foldCards } from '../../src/kit/presentation/folded-cards';
 import { keepFocus } from '../../src/kit/presentation/keep-focus';
 import { card, row } from '../../src/kit/presentation/section-parts';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
-import { createStudioPaintPanel } from '../../src/room/presentation/studio-paint-panel';
-import { loadPaints, paintLabel } from '../../src/room/domain/paints/paint-catalogue';
 import { roomSizes, setRoomSize } from '../../src/room/domain/room-size';
 
 const document = page.window.document as unknown as Document;
@@ -129,18 +127,4 @@ test('the keyboard stays on the button that does the same after a page is drawn 
   keepFocus(host, () => { draw('d'); });
   assert.notEqual(document.activeElement, host, 'who is somewhere else stays there');
   host.remove();
-});
-
-test('the bar says what the walls have in common: a paint by its maker’s name once that has come, and nothing of a colour without one', async () => {
-  let studio = rectangleStudio(400, 300);
-  const walls = (painted: (index: number) => object) => { studio = { ...studio, walls: studio.walls.map((wall, i) => ({ ...wall, ...painted(i) })) } as typeof studio; };
-  const { shown } = createStudioPaintPanel({ document, getStudio: () => studio, getSelection: () => null, editStudio: () => true, listen: (target, type, heard) => { target.addEventListener(type, heard as EventListener); }, whole: () => true });
-  walls(() => ({ color: '#123457' }));
-  assert.equal(shown(() => {}), undefined);
-  walls(i => ({ color: i ? '#123457' : '#ffffff' }));
-  assert.deepEqual(shown(() => {}), { text: 'Mixed', asWritten: false });
-  const paint = (await loadPaints())[0]!;
-  walls(() => ({ color: paint.hex, paint: paint.id }));
-  await new Promise<void>(come => { shown(come); });
-  assert.deepEqual(shown(() => {}), { text: paintLabel(paint).name, asWritten: true });
 });

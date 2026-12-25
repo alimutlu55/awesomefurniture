@@ -269,7 +269,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
     }
 
     return {
-        editor, resizePanel, paints: paintPanel, show, actOnWall, addFixture, addFurnishing, openShape,
+        editor, resizePanel, show, actOnWall, addFixture, addFurnishing, openShape,
         /** Dragging the selected wall, opening or ceiling by its surface on the canvas. */
         surface: {
             grab(e: PointerEvent) {

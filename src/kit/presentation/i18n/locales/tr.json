@@ -5732,9 +5732,13 @@
   "Solid or as outlines": "Dolu veya yalnızca çizgi",
   "Outlines": "Çizgi",
   "{0:n} to fix": "{0} düzeltme",
-  "{0:n} parts": "{0} parça",
-  "{0:n} fittings": "{0} donanım",
-  "Ready": "Hazır",
   "Draw its shape yourself": "Biçimini kendiniz çizin",
-  "Search doors, walls, lights…": "Kapı, duvar, ışık arayın…"
+  "Search doors, walls, lights…": "Kapı, duvar, ışık arayın…",
+  "Add (left bar)": "Ekle",
+  "Add furniture (left bar)": "Mobilya ekle",
+  "Fittings (left bar)": "İç donanım",
+  "Fronts (left bar)": "Kapaklar",
+  "Finish (left bar)": "Yüzey",
+  "Size (left bar)": "Ölçüler",
+  "Drawings (left bar)": "Çizimler"
 }

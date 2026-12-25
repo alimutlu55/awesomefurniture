@@ -26,7 +26,7 @@
 .decor-swatch[data-family="high_gloss"],.decor-swatch[data-family="metallic_brushed"] { box-shadow:inset 0 8px 5px -6px #fffd; }
 /* Picking pieces for a finish (piece-picker.ts): a frosted bar in the toolbar's place, and a small tick on the middle
    of each piece picked. */
-.piece-picker { position:absolute; z-index:9; bottom:calc(14px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%);
+.piece-picker { position:absolute; z-index:41; bottom:calc(14px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%);
   display:flex; align-items:center; gap:10px; width:min(420px, calc(100% - 24px)); box-sizing:border-box; padding:7px; border-radius:28px;
   background:rgba(250,249,246,.82); -webkit-backdrop-filter:blur(20px) saturate(1.6); backdrop-filter:blur(20px) saturate(1.6);
   box-shadow:0 0 0 .5px #0000001f, 0 10px 30px #0000002e; animation:pp-rise .22s cubic-bezier(.2,.8,.2,1); }
@@ -49,7 +49,7 @@
 .pp-mark.problem { margin-top:-37px; background:var(--bad); }
 @keyframes pp-pop { from { scale:.4; opacity:0; } }
 /* While picking, the toolbar gives its place to the bar, and the measurements and Add item give way to the ticks. */
-#app:has(.picking) #toolbar { visibility:hidden; }
+.picking #toolbar { visibility:hidden; }
 .picking canvas { cursor:pointer !important; }
 .picking #labels { visibility:hidden; }
 /* A suggestion over the room (run-fit-offer.ts): the same bar, its text on two lines where it needs them. */

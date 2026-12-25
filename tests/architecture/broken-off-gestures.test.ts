@@ -46,7 +46,6 @@ test('a gesture broken off leaves the design as it was, and the next one works',
 
   const edge = () => page.the('button', 'Resize item height from the top'), down = [at(0, 26), at(0, 24), at(0, 20)];
   await open.tap(editor, 0, 100, 30);
-  await page.press('Fittings');
   await page.press('Drawer');
   const height = drawer().h;
   await open.tap(editor, 0, 12, 30);

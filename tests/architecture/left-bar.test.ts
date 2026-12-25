@@ -1,11 +1,14 @@
 // The left bar: which sections what is chosen has, whether an open one stays for another choice, and that every tool has its one place.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { heldBySection, opensSection } from '../helpers/left-bar-sections';
 import { LEFT_BAR_SECTIONS, sectionLabel, sectionOf, sectionsFor, sectionTool, staysOpen, WORKSHOP, WORKSHOP_TOOLS, type Moment } from '../../src/layout/domain/pieces/left-bar-sections';
 import { personTools, usableTools } from '../../src/layout/domain/pieces/contextual-actions.js';
 import { FURNITURE } from '../../src/furniture/domain/furniture';
 import { ICONP } from '../../src/kit/presentation/editor-format.js';
+import { APP_LANGUAGES } from '../../src/kit/presentation/i18n/languages';
+import { translateMessage } from '../../src/kit/presentation/i18n/message';
 
 const PARTS = [...FURNITURE.map(kind => kind.key as string), 'leaf', 'item', 'divider', 'shelf', 'installation', 'fixture', 'none', 'all', 'run', 'studio', 'wall', 'opening', 'door', 'ceiling', 'stairs', 'slope', 'make'];
 
@@ -27,10 +30,10 @@ test('whatever can be chosen has a section to open, by the first of its tools', 
 
 test('the bar shows only what can be done with what is chosen', () => {
   assert.deepEqual(sectionsFor([...usableTools('all'), WORKSHOP]), ['add', 'fronts', 'finish', 'drawings'], 'nothing chosen');
-  assert.deepEqual(sectionsFor(usableTools('wardrobe'), ['add']), ['size', 'fittings', 'fronts', 'finish', 'legs', 'make', 'add'], 'a piece, and after its own the next piece');
+  assert.deepEqual(sectionsFor(usableTools('wardrobe')), ['fittings', 'fronts', 'finish', 'size', 'legs', 'make'], 'a piece');
   assert.deepEqual(sectionsFor(usableTools('studio')), ['add', 'size', 'paint'], 'the room');
   assert.deepEqual(sectionsFor(usableTools('wall')), ['add', 'size', 'paint'], 'a wall');
-  assert.deepEqual(sectionsFor(usableTools('leaf')), ['size', 'fronts', 'finish'], 'a door');
+  assert.deepEqual(sectionsFor(usableTools('leaf')), ['fronts', 'finish', 'size'], 'a door');
   assert.deepEqual(sectionsFor(usableTools('opening')), ['size'], 'a window');
 });
 
@@ -49,12 +52,22 @@ test('what Add adds is in its name where that is furniture', () => {
   assert.equal(sectionLabel('size', usableTools('door')), 'Size');
 });
 
+test('no word of a section is longer than its button is wide, in any language', () => {
+  const names = [...new Set(LEFT_BAR_SECTIONS.flatMap(({ label, labels }) => [label, ...Object.values(labels ?? {})]))];
+  const long = APP_LANGUAGES.flatMap(({ code }) => {
+    const messages = code === 'en' ? {} : JSON.parse(readFileSync(`src/kit/presentation/i18n/locales/${code}.json`, 'utf8')) as Record<string, string>;
+    return names.map(name => translateMessage(name, messages, code, 'left bar')).filter(name => name.split(' ').some(word => word.length > 9));
+  });
+  assert.deepEqual(long, []);
+});
+
 /** Whether the open section is still open after something else is chosen. */
 const stays = (moment: Partial<Moment>) => staysOpen({ showing: 'finish', before: [], tools: [], chosen: true, added: false, ...moment });
 const CASES: [string, Partial<Moment>, boolean][] = [
   ['another piece keeps the section', { tools: usableTools('kitchen') }, true],
   ['a door keeps Fronts, now for itself', { showing: 'fronts', before: usableTools('wardrobe'), tools: usableTools('leaf') }, true],
-  ['a piece just added keeps Add, for the next one', { showing: 'add', tools: usableTools('wardrobe'), added: true }, true],
+  ['a piece just added has its own sections, not Add', { showing: 'add', before: usableTools('all'), tools: usableTools('wardrobe'), added: true }, false],
+  ['a fitting just added keeps Fittings, for the next one', { showing: 'fittings', before: usableTools('wardrobe'), tools: usableTools('item'), added: true }, true],
   ['a piece chosen by hand closes Add, which was not for it', { showing: 'add', tools: usableTools('wardrobe') }, false],
   ['a door has no Fittings', { showing: 'fittings', tools: usableTools('leaf') }, false],
   ['a panel for one piece does not turn into one for every piece', { before: usableTools('wardrobe'), tools: usableTools('all'), chosen: false }, false],

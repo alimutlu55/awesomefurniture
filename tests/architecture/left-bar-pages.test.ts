@@ -43,7 +43,6 @@ async function withRoom(open: Open) {
 test('Fittings: a card puts its fitting in, a word finds it, and one group can be looked at alone', { timeout }, async t => {
   const open = await wardrobes(t), inside = () => states(open)[0]!.secs.flat().map(({ k }) => k);
   await choose(open, 0);
-  await page.press('Fittings');
   const groups = headings(open, '.product-page');
   assert.ok(groups.length > 2, groups.join());
   await page.type('Search fittings…', 'drawer');
@@ -119,17 +118,17 @@ test('Finish: a colour goes on the whole piece unless one part is chosen, and a 
 });
 
 test('with nothing chosen Finish goes to every piece, and marks only what they all have', { timeout }, async t => {
-  const open = await wardrobes(t, 2), samples = () => root(open).querySelectorAll('.mp-body [aria-pressed="true"]').length, value = () => root(open).querySelector('[data-section="finish"] small')!.textContent;
+  const open = await wardrobes(t, 2), samples = () => root(open).querySelectorAll('.mp-body [aria-pressed="true"]').length;
   await page.press('Finish');
   await page.press(/Alpine White$/);
-  assert.deepEqual([samples(), value(), new Set(states(open).map(({ materials }) => materials!.frontDecorId)).size], [1, 'Alpine White', 1]);
+  assert.deepEqual([samples(), new Set(states(open).map(({ materials }) => materials!.frontDecorId)).size], [1, 1]);
   await choose(open, 0);
   await page.press('Finish');
   await page.press(/^Classic Parisian/);
   assert.deepEqual(chosen(open, '.palette-rail'), ['Classic Parisian']);
   await page.key('Escape');
   await page.press('Finish');
-  assert.deepEqual([chosen(open, '.palette-rail'), samples(), value()], [[], 0, 'Mixed']);
+  assert.deepEqual([chosen(open, '.palette-rail'), samples()], [[], 0]);
   await page.press(/^Classic Parisian/);
   assert.deepEqual(chosen(open, '.palette-rail'), ['Classic Parisian']);
   assert.deepEqual(open.errors, []);
@@ -213,25 +212,24 @@ test('Drawings: each line opens what it names', { timeout }, async t => {
 
 test('Drawings says how much is to be fixed, on its button and on its page, as the design is now, and the piece is marked', { timeout }, async t => {
   const open = await wardrobes(t), said = () => root(open).querySelector('[data-section="drawings"] small')?.textContent, marks = () => root(open).querySelectorAll('.pp-mark.problem').length;
-  assert.deepEqual([said(), marks()], ['Ready', 0]);
+  assert.deepEqual([said(), marks()], [undefined, 0]);
   await choose(open, 0);
   await page.press('Size');
   await page.type(/^Width/, '300');
   assert.equal(marks(), 1);
   await page.key('Escape');
-  assert.match(said()!, /^\d+ to fix$/);
+  assert.match(said()!, /^\d+$/);
   await page.press('Drawings');
   const toFix = () => root(open).querySelector('.drawings-page .insight-count.bad')?.textContent;
-  assert.equal(said(), toFix() + ' to fix');
+  assert.equal(said(), toFix());
   await page.press('Undo');
-  assert.deepEqual([said(), marks(), toFix()], ['Ready', 0, undefined]);
+  assert.deepEqual([said(), marks(), toFix()], [undefined, 0, undefined]);
   assert.deepEqual(open.errors, []);
 });
 
 test('a piece too small for any fitting is not called full', { timeout }, async t => {
   const open = await openAgain(t, { kind: 'wardrobe', width: 20, shape: 'regular' }, () => {}), word = () => root(open).querySelector('.product-page .bar-cards')!.previousElementSibling?.textContent;
   await choose(open, 0);
-  await page.press('Fittings');
   assert.deepEqual(states(open)[0]!.secs.flat(), []);
   assert.equal(word(), 'It is too small for a fitting. Make the piece larger under Size.');
   assert.deepEqual(open.errors, []);

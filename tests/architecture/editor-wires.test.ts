@@ -68,7 +68,6 @@ test('a wardrobe: its sections, doors, dividers and fittings, its menus, and how
   await t.test('a divider', async () => {
     await page.press('Fittings');
     await page.press('Divider');
-    await page.press('Size');
     await page.type('Gap left', '40');
     assert.equal(divider().x, 40.9);
     await page.type('Adjust gap left', '50');
@@ -248,7 +247,6 @@ test('a fitting taken out from its panel leaves the doors open, so the place it 
   assert.ok(page.all('button', 'Open or close this door').length, 'shut to begin with');
   await page.key('Escape');
   await page.key('ArrowUp');
-  await page.press('Size');
   await page.press('Remove folded shelf');
   assert.ok(!page.all('button', 'Close item settings').length, 'its panel closes');
   await tapDoor();
