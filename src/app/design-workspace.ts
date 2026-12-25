@@ -1,5 +1,5 @@
 import { plannedRefused } from '../spec/domain/sets/set-requirements';
-import { mountEditor } from '../editor/presentation/mount-editor';
+import { mountEditor, type MountEditorOptions } from '../editor/presentation/mount-editor';
 import { BACKGROUND_WORK } from './background-work';
 import { bindPageViewport } from '../kit/presentation/page-viewport';
 import { mountDesignLibrary } from '../saving/presentation/designs/design-library';
@@ -31,6 +31,8 @@ export interface WorkspaceOptions {
   platform: SessionPlatform;
   changed(editor: ReturnType<typeof mountEditor> | null): void;
   initialLink(): Promise<void>;
+  /** The design is a starter that its link just built: what its editor opens on (mount-editor.ts). */
+  begin?: MountEditorOptions['begin'];
   /** A checkout that just sent the person back here, for the first editor to confirm. */
   checkout?: CheckoutReturn | null;
   analytics?: AnalyticsPort;
@@ -50,7 +52,7 @@ export interface WorkspaceOptions {
 
 /** The app owns document navigation. A fresh editor mount owns each design's Undo. */
 export function createDesignWorkspace({
-  root, platform, changed, initialLink, checkout = null, analytics = noopAnalytics,
+  root, platform, changed, initialLink, begin, checkout = null, analytics = noopAnalytics,
   returnVisit = null, keepWork = null, usageConsent = null, features, specOffer, studio, legalPages = false,
 }: WorkspaceOptions) {
   const collection = createDesignCollection(platform.page.studioCtx, platform.repository, platform.drafts, () => crypto.randomUUID(),
@@ -143,7 +145,8 @@ export function createDesignWorkspace({
       mounted = null; sessions = null; shareOpen = null; changed(null); root.hidden = true;
     } finally { root.inert = false; }
   }
-  async function attach(design: OpenDesign, initialize = false) {
+  /** `begun`: the design is as the link that opened the page built it. */
+  async function attach(design: OpenDesign, initialize = false, begun = initialize) {
     root.hidden = false;
     let connection: ReturnType<typeof connectSessions> | null = null;
     // Share design: the menu's, and an assistant's `share()`.
@@ -153,7 +156,7 @@ export function createDesignWorkspace({
     };
     const greeting = initialize && returnVisit ? { ...returnVisit, designName: design.draft.document.name } : undefined;
     const editor = mountEditor({ designId: design.draft.document.id, returnVisit: greeting, keepWork: initialize ? keepWork ?? undefined : undefined,
-      usageConsent: usageConsent ?? undefined,
+      usageConsent: usageConsent ?? undefined, begin: begun ? begin : undefined,
       root, initialScene:projectToScene(design.draft.document, studio.startingRoom), credits, account, analytics, features, specOffer, backgroundWork: BACKGROUND_WORK, studio, legalPages,
       onDesignEdit: pieceCount => {
         if (firstWork) return;
@@ -266,7 +269,7 @@ export function createDesignWorkspace({
           if (token !== navigation) return;
           await release(); await show(design); route('editor', true);
         } else if (!mounted && url.href === initialStarterUrl) {
-          await attach({ draft: platform.draft, saved: false, deferCreation: true }); library.hide();
+          await attach({ draft: platform.draft, saved: false, deferCreation: true }, false, true); library.hide();
         } else if (!mounted && currentId) await open(currentId, false);
         else if (!mounted) await showLibrary('designs', false);
       }
@@ -297,7 +300,6 @@ export function createDesignWorkspace({
   window.addEventListener('popstate', popstate);
   window.addEventListener('storage', storage);
   return {
-    notify: (message: string) => mounted?.notify(message),
     /** Saves the open design now, as leaving the editor does; false when there is none or it could not be saved. */
     save: () => ordered(async () => sessions ? sessions.save(true) : false),
     /** The Share menu's link to the open design; throws when none is open or it could not be shared. */

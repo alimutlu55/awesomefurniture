@@ -295,7 +295,7 @@ export function createWelcome(ports: WelcomePorts) {
     if (open) return;
     journey = flow;
     if (flow) {
-      guided = wardrobeSteps(root, flow.brand, ports.turn);
+      guided = wardrobeSteps(root, ports.container, flow.brand, ports.turn);
       layoutObserver?.observe(guided.panel);
     }
     open = true; openedAt = Date.now(); previewed = new Set([chosen.id]);
