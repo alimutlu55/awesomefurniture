@@ -7,6 +7,7 @@ import { drawingFromSketch, recognize, tidyFrame } from '../../ideas/domain/sket
 import { mm } from '../../design/domain/sketch/sketch';
 import { sketchCanvasMarkup } from '../../ideas/presentation/sketch/sketch-canvas';
 import { createSketchView } from '../../ideas/presentation/sketch/sketch-view';
+import type { DrawnLine } from './early-lines';
 import { emptyWardrobe } from './wardrobe-hero';
 import { WARDROBE_START, landingEditorHref } from './wardrobe-planner-spec';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
@@ -26,7 +27,7 @@ export function createWardrobePlanner({ studioCtx }: { readonly studioCtx: Studi
    * divider, snapped to the boards they meet; a scratch-out takes one away). Visitors can also switch units (cm / in).
    * Undo takes the last line back. Build it in 3D (and the header's link)
    * opens the editor on the piece as drawn; untouched, it takes someone who has used the editor before (`returning`) back
-   * to their latest design (`landingEditorHref`).
+   * to their latest design (`landingEditorHref`). Returns `draw`, for the lines drawn before this was here (early-lines.ts).
    */
   function mountWardrobePlanner(root: HTMLElement, track: TrackEvent = () => {}, returning = false) {
     const doc = root.ownerDocument;
@@ -93,17 +94,20 @@ export function createWardrobePlanner({ studioCtx }: { readonly studioCtx: Studi
       for (const c of e.getCoalescedEvents?.() ?? [e]) stroke.path.push(at(c));
       render();
     });
+    /** A line let go, read as boards. Boards only: nothing else is put in for the visitor (no fronts, no corners). */
+    const draw = ({ path, touch }: DrawnLine) => {
+      const meant = readInk(path, drawing, { scale: view.px(), touch });
+      if (meant.kind !== 'drawing') { render(); return; }
+      once('landing_sketch_drawn');
+      change(meant.drawing);
+    };
     const end = (cancel: boolean) => (e: PointerEvent) => {
       if (stroke?.id !== e.pointerId) return;
       const { path, touch } = stroke;
       path.push(at(e));
       stroke = null;
       if (cancel) { render(); return; }
-      // Boards only: nothing else is put in for the visitor (no fronts, no corners).
-      const meant = readInk(path, drawing, { scale: view.px(), touch });
-      if (meant.kind !== 'drawing') { render(); return; }
-      once('landing_sketch_drawn');
-      change(meant.drawing);
+      draw({ path, touch });
     };
     svg.addEventListener('pointerup', end(false));
     svg.addEventListener('pointercancel', end(true));
@@ -160,6 +164,7 @@ export function createWardrobePlanner({ studioCtx }: { readonly studioCtx: Studi
     } else {
       frame();
     }
+    return { draw };
   }
   return { mountWardrobePlanner };
 }
