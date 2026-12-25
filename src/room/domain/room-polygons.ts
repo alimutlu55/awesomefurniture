@@ -1,4 +1,4 @@
-import type { Studio, StudioCorner } from '../../design/domain/studio/studio';
+import { stepsAtCorner, type Studio, type StudioCorner } from '../../design/domain/studio/studio';
 
 interface DirectedWall {
   readonly from: StudioCorner;
@@ -101,13 +101,14 @@ function insideOutline(studio: Studio, floor: readonly StudioCorner[]): FloorPoi
   // Each side of the floor (walked with the room on its left, as boundedRoomPolygons gives it), moved in to its wall's face.
   const sides = floor.map((p, i) => {
     const q = floor[(i + 1) % n]!, length = Math.hypot(q.x - p.x, q.z - p.z) || 1, ux = (q.x - p.x) / length, uz = (q.z - p.z) / length, t = half(p.id, q.id);
-    return { x: p.x - uz * t, z: p.z + ux * t, ux, uz, length };
+    return { x: p.x - uz * t, z: p.z + ux * t, ux, uz, length, thickness: 2 * t };
   });
   return sides.flatMap((side, i) => {
     const before = sides[(i + n - 1) % n]!, det = before.ux * side.uz - before.uz * side.ux;
     const end = { x: before.x + before.ux * before.length, z: before.z + before.uz * before.length };
     // In line (a wall carried on, or the end of one standing into the room): each face's own point at the corner.
-    if (Math.abs(det) < 1e-6) return Math.hypot(end.x - side.x, end.z - side.z) < 1e-6 ? [{ x: side.x, z: side.z }] : [end, { x: side.x, z: side.z }];
+    if (Math.abs(det) < 1e-6 || stepsAtCorner(before.thickness, side.thickness, before.ux * side.ux + before.uz * side.uz, det))
+      return Math.hypot(end.x - side.x, end.z - side.z) < 1e-6 ? [{ x: side.x, z: side.z }] : [end, { x: side.x, z: side.z }];
     const r = ((side.x - before.x) * side.uz - (side.z - before.z) * side.ux) / det;
     return [{ x: before.x + before.ux * r, z: before.z + before.uz * r }];
   });

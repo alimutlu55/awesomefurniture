@@ -76,7 +76,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
     const design = createPieceDesignCommands(createPieceWorkbench(studioCtx, active, { report, announce }, { fittings, items: studioCtx, limits: studioCtx.limits }));
     const studio = createStudioCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report });
     const ceilings = createCeilingCommands(studioCtx, getScene, report, { fittings, items: studioCtx, limits: studioCtx.limits });
-    /** A kitchen unit added from Add furniture goes into the middle of the room (the room in view), inside its walls (the piece's
+    /** A kitchen unit with no place beside a row or on a wall goes into the middle of the room (the room in view), inside its walls (the piece's
      * `inRoomMiddle`: the middle of an L-shaped room can lie outside it), or beside the others when there is no room. Only
      * the walls are asked, never the other pieces: the person moves it where they want it. Searching every wall for room
      * worked out every board of every piece for each place tried, which froze a full kitchen for many seconds. */
