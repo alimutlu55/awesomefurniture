@@ -8,6 +8,8 @@ import { mountThemeToggle } from './theme-toggle';
 import { mountLanguagePicker } from './language-picker';
 import { mountCopyButtons } from './copy-buttons';
 import { mountWardrobeStudy } from './wardrobe-study';
+import { keepEarlyLines } from './early-lines';
+import { letPaperScroll } from './paper-scrolls';
 import type { TrackEvent } from '../../usage/application/analytics-port';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 
@@ -101,16 +103,21 @@ export function startMarketing({ track, loadCatalog, returning = false }: {
       if (button) pendingControl = button;
     };
     wardrobePlanner.addEventListener('click', captureEarlyTap);
+    const card = wardrobePlanner.querySelector<HTMLElement>('[data-wardrobe-sketch]')!;
+    letPaperScroll(card);
+    const early = keepEarlyLines(card.querySelector<SVGSVGElement>('svg.sk-svg')!);
     const activateEvents = ['pointermove', 'pointerdown', 'touchstart', 'focusin', 'input', 'keydown'] as const;
     const activate = () => {
       if (loading) return;
       loading = true;
       activateEvents.forEach(type => window.removeEventListener(type, activate, true));
-      void Promise.all([import('./wardrobe-planner'), loadCatalog()]).then(([{ createWardrobePlanner }, studioCtx]) => {
+      void Promise.all([import('./wardrobe-planner'), loadCatalog()]).then(async ([{ createWardrobePlanner }, studioCtx]) => {
+        const lines = await early.take();
         mounted = true;
         wardrobePlanner.removeEventListener('click', captureEarlyTap);
         openLinks.forEach(link => link.removeEventListener('click', onUntouchedOpen));
-        createWardrobePlanner({ studioCtx }).mountWardrobePlanner(wardrobePlanner, track, returning);
+        const { draw } = createWardrobePlanner({ studioCtx }).mountWardrobePlanner(wardrobePlanner, track, returning);
+        lines.forEach(draw);
         if (pendingControl) {
           const replay = pendingControl;
           pendingControl = null;

@@ -199,7 +199,7 @@ nav a.l:hover, .guides-nav:hover { border-bottom-color: var(--pigment); }
   --mute: var(--muted); --acc: var(--pigment); --gold: #b38a52; --bad: #b3261e; --panel: var(--ground);
   position: relative; overflow: hidden; background: var(--ground); border: 1px solid var(--rule-strong);
 }
-.wardrobe-sketch > .sk-svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; user-select: none; }
+.wardrobe-sketch > .sk-svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: crosshair; user-select: none; }
 .wardrobe-sketch .skc-panel { fill: #cdbfa6; stroke: var(--ink); stroke-opacity: .75; }
 .wardrobe-sketch .skc-panel.is-drawing { fill: none; stroke: var(--pigment); stroke-opacity: 1; }
 .wardrobe-sketch .skc-label { font-family: var(--mono); font-weight: 500; }
@@ -509,15 +509,22 @@ header [data-wardrobe-open] { white-space: nowrap; }
 @media (max-width: 860px) {
   .nav > nav { gap: 14px; }
   nav a.l { display: none; }
-  .hero { display: flex; flex-direction: column; min-height: 0; padding-bottom: 28px; }
-  .hero-copy { max-width: none; }
-  .hero { --wm: clamp(74px, 27vw, 160px); }
-  .hero .wordmark { position: relative; right: auto; top: auto; bottom: auto; align-self: flex-end; }
-  /* In the page's flow on a phone: the two lines stand still, so neither runs into the buttons above or the caption below. */
-  .wordmark-upper { margin-top: 18px; margin-bottom: -.32em; transform: none; }
-  .wordmark-lower { margin-top: -.3em; transform: none; }
-  .hero-subject { position: relative; inset: auto; width: 100%; height: clamp(320px, 108vw, 540px); transform: none; }
-  .hero-caption { position: relative; left: auto; bottom: auto; max-width: none; margin-top: 14px; }
+  /* On a phone the drawing comes right after the introduction, so it stands on the first screen with what to draw said
+     directly under it; its sizes and Build it in 3D follow, and the name closes the hero. */
+  .hero { --wm: clamp(74px, 27vw, 160px); display: flex; flex-direction: column; min-height: 0; padding-top: 24px; padding-bottom: 28px; }
+  .hero-copy, .hero-hook { display: contents; }
+  .hero-copy > *, .hero-hook > * { order: 4; margin-top: 16px; }
+  .hero-copy > :is(.eyebrow, .display, .lede) { order: 1; margin-top: 0; margin-bottom: 14px; }
+  .hero-subject { order: 2; position: relative; inset: auto; width: 100%; height: clamp(280px, 75vw, 440px); margin-top: 6px; transform: none; }
+  .hero-hook > .wardrobe-planner-status { order: 3; margin-top: 10px; }
+  .hero-copy > .hero-note { margin-top: 12px; }
+  .hero-copy > .hero-ask { margin-top: 24px; }
+  .hero .wordmark, .hero-caption { order: 5; position: relative; inset: auto; }
+  .hero .wordmark { align-self: flex-end; transform: none; }
+  .wordmark-upper { margin-top: 26px; }
+  .hero-caption { max-width: none; margin-top: 14px; }
+  /* The drawing's own caption: under the drawing stands what to draw instead. */
+  .hero-caption span + span { display: none; }
   .figures { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); }
   .guide-cards { grid-template-columns: minmax(0, 1fr); }
   .guide-cards > a:nth-child(even) { padding-left: 0; border-left: 0; }
