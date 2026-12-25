@@ -21,7 +21,8 @@ const platform = studioContext(platformCatalog());
 
 globalThis.requestAnimationFrame = cb => { cb(0); return 0; };
 
-function fixture(studio: Studio = createStudio('wall'), zoom = 1, furniture = false) {
+/** `furniture`: a cabinet stands in the room, and the plan is open on Furniture; `room` opens it on Room all the same. */
+function fixture(studio: Studio = createStudio('wall'), zoom = 1, furniture = false, room = !furniture) {
   const wardrobes = furniture ? [{ id: 1, name: 'Cabinet', x: 0, y: 0, z: 120, angle: 0, state: createEditorState(platform), chosen: nothingChosen() }] : [];
   const model = createEditorModel(platform, { studio, wardrobes, activeWardrobe: 1, nextWardrobeId: 2 }, () => crypto.randomUUID());
   const { history } = editsOf(model);
@@ -30,7 +31,7 @@ function fixture(studio: Studio = createStudio('wall'), zoom = 1, furniture = fa
   let selection: RoomSelection = null;
   let commits = 0;
   const gestures = createStudio2DGestures(PLATFORM_STUDIO, {
-    getStudio: () => model.scene.studio!, getWardrobes: () => model.scene.wardrobes,
+    roomOpen: () => room, getStudio: () => model.scene.studio!, getWardrobes: () => model.scene.wardrobes,
     getActiveWardrobe: () => model.scene.activeWardrobe, setActiveWardrobe: id => { model.scene.activeWardrobe = id; },
     getSelection: () => selection, setSelection: s => { selection = s; },
     editStudio: commands.editStudio, history, followCeilings: () => { commits++; }, render: () => {},
@@ -66,6 +67,15 @@ test('2D furniture sweeps stop at walls even when a single pointer move goes bey
   f.history.undo(); assert.equal(f.model.snapshot(), before);
   f.history.redo(); assert.equal(f.model.snapshot(), after);
   assert.equal(f.commits(), 1, 'history UI and rendering are refreshed on commit');
+});
+
+test('the plan moves only what belongs to the open layer', () => {
+  const room = fixture(createStudio('bedroom'), 1, true, true), furniture = fixture(createStudio('bedroom'), 1, true), before = room.model.snapshot(), standing = furniture.model.snapshot();
+  room.drag([0, 120], [40, 160], 'data-cabinet-id', '1');
+  assert.deepEqual([room.model.snapshot(), room.history.undoCount], [before, 0], 'Room: the furniture is locked');
+  furniture.drag([0, -6], [0, -56], 'data-wall-id', 'w1');
+  furniture.drag([-206, -6], [-256, -56], 'data-corner-id', 'c1');
+  assert.deepEqual([furniture.model.snapshot(), furniture.history.undoCount], [standing, 0], 'Furniture: the walls are');
 });
 
 test('2D furniture cannot pass through another cabinet', () => {
@@ -131,7 +141,7 @@ for (const zoom of [0.25, 0.6, 2.5]) {
 
 test('cancelled furniture and corner drags restore the scene without creating history', () => {
   for (const kind of ['furniture', 'corner']) {
-    const f = fixture(createStudio('bedroom'), 1, true);
+    const f = fixture(createStudio('bedroom'), 1, true, kind === 'corner');
     const before = f.model.snapshot();
     const e = kind === 'furniture' ? f.event(0, 120, 'data-cabinet-id', '1') : f.event(-206, -6, 'data-corner-id', 'c1');
     f.gestures.onPointerDown(e, f.surface);
@@ -174,7 +184,7 @@ test('a drawn wall joins an existing wall at low zoom and creates exactly one un
 });
 
 test('moving a wall carries its cabinet and restores both on Undo and Redo', () => {
-  const f = fixture(createStudio('bedroom'), 0.4, true);
+  const f = fixture(createStudio('bedroom'), 0.4, true, true);
   f.model.scene.wardrobes[0]!.z = 30;
   const before = f.model.snapshot();
   f.drag([0, -6], [0, -56], 'data-wall-id', 'w1');

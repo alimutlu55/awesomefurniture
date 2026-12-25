@@ -13,6 +13,7 @@ import type { EditorScene } from '../../editing/application/projects/editor-scen
 import type { RoomSelection } from '../../editing/application/room-selection';
 import type { Changes } from '../../editing/application/changes';
 import type { DesignHistory } from '../../editing/application/history/design-edits';
+import { roomOpen } from '../../editing/application/layer';
 import type { Selection } from '../../editing/application/selection';
 import { buildDefsSvg, createTransform, renderHandles, renderOpenings, renderOverlays, renderRooms, renderWalls, type ViewportTransform } from '../../room/presentation/studio-2d-canvas';
 import { createStudio2DGestures, type WallDraft } from '../../layout/presentation/studio-2d-gestures';
@@ -33,6 +34,8 @@ export interface Studio2DPlannerPorts {
   readonly callbacks: {
     onSwitch3D?: () => void;
     clearFurnitureFocus: () => void;
+    /** The pieces with a problem, which are marked. */
+    faulty?: () => readonly number[];
   };
   readonly listen: (target: EventTarget, type: string, handler: (e: Event) => void, options?: boolean | AddEventListenerOptions) => void;
   readonly observe: ReturnType<typeof import('../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>['observe'];
@@ -52,9 +55,9 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
       <rect id="sp2d-grid-rect" width="100%" height="100%" fill="url(#sp2d-pat-major)"/>
       <g id="sp2d-world">
         <g id="sp2d-rooms"></g>
-        <g id="sp2d-walls"></g>
-        <g id="sp2d-openings"></g>
-        <g id="sp2d-furnishings"></g><g id="sp2d-fixtures"></g><g id="sp2d-furniture"></g><g id="sp2d-utilities"></g>
+        <g id="sp2d-walls" class="sp2d-room"></g>
+        <g id="sp2d-openings" class="sp2d-room"></g>
+        <g id="sp2d-furnishings" class="sp2d-room"></g><g id="sp2d-fixtures" class="sp2d-room"></g><g id="sp2d-furniture" class="sp2d-furniture"></g><g id="sp2d-utilities" class="sp2d-room"></g>
         <g id="sp2d-handles"></g>
         <g id="sp2d-guides"></g>
         <g id="sp2d-draw-preview"></g>
@@ -89,6 +92,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     getStudio: () => model.scene.studio ?? null,
     getWardrobes: () => model.scene.wardrobes,
     getActiveWardrobe: () => model.scene.activeWardrobe,
+    roomOpen: () => roomOpen(selectionState),
     setActiveWardrobe: id => { selectionState.change({ piece: id, focusOn: true }); },
     getSelection: () => selectionState.room ?? null,
     setSelection: chooseRoomPart,
@@ -114,7 +118,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     restorePose: (id, from) => sceneCommands.restorePose(id, from), settleCabinet: id => sceneCommands.settleCabinet(id),
   });
   // Beds and other furnishings: dragged by their footprint, turned by the same handle as a wardrobe.
-  const planPieces = createPlanPieces(studioCtx, { model, sceneCommands, history, transform: () => transform, selection: () => selectionState.room ?? null,
+  const planPieces = createPlanPieces(studioCtx, { model, sceneCommands, history, transform: () => transform, roomOpen: () => roomOpen(selectionState), selection: () => selectionState.room ?? null,
     select: chooseRoomPart, render: () => render() });
   const turnable = () => { const p = selectedPiece(studioCtx, model.scene.studio, selectionState.room); return p?.capabilities.turnable ? p : undefined; };
   const turningPiece = () => { const p = turnable(), b = p?.body(model.scene.studio); return b && { id: -1, x: b.x, z: b.z, angle: b.angle, state: { d: b.depth } }; };
@@ -186,8 +190,8 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
   }
   /** The room, its handles and the furniture. Each is put on the page again only when it changed. */
   function drawPlan(studio: Studio | undefined, sel: RoomSelection, activeCabinet: number | null) {
-    const studioSnap = JSON.stringify(studio);
-    const selKey = sel ? `${sel.kind}_${sel.id}` : 'none';
+    const studioSnap = JSON.stringify(studio), open = roomOpen(selectionState);
+    const selKey = sel ? `${sel.kind}_${sel.id}` : open ? 'none' : 'locked';
     if (studioSnap !== lastStudioSnapshot || selKey !== lastSelectionKey) {
       lastStudioSnapshot = studioSnap;
       lastSelectionKey = selKey;
@@ -201,9 +205,9 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
       lastHandlesStudio = studioSnap;
       lastHandlesSelection = selKey;
       lastHandleZoom = transform.zoom;
-      handlesGroup.innerHTML = studio ? renderHandles(studio, sel, transform.zoom) : '';
+      handlesGroup.innerHTML = studio && open ? renderHandles(studio, sel, transform.zoom) : '';
     }
-    const furniture = renderFurniture(model.scene.wardrobes, activeCabinet);
+    const furniture = renderFurniture(model.scene.wardrobes, activeCabinet, callbacks.faulty?.());
     if (furniture !== lastFurniture) furnGroup.innerHTML = lastFurniture = furniture;
     utilitiesGroup.innerHTML = renderUtilities(studio ?? null, sel, transform.zoom);
   }
@@ -310,19 +314,19 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
   // Panels and toolbars can resize without a window resize (including animated mobile sheets).
   if (typeof ResizeObserver !== 'undefined') {
     const resize = new ResizeObserver(() => {
-      if (selectionState.viewMode === 'studio' && selectionState.studioView === '2d') render();
+      if (selectionState.studioView === '2d') render();
     });
     for (const target of [svg, $('#view-modes'), $('#topright'), $('#toolbar')]) observe(resize, target);
   }
   listen(window, 'resize', () => {
-    if (selectionState.viewMode === 'studio' && selectionState.studioView === '2d') {
+    if (selectionState.studioView === '2d') {
       updateSize();
       render();
     }
   });
   listen(window, 'keydown', (e: Event) => {
     const ke = e as KeyboardEvent;
-    if (selectionState.viewMode !== 'studio' || selectionState.studioView !== '2d') return;
+    if (selectionState.studioView !== '2d') return;
     if ((ke.target as Element).closest('input,textarea,select,[contenteditable]')) return;
     if (ke.key.toLowerCase() === 'r' && !ke.metaKey && !ke.ctrlKey && !ke.altKey && activePiece()) {
       ke.preventDefault(); ke.stopImmediatePropagation(); rotation.quarterTurn();
@@ -335,6 +339,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
       else if (selectionState.room) selectionState.change({ room: null });
       render();
     }
+    else if (!roomOpen(selectionState)) return;
     else if (ke.key === 'w' || ke.key === 'W') { gestures.setTool('wall'); svg.classList.add('drawing-wall'); }
     else if (ke.key === 'v' || ke.key === 'V') { gestures.setTool('select'); svg.classList.remove('drawing-wall'); }
   }, true);

@@ -6,6 +6,7 @@ import { loftGeometry } from './loft-geometry';
 import { createRoomLayers } from './room-layers';
 import { studioBounds } from '../../design/domain/studio/studio';
 import { createStudioOverlay } from './studio-overlay';
+import { roomOpen } from '../../editing/application/layer';
 import { syncFurnitureTransparency } from './wardrobe-occlusion';
 import { createViewCutaway } from './view-cutaway';
 import { roomPieceKey } from '../../layout/domain/pieces/pieces';
@@ -61,14 +62,19 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         for (const p of renderState.pivots) k += '|' + p.userData.frontMotion.travel.toFixed(3);
         return k;
     };
-    const syncWallGhosting = () => {
-        const sel = selectionState.room;
-        // The 2D plan covers this view: nothing there to see through until the room is shown in 3D again.
-        const seeThrough = selectionState.studioView !== '2d' && (sel?.kind === 'wall' || sel?.kind === 'opening');
-        syncFurnitureTransparency(renderState.wardrobeGroups, seeThrough, resources?.scene);
+    /** The furniture steps back while the room is worked on, and the other pieces do beside the one that is chosen. */
+    const syncFading = () => {
+        const room = roomOpen(selectionState), chosen = selectionState.focusOn ? model.scene.activeWardrobe : null;
+        syncFurnitureTransparency(renderState.wardrobeGroups, group => room || chosen !== null && group.userData.wardrobe !== chosen, resources?.scene);
+    };
+    /** Draws the design with all of its furniture as it is, whatever is worked on: a picture of it to keep.
+     * @template T @param {() => T} draw @returns {T} */
+    const unfaded = draw => {
+        syncFurnitureTransparency(renderState.wardrobeGroups, () => false, resources?.scene);
+        try { return draw(); } finally { syncFading(); }
     };
     const sceneFrame = { shadowKey, frame: (cam, dt) => {
-        kitchenRuns?.sync(model.scene.wardrobes); syncWallGhosting(); smartGuides?.draw();
+        kitchenRuns?.sync(model.scene.wardrobes); syncFading(); smartGuides?.draw();
         if (cutaway) cutaway.frame(cam, dt); else studio?.frame(cam, dt);
     } };
     // Room editing: handles, rulers and guides for the selected wall or opening.
@@ -90,7 +96,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     function redrawStudio() {
         syncStudio();
         studio?.select(selectionState.room);
-        syncWallGhosting();
+        syncFading();
         overlay?.draw();
         positionLabels();
     }
@@ -344,7 +350,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
             addRotationIndicator(); addWardrobeActions(); addWardrobeMoveHandles(); kitchenArray?.place();
         }
         inspector.crumbUI();
-        syncWallGhosting();
+        syncFading();
         overlay?.draw();
         if (!interactionState.wardrobeGesture) assist(selectionState.editingSize ? SIZE_SIDES[selectionState.editingSize] : null, 'size');
         if (same) moveSplitHandles();
@@ -356,7 +362,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         updateMoveIcons
     });
     return {
-        assist, redrawStudio, studioPickables: () => studio?.pickables() ?? [], wallGuide: segment => studio?.guide(segment),
+        assist, redrawStudio, unfaded, studioPickables: () => studio?.pickables() ?? [], wallGuide: segment => studio?.guide(segment),
         theme, box, prism, flatShape, label, rulerScreenPlacement, bindRuler, drawScreenRuler, dimensionStroke,
         garment, build, buildCabinet, dividerClearancePoints, clearanceSegments, createDividerClearances,
         refreshDividerVisual, holdOverlay, setPreviewLabel, dropPreviewLabels, drawClearances, updatePreviewOutlines,

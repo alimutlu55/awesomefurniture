@@ -205,10 +205,9 @@ test('every surface filters disabled features through featuresPort and the regis
   const keys = (list: string[][] = []) => list.map(([k]) => k);
   assert.deepEqual(keys(contextualActions('wardrobe', undefined, allowed)), ['add-item', 'resize', 'fronts', 'handles', 'legs-top', 'more', 'undo', 'redo']);
   assert.deepEqual(keys(furnitureMoreFor('wardrobe', allowed)), ['duplicate', 'reset', 'remove']);
-  // Beside the left bar the same are gone: no drawings, no Auto design, no way into the plan of a room that is not offered.
-  const beside = besideTools('wardrobe', undefined, allowed);
-  assert.deepEqual([keys(beside.bar), keys(beside.more)], [['open-fronts', 'duplicate'], ['reset']]);
-  assert.deepEqual(keys(besideTools('all', undefined, allowed).bar), ['open-all']);
+  // Beside the left bar the same are gone.
+  assert.deepEqual(keys(besideTools('wardrobe', undefined, allowed)), ['open-fronts', 'duplicate', 'reset', 'remove']);
+  assert.deepEqual(keys(besideTools('all', undefined, allowed)), ['open-all']);
   assert.ok(!contextualActions('wall', undefined, allowed).some(([k]) => k === 'more'), 'a wall has no More: Split is on its bar, Remove on the bin');
 
   const creditsOnlyOff = resolveCatalog(completeProfile({ features: { assembly: { clients: false }, make: { clients: true } } }), { business: 'biz' });

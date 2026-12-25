@@ -13,3 +13,14 @@ test('the kinds of doors that are offered follow the widths of the sections', ()
   assert.equal(kindsTaken([even]).hinged, true);
   assert.deepEqual(kindsTaken([]), { hinged: false, glass: false });
 });
+
+test('a piece without doors is offered doors again; one with sliding doors keeps them', () => {
+  const { takesDoorKind, withDoorKinds } = createDoorKinds({ studioCtx: PLATFORM_STUDIO });
+  const hinged = { ...wardrobe(), doors: 'hinged' as const, w: 60, h: 80, n: 2, wt: [1, 1, 1, 1, 1, 1], secs: [[], [], [], [], [], []] };
+  const open = { ...hinged, doors: 'none' as const }, sliding = { ...hinged, w: 200, fronts: { sliding: { panels: 2 } } } as never;
+  assert.equal(takesDoorKind(open, 'hinged'), true);
+  assert.equal(takesDoorKind(open, 'glass'), true);
+  assert.equal(takesDoorKind(open, 'none'), false, 'it has none already');
+  assert.deepEqual(withDoorKinds([open]), [open], 'its doors are still to choose');
+  assert.deepEqual(withDoorKinds([sliding]), []);
+});

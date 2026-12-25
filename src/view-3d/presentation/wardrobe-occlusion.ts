@@ -3,19 +3,14 @@ import * as THREE from 'three';
 const GHOST_OPACITY = 0.22;
 
 /**
- * When a wall or wall item/opening is selected in Studio, furniture (wardrobes, cabinets, worktops, plinths)
- * becomes semi-transparent (`opacity = 0.22`, `depthWrite = false`) so the wall and its items stay crisp ("net")
- * and visible right through the furniture. Restores original materials when leaving wall/opening selection.
+ * Lets some of the furniture step back so that what is worked on is seen through it: it becomes see-through, and takes its
+ * own materials again afterwards. `faded` says which of the pieces' `groups` step back; the worktops, plinths and other
+ * parts that pieces share do so with any of them.
  */
-export function syncFurnitureTransparency(
-  groups: readonly THREE.Object3D[],
-  transparent: boolean,
-  scene?: THREE.Scene,
-) {
-  const targets = [...groups];
-  const runs = scene?.getObjectByName('kitchen-runs');
-  if (runs) targets.push(runs);
-  for (const root of targets) {
+export function syncFurnitureTransparency(groups: readonly THREE.Object3D[], faded: (piece: THREE.Object3D) => boolean, scene?: THREE.Scene) {
+  const targets = groups.map(group => ({ root: group, transparent: faded(group) })), shared = scene?.getObjectByName('kitchen-runs');
+  if (shared) targets.push({ root: shared, transparent: targets.some(({ transparent }) => transparent) });
+  for (const { root, transparent } of targets) {
     root.userData.furnitureTransparent = transparent;
     root.traverse((obj: THREE.Object3D) => {
       const mesh = obj as THREE.Mesh;

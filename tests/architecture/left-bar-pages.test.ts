@@ -25,14 +25,23 @@ async function pressIn(part: string, name: string | RegExp) {
 }
 /** Where the keyboard is. */
 const focused = (open: Open) => root(open).activeElement?.querySelector('b')?.textContent;
+/** Taps a piece at its middle; the doors of a wardrobe say which it is. */
+async function choose(open: Open, index: number) {
+  await page.key('Escape');
+  const { x, z } = open.design().wardrobes[index]!;
+  await open.tap(open.editor!, x, 150, z + 30);
+}
+/** Gives the room walls, and goes back to the furniture. */
 async function withRoom(open: Open) {
   await page.press('Room');
-  await page.press('Rectangle room');
+  await page.press('Size');
+  await pressIn('.rail-cards', /^Rectangle/);
   assert.equal(open.design().studio!.walls.length, 4);
 }
 
 test('Fittings: a card puts its fitting in, a word finds it, and one group can be looked at alone', { timeout }, async t => {
   const open = await wardrobes(t), inside = () => states(open)[0]!.secs.flat().map(({ k }) => k);
+  await choose(open, 0);
   await page.press('Fittings');
   const groups = headings(open, '.product-page');
   assert.ok(groups.length > 2, groups.join());
@@ -58,10 +67,11 @@ test('Room: its size is typed, its walls take a paint, and a door goes in', { ti
   const paint = () => open.design().studio!.walls.map(({ paint, color }) => paint ?? color), was = paint();
   await page.type('Ceiling height', '280');
   assert.ok(open.design().studio!.corners.length && open.design().studio!.walls.every(({ height }) => height === undefined || height === 280));
-  await pressIn('.product-page', /Paint$/);
+  await page.press('Paint');
+  await pressIn('.mp-body', /Alpine White|White/);
   assert.notDeepEqual(paint(), was);
-  assert.ok(focused(open), 'the keyboard stays on the paint');
   assert.equal(new Set(paint()).size, 1, 'every wall has it');
+  await page.press('Add');
   const { openings } = open.design().studio!;
   await page.press(/^Door\d/);
   assert.equal(open.design().studio!.openings.length, openings.length + 1);
@@ -71,7 +81,8 @@ test('Room: its size is typed, its walls take a paint, and a door goes in', { ti
 test('Size: between the walls, up to the ceiling, and another shape', { timeout }, async t => {
   const open = await wardrobes(t);
   await withRoom(open);
-  await page.press('Add');
+  await page.press('Furniture');
+  await choose(open, 0);
   await page.press('Size');
   const { w, h } = states(open)[0]!;
   await pressIn('.fit-cards', 'Fit');
@@ -87,6 +98,7 @@ test('Size: between the walls, up to the ceiling, and another shape', { timeout 
 
 test('Finish: a colour goes on the whole piece unless one part is chosen, and a palette brings its metal too', { timeout }, async t => {
   const open = await wardrobes(t), its = () => { const { carcassDecorId, frontDecorId, handleFinish } = states(open)[0]!.materials!; return { carcassDecorId, frontDecorId, handleFinish }; };
+  await choose(open, 0);
   await page.press('Finish');
   assert.deepEqual(chosen(open, '.mp .bar-chips'), ['Whole piece']);
   const metal = its().handleFinish;
@@ -105,86 +117,80 @@ test('Finish: a colour goes on the whole piece unless one part is chosen, and a 
   assert.deepEqual(open.errors, []);
 });
 
-test('Finish for every piece marks only what they all have', { timeout }, async t => {
-  const open = await wardrobes(t, 2), samples = () => root(open).querySelectorAll('.mp-body [aria-pressed="true"]').length;
+test('with nothing chosen Finish goes to every piece, and marks only what they all have', { timeout }, async t => {
+  const open = await wardrobes(t, 2), samples = () => root(open).querySelectorAll('.mp-body [aria-pressed="true"]').length, value = () => root(open).querySelector('[data-section="finish"] small')!.textContent;
   await page.press('Finish');
   await page.press(/Alpine White$/);
-  assert.equal(samples(), 1);
-  await page.type('What to change', String(open.design().wardrobes[0]!.id));
+  assert.deepEqual([samples(), value(), new Set(states(open).map(({ materials }) => materials!.frontDecorId)).size], [1, 'Alpine White', 1]);
+  await choose(open, 0);
+  await page.press('Finish');
   await page.press(/^Classic Parisian/);
   assert.deepEqual(chosen(open, '.palette-rail'), ['Classic Parisian']);
-  await page.type('What to change', 'all');
-  assert.deepEqual([chosen(open, '.palette-rail'), samples()], [[], 0]);
+  await page.key('Escape');
+  await page.press('Finish');
+  assert.deepEqual([chosen(open, '.palette-rail'), samples(), value()], [[], 0, 'Mixed']);
   await page.press(/^Classic Parisian/);
   assert.deepEqual(chosen(open, '.palette-rail'), ['Classic Parisian']);
   assert.deepEqual(open.errors, []);
 });
 
-test('Finish and Fronts change every piece, or the one that is chosen in their head', { timeout }, async t => {
-  const open = await wardrobes(t, 2);
+test('Fronts changes every piece, or the one that is chosen, and doors that were taken off can go on again', { timeout }, async t => {
+  const open = await wardrobes(t, 2), doors = () => states(open).map(({ doors }) => doors);
   await page.press('Fronts');
   await page.press('glass doors');
-  assert.deepEqual(states(open).map(({ doors }) => doors), ['glass', 'glass']);
-  const { id } = open.design().wardrobes[1]!;
-  await page.type('What to change', String(id));
+  assert.deepEqual(doors(), ['glass', 'glass']);
   await page.press('No doors');
-  assert.deepEqual(states(open).map(({ doors }) => doors), ['glass', 'none']);
-  assert.deepEqual(open.errors, []);
-});
-
-test('Fronts has a tab only for what the pieces have: of open pieces no doors, and the doors of the one that is chosen', { timeout }, async t => {
-  const open = await wardrobes(t, 2), tabs = () => [...root(open).querySelectorAll<HTMLElement>('.hp-tabs button')].filter(tab => !tab.hidden).map(tab => tab.textContent);
-  await page.press('Finish');
-  await page.type('What to change', String(open.design().wardrobes[0]!.id));
+  assert.deepEqual(doors(), ['none', 'none']);
+  await page.press('hinged doors');
+  assert.deepEqual(doors(), ['hinged', 'hinged']);
+  await choose(open, 1);
   await page.press('Fronts');
   await page.press('No doors');
-  await page.type('What to change', String(open.design().wardrobes[1]!.id));
-  await page.press('No doors');
-  await page.type('What to change', 'all');
-  assert.deepEqual(tabs(), ['Handles']);
-  await page.type('What to change', String(open.design().wardrobes[0]!.id));
-  assert.deepEqual(tabs(), ['Doors', 'Style', 'Handles']);
+  assert.deepEqual(doors(), ['hinged', 'none']);
+  await page.press('glass doors');
+  assert.deepEqual(doors(), ['hinged', 'glass']);
   assert.deepEqual(open.errors, []);
 });
 
 test('Legs & top: what the piece stands on is one card', { timeout }, async t => {
   const open = await wardrobes(t);
+  await choose(open, 0);
   await page.press('Legs & top');
   await page.press(/^LegsThe floor/);
   assert.deepEqual(chosen(open, '[data-stand-cards]'), ['Legs']);
   assert.deepEqual(open.errors, []);
 });
 
-test('Make: each line opens what it names, and the arrow back leads to the page', { timeout }, async t => {
-  const open = await wardrobes(t), shows = (selector: string) => !!root(open).querySelector(selector);
-  await page.press('Make');
-  await page.press(/^Parts and cutting list/);
-  assert.ok(shows('.make-panel.show'), 'the list of its parts');
-  await page.press('Back');
-  assert.ok(shows('.make-page.show'));
+test('Drawings: each line opens what it names', { timeout }, async t => {
+  const open = await wardrobes(t);
+  await page.press('Drawings');
   await page.press(/^Technical drawings/);
   await page.press('Close technical drawings');
-  await page.press(/^Design check/);
-  assert.equal(page.all('button', 'Close').length > 0, true);
+  await page.press(/^Parts and cutting list/);
+  assert.ok(root(open).querySelector('.make-panel.show'), 'the list of the parts');
   assert.deepEqual(open.errors, []);
 });
 
-test('Make follows the design while it is open', { timeout }, async t => {
-  const open = await wardrobes(t), count = () => { const shown = root(open).querySelector<HTMLElement>('.make-page .insight-count')!; return shown.hidden ? 0 : Number(shown.textContent); };
-  await page.press('Make');
-  const before = count();
+test('Drawings says how much is to be fixed, on its button and on its page, as the design is now, and the piece is marked', { timeout }, async t => {
+  const open = await wardrobes(t), said = () => root(open).querySelector('[data-section="drawings"] small')?.textContent, marks = () => root(open).querySelectorAll('.pp-mark.problem').length;
+  assert.deepEqual([said(), marks()], ['Ready', 0]);
+  await choose(open, 0);
   await page.press('Size');
   await page.type(/^Width/, '300');
-  await page.press('Make');
-  assert.notEqual(count(), before, 'a wide wardrobe has more to put right');
+  assert.equal(marks(), 1);
+  await page.key('Escape');
+  assert.match(said()!, /^\d+ to fix$/);
+  await page.press('Drawings');
+  const toFix = () => root(open).querySelector('.drawings-page .insight-count.bad')?.textContent;
+  assert.equal(said(), toFix() + ' to fix');
   await page.press('Undo');
-  assert.ok(root(open).querySelector('.make-page.show'));
-  assert.equal(count(), before);
+  assert.deepEqual([said(), marks(), toFix()], ['Ready', 0, undefined]);
   assert.deepEqual(open.errors, []);
 });
 
 test('a piece too small for any fitting is not called full', { timeout }, async t => {
   const open = await openAgain(t, { kind: 'wardrobe', width: 20, shape: 'regular' }, () => {}), word = () => root(open).querySelector('.product-page .bar-cards')!.previousElementSibling?.textContent;
+  await choose(open, 0);
   await page.press('Fittings');
   assert.deepEqual(states(open)[0]!.secs.flat(), []);
   assert.equal(word(), 'It is too small for a fitting. Make the piece larger under Size.');

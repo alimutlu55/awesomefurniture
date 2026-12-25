@@ -56,9 +56,16 @@ export function createDrawersTab({ studioCtx }: { readonly studioCtx: StudioCont
     const behind = frontsBehindDoors(studioCtx, design, sectionWidths(studioCtx, design));
     return drawers.every(key => behind.has(key)) ? undefined : design.drawerFronts ?? 'inner';
   }
+  /** Draws the ways to share the height in the piece's own board. */
+  function drawSizings(root: HTMLElement, design: EditorDesign) {
+    const row = root.querySelector<HTMLElement>('[data-front-row="drawer-sizing"]')!, decor = resolveMaterials(design).frontDecorId;
+    if (row.dataset.board === decor) return;
+    row.dataset.board = decor;
+    for (const b of row.querySelectorAll<HTMLElement>('[data-drawer-sizing]')) b.querySelector('.door-art')!.innerHTML = stackArt(b.dataset.drawerSizing as DrawerSizing, getDecor(studioCtx, decor));
+  }
   /** Shows the piece's drawers in the tab; false when there is nothing to set about them. */
   function syncDrawers(root: HTMLElement, design: EditorDesign): boolean {
-    const way = sizingShown(design), seat = seatShown(design), decor = resolveMaterials(design).frontDecorId;
+    const way = sizingShown(design), seat = seatShown(design);
     const show = (row: string, attribute: string, chosen: string | null | undefined) => {
       root.querySelector<HTMLElement>(`[data-front-row="${row}"]`)!.hidden = chosen === undefined;
       for (const b of root.querySelectorAll<HTMLElement>(`[data-${row}]`)) {
@@ -67,11 +74,8 @@ export function createDrawersTab({ studioCtx }: { readonly studioCtx: StudioCont
       }
     };
     show('drawer-sizing', 'data-drawer-sizing', way); show('drawer-fronts', 'data-drawer-fronts', seat);
-    if (way !== undefined && root.dataset.board !== decor) {
-      root.dataset.board = decor;
-      for (const b of root.querySelectorAll<HTMLElement>('[data-drawer-sizing]')) b.querySelector('.door-art')!.innerHTML = stackArt(b.dataset.drawerSizing as DrawerSizing, getDecor(studioCtx, decor));
-    }
+    if (way !== undefined) drawSizings(root, design);
     return way !== undefined || seat !== undefined;
   }
-  return { sizingShown, seatShown, syncDrawers };
+  return { sizingShown, seatShown, drawSizings, syncDrawers };
 }

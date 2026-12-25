@@ -1,14 +1,19 @@
 /* 2D Space Planner for Studio Mode */
 .studio-2d-planner{position:absolute;inset:0;z-index:4;overflow:hidden;background:#fbfbf9;display:none;user-select:none;-webkit-user-select:none;touch-action:none}
-.studio-2d-planner[hidden],#app:not([data-view-mode="studio"]) .studio-2d-planner{display:none!important}
-#app[data-view-mode="studio"][data-studio-view="2d"] .studio-2d-planner{display:block}
-#app[data-view-mode="studio"][data-studio-view="2d"] #c{visibility:hidden}
-#app[data-view-mode="studio"][data-studio-view="2d"] #labels{visibility:hidden}
+.studio-2d-planner[hidden]{display:none!important}
+#app[data-studio-view="2d"] .studio-2d-planner{display:block}
+#app[data-studio-view="2d"] #c{visibility:hidden}
+#app[data-studio-view="2d"] #labels{visibility:hidden}
 
 .sp2d-svg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:default;outline:none;touch-action:none}
 .sp2d-svg.drawing-wall{cursor:crosshair}
 .sp2d-svg.panning{cursor:grab}
 .sp2d-svg.panning:active{cursor:grabbing}
+
+/* The layer that is not worked on is locked (editing/application/layer.ts): the pointer goes through it. The furniture steps
+   back in the room, as it does in the 3D view, and so do the pieces beside the one that is chosen. */
+#app[data-view-mode="studio"] .sp2d-furniture,#app:not([data-view-mode="studio"]) .sp2d-room{pointer-events:none}
+#app[data-view-mode="studio"] .sp2d-furniture,.sp2d-furniture:has(>.active)>:not(.active){opacity:.3}
 
 /* Architectural background grid via GPU patterns */
 .sp2d-grid-line-major{stroke:rgba(28,25,23,.10);stroke-width:1}
@@ -60,6 +65,7 @@
 .sp2d-furn-front{stroke:#574838;stroke-width:2.5}
 .sp2d-furn-bay{stroke:rgba(120,105,88,.4);stroke-width:1;stroke-dasharray:2,2}
 .sp2d-furniture-item.active .sp2d-furn-body{stroke:#0284c7;stroke-width:2;fill:rgba(186,230,253,.45)}
+.sp2d-furniture-item.faulty .sp2d-furn-body{stroke:var(--bad);stroke-width:2.5}
 
 /* Handles & Selection Targets */
 .sp2d-hit-target{cursor:pointer}
@@ -99,7 +105,6 @@
 .studio-format-seg button{height:44px;min-width:44px;padding:0 10px;border-radius:22px;border:0;background:transparent;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:12px;font-weight:600;color:#57534e;cursor:pointer;transition:all .15s}
 #app #view-modes .studio-format-seg button[aria-pressed="true"]{background:var(--acc);color:var(--panel)}
-#app:not([data-view-mode="studio"]) .studio-format-seg{display:none!important}
 
 
 /* Labels scale down with the plan, avoid geometry, and never intercept touches. */
@@ -142,4 +147,4 @@
 
 .sp2d-utility-leader{stroke:#0284c7;stroke-width:1;pointer-events:none}
 .sp2d-utility-anchor{fill:#0284c7;pointer-events:none}
-#app:has(#menu-btn[aria-expanded="true"],#menu.show) .studio-format-seg{display:none}
+@media (max-width:900px){#app:has(#menu-btn[aria-expanded="true"],#menu.show) .studio-format-seg{display:none}}

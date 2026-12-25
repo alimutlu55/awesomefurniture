@@ -5772,5 +5772,18 @@
   "Steps down from the ceiling": "Baja en escalón desde el techo",
   "Splits the room": "Divide la habitación",
   "{0:n} kinds": "{0} tipos",
-  "It is too small for a fitting. Make the piece larger under Size.": "Es demasiado pequeño para un accesorio. Agranda el mueble en Medidas."
+  "It is too small for a fitting. Make the piece larger under Size.": "Es demasiado pequeño para un accesorio. Agranda el mueble en Medidas.",
+  "Show the bar": "Mostrar la barra",
+  "Take it apart": "Desmontarlo",
+  "Step by step": "Paso a paso",
+  "Every board and screw": "Cada tablero y tornillo",
+  "Measurements on or off": "Mostrar u ocultar las medidas",
+  "Solid or as outlines": "Macizos o solo el contorno",
+  "Outlines": "Contorno",
+  "{0:n} to fix": "Corregir {0}",
+  "{0:n} parts": "{0} piezas",
+  "{0:n} fittings": "{0} accesorios",
+  "Ready": "Listo",
+  "Draw its shape yourself": "Dibuja tú su forma",
+  "Search doors, walls, lights…": "Busca puertas, paredes, luces…"
 }

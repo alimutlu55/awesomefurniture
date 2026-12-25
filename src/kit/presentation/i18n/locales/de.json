@@ -5772,5 +5772,18 @@
   "Steps down from the ceiling": "In Stufen von der Decke herab",
   "Splits the room": "Teilt den Raum",
   "{0:n} kinds": "{0} Arten",
-  "It is too small for a fitting. Make the piece larger under Size.": "Hier ist es zu eng für einen Einbau. Vergrößern Sie das Möbel unter „Maße“."
+  "It is too small for a fitting. Make the piece larger under Size.": "Hier ist es zu eng für einen Einbau. Vergrößern Sie das Möbel unter „Maße“.",
+  "Show the bar": "Leiste einblenden",
+  "Take it apart": "Zerlegen",
+  "Step by step": "Schritt für Schritt",
+  "Every board and screw": "Jede Platte und Schraube",
+  "Measurements on or off": "Maße ein- oder ausblenden",
+  "Solid or as outlines": "Geschlossen oder als Umriss",
+  "Outlines": "Umriss",
+  "{0:n} to fix": "{0} zu beheben",
+  "{0:n} parts": "{0} Teile",
+  "{0:n} fittings": "{0} Einbauten",
+  "Ready": "Fertig",
+  "Draw its shape yourself": "Die Form selbst zeichnen",
+  "Search doors, walls, lights…": "Türen, Wände, Licht suchen…"
 }

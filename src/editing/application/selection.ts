@@ -14,7 +14,7 @@ export interface ChosenLeaf { readonly wardrobe: number; readonly bay: number; r
 export interface Selected {
   /** The furniture, or the room around it. */
   readonly viewMode: 'studio' | 'furniture';
-  /** How the room is seen while it is worked on. */
+  /** How the design is seen: from above as a plan, or as the model. It says nothing of what is worked on. */
   readonly studioView: '2d' | '3d';
   /** An opening or ceiling awaiting a wall chosen on the canvas. */
   readonly pendingStudioAction: string | null;
@@ -90,7 +90,6 @@ export function createSelection(model: Pick<EditorModel, 'scene' | 'activeCabine
     chooseInside(piece, { bay, item });
     now = {
       ...now, board,
-      studioView: now.viewMode === 'studio' ? now.studioView : '3d',
       shapeEditing: now.shapeEditing && wardrobes.length > 0,
       room: now.room && !now.focusOn && inRoom(now.room) ? now.room : null,
       leaf: now.leaf && item < 0 && inBay(now.leaf) ? now.leaf : null,

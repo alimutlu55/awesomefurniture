@@ -29,14 +29,16 @@ function opened(change: Partial<FurnitureCatalogPorts> = {}) {
   const type = (field: string, value: string) => { const input = host.querySelector<HTMLInputElement>(field)!; input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); };
   return { app, host, open, added, noted, all, texts, type,
     press: (selector: string) => { const [button] = all(selector); assert.ok(button, selector); button.click(); },
-    title: () => texts('h2')[0], names: () => texts('.fc-tiles .fc-card b'), pieces: () => texts('.fc-pieces .fc-product > span'), heads: () => texts('.fc-body .bar-head').map(text => text.replace(/\s+/g, ' ')) };
+    /** The page that is open; on the first one there is nothing to go back to. */
+    title: () => texts('.fc-way [aria-current="page"]')[0] ?? 'Add furniture', names: () => texts('.fc-tiles .fc-card b'), pieces: () => texts('.fc-pieces .fc-product > span'), heads: () => texts('.fc-body .bar-head').map(text => text.replace(/\s+/g, ' ')) };
 }
 
 test('it opens on the categories, each with its count and room; the + adds what the category is shown by', () => {
-  const { names, title, texts, press, added } = opened();
+  const { names, title, texts, press, added, all } = opened();
   assert.equal(title(), 'Add furniture');
   assert.deepEqual(names(), platform.pages.map(category => category.label));
   assert.deepEqual(texts('[data-fc-category="kitchen"] small span'), ['25 models', 'Kitchen']);
+  assert.equal(all('h2').length, 0, 'the lit button of the left bar says what the panel is');
   press('.fc-card [data-fc-add="kitchen-drawers"]');
   assert.deepEqual(added, ['kitchen-drawers']);
   assert.equal(title(), 'Add furniture', 'and the page stays');

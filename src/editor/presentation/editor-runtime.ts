@@ -41,6 +41,7 @@ import { createEditorEdits } from '../application/editor-edits';
 import { editRefused, createFitNotices } from './fit-notices';
 import { mountBoardSizeFields } from '../../furniture/presentation/board-size-fields';
 import { createDesignCommands } from '../../planner/application/commands/design-commands.js';
+import { createCheckWatch } from './check-watch';
 import { createEngineService } from '../../checks/application/engine-service';
 import { assemblyGate } from '../../checks/domain/assembly-gate';
 import { createItemMenus } from './item-menus.js';
@@ -77,7 +78,7 @@ import { createWardrobeSizeEditor } from './wardrobe-size-editor';
 import { mountOnboarding } from './onboarding';
 import { createExperience } from '../../website/presentation/experience/experience';
 import { createMakeView } from '../../documents/presentation/make/make-view';
-import type { Workshop } from './make-page';
+import type { Workshop } from './drawings-page';
 import { createSketchWiring } from '../../ideas/presentation/sketch/sketch-wiring';
 import { createMakeCommands } from '../../build/application/commands/make-commands';
 import { refreshContextualToolbar } from './contextual-toolbar.js';
@@ -191,6 +192,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             },
             disposeResources: () => lifetime.dispose()
         });
+        /** A room was put in: it is shown whole, with nothing chosen in it. */
+        const roomPlaced = () => changes.together(() => { inspector.clearFocus(); selectionState.change({ viewMode: 'studio', room: null }); });
         // The room: selecting and editing walls and openings, and choosing a built-in studio (framed whole).
         const room = studioOn ? createRoomWiring({ studioCtx: specOffered.studioCtx, dom, model, sceneCommands, history, redraws, picking, selectionState, changes, listen: lifetime.listen, late: {
             rendering: () => rendering, inspector: () => inspector, report: message => shell.toast(message), camera: () => camera,
@@ -199,11 +202,10 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             chooseCeiling: shape => { inspector.hidePop(); room.actOnWall('ceiling:' + shape); },
             chooseFixture: kind => { inspector.hidePop(); room.addFixture(kind); },
             chooseFurnishing: kind => { inspector.hidePop(); room.addFurnishing(kind); },
-            placed: () => changes.together(() => { inspector.clearFocus(); selectionState.change({ viewMode: 'studio', room: null }); }),
+            placed: roomPlaced,
             // A part just added is selected.
             added: selection => { inspector.hidePop(); inspector.clearFocus(); room.editor.select(selection); } } }) : undefined;
-        const roomPage = room && studioPanel ? createRoomPage({ document: dom.document as Document, getStudio: () => model.scene.studio, getSelection: room.editor.selection, editStudio: sceneCommands.editStudio,
-            parts: studioPanel, paints: room.paints }) : undefined;
+        const roomPage = studioPanel ? createRoomPage({ document: dom.document as Document, parts: studioPanel }) : undefined;
         const framing = createFurnitureFraming({ studioCtx: specOffered.studioCtx, model, camera });
         // Kitchen cabinets: the Cabinets panel and the pull-out gesture (kitchen-editing.ts).
         const { kitchenPanel, kitchenArray } = mountKitchenEditing({ dom, model, sceneCommands, history, lifetime, picking, renderState, resources, cameraState, selectionState, changes,
@@ -240,6 +242,10 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         plannerPort.connect(createPlannerPresenter({ catalogSource: catalog.source, planInBackground, studioCtx: known, dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track,
             allowAutoDesign: piece => features.on('auto-design', piece) }));
         shellPort.connect(createEditorShell({ dom, shellState, geometry, model, lifetime, elements }));
+        // The engine: what is wrong with the design, what it costs and what it is made of; one for the whole editor.
+        let currency = currencyForLanguage(dom.host.ownerDocument.documentElement.lang || navigator.language);
+        const engine = createEngineService({ studioCtx: specOffered.studioCtx, currency: () => currency });
+        const checked = createCheckWatch({ engine, scene: () => model.scene, changes, lifetime, checks: designCheckOn });
         // Make: the selected piece taken down to its parts, in the editor's own view, toolbar and panel. Its full drawing set
         // is the paid one (bound below).
         const closePanels = () => { shell.closeDD(); closeEditorPanels(elements.app); };
@@ -263,7 +269,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const share = bindShareMenu({ dom, shell, model, lifetime, shareLink: features.on('sharing') ? shareLink : undefined, track });
         // What the workshop needs, by its tool; what is made further down is there once a person can press it.
         const workshop: Workshop = {
-            ...(make ? { make: { open: () => { selectionState.toFurniture(); make.open(); } }, 'cutting-list': { open: () => { selectionState.toFurniture(); make.open('cutting'); } } } : {}),
+            ...(make ? { make: { open: () => { selectionState.toFurniture(); make.open(); } }, 'cutting-list': { open: () => { selectionState.toFurniture(); make.open('cutting'); make.act('make-parts'); } } } : {}),
             ...(designCheckOn ? { check: { open: () => insight?.open(), tag: line => insight?.count(line) } } : {}),
             storage: { open: () => { dom.$('#fitchip').click(); } },
             ...(drawingsOn ? { drawings: { open: trigger => drawings?.open(trigger), tag: line => { credits?.badge(line, 'technical-drawings'); } } } : {}),
@@ -274,7 +280,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState,
             plannerState, shellState, geometry, resources, model, commands, commandsOf, sceneCommands, history, changes, redraws, itemMenus, lifetime, elements,
             ...(room ? { room } : {}), kitchenArray, ...(make ? { make } : {}), ...(sketch ? { sketch } : {}),
-            workshop, features, studioCtx: catalog, offer, studio, track });
+            workshop, checked, features, studioCtx: catalog, offer, studio, track });
         bindKitchenConstruction({ studioCtx: specOffered.studioCtx, dom, changes, model, sceneCommands, history, lifetime, limits: catalog.limits });
         bindLengthUnits({ dom, lifetime, redraw: changes.tell });
         bindMaxReachMenu({ dom, lifetime, current: () => model.scene.maxReach, set: sceneCommands.setMaxReach });
@@ -287,8 +293,6 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             signIn: () => account?.open({ reason: 'credits' }), track, legalPages }) : null;
         const drawings = drawingsOn ? bindDrawingsViewer({ studioCtx: specOffered.studioCtx, dom, lifetime, scene: () => model.scene, closeMenu: () => shell.closeDD(), credits, track, producer: studio.name }) : null;
         // Insight: the engine's design check, prices, passport and change history; fixes go through the editor's commands.
-        let currency = currencyForLanguage(dom.host.ownerDocument.documentElement.lang || navigator.language);
-        const engine = createEngineService({ studioCtx: specOffered.studioCtx, currency: () => currency });
         const insight = designCheckOn ? bindInsightPanel({ dom, lifetime, scene: () => model.scene, engine, closeMenu: () => shell.closeDD(), toast: message => shell.toast(message),
             currency, setCurrency: next => { currency = next; }, priceEstimates: priceEstimatesOn,
             fix: createInsightFixes({ model, studioCtx: catalog, commands, sceneCommands, makeCommands, selectionState, history, shell }) }) : null;
@@ -389,10 +393,10 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             // While the welcome previews a space, the design saved and reported is still the one it opened over.
             snapshot: model.snapshot, viewport, replaceDesign, playAssembly: experience.playAssembly, scene: () => experience.persisted() ?? model.scene,
             notify: (message: string) => shell.toast(message, undefined, 12000),
-            preview: () => experience.neutral(() => capturePreview(
+            preview: () => experience.neutral(() => rendering.unfaded(() => capturePreview(
                 resources.R, resources.scene, resources.cam, dom.host.ownerDocument,
                 camera.sceneBox(), camera.cameraFitDistance, (model.activeCabinet().angle ?? 0) * Math.PI / 180,
-            )),
+            ))),
             frameFront: camera.frameFront,
             frameSymmetric: camera.frameSymmetric,
             /** A scene point in viewport fractions, with (0, 0) at its top left. */

@@ -1,5 +1,6 @@
 import { fittingAtOpening } from '../../view-3d/presentation/scene-picking.js';
 import { createBoardFocus } from '../../furniture/presentation/board-focus';
+import { furnitureOpen, roomOpen } from '../../editing/application/layer';
 import { panelsOverRoom } from '../../kit/presentation/panel-over-room';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** @typedef {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'picking' | 'renderState' | 'inspector' | 'selectionState' | 'model' | 'resources' | 'camera' | 'room' | 'changes'>} Ports */
@@ -16,13 +17,13 @@ export function createSceneSelection({ studioCtx, dom, picking, renderState, ins
     /** The last tap on empty space by finger: a second one soon after, close by, shows the whole scene. */
     let emptyTap = null;
     function pick(e) {
-        const { h, fitting } = tapped({ picking, renderState, selectionState }, e), studioMode = selectionState.viewMode === 'studio';
-        const part = selectionState.viewMode === 'furniture' ? null : roomHit(e, h);
+        const { h, fitting } = tapped({ picking, renderState, selectionState }, e), reachable = furnitureOpen(selectionState);
+        const part = roomOpen(selectionState) ? roomHit(e, h) : null;
         if (part && room.pick(part)) return;
         // Clicking a front hung on the carcass (shut or swung open) chooses it, on every kind of furniture: a door leaf, a
         // fridge's door, a flap (door-renderer.ts hangs each as a leaf). Clicking into an open bay reaches its fittings; a
         // front a fitting carries (a drawer's, a dishwasher's, an oven's) chooses its fitting.
-        const door = !studioMode && selectionState.focusOn ? picking.leafAt(e) : undefined;
+        const door = reachable && selectionState.focusOn ? picking.leafAt(e) : undefined;
         if (door && door.wardrobe === model.scene.activeWardrobe) {
             camera.camRelease();
             emptyTap = null;
@@ -30,7 +31,7 @@ export function createSceneSelection({ studioCtx, dom, picking, renderState, ins
             return;
         }
         // A tap on a wardrobe's frame (its sides, top or plinth) chooses it, or keeps it chosen, instead of letting go.
-        const frame = !h && !studioMode ? picking.pieceAt(e) : undefined;
+        const frame = !h && reachable ? picking.pieceAt(e) : undefined;
         // Selection must cancel a pending fit before panels or selection bounds
         // change. A later resize must not restart the old camera flight.
         camera.camRelease();
@@ -57,7 +58,7 @@ export function createSceneSelection({ studioCtx, dom, picking, renderState, ins
         else chooseSpace({ inspector, selectionState, renderState }, h);
     }
     function hover(e) {
-        if (selectionState.viewMode === 'studio') {
+        if (!furnitureOpen(selectionState)) {
             renderState.outs.forEach(o => { o.visible = false; });
             resources.cv.style.cursor = roomHit(e, null) ? 'pointer' : 'grab';
             return;
@@ -77,17 +78,17 @@ export function createSceneSelection({ studioCtx, dom, picking, renderState, ins
             o.visible = x === h || !!o.userData.s;
         });
         const wardrobe = h || i >= 0 ? null : picking.cast(e, renderState.allHits);
-        resources.cv.style.cursor = h || i >= 0 || wardrobe || (selectionState.viewMode !== 'furniture' && roomHit(e, wardrobe)) ? 'pointer' : 'grab';
+        resources.cv.style.cursor = h || i >= 0 || wardrobe ? 'pointer' : 'grab';
     }
     return { pick, hover };
 }
 
 /** What of the furniture the pointer meets: the opening it is over (`h`), or a drawer pulled out in front of it; and the
- * `fitting` there, wherever it stands. In Studio only the room is tapped.
+ * `fitting` there, wherever it stands. With the furniture locked there is none.
  * @param {Pick<Ports, 'picking' | 'renderState' | 'selectionState'>} ports @param {PointerEvent} e
  * @returns {{ h: Hit | null | undefined, fitting: Hit | null | undefined }} */
 function tapped({ picking, renderState, selectionState }, e) {
-    if (selectionState.viewMode === 'studio') return { h: null, fitting: null };
+    if (!furnitureOpen(selectionState)) return { h: null, fitting: null };
     const opening = picking.cast(e, renderState.allHits), fitting = picking.cast(e, renderState.allItemHits);
     // An extended drawer can be in front of a different opening, or outside the cabinet's silhouette.
     return { h: fitting?.object.userData.pulloutTravel > 0 && (!opening || fitting.distance <= opening.distance + .1) ? fitting : opening, fitting };

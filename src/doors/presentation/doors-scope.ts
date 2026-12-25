@@ -26,17 +26,18 @@ export interface DoorsScopePorts {
 
 /** Whether a piece has a front at all: doors of its own, or a fitting that closes its space with its own front. */
 export const hasFronts = showsFronts;
-/** Whether a piece has doors of its own that can change kind (hinged, glass): hung, not sliding. */
-export const hasOwnDoors = (design: EditorDesign): boolean => design.doors !== 'none' && !slides(design);
 /** Which pieces among several a choice of the doors' kind goes to, under the studio's items. */
 export function createDoorKinds({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createDoorKinds');
-  /** Whether a choice of the doors' kind goes to this piece among several: only one with doors of its own that can be of that kind. */
-  const takesDoorKind = (design: EditorDesign, kind: unknown): boolean =>
-    hasOwnDoors(design) && ((kind !== 'glass' && kind !== 'hinged') || canHangDoors(studioCtx, design, sectionWidths(studioCtx, design), kind));
+  /** Whether a choice of the doors' kind goes to this piece among several: hinged and glass doors to each one that they can
+   * hang on, with doors now or without; no doors to each one that has some. One with sliding doors keeps them. */
+  const takesDoorKind = (design: EditorDesign, kind: unknown): boolean => !slides(design)
+    && (kind === 'glass' || kind === 'hinged' ? canHangDoors(studioCtx, design, sectionWidths(studioCtx, design), kind) : design.doors !== 'none');
   /** The kinds that any of these pieces can take. */
   const kindsTaken = (designs: readonly EditorDesign[]) => ({ hinged: designs.some(d => takesDoorKind(d, 'hinged')), glass: designs.some(d => takesDoorKind(d, 'glass')) });
-  return { takesDoorKind, kindsTaken };
+  /** Those of these pieces whose doors are to choose. */
+  const withDoorKinds = (designs: readonly EditorDesign[]) => designs.filter(d => ['none', 'hinged', 'glass'].some(kind => takesDoorKind(d, kind)));
+  return { takesDoorKind, kindsTaken, withDoorKinds };
 }
 
 const NONE = 'push-to-open';
@@ -52,7 +53,7 @@ const shared = (values: readonly string[]): string | undefined => values.length 
  */
 export function createDoorsScope({ panel, scope, design, settings, edits, lifetime, studioCtx }: DoorsScopePorts) {
   requireStudioCtx(studioCtx, 'createDoorsScope');
-  const { kindsTaken } = createDoorKinds({ studioCtx }), { sizingShown, seatShown } = createDrawersTab({ studioCtx });
+  const { kindsTaken, withDoorKinds } = createDoorKinds({ studioCtx }), { sizingShown, seatShown, drawSizings } = createDrawersTab({ studioCtx });
   let on = false;
   const mark = (b: HTMLElement, chosen: boolean) => {
     if (b.classList.contains('on') !== chosen) b.classList.toggle('on', chosen);
@@ -80,7 +81,9 @@ export function createDoorsScope({ panel, scope, design, settings, edits, lifeti
   /** The Drawers tab: how drawer fronts share their height and how they sit, each among the pieces where that is to choose.
    * No tab where none has drawers with fronts to set. */
   function drawers(root: HTMLElement, fronted: readonly EditorDesign[]) {
-    const tab = root.querySelector<HTMLElement>('[data-drawers-tab]'), sizings = fronted.map(sizingShown).flatMap(way => way === undefined ? [] : [way ?? 'own']);
+    const stacked = fronted.filter(design => sizingShown(design) !== undefined);
+    const tab = root.querySelector<HTMLElement>('[data-drawers-tab]'), sizings = stacked.map(design => sizingShown(design) ?? 'own');
+    if (stacked[0]) drawSizings(root, stacked[0]);
     const seats = fronted.map(seatShown).flatMap(form => form ?? []);
     for (const [name, values] of [['drawer-sizing', sizings], ['drawer-fronts', seats]] as const) {
       const rows = root.querySelector<HTMLElement>(`[data-front-row="${name}"]`);
@@ -90,10 +93,10 @@ export function createDoorsScope({ panel, scope, design, settings, edits, lifeti
     show(tab, sizings.length + seats.length > 0);
   }
   function apply(root: HTMLElement, ids: readonly number[]) {
-    const all = ids.map(design).filter((d): d is EditorDesign => !!d), fronted = all.filter(hasFronts), doored = all.filter(hasOwnDoors);
+    const all = ids.map(design).filter((d): d is EditorDesign => !!d), fronted = all.filter(hasFronts), doored = withDoorKinds(all);
     root.dataset.scope = 'several';
 
-    // The doors' kind: among the pieces that have doors of their own.
+    // The doors' kind: among the pieces that have hung doors or can take them, so that doors taken off can go on again.
     const takers = kindsTaken(doored), type = root.querySelector<HTMLElement>('[data-door-type]');
     show(type, doored.length > 0);
     show(root.querySelector<HTMLElement>('[data-doors-tab]'), doored.length > 0);

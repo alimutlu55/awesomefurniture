@@ -28,11 +28,13 @@ readonly history: Readonly<import('../../editing/application/history/design-edit
 readonly lifetime: Readonly<ReturnType<typeof import('../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>>;
 readonly elements: ReturnType<typeof import('../../kit/presentation/editor-dom.js').getEditorElements>;
 /** The room editor and its panel, for the contextual toolbar. */
-readonly room?: Pick<ReturnType<typeof import('./room-wiring').createRoomWiring>, 'editor' | 'surface' | 'resizePanel' | 'actOnWall' | 'openShape'> | null;
+readonly room?: Pick<ReturnType<typeof import('./room-wiring').createRoomWiring>, 'editor' | 'surface' | 'resizePanel' | 'paints' | 'actOnWall' | 'openShape'> | null;
 /** Make: the selected piece taken down to its parts, opened from its toolbar. */
 readonly make?: Readonly<Pick<ReturnType<typeof import('../../documents/presentation/make/make-view').createMakeView>, 'open' | 'act' | 'pick' | 'active'>> | null;
-/** What a tool opens of what the workshop needs (make-page.ts); a business without it has no such tool here. */
-readonly workshop: import('./make-page').Workshop;
+/** What a tool opens of what the workshop needs (drawings-page.ts); a business without it has no such tool here. */
+readonly workshop: import('./drawings-page').Workshop;
+/** What the design check says of the design as it is now (check-watch.ts). */
+readonly checked: Pick<import('./check-watch').CheckWatch, 'toFix' | 'faulty' | 'parts' | 'listen'>;
 /** Sketch: the selected piece redrawn from the front (its Sketch tool). */
 readonly sketch?: Readonly<Pick<ReturnType<typeof import('../../ideas/presentation/sketch/sketch-wiring').createSketchWiring>, 'openRedraw'>> | null;
 /** Pull-to-array on a selected kitchen unit, for the canvas bindings and Escape. */

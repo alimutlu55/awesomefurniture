@@ -14,7 +14,7 @@ const AT_ONCE = 0;
 function assertNothingLeft({ root, errors }: { root: HTMLElement; errors: string[] }) {
   assert.deepEqual({ errors, elements: root.shadowRoot!.childElementCount, ...page.goesOn }, { errors: [], elements: 0, timers: 0, contexts: 0 });
 }
-const shows = (kind: 'button' | 'dialog', name: string) => page.all(kind, name).length > 0;
+const shows = (kind: 'button' | 'dialog', name: string | RegExp) => page.all(kind, name).length > 0;
 
 test('a wardrobe: selected, sized, fitted, undone and redone, looked at in Make, Drawings and Sketch, and closed', { timeout }, async t => {
   const open = await openEditor(t, { kind: 'wardrobe', width: 240, shape: 'regular' }), { expected, saved } = open;
@@ -42,10 +42,9 @@ test('a wardrobe: selected, sized, fitted, undone and redone, looked at in Make,
   saved('redone');
 
   await page.press('Make');
-  await page.press('Open');
-  assert.ok(shows('button', 'Assembly'), 'Make is open');
-  await page.press('Back');
-  assert.ok(!shows('button', 'Assembly'), 'Make is closed');
+  assert.ok(shows('button', /^Assembly/), 'Make is open');
+  await page.press('Done');
+  assert.ok(!shows('button', /^Assembly/), 'Make is closed');
   saved('Make opened and closed');
 
   await page.press('Menu');
@@ -55,8 +54,8 @@ test('a wardrobe: selected, sized, fitted, undone and redone, looked at in Make,
   assert.ok(!shows('dialog', 'Technical drawings'));
   saved('Drawings opened and closed');
 
-  await page.press('More');
-  await page.press('Sketch');
+  await page.press('Size');
+  await page.press(/^Sketch/);
   await page.press('Close');
   assert.ok(shows('button', 'Update piece'), 'the sketch is there once its introduction is closed');
   await page.press('Done');
@@ -90,7 +89,6 @@ test('a kitchen: its cabinet sized, a second one put beside it, undone and redon
   expected.does(({ scene }) => scene.setCabinetSize('w', 80));
   saved('its width typed');
 
-  await page.press('More');
   await page.press('Duplicate');
   expected.does(({ scene }) => scene.addCabinet(true));
   saved('duplicated');
@@ -102,7 +100,7 @@ test('a kitchen: its cabinet sized, a second one put beside it, undone and redon
   expected.does(({ redo }) => redo());
   saved('redone');
 
-  await page.press('Make');
+  await page.press('Drawings');
   await page.press(/^Technical drawings/);
   await page.press('Close technical drawings');
   assert.ok(!shows('dialog', 'Technical drawings'));

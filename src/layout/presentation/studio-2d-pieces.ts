@@ -15,6 +15,8 @@ interface PlanPiecePorts {
   readonly sceneCommands: Pick<ReturnType<typeof import('../application/commands/piece-commands').createPieceCommands>, 'dragPiece'>;
   readonly history: Pick<DesignHistory, 'begin'>;
   transform(): ViewportTransform;
+  /** Whether the room, and with it these pieces, can be taken hold of now (editing/application/layer.ts). */
+  roomOpen(): boolean;
   selection(): RoomSelection;
   select(next: RoomSelection): void;
   /** Draws the plan again. */
@@ -49,7 +51,7 @@ export function createPlanPieces(studioCtx: StudioContext, ports: PlanPiecePorts
     active: () => !!drag,
     guides: () => drag?.guides ?? [],
     down(e: PointerEvent, svg: Element) {
-      const key = planPieceKey(e.target as Element), studio = ports.model.scene.studio;
+      const key = ports.roomOpen() ? planPieceKey(e.target as Element) : null, studio = ports.model.scene.studio;
       if (!key || e.button !== 0 || !studioPiece(studioCtx, studio, key)) return false;
       const now = roomPieceKey(ports.selection());
       if (now?.family !== key.family || now.id !== key.id) ports.select({ kind: key.family, id: key.id } as RoomSelection);

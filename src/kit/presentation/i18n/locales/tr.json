@@ -5772,5 +5772,18 @@
   "Steps down from the ceiling": "Tavandan kademeli iner",
   "Splits the room": "Odayı böler",
   "{0:n} kinds": "{0} çeşit",
-  "It is too small for a fitting. Make the piece larger under Size.": "Burası iç donanım için çok küçük. Ölçüler bölümünde mobilyayı büyütün."
+  "It is too small for a fitting. Make the piece larger under Size.": "Burası iç donanım için çok küçük. Ölçüler bölümünde mobilyayı büyütün.",
+  "Show the bar": "Çubuğu göster",
+  "Take it apart": "Parçalarına ayırın",
+  "Step by step": "Adım adım",
+  "Every board and screw": "Her levha ve vida",
+  "Measurements on or off": "Ölçüleri göster veya gizle",
+  "Solid or as outlines": "Dolu veya yalnızca çizgi",
+  "Outlines": "Çizgi",
+  "{0:n} to fix": "{0} düzeltme",
+  "{0:n} parts": "{0} parça",
+  "{0:n} fittings": "{0} donanım",
+  "Ready": "Hazır",
+  "Draw its shape yourself": "Biçimini kendiniz çizin",
+  "Search doors, walls, lights…": "Kapı, duvar, ışık arayın…"
 }

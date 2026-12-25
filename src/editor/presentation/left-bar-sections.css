@@ -46,19 +46,19 @@
  #app[data-left-bar] #left .mp-row h4>span{font-size:13px;font-weight:400;color:var(--bar-mute)}
  #app[data-left-bar] #left .mp-more{min-height:30px;padding:0 6px;border-radius:8px;color:inherit;font-size:13px;font-weight:500}
  #app[data-left-bar] #left .mp-more:hover{background:var(--bar-round)}
- #app[data-left-bar] #left .mp-cards{gap:9px}
+ #app[data-left-bar] #left .mp-cards{gap:8px}
  #app[data-left-bar] #left .mp-rowhead{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
  #app[data-left-bar] #left .mp-rowhead .mp-more{margin:0}
  #app[data-left-bar] #left .lp-search{height:46px;padding:0 14px;border:1px solid var(--bar-field);border-radius:12px;background:var(--bar-card);color:var(--ink)}
- #app[data-left-bar] #left .mp-card{height:auto;block-size:auto;min-height:124px;contain-intrinsic-block-size:124px;padding:5px 5px 8px;border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card);box-shadow:0 1px 3px #2b20120f;color:var(--ink)}
+ #app[data-left-bar] #left .mp-card{height:auto;block-size:auto;min-height:104px;contain-intrinsic-block-size:104px;padding:5px 5px 6px;border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card);box-shadow:0 1px 3px #2b20120f;color:var(--ink)}
  #app[data-left-bar] #left .mp-card:hover{border-color:var(--bar-quiet)}
  #app[data-left-bar] #left .mp-card.on{border-color:var(--bar-on);box-shadow:0 0 0 1px var(--bar-on);outline:none}
  #app[data-left-bar] #left .mp-card.on::after{display:none}
  #app[data-left-bar] #left .mp-card:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
- #app[data-left-bar] #left .mp-card>i{flex:none;height:auto;aspect-ratio:1.3;border-radius:8px}
+ #app[data-left-bar] #left .mp-card>i{flex:none;height:auto;aspect-ratio:1.6;border-radius:8px}
  #app[data-left-bar] #left .mp-card>i::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #0000000f}
- #app[data-left-bar] #left .mp-card b{order:1;margin:7px 0 0;padding:0 3px;font-size:12px;font-weight:600;line-height:1.25;color:var(--ink)}
- #app[data-left-bar] #left .mp-card small{order:2;margin-top:2px;padding:0 3px;font-size:11px;color:var(--bar-mute)}
+ #app[data-left-bar] #left .mp-card b{order:1;margin:5px 0 0;padding:0 1px;hyphens:auto;font-size:11px;font-weight:600;line-height:13px;color:var(--ink)}
+ #app[data-left-bar] #left .mp-card small{order:2;margin-top:1px;padding:0 1px;font-size:11px;line-height:13px;color:var(--bar-mute)}
  #app[data-left-bar] #left .finish-sample{display:grid}
  #app[data-left-bar] #left [data-save-finish]{top:4px;right:4px}
  #app[data-left-bar] #left .finish-sample:not(:hover,:focus-within)>[data-save-finish][aria-pressed="false"]{opacity:0}
@@ -66,7 +66,7 @@
  #app[data-left-bar] #left .mp-match.on{border-color:var(--bar-on);box-shadow:0 0 0 1px var(--bar-on)}
  #app[data-left-bar] #left .mp-match small{font-size:12px;color:var(--bar-mute)}
  /* Fronts, one front's own panel, and Legs & top: the tabs as chips, every group on one page. */
- #app[data-left-bar] #left .hp-head{margin:0 -16px 12px -20px;padding:2px 16px 10px 20px;background:var(--bar-ground)}
+ #app[data-left-bar] #left :is(.hp-head,.mp-tools){top:calc(-1*var(--bar-pad));margin:calc(-1*var(--bar-pad)) calc(-1*var(--bar-pad)) 8px;padding:var(--bar-pad) var(--bar-pad) 8px;background:var(--bar-ground)}
  #app[data-left-bar] #left .hp-head::after{display:none}
  #app[data-left-bar] #left .hp-tabs{gap:8px;padding:0;border-radius:0;background:none;overflow-x:auto;scrollbar-width:none}
  #app[data-left-bar] #left .hp-tabs button{flex:none;min-height:35px;padding:0 13px;border:1px solid var(--bar-field);border-radius:16px;background:var(--bar-card);color:var(--ink);font-size:13px;font-weight:500;box-shadow:none}
@@ -79,7 +79,7 @@
  #app[data-left-bar] #left :is(.door-type,.door-style,.hp-drawers .mp-row){margin-bottom:24px}
  #app[data-left-bar] #left :is(.door-grid.door-styles,.leaf-panel .door-grid,.hp .mp-row[data-row="style"] .mp-cards){grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
  #app[data-left-bar] #left :is(.door-grid.door-styles button,.leaf-panel .door-grid button,.hp .mp-handle){
-  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;height:auto;min-height:0;block-size:auto;contain-intrinsic-block-size:auto 148px;padding:6px 6px 9px;order:0;
+  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;height:auto;min-height:0;block-size:auto;contain-intrinsic-block-size:auto 128px;padding:6px 6px 7px;order:0;
   border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card);box-shadow:0 1px 3px #2b20120f;color:var(--ink);text-align:left;font-weight:400
  }
  #app[data-left-bar] #left :is(.door-grid button,.mp-handle):not(:disabled):hover{border-color:var(--bar-quiet)}
@@ -90,8 +90,8 @@
  #app[data-left-bar] #left :is(.door-grid button,.mp-handle):disabled>:is(span:not(.door-art),b){color:var(--bar-mute)}
  #app[data-left-bar] #left .mp-handle>.mp-hpic::after{display:none}
  #app[data-left-bar] #left :is(.door-grid .door-art,.mp-handle .mp-hpic){flex:none;width:100%;height:auto;aspect-ratio:1.6;border-radius:8px;background:var(--bar-tile);outline:none}
- #app[data-left-bar] #left .door-grid button>span:not(.door-art),#app[data-left-bar] #left .mp-handle>b{margin:9px 4px 0 6px;padding:0;font-size:13px;font-weight:600;line-height:1.25;color:var(--ink);text-align:left}
- #app[data-left-bar] #left :is(.door-grid button,.mp-handle)>small{margin:3px 4px 0 6px;padding:0;font-size:12px;font-weight:400;line-height:1.35;color:var(--bar-mute);text-align:left}
+ #app[data-left-bar] #left .door-grid button>span:not(.door-art),#app[data-left-bar] #left .mp-handle>b{margin:7px 4px 0;padding:0;font-size:13px;font-weight:600;line-height:1.25;color:var(--ink);text-align:left}
+ #app[data-left-bar] #left :is(.door-grid button,.mp-handle)>small{margin:2px 4px 0;padding:0;font-size:12px;font-weight:400;line-height:1.35;color:var(--bar-mute);text-align:left}
  #app[data-left-bar] #left .door-grid button:disabled>[data-style-note]{display:none!important}
  #app[data-left-bar] #left .hp .hp-handles{min-height:calc(100vh - 300px)}
  #app[data-left-bar] #left .hp-dots{gap:8px}
@@ -112,7 +112,12 @@
  #app[data-left-bar] #left .strip-width{border:1px solid var(--bar-field);background:var(--bar-card)}
 }
 
-/* Make: what a line says of itself, how many things are still to fix or what it costs, stands before its arrow. */
-#app[data-left-bar] .make-page .bar-row>:is(.insight-count,.cr-badge:not([hidden])){grid-column:3;margin:0;font-size:11px}
-#app[data-left-bar] .make-page .bar-row>.insight-count{line-height:18px;text-align:center}
-@media (max-width:1199px){#app[data-left-bar] .make-page .bar-row>.cr-badge:not([hidden]){grid-row:2;grid-column:2;justify-self:start}}
+/* Make: a switch says how it stands now, and the views stand in as many lines as they need. */
+.make-tools .bar-row em{grid-column:3/-1;color:var(--bar-mute);font-size:12px;font-style:normal;font-weight:600}
+.make-tools .bar-row[aria-pressed="true"]>.bar-off,.make-tools .bar-row:not([aria-pressed="true"])>.bar-on{display:none}
+.make-tools .bar-chips{flex-wrap:wrap;margin:0 0 14px;padding:0}
+
+/* Drawings: what a line says of itself, how many things are still to fix or what it costs, stands before its arrow. */
+#app[data-left-bar] .drawings-page .bar-row>:is(.insight-count,.cr-badge:not([hidden])){grid-column:3;margin:0;font-size:11px}
+#app[data-left-bar] .drawings-page .bar-row>.insight-count{line-height:18px;text-align:center}
+#app[data-left-bar] .drawings-page .bar-row>.cr-badge:not([hidden]){grid-row:2;grid-column:2;justify-self:start}

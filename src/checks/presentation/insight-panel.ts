@@ -50,12 +50,14 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
   mountMobileSheet({ document: doc, lifetime, panel, name: 'Design check', close: () => hide(), bottom: true, scene: dom.$('#app'), docked });
   const head = panel.querySelector<HTMLElement>('.in-head')!, body = panel.querySelector<HTMLElement>('.in-body')!;
 
-  let tab: Tab = 'check', way = 0, currency: CreditCurrency = ports.currency, timer: ReturnType<typeof lifetime.timeout> = 0, seen = '', since = 0;
+  let tab: Tab = 'check', way = 0, currency: CreditCurrency = ports.currency, timer: ReturnType<typeof lifetime.timeout> = 0, seen = '', since = 0, drawn: ReturnType<typeof engine.current> = null;
   const open = () => panel.classList.contains('show');
 
-  /** Re-checks the design if it changed; true when the view needs drawing again. */
+  /** Re-checks the design if it changed; true when the view needs drawing again. The engine is the editor's: another part of
+   * it may have looked already. */
   function refresh(): boolean {
-    return ports.scene().wardrobes.length ? engine.refresh(ports.scene()) : false;
+    if (ports.scene().wardrobes.length) engine.refresh(ports.scene());
+    return engine.current() !== drawn;
   }
   /** Where the count stands: in the menu, and at the end of another line that opens the check. */
   const counts: HTMLElement[] = [];
@@ -79,6 +81,7 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
   }
   function draw() {
     const empty = !ports.scene().wardrobes.length, inspection = empty ? null : engine.current();
+    drawn = engine.current();
     head.innerHTML = statusMarkup(inspection?.evaluation ?? null);
     const pieces = ports.scene().wardrobes;
     if (inspection && pieces.length === 1) {

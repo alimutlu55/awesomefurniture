@@ -110,6 +110,3 @@ export const isPopular = (p: PaintColour) => POPULAR_PAINTS.includes(p.id) || p.
 export const popularPaints = (paints: readonly PaintColour[]) => paints.filter(isPopular)
   .map((p, i) => ({ p, rank: POPULAR_PAINTS.includes(p.id) ? POPULAR_PAINTS.indexOf(p.id) : POPULAR_PAINTS.length + i }))
   .sort((a, b) => a.rank - b.rank).map(x => x.p);
-/** The most popular of each colour family, in the order of their popularity: a few that do not look alike. */
-export const popularByFamily = (paints: readonly PaintColour[]) => popularPaints(paints)
-  .filter((paint, i, all) => all.findIndex(other => other.family === paint.family) === i);

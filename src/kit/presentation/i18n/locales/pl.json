@@ -5772,5 +5772,18 @@
   "Steps down from the ceiling": "Schodzi stopniami od sufitu",
   "Splits the room": "Dzieli pomieszczenie",
   "{0:n} kinds": "Rodzaje: {0}",
-  "It is too small for a fitting. Make the piece larger under Size.": "Jest tu za mało miejsca na wyposażenie. Powiększ mebel w sekcji Wymiary."
+  "It is too small for a fitting. Make the piece larger under Size.": "Jest tu za mało miejsca na wyposażenie. Powiększ mebel w sekcji Wymiary.",
+  "Show the bar": "Pokaż pasek",
+  "Take it apart": "Rozłóż na części",
+  "Step by step": "Krok po kroku",
+  "Every board and screw": "Każda płyta i śruba",
+  "Measurements on or off": "Pokaż lub ukryj wymiary",
+  "Solid or as outlines": "Pełne lub jako kontur",
+  "Outlines": "Kontur",
+  "{0:n} to fix": "Popraw: {0}",
+  "{0:n} parts": "Części: {0}",
+  "{0:n} fittings": "Elementy: {0}",
+  "Ready": "Gotowe",
+  "Draw its shape yourself": "Narysuj kształt samodzielnie",
+  "Search doors, walls, lights…": "Szukaj drzwi, ścian, lamp…"
 }

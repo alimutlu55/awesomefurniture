@@ -6,7 +6,6 @@ import { drawerColumns, raiseDrawer, lowerDrawer } from '../../kit/presentation/
 import { createToolbarHead } from '../../kit/presentation/toolbar-head';
 import { arrangeDrawer } from '../../kit/presentation/toolbar-more';
 import { createToolbarSuggestion } from '../../kit/presentation/toolbar-suggestion';
-import { createToolbarNextStep } from '../../kit/presentation/toolbar-next-step';
 const mounted = new WeakMap();
 /** The room a label keeps clear inside its button on a phone bar (px), so neighbouring labels never touch. */
 const LABEL_ROOM = 4;
@@ -18,14 +17,13 @@ const LABEL_ROOM = 4;
  * selection for the bar's name line (toolbar-head.ts) and `up` goes back to what it is part of;
  * `tools` are More's tools (Measure...); `used` hears every tool run, from the bar, More or a
  * suggestion; `suggest` lists the next steps (next-steps.ts). On a phone (`compactLayout`) the bar holds a selection's first
- * tools and offers a next step over itself; on a wider screen it stands beside the left bar, holds none of the tools that
- * open a section there (`sections` says whether a tool's section is open, and opens it) and ends in the next step. */
+ * tools and offers a next step over itself; on a wider screen it stands beside the left bar and holds only what is done to
+ * the selection at once (contextual-actions.js besideTools). */
 export function createContextualToolbar({ document, root, app, undo, redo, getSelection, getCapabilities, execute, replacements, controls, lifetime, autoDesign, state, compactLayout, allowed = () => true,
     describe = /** @type {(selection: string) => import('../../kit/presentation/toolbar-head').ToolbarTitle | undefined} */ (() => undefined), up = () => {},
     tools = /** @type {() => string[][]} */ (() => []),
     used = /** @type {(key: string, from: 'bar' | 'more' | 'suggestion') => void} */ (() => {}),
-    suggest = /** @type {(selection: string) => readonly import('../../kit/presentation/toolbar-next-step').NextStep[]} */ (() => []),
-    sections = { shows: /** @type {(tool: string) => boolean} */ (() => false), open: /** @type {(tool: string) => boolean} */ (() => false) },
+    suggest = /** @type {(selection: string) => readonly import('./next-steps').NextStep[]} */ (() => []),
     suggested = /** @type {(step: string, outcome: 'taken' | 'closed') => void} */ (() => {}) }) {
     const defaults = document.createElement('div');
     defaults.className = 'contextual-defaults';
@@ -36,19 +34,14 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     const run = (key, trigger, from) => { used(key, from); execute(key, trigger); };
     /** Whether the bar stands beside the left bar. */
     const beside = () => !compactLayout?.matches;
-    const head = createToolbarHead(document, { undo, redo, up: () => { close(); if (current.leave) run(current.leave[0], undefined, 'bar'); else up(); }, remove: (key, trigger) => { close(); run(key, trigger, 'bar'); refresh(); } });
-    /** Takes a next step: it opens its section of the left bar, or runs as its button would; Auto design is its own button's.
-     * @param {{ step: string, tool: string }} step @param {HTMLElement} trigger */
-    const take = ({ step, tool }, trigger) => {
+    const head = createToolbarHead(document, { undo, redo, up: () => { close(); up(); }, remove: (key, trigger) => { close(); run(key, trigger, 'bar'); refresh(); } });
+    /** Takes a next step: it runs as its button would; Auto design is its own button's. */
+    const suggestion = createToolbarSuggestion(document, { closed: s => suggested(s.step, 'closed'), take: ({ step, tool }, trigger) => {
         suggested(step, 'taken'); close();
-        if (tool === 'auto' && autoDesign) { used('auto', 'suggestion'); autoDesign.click(); }
-        else if (sections.open(tool)) used(tool, 'suggestion');
-        else run(tool, trigger, 'suggestion');
+        if (tool === 'auto' && autoDesign) { used('auto', 'suggestion'); autoDesign.click(); } else run(tool, trigger, 'suggestion');
         refresh();
-    };
-    const suggestion = createToolbarSuggestion(document, { closed: s => suggested(s.step, 'closed'), take });
-    const next = createToolbarNextStep(document, { take });
-    root.append(suggestion.element, head.element, defaults, row, next.element);
+    } });
+    root.append(suggestion.element, head.element, defaults, row);
     const menu = document.createElement('div');
     menu.className = 'contextual-popover';
     menu.setAttribute('role', 'menu');
@@ -71,8 +64,8 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         lowerDrawer(root);
         root.querySelectorAll('[aria-haspopup="menu"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
     };
-    const icons = {plan:icon('shape-edit'),'open-all':icon('open'),'turn-piece':icon('turn'),new:icon('plus'),auto:icon('spark'),'add-item':icon('plus'),fronts:icon('material'),handles:icon('doors'),resize:icon('sliders'),'legs-top':icon('legs-top'),
-        shape:icon('wardrobe'),sections:icon('divider'),duplicate:ibIcon('dup'),remove:ibIcon('del'),replace:ibIcon('typ'),
+    const icons = {'open-all':icon('open'),'turn-piece':icon('turn'),new:icon('plus'),auto:icon('spark'),'add-item':icon('plus'),fronts:icon('material'),handles:icon('doors'),resize:icon('sliders'),'legs-top':icon('legs-top'),
+        shape:icon('wardrobe'),sections:icon('divider'),duplicate:ibIcon('dup'),remove:ibIcon('del'),'leaf-remove':ibIcon('del'),replace:ibIcon('typ'),
         'wall-size':icon('sliders'),'opening-size':icon('sliders'),split:icon('split'),'wall-paint':icon('material'),door:icon('room-door'),window:icon('room-window'),
         'room-size':icon('sliders'),'room-paint':icon('material'),'door-opens':icon('room-door'),
         'slope-wall':icon('room-wall'),turn:icon('turn'),'ceiling-size':icon('sliders'),'ceiling-shape':icon('room-stairs'),'surface-shape':icon('shape-edit'),flip:icon('flip'),
@@ -84,7 +77,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         'leaf-join-up':icon('join'),'leaf-join-down':icon('join'),'leaf-join-left':icon('join'),'leaf-join-right':icon('join'),
         'open-drawer':icon('open'),'open-fronts':icon('open'),'item-hinge':icon('flip'),'drawer-material':icon('material'),
         more:icon('more'),stores:icon('stores'),add:icon('plus'),'all-finish':icon('material'),'all-doors':icon('doors'),
-        'line-up':icon('align'),'several-duplicate':ibIcon('dup'),measure:icon('measure'),'copy-finish':icon('brush'),'select-several':icon('several'),share:icon('share'),reset:icon('reset')};
+        'line-up':icon('align'),'several-duplicate':ibIcon('dup'),'several-done':icon('done'),measure:icon('measure'),'copy-finish':icon('brush'),'select-several':icon('several'),share:icon('share'),reset:icon('reset')};
     const menuIcons = {auto:icon('spark'),'add-item':icon('plus'),new:icon('plus'),
         shape:icon('wardrobe'),sections:icon('divider'),fronts:icon('material'),handles:icon('doors'),material:icon('material'),doors:icon('doors'),duplicate:ibIcon('dup'),reset:icon('reset'),remove:ibIcon('del'),
         stores:icon('drawer'),replace:ibIcon('typ'),turn:icon('turn'),door:icon('room-door'),window:icon('room-window'),archway:icon('room-archway'),
@@ -188,7 +181,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         if (focus) menu.querySelector('button')?.focus({preventScroll:true});
     }
     /** More, the bar's last tool: opens the drawer with the tools that are not on the bar, or beside the left bar a menu of
-     * them, and closes it again. */
+     * those it has no room for, and closes it again. */
     function moreButton() {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'tb'; b.dataset.action = 'more'; b.dataset.label = 'More'; sense(b, 'more');
@@ -218,7 +211,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         const own = hasOwnMore(selection, can, allowed) || shared.length ? moreActionsFor(selection, allowed, can) : [];
         return [...led, ...own.filter(([key]) => !led.some(([k]) => k === key) && !isRemoveTool(key)), ...shared];
     };
-    /** More, with the tools folded into it first; the next step has a button of its own. */
+    /** More, with the tools folded into it first. */
     const moreMenu = () => [...folded, ...current.more.filter(([key]) => !folded.some(([k]) => k === key))];
     /** A label that does not fit its button's share of the bar, or a bar wider than its place. */
     const crowded = () => [root, row].some(line => line.scrollWidth > line.clientWidth + 1) || [...row.querySelectorAll('button.tb')].some(b => {
@@ -228,19 +221,17 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         range.selectNodeContents(text);
         return b.getBoundingClientRect().width < 44 || text.scrollHeight > 30 || range.getBoundingClientRect().width > b.getBoundingClientRect().width - LABEL_ROOM;
     });
-    /** On a phone the tools share the bar equally; beside the left bar they stand in one line with the name and the next step,
-     * or, where that is too long, in a second line under them. While a label does not fit its share, or the bar its place, the
-     * last tool before More moves into More (added where the selection has none), so the bar never runs labels into each other. */
+    /** On a phone the tools share the bar equally; beside the left bar they stand in one line. While a label does not fit its
+     * share, or the bar its place, the last tool before More moves into More (added where the selection has none), so the bar
+     * never runs labels into each other. */
     function fit() {
         row.querySelectorAll('[data-folded]').forEach(b => { delete b.dataset.folded; });
         // Kept when it is needed again: an open drawer stays with its handle while the screen changes size.
         const added = row.querySelector('[data-overflow]');
         added?.remove();
         folded = [];
-        root.classList.remove('two-lines');
         sync();
         const measured = root.getClientRects().length > 0;
-        if (measured && beside()) root.classList.toggle('two-lines', crowded());
         if (!measured || (!beside() && root.dataset.context === 'none') || !crowded()) {
             if (added && menuTrigger === added && !menu.hidden) close();
             return;
@@ -267,15 +258,14 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     const render = () => {
         const selection = getSelection(), can = getCapabilities?.(selection), wide = beside();
         const phone = wide ? [] : contextualActions(selection, can, allowed).filter(([key]) => key !== 'undo' && key !== 'redo');
-        const stands = wide ? besideTools(selection, can, allowed, tools()) : { bar: phone.filter(([key]) => key !== 'more'), more: phoneMore(selection, can), leave: undefined };
+        const bar = wide ? besideTools(selection, can, allowed, tools()) : phone.filter(([key]) => key !== 'more');
         // Offered only where the selection has the tool and can use it now, or the step is a button of Size (Fit to wall, Fit between walls).
-        const usable = [...usableTools(selection, can, allowed, wide), 'fit-run'], steps = suggest(selection).filter(s => usable.includes(s.tool));
+        const usable = [...usableTools(selection, can, allowed), 'fit-run'], steps = suggest(selection).filter(s => usable.includes(s.tool));
         suggestion.render(wide ? [] : steps.flatMap(({ step, tool, offer }) => offer ? [{ ...offer, step, tool }] : []));
-        next.render(wide ? steps : [], sections.shows);
-        current = { selection, can, leave: stands.leave, more: wide ? stands.more.filter(([key]) => key !== steps[0]?.tool) : stands.more };
-        const removal = removeTool(selection, can, allowed), title = describe(selection);
-        head.render(title && { ...title, up: title.up || !!stands.leave }, removal && { key: removal[0], label: removal[2] ?? removal[1], blocked: blockedReason(selection, can, removal[0]) });
-        const history = historyTools(selection).map(([key]) => key).filter(allowed), now = JSON.stringify([selection, can, wide, stands.bar.map(([key]) => key), current.more.length > 0, history]);
+        current = { selection, can, more: wide ? [] : phoneMore(selection, can) };
+        const removal = removeTool(selection, can, allowed);
+        head.render(describe(selection), removal && { key: removal[0], label: removal[2] ?? removal[1], blocked: blockedReason(selection, can, removal[0]) });
+        const history = historyTools(selection).map(([key]) => key).filter(allowed), now = JSON.stringify([selection, can, wide, bar.map(([key]) => key), current.more.length > 0, history]);
         if (now === context) { refresh(); return; }
         context = now;
         undo.hidden = !history.includes('undo');
@@ -289,9 +279,10 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         root.setAttribute('aria-label', selection === 'none' ? 'Furniture' : selection + ' editing actions');
         if (autoDesign && row.contains(autoDesign)) defaults.append(autoDesign);
         // A phone with nothing in the room shows the defaults (Add furniture) instead of a row.
-        row.replaceChildren(...(!wide && selection === 'none' ? [] : stands.bar.map(([key,label,name]) => {
+        row.replaceChildren(...(!wide && selection === 'none' ? [] : bar.map(([key,label,name]) => {
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'tb'; b.dataset.action = key; b.dataset.label = label; sense(b, key);
+            b.classList.toggle('removes', isRemoveTool(key));
             b.setAttribute('aria-label', name ?? label);
             if (name) b.title = name;
             b.innerHTML = icons[key] + '<span>' + label + '</span>';

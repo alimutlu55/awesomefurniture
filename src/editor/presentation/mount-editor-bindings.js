@@ -42,18 +42,22 @@ import { createSelectionTitle } from './selection-title';
 import { createEditorTools } from './editor-tools';
 import { createDoorsScope } from '../../doors/presentation/doors-scope';
 import { createEqualDoorsOffer } from '../../furniture/presentation/equal-doors-offer';
-import { createPanelCloseUp } from '../../kit/presentation/panel-close-up';
+import { createPieceCloseUp } from '../../kit/presentation/piece-close-up';
 import { editsAndPreviews } from '../../editing/application/redraws';
 import { createSettingsPanel } from '../../kit/presentation/settings-panel';
 import { createNextSteps } from './next-steps';
 import { roomToolAction } from './room-tool-actions.js';
-import { bindLeftBar } from './left-bar-wiring';
-import { createMakePage } from './make-page';
+import { createEditorLeftBar } from './left-bar-wiring';
+import { createDrawingsPage } from './drawings-page';
+import { createMakeToolsPage } from './make-tools-page';
 import { WORKSHOP } from '../../layout/domain/pieces/left-bar-sections';
-import { createChosenPicture } from './chosen-picture';
+import { needsModel } from '../../layout/domain/pieces/contextual-actions.js';
+import { createPieceMarks } from '../../kit/presentation/piece-marks';
+import { furnitureOpen } from '../../editing/application/layer';
+import { panelsOverRoom } from '../../kit/presentation/panel-over-room';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
 export function mountEditorBindings(ports) {
-    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, commandsOf, sceneCommands, history, changes, redraws, itemMenus, lifetime, elements, room, kitchenArray, make, sketch, workshop, features, studioCtx, offer, studio , track } = ports;
+    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, commandsOf, sceneCommands, history, changes, redraws, itemMenus, lifetime, elements, room, kitchenArray, make, sketch, workshop, checked, features, studioCtx, offer, studio , track } = ports;
     const { offersItemType } = createItemTypeChoices({ studioCtx });
     const { leafToolState, partCapabilitiesFor, leafControls } = createFrontActions({ studioCtx });
     const { partContext } = createPieceContext({ selectionState });
@@ -165,7 +169,7 @@ export function mountEditorBindings(ports) {
     let planner2D = null;
     const zoomCamera = {
         ...camera,
-        cameraZoom: (f, p) => (selectionState.viewMode === 'studio' && selectionState.studioView === '2d' && planner2D)
+        cameraZoom: (f, p) => (selectionState.studioView === '2d' && planner2D)
             ? (f < 1 ? planner2D.zoomIn() : planner2D.zoomOut())
             : camera.cameraZoom(f, p),
     };
@@ -274,8 +278,8 @@ export function mountEditorBindings(ports) {
     leftBtns.append(leftClose);
     leftHeader.append(leftTitle, leftBtns);
     $('#left').prepend(leftHeader);
-    const closeUp = createPanelCloseUp({ settings, canvas: $('#view').querySelector('canvas') ?? $('#view'), camera, cameraState, lifetime, piece: () => model.activeCabinet(),
-        frontScreen: picking.frontScreen, applies: () => model.scene.wardrobes.length > 1 && !!selectionState.focusOn && !tools.several() });
+    const closeUp = createPieceCloseUp({ settings, canvas: $('#view').querySelector('canvas') ?? $('#view'), camera, cameraState, changes, lifetime, piece: () => model.activeCabinet(),
+        frontScreen: picking.frontScreen, near: () => furnitureOpen(selectionState) && model.scene.wardrobes.length > 1 && !!selectionState.focusOn && !tools.several() });
     const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Finish',
         handles: 'Fronts', 'legs-top': 'Legs & top', 'leaf-front': 'Front', 'drawer-front': 'Front', 'leaf-material': 'Finish', 'drawer-material': 'Finish' };
     const openControls = key => {
@@ -298,7 +302,7 @@ export function mountEditorBindings(ports) {
         elements.app.classList.add('props-open');
         elements.app.classList.remove('props-hidden', 'inspecting', 'adding');
         $('#left').scrollTop = 0;
-        // A panel never moves the view: it stays as the user left it. One piece's Fronts among several moves in on it (panel-close-up.ts).
+        // A panel never moves the view: it stays as the user left it. Fronts moves in on one piece among several (piece-close-up.ts).
         camera.camRelease();
         if (key === 'handles') { enterDoors($('#fins')); closeUp.enter(); }
         if (key === 'resize' || key === 'legs-top') changes.tell();
@@ -320,29 +324,27 @@ export function mountEditorBindings(ports) {
         optionalControl(dom, '#walls-btn')?.remove();
         $('#pop2').querySelector('.room-add')?.remove();
     }
+    // The pieces that must be put right are marked while the furniture is worked on, in both views; a phone counts them in its menu.
+    const faulty = () => furnitureOpen(selectionState) && !make?.active && !panelsOverRoom(elements.app) ? checked.faulty() : [];
+    const faults = createPieceMarks($('#view'), picking.pieceScreen, resources.followers, 'problem'), markFaults = () => { faults.show(faulty()); };
+    lifetime.cleanup(faults.dispose);
+    lifetime.cleanup(changes.listen(markFaults));
+    lifetime.cleanup(checked.listen(markFaults));
     planner2D = allowStudio && room ? createStudio2DPlanner({ studioCtx,
         dom, model, sceneCommands, history, selectionState, changes,
         callbacks: {
             clearFurnitureFocus: () => inspector.clearFocus(),
+            faulty,
         },
         listen: lifetime.listen,
         observe: lifetime.observe,
     }) : null;
     /** Ends a tool whose bar stands in the toolbar's place, where a tap in the room is its own. */
     const endTools = () => { measure.stop(); finishPicker.stop(); doors.stop(); };
-    const viewModes = createViewModes({
-        dom, selectionState, changes, inspector, shell, planner, lifetime, allowStudio, endTools,
-        onStudioFormatChange: format => { if (format === '2d') planner2D?.show(); else planner2D?.hide(); },
-    });
     const frontMotion = renderState.frontMotion;
     const title = createSelectionTitle({ studioCtx, model, selectionState, inspector, geometry, tools, doors });
     const allowed = key => features.action(key, model.scene.wardrobes.length ? model.activeCabinet().state : undefined);
     const capabilities = selection => partCapabilitiesFor(selection, { selectionState, model });
-    const ofFronts = leafToolState({ selectionState, model, frontMotion }), inPlan = () => selectionState.studioView === '2d';
-    /** What each tool shows now: the plan's own leads back out of it, and nothing is measured on it. */
-    const toolState = { ...ofFronts,
-        label: key => key === 'plan' && inPlan() ? '3D room' : ofFronts.label(key),
-        offered: key => (key !== 'measure' || !inPlan()) && ofFronts.offered(key) };
     /** What is chosen, by its name among the tools (contextual-actions.js). */
     const selectionNow = () => {
         if (make?.active) return 'make';
@@ -350,15 +352,24 @@ export function mountEditorBindings(ports) {
         if (!selectionState.focusOn || !model.scene.wardrobes.length) return title.unselected();
         return leafContext(selectionState) ?? (doors.placing() ? 'placing' : partContext(model.activeCabinet()));
     };
-    const makePage = createMakePage({ document, frame: $('#left-panel'), workshop, furnished: () => model.scene.wardrobes.length > 0 });
-    lifetime.cleanup(changes.listen(makePage.sync));
+    const viewModes = createViewModes({
+        dom, selectionState, changes, inspector, shell, planner, lifetime, allowStudio, endTools,
+        // A phone has the names in the toolbar.
+        path: () => panelsOverRoom(elements.app) ? [] : title.path(selectionNow()), backTo: title.backTo,
+        onStudioFormatChange: format => { if (format === '2d') planner2D?.show(); else planner2D?.hide(); },
+    });
+    const drawingsPage = createDrawingsPage({ document, frame: $('#left-panel'), workshop, furnished: () => model.scene.wardrobes.length > 0 });
+    lifetime.cleanup(changes.listen(drawingsPage.sync));
+    const makeTools = createMakeToolsPage({ document, frame: $('#left-panel'), allowed });
     /** Runs a tool of what is chosen, from the toolbar or the left bar. @param {string} key @param {HTMLElement} [trigger] */
     const runTool = (key, trigger) => {
-        // The room as a whole, whatever is chosen in it: Measure, Add, Share, its plan and every front in it.
+        if (needsModel(key)) viewModes.setStudioFormat('3d');
+        // The room as a whole, whatever is chosen in it: Measure, Add, Share and every front in it.
         if (tools.act(key)) return;
-        if (key === WORKSHOP) { makePage.open(); return; }
+        if (key === WORKSHOP) { drawingsPage.open(); return; }
+        // Make beside the room has its tools in a panel; on a phone they are in the toolbar.
+        if (key === 'make') { if (!make?.active) workshop.make?.open(trigger); if (!panelsOverRoom(elements.app)) makeTools.open(); return; }
         if (workshop[key]) { workshop[key].open(trigger); return; }
-        if (key === 'plan') { viewModes.togglePlan(); return; }
         if (key === 'open-all') { openAction(key, { model, frontMotion, studioCtx }); return; }
         if (roomToolAction(key, { dom, $, elements, room, selectionState, inspector, shell, leftTitle })) return;
         if (!selectionState.focusOn && model.scene.wardrobes.length && !make?.active) selectionState.toFurniture();
@@ -388,18 +399,18 @@ export function mountEditorBindings(ports) {
         else if (doors.act(key)) { /* done */ }
         else if (!doorToolAction(key, { selectionState, changes, model, commands, openControls, $, frontMotion, studioCtx })) openControls(key);
     };
-    const wholePiece = () => furnitureKind(model.activeCabinet().state), chosenPicture = createChosenPicture({ studioCtx, offer, model, selectionState });
-    /** Whether the tool's panel changes the whole piece while a door of it is chosen: Size does. @param {string} tool */
-    const sizesPiece = tool => tool === 'resize' && !!leafContext(selectionState);
-    const leftBar = bindLeftBar({ dom, model, selectionState, history, changes, lifetime, viewModes, inspector, tools, make, allowStudio, shell, runTool, endTools, turned: () => refreshContextualToolbar($('#toolbar')),
-        describe: tool => title.describe(sizesPiece(tool) ? wholePiece() : selectionNow()), picture: tool => chosenPicture(sizesPiece(tool)),
-        selection: selectionNow, wholePiece, capabilities, allowed });
-    const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: () => doors.placing() ? [] : tools.tools(), sections: leftBar, suggest: createNextSteps({ model, studioCtx }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
-        used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:toolState,
+    const suggest = createNextSteps({ model, studioCtx });
+    const leftBar = createEditorLeftBar({ studioCtx, dom, model, selectionState, history, changes, lifetime, inspector, make, runTool, endTools,
+        several: tools.several, size: () => title.size(selectionNow()), paint: () => room?.paints.shown(leftBar.refresh), toFix: checked.toFix, parts: checked.parts,
+        suggest, suggested: step => track?.('next_step_suggested', { step, outcome: 'taken' }),
+        selection: selectionNow, wholePiece: () => furnitureKind(model.activeCabinet().state), capabilities, allowed });
+    lifetime.cleanup(checked.listen(() => { leftBar.refresh(); if (selectionState.studioView === '2d') planner2D?.render(); }));
+    const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: () => doors.placing() ? [] : tools.tools(), suggest, suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
+        used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:leafToolState({ selectionState, model, frontMotion }),
         allowed,
         getSelection: () => {
             viewModes.sync();
-            if (!make?.active && allowStudio && selectionState.viewMode === 'studio' && selectionState.studioView === '2d') planner2D?.render();
+            if (!make?.active && selectionState.studioView === '2d') planner2D?.render();
             return selectionNow();
         },
         getCapabilities: capabilities,

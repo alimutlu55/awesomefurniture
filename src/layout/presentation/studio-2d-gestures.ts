@@ -35,6 +35,8 @@ export interface Studio2DGesturesPorts {
   readonly getStudio: () => Studio | null;
   readonly getWardrobes: () => readonly EditorCabinet[]; readonly getActiveWardrobe: () => number;
   readonly setActiveWardrobe: (id: number) => void;
+  /** Whether the room is what is worked on: then its walls are taken hold of, otherwise the furniture (editing/application/layer.ts). */
+  readonly roomOpen: () => boolean;
   readonly getSelection: () => RoomSelection; readonly setSelection: (s: RoomSelection) => void;
   readonly editStudio: (fn: (s: Studio) => Studio | null, record?: boolean, quiet?: boolean) => boolean;
   readonly history: Pick<DesignHistory, 'begin'>;
@@ -151,6 +153,19 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
       return true;
     }
 
+    const taken = ports.roomOpen() ? grabRoom(e, scenePt, t) : grabPiece(e, scenePt, t);
+    if (taken) return true;
+
+    ports.setSelection(null);
+    drag = {
+      kind: 'pan', startScreen: { x: e.clientX, y: e.clientY },
+      startScene: scenePt, startTransform: t, moved: false, guides: [],
+    };
+    return true;
+  }
+
+  /** The part of the room under the pointer: what hangs on a wall, a corner, or a wall. False: there is none. */
+  function grabRoom(e: PointerEvent, scenePt: Point2D, t: ViewportTransform): boolean {
     const asset = pickWallAsset(ports.getStudio(), scenePt, t.zoom, e.target as Element);
     if (asset) {
       ports.setSelection(asset);
@@ -179,31 +194,23 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
     const wallEl = (e.target as Element).closest('[data-wall-id]');
     if (wallEl) return grabWall(wallEl.getAttribute('data-wall-id')!, e, scenePt, t);
 
-    const furnEl = (e.target as Element).closest('[data-cabinet-id]');
-    if (furnEl) {
-      const cabId = Number(furnEl.getAttribute('data-cabinet-id')!);
-      const cabinet = ports.getWardrobes().find(c => c.id === cabId);
-      if (!cabinet) return false;
-      ports.setSelection(null);
-      ports.setActiveWardrobe(cabId);
-      drag = {
-        kind: 'furniture', id: cabId, startScreen: { x: e.clientX, y: e.clientY },
-        startScene: scenePt, startTransform: t, edit: ports.history.begin(),
-        origin: { x: cabinet.x, y: cabinet.y || 0, z: cabinet.z, angle: cabinet.angle }, moved: false, guides: [],
-      };
-      scheduleRefresh();
-      return true;
-    }
-
     // A finger that just misses a wall (a few pixels thick on a phone) still takes it; a mouse pointer must be on it.
     const studio = ports.getStudio(), near = studio && e.pointerType !== 'mouse' ? nearbyWall(studio, scenePt, t.zoom) : null;
-    if (near) return grabWall(near, e, scenePt, t);
+    return !!near && grabWall(near, e, scenePt, t);
+  }
 
-    ports.setSelection(null);
+  /** The piece of furniture under the pointer, chosen and ready to be moved. False: there is none. */
+  function grabPiece(e: PointerEvent, scenePt: Point2D, t: ViewportTransform): boolean {
+    const furnEl = (e.target as Element).closest('[data-cabinet-id]'), cabId = Number(furnEl?.getAttribute('data-cabinet-id'));
+    const cabinet = furnEl && ports.getWardrobes().find(c => c.id === cabId);
+    if (!cabinet) return false;
+    ports.setActiveWardrobe(cabId);
     drag = {
-      kind: 'pan', startScreen: { x: e.clientX, y: e.clientY },
-      startScene: scenePt, startTransform: t, moved: false, guides: [],
+      kind: 'furniture', id: cabId, startScreen: { x: e.clientX, y: e.clientY },
+      startScene: scenePt, startTransform: t, edit: ports.history.begin(),
+      origin: { x: cabinet.x, y: cabinet.y || 0, z: cabinet.z, angle: cabinet.angle }, moved: false, guides: [],
     };
+    scheduleRefresh();
     return true;
   }
 

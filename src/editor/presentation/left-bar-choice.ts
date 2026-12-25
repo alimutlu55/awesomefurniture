@@ -1,20 +1,21 @@
 import { usableTools } from '../../layout/domain/pieces/contextual-actions.js';
-import { WORKSHOP, type SectionId } from '../../layout/domain/pieces/left-bar-sections';
+import { WORKSHOP } from '../../layout/domain/pieces/left-bar-sections';
 import type { Selection } from '../../editing/application/selection';
 import type { EditorModel } from '../../editing/application/projects/editor-model';
 
 /** What is chosen, as the left bar asks for it. */
 export interface Choice {
-  /** Told apart from any other choice; null: nothing is chosen. */
+  /** Told apart from any other choice; null: nothing is chosen, and a change goes to the whole design. */
   readonly key: string | null;
   /** What it is: the same kind has the same panels. */
   readonly kind: string;
-  /** The tools it can use now. */
+  /** The tools it can use now, and those of the design as a whole that stand with them. */
   readonly tools: readonly string[];
-  /** Where a person starts with nothing chosen. */
-  readonly home: SectionId;
-  /** The piece that is chosen as a whole, by its id; undefined: a part of one, a part of the room, several, or nothing. */
-  readonly whole: number | undefined;
+  readonly also: readonly string[];
+  /** The chosen piece is shown taken apart (Make). */
+  readonly making: boolean;
+  /** There is no furniture yet: the one thing to do is to add some. */
+  readonly empty: boolean;
 }
 
 export interface LeftBarChoicePorts {
@@ -46,18 +47,16 @@ export function createLeftBarChoice({ model, selectionState, selection, wholePie
   }
   return {
     now(): Choice {
-      // While a board is placed for a door its piece is worked on; Select several has chosen nothing until a piece is picked.
-      const name = selection(), picked = several(), about = name === 'placing' ? wholePiece() : name === 'several' && !picked?.length ? 'all' : name;
-      const nothing = NOTHING[about], home = selectionState.viewMode === 'studio' ? 'room' : 'add';
-      const whole = !nothing && !selectionState.room && !picked && about === wholePiece() ? model.activeCabinet().id : undefined;
-      return { key: nothing ? null : key(about), kind: nothing ?? about, tools: [...toolsOf(about), ...(selectionState.viewMode === 'studio' ? [] : [WORKSHOP])], home, whole };
-    },
-    /** The tools there are for every piece at once: with several pieces, nothing chosen and none picked one by one. */
-    all: (): readonly string[] => model.scene.wardrobes.length > 1 && selectionState.viewMode !== 'studio' && !several() ? toolsOf('all') : [],
-    /** The tools of the piece as a whole: the chosen one's, or, with nothing chosen, the only one's there is. */
-    piece(): readonly string[] {
-      const { wardrobes } = model.scene;
-      return wardrobes.length && (selectionState.focusOn || wardrobes.length === 1) ? toolsOf(wholePiece()) : [];
+      // While a board is placed for a door, or the piece is taken apart, it is still the piece that is worked on.
+      const name = selection(), making = name === 'make', about = making || name === 'placing' ? wholePiece() : name, nothing = NOTHING[about];
+      if (nothing) {
+        const workshop = selectionState.viewMode === 'studio' ? [] : [WORKSHOP];
+        return { key: null, kind: nothing, tools: [...toolsOf(about), ...workshop], also: [], making, empty: about === 'none' };
+      }
+      // Nothing can be changed on several pieces until one is picked.
+      const picked = several(), tools = picked && !picked.length ? [] : toolsOf(about);
+      const whole = !selectionState.room && !picked && about === wholePiece();
+      return { key: key(about), kind: about, tools, also: whole ? ['add'].filter(allowed) : [], making, empty: false };
     },
   };
 }

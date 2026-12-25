@@ -2,14 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { page } from '../helpers/browser-page';
-import { createMakePage, type Workshop } from '../../src/editor/presentation/make-page';
+import { createDrawingsPage, type Workshop } from '../../src/editor/presentation/drawings-page';
+import { createMakeToolsPage } from '../../src/editor/presentation/make-tools-page';
 import { createProductPage, type Product } from '../../src/kit/presentation/product-page';
 import { foldCards } from '../../src/kit/presentation/folded-cards';
-import { createSizeTiles } from '../../src/kit/presentation/size-tiles';
 import { keepFocus } from '../../src/kit/presentation/keep-focus';
 import { card, row } from '../../src/kit/presentation/section-parts';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
 import { createStudioPaintPanel } from '../../src/room/presentation/studio-paint-panel';
+import { loadPaints, paintLabel } from '../../src/room/domain/paints/paint-catalogue';
 import { roomSizes, setRoomSize } from '../../src/room/domain/room-size';
 
 const document = page.window.document as unknown as Document;
@@ -22,35 +23,43 @@ test('a name is written on a card and a row as a text, never as markup', () => {
   assert.deepEqual(texts(shown, 'b,small'), [name, name, name, name]);
 });
 
-test('Make has a line for what the business offers, and in an empty room only what needs no furniture', () => {
+test('Drawings has a line for what the business offers, and in an empty room only what needs no furniture', () => {
   const tool = { open() {} }, frame = document.createElement('div');
   const lines = (workshop: Workshop, furnished: boolean) => {
     frame.replaceChildren();
-    createMakePage({ document, frame, workshop, furnished: () => furnished }).open();
+    createDrawingsPage({ document, frame, workshop, furnished: () => furnished }).open();
     return texts(frame, '.bar-row b');
   };
-  const all = { make: tool, check: tool, storage: tool, drawings: tool, 'cutting-list': tool, pictures: tool, share: tool };
+  const all = { check: tool, storage: tool, drawings: tool, 'cutting-list': tool, pictures: tool, share: tool };
   assert.deepEqual(lines(all, true), ['Design check', 'Storage and fit', 'Technical drawings', 'Parts and cutting list', 'Export images & 3D', 'Share']);
-  assert.deepEqual(texts(frame, '.bar-hero b'), ['See how it is built']);
   assert.deepEqual(lines(all, false), ['Technical drawings', 'Share']);
-  assert.deepEqual([texts(frame, '.bar-hero b').length, texts(frame, '.bar-nothing p')], [0, ['There is no furniture in the room yet. Add a piece first.']]);
+  assert.deepEqual(texts(frame, '.bar-nothing p'), ['There is no furniture in the room yet. Add a piece first.']);
   assert.deepEqual(lines({ share: tool }, true), ['Share']);
   assert.deepEqual(texts(frame, '.bar-head b'), ['Show it'], 'a heading with nothing under it is not there');
 });
 
-test('what a line of Make says of itself is brought up to date when the page is opened, and by each change while it is open', () => {
+test('what a line of Drawings says of itself is brought up to date when the page is opened, and by each change while it is open', () => {
   let brought = 0;
-  const frame = document.createElement('div'), tool = { open() {}, tag: () => () => { brought++; } }, made = createMakePage({ document, frame, workshop: { check: tool }, furnished: () => true });
+  const frame = document.createElement('div'), tool = { open() {}, tag: () => () => { brought++; } }, made = createDrawingsPage({ document, frame, workshop: { check: tool }, furnished: () => true });
   made.sync();
   assert.equal(brought, 0, 'nobody looks at it yet');
   made.open(); made.open();
   assert.equal(brought, 2);
   made.sync();
   assert.equal(brought, 3);
-  frame.querySelector('.make-page')!.classList.remove('show');
+  frame.querySelector('.drawings-page')!.classList.remove('show');
   made.sync();
   assert.equal(brought, 3);
-  assert.equal(frame.querySelectorAll('.make-page').length, 1);
+  assert.equal(frame.querySelectorAll('.drawings-page').length, 1);
+});
+
+test('Make has its tools in the panel before it is first opened, and none that is switched off', () => {
+  const frame = document.createElement('div'), made = createMakeToolsPage({ document, frame, allowed: tool => tool !== 'make-parts' && tool !== 'look-xray' }), panel = frame.querySelector('.make-tools')!;
+  assert.deepEqual([...panel.querySelectorAll<HTMLElement>('[data-tool]')].map(({ dataset }) => dataset.tool), ['make-assembly', 'make-measures', 'make-fronts',
+    'view-iso', 'view-front', 'view-side', 'view-top', 'look-lines', 'look-material', 'make-open', 'make-numbers', 'make-apart']);
+  assert.ok(!panel.classList.contains('show'));
+  made.open();
+  assert.ok(panel.classList.contains('show'));
 });
 
 const product = (name: string, off = false): Product => ({ attributes: '', art: '', name, press: 'add', off });
@@ -99,20 +108,6 @@ test('a long group starts with its first cards and a link to them all; a short o
   assert.deepEqual(now(), ['Less', 'true', false]);
 });
 
-test('sizes side by side: what is typed is told once it is left, and a field a person is in keeps their number', () => {
-  const told: [string, number][] = [], tiles = createSizeTiles({ document, set: (key, value) => { told.push([key, value]); } }), size = (value: number) => [{ key: 'w', label: 'Width', value, min: 10, max: 300 }];
-  document.body.append(tiles.host);
-  tiles.render(size(100));
-  const field = tiles.host.querySelector('input')!;
-  field.focus(); field.value = '12';
-  tiles.render(size(100));
-  assert.equal(field.value, '12');
-  field.dispatchEvent(new page.window.Event('change') as unknown as Event); field.blur();
-  assert.deepEqual(told, [['w', 12]]);
-  tiles.render(size(12.04));
-  assert.equal(field.value, '12');
-});
-
 test('a rectangular room has a length, a width and a ceiling height to set; any other only its height', () => {
   const studio = rectangleStudio(400, 300), sizes = Object.fromEntries(roomSizes(studio).map(({ key, value }) => [key, value]));
   assert.deepEqual(Object.keys(sizes), ['room-length', 'room-width', 'room-height']);
@@ -136,12 +131,16 @@ test('the keyboard stays on the button that does the same after a page is drawn 
   host.remove();
 });
 
-test('the colours of the makers come to everyone who asked for them, whoever asked first', async () => {
-  const studio = rectangleStudio(400, 300), panel = createStudioPaintPanel({ document, getStudio: () => studio, getSelection: () => null, editStudio: () => true, listen: (target, type, heard) => { target.addEventListener(type, heard as EventListener); }, whole: () => true });
-  document.body.append(panel.root);
-  panel.render();
-  const samples = await new Promise<number>(done => { const now = () => { done(panel.samples(3, now).length); }; assert.equal(panel.samples(3, now).length, 1); });
-  assert.equal(samples, 3);
-  assert.ok(panel.root.querySelectorAll('.mp-card').length > 3);
-  panel.root.remove();
+test('the bar says what the walls have in common: a paint by its maker’s name once that has come, and nothing of a colour without one', async () => {
+  let studio = rectangleStudio(400, 300);
+  const walls = (painted: (index: number) => object) => { studio = { ...studio, walls: studio.walls.map((wall, i) => ({ ...wall, ...painted(i) })) } as typeof studio; };
+  const { shown } = createStudioPaintPanel({ document, getStudio: () => studio, getSelection: () => null, editStudio: () => true, listen: (target, type, heard) => { target.addEventListener(type, heard as EventListener); }, whole: () => true });
+  walls(() => ({ color: '#123457' }));
+  assert.equal(shown(() => {}), undefined);
+  walls(i => ({ color: i ? '#123457' : '#ffffff' }));
+  assert.deepEqual(shown(() => {}), { text: 'Mixed', asWritten: false });
+  const paint = (await loadPaints())[0]!;
+  walls(() => ({ color: paint.hex, paint: paint.id }));
+  await new Promise<void>(come => { shown(come); });
+  assert.deepEqual(shown(() => {}), { text: paintLabel(paint).name, asWritten: true });
 });
