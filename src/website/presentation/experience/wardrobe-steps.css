@@ -64,7 +64,9 @@
 .wp-fit[data-short]{background:#eee9dd;color:#544e3e}
 .wp-result summary{cursor:pointer;padding:15px 0;font-weight:600}
 .wp-row{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
-#app:has(.wp-planner) :is(#view-modes,#topright,#labels,#toolbar,#hint,#empty-scene){visibility:hidden}
+#app.wardrobe-steps-on :is(#view-modes,#topright,#labels,#toolbar,#hint,#empty-scene){visibility:hidden}
+/* The view has its whole width at once: the room is put beside the steps by it (stage-framing.ts). */
+#app.wardrobe-steps-on #view{transition:none}
 @media(max-width:800px){
  .wp-planner{padding:0;flex-direction:column-reverse}
  .wp-panel{width:100%;height:auto;max-height:62%;border:0;border-radius:24px 24px 0 0}

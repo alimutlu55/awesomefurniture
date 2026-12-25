@@ -19,7 +19,7 @@ interface ViewModePorts {
 }
 
 /**
- * The switch at the top: the layer that is worked on, the room or the furniture, what is chosen in it as further steps, and
+ * The switch at the top: the layer that is worked on, the room or the furniture, after the two a trail of what is chosen in it, and
  * under them how it is seen, as a plan or as the model. A layer owns what can be selected; how it is seen says nothing of
  * that, and neither changes the design, its history or where the camera stands.
  */
@@ -45,14 +45,14 @@ export function createViewModes({ dom, selectionState, changes, inspector, shell
         }
     }
 
-    /** What is chosen, as steps after its layer. */
+    /** What is chosen, as a trail after the layers: these stay where they are, and the one that is worked on stays lit. */
     function showPath() {
         const names = path(), now = JSON.stringify([selectionState.viewMode, names]);
         if (now === named) return;
         named = now;
         const focus = (switcher.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement | null, step = switcher.contains(focus) ? focus?.dataset.chosen : undefined;
         switcher.querySelectorAll('[data-chosen]').forEach(step => step.remove());
-        switcher.querySelector(`[data-view-mode="${selectionState.viewMode}"]`)?.after(...names.map((name, i) => {
+        [...switcher.querySelectorAll('[data-view-mode]')].at(-1)?.after(...names.map((name, i) => {
             const step = dom.document.createElement('button');
             step.type = 'button';
             step.className = 'tb';

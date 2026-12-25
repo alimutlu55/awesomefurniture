@@ -33,7 +33,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
     const { syncDecorPicker } = createDecorPicker({ studioCtx });
     const { $, document } = dom;
     const syncCabinetSize = createCabinetSizeSync(studioCtx, dom, model);
-    const { renderAddChoices, syncAddChoices } = createAddMenuPresenter({ studioCtx, $, model, geometry, addCabinet: (copy, template, wall, size) => addCabinet(copy, template, wall, size), roomProducts: () => studioPanel?.products() ?? '', kitchenProducts: () => kitchenPanel?.products() ?? '', addUnit: (preset, empty) => kitchenPanel?.add(preset, empty), offer, allowAutoDesign, allowSketch, allowStudio, readyMade, roomPage, open: () => !!model.scene?.wardrobes?.length && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) });
+    const { renderAddChoices, syncAddChoices, showCategory } = createAddMenuPresenter({ studioCtx, $, model, geometry, addCabinet: (copy, template, wall, size) => addCabinet(copy, template, wall, size), roomProducts: () => studioPanel?.products() ?? '', kitchenProducts: () => kitchenPanel?.products() ?? '', addUnit: (preset, empty) => kitchenPanel?.add(preset, empty), offer, allowAutoDesign, allowSketch, allowStudio, readyMade, roomPage, open: () => !!model.scene?.wardrobes?.length && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) });
     const { editableItemClearance, editableDividerClearance, dividerUI } = createMeasurementInspector({ studioCtx, dom, geometry, shell, commands, rendering, model, history, callbacks: { get hidePop() {
                 return hidePop;
             }, get divWord() {
@@ -392,5 +392,5 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         $('#ifin').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.f || null) === (it.f || null)));
         syncResizeFields(p);
     }
-    return { syncResponsive, selectCabinet, addCabinet, wardrobeUI, editableItemClearance, spaceUnder, editableDividerClearance, dividerUI, movementUI, reopenItemPanel, closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, ui, inside, goUp, crumbUI, clearFocus, sectionsUI, renderAddChoices, undo, redo, setCabinetPose, showInside, sideFor, dockPop, foldPanel, unfoldPanels, placePop, showPop, popUI, swapPop, itemUI, divWord, bar, hidePop };
+    return { syncResponsive, selectCabinet, addCabinet, wardrobeUI, editableItemClearance, spaceUnder, editableDividerClearance, dividerUI, movementUI, reopenItemPanel, closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, ui, inside, goUp, crumbUI, clearFocus, sectionsUI, renderAddChoices, showCategory, undo, redo, setCabinetPose, showInside, sideFor, dockPop, foldPanel, unfoldPanels, placePop, showPop, popUI, swapPop, itemUI, divWord, bar, hidePop };
 }

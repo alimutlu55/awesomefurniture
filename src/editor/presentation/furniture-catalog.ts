@@ -219,6 +219,8 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
       unit = unitSuffix();
       goTo();
     },
+    /** Opens a category, from the page that is shown. */
+    show(id: string) { openCategory(id); goTo(); },
     /** Its sizes follow the unit they are shown in. */
     sync() { if (unit !== unitSuffix()) { unit = unitSuffix(); draw(); all.refresh(); } },
   };

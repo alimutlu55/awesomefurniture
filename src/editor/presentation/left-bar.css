@@ -1,5 +1,5 @@
 /* The left bar (left-bar.ts): a button for each section of what is chosen and, beside them, the panel of the one that is open.
-   `data-left-bar` on the root says that it stands, `data-left-panel` that a panel is open. Without the first (up to 900px, and while a piece is being put together on the whole view) there is no bar, and
+   `data-left-bar` on the root says that it stands, `data-left-panel` that a panel is open. Without the first (up to 900px, and while something else has the whole view) there is no bar, and
    its panels are the sheets of mobile-sheet.css.
    `--left-bar` is what it takes of the left: the room and all that stands over it begin there. */
 #left-bar,#left-panel{display:contents}
@@ -69,7 +69,7 @@
 /* The Add sheet has a page of its own there (add-pages.ts). */
 #app[data-left-bar] #pop2[data-page]>.mobile-add-browser{display:none}
 
-/* The switch over the middle of the room: the layer, what is chosen in it as the last step, and under them how it is seen. On a
+/* The switch over the middle of the room: the two layers, after them the trail of what is chosen, and under them how it is seen. On a
    window with less room it stands in the middle of what the time and the AI image leave free. */
 #app[data-left-bar] #view-modes{
  --top-right:var(--bar-gap);left:calc(var(--left-bar) + var(--bar-gap));right:var(--top-right);top:var(--bar-gap);width:fit-content;margin-inline:auto;
@@ -81,10 +81,11 @@
 }
 #app[data-left-bar] #view-modes>.tb:hover{background:var(--bar-round)}
 #app[data-left-bar] #view-modes>.tb:is([aria-pressed="true"],[aria-current="true"]){background:var(--bar-on);color:var(--bar-on-ink)}
-/* The layer is a step back, once something in it is chosen. */
-#app[data-left-bar] #view-modes:has([data-chosen])>[data-view-mode][aria-pressed="true"]{background:none;color:var(--ink)}
-#app[data-left-bar] #view-modes:has([data-chosen])>[data-view-mode][aria-pressed="true"]:hover{background:var(--bar-round)}
-#app[data-left-bar] #view-modes>[data-chosen]{flex:0 1 auto;min-width:56px;display:block;overflow:hidden;text-overflow:ellipsis}
+/* The trail: quieter than the layers and apart from them, a sign before each step. A step leads back to what it names. */
+#app[data-left-bar] #view-modes>[data-chosen]{flex:0 1 auto;min-width:52px;display:block;padding:0 8px;overflow:hidden;color:var(--bar-mute);font-size:13px;font-weight:500;text-overflow:ellipsis}
+#app[data-left-bar] #view-modes>[data-chosen]::before{content:"";display:inline-block;width:5px;height:5px;margin:0 9px 2px 0;border:solid var(--bar-quiet);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+#app[data-left-bar] #view-modes>[data-chosen="1"]{margin-left:4px;border-left:1px solid var(--bar-line);border-radius:0 16px 16px 0;padding-left:12px}
+#app[data-left-bar] #view-modes>[data-chosen][aria-current="true"]{background:none;color:var(--ink);font-weight:600;cursor:default}
 #app[data-left-bar] #view-modes .studio-format-seg{top:calc(100% + 8px);left:50%;transform:translateX(-50%);height:32px;box-sizing:border-box;padding:2px;border-radius:16px}
 #app[data-left-bar] #view-modes .studio-format-seg button{height:26px;min-width:52px;padding:0 10px;border-radius:12px;font-size:13px;color:var(--ink)}
 #app[data-left-bar] #view-modes .studio-format-seg button[aria-pressed="true"]{background:var(--bar-on);color:var(--bar-on-ink)}

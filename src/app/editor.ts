@@ -21,7 +21,7 @@ import { openUsageConsentStore } from '../usage/infrastructure/usage-consent-sto
 import { openVisitHistory } from '../usage/infrastructure/visit-history';
 import { keepWorkFor, returnVisitFor } from './return-visit';
 import type { SessionPlatform } from './session-bootstrap';
-import { starterDesignFromUrl } from '../ideas/domain/project/starter-design';
+import { starterCategory, starterDesignFromUrl } from '../ideas/domain/project/starter-design';
 import { readyMadeOffer } from '../ideas/domain/ready-made-offer';
 import { buildStarterDesign } from '../ideas/application/projects/build-starter-design';
 import { startupFailureProperties } from './startup-failure';
@@ -104,7 +104,7 @@ async function main(): Promise<void> {
  // Asked only where the privacy policy it points to is served.
  const usageConsent=usageConsentFor(url,usageStore,analytics.track,appAgrees(here,'analytics')&&appAgrees(here,'marketing-site'));
  const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,usageConsent,features,specOffer:appSpecOffer(here),studio,
-  legalPages:appAgrees(here,'marketing-site'),
+  legalPages:appAgrees(here,'marketing-site'),begin:starter && requestedStarter ? {category:starterCategory(requestedStarter)} : undefined,
   changed:value=>{editor=value;(window as unknown as {__furnidrawEditor?: typeof value}).__furnidrawEditor=value;},initialLink:openLink,checkout});
  saveOpenDesign=()=>workspace.save();
  shareOpenDesign=()=>workspace.share();
@@ -112,7 +112,6 @@ async function main(): Promise<void> {
  await workspace.start();
  if (starter && requestedStarter) {
   analytics.track('starter_design_loaded', { product: requestedStarter.kind === 'kitchen' ? 'kitchen' : 'wardrobe' });
-  if (requestedStarter.kind === 'kitchen') workspace.notify('Use Add to place another kitchen cabinet.');
  }
  window.addEventListener('hashchange',openLink);
  const dispose=()=>{window.removeEventListener('hashchange',openLink);document.removeEventListener('visibilitychange',onPageHidden);

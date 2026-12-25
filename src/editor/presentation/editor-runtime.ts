@@ -91,6 +91,7 @@ import { withDesignAnalytics } from './piece-analytics';
 import { furnitureKind } from '../../design/domain/furniture/furniture-traits';
 import { mountVisitCards, type VisitCards } from '../../account/presentation/retention/visit-cards';
 import { emptyPieceIndex, type NextStep } from '../../design/domain/project/next-step';
+import { mainPiece } from '../../design/domain/project/main-piece';
 import { readyMadeOffer } from '../../ideas/domain/ready-made-offer';
 import { furnitureOffer } from '../../furniture/domain/furniture-offer';
 import type { StudioSettings } from '../../setup/domain/business-profile';
@@ -102,7 +103,8 @@ import type { FeaturesPort } from '../../setup/domain/features/feature-on';
 export function startEditor(initialScene: EditorScene | undefined, dom: ReturnType<typeof createEditorDom>, shareLink: ((scene: EditorScene) => Promise<string>) | undefined,
     creditsPlatform: CreditsPlatform | undefined, images: ImagesPage | undefined, accountPlatform: AccountPlatform | undefined, cameraPerspective: 'front' | 'scene' | undefined, track: TrackEvent = () => {},
     onDesignEdit: ((pieceCount: number) => void) | undefined, cards: VisitCards, features: FeaturesPort,
-    studio: StudioSettings, specOffered: SpecOffer, { planInBackground, buildInBackground }: BackgroundWork, designId?: string, legalPages = false) {
+    studio: StudioSettings, specOffered: SpecOffer, { planInBackground, buildInBackground }: BackgroundWork, designId?: string, legalPages = false,
+    begin?: { readonly category?: string | undefined }) {
     // The editor's catalog is its spec offer's port (B79): the lists and the welcome read one catalog.
     const catalog = specOffered.studioCtx;
     const studioOn = features.on('studio'), makeOn = features.on('make'), drawingsOn = features.on('drawings'),
@@ -351,6 +353,11 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         camera.resize();
         changes.tell();
         checkInstallation();
+        if (begin && model.scene.wardrobes.length) {
+            inspector.selectCabinet(mainPiece(model.scene.wardrobes).id);
+            // On a phone the panel would lie over the furniture: there is no left bar, and none opens.
+            if (begin.category && leftBar.open('add')) inspector.showCategory(begin.category);
+        }
         const clothingWarmup = createClothingWarmup(resources.R, resources.scene, resources.cam, dom.host.ownerDocument);
         lifetime.cleanup(() => clothingWarmup.dispose());
         // Two frames allow the initial view to paint before preparing first-use cloth programs.

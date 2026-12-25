@@ -172,5 +172,7 @@ export function createAddMenuPresenter({ studioCtx, $, model, geometry, addCabin
         categories.prepend(heading);
         show(tabs[0] ?? context ?? 'all');
     }
-    return { renderAddChoices, syncAddChoices };
+    /** Turns Add furniture, which is open, to one of its categories. @param {string} id */
+    const showCategory = id => { catalogue().show(id); };
+    return { renderAddChoices, syncAddChoices, showCategory };
 }
