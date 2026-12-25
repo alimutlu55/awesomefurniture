@@ -19,6 +19,7 @@ import { furnitureModule } from '../../../furniture/domain/furniture';
 import { fitting, hasTrait } from '../../../design/domain/wardrobe/fittings';
 import { wardrobePanelThickness } from '../../../furniture/domain/wardrobe/carcass';
 import { applyMaxReach } from '../../../furniture/domain/wardrobe/max-reach';
+import { insideFloor, roomOfWall } from '../../../room/domain/room-polygons';
 import { roomHeight } from '../../../design/domain/studio/studio';
 import { CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
 import { holdsHood } from '../../../design/domain/kitchen/hob-kinds';
@@ -27,12 +28,14 @@ import type { RoomUnder } from '../projects/room-under';
 import { createHoodCommands } from './hood-commands';
 import { createWorktopCommands } from './worktop-commands';
 
-/** Where a new unit goes: against the wall in view from the point in view, or `beside` the selected unit. */
+/** Where a new unit goes. `beside`: true joins the selected piece, else the kitchen unit added last; 'row' (Add furniture)
+ * joins the kitchen's row in the room in view; false goes straight into the middle of the room. Whatever finds no place
+ * beside a row goes into the middle too. */
 /** `empty`: the preset's unit as an empty carcass (C5). */
 /** For a sink, hob or hood in a design spec: `size`, how wide and deep it is before its place is looked for, and `at`,
  * exactly where it is put (the spec says whether that is on a worktop once its whole kitchen stands). `ownPlace`: it is given
  * its place once it is added, so a hood is not looked a place for over a hob. */
-export interface KitchenPlacement { readonly placementWall?: string; readonly placementAlong?: number; readonly beside?: boolean; readonly empty?: boolean;
+export interface KitchenPlacement { readonly placementWall?: string; readonly placementAlong?: number; readonly beside?: boolean | 'row'; readonly empty?: boolean;
   readonly size?: { readonly w?: number | undefined; readonly d?: number | undefined }; readonly at?: Pose; readonly ownPlace?: boolean }
 
 interface KitchenCommandOptions {
@@ -75,6 +78,14 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
     const selected = active();
     if (selected && !isFixture(selected.state)) return selected;
     return [...getScene().wardrobes].reverse().find(isKitchenUnit) ?? null;
+  }
+
+  /** The unit whose row one from Add furniture joins: the selected kitchen unit, else the one added last, in the room of the
+   * wall in view. Never another piece, a wardrobe say, nor what lies on a worktop. */
+  function rowAnchor(wallInView: string | undefined): EditorCabinet | null {
+    const scene = getScene(), floor = scene.studio ? roomOfWall(scene.studio, wallInView)?.floor : undefined;
+    const row = scene.wardrobes.filter(unit => isKitchenUnit(unit) && !isFixture(unit.state) && (!floor || insideFloor(floor, unit.x, unit.z)));
+    return row.find(unit => unit.id === scene.activeWardrobe) ?? row[row.length - 1] ?? null;
   }
 
   /** What a new sink or hob is added beside: the selected piece, else the kitchen unit added last. */
@@ -188,10 +199,9 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
         }
         return null;
       };
-      // From Add furniture (`beside: false`) it goes straight into the middle of the room (placeAlone): no search for a
-      // place. Otherwise (a cabinet's own Add) it joins the selected unit, or the one added last.
-      if (beside === false) return keep(placeAlone(fresh, spot), preset.name);
-      return keep((anchor ? addNear(anchor) : null) ?? placeAlone(fresh, spot), preset.name);
+      // It joins a row at one of its ends, else stands in the middle of the room (placeAlone): no wall is searched for a place.
+      const source = beside === false ? null : beside === 'row' ? rowAnchor(spot.placementWall) : anchor;
+      return keep((source ? addNear(source) : null) ?? placeAlone(fresh, spot), preset.name);
     },
 
     /** A copy of the selected unit beside it, including its appliances and front settings. */
