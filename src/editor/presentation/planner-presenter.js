@@ -1,4 +1,4 @@
-import { bindComparison, shortlist } from './compare-layouts';
+import { bindComparison, layoutNames, shortlist } from './compare-layouts';
 import { optionalControl } from '../../kit/presentation/editor-dom.js';
 import { isKitchen, furnitureTraits } from '../../design/domain/furniture/furniture-traits';
 import { createKitchenPlan } from '../../layout/presentation/kitchen-plan';
@@ -27,6 +27,8 @@ export function createPlannerPresenter({ studioCtx, catalogSource, planInBackgro
     function miniPlan(p) {
         const state = model.activeCabinet().state, floor = interiorFloorOf(studioCtx, state);
         const H = geometry.ih(), reach = state.profile.reach;
+        // In a narrow section only the name fits: its height is in its title.
+        const across = p.sections.reduce((n, s) => n + s.width, 0);
         const previewHeight = Math.max(300, Math.min(420, H * 1.5));
         return '<div class="mini-plan" style="height:'+previewHeight+'px" role="img" aria-label="'+esc(p.sections.map(s=>s.role).join('; '))+'">'+p.sections.map((s,i)=>{
             const positions=WardrobePlanner.layoutSection(s.items,s.width);
@@ -36,13 +38,13 @@ export function createPlannerPresenter({ studioCtx, catalogSource, planInBackgro
                 const high = access.type === 'occasional' && access.aboveReach;
                 const label = high ? (it.k === 'seasonal' ? 'High boxes' : 'High storage') : it.purpose === 'small' ? 'Socks' : zoneText(it);
                 const detail = purposeName(it)+' · '+itemName(it)+' · Height '+measureNumber(it.h)+unitSuffix() + ' · '+access.label;
-                return '<div class="mini-zone" title="'+esc(detail)+'" aria-label="'+esc(detail)+'" style="position:absolute;box-sizing:border-box;min-height:0;border-top:1px solid #ffffff80;left:'+q.x0/s.width*100+'%;bottom:'+q.y0/H*100+'%;width:'+q.w/s.width*100+'%;height:'+q.h/H*100+'%;background:'+zoneColor(it)+'"><span>'+esc(label)+' · '+measureNumber(it.h)+unitSuffix() + '</span></div>';
+                return '<div class="mini-zone" title="'+esc(detail)+'" aria-label="'+esc(detail)+'" style="position:absolute;box-sizing:border-box;min-height:0;border-top:1px solid #ffffff80;left:'+q.x0/s.width*100+'%;bottom:'+q.y0/H*100+'%;width:'+q.w/s.width*100+'%;height:'+q.h/H*100+'%;background:'+zoneColor(it)+'"><span>'+esc(label)+(s.width < across * .35 ? '' : ' · '+measureNumber(it.h)+unitSuffix())+'</span></div>';
             }).join('');
             const boards=(p.dividers||[]).filter(d=>d.i===i).map(d=>{
                 const r=dividerBoardRect(studioCtx,state, d),x=r.x0,y=r.y0,w=r.x1-r.x0,h=r.y1-r.y0;
                 return '<div aria-hidden="true" style="position:absolute;left:'+x/s.width*100+'%;bottom:'+y/H*100+'%;width:'+w/s.width*100+'%;height:'+h/H*100+'%;background:var(--line)"></div>';
             }).join('');
-            const reachLabel = i===0?'<span>'+measureNumber(reach)+unitSuffix()+'</span>':'';
+            const reachLabel = i===0?'<span>Reach '+measureNumber(reach)+unitSuffix()+'</span>':'';
             return '<div class="mini-bay" style="flex:'+s.width+'">'+zones+boards+'<div class="mini-reach" style="bottom:'+Math.max(0,Math.min(100,(reach-floor)/H*100))+'%">'+reachLabel+'</div></div>';
         }).join('')+'</div><div class="mini-widths">'+p.sections.map(s=>'<span style="flex:'+s.width+'">'+measureNumber(s.width)+unitSuffix() + '</span>').join('')+'</div>';
     }
@@ -54,6 +56,7 @@ export function createPlannerPresenter({ studioCtx, catalogSource, planInBackgro
         $('#wizard-size').textContent = measureNumber(model.activeCabinet().state.w) + ' × ' + measureNumber(model.activeCabinet().state.h) + ' × ' + measureNumber(model.activeCabinet().state.d) + unitSuffix();
         $('#ideas-count').textContent = plannerState.ideas.length + (plannerState.ideas.length === 1 ? ' layout' : ' layouts');
         const requested = POSSESSION_KEYS.filter(k => cfg.needs[k] > 0);
+        const names = layoutNames(plannerState.ideas, requested);
         $('#ideas').innerHTML = plannerState.ideas.length ? plannerState.ideas.map((p, index) => {
             const m = p.metrics;
             const owned = requested.reduce((sum, k) => sum + cfg.needs[k], 0);
@@ -65,16 +68,20 @@ export function createPlannerPresenter({ studioCtx, catalogSource, planInBackgro
                 .filter(row => row.delta).sort((a,b) => Math.abs(b.delta) - Math.abs(a.delta));
             const trade = [change.find(r => r.delta > 0), change.find(r => r.delta < 0)].filter(Boolean)
                 .map(r => (r.delta > 0 ? '+' : '') + r.delta + ' ' + PURPOSE[r.k]).join(' · ');
-            const note = index && trade ? trade + ' vs #1' : p.sections.length + ' sections · ' + p.sections.reduce((n,s) => n+s.items.length,0) + ' fittings';
-            return '<article class="idea '+(index===0?'best':'')+'">'+miniPlan(p)+'<div class="idea-text"><h4><span>#'+(index+1)+' '+esc(p.title)+'</span></h4><div class="layout-trade">'+esc(note)+'</div><div class="meta">'+tags.join('')+'</div><div class="capacity"><span>Storage</span><b>Fits / Owned</b>'+requested.map(k=>{
+            const note = index && trade ? trade + ' vs best match' : p.sections.length + ' sections · ' + p.sections.reduce((n,s) => n+s.items.length,0) + ' fittings';
+            return '<article class="idea '+(index===0?'best':'')+'">'+miniPlan(p)+'<div class="idea-text"><h4><span>'+esc(names[index])+'</span></h4><div class="layout-trade">'+esc(note)+'</div><div class="meta">'+tags.join('')+'</div><button class="apply" data-idea="'+index+'">Use this layout</button><div class="capacity"><span>Storage</span><b>Fits / Owned</b>'+requested.map(k=>{
                 const have=Math.floor(m.capacities[k]),need=cfg.needs[k],cls=have<need?' class="low"':'';
                 return '<span'+cls+'>'+esc(PURPOSE[k])+'</span><b'+cls+'>'+have+' / '+need+'</b>';
-            }).join('')+'</div><button class="apply" data-idea="'+index+'">Use this layout</button></div></article>';
+            }).join('')+'</div></div></article>';
         }).join('') : tag(Object.values(cfg.needs).some(n=>Number(n)>0)?'No layout fits':'Enter item counts','warn');
         if (plannerState.ideas.length > 1) bindComparison($('#ideas'), shortlist(plannerState.ideas, requested));
         else $('#ideas').classList?.remove('comparing');
         // Nothing to propose: say why, and what would change it, instead of an empty list.
-        if (!plannerState.ideas.length) { $('#ideas-note').textContent = noPlanExplanation(cfg); $('#ideas-note').hidden = false; }
+        // Where even the best match leaves things out, say what makes room for them.
+        const [first] = plannerState.ideas, short = !!first && requested.some(k => Math.floor(first.metrics.capacities[k]) < cfg.needs[k]);
+        if (!first) $('#ideas-note').textContent = noPlanExplanation(cfg);
+        else if (short) $('#ideas-note').textContent = 'Not everything fits at this size. A wider or taller piece holds more.';
+        $('#ideas-note').hidden = !!first && !short;
     }
     function syncPreferences(preserveEditing = false) {
         const design = model.activeCabinet().state, p = design.profile, preset = piecePreset(studioCtx, design.piecePreset);

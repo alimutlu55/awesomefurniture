@@ -149,7 +149,7 @@ export const COMMANDS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
   boardPreview: inner('where a board being placed would stand'), placeBoard: other('place-partition, place-shelf'),
   putAllDoors: other('doors'), removeTop: other('remove-fitting'),
   addPossessionShelf: other('place-fitting, change-fitting'), removeShelfBoard: other('remove-fitting, fitting-height'),
-  raiseItem: other('move-fitting'), applyRemedy: other('move-fitting, bay-width'),
+  raiseItem: other('move-fitting'), applyRemedy: other('move-fitting, bay-width'), deepenForSliding: other('size'),
   setWardrobeReach: persons('how high the person reaches, which Auto design plans by'),
 };
 export const ROOM_EDITS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {

@@ -2,7 +2,7 @@ import type { TargetZone } from '../../design/domain/wardrobe/material-choices';
 import { finishLibrary } from './finish-library';
 import { overlaysFronts, piecefronts } from '../domain/drawings/fronts';
 import { hasDrawers } from '../../catalogue/domain/make/board-values';
-import { getDecor, swatchPicture, type BoardDecorSKU } from '../../catalogue/domain/materials/decor-catalog';
+import { finishWord, getDecor, swatchPicture, type BoardDecorSKU } from '../../catalogue/domain/materials/decor-catalog';
 import { browseMaterials, materialFilters, type MaterialFilter } from '../../catalogue/domain/materials/material-browser';
 import { chosenBoard } from '../../catalogue/domain/materials/material-stocks';
 import { boardFinishZones, decorAllowedOnPiece, materialZoneFields, resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
@@ -92,6 +92,7 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
     </div>
     <button type="button" class="mp-match bar-low" data-mp-match hidden><i aria-hidden="true"></i><span><b>Same as fronts</b><small></small></span></button>
     ${about('Same as the inside')}
+    <p class="mp-only" hidden><span></span><button type="button" class="mp-chip">All finishes</button></p>
     <div class="mp-body"></div>
     <div data-mp-others hidden>${lowCard({ attributes: 'data-mp-give', art: icon('several'), title: 'Use it on other pieces', text: 'Choose them in the room' })}</div>`;
   const $ = <T extends Element>(s: string) => panel.querySelector<T>(s)!;
@@ -99,6 +100,9 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
   const beside = () => !!panel.closest('[data-left-bar]');
   const parts = $<HTMLElement>('.mp-parts'), body = $<HTMLElement>('.mp-body'), search = $<HTMLInputElement>('.mp-search');
   const match = $<HTMLButtonElement>('[data-mp-match]'), follows = $<HTMLElement>('.bar-about');
+  /** Only the finishes something can be made in, asked for from there (`only`); `fresh` until the panel has opened on them. */
+  let wanted: { readonly name: string; readonly takes: (sku: BoardDecorSKU) => boolean; fresh: boolean } | null = null;
+  const only = $<HTMLElement>('.mp-only');
   let part = partOf('fronts'), design: EditorDesign | null = null, built = '';
   const open = new Set<string>();
   const library = finishLibrary(document);
@@ -119,7 +123,8 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
   const tabs = panel.querySelectorAll<HTMLElement>('[data-finish-part]');
   for (const tab of tabs) tab.onclick = () => choose(partOf(tab.dataset.finishPart as PartId));
   const question = () => (beside() ? find.question() : search.value.trim());
-  const reset = () => { shelf = 'all'; search.value = ''; find.empty(); open.delete('results'); };
+  only.querySelector('button')!.onclick = () => { wanted = null; render(true); };
+  const reset = () => { wanted = null; shelf = 'all'; search.value = ''; find.empty(); open.delete('results'); };
   /** Shows in the room which boards are meant (finish-focus.ts). */
   function signal(zone: TargetZone | 'whole') {
     panel.dataset.zone = zone;
@@ -185,6 +190,8 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
     code.textContent = `${sku.code} ${sku.surfaceStructure}`;
     // The maker's code first, the name under it: every name starts on the same line across a row.
     b.append(pic, code, name);
+    const word = twins.has(sku.name) && finishWord(sku);
+    if (word) b.append(Object.assign(document.createElement('small'), { className: 'mp-finish', textContent: word }));
     b.onclick = () => apply(zone,sku);
     const wrap = document.createElement('div'), star = document.createElement('button');
     wrap.className = 'finish-sample'; star.type = 'button'; star.dataset.saveFinish = sku.id;
@@ -226,8 +233,13 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
     })] : [];
   };
   const materials = ports.materials;
+  /** The names that stand for one colour in two finishes: those say which is which. */
+  const surfaces = new Map<string, Set<string>>();
+  for (const sku of materials) surfaces.set(sku.name, (surfaces.get(sku.name) ?? new Set()).add(sku.surfaceStructure));
+  const twins = new Set([...surfaces].filter(([, kinds]) => kinds.size > 1).map(([name]) => name));
   /** What a board of the piece can be cut from. A drawer's box: what the piece's own runners take. */
-  const stock = (zone: TargetZone) => !design ? materials : zone === 'drawers' ? drawerBoards(studioCtx, design, materials) : materials.filter(s => decorAllowedOnPiece(design!, zone, s));
+  const stock = (zone: TargetZone) => cuttable(zone).filter(sku => !wanted || wanted.takes(sku));
+  const cuttable = (zone: TargetZone) => !design ? materials : zone === 'drawers' ? drawerBoards(studioCtx, design, materials) : materials.filter(s => decorAllowedOnPiece(design!, zone, s));
   /** What is listed for a zone. Of the whole piece, only what each of its boards can be cut from. */
   const available = (zone: TargetZone) => (part.zones.includes(zone) ? part.zones.slice(1) : []).reduce<readonly BoardDecorSKU[]>(
     (boards, other) => boards.filter(sku => (sku.allowedZones as readonly TargetZone[]).includes(other)), stock(zone));
@@ -304,6 +316,8 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
       tab.hidden = !offers(p);
       tab.setAttribute('aria-pressed', String(p === part));
     }
+    only.hidden = !wanted;
+    if (wanted) only.querySelector('span')!.textContent = `Finishes for ${wanted.name}`;
     kept.value = shelf;
     find.show('Search by name or code…', shelf !== 'all');
     palettes.render(design, pieces(), part.id === 'whole' && shelf === 'all' && !question());
@@ -355,7 +369,15 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
       if (visible !== fronts || (single && part !== wanted)) { fronts = visible; part = wanted; signal(means(part)); }
       render();
     },
+    /** Opens on the fronts, with only the finishes `takes` allows: what the style called `name` is made in. */
+    only(name: string, takes: (sku: BoardDecorSKU) => boolean) {
+      reset();
+      wanted = { name, takes, fresh: true };
+      part = partOf('fronts');
+      render(true);
+    },
     enter() {
+      if (wanted?.fresh) { wanted.fresh = false; signal(means(part)); return; }
       reset();
       part = first();
       searching(false);

@@ -10,6 +10,7 @@ import type { IntroCardPorts, IntroSlide } from './intro-card.ports';
  */
 const KEY = 'furnidraw.intros';
 const CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
 
 const esc = (text: string) => text.replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
 
@@ -40,8 +41,20 @@ export function createIntroCard({ dom, lifetime, host, opener, intro, storage, r
     const m = slide.media;
     if (!m) return '';
     if (m.kind === 'image') return `<img class="intro-clip" src="${esc(m.src)}" alt="${esc(m.label)}">`;
-    const play = reducedMotion() ? 'controls' : 'autoplay loop';
-    return `<video class="intro-clip" src="${esc(m.src)}" ${play} muted playsinline preload="auto" aria-label="${esc(m.label)}"></video>`;
+    return `<video class="intro-clip" src="${esc(m.src)}"${m.poster ? ` poster="${esc(m.poster)}"` : ''} muted playsinline preload="auto" aria-label="${esc(m.label)}"></video>`
+      + `<button type="button" class="intro-play" data-intro-play aria-label="Play" hidden>${PLAY}</button>`;
+  }
+  /** A clip loops by itself. Where less motion is asked for, or the browser will not start it (a phone saving power), it
+   * stands as its picture with Play on it, and plays once for each press. */
+  function start(clip: HTMLVideoElement | null) {
+    if (!clip) return;
+    const play = q('[data-intro-play]'), wait = () => { play.hidden = false; };
+    clip.onplay = () => { play.hidden = true; };
+    // Loaded again, a clip shows its picture.
+    clip.onended = () => { clip.load(); wait(); };
+    if (reducedMotion()) { wait(); return; }
+    clip.loop = true;
+    clip.play()?.catch(wait);
   }
   /** The card itself, made once each time it opens; `show` then changes only the slide in it. */
   function build() {
@@ -59,6 +72,7 @@ export function createIntroCard({ dom, lifetime, host, opener, intro, storage, r
     card.dataset.introTurn = forward ? 'next' : 'back';
     stage.hidden = !slide.media;
     stage.innerHTML = media(slide);
+    start(stage.querySelector('video'));
     body.innerHTML = `<p class="intro-kicker">${esc(intro.title)}</p><h3 class="intro-title">${esc(slide.title)}</h3><p class="intro-text">${esc(slide.text)}</p>`;
     card.querySelectorAll<HTMLElement>('.intro-dot').forEach((dot, i) => dot.setAttribute('aria-current', String(i === at)));
     q('[data-intro-back]').hidden = at === 0;
@@ -90,6 +104,7 @@ export function createIntroCard({ dom, lifetime, host, opener, intro, storage, r
     if (target.closest('[data-intro-close]')) { close(); return; }
     if (target.closest('[data-intro-back]')) { step(-1); return; }
     if (target.closest('[data-intro-next]')) { step(1); return; }
+    if (target.closest('[data-intro-play]')) { void card.querySelector('video')?.play()?.catch(() => {}); return; }
     const go = target.closest<HTMLElement>('[data-intro-go]')?.dataset.introGo;
     if (go !== undefined) show(Number(go));
   });

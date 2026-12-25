@@ -11,6 +11,8 @@ import { createHandlesPanel } from '../../furniture/presentation/handles-panel';
 import { appendDecorBrowser } from '../../furniture/presentation/decor-browser';
 import { appendDoorStyle, createDoorStylePicker } from './door-style-picker';
 import { appendEqualDoors } from '../../furniture/presentation/equal-doors-offer';
+import { frontStyle } from '../../furniture/domain/wardrobe/front-styles';
+import { madeIn } from '../../catalogue/domain/wardrobe/front-style-items';
 import { appendDrawers, createDrawersTab } from './drawers-tab';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { PieceDesignCommands } from '../../furniture/application/commands/piece-design-commands';
@@ -22,7 +24,11 @@ import { createSlidingDoorsPanel, syncSlidingDoors, type SlidingPanelCommands } 
 type Commands = Pick<PieceDesignCommands & DoorCommands, 'setDecor' | 'finishCabinet' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
   | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal' | 'setDrawerSizing' | 'setDrawerFronts' | 'makeDoorsEqual'> & SlidingPanelCommands;
 /** Select in the panels: the pieces a person picks take the shown finish (piece-picker.ts). */
-export interface AllPorts extends Pick<MaterialPanelPorts, 'pieces' | 'several'> { pick(load: PickLoad): void }
+export interface AllPorts extends Pick<MaterialPanelPorts, 'pieces' | 'several'> {
+  pick(load: PickLoad): void;
+  /** Opens the Finish panel, from another panel. */
+  openFinish(): void;
+}
 /** The Finish panel's decor picker, offering the studio's materials. */
 export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createDecorPicker');
@@ -93,7 +99,12 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
     });
     handles.replaceChildren(doors.element);
     appendDrawers(doors.drawers, commands);
-    appendDoorStyle(doors.style, commands, studioCtx);
+    appendDoorStyle(doors.style, commands, studioCtx, key => {
+      const style = frontStyle(studioCtx, key);
+      if (!style) return;
+      panel.only(style.name, sku => madeIn(style, sku));
+      all?.openFinish();
+    });
     appendSlidingDoors(doors.doors, commands);
     appendEqualDoors(doors.doors, commands);
     handlePanels.set(root, { panel: doors, root: handles, limits: studioCtx.limits });

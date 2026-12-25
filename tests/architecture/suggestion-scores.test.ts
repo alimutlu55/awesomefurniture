@@ -100,7 +100,7 @@ test('a low space at the floor: shoes first, no room for a rail', () => {
     'pants does not fit: Needs 65 cm height',
     'sdrawer 30: Small items sit best at hand height',
     'basket 55: Low pull-out for laundry or bulky items',
-    'lift does not fit: Pull-down is off',
+    'lift does not fit: Needs 100 cm height',
     'divider 30: Splits this space side by side',
     'handbags 42: Bags stand upright on a shelf',
     'books 30: Books stand in a row on a shelf',
@@ -120,7 +120,7 @@ test('a roomy space within reach: hanging and drawers', () => {
     'pants 35: Trousers hang best low to mid',
     'sdrawer 55: Small items sit best at hand height',
     'basket 35: Low pull-out for laundry or bulky items',
-    'lift does not fit: Pull-down is off',
+    'lift 10: Brings a high rail down to reach',
     'divider 38: Splits this space side by side',
     'handbags 48: Bags stand upright on a shelf',
     'books 36: Books stand in a row on a shelf',
@@ -140,7 +140,7 @@ test('a space above reach: boxes first, and what must be reached is out of reach
     'pants does not fit: Needs 65 cm height',
     'sdrawer -15: Out of easy reach here / Out of reach',
     'basket -10: Out of easy reach here / Out of reach',
-    'lift does not fit: Pull-down is off',
+    'lift does not fit: Needs 100 cm height',
     'divider 15: Splits this space side by side',
     'handbags 27: Bags stand upright on a shelf',
     'books does not fit: Books stand in a row on a shelf / Needs 28 cm height',
@@ -160,7 +160,7 @@ test('a full-height space: hanging, long garments and pull-outs', () => {
     'pants 65: Trousers hang best low to mid',
     'sdrawer 30: Small items sit best at hand height',
     'basket 55: Low pull-out for laundry or bulky items',
-    'lift does not fit: Pull-down is off',
+    'lift 10: Brings a high rail down to reach',
     'divider 38: Splits this space side by side',
     'handbags 48: Bags stand upright on a shelf',
     'books 36: Books stand in a row on a shelf',
@@ -212,10 +212,10 @@ test('a card that does not fit says the first thing it needs: its width, then it
   // A wardrobe this shallow hangs its rail facing front, which needs a wider space.
   assert.deepEqual(needs({ size: { w: 28, d: 30 } }), ['short: Needs 55 cm width', 'long: Needs 55 cm width', 'drawer: Needs 25 cm width', 'shelf: Needs 25 cm width',
     'shoe: Needs 25 cm width', 'shoepull: Needs 30 cm width', 'seasonal: Needs 25 cm width', 'folded: Needs 25 cm width', 'pants: Needs 45 cm width', 'sdrawer: Needs 25 cm width',
-    'basket: Needs 30 cm width', 'lift: Pull-down is off', 'divider: Splits this space side by side / Space too narrow', 'handbags: Bags stand upright on a shelf / Needs 35 cm width']);
+    'basket: Needs 30 cm width', 'lift: Needs 55 cm width', 'divider: Splits this space side by side / Space too narrow', 'handbags: Bags stand upright on a shelf / Needs 35 cm width']);
   assert.deepEqual(needs({ size: { d: 30 }, cuts: [60] }), ['short: Needs 35 cm depth', 'long: Needs 35 cm depth', 'drawer: Needs 35 cm depth', 'shoe: Needs 35 cm depth',
     'shoepull: Needs 35 cm depth', 'seasonal: Needs 35 cm depth', 'folded: Needs 35 cm depth', 'pants: Needs 50 cm depth', 'sdrawer: Needs 35 cm depth',
-    'basket: Needs 35 cm depth', 'lift: Pull-down is off']);
+    'basket: Needs 35 cm depth', 'lift: Needs 55 cm depth']);
 });
 
 test('a rail too tall for the chosen space still fits where a narrow fitting leaves a gap at the side of the bay', () => {

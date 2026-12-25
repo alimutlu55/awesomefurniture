@@ -13,7 +13,7 @@ readonly studioCtx: import('../../../catalogue/domain/studio-context').StudioCon
 
 export interface BindFinishSwatchesPorts {
 readonly dom: ReturnType<typeof import('../../../kit/presentation/editor-dom.js').createEditorDom>;
-readonly commands: Readonly<Pick<ReturnType<typeof import('../../../planner/application/commands/design-commands.js').createDesignCommands>, 'setDecor' | 'finishCabinet' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette' | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal' | 'setDrawerSizing' | 'setDrawerFronts' | 'makeDoorsEqual' | 'setSlidingDoors' | 'setSlidingLeafDecor' | 'setSlidingPanels' | 'setSlidingPanelDecor' | 'applyRemedy'>>;
+readonly commands: Readonly<Pick<ReturnType<typeof import('../../../planner/application/commands/design-commands.js').createDesignCommands>, 'setDecor' | 'finishCabinet' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette' | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal' | 'setDrawerSizing' | 'setDrawerFronts' | 'makeDoorsEqual' | 'setSlidingDoors' | 'setSlidingLeafDecor' | 'setSlidingPanels' | 'setSlidingPanelDecor' | 'applyRemedy' | 'deepenForSliding'>>;
 /** Select in the panels paints the pieces picked (piece-picker.ts). */
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../../layout/application/commands/scene-commands.js').createSceneCommands>, 'paintSomePieces'>>;
 readonly model: Pick<import('../../../editing/application/projects/editor-model.js').EditorModel, 'scene'>;
@@ -23,6 +23,8 @@ readonly picking: Readonly<Pick<ReturnType<typeof import('../../../view-3d/prese
 readonly followers: import('../../../kit/presentation/view-followers').ViewFollowers;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>, 'listen' | 'cleanup'>>;
 readonly studioCtx?: import('../../../catalogue/domain/studio-context').StudioContext;
+/** Opens the Finish panel, from Fronts: the finishes a door style is made in. */
+openFinish(): void;
 }
 
 export interface BindDoorChoicePorts {

@@ -42,7 +42,7 @@
  /* A chosen card at the top keeps its ring under the tabs. */
  .front-panel [role="tabpanel"]{padding-top:6px}
  /* The reason a style cannot be taken stands where its note stood. */
- #left-panel .bar-card:disabled>[data-style-note]{display:none!important}
+ #left-panel .bar-card:is(:disabled,[data-needs-finish])>[data-style-note]{display:none!important}
  .leaf-panel .lp-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;margin:0 0 12px;font-size:13px;color:var(--bar-mute)}
  #left-panel :is(.door-style-note,.hp-note,.mp-empty,.fixture-note){margin:-10px 0 18px;font-size:12px;line-height:1.4;color:var(--bar-mute)}
  #app[data-left-bar] #left .hp :is([data-handle-none],[data-leaf-handle-none])>.bar-pic>svg{padding:22%}

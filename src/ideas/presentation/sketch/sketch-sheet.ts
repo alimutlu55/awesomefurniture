@@ -24,6 +24,7 @@ import { createSketchRulers, panelSpan, pathSpan } from './sketch-rulers';
 import { onLengthUnitChange } from '../../../kit/presentation/length-unit-state';
 import { SHEET_MARKUP } from './sketch-sheet-markup';
 import type { SketchSheetPorts } from './sketch-sheet.ports';
+import { createSketchAsk } from './sketch-ask';
 import { createSketchKeys } from './sketch-keys';
 import { sketchStatus, type SketchSaying } from './sketch-status';
 import { createCabinetStates } from '../../../furniture/application/projects/editor-state';
@@ -55,7 +56,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   let shownTemplates: readonly SketchTemplate[] | undefined;
   const templates = () => shownTemplates ??= offeredSketchTemplates(studioCtx, offer, sketchCatalog(startOf, offer.storagePresets, openingLayout));
 
-  let drawing: SketchDrawing = emptyDrawing(), past: SketchDrawing[] = [], future: SketchDrawing[] = [], label = 'Build in 3D';
+  let drawing: SketchDrawing = emptyDrawing(), started = drawing, past: SketchDrawing[] = [], future: SketchDrawing[] = [], label = 'Build in 3D';
   let picked: Picked = {}, laid = false, tool: SketchTool = 'draw', hideFronts = false, framing = false;
   /** While something is held: the drawing it would make, what is drawn over it, and what to say. */
   let live: SketchDrawing | null = null, preview: SketchScene['preview'], note: SketchSaying | undefined;
@@ -252,7 +253,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   }
   function take(next: SketchTool) { tool = next; kit.putBack(); svg.style.cursor = ''; notice = null; render(); }
   function action(act: string) {
-    if (act === 'close') return close();
+    if (act === 'leave') return leave();
     if (act === 'undo' && past.length) { future.push(drawing); drawing = past.pop()!; notice = null; picked = {}; }
     else if (act === 'redo' && future.length) { past.push(drawing); drawing = future.pop()!; notice = null; picked = {}; }
     else if (act === 'fronts') hideFronts = !hideFronts;
@@ -274,16 +275,23 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     if ('message' in resized) { say(resized.message); return; }
     commit(corners.fit(drawingFromSketch(resized.sketch, { x: seen.box.x0 }, drawing.boardThickness, drawing.plinthHeight)));
   });
-  createSketchKeys({ root, lifetime, desk, bar, hands, kit, corners, chosen, action, take });
+  createSketchKeys({ root, lifetime, desk, bar, hands, kit, corners, chosen, action, take,
+    leave() { if (catalog.open) { catalog = { ...catalog, open: false }; renderCatalog(); } else leave(); } });
+  const ask = createSketchAsk({ document: dom.document as Document, host: root, lifetime });
+  /** Cancel and Escape: a drawing that is not built is never lost without being asked for. */
+  function leave() {
+    if (JSON.stringify(drawing) === JSON.stringify(started)) { close(); return; }
+    ask.open(() => { drawing = started; close(); });
+  }
   function build() { const { seen } = read(); if (!seen.sketch) return; const left = finish(seen.sketch); if (left.length) { say(left[0]!.message); return; } close(); }
   function open(start: SketchDrawing, buildLabel: string) {
     if (!root.isConnected) dom.$('#app').append(root);
     readings = new WeakMap(); hands.reset(); live = null; preview = undefined; note = undefined; tool = 'draw';
-    drawing = start; past = []; future = []; picked = {}; notice = null; label = buildLabel; hideFronts = false; bar.shut(); framing = true; limits = undefined; ink.fresh();
+    drawing = started = start; past = []; future = []; picked = {}; notice = null; label = buildLabel; hideFronts = false; bar.shut(); framing = true; limits = undefined; ink.fresh();
     root.hidden = false; shown?.(true); catalog = { ...catalog, open: false }; renderCatalog();
     view.later(() => { view.fit(drawing, room()); render(); svg.focus({ preventScroll: true }); });
   }
-  function close() { kit.putBack(); hands.reset(); live = null; preview = undefined; root.hidden = true; shown?.(false); }
+  function close() { ask.shut(); kit.putBack(); hands.reset(); live = null; preview = undefined; root.hidden = true; shown?.(false); }
   return { open, close, get active() { return !root.hidden; }, get drawing() { return drawing; }, root };
 }
 

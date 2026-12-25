@@ -1,4 +1,5 @@
 import type { PlannerProposal } from '../../planner/domain/planner-proposal';
+import { PURPOSE } from '../../furniture/domain/wardrobe/catalog.js';
 
 /** Keep the top result. Prefer different capacities for the next two slots,
  * without changing the rank used by Apply or by analytics. */
@@ -11,6 +12,19 @@ export function shortlist(ideas: PlannerProposal[], requested: string[]) {
   });
   for (let i=0; ranks.size < Math.min(3,ideas.length); i++) ranks.add(i);
   return ranks;
+}
+
+/** What each layout is called: the best match, then what each is for, no two alike. One whose name is taken is called by what
+ * it holds more of than the best match, else by its place. */
+export function layoutNames(ideas: readonly PlannerProposal[], requested: readonly (keyof typeof PURPOSE)[]): string[] {
+  const taken = new Set<string>(), best = ideas[0]?.metrics.capacities ?? {};
+  return ideas.map((idea, i) => {
+    const more = requested.map(k => ({ k, by: Math.floor(idea.metrics.capacities[k] ?? 0) - Math.floor(best[k] ?? 0) }))
+      .filter(({ by }) => by > 0).sort((a, b) => b.by - a.by).map(({ k }) => `More room: ${PURPOSE[k]}`);
+    const name = [idea.title, ...more].find(n => !taken.has(n)) ?? `Layout ${i + 1}`;
+    taken.add(name);
+    return name;
+  });
 }
 
 export function bindComparison(grid: HTMLElement, ranks: Set<number>) {
