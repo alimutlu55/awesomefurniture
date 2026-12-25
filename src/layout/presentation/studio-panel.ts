@@ -105,7 +105,7 @@ export function createStudioPanel({ dom, model, sceneCommands, getSelection, cal
   function groups(): ProductGroup[] {
     const all = [...parts(), ...pieces()], onWall = getSelection()?.kind === 'wall';
     return ROOM_GROUPS.map(({ id, label, holds, ...of }) => ({ id, label, products: all.filter(({ category }) => (onWall ? of.onWall : holds).includes(category))
-      .map(({ attributes, name, note, art, blocked }) => ({ attributes, name, note: blocked ?? note, art, press: 'add' as const, off: !!blocked })) })).filter(group => group.products.length);
+      .map(({ attributes, name, note, art, blocked }) => ({ attributes, name, note: blocked ?? note, art, off: !!blocked })) })).filter(group => group.products.length);
   }
 
   function bind(listen: (target: EventTarget, type: string, handler: (e: Event) => void) => void) {

@@ -2,6 +2,7 @@ import { getDecor, swatchPicture } from '../../catalogue/domain/materials/decor-
 import { browseMaterials, type MaterialFilter } from '../../catalogue/domain/materials/material-browser';
 import type { BoardDecorSKU } from '../../catalogue/domain/materials/decor-types';
 import { keptFirst } from '../../kit/presentation/kept-choice';
+import { ROW_PREVIEW, rowLink, samplesClass } from '../../kit/presentation/panel-rows';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 /** The material cards of a door's panels, from the studio's materials. */
@@ -23,18 +24,19 @@ export function createLeafPopoverCards({ studioCtx }: { readonly studioCtx: Stud
   const currentRow = (decors: readonly BoardDecorSKU[], zone: 'fronts' | 'drawers', currentId: string, cardHtml: (sku: BoardDecorSKU) => string) => {
     if (browseMaterials(decors, zone).some(sku => sku.id === currentId)) return '';
     const current = decorOf(currentId);
-    return current ? `<section class="mp-row" data-row="current"><div class="mp-rowhead"><h4>Current</h4></div><div class="mp-cards">${cardHtml(current)}</div></section>` : '';
+    return current ? `<section class="mp-row" data-row="current">${familyHead('Current')}<div class="${samplesClass(true)}">${cardHtml(current)}</div></section>` : '';
   };
   return { offeredDecors, decorOf, withCurrent, currentRow };
 }
 
-export const ROW_TITLES: Partial<Record<MaterialFilter, string>> = {
+const ROW_TITLES: Partial<Record<MaterialFilter, string>> = {
   neutral: 'White & grey', oak: 'Light wood', dark: 'Dark wood', color: 'Colours',
   stone: 'Stone & concrete', textile: 'Textile & linen', veneer: 'Real wood veneer',
   gloss: 'High gloss', metal: 'Metal',
 };
-export const SOLID_ROW_ORDER: readonly MaterialFilter[] = ['neutral', 'oak', 'dark', 'color', 'stone', 'textile', 'veneer', 'gloss', 'metal'];
-export const ROW_PREVIEW = 6;
+const SOLID_ROW_ORDER: readonly MaterialFilter[] = ['neutral', 'oak', 'dark', 'color', 'stone', 'textile', 'veneer', 'gloss', 'metal'];
+/** What a family of samples is called, and `link`, what opens it out. */
+export const familyHead = (title: string, link = '') => `<div class="mp-rowhead bar-head"><h4>${esc(title)}</h4>${link}</div>`;
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -45,6 +47,15 @@ export const scopeBar = (own: boolean, noun = 'this door') => own
 export const decorCardHtml = (sku: BoardDecorSKU, currentId: string, dataAttr: string) => {
   const on = currentId === sku.id;
   const picture = swatchPicture(sku), media = picture ? `<img src="${esc(picture)}" alt="" loading="lazy">` : '';
-  return `<button type="button" class="mp-card${on ? ' on' : ''}" ${dataAttr}="${esc(sku.id)}" aria-pressed="${on}">`
-    + `<i style="background:${sku.pbr.baseHex}">${media}</i><small class="sheet-only">${esc(sku.manufacturer ?? '')}</small><small class="bar-only" translate="no">${esc(`${sku.code} ${sku.surfaceStructure}`)}</small><b>${esc(sku.name)}</b></button>`;
+  return `<button type="button" class="mp-card bar-card${on ? ' on' : ''}" ${dataAttr}="${esc(sku.id)}" aria-pressed="${on}">`
+    + `<i class="bar-pic" style="background:${sku.pbr.baseHex}">${media}</i><small class="sheet-only">${esc(sku.manufacturer ?? '')}</small><small class="bar-only" translate="no">${esc(`${sku.code} ${sku.surfaceStructure}`)}</small><b>${esc(sku.name)}</b></button>`;
 };
+
+/** The families of samples of a front, one row each. `opened`: those opened out; `attribute` names the family a row's link
+ * opens. */
+export const familyRows = (decors: readonly BoardDecorSKU[], zone: 'fronts' | 'drawers', opened: ReadonlySet<MaterialFilter>, attribute: string, cardHtml: (sku: BoardDecorSKU) => string) =>
+  SOLID_ROW_ORDER.map(filter => {
+    const all = browseMaterials(decors, zone, '', filter), open = opened.has(filter);
+    return all.length ? `<section class="mp-row">${familyHead(ROW_TITLES[filter] ?? filter, rowLink(all.length, open, `${attribute}="${filter}"`, open ? 'Show less' : `All ${all.length}`))}`
+      + `<div class="${samplesClass(open)}">${(open ? all : all.slice(0, ROW_PREVIEW)).map(cardHtml).join('')}</div></section>` : '';
+  }).join('');

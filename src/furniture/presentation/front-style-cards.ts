@@ -27,7 +27,7 @@ export function panelPhoto(kind: string | undefined) {
 /** What each type of doors is, in a few words. */
 const TYPE_NOTES: Readonly<Record<string, string>> = { none: 'Open shelves', hinged: 'Open on hinges', glass: 'In a frame', sliding: 'Need no room in front' };
 /** What a door type's card shows: its photo and its name, and beside the room what it is. */
-export const typeCard = (kind: string, name: string) => `<span class="door-art">${photo('panel-' + kind)}</span><span>${name}</span><small class="bar-only" data-type-note>${TYPE_NOTES[kind] ?? ''}</small>`;
+export const typeCard = (kind: string, name: string) => `<span class="door-art bar-pic">${photo('panel-' + kind)}</span><span>${name}</span><small class="bar-only" data-type-note>${TYPE_NOTES[kind] ?? ''}</small>`;
 /** The doors a piece has are said on their type's card: how many, and how wide where they are alike. Cm. */
 export function sayDoors(card: HTMLElement, kind: string, widths: readonly number[] | undefined) {
   const [first, ...others] = widths ?? [], alike = first !== undefined && others.every(width => Math.abs(width - first) < .1);
@@ -43,8 +43,8 @@ function photo(name: string) {
  * offered (D3). `flat`: the finish it is in cannot take the style, so it shows as a plain board. */
 export function styleRow(offered: readonly FrontStyleDef[], own: FrontStyleDef, active: string, context: StyleContext | undefined, flat: boolean) {
   const styles = offered.some(s => s.key === active) ? offered : [own, ...offered];
-  return '<div class="door-hang"><span>Style</span></div>'
-    + `<div class="door-grid door-styles" role="group" aria-label="Style">${styles.map(s => styleCard(s, s.name, 'style-key', active, context)).join('')}</div>`
+  return '<div class="door-hang bar-head"><span>Style</span></div>'
+    + `<div class="door-grid door-styles bar-cards" role="group" aria-label="Style">${styles.map(s => styleCard(s, s.name, 'style-key', active, context)).join('')}</div>`
     + `<p class="door-style-note"${flat ? '' : ' hidden'}>Showing a flat front. Choose a style with a compatible finish.</p>`;
 }
 
@@ -52,8 +52,8 @@ export function styleCard(style: FrontStyleDef, label: string, key: 'front-style
   const blocked = context && styleBlockReason(style, context);
   const on = active === style.key && !blocked;
   const image = FRONT_STYLES.some(s => s.key === style.key) ? photo('door-' + style.key) : '';
-  return `<button type="button" class="${on ? 'on' : ''}" data-${key}="${esc(style.key)}" aria-pressed="${on}"`
+  return `<button type="button" class="bar-card${on ? ' on' : ''}" data-${key}="${esc(style.key)}" aria-pressed="${on}"`
     + (blocked ? ' disabled' : '') + '>'
-    + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke="#67584a" stroke-width=".55" aria-hidden="true">${frontStyleArt(style)}</svg>${image}</span>`
+    + `<span class="door-art bar-pic"><svg viewBox="0 0 46 44" fill="none" stroke="#67584a" stroke-width=".55" aria-hidden="true">${frontStyleArt(style)}</svg>${image}</span>`
     + `<span>${esc(label)}</span><small>${blocked ?? ''}</small>${style.note ? `<small class="bar-only" data-style-note>${esc(style.note)}</small>` : ''}</button>`;
 }

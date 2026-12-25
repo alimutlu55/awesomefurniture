@@ -5,7 +5,7 @@ import type { ShapeField } from './surface-shape-fields';
 export function renderShapeInputs(root: HTMLElement, fields: HTMLElement, list: readonly ShapeField[]) {
   const signature = list.map(f => [f.key,f.label,f.unit].join(':')).join();
   if (fields.dataset.keys !== signature) {
-    fields.innerHTML = list.map(f => `<label class="surface-shape-field"><span>${esc(f.label)}</span><span class="size-field">`
+    fields.innerHTML = list.map(f => `<label class="surface-shape-field bar-setting"><span>${esc(f.label)}</span><span class="size-field">`
       + `<input type="number" inputmode="decimal" step="0.1" data-shape-field="${esc(f.key)}"><small>${esc(f.unit ?? 'cm')}</small></span></label>`).join('');
     const placement = root.querySelector('.surface-shape-placement');
     const floor = fields.querySelector('[data-shape-field="floor"]')?.closest('label');

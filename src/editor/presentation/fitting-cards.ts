@@ -25,7 +25,7 @@ export interface KneeSpace { readonly open: boolean }
 export function fittingGroups(cards: readonly SuggestionCard[], kneeSpace?: KneeSpace): ProductGroup[] {
   return FITTING_GROUPS.map(({ key, label }) => ({ id: key, label, products: [
     ...cards.filter(({ k }) => menuGroup(k) === key).map(card => ({
-      attributes: fittingAttributes(card), art: fittingPicture(card.k), name: fittingName(card), press: 'add' as const, off: !card.fit,
+      attributes: fittingAttributes(card), art: fittingPicture(card.k), name: fittingName(card), off: !card.fit,
       note: card.hint || (BOARDS[card.k]?.note ?? shelfPossession(card.k)?.menu.note ?? fitting(card.k)?.menu?.note),
     })),
     ...(kneeSpace && key === menuGroup('divider') ? [{ attributes: 'data-knee-space', art: fittingPicture('knee-space'), name: 'Knee space', note: 'Open to the floor', on: kneeSpace.open }] : []),

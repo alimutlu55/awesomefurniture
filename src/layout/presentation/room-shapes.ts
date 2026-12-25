@@ -1,5 +1,5 @@
 import type { Studio } from '../../design/domain/studio/studio';
-import { createCardRail } from '../../kit/presentation/card-rail';
+import { createCardGroup } from '../../kit/presentation/folded-cards';
 import { esc } from '../../kit/presentation/editor-format.js';
 import { card } from '../../kit/presentation/section-parts';
 import { pickerPreview } from '../../room/presentation/picker-preview';
@@ -19,7 +19,6 @@ export interface RoomShapesPorts {
 /** The shapes a room can have, under its sizes beside the room: to start with one, or to put another room beside it. */
 export function createRoomShapes({ document, getStudio, place }: RoomShapesPorts) {
   const root = document.createElement('div');
-  root.className = 'bar-only';
   let shaped: boolean | undefined;
   root.addEventListener('click', event => {
     const id = (event.target as HTMLElement).closest<HTMLElement>('[data-room-shape]')?.dataset.roomShape;
@@ -32,8 +31,9 @@ export function createRoomShapes({ document, getStudio, place }: RoomShapesPorts
       const room = !!getStudio();
       if (room === shaped) return;
       shaped = room;
-      root.replaceChildren(createCardRail(document, { title: 'Room shapes', about: room ? 'Add another room beside yours' : 'Start with the shape of your room',
-        cards: roomShapes().map(({ id, name, description, art }) => card({ attributes: `data-room-shape="${esc(id)}"`, art, name, note: description, press: room ? { icon: 'plus', label: 'Add room' } : { icon: 'done', label: 'Use shape' } })) }));
+      const group = createCardGroup(document, { title: 'Room shapes', about: room ? 'Add another room beside yours' : 'Start with the shape of your room' });
+      group.show(roomShapes().map(({ id, name, description, art }) => card({ attributes: `data-room-shape="${esc(id)}"`, art, name, note: description })));
+      root.replaceChildren(group.host);
     },
   };
 }

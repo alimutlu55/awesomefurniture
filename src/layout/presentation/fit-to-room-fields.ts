@@ -1,8 +1,8 @@
 import { furnitureKind } from '../../design/domain/furniture/furniture-traits';
 import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
-import { catalogPhoto } from '../../furniture/presentation/catalog-art';
+import { icon } from '../../kit/presentation/editor-format.js';
 import { keepFocus } from '../../kit/presentation/keep-focus';
-import { heroCard, row } from '../../kit/presentation/section-parts';
+import { lowCard } from '../../kit/presentation/section-parts';
 import type { FillOffer } from '../application/commands/fill-commands';
 import type { HeightFit } from '../application/commands/wall-fit';
 import type { BindFitToRoomPorts } from './fit-to-room-fields.ports';
@@ -11,13 +11,12 @@ const mounted = new WeakMap<BindFitToRoomPorts['dom'], { readonly root: HTMLElem
 
 type CeilingOffer = HeightFit | { readonly refused: string };
 
-/** Beside the room: the big card that fits the piece across, and the line that takes it up. What is said is what the tap
- * comes to. */
+/** Beside the room: what fits the piece across, and what takes it up. What is said is what the tap comes to. */
 function fitCards(fill: FillOffer | null, up: CeilingOffer | null): string {
   const across = fill && (fill.between === 'pieces' ? { title: 'Fill the gap beside it', text: 'It can grow by ' + lengthWithUnit(fill.space) + '.' }
     : { title: fill.between === 'walls' ? 'Fit between the walls' : 'Fit to the wall', text: 'The free wall is ' + lengthWithUnit(fill.space) + '.' + (['', ' One end gets a strip.', ' Both ends get a strip.'][fill.strips] ?? '') });
-  return (across ? heroCard({ art: catalogPhoto('shape-alcove'), ...across, tag: lengthWithUnit(fill.space), action: { attributes: 'data-fit="walls"', icon: 'dims', label: 'Fit' } }) : '')
-    + (up ? row({ attributes: 'data-fit="ceiling"', icon: 'grip-upright', title: 'Up to the ceiling', note: 'refused' in up ? up.refused : lengthWithUnit(up.height) + ', with a strip on top' }) : '');
+  return (across ? lowCard({ attributes: 'data-fit="walls"', art: icon('grip-across'), ...across }) : '')
+    + (up ? lowCard({ attributes: 'data-fit="ceiling"', art: icon('grip-upright'), title: 'Up to the ceiling', text: 'refused' in up ? up.refused : lengthWithUnit(up.height) + ', with a strip on top' }) : '');
 }
 
 /**

@@ -5,7 +5,7 @@ import { paletteMaterials } from '../../catalogue/domain/material-items';
 import { resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { getDecor, swatchPicture } from '../../catalogue/domain/materials/decor-catalog';
 import { handleFinishDef } from '../../catalogue/domain/wardrobe/handles';
-import { createCardRail } from '../../kit/presentation/card-rail';
+import { createCardGroup } from '../../kit/presentation/folded-cards';
 import { esc } from '../../kit/presentation/editor-format.js';
 import { card, framed } from '../../kit/presentation/section-parts';
 
@@ -17,11 +17,11 @@ export interface PaletteRailPorts {
   use(id: string): void;
 }
 
-/** The boards and the metal of a piece that are chosen to go together, in one row of cards: beside the room. */
+/** The boards and the metal of a piece that are chosen to go together, a card each: beside the room. */
 export function createPaletteRail({ studioCtx, document, palettes, use }: PaletteRailPorts) {
   requireStudioCtx(studioCtx, 'createPaletteRail');
-  const host = document.createElement('div');
-  host.className = 'palette-rail bar-only';
+  const group = createCardGroup(document, { title: 'Palettes', about: 'Body, fronts and metal chosen to go together', first: 2 }), { host } = group;
+  host.classList.add('palette-rail');
   let drawn: string | undefined;
   const half = (id: string) => {
     const sku = getDecor(studioCtx, id), picture = swatchPicture(sku);
@@ -32,13 +32,11 @@ export function createPaletteRail({ studioCtx, document, palettes, use }: Palett
     const now = resolveMaterials(piece), its = paletteMaterials(palette, piece);
     return board(its).join() === board(now).join() && its.handleFinish === now.handleFinish;
   }
-  function draw(design: EditorDesign) {
-    host.replaceChildren(createCardRail(document, { title: 'Palettes', about: 'Body, fronts and metal chosen to go together', cards: palettes.map(palette => {
-      const materials = paletteMaterials(palette, design);
-      return card({ attributes: `data-palette="${esc(palette.id)}"`, name: palette.name, note: handleFinishDef(studioCtx, materials.handleFinish).name, on: false,
-        art: framed(`<span class="palette-boards">${board(materials).map(id => id ? half(id) : '').join('')}</span>`), press: { icon: 'brush', label: 'Use palette' } });
-    }) }));
-  }
+  const draw = (design: EditorDesign) => group.show(palettes.map(palette => {
+    const materials = paletteMaterials(palette, design);
+    return card({ attributes: `data-palette="${esc(palette.id)}"`, name: palette.name, note: handleFinishDef(studioCtx, materials.handleFinish).name, on: false,
+      art: framed(`<span class="palette-boards">${board(materials).map(id => id ? half(id) : '').join('')}</span>`) });
+  }));
   host.addEventListener('click', event => {
     const id = (event.target as HTMLElement).closest<HTMLElement>('[data-palette]')?.dataset.palette;
     if (id) use(id);

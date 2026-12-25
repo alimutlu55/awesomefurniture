@@ -41,7 +41,7 @@ test('it opens on the categories, each with its count', () => {
   assert.equal(all('h2').length, 0, 'the lit button of the left bar says what the panel is');
 });
 
-test('a category shows its pieces under its groups; a chip shows one group, and the way back leads to both', () => {
+test('a category shows its pieces under its groups; a tab shows one group, and the way back leads to both', () => {
   const { host, press, title, heads, pieces, texts, added } = opened();
   press('.fc-tile[data-fc-category="kitchen"]');
   assert.equal(title(), 'Kitchen cabinets');
@@ -50,7 +50,7 @@ test('a category shows its pieces under its groups; a chip shows one group, and 
   press('.fc-groups [data-fc-category="kitchen-tall"]');
   assert.equal(title(), 'Tall cabinets');
   assert.equal(pieces().length, 5);
-  assert.equal(host.querySelector('.fc-groups [aria-pressed="true"]')!.textContent, 'Tall cabinets5');
+  assert.equal(host.querySelector('.fc-groups [aria-pressed="true"]')!.textContent, 'Tall cabinets');
   assert.deepEqual(texts('.fc-way button'), ['Add furniture', 'Kitchen cabinets']);
   press('.fc-pieces [data-fc-add="kitchen-larder"]');
   assert.deepEqual(added, ['kitchen-larder']);
@@ -63,7 +63,7 @@ test('a category shows its pieces under its groups; a chip shows one group, and 
 test('search finds categories, pieces and ready-made rooms by any word or size, and says when there is nothing', () => {
   const { host, type, heads, names, pieces, texts, title } = opened(), search = '.bar-find input';
   type(search, 'kitchen');
-  assert.deepEqual(heads().slice(0, 2), ['Categories1', 'Pieces25']);
+  assert.deepEqual(heads().slice(0, 2), ['Categories', 'Pieces']);
   assert.deepEqual(names(), ['Kitchen cabinets']);
   assert.deepEqual(texts('.rail-cards b'), ['One-wall kitchen', 'Corner kitchen']);
   type(search, 'lift 80x40');

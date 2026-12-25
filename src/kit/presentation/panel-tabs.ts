@@ -1,3 +1,5 @@
+import { bindTabLine } from './tab-line';
+
 /** The tabs of a settings panel (`.hp-tabs`) and their pages, in order: both stay mounted, one shows. Arrow keys, Home and
  * End move between them, and a page shows from its top. In a panel of class `all-beside` the pages stand one below the
  * other beside the room (section-parts.css), and there a tab goes to its page and is on while a person is at it. `shown`
@@ -32,6 +34,8 @@ export function bindPanelTabs(tabs: readonly HTMLButtonElement[], pages: readonl
     if (!all || index === tabs.findIndex(tab => !tab.hidden)) sheet.scrollTop = 0;
     else sheet.scrollTop += below(pages[index]!);
   };
+  const line = tabs[0]?.parentElement;
+  if (line) bindTabLine(line);
   tabs.forEach((tab, index) => {
     tab.onclick = () => show(index);
     tab.onkeydown = event => {

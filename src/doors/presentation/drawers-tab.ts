@@ -31,9 +31,9 @@ function stackArt(way: DrawerSizing, board: Parameters<typeof boardFill>[0]): st
 /** The Drawers tab of Fronts: how the fronts of drawers standing one over another share their height, a picture each, then
  * whether the fronts sit inside the frame or over it. Each choice is one undo step. */
 export function appendDrawers(root: HTMLElement, commands: Commands) {
-  root.innerHTML = `<section class="mp-row" data-front-row="drawer-sizing"><h4>Front heights</h4><div class="door-grid door-styles drawer-heights" role="group" aria-label="Front heights">`
-    + SIZINGS.map(way => `<button type="button" data-drawer-sizing="${way}" title="${TITLES[way]}"><span class="door-art"></span><span>${DRAWER_SIZINGS[way]}</span></button>`).join('') + '</div></section>'
-    + '<section class="mp-row" data-front-row="drawer-fronts"><h4>Fronts sit</h4><div class="door-hang-seg drawer-seat" role="group" aria-label="Fronts sit">'
+  root.innerHTML = `<section class="mp-row" data-front-row="drawer-sizing"><h4 class="bar-head">Front heights</h4><div class="door-grid door-styles drawer-heights bar-cards" role="group" aria-label="Front heights">`
+    + SIZINGS.map(way => `<button type="button" class="bar-card" data-drawer-sizing="${way}" title="${TITLES[way]}"><span class="door-art bar-pic"></span><span>${DRAWER_SIZINGS[way]}</span></button>`).join('') + '</div></section>'
+    + '<section class="mp-row" data-front-row="drawer-fronts"><h4 class="bar-head">Fronts sit</h4><div class="door-hang-seg drawer-seat" role="group" aria-label="Fronts sit">'
     + FORMS.map(form => `<button type="button" data-drawer-fronts="${form}">${DRAWER_FRONT_LABELS[form]}</button>`).join('') + '</div></section>';
   for (const b of root.querySelectorAll<HTMLButtonElement>('[data-drawer-sizing]')) b.onclick = () => commands.setDrawerSizing(b.dataset.drawerSizing as DrawerSizing);
   for (const b of root.querySelectorAll<HTMLButtonElement>('[data-drawer-fronts]')) b.onclick = () => commands.setDrawerFronts(b.dataset.drawerFronts as DrawerFrontForm);

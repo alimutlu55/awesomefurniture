@@ -6,7 +6,7 @@ import { ACCESSORY_FINISH_CATALOG, accessoryDescription, defaultMaterials, hardw
 import { HANDLE_FINISH_DEFS, PUSH_TO_OPEN, findHandleFinish, handleFinishDef, handleLabel, resolveHandle } from '../../src/catalogue/domain/wardrobe/handles';
 import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';
 import { createTrouserRenderer } from '../../src/view-3d/presentation/trouser-renderer';
-import { createHandlesPanel } from '../../src/furniture/presentation/handles-panel';
+import { frontsPanel, metals } from '../helpers/fronts-panel';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
 import { completeProfile } from '../helpers/complete-profile';
@@ -79,50 +79,36 @@ test('the trouser rack takes its colour from the catalog (steel is #b9bdc2) and 
   }
 });
 
-/** The Fronts panel's markup, drawn with a stub document. */
-const panelHtml = (profile: Record<string, unknown>) => {
-  const result = resolveCatalog(completeProfile({ collections: profile }) as never, { business: 'biz' });
+/** The Fronts panel of a business with these collections. */
+const panelOf = (collections: Record<string, unknown>) => {
+  const result = resolveCatalog(completeProfile({ collections }) as never, { business: 'biz' });
   if (!result.ok) assert.fail(JSON.stringify(result.problems));
-  const panel = { className: '', innerHTML: '', querySelector: () => ({ children: [] }), querySelectorAll: () => [] };
-  createHandlesPanel({ createElement: () => panel } as unknown as Document,
-    { studioCtx: studioContext(result.catalog), handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
-  return panel.innerHTML;
+  return frontsPanel(studioContext(result.catalog));
 };
-const values = (html: string, attr: string) => [...html.matchAll(new RegExp(`${attr}="([^"]+)"`, 'g'))].map(m => m[1]);
+const keys = (panel: ParentNode, row: 'colour' | 'fittings') => metals(panel, row).map(({ key }) => key);
 
 test('Fronts shows the offered colours and fittings; push to open only where it is offered', () => {
-  const platform = panelHtml({});
-  assert.deepEqual(values(platform, 'data-handle-finish'), ['matte_black', 'brushed_brass', 'anodized_champagne', 'satin_nickel', 'dark_bronze']);
-  assert.match(platform, /<button type="button" class="mp-card mp-handle" data-handle-none>/);
-  const narrowed = panelHtml({ 'handle-finishes': { retired: [PUSH_TO_OPEN, 'brushed_brass'], defaults: { handles: { wardrobe: 'matte_black', kitchen: 'matte_black' } } },
+  const pushToOpen = (panel: ParentNode) => !panel.querySelector<HTMLElement>('[data-handle-none]')!.hidden;
+  const { element: platform } = panelOf({});
+  assert.deepEqual(keys(platform, 'colour'), ['matte_black', 'brushed_brass', 'anodized_champagne', 'satin_nickel', 'dark_bronze']);
+  assert.ok(pushToOpen(platform));
+  const { element: narrowed } = panelOf({ 'handle-finishes': { retired: [PUSH_TO_OPEN, 'brushed_brass'], defaults: { handles: { wardrobe: 'matte_black', kitchen: 'matte_black' } } },
     'accessory-finishes': { allow: ['brushed_steel'], defaults: { accessories: { wardrobe: 'brushed_steel', kitchen: 'brushed_steel' } } } });
-  assert.deepEqual(values(narrowed, 'data-handle-finish'), ['matte_black', 'anodized_champagne', 'satin_nickel', 'dark_bronze']);
-  assert.deepEqual(values(narrowed, 'data-accessory-finish'), ['brushed_steel']);
-  assert.match(narrowed, /data-handle-none hidden>/, 'no Push to open card');
+  assert.deepEqual(keys(narrowed, 'colour'), ['matte_black', 'anodized_champagne', 'satin_nickel', 'dark_bronze']);
+  assert.deepEqual(keys(narrowed, 'fittings'), ['brushed_steel']);
+  assert.ok(!pushToOpen(narrowed), 'no Push to open card');
 });
 
 test('Fronts keeps a piece\'s finish it no longer offers: its dot first and on, then the offered ones (D3)', () => {
-  const result = resolveCatalog(completeProfile({ collections: {
+  const { element, sync } = panelOf({
     'handle-finishes': { retired: ['brushed_brass'], defaults: { handles: { wardrobe: 'matte_black', kitchen: 'matte_black' } } },
     'accessory-finishes': { retired: ['brushed_steel'] },
-  } }) as never, { business: 'biz' });
-  if (!result.ok) assert.fail(JSON.stringify(result.problems));
-  // Just enough of a document: one element per selector, so a redrawn row can be read back.
-  const elements = new Map<string, { innerHTML: string }>();
-  const tabs = [0, 1, 2, 3].map(() => ({ hidden: false, addEventListener() {}, getAttribute: () => null, setAttribute() {} }));
-  const panel = { className: '', innerHTML: '', dataset: {}, querySelectorAll: (s: string) => s === '[role="tab"]' ? tabs : [],
-    querySelector: (s: string) => elements.get(s) ?? elements.set(s, { children: [], innerHTML: '', hidden: false, querySelector: () => null, classList: { toggle() {} }, setAttribute() {}, replaceChildren() {} } as never).get(s) };
-  // The panel first, then the size chips it makes.
-  let made0 = false;
-  const createElement = () => made0 ? { dataset: {}, style: {} } : (made0 = true, panel);
-  const made = createHandlesPanel({ createElement } as unknown as Document,
-    { studioCtx: studioContext(result.catalog), handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
-  made.sync({ ...defaultDesignForPanel(), materials: { ...defaultMaterials(), handleFinish: 'brushed_brass', internalAccessoryFinish: 'brushed_steel' } } as never);
-  const colour = elements.get('[data-row="colour"] .hp-dots')!.innerHTML, fittings = elements.get('[data-row="fittings"] .hp-dots')!.innerHTML;
-  assert.deepEqual(values(colour, 'data-handle-finish'), ['brushed_brass', 'matte_black', 'anodized_champagne', 'satin_nickel', 'dark_bronze']);
-  assert.match(colour, /^<button type="button" class="hp-dot on" aria-pressed="true" data-handle-finish="brushed_brass" aria-label="Brushed brass"><i style="background:#b99a57"/);
-  assert.deepEqual(values(fittings, 'data-accessory-finish'), ['brushed_steel', 'matte_black', 'anodized_champagne']);
-  assert.match(fittings, /^<button type="button" class="hp-dot on" aria-pressed="true" data-accessory-finish="brushed_steel" aria-label="Steel"><i style="background:#b9bdc2"/);
+  });
+  sync({ ...defaultDesignForPanel(), materials: { ...defaultMaterials(), handleFinish: 'brushed_brass', internalAccessoryFinish: 'brushed_steel' } } as never);
+  assert.deepEqual(keys(element, 'colour'), ['brushed_brass', 'matte_black', 'anodized_champagne', 'satin_nickel', 'dark_bronze']);
+  assert.deepEqual(metals(element, 'colour')[0], { key: 'brushed_brass', name: 'Brushed brass', look: 'background:#b99a57', on: true });
+  assert.deepEqual(keys(element, 'fittings'), ['brushed_steel', 'matte_black', 'anodized_champagne']);
+  assert.deepEqual(metals(element, 'fittings')[0], { key: 'brushed_steel', name: 'Steel', look: 'background:#b9bdc2', on: true });
 });
 
 /** A plain wardrobe as the panel reads it: a width, one bay, hinged doors. */

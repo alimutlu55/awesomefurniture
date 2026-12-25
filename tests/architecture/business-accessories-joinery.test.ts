@@ -14,7 +14,7 @@ import { technicalDrawings } from '../../src/documents/domain/technical-drawings
 import { pieceHardwareLimits } from '../../src/furniture/domain/hardware/piece-hardware';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
-import { createHandlesPanel } from '../../src/furniture/presentation/handles-panel';
+import { frontsPanel } from '../helpers/fronts-panel';
 import { createMakePanelTabs } from '../../src/documents/presentation/make/make-panel-tabs';
 import { createHardware } from '../../src/view-3d/presentation/hardware';
 import { alone } from './rule-fixtures';
@@ -108,18 +108,7 @@ test('joinery wardrobe front thickness limits are 16–22 mm limited by blum-110
 });
 
 test('joinery Fronts panel shows oak-bar with its picture, name and code', () => {
-  const stub = () => ({ children: [], onclick: null, hidden: false, disabled: false, title: '', dataset: {}, classList: { toggle() {} }, setAttribute() {}, replaceChildren() {}, querySelector: () => null });
-  const root = { className: '', innerHTML: '', querySelector: stub, querySelectorAll: () => [] };
-  const port = studioContext(testCatalog);
-  createHandlesPanel({ createElement: () => root } as unknown as Document, {
-    studioCtx: port,
-    handleFinish: () => {},
-    handle: () => {},
-    accessory: () => {},
-    pieces: () => 1,
-  });
-  assert.match(root.innerHTML, /data-handle-kind="b:joinery:oak-bar"/);
-  assert.match(root.innerHTML, /<b>Atelier Oak Bar<\/b>/);
-  assert.match(root.innerHTML, /<small class="mp-hcode">ADB-HB01<\/small>/);
-  assert.ok(root.innerHTML.includes(`src="${ASSETS}hardware/oak-bar.webp"`), 'oak-bar card renders its picture');
+  const oak = frontsPanel(studioContext(testCatalog)).element.querySelector('[data-handle-kind="b:joinery:oak-bar"]')!;
+  assert.deepEqual([oak.querySelector('b')!.textContent, oak.querySelector('.mp-hcode')!.textContent], ['Atelier Oak Bar', 'ADB-HB01']);
+  assert.equal(oak.querySelector('img')!.getAttribute('src'), `${ASSETS}hardware/oak-bar.webp`);
 });

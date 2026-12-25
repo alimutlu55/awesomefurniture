@@ -48,8 +48,8 @@ export function handleArt(def: HandleDef, colour?: string) {
   const rows = Math.ceil(HANDLES.length / 3);
   const x = index % 3 * 50, y = Math.floor(index / 3) * 100 / Math.max(1, rows - 1);
   const photo = def.picture || index < 0 ? '' : `<span class="handle-photo" style="background-size:300% ${rows * 100}%;background-position:${x}% ${y}%"></span>`;
-  return `<i class="mp-hpic" aria-hidden="true"${colour ? ` style="color:${esc(colour)}"` : ''}>${view}${photo}</i>`;
+  return `<i class="mp-hpic bar-pic" aria-hidden="true"${colour ? ` style="color:${esc(colour)}"` : ''}>${view}${photo}</i>`;
 }
 
-export const pushArt = '<i class="mp-hpic" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#615647" stroke-width="2.4" stroke-linecap="round">'
+export const pushArt = '<i class="mp-hpic bar-pic" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#615647" stroke-width="2.4" stroke-linecap="round">'
   + '<path d="M9 10h17v28H9z" fill="#d8c6ae"/><path d="M40 24H19m5-5-5 5 5 5"/></svg><span class="push-photo"></span></i>';

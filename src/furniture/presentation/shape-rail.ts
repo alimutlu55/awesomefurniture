@@ -1,7 +1,6 @@
 import type { ShapeTemplateId } from '../../design/domain/wardrobe/shape/outline';
-import { createCardRail } from '../../kit/presentation/card-rail';
+import { createCardGroup } from '../../kit/presentation/folded-cards';
 import { esc } from '../../kit/presentation/editor-format.js';
-import { keepFocus } from '../../kit/presentation/keep-focus';
 import { card } from '../../kit/presentation/section-parts';
 import type { FurnitureOffer } from '../domain/furniture-offer';
 import { catalogPhoto } from './catalog-art';
@@ -12,31 +11,21 @@ import { shapeTemplates } from './shape-art';
 export function shapeCards(offer: Pick<FurnitureOffer, 'shapes' | 'offersShape'>, active: string): string[] {
   return shapeTemplates().filter(({ id }) => offer.offersShape(id) || id === active).map(({ id, name, note }) => card({
     attributes: `data-template="${esc(id)}"`, art: catalogPhoto('shape-' + id), name: offer.shapes.find(entry => entry.id === id)?.label ?? name, note, on: id === active,
-    press: id === active ? { icon: 'done', label: 'Now' } : { icon: 'plus', label: 'Use' },
   }));
 }
 
-/** Size's row of shapes, beside the room: a press gives the piece that one. */
+/** Size's shapes, beside the room: a press gives the piece that one. */
 export function createShapeRail({ document, host, offer, active, choose }: {
   readonly document: Document; readonly host: HTMLElement; readonly offer: Pick<FurnitureOffer, 'shapes' | 'offersShape'>;
   /** The shape the chosen piece has. */
   active(): string;
   choose(id: ShapeTemplateId): void;
 }) {
-  let shown = '';
+  const group = createCardGroup(document, { title: 'Shape' });
+  host.append(group.host);
   host.addEventListener('click', event => {
     const id = (event.target as HTMLElement).closest<HTMLElement>('[data-template]')?.dataset.template;
     if (id) choose(id as ShapeTemplateId);
   });
-  return {
-    render() {
-      const cards = shapeCards(offer, active()), now = cards.join('');
-      if (now === shown) return;
-      shown = now;
-      // The row stays where a person paged it to.
-      const row = () => host.querySelector('.rail-cards'), at = row()?.scrollLeft ?? 0;
-      keepFocus(host, () => { host.replaceChildren(createCardRail(document, { title: 'Shape', cards })); });
-      if (at) row()!.scrollLeft = at;
-    },
-  };
+  return { render: () => group.show(shapeCards(offer, active())) };
 }

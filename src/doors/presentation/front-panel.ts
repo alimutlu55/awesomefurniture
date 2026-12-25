@@ -38,7 +38,7 @@ export function createFrontPanels({ studioCtx }: { readonly studioCtx: StudioCon
    * away and a door made a fixed panel has none; `can` is asked again after each change, and one page alone has no tabs. */
   function tabbed(doc: Document, can: () => Look, draw: (changed: () => void) => { style(): HTMLElement; handle(): HTMLElement }): HTMLElement {
     const panel = doc.createElement('div'), head = doc.createElement('div'), list = doc.createElement('div');
-    panel.className = 'front-panel'; head.className = 'hp-head'; list.className = 'hp-tabs';
+    panel.className = 'front-panel'; head.className = 'hp-head bar-top'; list.className = 'hp-tabs bar-tabs';
     list.setAttribute('role', 'tablist'); list.setAttribute('aria-label', 'Fronts');
     const names = ['Style', 'Handle'], tabs = names.map(name => {
       const tab = doc.createElement('button');

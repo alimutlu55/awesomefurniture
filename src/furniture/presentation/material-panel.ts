@@ -10,8 +10,10 @@ import type { DesignerPalette } from '../../catalogue/domain/materials/designer-
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { isSingleBoardUnit } from '../../design/domain/kitchen/kitchen-units';
 import { createFilteredFindBar } from '../../kit/presentation/find-bar';
-import { keepRowInPlace } from '../../kit/presentation/panel-rows';
-import { about, chipLine, row as openingRow } from '../../kit/presentation/section-parts';
+import { icon } from '../../kit/presentation/editor-format.js';
+import { ROW_PREVIEW, keepRowInPlace, rowHead, samplesClass } from '../../kit/presentation/panel-rows';
+import { about, lowCard, tabLine } from '../../kit/presentation/section-parts';
+import { bindTabLine } from '../../kit/presentation/tab-line';
 import { translate } from '../../kit/presentation/i18n/language';
 import { drawerBoards } from '../domain/make/drawer-stock';
 import { createPaletteRail } from './palette-rail';
@@ -27,7 +29,7 @@ interface Part {
    * unless set apart under More); a unit under a worktop adds its worktop, with its backsplash. Handles have their own panel. */
   readonly inSheet: boolean;
 }
-/** What of a piece can be painted. Beside the room each is a chip, and there is no More. */
+/** What of a piece can be painted. Beside the room each has a tab, and there is no More. */
 const PARTS: readonly Part[] = [
   { id: 'whole', title: 'Whole piece', zones: ['carcass', 'fronts'], inSheet: false },
   { id: 'fronts', title: 'Fronts', zones: ['fronts'], inSheet: true },
@@ -44,9 +46,6 @@ const ROW_TITLES: Partial<Record<MaterialFilter, string>> = {
   veneer: 'Real wood veneer', gloss: 'High gloss', metal: 'Metal', glass: 'Glass & mirror',
 };
 const ROW_ORDER: readonly MaterialFilter[] = ['neutral', 'oak', 'dark', 'color', 'stone', 'textile', 'veneer', 'gloss', 'metal', 'glass'];
-/** A collapsed row shows this many samples, three in a line; its count opens the whole family. Beside the room more families
- * are in sight with one line each. */
-const ROW_PREVIEW = { sheet: 6, bar: 3 };
 const MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>';
 
 export interface MaterialPanelPorts {
@@ -69,7 +68,7 @@ export interface MaterialPanelPorts {
 /**
  * The Finish panel's first screen: the boards of the piece (fronts, inside, a worktop), each showing its finish, and
  * large real samples grouped by type for the part chosen. A tap applies a sample at once. Search filters every family.
- * Beside the room it is a section of the left bar (section-parts.ts): the search with its filter, a chip for each part with
+ * Beside the room it is a panel of the left bar (section-parts.ts): the search with its filter, a tab for each part with
  * the whole piece first, the palettes, and the same samples.
  */
 export function createMaterialPanel(studioCtx: StudioContext, document: Document, ports: MaterialPanelPorts) {
@@ -82,6 +81,7 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
     <input type="search" class="mp-search" placeholder="Egger, H1145, walnut" aria-label="Search finishes" enterkeyhint="search" hidden>
     <button type="button" class="mp-tool" data-mp-search aria-label="Search finishes" title="Search">${MAG}</button>
     <button type="button" class="mp-pick" data-mp-pick hidden>Select</button><button type="button" class="mp-cancel" data-mp-cancel hidden>Cancel</button></div>
+    <div class="bar-top bar-only"></div>
     <div class="mp-head sheet-only"><div class="mp-parts" role="tablist" aria-label="Part"></div></div>
     <button type="button" data-whole class="finish-whole sheet-only">Apply to whole cabinet</button>
     <div class="finish-actions sheet-only">
@@ -89,11 +89,11 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
       <button type="button" data-shelf="recent">Recent</button>
       <button type="button" data-shelf="saved">Favorites</button>
     </div>
-    <div class="bar-rows bar-only" data-mp-copy hidden>${openingRow({ attributes: 'data-tool="copy-finish"', icon: 'brush', title: 'Copy finish', note: 'Use it on other pieces' })}</div>
-    <button type="button" class="mp-match" data-mp-match hidden><i aria-hidden="true"></i><span><b>Same as fronts</b><small></small></span></button>
+    <div data-mp-copy hidden>${lowCard({ attributes: 'data-tool="copy-finish"', art: icon('brush'), title: 'Copy finish', text: 'Use it on other pieces' })}</div>
+    <button type="button" class="mp-match bar-low" data-mp-match hidden><i aria-hidden="true"></i><span><b>Same as fronts</b><small></small></span></button>
     ${about('Same as the inside')}
     <div class="mp-body"></div>
-    <div class="bar-rows bar-only" data-mp-others hidden>${openingRow({ attributes: 'data-mp-give', icon: 'several', title: 'Use it on other pieces', note: 'Choose them in the room' })}</div>`;
+    <div data-mp-others hidden>${lowCard({ attributes: 'data-mp-give', art: icon('several'), title: 'Use it on other pieces', text: 'Choose them in the room' })}</div>`;
   const $ = <T extends Element>(s: string) => panel.querySelector<T>(s)!;
   /** It is a section of the left bar, not a sheet. */
   const beside = () => !!panel.closest('[data-left-bar]');
@@ -109,11 +109,13 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
   const kept = find.fields.querySelector('select')!;
   kept.onchange = () => { shelf = kept.value as typeof shelf; render(true); };
   const palettes = createPaletteRail({ studioCtx, document, palettes: ports.palettes, use: id => { if (ports.palette(id)) signal('whole'); } });
-  $('.mp-head').before(find.host);
-  $('.mp-head').insertAdjacentHTML('afterend', chipLine('Part', PARTS.map(({ id, title }) => ({ attributes: `data-finish-part="${id}"`, label: id === 'inside' ? 'Cabinet body' : title, on: false }))));
+  const top = $<HTMLElement>('.bar-top');
+  top.append(find.host);
+  top.insertAdjacentHTML('beforeend', tabLine('Part', PARTS.map(({ id, title }) => ({ attributes: `data-finish-part="${id}"`, label: id === 'inside' ? 'Cabinet body' : title, on: false }))));
   body.before(palettes.host);
-  const chips = panel.querySelectorAll<HTMLElement>('[data-finish-part]');
-  for (const chip of chips) chip.onclick = () => choose(partOf(chip.dataset.finishPart as PartId));
+  bindTabLine(top.querySelector<HTMLElement>('.bar-tabs')!);
+  const tabs = panel.querySelectorAll<HTMLElement>('[data-finish-part]');
+  for (const tab of tabs) tab.onclick = () => choose(partOf(tab.dataset.finishPart as PartId));
   const question = () => (beside() ? find.question() : search.value.trim());
   const reset = () => { shelf = 'all'; search.value = ''; find.empty(); open.delete('results'); };
   /** Shows in the room which boards are meant (finish-focus.ts). */
@@ -171,9 +173,9 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
   };
   function card(sku: BoardDecorSKU, zone: TargetZone) {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'mp-card'; b.dataset.decorId = sku.id; b.dataset.decorZone = zone;
+    b.type = 'button'; b.className = 'mp-card bar-card'; b.dataset.decorId = sku.id; b.dataset.decorZone = zone;
     b.title = `${sku.name} · ${sku.manufacturer} ${sku.code} ${sku.surfaceStructure}`;
-    const pic = document.createElement('i'); pic.style.backgroundColor = sku.pbr.baseHex;
+    const pic = document.createElement('i'); pic.className = 'bar-pic'; pic.style.backgroundColor = sku.pbr.baseHex;
     const src = swatchPicture(sku);
     if (src) { const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.src = src; pic.append(img); }
     const name = document.createElement('b'); name.textContent = sku.name;
@@ -197,14 +199,9 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
   }
   function row(key: string, title: string, items: readonly HTMLElement[], count = items.length, expandable = true) {
     const r = document.createElement('section'); r.className = 'mp-row'; r.dataset.row = key;
-    const head = document.createElement('h4'); head.textContent = title;
-    if (expandable && count > preview()) {
-      const more = document.createElement('button'); more.type = 'button'; more.className = 'mp-more';
-      more.textContent = open.has(key) ? 'Less' : `${count} ›`;
-      more.onclick = () => keepRowInPlace(body, key, () => { if (open.has(key)) open.delete(key); else open.add(key); replaceRow(key); });
-      head.append(more);
-    } else { const n = document.createElement('span'); n.textContent = String(count); head.append(n); }
-    const cards = document.createElement('div'); cards.className = 'mp-cards' + (open.has(key) ? ' open' : '');
+    const head = rowHead(document, title, count, open.has(key), expandable ? 'data-row-opens' : ''), more = head.querySelector<HTMLElement>('[data-row-opens]');
+    if (more) more.onclick = () => keepRowInPlace(body, key, () => { if (open.has(key)) open.delete(key); else open.add(key); replaceRow(key); });
+    const cards = document.createElement('div'); cards.className = samplesClass(open.has(key) || !expandable);
     cards.append(...items);
     r.append(head, cards);
     return r;
@@ -217,10 +214,9 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
     if (!old || !fresh) { render(true); return; }
     old.replaceWith(fresh); built = listed(); render();
   }
-  const preview = () => (beside() ? ROW_PREVIEW.bar : ROW_PREVIEW.sheet);
-  /** One row of a zone's samples, its first ones until its count is opened. */
+  /** One row of a zone's samples, its first ones until it is opened. */
   const zoneRow = (key: string, title: string, zone: TargetZone, items: readonly BoardDecorSKU[]) =>
-    row(key, title, (open.has(key) ? items : items.slice(0, preview())).map(s => card(s, zone)), items.length);
+    row(key, title, (open.has(key) ? items : items.slice(0, ROW_PREVIEW)).map(s => card(s, zone)), items.length);
   const materials = ports.materials;
   /** What a board of the piece can be cut from. A drawer's box: what the piece's own runners take. */
   const stock = (zone: TargetZone) => !design ? materials : zone === 'drawers' ? drawerBoards(studioCtx, design, materials) : materials.filter(s => decorAllowedOnPiece(design!, zone, s));
@@ -272,7 +268,7 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
   /** What is painted first: the whole piece beside the room; in a sheet its fronts, where it has doors. */
   const first = () => ([partOf('whole'), ...(preferFronts ? [partOf('fronts')] : []), partOf('inside'), partOf('fronts')].find(offers) ?? partOf('worktop'));
   /** What decides the rows listed: the part, whether it is a standalone board, the search and which rows are open. */
-  const listed = () => [part.id, design && isSingleBoardUnit(design) ? 'board' : 'cab', question(), preview(), [...open].join()].join('|');
+  const listed = () => [part.id, design && isSingleBoardUnit(design) ? 'board' : 'cab', question(), [...open].join()].join('|');
   /** Rebuilds the samples for the part shown (only when something changed what is listed), then marks what is in use. */
   function render(rebuild = false) {
     if (!design) return;
@@ -288,10 +284,10 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
       tile.querySelector('b')!.textContent = sku?.name ?? (zone === 'worktop' ? 'Plain stone' : '—');
       paint(tile.querySelector('i')!, sku);
     }
-    for (const chip of chips) {
-      const p = partOf(chip.dataset.finishPart as PartId);
-      chip.hidden = !offers(p);
-      chip.setAttribute('aria-pressed', String(p === part));
+    for (const tab of tabs) {
+      const p = partOf(tab.dataset.finishPart as PartId);
+      tab.hidden = !offers(p);
+      tab.setAttribute('aria-pressed', String(p === part));
     }
     kept.value = shelf;
     find.show('Search by name or code…', shelf !== 'all');

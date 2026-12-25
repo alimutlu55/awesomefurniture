@@ -1,11 +1,13 @@
-/* Fixtures (toilets, basins): their Type and Finish in the room panel, beside the room on a desktop and a sheet on a
-   phone, as a wall's Paint / Finish is. Choices are pictures with a name and one line; the chosen one is ringed. */
+/* Fixtures (toilets, basins) and furnishings: their Type and Finish in the room panel (piece-choices.ts). Beside the room they
+   look as every panel there (section-parts.css); in a phone's sheet choices are pictures with a name and one line, the chosen
+   one ringed. */
 #left[data-room-resize][data-context-section="fixture"] [data-studio-resize][data-wardrobe-controls="fixture"]{display:block!important}
 .fixture-panel{display:block}
 .fixture-lead{margin:0 0 10px;color:var(--mute);font-size:12px}
-.fixture-label{display:block;margin:16px 0 8px;font-size:12px}
 .fixture-note{margin:12px 0 0;color:var(--mute);font-size:11px;line-height:1.4}
-.fixture-choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+@media (max-width:900px){
+.fixture-label{display:block;margin:16px 0 8px;font-size:12px}
+.fixture-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .fixture-choices.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .fixture-panel .fixture-choice{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;min-width:0;min-height:44px;padding:6px 6px 8px;
   border:0;border-radius:16px;background:#fffa;box-shadow:inset 0 0 0 1px #0000000f;color:var(--ink);text-align:center;font:inherit;cursor:pointer}
@@ -15,16 +17,17 @@
 .fixture-choice svg.fixture-art{display:block;width:100%;height:auto;aspect-ratio:120/86;border-radius:8px;background:#f4f0ea}
 .fixture-choice b{margin-top:4px;font-size:12px;font-weight:600;line-height:15px}
 .fixture-choice small{color:var(--mute);font-size:11px;line-height:14px}
-.fixture-panel .wall-paint-swatches button{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:8px;min-width:0;min-height:64px;padding:4px 0;
+.fixture-swatches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fixture-panel .fixture-swatches button{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:8px;min-width:0;min-height:64px;padding:4px 0;
   border:0;background:transparent;font-size:11px;line-height:12px;text-align:center;color:var(--ink)}
-.fixture-panel .wall-paint-swatches i.finish-ceramic{background-image:radial-gradient(circle at 32% 28%,#fff9 0 18%,#fff0 46%)}
-.fixture-panel .wall-paint-swatches i.finish-metal{background-image:linear-gradient(135deg,#fff8 0,#fff0 38%,#0002 62%,#fff4 100%)}
+.fixture-swatches i{display:block;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+.fixture-swatches button[aria-pressed="true"] i{outline:2px solid var(--ink);outline-offset:3px}
+}
 /* The free floor in front of a fixture, amber when a person has less than they need to use it. */
 #labels .lbl.room-label.room-warn{background:#b7791f;color:#fff;border-color:#b7791f}
 @media (max-width:900px){
  #toolbar[data-context="room-fixture"] .contextual-defaults,#toolbar[data-context="room-furnishing"] .contextual-defaults{display:none}
  #toolbar[data-context="room-fixture"] .contextual-actions,#toolbar[data-context="room-furnishing"] .contextual-actions{display:flex}
- .fixture-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media (max-width:330px){
  .fixture-choices{grid-template-columns:repeat(2,minmax(0,1fr))}

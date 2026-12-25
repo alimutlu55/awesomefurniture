@@ -59,5 +59,5 @@ test('the leaf popover shows a door in the own mirror as a mirror door', () => {
   const { design } = sketchToDesign(testStudio, s, offer.offersFitting, undefined, offered);
   const key = Object.keys(design.fronts?.leaves ?? {})[0]!;
   const panel = leafStylePopover({ createElement: element } as unknown as Document, design, key, () => true, () => true) as unknown as { innerHTML: string };
-  assert.match(panel.innerHTML, /<button type="button" class="on" data-leaf-type="mirror" aria-pressed="true">/);
+  assert.match(panel.innerHTML, /<button type="button" class="[^"]*" data-leaf-type="mirror" aria-pressed="true"/);
 });

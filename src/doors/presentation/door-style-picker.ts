@@ -30,8 +30,8 @@ export function doorStyleHtml(catalog: Pick<StudioContext, 'offered'>): string {
     `<div class="door-hang" data-front-row="${name}" role="group" aria-label="${label}"><span>${label}</span><div class="door-hang-seg">`
     + values.map(v => `<button type="button" data-${name}="${esc(v.value)}"${v.title ? ` title="${esc(v.title)}"` : ''}>${esc(v.text)}</button>`).join('') + '</div></div>';
   // Its tab names it: the heading is there for Mixed, said of several pieces (doors-scope.ts).
-  return '<div class="door-hang door-style-title"><span>Style</span></div>'
-    + `<div class="door-grid door-styles" role="group" aria-label="Style">${catalog.offered('front-styles').map(s => styleCard(s.item, s.label, 'front-style')).join('')}</div>`
+  return '<div class="door-hang door-style-title bar-head"><span>Style</span></div>'
+    + `<div class="door-grid door-styles bar-cards" role="group" aria-label="Style">${catalog.offered('front-styles').map(s => styleCard(s.item, s.label, 'front-style')).join('')}</div>`
     + '<p class="door-style-note" hidden></p>'
     + seg('Gap', 'front-reveal', revealChoices(frontRevealSteps()))
     // An overlay's button reads the first word of its name (Full, Half, Inset).
@@ -45,7 +45,7 @@ export function doorStyleHtml(catalog: Pick<StudioContext, 'offered'>): string {
  */
 export function appendDoorStyle(root: HTMLElement, commands: Commands, catalog: Pick<StudioContext, 'offered'>) {
   const document = root.ownerDocument, section = document.createElement('div');
-  section.className = 'door-style'; section.dataset.doorStyle = '';
+  section.className = 'door-style bar-group'; section.dataset.doorStyle = '';
   section.innerHTML = doorStyleHtml(catalog);
   for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-style]')) b.onclick = () => commands.setFrontStyle(b.dataset.frontStyle!);
   // The gap's buttons are redrawn by syncDoorStyle when the piece's range differs, so one click handler serves them all.

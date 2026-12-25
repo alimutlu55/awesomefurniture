@@ -3,7 +3,8 @@ import { PAINT_FAMILIES } from '../domain/paints/paint-family';
 import { WALL_FINISHES, WALL_PAINTS, paintWalls, wallAppearance, type WallPaint } from '../domain/studio-paint';
 import type { Studio, StudioWall, WallFinish } from '../../design/domain/studio/studio';
 import type { RoomSelection } from '../../editing/application/room-selection';
-import { keepRowInPlace } from '../../kit/presentation/panel-rows';
+import { createFindBar } from '../../kit/presentation/find-bar';
+import { ROW_PREVIEW, keepRowInPlace, rowHead, samplesClass } from '../../kit/presentation/panel-rows';
 
 interface PaintPanelPorts {
     document: Pick<Document, 'createElement'>;
@@ -15,13 +16,14 @@ interface PaintPanelPorts {
     whole?(): boolean;
 }
 
-/** A closed row shows two lines of three; an open one grows a page at a time, so a family of hundreds stays quick. */
-const ROW_PREVIEW = 6, PAGE = 60;
+/** An open row grows a page at a time, so a family of hundreds stays quick. */
+const PAGE = 60;
 const MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>';
 
 /**
- * Wall paint, laid out as the furniture's Finish panel: the title row with search (a maker, a code or a name), the wall's
- * paint as it is (its colour and sheen; it gives way to the results while searching), then large samples grouped by colour
+ * Wall paint, laid out as the furniture's Finish panel: in a sheet the title row with search (a maker, a code or a name), the wall's
+ * paint as it is (its colour and sheen; it gives way to the results while searching); beside the room the search of every
+ * panel there, and the same paint in one line; then large samples grouped by colour
  * family with Popular first, and More last (the sheen, and this colour on every wall). A tap paints the selected wall at
  * once, one undo step. The makers' colours load the first time the panel opens.
  */
@@ -35,21 +37,28 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         Object.assign(b.dataset, data); return b;
     };
     const $ = <T extends Element>(s: string) => root.querySelector<T>(s)!;
-    let current: HTMLElement, body: HTMLElement, search: HTMLInputElement;
+    let current: HTMLElement, body: HTMLElement, search: HTMLInputElement, find: ReturnType<typeof createFindBar>, looking = false;
+    /** Beside the room the search is the bar's (find-bar.ts); in a sheet it is the magnifier's. */
+    const beside = () => !!root.closest('[data-left-bar]'), question = () => beside() ? find.question() : search.value.trim();
+    /** Other words are searched for: what is found starts with its first page. */
+    const asked = () => { shown.delete('results'); render(); };
     /** The panel's controls, made the first time it opens (wiring them is wire(), below). */
     function build() {
-        root.innerHTML = `<div class="mp"><div class="mp-tools"><b class="mp-title">Paint</b>
+        root.innerHTML = `<div class="mp"><div class="bar-top bar-only"></div><div class="mp-tools sheet-only"><b class="mp-title">Paint</b>
             <input type="search" class="mp-search" placeholder="Flügger, Jotun, S1002-Y50R" aria-label="Search paints" enterkeyhint="search" hidden>
             <button type="button" class="mp-tool" data-mp-search aria-label="Search paints" title="Search">${MAG}</button>
             <button type="button" class="mp-cancel" data-mp-cancel hidden>Cancel</button></div>
-          <div class="mp-head"><div class="mp-parts"><div class="mp-part pp-current" data-paint-current aria-live="polite">
+          <div class="mp-head"><div class="mp-parts"><div class="mp-part pp-current bar-row" data-paint-current aria-live="polite">
             <i aria-hidden="true"></i><span><small></small><b></b></span></div></div></div>
           <div class="mp-body" aria-live="polite"></div></div>
-        <details class="mp-more-section"><summary>More</summary>
-          <div class="pp-sheen"><span>Sheen</span><div class="pp-chips" role="group" aria-label="Sheen" data-paint-sheens></div></div>
-          <div class="pp-sheen"><span>All walls</span><button type="button" class="mp-chip" data-paint-all>Use on every wall</button></div></details>`;
+        <details class="mp-more-section bar-fold"><summary>More</summary>
+          <div class="pp-sheen bar-setting"><span>Sheen</span><div class="pp-chips bar-options" role="group" aria-label="Sheen" data-paint-sheens></div></div>
+          <div class="pp-sheen bar-setting"><span>All walls</span><div class="bar-options"><button type="button" class="mp-chip" data-paint-all>Use on every wall</button></div></div></details>`;
         current = $<HTMLElement>('[data-paint-current]'); body = $<HTMLElement>('.mp-body'); search = $<HTMLInputElement>('.mp-search');
         $<HTMLElement>('[data-paint-sheens]').append(...WALL_FINISHES.map(f => button('mp-chip', f.name, { wallFinish: f.id })));
+        find = createFindBar({ document, typed: asked });
+        $<HTMLElement>('.bar-top').append(find.host);
+        find.show('Search by name or code…');
         wire();
     }
 
@@ -61,32 +70,28 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         return paint ? paintLabel(paint).name : WALL_PAINTS.find(p => p.color === look.color)?.name ?? look.color;
     }
     function card(p: PaintColour) {
-        const b = button('mp-card', '', { paintId: p.id, paintColor: p.hex });
+        const b = button('mp-card bar-card', '', { paintId: p.id, paintColor: p.hex });
         const label = paintLabel(p), pic = document.createElement('i'), line = document.createElement('small'), name = document.createElement('b');
-        pic.style.backgroundColor = p.hex; line.textContent = label.line; name.setAttribute('translate', 'no');
-        // A code shown as the name ("S1002-Y50R") stays on one line: its hyphen does not break.
-        name.textContent = /\s/.test(label.name) ? label.name : label.name.replace(/-/g, '\u2011');
+        pic.className = 'bar-pic'; pic.style.backgroundColor = p.hex; line.textContent = label.line; name.setAttribute('translate', 'no');
+        name.textContent = label.name;
+        name.classList.toggle('is-code', !/\s/.test(label.name));
         b.title = `${label.name} · ${label.line}`; b.append(pic, line, name);
         return b;
     }
     /** A row of samples: its first ROW_PREVIEW, or once its count is opened a page at a time with "Show more". */
     function row(key: string, title: string, items: readonly PaintColour[]) {
         const r = document.createElement('section'); r.className = 'mp-row'; r.dataset.row = key;
-        const head = document.createElement('h4'); head.textContent = title;
-        const isOpen = open.has(key) || key === 'results', count = isOpen ? Math.min(items.length, shown.get(key) ?? PAGE) : ROW_PREVIEW;
-        if (key !== 'results' && items.length > ROW_PREVIEW) {
-            head.append(button('mp-more', isOpen ? 'Less' : `${items.length} ›`, { paintRow: key }));
-        } else { const n = document.createElement('span'); n.textContent = String(items.length); head.append(n); }
-        const cards = document.createElement('div'); cards.className = 'mp-cards' + (isOpen ? ' open' : '');
+        const found = key === 'results', isOpen = open.has(key) || found, count = isOpen ? Math.min(items.length, shown.get(key) ?? PAGE) : ROW_PREVIEW;
+        const cards = document.createElement('div'); cards.className = samplesClass(isOpen);
         cards.append(...items.slice(0, count).map(card));
-        r.append(head, cards);
-        if (isOpen && count < items.length) r.append(button('pp-show-more', `Show ${Math.min(PAGE, items.length - count)} more`, { paintMore: key }));
+        r.append(rowHead(document, title, items.length, isOpen, found ? '' : `data-paint-row="${key}"`), cards);
+        if (isOpen && count < items.length) r.append(button('pp-show-more bar-wide', `Show ${Math.min(PAGE, items.length - count)} more`, { paintMore: key }));
         return r;
     }
     /** The rows listed: Popular and every colour family, or the search's results (a maker's name finds its colours). */
     function sections(): { key: string; title: string; items: readonly PaintColour[] }[] {
         if (!paints) return [];
-        const q = search.value.trim();
+        const q = question();
         if (q) return [{ key: 'results', title: 'Results', items: searchPaints(paints, q) }];
         return [{ key: 'popular', title: 'Popular', items: popularPaints(paints) },
             ...PAINT_FAMILIES.map(f => ({ key: f.id, title: f.title, items: paints!.filter(p => p.family === f.id) }))].filter(r => r.items.length);
@@ -108,6 +113,8 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         const wall = selected(), studio = getStudio();
         if (!wall || !studio) return;
         const look = wallAppearance(wall);
+        // While searching, the wall's own tile gives its place to the results.
+        root.classList.toggle('searching', beside() ? !!question() : looking);
         // The wall's paint as it is, with its sheen (chosen under More): "Selected · Satin".
         current.querySelector('small')!.textContent = `Selected · ${WALL_FINISHES.find(f => f.id === look.finish)!.name}`;
         current.querySelector('b')!.textContent = nameOf(wall);
@@ -119,7 +126,7 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
             const on = chip.dataset.wallFinish === look.finish; chip.classList.toggle('on', on); chip.setAttribute('aria-pressed', String(on));
         }
         // Opening rows replaces them in place (replaceRow); only the search or the colours arriving list anew.
-        const key = [search.value, paints ? paints.length : 0].join('|');
+        const key = [question(), paints ? paints.length : 0].join('|');
         if (rebuild || key !== built) { built = key; body.replaceChildren(...rows()); }
         for (const b of body.querySelectorAll<HTMLElement>('.mp-card')) {
             const on = look.paint ? b.dataset.paintId === look.paint : b.dataset.paintColor === look.color;
@@ -152,14 +159,15 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         // The magnifier only opens search; Cancel closes it (as in Finish).
         const tools = $<HTMLElement>('.mp-tools');
         const searching = (on: boolean) => {
-            // While searching, the wall's own tile gives its place to the results.
-            tools.classList.toggle('searching', on); root.classList.toggle('searching', on);
+            looking = on;
+            tools.classList.toggle('searching', on);
             search.hidden = !on; $<HTMLElement>('[data-mp-cancel]').hidden = !on;
-            if (!on) { search.value = ''; shown.delete('results'); render(); }
+            if (!on) { search.value = ''; shown.delete('results'); }
+            render();
         };
         $<HTMLButtonElement>('[data-mp-search]').onclick = () => { searching(true); search.focus({ preventScroll: true }); };
         $<HTMLButtonElement>('[data-mp-cancel]').onclick = () => searching(false);
-        listen(search, 'input', () => { shown.delete('results'); render(); });
+        listen(search, 'input', asked);
     }
     return {
         root,

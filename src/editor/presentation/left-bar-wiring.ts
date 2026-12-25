@@ -1,3 +1,5 @@
+import { lowCard } from '../../kit/presentation/section-parts';
+import { sketchIcon } from '../../ideas/presentation/sketch/sketch-icon';
 import type { MountEditorBindingsPorts } from './mount-editor-bindings.ports';
 import { createLeftBar, type LeftBarPorts } from './left-bar';
 import { createLeftBarChoice, type LeftBarChoicePorts } from './left-bar-choice';
@@ -44,6 +46,7 @@ export function createEditorLeftBar({ studioCtx, dom, model, selectionState, his
   });
   // Size holds Sketch for a piece that can be drawn anew.
   const sketch = $('#size-sketch'), offerSketch = () => { sketch.hidden = !choice.now().tools.includes('sketch'); };
+  sketch.innerHTML = lowCard({ attributes: 'data-tool="sketch"', art: sketchIcon(true), title: 'Sketch', text: 'Draw its shape yourself' });
   lifetime.cleanup(changes.listen(offerSketch));
   offerSketch();
   // A button in a section that opens one of the editor's tools says which: a tool of a section opens that section.

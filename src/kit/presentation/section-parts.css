@@ -1,166 +1,183 @@
-/* What the sections of the left bar are made of (section-parts.ts, card-rail.ts): the same card, chip, heading and row in
-   all of them. They stand beside the room only, from 901px; the colours are the bar's own (left-bar.css). A sheet has its own
-   parts, and `bar-only` and `sheet-only` are what the one and the other show. */
+/* What the panels of the left bar are made of, beside the room (section-parts.ts, find-bar.ts, folded-cards.ts, card-rail.ts,
+   panel-tabs.ts, choice-row.ts, size-control.ts): the same search, tabs, heading, card, row and line of a setting in all of
+   them, stated here and nowhere else. A panel that is a phone's sheet too gives its parts these classes beside its own, whose
+   look is the sheet's (up to 900px). The colours are the bar's (left-bar.css). `bar-only` and `sheet-only` are what the one and
+   the other show. */
 @media (max-width:900px){.bar-only{display:none!important}}
 .bar-away{display:none!important}
 
 @media (min-width:901px){
  .sheet-only{display:none!important}
- .bar-about{margin:0;font-size:13px;line-height:1.4;color:var(--bar-mute)}
+ #app[data-left-bar] #left-panel :is([class*="bar-"],.door-hang,.size-row,.resize-field-control)[hidden]{display:none!important}
 
- /* The search, and the filter beside it. */
- .product-page>.bar-finder{margin-bottom:14px}
- .bar-find{display:flex;gap:10px}
- .bar-find label{
-  flex:1;min-width:0;box-sizing:border-box;height:46px;display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;
-  border:1px solid var(--bar-field);border-radius:12px;background:var(--bar-card);color:var(--bar-mute)
- }
- .bar-find :is(label,button) .ic{width:20px;height:20px;flex:none}
- #app .bar-find input{flex:1;min-width:0;height:44px;padding:0;border:0;outline:0;background:none;color:var(--ink);font:inherit;font-size:13px;text-overflow:ellipsis}
- #app .bar-find input::placeholder{color:var(--bar-mute);opacity:.85}
+ /* The search and the tabs stay in sight over what scrolls. */
+ #left-panel .bar-top{position:sticky;top:calc(-1*var(--bar-pad));z-index:20;margin:calc(-1*var(--bar-pad)) calc(-1*var(--bar-pad)) 0;padding:var(--bar-pad) var(--bar-pad) 12px;background:var(--bar-ground)}
+ .bar-find{position:relative}
+ .bar-find label{box-sizing:border-box;height:42px;display:flex;align-items:center;gap:8px;padding:0 8px 0 11px;border-radius:12px;background:var(--bar-soft);color:var(--bar-mute)}
+ .bar-find :is(label,button) .ic{display:block;width:20px;height:20px;flex:none}
+ #app .bar-find input{flex:1;min-width:0;height:42px;padding:0;border:0;outline:0;background:none;color:var(--ink);font:inherit;font-size:13px;letter-spacing:-.02em;text-overflow:ellipsis}
+ #app .bar-find input::placeholder{color:var(--bar-mute);opacity:1}
+ .bar-find input:placeholder-shown::-webkit-search-cancel-button{display:none}
  #app .bar-find label:focus-within{outline:2px solid var(--acc);outline-offset:1px}
- #app .bar-find>button{flex:none;width:46px;height:46px;padding:0;border:1px solid var(--bar-field);border-radius:12px;background:var(--bar-card);color:var(--ink)}
- #app .bar-find>button:is(:hover,[aria-expanded="true"]){background:var(--bar-round)}
- #app .bar-find>button.on{border-color:var(--bar-on);background:var(--bar-on);color:var(--bar-on-ink)}
- .bar-filter:not([hidden]){display:grid;gap:12px;margin-top:10px;padding:14px;border-radius:12px;background:var(--bar-tag);font-size:13px}
- .bar-filter-one{display:grid;gap:5px;font-weight:600}
- #app .bar-filter select{height:40px;padding:0 10px;border:1px solid var(--bar-field);border-radius:8px;background:var(--bar-card);color:var(--ink);font:inherit;font-weight:500}
- #app .bar-filter .bar-clear{justify-self:start;padding:0 4px;border:0;background:none;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+ /* The filter is a sign in the field. */
+ .bar-find label:not(:last-child){padding-right:46px}
+ #app #left-panel .bar-find>button{position:absolute;top:4px;right:4px;width:34px;height:34px;min-height:0;padding:0;border:0;border-radius:8px;background:none;color:var(--bar-mute)}
+ #app #left-panel .bar-find>button:is(:hover,[aria-expanded="true"]){background:var(--bar-round);color:var(--ink)}
+ #app #left-panel .bar-find>button.on{background:var(--bar-on);color:var(--bar-on-ink)}
+ .bar-filter:not([hidden]){display:grid;gap:12px;margin-top:10px;padding:14px;border-radius:12px;background:var(--bar-soft);font-size:13px}
+ .bar-filter-one{display:grid;gap:5px;font-weight:500}
+ #app .bar-filter select{height:40px;padding:0 10px;border:0;border-radius:8px;background:var(--bar-card);color:var(--ink);font:inherit;font-size:13px}
+ #app #left-panel .bar-filter .bar-clear{justify-self:start;padding:0 4px;border:0;background:none;color:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px}
 
- /* A colour, a wood or a photograph as the picture of a card. */
- .bar-pic{position:relative;overflow:hidden}
+ /* Tabs: words in one line that goes on to the side, the open one underlined. */
+ #left-panel .bar-tabs{display:flex;gap:18px;margin:0 calc(-1*var(--bar-pad)) 0 0;padding:0 var(--bar-pad) 0 0;border-bottom:1px solid var(--bar-rule);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-padding:0 var(--bar-pad)}
+ #left-panel .bar-tabs::-webkit-scrollbar{display:none}
+ .bar-finder+.bar-tabs{margin-top:12px!important}
+ #app #left-panel .bar-tabs button{flex:none;min-height:36px;padding:0;gap:6px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--bar-mute);font:inherit;font-size:13px;white-space:nowrap}
+ #app #left-panel .bar-tabs button:hover{background:none;color:var(--ink)}
+ #app #left-panel .bar-tabs button:is([aria-pressed="true"],[aria-selected="true"]){border-bottom-color:var(--ink);color:var(--ink);font-weight:600}
+ #app[data-left-bar] #left-panel .bar-tabs button:focus-visible{outline-offset:-2px}
+
+ /* What a group is called, and at its end what opens it out. */
+ .bar-about{margin:0 0 12px;font-size:13px;line-height:1.4;color:var(--bar-mute)}
+ #app[data-left-bar] #left-panel .bar-head{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:30px;margin:0 0 8px;padding:0;border:0;color:var(--ink);font-size:15px;font-weight:650;letter-spacing:-.01em}
+ #app[data-left-bar] #left-panel .bar-head>:is(b,span,h4,h5){margin:0;color:inherit;font:inherit;letter-spacing:inherit}
+ #app[data-left-bar] #left-panel .bar-head>small{min-width:0;color:var(--bar-mute);font-size:12px;font-weight:400;line-height:15px;letter-spacing:0}
+ .bar-head>.bar-link{margin-left:auto}
+ #app #left-panel .bar-link{flex:none;width:auto;height:auto;min-height:30px;padding:0 4px 0 6px;gap:3px;border:0;border-radius:8px;background:none;box-shadow:none;color:inherit;font-size:13px;font-weight:500;letter-spacing:0}
+ #app #left-panel .bar-link:hover{background:var(--bar-round)}
+ .bar-link .ic{width:15px;height:15px}
+
+ /* A picture and, under it, what it is, two in a line; colours and woods stand three in a line. What is chosen has a dark ring
+    round its picture. What cannot be taken now is faint, and its line says why. */
+ #left-panel .bar-cards{display:grid;grid-template-columns:repeat(var(--card-columns,2),minmax(0,1fr));gap:var(--card-gap);margin:0 0 24px}
+ .bar-cards.three{--card-columns:3}
+ .bar-cards>.bar-head{grid-column:1/-1;margin-bottom:-10px!important}
+ .bar-cards>*~.bar-head{margin-top:6px!important}
+ #app[data-left-bar] #left-panel .bar-card{
+  position:relative;order:0;box-sizing:border-box;width:100%;min-width:0;height:auto;min-height:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0;border:0;border-radius:0;outline-offset:4px;
+  background:none;box-shadow:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;opacity:1;overflow:visible
+ }
+ #app[data-left-bar] #left-panel .bar-card>:is(img,svg.product-art,.bar-pic){
+  position:relative;flex:none;display:block;box-sizing:border-box;width:100%;height:auto;max-width:none;aspect-ratio:1.3;object-fit:cover;margin:0;padding:0;border-radius:12px;background-color:var(--bar-tile);filter:none;overflow:hidden;pointer-events:none
+ }
+ #app[data-left-bar] #left-panel .bar-card>svg.product-art{object-fit:contain}
+ #app[data-left-bar] #left-panel .bar-card:hover>:is(img,svg.product-art,.bar-pic){outline:1px solid var(--bar-quiet);outline-offset:-1px}
+ #app[data-left-bar] #left-panel .bar-card:is([aria-pressed="true"],.on)>:is(img,svg.product-art,.bar-pic){outline:2px solid var(--bar-on);outline-offset:2px}
+ #app[data-left-bar] #left-panel .bar-card>:is(b,span:not(.bar-pic)){display:block;margin:8px 0 0;padding:0;color:inherit;font-size:13px;font-weight:500;line-height:17px;letter-spacing:-.005em;text-align:left;white-space:normal}
+ #app[data-left-bar] #left-panel .bar-card small{order:1;display:block;margin:0;padding:0;font-size:12px;font-weight:400;line-height:16px;color:var(--bar-mute);text-align:left;white-space:normal}
+ #app[data-left-bar] #left-panel .bar-card>small:empty{display:none}
+ /* A row of samples that is not opened out (panel-rows.ts). */
+ .bar-cards.one-line>:nth-child(n+4){display:none!important}
+ #app[data-left-bar] #left-panel .bar-card:is(.no,:disabled){cursor:default}
+ #app[data-left-bar] #left-panel .bar-card:is(.no,:disabled)>:is(img,svg,.bar-pic,b,span){opacity:.45}
+ #app[data-left-bar] #left-panel .bar-card:is(.no,:disabled):hover>:is(img,svg.product-art,.bar-pic){outline:0}
+ /* A name breaks between its words. One that is wider than its card on its own is parted as its language parts it. */
+ #left-panel :is(.bar-card,.bar-row,.bar-low) :is(b,small,span){hyphens:manual;overflow-wrap:break-word}
+ @supports (hyphenate-limit-chars:17 6 6){
+  #left-panel :is(.bar-card,.bar-row,.bar-low) :is(b,small,span){hyphens:auto;hyphenate-limit-chars:17 6 6}
+  #left-panel .three .bar-card :is(b,small,span){hyphenate-limit-chars:11 4 4}
+  @media (max-width:1110px){#left-panel .three .bar-card :is(b,small,span){hyphenate-limit-chars:8 4 4}}
+ }
+ /* A picture that is not one image: a colour, a wood, a photograph over its drawing. */
  .bar-pic::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #0000000f}
- .bar-pic>*{position:static;display:block;width:100%;height:100%;object-fit:cover;background-size:cover;background-position:center}
- .product-page .bar-about{margin-bottom:12px}
+ #left-panel .bar-pic>*{position:absolute;inset:0;display:block;box-sizing:border-box;width:100%;height:100%;object-fit:cover;background-size:cover;background-position:center}
+ /* The first of a long group, and the one chosen (folded-cards.ts). */
+ #left-panel .bar-folded>.bar-rest:not(.on,[aria-pressed="true"]){display:none!important}
+ /* What is ready made: two at first, and the others with See all (card-rail.ts). */
+ .card-rail{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;margin-bottom:24px}
+ .card-rail>:is(.rail-cards,[data-more]){grid-column:1/-1}
+ .card-rail>b{min-height:30px;display:flex;align-items:center;margin-bottom:8px;font-size:15px;font-weight:650;letter-spacing:-.01em}
+ .rail-tools{margin-bottom:8px}
+ .rail-cards{display:grid;grid-template-columns:repeat(var(--card-columns,2),minmax(0,1fr));gap:var(--card-gap)}
+ .rail-cards:not(.expanded)>:nth-child(n+3){display:none!important}
 
- /* One big card: the first thing to do. */
- .bar-hero{
-  display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;align-items:center;margin:0 0 20px;padding:12px 10px;border:1px solid var(--bar-plan-edge);border-radius:16px;box-shadow:0 1px 4px #8a6a3a14;
-  background:linear-gradient(90deg,var(--bar-plan) 45%,transparent 85%),linear-gradient(#0000 calc(100% - 1px),var(--bar-plan-line) 0) 0 0/20px 20px,linear-gradient(90deg,#0000 calc(100% - 1px),var(--bar-plan-line) 0) 0 0/20px 20px,var(--bar-plan)
+ /* One thing to do: a picture on squared paper, what it is, and an arrow. A chosen one has the ring of a card. */
+ #app[data-left-bar] #left-panel .bar-low{
+  display:grid;grid-template-columns:56px minmax(0,1fr) 18px;gap:11px;align-items:center;justify-content:normal;box-sizing:border-box;width:100%;height:auto;min-height:0;margin:0 0 18px;padding:7px 11px 7px 7px;border:1px solid var(--bar-line);border-radius:16px;
+  background:var(--bar-card);box-shadow:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer
  }
- .bar-hero>:is(svg,img,.bar-pic){display:block;width:100%}
- .bar-hero>:is(img,svg.product-art,.bar-pic){aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--bar-tile)}
- .bar-hero b{display:block;font-size:15px;font-weight:650;letter-spacing:-.01em}
- .bar-hero p{margin:2px 0 10px;font-size:13px;line-height:1.38;color:var(--bar-mute)}
- .bar-hero>div>div{display:flex;align-items:center;justify-content:space-between;gap:6px 4px;flex-wrap:wrap}
- .bar-hero small{display:none}
- #app .bar-do{min-height:36px;margin-left:auto;padding:0 11px 0 9px;gap:5px;border:0;border-radius:8px;background:var(--bar-tan);color:#1f1e1b;font-size:13px;font-weight:600}
- #app .bar-do:hover{background:var(--bar-tan-hover)}
- .bar-do .ic{width:16px;height:16px;stroke-width:2}
- /* One low row: a picture on squared paper, what it is, and an arrow. */
- #app .bar-low{
-  display:grid;grid-template-columns:56px minmax(0,1fr) 18px;gap:11px;align-items:center;box-sizing:border-box;width:100%;height:auto;margin:0 0 18px;padding:7px 11px 7px 7px;border:1px solid var(--bar-line);border-radius:16px;
-  background:var(--bar-card);color:var(--ink);font:inherit;text-align:left;cursor:pointer
- }
- #app .bar-low:hover{border-color:var(--bar-quiet)}
- .bar-low>i{
-  display:grid;place-items:center;aspect-ratio:1;border-radius:12px;
+ #app[data-left-bar] #left-panel .bar-low:hover{border-color:var(--bar-quiet)}
+ #app[data-left-bar] #left-panel .bar-low.on{border-color:var(--bar-on);box-shadow:0 0 0 1px var(--bar-on)}
+ #app[data-left-bar] #left-panel .bar-low>i{
+  position:relative;display:grid;place-items:center;width:auto;height:auto;aspect-ratio:1;border-radius:12px;overflow:hidden;
   background:linear-gradient(#82683f12 1px,transparent 1px) 0 0/14px 14px,linear-gradient(90deg,#82683f12 1px,transparent 1px) 0 0/14px 14px,var(--bar-soft)
  }
- .bar-low>i svg{width:72%;height:auto}
- .bar-low b{display:block;font-size:13px;font-weight:600;line-height:17px;letter-spacing:-.01em}
- .bar-low small{display:block;margin-top:1px;font-size:12px;line-height:15px;color:var(--bar-mute)}
+ .bar-low>i>svg{width:72%;height:auto}
+ .bar-low>i>.ic{width:22px;height:22px}
+ .bar-low>i>:is(img,.bar-pic){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+ #app #left-panel .bar-low b{display:block;font-size:13px;font-weight:600;line-height:17px;letter-spacing:-.01em}
+ #app #left-panel .bar-low small{display:block;margin-top:1px;font-size:12px;font-weight:400;line-height:15px;color:var(--bar-mute)}
  .bar-low>.ic{width:18px;height:18px}
-
- /* Headings, and what their line ends with. */
- .bar-head{display:flex;align-items:center;gap:8px;min-height:30px;margin-bottom:10px}
- :is(.bar-head,.card-rail)>b{font-size:15px;font-weight:650;letter-spacing:-.01em}
- .bar-head>small{font-size:13px;color:var(--bar-mute)}
- .bar-head>:is(.bar-link,.bar-look){margin-left:auto}
- #app .bar-link{min-height:30px;padding:0 4px 0 6px;gap:3px;border:0;border-radius:8px;background:none;color:inherit;font-size:13px;font-weight:500}
- #app .bar-link:hover{background:var(--bar-round)}
- .bar-link .ic{width:15px;height:15px}
- .bar-look{display:flex;padding:2px;border-radius:8px;background:var(--bar-round)}
- #app .bar-look button{width:32px;height:28px;min-height:0;padding:0;border:0;border-radius:8px;background:none;color:inherit}
- #app .bar-look button[aria-pressed="true"]{background:var(--bar-card);box-shadow:0 1px 3px #0002}
- .bar-look .ic{width:16px;height:16px}
-
- .bar-chips{display:flex;gap:8px;margin:0 calc(-1*var(--bar-pad)) 16px;padding:2px var(--bar-pad);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-padding:0 var(--bar-pad)}
- .bar-chips.wrap{flex-wrap:wrap;margin:0 0 22px;padding:0}
- #app .bar-chips button{
-  flex:none;min-height:35px;padding:0 13px;gap:7px;border:1px solid var(--bar-field);border-radius:16px;background:var(--bar-card);color:var(--ink);font-size:13px;font-weight:500;white-space:nowrap
- }
- #app .bar-chips button:hover{border-color:var(--bar-quiet)}
- #app .bar-chips button:is([aria-pressed="true"],[aria-selected="true"]){border-color:var(--bar-on);background:var(--bar-on);color:var(--bar-on-ink)}
- .bar-chips i{font-size:15px;font-style:normal;line-height:1}
- .bar-chips i .ic{width:16px;height:16px;display:block}
- .bar-chips small{font-size:12px;opacity:.65}
-
- /* Cards, two in a line. A card is a choice (`aria-pressed`) or puts something in (its +). */
- .bar-cards{display:grid;grid-template-columns:repeat(var(--card-columns,2),minmax(0,1fr));gap:var(--card-gap,12px);margin-bottom:24px}
- .bar-cards.three{--card-columns:3;--card-gap:8px}
- #app .bar-cards.three .bar-card{padding:5px}
- #app .bar-cards.three .bar-card>.bar-pic{aspect-ratio:1.3}
- #app .bar-cards.three .bar-card>:is(b,small){grid-column:1/-1;margin-left:3px;margin-right:2px}
- .bar-cards>.bar-head{grid-column:1/-1;margin:0}
- .bar-cards>*~.bar-head{margin-top:14px}
- /* A panel of tabs with all its pages on one (panel-tabs.ts). */
- #app[data-left-bar] .all-beside>[role="tabpanel"][hidden]{display:block!important}
- /* The first of a long group, and the one chosen (folded-cards.ts). */
- .bar-folded>:nth-child(n+5):not(.on),.bar-folded:has(>.on:nth-child(n+5))>:nth-child(4){display:none!important}
- #app .bar-card{
-  position:relative;box-sizing:border-box;width:100%;min-width:0;height:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto 1fr;align-content:start;align-items:start;justify-content:normal;gap:0 6px;
-  padding:6px 6px 7px;border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card);box-shadow:0 1px 3px #2b20120f;color:var(--ink);font:inherit;text-align:left;cursor:pointer
- }
- #app .bar-card[aria-pressed]:not(:has(.bar-use)){grid-template-rows:auto auto auto}
- #app .bar-card:hover{border-color:var(--bar-quiet);box-shadow:0 4px 14px #2b20121c}
- #app .bar-card:is([aria-pressed="true"],.on){border-color:var(--bar-on);box-shadow:0 0 0 1px var(--bar-on)}
- #app .bar-card.no{opacity:1;cursor:default}
- #app .bar-card.no>:is(img,svg,b,span){opacity:.45}
- #app .bar-card>:is(img,svg.product-art,.bar-pic){display:block;grid-column:1/-1;width:100%;height:auto;max-width:none;aspect-ratio:1.6;object-fit:cover;padding:0;border-radius:8px;background:var(--bar-tile);filter:none;overflow:clip;pointer-events:none}
- #app .bar-card>svg.product-art{object-fit:contain}
- #app .bar-card>:is(b,span){grid-column:1/-1;margin:7px 4px 0;font-size:13px;font-weight:600;line-height:1.25;letter-spacing:-.005em;white-space:normal}
- #app .bar-card>small{grid-column:1/-1;margin:2px 4px 0;font-size:12px;font-weight:400;line-height:1.35;color:var(--bar-mute);white-space:normal}
- :is(.bar-card,.bar-row) :is(b,small){hyphens:auto;overflow-wrap:anywhere}
- #app .bar-plus{box-sizing:border-box;width:28px;height:28px;min-height:0;display:grid;place-items:center;padding:0;border:1px solid var(--bar-field);border-radius:50%;background:var(--bar-card);color:var(--ink)}
- .bar-plus .ic{width:16px;height:16px}
- /* Over the corner of the picture: the words have the whole width. */
- .bar-card>.bar-plus{position:absolute;top:10px;right:10px}
- #app .bar-card:hover>.bar-plus{border-color:var(--bar-on);background:var(--bar-on);color:var(--bar-on-ink)}
- .bar-use{
-  grid-column:1/-1;align-self:end;display:flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;height:32px;margin-top:8px;padding:0 2px;
-  border:1px solid var(--bar-field);border-radius:8px;background:var(--bar-card);font-size:12px;font-style:normal;font-weight:600;white-space:nowrap
- }
- .bar-use .ic{width:14px;height:14px;stroke-width:2}
- .bar-card:hover>.bar-use{border-color:var(--bar-tan);background:var(--bar-tan);color:#1f1e1b}
- .bar-nothing{display:grid;justify-items:start;gap:12px;margin:0 0 24px;padding:15px;border-radius:12px;background:var(--bar-tag);font-size:13px;line-height:1.45}
+ /* A button of the panel's width. */
+ #app #left-panel .bar-wide{width:100%;min-height:42px;margin:0 0 24px;padding:6px 12px;border:1px solid var(--bar-field);border-radius:12px;background:none;box-shadow:none;color:inherit;font-size:13px;font-weight:600}
+ #app #left-panel .bar-wide:hover{border-color:var(--bar-quiet)}
+ #app #left-panel .bar-do{min-height:36px;margin:0;padding:0 11px 0 9px;gap:5px;border:0;border-radius:8px;background:var(--bar-tan);color:#1f1e1b;font-size:13px;font-weight:600}
+ #app #left-panel .bar-do:hover{background:var(--bar-tan-hover)}
+ .bar-do .ic{width:16px;height:16px;stroke-width:2}
+ .bar-nothing{display:grid;justify-items:start;gap:12px;margin:0 0 24px;padding:15px;border-radius:12px;background:var(--bar-soft);font-size:13px;line-height:1.45}
  .bar-nothing p{margin:0}
- #app .bar-nothing .bar-do{margin:0}
 
- /* One under the other, with a small picture before the name. */
- .as-list .bar-cards{--card-columns:1;--card-gap:8px}
- #app .as-list .bar-cards .bar-card{grid-template-columns:84px minmax(0,1fr) auto;grid-template-rows:1fr 1fr;column-gap:12px;padding:6px 10px 6px 6px}
- #app .as-list .bar-cards .bar-card>:is(img,svg.product-art,.bar-pic){grid-column:1;grid-row:1/3;width:84px!important;aspect-ratio:1.5}
- #app .as-list .bar-cards .bar-card>:is(b,span){grid-column:2;grid-row:1;align-self:end;margin:0}
- #app .as-list .bar-cards .bar-card>small{grid-column:2;grid-row:2;margin:2px 0 0}
- .as-list .bar-cards .bar-card>.bar-plus{position:static;grid-column:3;grid-row:1/3;align-self:center}
-
- /* One line of cards to page through (card-rail.ts). */
- .card-rail{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;min-width:0;gap:0 8px;margin-bottom:24px}
- .card-rail>:is(.rail-cards,[data-more],.bar-about){grid-column:1/-1}
- .card-rail>.bar-about{margin:0 0 10px}
- .card-rail>b{min-height:30px;display:flex;align-items:center}
- .rail-tools,.rail-paging{display:flex;align-items:center;gap:6px}
- #app .rail-paging button{width:30px;height:30px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--bar-round);color:inherit;font:18px/1 system-ui}
- #app .rail-paging button:hover{background:var(--bar-hover)}
- .rail-cards{display:flex;gap:var(--card-gap,12px);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}
- .rail-cards:not(.expanded){margin:0 calc(-1*var(--bar-pad));padding:2px var(--bar-pad) 4px;scroll-padding:0 var(--bar-pad)}
- .rail-cards>*{scroll-snap-align:start}
- #app .rail-cards:not(.expanded)>*{flex:0 0 128px;width:128px}
- #app .rail-cards .bar-card>:is(b,small){grid-column:1/-1}
-
- /* Rows, one under the other: each opens something. */
- .bar-rows{display:grid;gap:8px;margin-bottom:24px}
- #app .bar-row{
-  box-sizing:border-box;width:100%;min-height:58px;height:auto;display:grid;grid-template-columns:38px minmax(0,1fr) auto auto;align-items:center;justify-content:normal;gap:9px;padding:9px;
-  border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card);box-shadow:0 1px 3px #2b20120f;color:var(--ink);font:inherit;text-align:left;cursor:pointer
+ /* Rows, one under the other with a thin line between them: each opens or switches something. */
+ .bar-rows{display:grid;margin-bottom:24px}
+ #app[data-left-bar] #left-panel .bar-row{
+  box-sizing:border-box;width:100%;height:auto;min-height:0;display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;align-items:center;justify-content:normal;gap:0 11px;padding:9px 0;
+  border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer
  }
- #app .bar-row:hover{border-color:var(--bar-quiet)}
+ #app[data-left-bar] #left-panel .bar-row+.bar-row{border-top:1px solid var(--bar-rule)}
  .bar-row>*{grid-row:1}
- .bar-row>i{grid-column:1;width:38px;height:38px;display:grid;place-items:center;border-radius:8px;background:var(--bar-tile);font-style:normal}
+ .bar-row>i{grid-column:1;position:relative;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--bar-tile);font-style:normal}
+ .bar-row:hover>i{outline:1px solid var(--bar-quiet);outline-offset:-1px}
  .bar-row>i .ic{width:19px;height:19px}
- .bar-row>span{grid-column:2;min-width:0}
- .bar-row b{display:block;font-size:13px;font-weight:600;line-height:1.3}
- .bar-row small{display:block;margin-top:1px;font-size:12px;line-height:1.35;color:var(--bar-mute)}
+ .bar-row>span{grid-column:2;min-width:0;display:flex;flex-direction:column}
+ .bar-row b{display:block;font-size:13px;font-weight:500;line-height:17px;letter-spacing:-.005em}
+ .bar-row small{order:1;font-size:12px;font-weight:400;line-height:16px;color:var(--bar-mute)}
  .bar-row>.ic{grid-column:4;width:16px;height:16px;color:var(--bar-quiet)}
+
+ /* What few need, under a heading that opens it: what it holds now is said under its name. */
+ #app[data-left-bar] #left-panel .bar-fold{margin:0 0 24px;padding:0;border-radius:0;background:none}
+ #app[data-left-bar] #left-panel .bar-fold>summary{
+  display:grid;grid-template-columns:minmax(0,1fr) 16px;align-items:center;gap:0 8px;min-height:30px;padding:0;color:var(--ink);font-size:15px;font-weight:650;letter-spacing:-.01em;list-style:none;cursor:pointer
+ }
+ .bar-fold>summary::-webkit-details-marker{display:none}
+ .bar-fold>summary>b{font:inherit}
+ #left-panel .bar-fold>summary>small{grid-column:1;font-size:12px;font-weight:400;line-height:16px;letter-spacing:0;color:var(--bar-mute);white-space:normal}
+ #app[data-left-bar] #left-panel .bar-fold>summary::after{content:"";grid-area:1/2;justify-self:center;width:6px;height:6px;margin:0;border:solid var(--bar-quiet);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+ #app[data-left-bar] #left-panel .bar-fold[open]>summary{margin-bottom:8px}
+ #app[data-left-bar] #left-panel .bar-fold[open]>summary::after{transform:rotate(135deg)}
+
+ /* A setting: its name, and after it its number or its choices. A thin line stands between two. */
+ #app[data-left-bar] #left-panel :is(.bar-setting,.door-hang:not(.bar-head),.resize-field-control>.size-row){
+  display:flex;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:6px 10px;box-sizing:border-box;width:auto;min-height:46px;margin:0;padding:6px 0;border:0;border-radius:0;background:none;color:var(--ink);font-size:13px;font-weight:500;line-height:1.3
+ }
+ #app[data-left-bar] #left-panel :is(.bar-setting,.door-hang)>span:first-child{flex:0 1 auto;color:inherit;font:inherit}
+ #app[data-left-bar] #left-panel :is(.bar-setting,.door-hang:not(.bar-head),.resize-field-control):not([hidden])~:is(.bar-setting,.door-hang:not(.bar-head),.resize-field-control){border-top:1px solid var(--bar-rule)}
+ #app[data-left-bar] #left-panel :is(.bar-number,.size-field){
+  flex:none;display:flex;align-items:center;gap:4px;box-sizing:border-box;width:88px!important;max-width:none;height:34px;margin:0;padding:0 10px;border:0;border-radius:8px;background:var(--bar-soft)
+ }
+ #app[data-left-bar] #left-panel :is(.bar-number,.size-field):focus-within{outline:2px solid var(--acc);outline-offset:1px}
+ #app[data-left-bar] #left-panel :is(.bar-number,.size-field) input{
+  flex:1;width:0!important;min-width:0;height:34px;min-height:0!important;margin:0;padding:0!important;border:0!important;outline:0;background:none;color:var(--ink);font:inherit;font-size:13px!important;font-weight:600;text-align:right;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield
+ }
+ #app[data-left-bar] #left-panel :is(.bar-number,.size-field) input::-webkit-inner-spin-button{appearance:none;margin:0}
+ #app[data-left-bar] #left-panel :is(.bar-number,.size-field) small{font-size:12px;font-weight:400;color:var(--bar-mute)}
+ #app[data-left-bar] #left-panel .resize-field-control:not(.run-size){margin:0;padding:0}
+ #app[data-left-bar] #left-panel .resize-field-control .size-range{height:26px;margin:-4px 0 8px}
+ /* Its choices, side by side: what is chosen has the ring too. */
+ #app[data-left-bar] #left-panel :is(.bar-options,.door-hang-seg):not([hidden]){display:flex;flex-wrap:wrap;gap:6px;padding:0;border-radius:0;background:none}
+ #app[data-left-bar] #left-panel :is(.bar-options,.door-hang-seg) button:not([hidden]){
+  flex:none;width:auto;min-width:0;height:auto;min-height:34px;padding:0 11px;gap:6px;border:0;border-radius:8px;background:var(--bar-soft);box-shadow:none;color:var(--ink);font:inherit;font-size:13px;font-weight:500;white-space:nowrap
+ }
+ #app[data-left-bar] #left-panel :is(.bar-options,.door-hang-seg) button:hover{background:var(--bar-round)}
+ #app[data-left-bar] #left-panel :is(.bar-options,.door-hang-seg) button:is(.on,[aria-pressed="true"]){background:none;box-shadow:inset 0 0 0 2px var(--bar-on)}
+ #app[data-left-bar] #left-panel .bar-options{margin:0 0 24px}
+ #app[data-left-bar] #left-panel .bar-options+.bar-options{margin-top:-14px}
+ #app[data-left-bar] #left-panel .bar-setting .bar-options{margin:0}
+
+ /* What stands under its own heading ends with the space of a group, whatever it ends with. */
+ #app[data-left-bar] #left-panel :is(.bar-group,.mp-row){margin:0 0 24px}
+
+ /* A panel of tabs with all its pages on one (panel-tabs.ts). */
+ #app[data-left-bar] #left-panel .all-beside>[role="tabpanel"][hidden]{display:block!important}
 }
+@media (min-width:901px) and (prefers-reduced-motion:no-preference){.bar-tabs{scroll-behavior:smooth}}
