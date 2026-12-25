@@ -231,11 +231,17 @@ export function wallBox(studio: Studio, w: StudioWall) {
  * stands by default), `back` the other, which is a room's too where the wall divides two. */
 export type WallSide = 'front' | 'back';
 
+/** Whether the faces of two walls that meet at a corner stop there, in a step, rather than cross. Where one wall carries
+ * the other on almost in line and they differ in thickness, their faces are nearly parallel and would cross far from the
+ * corner, past the end of either wall's solid. `cos` and `sin` are those of the turn from one into the other. */
+export const stepsAtCorner = (thickness: number, next: number, cos: number, sin: number): boolean =>
+  cos > 0 && Math.abs(thickness - next) > Math.max(thickness, next) * Math.abs(sin);
+
 /** One face of the wall on the floor (its room side unless `side` says the back): the length a tape measure reads
  * along it. At each end it runs to where it meets the face of the wall next round the corner on that side (at a
  * junction of several walls, the nearest one turning towards this face; its face towards this wall, whichever way it
- * was drawn); at a free end, or where the wall just carries straight on, it stops at the corner. `start` and `end` are
- * measured along the wall from corner `a`, on either side. */
+ * was drawn); at a free end, or where the wall just carries straight on or almost (stepsAtCorner), it stops at the
+ * corner. `start` and `end` are measured along the wall from corner `a`, on either side. */
 export function wallFace(studio: Studio, w: StudioWall, side: WallSide = 'front') {
   const line = wallLine(studio, w);
   if (!line) return null;
@@ -256,7 +262,7 @@ export function wallFace(studio: Studio, w: StudioWall, side: WallSide = 'front'
     }
     if (!next) return fallback;
     const det = line.ux * next.ez - line.uz * next.ex;
-    if (Math.abs(det) < 1e-6) return fallback;
+    if (Math.abs(det) < 1e-6 || stepsAtCorner(w.thickness, next.thickness, -(dx * next.ex + dz * next.ez), det)) return fallback;
     // That wall's face towards this one: across it, back the way the sweep came.
     const qx = at.x + sweep * next.ez * next.thickness / 2 - x0, qz = at.z - sweep * next.ex * next.thickness / 2 - z0;
     return (qx * next.ez - qz * next.ex) / det;
