@@ -1,4 +1,3 @@
-import { sizeCanvasAdd } from './canvas-add-sizing';
 import { sizeCanvasHandle } from './canvas-handle-sizing';
 import { scrubberBottom } from './dimension-scrubber-label';
 import { shapeHandleVisible } from './shape-handle-visibility';
@@ -84,7 +83,7 @@ export function createLabelLayout({
     /** What stands in the view before the sizes find their place: the tools on it, and the handles of a fitting. */
     function standing(r) {
         const handles = renderState.itemEdgeHandles?.length ? renderState.itemEdgeHandles : [...document.querySelectorAll('.item-resize-handle')];
-        return renderState.labs.filter(l => l.el.matches('.wardrobe-actions,.ground-rotate,.wardrobe-name,.lbl.add')).map(l => ({ ...onPage(l.p, l.owner, r), ...labelSize(l) }))
+        return renderState.labs.filter(l => l.el.matches('.wardrobe-actions,.ground-rotate,.wardrobe-name')).map(l => ({ ...onPage(l.p, l.owner, r), ...labelSize(l) }))
             .concat(handles.filter(el => !el.hidden).map(el => {
                 const b = el.getBoundingClientRect();
                 return { x: b.left - r.left + b.width / 2, y: b.top - r.top + b.height / 2, w: b.width, h: b.height };
@@ -112,7 +111,7 @@ export function createLabelLayout({
         overlay?.orient();
         const r = canvasBox(resources.cv), left = SPACE, right = r.width - SPACE;
         new Set(renderState.labs.map(l => l.owner).filter(Boolean)).forEach(owner => owner.updateWorldMatrix(true, false));
-        renderState.labs.forEach(l => { sizeCanvasAdd(l, resources.cam, r); sizeCanvasHandle(l, resources.cam, r); });
+        renderState.labs.forEach(l => { sizeCanvasHandle(l, resources.cam, r); });
         updateItemResizeHandles();
         updateMoveIcons();
         let bar = null;

@@ -24,7 +24,7 @@ export function bindPillAddMenu({ dom, commands, elements }) {
 export function bindPillMenuDismiss({ dom, lifetime, elements }) {
     const { window } = dom;
     lifetime.listen(window, 'pointerdown', e => {
-        if (!e.target.closest(dom.selector('#pill-menu,.lbl.add'))) {
+        if (!e.target.closest(dom.selector('#pill-menu'))) {
             elements.pillMenu.hidden = true;
         }
     }, true);

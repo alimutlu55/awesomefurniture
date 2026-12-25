@@ -280,10 +280,6 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         $('#sec-plus').disabled = model.activeCabinet().state.n >= mn;
         syncKneeSpaceCard(dom, model.activeCabinet());
     }
-    function openPillMenu(btn) {
-        showPop(null, '#pop2');
-        $('#px').focus({ preventScroll: true });
-    }
     /** Takes a step of the history, or says that there is `none`. It ends what waited for a wall, and selects nothing by itself:
      * the piece the step is about is selected where one was, and a selected piece that the step takes away lets go. */
     function step(take, none) {
@@ -396,5 +392,5 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         $('#ifin').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.f || null) === (it.f || null)));
         syncResizeFields(p);
     }
-    return { syncResponsive, selectCabinet, addCabinet, wardrobeUI, editableItemClearance, spaceUnder, editableDividerClearance, dividerUI, movementUI, reopenItemPanel, closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, ui, inside, goUp, crumbUI, clearFocus, sectionsUI, openPillMenu, renderAddChoices, undo, redo, setCabinetPose, showInside, sideFor, dockPop, foldPanel, unfoldPanels, placePop, showPop, popUI, swapPop, itemUI, divWord, bar, hidePop };
+    return { syncResponsive, selectCabinet, addCabinet, wardrobeUI, editableItemClearance, spaceUnder, editableDividerClearance, dividerUI, movementUI, reopenItemPanel, closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, ui, inside, goUp, crumbUI, clearFocus, sectionsUI, renderAddChoices, undo, redo, setCabinetPose, showInside, sideFor, dockPop, foldPanel, unfoldPanels, placePop, showPop, popUI, swapPop, itemUI, divWord, bar, hidePop };
 }

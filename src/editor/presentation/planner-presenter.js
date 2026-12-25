@@ -178,7 +178,7 @@ export function createPlannerPresenter({ studioCtx, catalogSource, planInBackgro
         // Auto design plans wardrobes; a kitchen cabinet is filled with Add item.
         if (!allowAutoDesign(model.activeCabinet().state)) {
             if (furnitureTraits(model.activeCabinet().state).autoDesign) return;
-            shell.toast('Select a cabinet, then choose Add fitting.');
+            shell.toast('Select a cabinet, then choose Fittings.');
             return;
         }
         if (!wizardEl()) return;

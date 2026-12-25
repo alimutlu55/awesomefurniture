@@ -233,7 +233,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     /** @type {ReadonlyMap<number, string>} */
     let doorsBeside = new Map();
     const { buildCabinet, moveSplitHandles } = createCabinetLayoutRenderer({ studioCtx, maxReach: () => model.scene.maxReach, getWidthSegments: widthSegments, getSideRoom: sideRoom, dom, createDividerClearances, renderState,
-        geometry, resources, getRenderDesign: () => renderPiece.state, getChosen: () => renderPiece.chosen, chooseSpace: space => selectionState.change({ inside: { space } }), box, prism, flatShape, shapeInspector, picking, label, garment, handbag,
+        geometry, resources, getRenderDesign: () => renderPiece.state, getChosen: () => renderPiece.chosen, box, prism, flatShape, shapeInspector, picking, label, garment, handbag,
         trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState });
 
     let frontSceneKey, designsKey, cornerWidths = new Map();

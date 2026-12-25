@@ -68,7 +68,7 @@ test('a handle that is held is its drawn size, so the angle or size it shows can
     }
 });
 
-test('every handle on the model follows the rule; names, measurements and Add item do not', () => {
+test('every handle on the model follows the rule; names and measurements do not', () => {
     for (const classes of ['lbl ground-rotate', 'lbl ground-rotate room-handle piece-turn', 'lbl shape-handle room-handle room-grip', 'lbl shape-handle room-handle split-handle',
         'lbl shape-handle room-handle point', 'lbl shape-handle point', 'lbl array-grip', 'item-resize-handle']) {
         const { camera, scale } = fixture(classes);
@@ -76,7 +76,7 @@ test('every handle on the model follows the rule; names, measurements and Add it
         assert.equal(scale(), HANDLE_LEAST, classes);
     }
     // A handle that carries words (a shape handle with its measurement, a room pill) stays readable.
-    for (const classes of ['lbl dim', 'lbl add', 'lbl wardrobe-name', 'lbl shape-handle', 'lbl shape-handle room-pill']) {
+    for (const classes of ['lbl dim', 'lbl wardrobe-name', 'lbl shape-handle', 'lbl shape-handle room-pill']) {
         const { camera, scale } = fixture(classes);
         camera.position.z = 6000; camera.updateMatrixWorld();
         assert.equal(scale(), undefined, classes);

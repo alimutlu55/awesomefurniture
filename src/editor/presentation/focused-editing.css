@@ -4,7 +4,7 @@
  :not([data-left-bar]).props-open:has(#left[data-context-section="resize"]),
  :not([data-left-bar]):has(:is(#pop3,#pop4)[data-context-section="resize"].show),
  :has(.item-resize-handle.resizing)
-) :is(#view-modes,#topright,#topleft,#toolbar,#br,#hint,.contextual-popover,.lbl.add){
+) :is(#view-modes,#topright,#topleft,#toolbar,#br,#hint,.contextual-popover){
  display:none!important;
 }
 

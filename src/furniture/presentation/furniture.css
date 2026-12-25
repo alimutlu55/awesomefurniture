@@ -178,8 +178,6 @@ svg.kitchen-art{filter:none}
 }
 .front-panel>.hp-head:not([hidden])~[role="tabpanel"] .leaf-panel>:is(.door-hang:first-child,.lp-bar+.door-hang),
 .front-panel>.hp-head:not([hidden])~[role="tabpanel"] .leaf-panel>[data-row="style"]>h4{display:none}
-/* The Add fitting pill keeps as much room after its words as its plus has before it. */
-#labels .lbl.add.compact{padding-right:14px}
 /* "All 54" starts where its row does. */
 @media (max-width:900px){
 .leaf-panel .mp-more{margin-left:-6px}

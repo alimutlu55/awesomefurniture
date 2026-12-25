@@ -22,7 +22,6 @@ export interface SceneInspector {
   updateItemBar(): void;
   editableDividerClearance(element: HTMLElement, index: number, side: 'before' | 'after'): void;
   editableItemClearance(element: HTMLElement, bay: number, index: number, side: string): void;
-  openPillMenu(button: HTMLElement): void;
   selectCabinet(id: number, refresh?: boolean): void;
   setCabinetPose(key: 'x' | 'y' | 'z' | 'angle', value: number): void;
 }

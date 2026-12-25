@@ -18,8 +18,7 @@ import { createFittingRenderer } from './fitting-renderer.js';
 import { FOOT_ROOM_CM, openFloorsOf } from '../../furniture/domain/wardrobe/open-floor';
 import { backFaceOf, besideInnerFrontDepth, fittingDepth, fittingSetbackOf, interiorFloorOf, partitionDepthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../furniture/domain/wardrobe/carcass';
 import { innerFrontFit, innerFrontThickness } from '../../furniture/domain/wardrobe/front-values';
-import { doorFit, fittingDepthOf, frontInside, partitionInside } from '../../furniture/domain/wardrobe/door-fit';
-import { fixedTopFronts } from '../../furniture/domain/kitchen/owned-fronts';
+import { fittingDepthOf, frontInside, partitionInside } from '../../furniture/domain/wardrobe/door-fit';
 import { measureNumber, unitSuffix } from '../../kit/presentation/editor-format.js';
 import { WardrobePlanner } from '../../furniture/domain/planner/wardrobe-planner.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../../furniture/domain/geometry/shared-board-spans';
@@ -29,10 +28,9 @@ import { createBoardFocus } from '../../furniture/presentation/board-focus';
 import { isKitchen } from '../../design/domain/furniture/furniture-traits';
 import { isSingleBoardUnit } from '../../design/domain/kitchen/kitchen-units';
 import { drawKitchenFixture } from './kitchen-fixture-renderer';
-import { placeSpaceAddButton } from './space-add-button.js';
 import { decorateMeasurementBadge } from '../../kit/presentation/components/measurement-badge';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
-export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefined, getWidthSegments = () => [], getSideRoom = () => undefined, dom, createDividerClearances, renderState, geometry, resources, getRenderDesign, getChosen, chooseSpace, box, prism, flatShape, shapeInspector, picking, label, garment, handbag, trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState }) {
+export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefined, getWidthSegments = () => [], getSideRoom = () => undefined, dom, createDividerClearances, renderState, geometry, resources, getRenderDesign, getChosen, box, prism, flatShape, shapeInspector, picking, label, garment, handbag, trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState }) {
     requireStudioCtx(studioCtx, 'createCabinetLayoutRenderer');
     const { roofDividerMesh } = createRoofDividerMesh({ studioCtx });
     const { renderPieceMethods } = createMethodModels({ studioCtx, resources }), { renderWallStrips } = createWallStripModels({ studioCtx });
@@ -135,7 +133,6 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
         renderState.settling = [];
         renderState.Gr = new THREE.Group();
         resources.scene.add(renderState.Gr);
-        // The piece built: what its labels ask of it later, frame by frame (the Add pill: whether a shut front covers it).
         const cabinet = renderState.renderCabinet;
         // A sink or hob placed on its own is just the fixture: no carcass, sections or shadow.
         const owned = [], focused = renderState.renderActive && selectionState.focusOn;
@@ -171,7 +168,6 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
         const itemDims = (i, j) => drawItemDims(i, j, w, d, h, maxReach());
         const stock = wardrobePanelThickness(studioCtx, getRenderDesign()), open = openFloorsOf(getRenderDesign());
         let x = -w / 2 + stock, noFreeSpace = false;
-        const fixedFronts = fixedTopFronts(studioCtx, rd);
         ws.forEach((sw, i) => {
             // While the skeleton is edited on a phone, the model shows only the panels and their handles.
             const shapeFocus = shapeSheetOpen();
@@ -316,10 +312,6 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             else if (!sel && getChosen().item < 0) {
                 ho.userData.label = label(new V(cx, iy + H + stock + 8, d / 2), 'W ' + measureNumber(sw) + unitSuffix(), 'lbl dim hover-dim net');
             }
-            if (selected && getChosen().item < 0 && !(getChosen().divider >= 0) && !interactionState.moveMode && !selectionState.placingDoors)
-                placeSpaceAddButton({ dom, geometry, space: getChosen().space, chooseSpace, inspector, renderState, V, i, x, d, iy,
-                    covered: (px, py) => !!cabinet && (picking.frontBlocks(cabinet, px, py) || picking.slidingCovers(cabinet, px, py))
-                        || fixedFronts.some(f => px + rd.w / 2 > f.x0 && px + rd.w / 2 < f.x1 && py > f.y0 && py < f.y1), seam: doorFit(studioCtx, getRenderDesign()).reveal });
             if (chosenSpace) {
                 const from = chosenSpace.y0 - chosenSpace.foot; let glow;
                 if (chosenSpace.sloped) {

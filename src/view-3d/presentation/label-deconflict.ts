@@ -1,5 +1,5 @@
 /** Keeps in-scene measurements readable: after every label is placed, a measurement that would sit on a control (an
- * item handle, the + buttons, the toolbar and the top bars) or on another measurement is nudged to the nearest free spot
+ * item handle, the toolbar and the top bars) or on another measurement is nudged to the nearest free spot
  * beside its own line. It runs right after positionLabels has written each label's transform for this frame, and
  * appends the nudge to that transform, so nothing accumulates between frames. Controls never move; a read-only figure
  * that finds no free spot is hidden for that frame rather than left on top of something. */
@@ -7,7 +7,7 @@
 /** Measurements that may be nudged, most important first: what is being dragged, then sizes, then gaps. */
 const MOVABLE = ['.assist-size', '.assist-gap', '.item-dimension', '.clearance', '.rail-height', '.space-ruler', '.dim:not(.hover-dim):not(.reach-dimension)'];
 /** Things a measurement must never cover. */
-const FIXED = '.item-resize-handle:not([hidden]), .lbl.add, .lbl.shape-handle, .lbl.array-grip, .ground-rotate, .wardrobe-actions, [data-editor-id="toolbar"], [data-editor-id="toolbar"] .contextual-head, '
+const FIXED = '.item-resize-handle:not([hidden]), .lbl.shape-handle, .lbl.array-grip, .ground-rotate, .wardrobe-actions, [data-editor-id="toolbar"], [data-editor-id="toolbar"] .contextual-head, '
   + '[data-editor-id="view-modes"], [data-editor-id="topright"], [data-editor-id="topleft"], [data-editor-id="bl"], [data-editor-id="br"]';
 const GAP = 3;
 

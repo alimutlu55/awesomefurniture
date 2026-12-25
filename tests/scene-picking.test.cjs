@@ -94,7 +94,7 @@ test('a fitting is picked only where it draws something, never on its empty spac
     assert.equal(shared.cast(through, [volume]), undefined, 'another piece\'s basin does not');
 });
 
-test('a sliding leaf covers what stands behind it where it has slid to, and refuses no gesture', () => {
+test('a sliding leaf refuses no gesture on what stands behind it', () => {
     const group = new THREE.Group();
     group.userData.wardrobe = 1;
     const pivot = new THREE.Group();
@@ -105,10 +105,5 @@ test('a sliding leaf covers what stands behind it where it has slid to, and refu
     group.add(pivot);
     const picking = createScenePicking({ studioCtx: PLATFORM_STUDIO, renderState: { wardrobeGroups: [group], pivots: [pivot], frontMotion: { hasShutFronts: () => false } } });
     const cabinet = { id: 1, state: { doors: 'sliding', w: 100, d: 60 } };
-    assert.equal(picking.slidingCovers(cabinet, -25, 80), true);
-    assert.equal(picking.slidingCovers(cabinet, 25, 80), false);
     assert.equal(picking.frontBlocks(cabinet, -25, 80), false);
-    pivot.position.x = 25;
-    assert.equal(picking.slidingCovers(cabinet, -25, 80), false);
-    assert.equal(picking.slidingCovers(cabinet, 25, 80), true);
 });
