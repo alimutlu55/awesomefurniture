@@ -49,28 +49,28 @@ export function createFrontHandlePanel({ studioCtx }: { readonly studioCtx: Stud
       showHandleFinish(wrap, h.none ? colours[0]?.key : h.finish);
       const cards = allowedHandles.map(k => {
         const chosen = !h.none && h.kind.key === k.key;
-        return `<button type="button" class="mp-card mp-handle${chosen ? ' on' : ''}" data-leaf-handle-kind="${esc(k.key)}" aria-pressed="${chosen}">`
+        return `<button type="button" class="mp-card mp-handle bar-card${chosen ? ' on' : ''}" data-leaf-handle-kind="${esc(k.key)}" aria-pressed="${chosen}">`
           + `${handleArt(k, colour)}<b>${esc(k.name)}</b></button>`;
       }).join('')
-        + (pushOffered || h.none ? `<button type="button" class="mp-card mp-handle${h.none ? ' on' : ''}" data-leaf-handle-none aria-pressed="${h.none}">`
+        + (pushOffered || h.none ? `<button type="button" class="mp-card mp-handle bar-card${h.none ? ' on' : ''}" data-leaf-handle-none aria-pressed="${h.none}">`
         + pushArt + '<b>Push to open</b></button>' : '');
 
       const dotFinishes = !h.none && !colours.some(f => f.key === h.finish) ? [knownFinish(h.finish), ...colours] : colours;
-      const dots = h.none ? '' : `<section class="mp-row" data-row="colour"><h4>Colour</h4><div class="hp-dots">${
+      const dots = h.none ? '' : `<section class="mp-row" data-row="colour"><h4 class="bar-head">Colour</h4><div class="hp-dots bar-cards three">${
         dotFinishes.map(f => {
           const chosen = h.finish === f.key;
-          return `<button type="button" class="hp-dot${chosen ? ' on' : ''}" data-leaf-handle-finish="${esc(f.key)}" aria-pressed="${chosen}">`
-            + `<i style="background:${f.colour}" aria-hidden="true"></i><span>${esc(f.name)}</span></button>`;
+          return `<button type="button" class="hp-dot bar-card${chosen ? ' on' : ''}" data-leaf-handle-finish="${esc(f.key)}" aria-pressed="${chosen}">`
+            + `<i class="bar-pic" style="background:${f.colour}" aria-hidden="true"></i><span>${esc(f.name)}</span></button>`;
         }).join('')}</div></section>`;
 
-      const sizes = h.none || h.kind.sizes.length <= 1 ? '' : `<section class="mp-row" data-row="size"><h4>Size</h4><div class="lp-chips">${
+      const sizes = h.none || h.kind.sizes.length <= 1 ? '' : `<section class="mp-row" data-row="size"><h4 class="bar-head">Size</h4><div class="lp-chips bar-options">${
         h.kind.sizes.map(sz => {
           const chosen = h.size === sz;
           return `<button type="button" class="lp-chip${chosen ? ' on' : ''}" data-leaf-handle-size="${sz}" aria-pressed="${chosen}">${sz === 'full' ? 'Full height' : `${sz} mm`}</button>`;
         }).join('')}</div></section>`;
       const said = h.none ? '' : on.note?.(h.kind) ?? '';
 
-      wrap.innerHTML = scopeBar(!!own, on.noun) + `<section class="mp-row" data-row="style"><h4>Handle</h4><div class="mp-cards">${cards}</div></section>`
+      wrap.innerHTML = scopeBar(!!own, on.noun) + `<section class="mp-row" data-row="style"><h4 class="bar-head">Handle</h4><div class="mp-cards bar-cards">${cards}</div></section>`
         + (said ? `<p class="door-style-note">${esc(said)}</p>` : '') + dots + sizes;
 
       const choose = (handle: LeafHandleOverride | null) => { on.set(handle); render(); };

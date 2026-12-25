@@ -118,14 +118,18 @@ svg.kitchen-art{filter:none}
 #app #menu .reach-switch:focus-visible,#app #menu .reach-field input:focus-visible{outline:2px solid var(--ink,#3d3528);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){#app #menu .reach-switch,#app #menu .reach-switch i{transition:none}}
 /* Door hinge and handle side selector in Fronts and Item panels. */
+@media (max-width:900px){
 .door-hang{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px}
+}
 .door-hang[hidden]{display:none!important}
+@media (max-width:900px){
 .door-hang>span{font-size:12px;font-weight:600;color:var(--mute,#7d725f)}
 .door-hang-seg{display:inline-flex;gap:3px;padding:3px;border-radius:12px;background:rgba(0,0,0,.05)}
 .door-hang-seg button{min-width:48px;height:28px;min-height:28px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--ink,#3d3528);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 #app .door-hang-seg button:is(.on,[aria-pressed="true"]):not(:disabled){background:var(--acc);color:var(--panel,#fff)}
 :host([data-theme="dark"]) .door-hang-seg{background:rgba(255,255,255,.08)}
 :host([data-theme="dark"]) .door-hang-seg button.on,:host([data-theme="dark"]) .door-hang-seg button[aria-pressed="true"]{background:rgba(255,255,255,.16);color:#fff}
+}
 
 #kitchen-construction .room-field-hint{display:block;font-size:11px;line-height:1.3;margin-top:4px;color:var(--mute)}
 #sliders .room-field-hint:not([hidden]){display:block;font-size:12px;line-height:1.35;margin:-4px 0 14px;color:var(--mute);opacity:1}
@@ -136,15 +140,22 @@ svg.kitchen-art{filter:none}
   color: var(--muted, #666);
 }
 /* Solid door samples. Unavailable styles explain why they cannot be applied. */
+@media (max-width:900px){
 .door-grid.door-styles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 8px}
+}
 .door-styles[hidden],.door-style .door-hang[hidden]{display:none!important}
+@media (max-width:900px){
 .door-grid.door-styles button{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:4px;padding:0 0 7px;min-width:0;background:#fff;color:#302d27;border:0;border-radius:12px;box-shadow:inset 0 0 0 1px #34302016;font-size:12px;line-height:1.18;font-weight:600;overflow-wrap:anywhere}
 .door-grid button .door-art{position:relative;overflow:hidden;height:auto;aspect-ratio:6/5}
+}
 .door-grid .door-art .door-photo{position:absolute;inset:0;background-size:cover;background-position:center}
+@media (max-width:900px){
 .door-styles button .door-art{background:linear-gradient(130deg,#f8f6f1,#e6e1d8);border-radius:12px 12px 0 0;outline:none}
 .door-styles .door-art svg{width:64px;height:60px;filter:drop-shadow(1px 2px 2px #61482c3d)}
 .door-styles button small{color:#705636;font:500 11px/1.15 system-ui;padding:0 4px}
+}
 .door-styles button small:empty{display:none}
+@media (max-width:900px){
 .door-grid.door-styles button:disabled{order:1;opacity:1;cursor:not-allowed;color:#675e53;background:#ffffffa8}
 .door-styles button:disabled .door-art{opacity:.55}
 .door-grid.door-styles button.on::before{content:'';position:absolute;inset:0;border:2px solid var(--acc);border-radius:inherit;pointer-events:none;z-index:1}
@@ -152,21 +163,25 @@ svg.kitchen-art{filter:none}
 .door-styles button:focus-visible,.handles-picker button:focus-visible{outline:2px solid var(--acc)!important;outline-offset:1px!important}
 @media (hover:hover){.door-styles button:not(:disabled):hover .door-art{background:#e5ded2}}
 .leaf-panel .lp-bar{min-height:32px}
+}
 .door-style[hidden],.door-style-note[hidden]{display:none!important}.door-style-note{margin:4px 0 8px;font-size:12px;line-height:1.4;color:var(--mute,#7d725f)}
 /* A door's Details popover grows cleanly to its content; a menu's current choice carries a check. */
 .contextual-control-popover:has(.door-facts){width:max-content!important;max-width:calc(100% - 24px)!important}
+@media (max-width:900px){
 .leaf-panel{display:flex;flex-direction:column;gap:12px;color:var(--ink,#2a2722)}
 /* A door's Opens and Panel cards: the picture above its name, as the door styles are, three to a row; one that does not fit its opening is shown faded. */
 .leaf-panel .door-grid:not(.door-styles){gap:8px}.leaf-panel .door-grid:not(.door-styles) button{display:flex;flex-direction:column;justify-content:flex-start;gap:7px;min-width:0;padding:0;background:transparent;color:var(--ink,#2a2722);font-size:11px;line-height:1.2;text-align:center}
 .leaf-panel .door-grid:not(.door-styles) button:disabled{opacity:.45;cursor:not-allowed}
 .leaf-panel .lp-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute,#7d725f)}
 /* Under the Style and Handle tabs the first heading would say the tab's name again; the rows stand the panel's own gap apart. */
-.leaf-panel>.door-hang{margin:0}.leaf-panel>.door-grid{margin:0}
+.leaf-panel>:is(.door-hang,.door-grid){margin:0}
+}
 .front-panel>.hp-head:not([hidden])~[role="tabpanel"] .leaf-panel>:is(.door-hang:first-child,.lp-bar+.door-hang),
 .front-panel>.hp-head:not([hidden])~[role="tabpanel"] .leaf-panel>[data-row="style"]>h4{display:none}
 /* The Add fitting pill keeps as much room after its words as its plus has before it. */
 #labels .lbl.add.compact{padding-right:14px}
 /* "All 54" starts where its row does. */
+@media (max-width:900px){
 .leaf-panel .mp-more{margin-left:-6px}
 .leaf-panel .lp-reset{padding:5px 11px;border-radius:999px;border:1px solid #0002;background:#fff;color:var(--ink,#2a2722);font-size:12px;font-weight:600;cursor:pointer}
 .leaf-panel .lp-chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -174,6 +189,7 @@ svg.kitchen-art{filter:none}
 .leaf-panel .lp-chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .leaf-panel .lp-label{margin:4px 0 0;font-size:12px;font-weight:700;color:var(--mute,#7d725f)}
 .leaf-panel .lp-search{display:block;width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid #0002;background:#fff;font-size:13px;color:var(--ink,#2a2722)}
+}
 .contextual-popover[role="menu"] button[aria-checked="true"]{font-weight:650}
 .contextual-popover[role="menu"] button[aria-checked="true"]::after{content:"✓";margin-left:auto;padding-left:18px;font-weight:700}
 

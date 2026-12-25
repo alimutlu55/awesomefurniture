@@ -9,7 +9,8 @@ import { showsFronts } from '../domain/drawings/drawer-fronts';
 import { bindPanelTabs } from '../../kit/presentation/panel-tabs';
 import { foldCards } from '../../kit/presentation/folded-cards';
 import { keptFirst } from '../../kit/presentation/kept-choice';
-import { row } from '../../kit/presentation/section-parts';
+import { icon } from '../../kit/presentation/editor-format.js';
+import { lowCard } from '../../kit/presentation/section-parts';
 import { esc } from './leaf-popover-cards';
 import { handleArt, pushArt, showHandleFinish } from './handle-art';
 import { madeStyle, styleGrips } from '../domain/wardrobe/front-styles';
@@ -44,13 +45,13 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   const dot = (attr: string, f: MetalFinishDef, on?: boolean) => {
     const name = esc(f.name), look = f.swatch ? `${f.colour} url(&quot;${esc(f.swatch)}&quot;) center/cover` : f.colour;
     const state = on === undefined ? '' : on ? ' on" aria-pressed="true' : '" aria-pressed="false';
-    return `<button type="button" class="hp-dot${state}" data-${attr}="${esc(f.key)}" aria-label="${name}"><i style="background:${look}" aria-hidden="true"></i><span>${name}</span></button>`;
+    return `<button type="button" class="hp-dot bar-card${state}" data-${attr}="${esc(f.key)}" aria-label="${name}"><i class="bar-pic" style="background:${look}" aria-hidden="true"></i><span>${name}</span></button>`;
   };
   const handleCard = (h: typeof offeredHandles[number]) => {
     const pic = handleArt(h);
-    return `<button type="button" class="mp-card mp-handle" data-handle-kind="${esc(h.key)}">${pic}<b>${esc(h.name)}</b>${h.code ? `<small class="mp-hcode">${esc(h.code)}</small>` : ''}<small class="bar-only" data-comes-in></small></button>`;
+    return `<button type="button" class="mp-card mp-handle bar-card" data-handle-kind="${esc(h.key)}">${pic}<b>${esc(h.name)}</b>${h.code ? `<small class="mp-hcode">${esc(h.code)}</small>` : ''}<small class="bar-only" data-comes-in></small></button>`;
   };
-  panel.innerHTML = `<div class="hp-head"><div class="hp-tabs" role="tablist" aria-label="Fronts">
+  panel.innerHTML = `<div class="hp-head bar-top"><div class="hp-tabs bar-tabs" role="tablist" aria-label="Fronts">
       <button type="button" role="tab" id="hp-tab-doors" data-doors-tab aria-controls="hp-doors" aria-selected="true">Doors</button>
       <button type="button" role="tab" id="hp-tab-drawers" data-drawers-tab aria-controls="hp-drawers" aria-selected="false" tabindex="-1" hidden>Drawers</button>
       <button type="button" role="tab" id="hp-tab-style" data-style-tab aria-controls="hp-style" aria-selected="false" tabindex="-1">Style</button>
@@ -62,14 +63,14 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
     <div class="hp-style" id="hp-style" role="tabpanel" aria-labelledby="hp-tab-style" hidden></div>
     <div class="hp-handles" id="hp-handles" role="tabpanel" aria-labelledby="hp-tab-handles" hidden>
       <section class="mp-row" data-row="style">
-        <div class="hp-handle-heading"><h4>Handle</h4><button type="button" class="mp-pick sheet-only" data-hp-pick hidden>Select</button></div>
-        <p class="door-style-note" data-grip-note hidden></p><div class="mp-cards">${offeredHandles.map(handleCard).join('')}
-        <button type="button" class="mp-card mp-handle" data-handle-none${pushOffered ? '' : ' hidden'}>${pushArt}<b>Push to open</b></button></div></section>
-      <section class="mp-row" data-row="colour"><h4>Colour</h4><div class="hp-dots">${colours.map(f => dot('handle-finish', f)).join('')}</div></section>
-      <section class="mp-row" data-row="size"><h4>Size</h4><div class="hp-chips"></div></section>
+        <div class="hp-handle-heading bar-head"><h4>Handle</h4><button type="button" class="mp-pick sheet-only" data-hp-pick hidden>Select</button></div>
+        <p class="door-style-note" data-grip-note hidden></p><div class="mp-cards bar-cards">${offeredHandles.map(handleCard).join('')}
+        <button type="button" class="mp-card mp-handle bar-card" data-handle-none${pushOffered ? '' : ' hidden'}>${pushArt}<b>Push to open</b></button></div></section>
+      <section class="mp-row" data-row="colour"><h4 class="bar-head">Colour</h4><div class="hp-dots bar-cards three">${colours.map(f => dot('handle-finish', f)).join('')}</div></section>
+      <section class="mp-row" data-row="size"><h4 class="bar-head">Size</h4><div class="hp-chips bar-options"></div></section>
       <div class="hp-hang"></div>
-      <section class="mp-row" data-row="fittings"><h4>Fittings inside</h4><div class="hp-dots">${fittings.map(f => dot('accessory-finish', f)).join('')}</div></section>
-      <div class="bar-rows bar-only" data-hp-others hidden>${row({ attributes: 'data-hp-give', icon: 'several', title: 'Use them on other pieces', note: 'Choose them in the room' })}</div>
+      <section class="mp-row" data-row="fittings"><h4 class="bar-head">Fittings inside</h4><div class="hp-dots bar-cards three">${fittings.map(f => dot('accessory-finish', f)).join('')}</div></section>
+      <div data-hp-others hidden>${lowCard({ attributes: 'data-hp-give', art: icon('several'), title: 'Use them on other pieces', text: 'Choose them in the room' })}</div>
     </div>`;
   const $ = <T extends HTMLElement>(s: string) => panel.querySelector<T>(s)!;
   const all = <T extends HTMLElement>(s: string) => [...panel.querySelectorAll<T>(s)];

@@ -4,7 +4,7 @@ import type { FurnishingFinishGroup } from '../../design/domain/studio/furnishin
 import { furnishingPiece } from '../domain/pieces/pieces';
 import type { RoomSelection } from '../../editing/application/room-selection';
 import { furnishingTypeArt } from './furnishing-art';
-import { esc } from '../../kit/presentation/editor-format.js';
+import { finishChoices, typeChoices } from './piece-choices';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 interface FurnishingPanelPorts {
@@ -29,21 +29,13 @@ export function createFurnishingPanel({ document, getStudio, getSelection, scene
     const s = getSelection();
     return s?.kind === 'furnishing' ? getStudio()?.furnishings?.find(f => f.id === s.id) : undefined;
   };
-  const card = (data: string, on: boolean, art: string, name: string, note: string) =>
-    `<button type="button" class="fixture-choice" ${data} aria-pressed="${on}" title="${esc(name + ' · ' + note)}">${art}<b>${esc(name)}</b><small>${esc(note)}</small></button>`;
 
-  function typeMarkup(f: StudioFurnishing) {
-    return '<div class="fixture-choices" role="group" aria-label="Type">'
-      + furnishingPiece(studioCtx, f).types().map(t => card(`data-furnishing-type="${t.id}"`, t.id === f.type, furnishingTypeArt(f.kind, t.size, t.name), t.name, t.note)).join('') + '</div>';
-  }
-  function finishMarkup(f: StudioFurnishing) {
-    return furnishingPiece(studioCtx, f).finishGroups().map(({ id: group, choices }) => {
-      const chosen = f[group] ?? choices[0]!.id;
-      return `<b class="fixture-label">${FURNISHING_FINISH_NAMES[group]}</b><div class="wall-paint-swatches fixture-swatches" role="group" aria-label="${FURNISHING_FINISH_NAMES[group]}">`
-        + choices.map(x => `<button type="button" data-furnishing-finish="${group}:${x.id}" aria-pressed="${x.id === chosen}" title="${esc(x.name)}">`
-          + `<i style="background:${x.color}"></i><span>${esc(x.name)}</span></button>`).join('') + '</div>';
-    }).join('');
-  }
+  const typeMarkup = (f: StudioFurnishing) => typeChoices('Type', furnishingPiece(studioCtx, f).types().map(t => (
+    { attributes: `data-furnishing-type="${t.id}"`, on: t.id === f.type, art: furnishingTypeArt(f.kind, t.size, t.name), name: t.name, note: t.note })));
+  const finishMarkup = (f: StudioFurnishing) => furnishingPiece(studioCtx, f).finishGroups().map(({ id: group, choices }) => {
+    const chosen = f[group] ?? choices[0]!.id;
+    return finishChoices(FURNISHING_FINISH_NAMES[group], choices.map(x => ({ attributes: `data-furnishing-finish="${group}:${x.id}"`, on: x.id === chosen, name: x.name, color: x.color })));
+  }).join('');
 
   function render() {
     const f = selected();

@@ -1,5 +1,8 @@
 import { icon } from './editor-format.js';
 
+/** The field of a search, with the search's sign beside the room; `attributes` are its own. */
+export const findField = (attributes = '') => `<div class="bar-find"><label><i class="bar-only" aria-hidden="true">${icon('search')}</i><input type="search" autocomplete="off" enterkeyhint="search" ${attributes}></label></div>`;
+
 export interface FindBarPorts {
   readonly document: Pick<Document, 'createElement'>;
   /** Other words are typed. */
@@ -18,7 +21,7 @@ export interface FindFilter {
 export function createFindBar({ document, typed }: FindBarPorts) {
   const host = document.createElement('div');
   host.className = 'bar-finder bar-only';
-  host.innerHTML = `<div class="bar-find"><label>${icon('search')}<input type="search" autocomplete="off" enterkeyhint="search"></label></div>`;
+  host.innerHTML = findField();
   const search = host.querySelector('input')!;
   let question = '';
   search.oninput = () => { question = search.value; typed(); };
@@ -32,7 +35,7 @@ export function createFindBar({ document, typed }: FindBarPorts) {
   };
 }
 
-/** The same search with a filter behind the button beside it. */
+/** The same search with a filter, which opens under it from a sign in the field. */
 export function createFilteredFindBar(ports: FindBarPorts, { id, fields: markup, cleared }: FindFilter) {
   const find = createFindBar(ports), { host } = find;
   host.firstElementChild!.insertAdjacentHTML('beforeend', `<button type="button" data-filter aria-label="Filter" title="Filter" aria-expanded="false" aria-controls="${id}">${icon('sliders')}</button>`);

@@ -36,7 +36,7 @@ async function choose(open: Open, index: number) {
 async function withRoom(open: Open) {
   await page.press('Room');
   await page.press('Size');
-  await pressIn('.rail-cards', /^Rectangle/);
+  await pressIn('.bar-cards', /^Rectangle/);
   assert.equal(open.design().studio!.walls.length, 4);
 }
 
@@ -56,7 +56,7 @@ test('Fittings: a card puts its fitting in, a word finds it, and one group can b
   await page.type('Search fittings…', '');
   await page.press('Shelves');
   assert.deepEqual(headings(open, '.product-page'), ['Shelves']);
-  await page.press('Everything');
+  await page.press('All');
   assert.deepEqual(headings(open, '.product-page'), groups);
   assert.deepEqual(open.errors, []);
 });
@@ -85,14 +85,14 @@ test('Size: between the walls, up to the ceiling, and another shape', { timeout 
   await choose(open, 0);
   await page.press('Size');
   const { w, h } = states(open)[0]!;
-  await pressIn('.fit-cards', 'Fit');
+  await pressIn('.fit-cards', /^Fit/);
   assert.ok(states(open)[0]!.w > w, 'as wide as the free wall');
   await pressIn('.fit-cards', /^Up to the ceiling/);
   assert.ok(states(open)[0]!.h > h, 'as high as the room');
-  await pressIn('.rail-cards', /^Sloped/);
+  await pressIn('.bar-cards', /^Sloped/);
   assert.equal(focused(open), 'Sloped');
   assert.ok(states(open)[0]!.shape, 'a wardrobe under a roof');
-  assert.deepEqual(chosen(open, '.rail-cards'), ['Sloped']);
+  assert.deepEqual(chosen(open, '[data-editor-id="size-shapes"]'), ['Sloped']);
   assert.deepEqual(open.errors, []);
 });
 
@@ -100,7 +100,7 @@ test('Finish: a colour goes on the whole piece unless one part is chosen, and a 
   const open = await wardrobes(t), its = () => { const { carcassDecorId, frontDecorId, handleFinish } = states(open)[0]!.materials!; return { carcassDecorId, frontDecorId, handleFinish }; };
   await choose(open, 0);
   await page.press('Finish');
-  assert.deepEqual(chosen(open, '.mp .bar-chips'), ['Whole piece']);
+  assert.deepEqual(chosen(open, '.mp .bar-tabs'), ['Whole piece']);
   const metal = its().handleFinish;
   await page.press(/Alpine White$/);
   const white = its();

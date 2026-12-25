@@ -7,7 +7,7 @@
 #app:not([data-left-bar]) #left-rail{display:none!important}
 
 #app[data-left-bar]{
- --rail-width:80px;--panel-width:clamp(264px,27vw,300px);--bar-gap:12px;--bar-pad:16px;--button-high:58px;
+ --rail-width:80px;--panel-width:clamp(264px,27vw,300px);--bar-gap:12px;--bar-pad:16px;--button-high:58px;--card-gap:18px 14px;
  --bar-ground:#fff;--bar-soft:#f4f2ed;--bar-rule:#efede8;--bar-hover:#ebe3d4;--bar-on:#22231f;--bar-on-ink:#fff;--bar-quiet:#a29b8e;--bar-line:#e7e0d4;--bar-round:#efe9e0;
  --bar-card:#fff;--bar-tile:#f6efe4;--bar-field:#d9d2c6;--bar-mute:#5f5a51;--bar-tan:#eccfa4;--bar-tan-hover:#e4c18f;--bar-tag:#f3e9dc;--bar-tag-ink:#6d5c47;--bar-plan:#fefbf1;--bar-plan-line:#f0dcc6;--bar-plan-edge:#ead9c4;
  background:var(--studio-backdrop,var(--scene))

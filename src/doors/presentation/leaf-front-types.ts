@@ -48,9 +48,9 @@ export function createLeafFrontTypes({ studioCtx }: { readonly studioCtx: Studio
  * written under the cards (a phone shows no title). Empty when the door has no choice to make. */
 export function leafFrontTypeSection(types: readonly LeafFrontType[]): string {
   if (types.length < 2) return '';
-  const cards = types.map(t => `<button type="button" class="${t.on ? 'on' : ''}" data-front-type="${t.key}" aria-pressed="${t.on}"`
-    + `${t.blocked ? ` disabled title="${esc(t.blocked)}"` : ''}><span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke-width="1">`
+  const cards = types.map(t => `<button type="button" class="bar-card${t.on ? ' on' : ''}" data-front-type="${t.key}" aria-pressed="${t.on}"`
+    + `${t.blocked ? ` disabled title="${esc(t.blocked)}"` : ''}><span class="door-art bar-pic"><svg viewBox="0 0 46 44" fill="none" stroke-width="1">`
     + `${ART[t.key] ?? ''}</svg>${panelPhoto(t.key)}</span><span>${esc(t.name)}</span></button>`).join('');
   const why = types.filter(t => t.blocked).map(t => `<p class="door-style-note" data-front-type-why="${t.key}">${esc(t.blocked!)}</p>`).join('');
-  return `<div class="door-hang"><span>Opens</span></div><div class="door-grid door-opens" role="group" aria-label="Opens">${cards}</div>${why}`;
+  return `<div class="door-hang bar-head"><span>Opens</span></div><div class="door-grid door-opens bar-cards" role="group" aria-label="Opens">${cards}</div>${why}`;
 }

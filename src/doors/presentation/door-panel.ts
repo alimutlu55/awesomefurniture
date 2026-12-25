@@ -27,8 +27,8 @@ export function createDoorPanel(studioCtx: StudioContext, ports: DoorPanelPorts)
   if (!slot || !doc) return;
   // The column's row stands where the types' does, under the same heading: its name gives way to the way back to the whole piece.
   const cards = doc.createElement('div'), back = doc.createElement('button');
-  cards.className = 'door-grid door-styles dm-column'; cards.hidden = true; cards.setAttribute('role', 'group'); cards.setAttribute('aria-label', 'Doors');
-  back.type = 'button'; back.className = 'mp-pick dm-back'; back.hidden = true; back.dataset.doorsAll = ''; back.innerHTML = icon('back') + '<span>All doors</span>';
+  cards.className = 'door-grid door-styles dm-column bar-cards'; cards.hidden = true; cards.setAttribute('role', 'group'); cards.setAttribute('aria-label', 'Doors');
+  back.type = 'button'; back.className = 'mp-pick dm-back bar-link'; back.hidden = true; back.dataset.doorsAll = ''; back.innerHTML = icon('back') + '<span>All doors</span>';
   // Said under the doors' type while one of them is refused: why.
   const why = doc.createElement('p');
   why.className = 'hp-note hp-why'; why.hidden = true;
@@ -48,8 +48,8 @@ export function createDoorPanel(studioCtx: StudioContext, ports: DoorPanelPorts)
     why.hidden = true;
     cards.replaceChildren(...(column ? columnChoices(studioCtx, piece, widths, column.key).map(choice => {
         const card = doc!.createElement('button');
-        card.type = 'button'; card.dataset.columnDoors = choice.id; card.setAttribute('aria-pressed', String(choice.current)); card.classList.toggle('on', choice.current);
-        card.innerHTML = `<span class="door-art">${doorChoiceArt(piece, widths, column, choice)}</span><span>${choice.name}</span>`;
+        card.type = 'button'; card.className = 'bar-card'; card.dataset.columnDoors = choice.id; card.setAttribute('aria-pressed', String(choice.current)); card.classList.toggle('on', choice.current);
+        card.innerHTML = `<span class="door-art bar-pic">${doorChoiceArt(piece, widths, column, choice)}</span><span>${choice.name}</span>`;
         return card;
       }) : []));
     for (const card of row.querySelectorAll<HTMLElement>('[data-d]')) {

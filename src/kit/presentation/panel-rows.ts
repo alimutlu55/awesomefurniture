@@ -15,3 +15,23 @@ export function keepRowInPlace(body: HTMLElement, key: string, change: () => voi
   const after = at();
   if (scroller && before !== undefined && after !== undefined) scroller.scrollTop += after - before;
 }
+
+/** A closed row of samples shows two lines of three in a sheet, and one beside the room, where more rows are in sight
+ * (`.one-line`, section-parts.css). */
+export const ROW_PREVIEW = 6;
+const LINE = 3;
+/** The classes of a row's samples. */
+export const samplesClass = (open: boolean) => `mp-cards bar-cards three${open ? ' open' : ' one-line'}`;
+/** Opens a row of `count` samples out, at the end of its heading, and closes it; nothing for a row that is seen whole.
+ * `sheet` is what it says in a sheet. */
+export const rowLink = (count: number, open: boolean, attributes: string, sheet: string) => count <= LINE ? ''
+  : `<button type="button" class="mp-more bar-link${count > ROW_PREVIEW ? '' : ' bar-only'}" ${attributes}><span class="sheet-only">${sheet}</span><span class="bar-only">${open ? 'Show less' : 'See all'}</span></button>`;
+/** The heading of a row of samples. A sheet says how many there are; `attributes` are the link's, for a row that opens. */
+export function rowHead(document: Pick<Document, 'createElement'>, title: string, count: number, open = false, attributes = '') {
+  const head = document.createElement('h4');
+  head.className = 'bar-head';
+  head.textContent = title;
+  head.insertAdjacentHTML('beforeend', (attributes && rowLink(count, open, attributes, open ? 'Less' : `${count} ›`))
+    + (attributes && count > ROW_PREVIEW ? '' : `<span class="sheet-only">${count}</span>`));
+  return head;
+}

@@ -1,5 +1,5 @@
 import { createProductPage, type ProductGroup } from '../../kit/presentation/product-page';
-import { framed, heroCard } from '../../kit/presentation/section-parts';
+import { framed, lowCard } from '../../kit/presentation/section-parts';
 import { panelPhoto } from '../../furniture/presentation/front-style-cards';
 import type { createRoomPage } from '../../layout/presentation/room-page';
 
@@ -24,7 +24,7 @@ export function createAddPages({ document, sheet, fittings, plans, plan, room }:
   /** The page of Fittings, made when it is first opened. */
   function fittingsPage(): AddPage {
     const start = document.createElement('div');
-    start.innerHTML = heroCard({ art: framed(panelPhoto('none')), title: 'Plan it for me', text: 'Say what you own and get an inside that holds it', tag: 'AUTO DESIGN', action: { attributes: 'data-plan-inside', icon: 'spark', label: 'Start' } });
+    start.innerHTML = lowCard({ attributes: 'data-plan-inside', art: framed(panelPhoto('none')), title: 'Plan it for me', text: 'Say what you own and get an inside that holds it' });
     start.querySelector<HTMLElement>('[data-plan-inside]')!.onclick = plan;
     const page = createProductPage({ document, id: 'fittings-filter', search: 'Search fittings…', over: [start] });
     return { host: page.host, start: page.start, render() {

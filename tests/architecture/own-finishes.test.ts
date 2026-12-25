@@ -16,6 +16,7 @@ import { accessoryDescription, hardwareDescription, withAccessoryFinish, withHan
 import { findHandleFinish, handleLabel, resolveHandle } from '../../src/catalogue/domain/wardrobe/handles';
 import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';
 import { completeProfile } from '../helpers/complete-profile';
+import { frontsPanel, metals } from '../helpers/fronts-panel';
 
 /** B82: a business's own handle and accessory finishes are known by their ids everywhere. Its own file: it installs a
  * catalog for the whole process. */
@@ -80,11 +81,8 @@ test('a design with own finishes saves and loads them', () => {
   assert.equal(back.materials!.internalAccessoryFinish, GUNMETAL);
 });
 
-test('Fronts shows the own finishes by their names, in their colours', async () => {
-  const { createHandlesPanel } = await import('../../src/furniture/presentation/handles-panel');
-  const panel = { className: '', innerHTML: '', querySelector: () => ({ children: [] }), querySelectorAll: () => [] };
-  createHandlesPanel({ createElement: () => panel } as unknown as Document, { studioCtx: port, handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
-  const colour = panel.innerHTML.slice(panel.innerHTML.indexOf('data-row="colour"'), panel.innerHTML.indexOf('data-row="size"'));
-  assert.ok(colour.includes(`<button type="button" class="hp-dot" data-handle-finish="${BRONZE}" aria-label="Smoked bronze"><i style="background:#4a3a2a" aria-hidden="true"></i><span>Smoked bronze</span></button>`));
-  assert.ok(panel.innerHTML.includes(`data-accessory-finish="${GUNMETAL}" aria-label="Gunmetal"><i style="background:#53565a"`));
+test('Fronts shows the own finishes by their names, in their colours', () => {
+  const { element } = frontsPanel(port), shown = (row: 'colour' | 'fittings', own: string) => { const { name, look } = metals(element, row).find(({ key }) => key === own)!; return [name, look]; };
+  assert.deepEqual(shown('colour', BRONZE), ['Smoked bronze', 'background:#4a3a2a']);
+  assert.deepEqual(shown('fittings', GUNMETAL), ['Gunmetal', 'background:#53565a']);
 });

@@ -15,15 +15,19 @@ import { isMirror, type BoardDecorSKU } from '../../catalogue/domain/materials/d
 import { forBoxesAlone } from '../../catalogue/domain/materials/material-stocks';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
-import { ROW_PREVIEW, ROW_TITLES, SOLID_ROW_ORDER, createLeafPopoverCards, decorCardHtml, esc, scopeBar } from '../../furniture/presentation/leaf-popover-cards';
+import { createLeafPopoverCards, decorCardHtml, esc, familyHead, familyRows, scopeBar } from '../../furniture/presentation/leaf-popover-cards';
 import { createFrontHandlePanel } from '../../furniture/presentation/front-handle-panel';
 import { translate } from '../../kit/presentation/i18n/language';
+import { findField } from '../../kit/presentation/find-bar';
+import { samplesClass } from '../../kit/presentation/panel-rows';
 
 const TYPE_ART = {
   solid: '<rect x="11" y="3" width="24" height="38" fill="#c7b9a4" stroke="#77736c"/><path d="M30 19v6" stroke="#5d5850" stroke-width="1.4"/>',
   glass: '<rect x="11" y="3" width="24" height="38" fill="#d7e7f2" stroke="#77736c"/><path d="M16 11l10 10M19 26l9 9" stroke="#ffffff" stroke-width="1.3"/>',
   mirror: '<rect x="11" y="3" width="24" height="38" fill="#dfe4e8" stroke="#77736c"/><path d="M15 9l14 14M17 22l12 12" stroke="#ffffff" stroke-width="1.5"/>',
 } as const;
+
+const searchField = (placeholder: string, query: string) => `<div class="bar-top">${findField(`class="lp-search" placeholder="${placeholder}" value="${esc(query)}"`)}</div>`;
 
 type LeafDoorType = 'solid' | 'glass' | 'mirror';
 
@@ -83,8 +87,8 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
       ] as const).map(([key, label]) => {
         const on = activeType === key;
         const disabled = key === 'solid' ? design.doors === 'glass' : key === 'glass' ? !defaultGlassId : !defaultMirrorId;
-        return `<button type="button" class="${on ? 'on' : ''}" data-leaf-type="${key}" aria-pressed="${on}"${disabled && !on ? ' disabled' : ''}>`
-          + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke-width="1">${TYPE_ART[key]}</svg>${panelPhoto(key)}</span><span>${label}</span></button>`;
+        return `<button type="button" class="bar-card${on ? ' on' : ''}" data-leaf-type="${key}" aria-pressed="${on}"${disabled && !on ? ' disabled' : ''}>`
+          + `<span class="door-art bar-pic"><svg viewBox="0 0 46 44" fill="none" stroke-width="1">${TYPE_ART[key]}</svg>${panelPhoto(key)}</span><span>${label}</span></button>`;
       }).join('');
 
       const shapes = front ? [madeFrontLeaf(pieceFront(studioCtx, design, front))] : [];
@@ -97,18 +101,18 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
         : activeType === 'mirror' ? withCurrent(mirrorSkus, decorId, isMirror) : [];
       const finishTitle = activeType === 'mirror' ? 'Mirror finish' : 'Glass finish';
       const finishStrip = typeSkus.length > 0
-        ? `<div class="door-hang"><span>${finishTitle}</span></div><div class="mp-cards">${typeSkus.map(sku => {
+        ? `<div class="door-hang bar-head"><span>${finishTitle}</span></div><div class="mp-cards bar-cards three">${typeSkus.map(sku => {
             const on = decorId === sku.id;
             const media = sku.pbr.swatchUrl ? `<img src="${esc(sku.pbr.swatchUrl)}" alt="" loading="lazy">` : '';
-            return `<button type="button" class="mp-card${on ? ' on' : ''}" data-leaf-glass-id="${esc(sku.id)}" aria-pressed="${on}">`
-              + `<i style="background:${sku.pbr.baseHex}">${media}</i><small>${esc(sku.manufacturer ?? '')}</small><b>${esc(sku.name)}</b></button>`;
+            return `<button type="button" class="mp-card bar-card${on ? ' on' : ''}" data-leaf-glass-id="${esc(sku.id)}" aria-pressed="${on}">`
+              + `<i class="bar-pic" style="background:${sku.pbr.baseHex}">${media}</i><small>${esc(sku.manufacturer ?? '')}</small><b>${esc(sku.name)}</b></button>`;
           }).join('')}</div>`
         : '';
 
       wrap.innerHTML = scopeBar(!!ownStyle || (!isSolid && !!ownDecor))
         + styleSection
-        + '<div class="door-hang"><span>Panel</span></div>'
-        + `<div class="door-grid" role="group" aria-label="Panel">${typeCards}</div>`
+        + '<div class="door-hang bar-head"><span>Panel</span></div>'
+        + `<div class="door-grid bar-cards" role="group" aria-label="Panel">${typeCards}</div>`
         + (design.doors === 'glass' ? '<p class="door-style-note">Switch the cabinet to hinged doors to use solid panels.</p>' : '')
         + finishStrip
         + (setFrontType ? leafFrontTypeSection(leafFrontTypes(design, leafKey)) : '');
@@ -197,7 +201,7 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
       const doorType = leafDoorType(design, leafKey);
       const isSolid = doorType === 'solid';
       wrap.innerHTML = scopeBar(!!own)
-        + (isSolid ? `<input type="search" class="lp-search" placeholder="Search wood, matte, stone, colour…" value="${esc(query)}">` : '')
+        + (isSolid ? searchField('Search wood, matte, stone, colour…', query) : '')
         + '<div class="mp-body" data-leaf-body></div>';
 
       wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => { setLeafDecor(leafKey, null); render(); });
@@ -211,26 +215,16 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
           const skus = withCurrent(browseMaterials(decors, 'fronts', '', 'glass').filter(ofType), currentId, ofType);
           const heading = doorType === 'mirror' ? 'Mirror finishes' : 'Glass finishes';
           const other = doorType === 'mirror' ? 'solid or glass' : 'solid or mirror';
-          body.innerHTML = `<section class="mp-row"><div class="mp-rowhead"><h4>${heading}</h4></div>`
-            + `<div class="mp-cards">${skus.map(cardHtml).join('')}</div></section>`
+          body.innerHTML = `<section class="mp-row">${familyHead(heading)}`
+            + `<div class="${samplesClass(true)}">${skus.map(cardHtml).join('')}</div></section>`
             + `<p class="door-style-note">Showing ${doorType} finishes for this door. Change door type in Style for ${other}.</p>`;
         } else if (query.trim()) {
           const hits = browseMaterials(decors, 'fronts', query.trim(), 'all', translate).filter(s => s.category !== 'glass_mirror');
           body.innerHTML = hits.length
-            ? `<div class="mp-cards">${hits.map(cardHtml).join('')}</div>`
+            ? `<div class="${samplesClass(true)}">${hits.map(cardHtml).join('')}</div>`
             : '<p class="door-style-note">No solid finishes match your search.</p>';
         } else {
-          body.innerHTML = currentRow(decors, 'fronts', currentId, cardHtml) + SOLID_ROW_ORDER.map(filter => {
-            const all = browseMaterials(decors, 'fronts', '', filter);
-            if (!all.length) return '';
-            const open = expanded.has(filter);
-            const shown = open ? all : all.slice(0, ROW_PREVIEW);
-            const more = all.length > ROW_PREVIEW
-              ? `<button type="button" class="mp-more" data-leaf-expand="${filter}">${open ? 'Show less' : `All ${all.length}`}</button>`
-              : '';
-            return `<section class="mp-row"><div class="mp-rowhead"><h4>${esc(ROW_TITLES[filter] ?? filter)}</h4>${more}</div>`
-              + `<div class="mp-cards">${shown.map(cardHtml).join('')}</div></section>`;
-          }).join('');
+          body.innerHTML = currentRow(decors, 'fronts', currentId, cardHtml) + familyRows(decors, 'fronts', expanded, 'data-leaf-expand', cardHtml);
         }
         for (const b of body.querySelectorAll<HTMLButtonElement>('[data-leaf-decor-id]')) {
           b.onclick = () => { setLeafDecor(leafKey, b.dataset.leafDecorId!); render(); };
@@ -273,7 +267,7 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
       const mats = resolveMaterials(design);
       const currentId = own ?? (it?.f ? defaultMaterials(it.f).frontDecorId : mats.frontDecorId);
       wrap.innerHTML = scopeBar(!!own, 'this front')
-        + `<input type="search" class="lp-search" placeholder="Search wood, linen, leather, colour…" value="${esc(query)}">`
+        + searchField('Search wood, linen, leather, colour…', query)
         + '<div class="mp-body" data-drawer-body></div>';
 
       wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => { setItemDecor(bay, index, null); render(); });
@@ -285,20 +279,10 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
         if (query.trim()) {
           const hits = browseMaterials(decors, 'drawers', query.trim(), 'all', translate);
           body.innerHTML = hits.length
-            ? `<div class="mp-cards">${hits.map(cardHtml).join('')}</div>`
+            ? `<div class="${samplesClass(true)}">${hits.map(cardHtml).join('')}</div>`
             : '<p class="door-style-note">No drawer finishes match your search.</p>';
         } else {
-          body.innerHTML = currentRow(decors, 'drawers', currentId, cardHtml) + SOLID_ROW_ORDER.map(filter => {
-            const all = browseMaterials(decors, 'drawers', '', filter);
-            if (!all.length) return '';
-            const open = expanded.has(filter);
-            const shown = open ? all : all.slice(0, ROW_PREVIEW);
-            const more = all.length > ROW_PREVIEW
-              ? `<button type="button" class="mp-more" data-drawer-expand="${filter}">${open ? 'Show less' : `All ${all.length}`}</button>`
-              : '';
-            return `<section class="mp-row"><div class="mp-rowhead"><h4>${esc(ROW_TITLES[filter] ?? filter)}</h4>${more}</div>`
-              + `<div class="mp-cards">${shown.map(cardHtml).join('')}</div></section>`;
-          }).join('');
+          body.innerHTML = currentRow(decors, 'drawers', currentId, cardHtml) + familyRows(decors, 'drawers', expanded, 'data-drawer-expand', cardHtml);
         }
         for (const b of body.querySelectorAll<HTMLButtonElement>('[data-drawer-decor-id]')) {
           b.onclick = () => { setItemDecor(bay, index, b.dataset.drawerDecorId!); render(); };

@@ -5,13 +5,13 @@ import type { LegFinishKey } from '../../design/domain/hardware/leg-finishes';
 import { designKey } from '../../design/domain/design-settings';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { LegsChange } from '../domain/wardrobe/legs-change';
-import { groupHeading } from '../../kit/presentation/section-parts';
+import { framed, groupHeading } from '../../kit/presentation/section-parts';
 import { choiceRow, markBlockedChoices, syncChoiceRow } from '../../kit/presentation/choice-row';
 import { currentLengthUnit, lengthWithUnit } from '../../kit/presentation/length-unit-state';
 
 /** Legs & top's rows for the legs the chosen piece stands on (furniture/application/commands/leg-offer.ts), under how it stands
  * (legs-top-panel.ts): their style by its picture, their height, and a wooden one's colour. Hidden for a piece not on legs. */
-export const legRows = () => '<div class="leg-styles" role="group" aria-label="Leg style" data-leg-style-row hidden>' + groupHeading('Legs') + '<div class="leg-cards"></div></div>'
+export const legRows = () => '<div class="leg-styles" role="group" aria-label="Leg style" data-leg-style-row hidden>' + groupHeading('Legs') + '<div class="leg-cards bar-cards three"></div></div>'
   + choiceRow('leg-height', 'Height') + choiceRow('leg-finish', 'Colour', 'leg-colours');
 
 /** The change a press on one of the rows' buttons asks for, or null for any other button. */
@@ -44,8 +44,8 @@ export function createLegFields({ studioCtx }: { readonly studioCtx: StudioConte
     row.hidden = !styles.length;
     if (cards.dataset.choices !== shown) {
       cards.dataset.choices = shown;
-      cards.innerHTML = styles.map(s => `<button type="button" data-leg-style="${s.key}">${legArt(s.form)}<span></span></button>`).join('');
-      cards.querySelectorAll('span').forEach((label, i) => { label.textContent = styles[i]!.label; });
+      cards.innerHTML = styles.map(s => `<button type="button" class="bar-card" data-leg-style="${s.key}">${framed(legArt(s.form))}<span></span></button>`).join('');
+      cards.querySelectorAll('button>span').forEach((label, i) => { label.textContent = styles[i]!.label; });
     }
     cards.querySelectorAll<HTMLButtonElement>('button').forEach((button, i) => { const on = !!styles[i]?.chosen; button.classList.toggle('on', on); button.setAttribute('aria-pressed', String(on)); });
     const height = root.querySelector<HTMLElement>('[data-leg-height-row]')!, colour = root.querySelector<HTMLElement>('[data-leg-finish-row]')!;

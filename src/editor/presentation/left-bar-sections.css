@@ -1,121 +1,65 @@
-/* The sections of the left bar whose panels are a phone's sheets too: how those panels look beside the room, from the
-   section's parts (section-parts.css) and the bar's colours (left-bar.css). */
+/* The panels of the left bar that are a phone's sheets too: what is a panel's own beside the room. All else is made of the
+   parts every panel is made of (section-parts.css). */
 @media (min-width:901px){
- /* Size: the numbers, the drawing, the fits, the sections and the shapes. */
  #app[data-left-bar] #left [data-wardrobe-controls]>h2{display:none!important}
- #app[data-left-bar] #left .surface-shape-fields{gap:9px;margin:4px 0 14px}
- #app[data-left-bar] #left .surface-shape-field{gap:0;padding:8px 6px 8px 10px;border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card);color:var(--bar-mute);font-size:12px;font-weight:400;line-height:1.3;cursor:text}
- #app[data-left-bar] #left .surface-shape-field:focus-within{outline:2px solid var(--acc);outline-offset:1px}
- #app[data-left-bar] #left .surface-shape-field .size-field{align-items:baseline;gap:3px;height:24px;padding:0;border:0;border-radius:0;background:none}
- #app[data-left-bar] #left .surface-shape-field input{flex:0 1 auto;width:auto!important;field-sizing:content;min-width:24px;max-width:calc(100% - 22px);height:24px;min-height:0;color:var(--ink);font-size:18px!important;font-weight:650;outline:0}
- #app[data-left-bar] #left .surface-shape-field small{font-size:12px;color:var(--bar-mute)}
+
+ /* Size: the drawing, its numbers under it, the sections and the shapes. */
  #app[data-left-bar] #left .surface-shape-stage{border-radius:12px;background:var(--bar-tile)}
  #app[data-left-bar] #left .surface-shape-svg .shape-wall{fill:none}
  #app[data-left-bar] #left .surface-shape-svg .shape-solid{fill:var(--bar-tan);fill-opacity:.5}
  #app[data-left-bar] #left .surface-shape-svg .shape-solid.problem{fill:var(--bad);fill-opacity:.16}
- .fit-cards{margin-top:14px}
- .fit-cards>.bar-hero{margin:0 0 14px}
- #app[data-left-bar] #left :is(#section-row,.piece-stand-row){box-sizing:border-box;min-height:56px;margin:14px 0 22px;padding:8px 10px 8px 14px;border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card);color:var(--ink);font-size:13px;font-weight:600}
- #app[data-left-bar] #left #nseg{gap:2px;padding:0;background:none}
- #app[data-left-bar] #left[data-context-section="resize"] #nseg button{width:34px;min-width:0;height:34px;min-height:0;border:1px solid var(--bar-field);border-radius:50%;background:var(--bar-card);color:var(--ink);font-size:16px;line-height:1}
+ #app[data-left-bar] #left .surface-shape-fields{margin:0 0 12px}
+ #app[data-left-bar] #left .surface-shape-views button{min-height:32px;padding:0 11px;border:0;border-radius:8px;background:var(--bar-ground);box-shadow:none;color:var(--ink);font-size:13px;font-weight:500}
+ #app[data-left-bar] #left .surface-shape-views button:hover:not(:disabled){background:var(--bar-round)}
+ #app[data-left-bar] #left .surface-shape-views button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--bar-on)}
+ #app[data-left-bar] #left :is(.surface-shape-hint,.surface-shape-reference-key){margin:0 0 10px;font-size:12px}
+ #app[data-left-bar] #left :is(#wardrobe-size-drawing .surface-shape-hint,.surface-shape-reference-key){margin:8px 0 16px}
+ #app[data-left-bar] #left .surface-shape-actions{margin:14px 0 18px}
+ /* What a socket or a pipe is, in words. */
+ .room-fields>label{display:grid;gap:6px;margin:0 0 12px;font-size:13px;font-weight:500}
+ #app .room-fields>label>:is(select,input){box-sizing:border-box;width:100%;height:40px;padding:0 10px;border:0;border-radius:12px;background:var(--bar-soft);color:var(--ink);font:inherit}
+ #app[data-left-bar] #left .construction-fields:not([hidden]){margin:0 0 18px;border-top:1px solid var(--bar-rule)}
+ #app[data-left-bar] #left-panel #left :is(#section-row,.piece-stand-row){margin:0 0 18px}
+ #app[data-left-bar] #left #nseg{gap:4px;padding:0;background:none}
+ #app[data-left-bar] #left #nseg button{width:34px;min-width:0;height:34px;min-height:0;border:0;border-radius:8px;background:var(--bar-soft);color:var(--ink);font-size:16px;line-height:1}
  #app[data-left-bar] #left #nseg button:hover{background:var(--bar-round)}
- #app[data-left-bar] #left #section-count{width:32px;height:34px;background:none;color:var(--ink);font-weight:650}
+ #app[data-left-bar] #left #section-count{width:28px;height:34px;background:none;color:var(--ink);font-weight:600}
  #left:not([data-shaped]) #size-shapes,#left[data-run-size] #size-shapes{display:none}
- /* What has no drawing (a kitchen cabinet, a door of the room): the same numbers, each with its slider. */
- #app[data-left-bar] #left-panel .resize-field-control:not([hidden],.run-size){margin:0 0 9px;padding:8px 10px 2px;border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card)}
- #app[data-left-bar] #left-panel .resize-field-control>.size-row:not([hidden]){display:block;margin:0;color:var(--bar-mute);font-size:12px;line-height:1.3;cursor:text}
- #app[data-left-bar] #left-panel .resize-field-control .size-field{align-items:baseline;gap:3px;width:auto;max-width:none;height:24px;padding:0;border-radius:0;background:none}
- #app[data-left-bar] #left-panel .resize-field-control .size-field input{flex:0 1 auto;width:auto!important;field-sizing:content;min-width:12px;height:24px;min-height:0;padding:0!important;color:var(--ink);font-size:18px!important;font-weight:650;outline:0;appearance:textfield;-moz-appearance:textfield}
- #app[data-left-bar] #left-panel .resize-field-control .size-field input::-webkit-inner-spin-button{appearance:none;margin:0}
- #app[data-left-bar] #left-panel .resize-field-control .size-range{height:28px;margin:0}
- #app[data-left-bar] #left-panel .resize-field-control:has(.size-field input:focus-visible){outline:2px solid var(--acc);outline-offset:1px}
- #app[data-left-bar] #left:not([data-shaped],[data-run-size]) #sliders,#app[data-left-bar] .construction-fields:not([hidden]){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
- #app[data-left-bar] :is(#sliders,.construction-fields)>*{grid-column:1/-1;margin:0!important}
- #app[data-left-bar] #sliders>.resize-field-control{grid-column:span 2}
- #app[data-left-bar] #sliders>:not(.resize-field-control){order:1}
- /* Two in a line; one that is chosen from a few buttons has a line of its own. */
- #app[data-left-bar] .construction-fields>.resize-field-control:not(:has(>.door-hang:not([hidden]))){grid-column:span 3}
- /* Finish: the samples as cards, three in a line, each with its name before its code. */
- .mp>.bar-finder{margin-bottom:16px}
- .mp>.bar-about{margin-bottom:14px}
- .palette-boards{display:grid!important;grid-template-columns:1fr 1fr}
+
+ #left-panel #fins{padding:0}
+ /* Finish and Paint: the heart of a sample, and two boards in a palette's picture. */
+ #left-panel .palette-boards{display:grid;grid-template-columns:1fr 1fr}
  .palette-boards>span{min-width:0;overflow:hidden}
  .palette-boards img{display:block;width:100%;height:100%;object-fit:cover}
- #app[data-left-bar] #left .mp-row{margin:0 0 24px}
- #app[data-left-bar] #left .mp-row h4{min-height:30px;margin:0 0 10px;font-size:15px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
- #app[data-left-bar] #left .mp-row h4>span{font-size:13px;font-weight:400;color:var(--bar-mute)}
- #app[data-left-bar] #left .mp-more{min-height:30px;padding:0 6px;border-radius:8px;color:inherit;font-size:13px;font-weight:500}
- #app[data-left-bar] #left .mp-more:hover{background:var(--bar-round)}
- #app[data-left-bar] #left .mp-cards{gap:8px}
- #app[data-left-bar] #left .mp-rowhead{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
- #app[data-left-bar] #left .mp-rowhead .mp-more{margin:0}
- #app[data-left-bar] #left .lp-search{height:46px;padding:0 14px;border:1px solid var(--bar-field);border-radius:12px;background:var(--bar-card);color:var(--ink)}
- #app[data-left-bar] #left .mp-card{height:auto;block-size:auto;min-height:104px;contain-intrinsic-block-size:104px;padding:5px 5px 6px;border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card);box-shadow:0 1px 3px #2b20120f;color:var(--ink)}
- #app[data-left-bar] #left .mp-card:hover{border-color:var(--bar-quiet)}
- #app[data-left-bar] #left .mp-card.on{border-color:var(--bar-on);box-shadow:0 0 0 1px var(--bar-on);outline:none}
- #app[data-left-bar] #left .mp-card.on::after{display:none}
- #app[data-left-bar] #left .mp-card:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
- #app[data-left-bar] #left .mp-card>i{flex:none;height:auto;aspect-ratio:1.6;border-radius:8px}
- #app[data-left-bar] #left .mp-card>i::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #0000000f}
- #app[data-left-bar] #left .mp-card b{order:1;margin:5px 0 0;padding:0 1px;hyphens:auto;font-size:11px;font-weight:600;line-height:13px;color:var(--ink)}
- #app[data-left-bar] #left .mp-card small{order:2;margin-top:1px;padding:0 1px;font-size:11px;line-height:13px;color:var(--bar-mute)}
- #app[data-left-bar] #left .finish-sample{display:grid}
- #app[data-left-bar] #left [data-save-finish]{top:4px;right:4px}
+ #app[data-left-bar] #left [data-save-finish]{top:2px;right:2px;width:32px;height:32px;min-height:32px}
  #app[data-left-bar] #left .finish-sample:not(:hover,:focus-within)>[data-save-finish][aria-pressed="false"]{opacity:0}
- #app[data-left-bar] #left .mp-match{min-height:58px;margin:0 0 22px;padding:8px 11px;border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card);box-shadow:0 1px 3px #2b20120f;color:var(--ink)}
- #app[data-left-bar] #left .mp-match.on{border-color:var(--bar-on);box-shadow:0 0 0 1px var(--bar-on)}
- #app[data-left-bar] #left .mp-match small{font-size:12px;color:var(--bar-mute)}
- /* Fronts, one front's own panel, and Legs & top: the tabs as chips, every group on one page. */
- #app[data-left-bar] #left :is(.hp-head,.mp-tools){top:calc(-1*var(--bar-pad));margin:calc(-1*var(--bar-pad)) calc(-1*var(--bar-pad)) 8px;padding:var(--bar-pad) var(--bar-pad) 8px;background:var(--bar-ground)}
- #app[data-left-bar] #left .hp-head::after{display:none}
- #app[data-left-bar] #left .hp-tabs{gap:8px;padding:0;border-radius:0;background:none;overflow-x:auto;scrollbar-width:none}
- #app[data-left-bar] #left .hp-tabs button{flex:none;min-height:35px;padding:0 13px;border:1px solid var(--bar-field);border-radius:16px;background:var(--bar-card);color:var(--ink);font-size:13px;font-weight:500;box-shadow:none}
- #app[data-left-bar] #left .hp-tabs button:hover{border-color:var(--bar-quiet)}
- #app[data-left-bar] #left .hp-tabs button[aria-selected="true"]{border-color:var(--bar-on);background:var(--bar-on);color:var(--bar-on-ink)}
- #app[data-left-bar] #left :is(.hp-handle-heading,.door-style-title){display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:30px;margin:0 0 10px;padding:0}
- #app[data-left-bar] #left :is(.hp-handle-heading h4,.door-style-title>span,.leaf-panel>.door-hang>span,.leaf-panel .mp-row h4){margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
- #app[data-left-bar] #left :is(.hp-handle-heading,.door-style-title)>:is(.bar-link,.hp-open){margin-left:auto}
- #app[data-left-bar] #left .hp-open{min-height:32px;height:32px;padding:0 12px;border:1px solid var(--bar-field);border-radius:8px;background:var(--bar-card);box-shadow:none;color:var(--ink);font-size:12px;font-weight:600}
- #app[data-left-bar] #left :is(.door-type,.door-style,.hp-drawers .mp-row){margin-bottom:24px}
- #app[data-left-bar] #left :is(.door-grid.door-styles,.leaf-panel .door-grid,.hp .mp-row[data-row="style"] .mp-cards){grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
- #app[data-left-bar] #left :is(.door-grid.door-styles button,.leaf-panel .door-grid button,.hp .mp-handle){
-  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;height:auto;min-height:0;block-size:auto;contain-intrinsic-block-size:auto 128px;padding:6px 6px 7px;order:0;
-  border:1px solid var(--bar-line);border-radius:12px;background:var(--bar-card);box-shadow:0 1px 3px #2b20120f;color:var(--ink);text-align:left;font-weight:400
- }
- #app[data-left-bar] #left :is(.door-grid button,.mp-handle):not(:disabled):hover{border-color:var(--bar-quiet)}
- #app[data-left-bar] #left :is(.door-grid button,.mp-handle).on{border-color:var(--bar-on);box-shadow:0 0 0 1px var(--bar-on);outline:none}
- #app[data-left-bar] #left :is(.door-grid.door-styles button,.mp-handle).on::before,#app[data-left-bar] #left :is(.door-grid.door-styles button,.mp-handle).on::after{display:none}
- #app[data-left-bar] #left :is(.door-grid button,.mp-handle):disabled{opacity:1;cursor:default}
- #app[data-left-bar] #left :is(.door-grid button,.mp-handle):disabled>:is(.door-art,.mp-hpic){opacity:.45}
- #app[data-left-bar] #left :is(.door-grid button,.mp-handle):disabled>:is(span:not(.door-art),b){color:var(--bar-mute)}
- #app[data-left-bar] #left .mp-handle>.mp-hpic::after{display:none}
- #app[data-left-bar] #left :is(.door-grid .door-art,.mp-handle .mp-hpic){flex:none;width:100%;height:auto;aspect-ratio:1.6;border-radius:8px;background:var(--bar-tile);outline:none}
- #app[data-left-bar] #left .door-grid button>span:not(.door-art),#app[data-left-bar] #left .mp-handle>b{margin:7px 4px 0;padding:0;font-size:13px;font-weight:600;line-height:1.25;color:var(--ink);text-align:left}
- #app[data-left-bar] #left :is(.door-grid button,.mp-handle)>small{margin:2px 4px 0;padding:0;font-size:12px;font-weight:400;line-height:1.35;color:var(--bar-mute);text-align:left}
- #app[data-left-bar] #left .door-grid button:disabled>[data-style-note]{display:none!important}
+ #app[data-left-bar] #left .pp-current{cursor:default}
+ #app[data-left-bar] #left .pp-current>i{outline:0;box-shadow:inset 0 0 0 1px #0000001a}
+ .paint-picker .mp-head{margin:0 0 10px}
+
+ /* Fronts and one front's own: what stands apart, and the way back to the piece's own. */
  #app[data-left-bar] #left .hp .hp-handles{min-height:calc(100vh - 300px)}
- #app[data-left-bar] #left .hp-dots{gap:8px}
- #app[data-left-bar] #left .door-hang:not(.door-style-title){min-height:38px;font-size:13px}
- /* Legs & top: its rows of choices, the legs' pictures, and the strips under the row that opens them. */
- #app[data-left-bar] #left .legs-top .door-hang{margin:0 0 10px;padding:0}
- #app[data-left-bar] #left .legs-top .door-hang>span{color:var(--ink);font-size:13px;font-weight:500}
- #app[data-left-bar] #left .legs-top [role="tabpanel"]{margin-bottom:24px}
- #app[data-left-bar] #left .leg-cards{gap:9px;margin-bottom:12px}
- #app[data-left-bar] #left .leg-cards button{padding:6px 4px 9px;border-color:var(--bar-line);background:var(--bar-card);box-shadow:0 1px 3px #2b20120f;font-size:12px}
- #app[data-left-bar] #left .leg-cards button:is(.on,[aria-pressed="true"]){border-color:var(--bar-on);box-shadow:0 0 0 1px var(--bar-on)}
- #app[data-left-bar] #left .leg-cards svg{border-radius:8px;background:var(--bar-tile)}
- .strip-group{margin-bottom:8px}
+ /* A chosen card at the top keeps its ring under the tabs. */
+ .front-panel [role="tabpanel"]{padding-top:6px}
+ .leaf-panel .lp-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;margin:0 0 12px;font-size:13px;color:var(--bar-mute)}
+ #left-panel :is(.door-style-note,.hp-note,.mp-empty,.fixture-note){margin:-10px 0 18px;font-size:12px;line-height:1.4;color:var(--bar-mute)}
+ #app[data-left-bar] #left .hp :is([data-handle-none],[data-leaf-handle-none])>.bar-pic>svg{padding:22%}
+ #app[data-left-bar] #left :is(.leg-cards,.dm-layouts) .bar-pic>svg{padding:8px 0;object-fit:contain}
+ #app[data-left-bar] #left .sd:not([hidden]){display:block;margin:0}
+ .sd-front{margin-bottom:14px}
+
+ /* Legs & top: a wood's colour before its name, and the strips under the row that opens them. */
+ .legs-top .leg-colours button{display:inline-flex;align-items:center}
+ #app[data-left-bar] #left .strip-group+.strip-group{border-top:1px solid var(--bar-rule)}
  .strip-group:not([data-open]) :is(.strip-row,p){display:none!important}
- .strip-group p{margin:8px 4px 4px;font-size:13px;line-height:1.4;color:var(--bar-mute)}
- .strip-group .strip-row{padding:4px 6px 0 14px}
+ .strip-group p{margin:0 0 8px 51px;font-size:12px;line-height:1.4;color:var(--bar-mute)}
+ #app[data-left-bar] #left .strip-group .strip-row{padding-left:51px}
  .strip-group [aria-expanded="true"]>.ic{transform:rotate(90deg)}
- #app[data-left-bar] #left .strip-width{border:1px solid var(--bar-field);background:var(--bar-card)}
 }
 
-/* Make: a switch says how it stands now, and the views stand in as many lines as they need. */
+/* Make: a switch says how it stands now. */
 .make-tools .bar-row em{grid-column:3/-1;color:var(--bar-mute);font-size:12px;font-style:normal;font-weight:600}
 .make-tools .bar-row[aria-pressed="true"]>.bar-off,.make-tools .bar-row:not([aria-pressed="true"])>.bar-on{display:none}
-.make-tools .bar-chips{flex-wrap:wrap;margin:0 0 14px;padding:0}
 
 /* Drawings: what a line says of itself, how many things are still to fix or what it costs, stands before its arrow. */
 #app[data-left-bar] .drawings-page .bar-row>:is(.insight-count,.cr-badge:not([hidden])){grid-column:3;margin:0;font-size:11px}

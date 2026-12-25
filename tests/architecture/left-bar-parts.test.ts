@@ -5,7 +5,7 @@ import { page } from '../helpers/browser-page';
 import { createDrawingsPage, type Workshop } from '../../src/editor/presentation/drawings-page';
 import { createMakeToolsPage } from '../../src/editor/presentation/make-tools-page';
 import { createProductPage, type Product } from '../../src/kit/presentation/product-page';
-import { foldCards } from '../../src/kit/presentation/folded-cards';
+import { createCardGroup, foldCards } from '../../src/kit/presentation/folded-cards';
 import { keepFocus } from '../../src/kit/presentation/keep-focus';
 import { card, row } from '../../src/kit/presentation/section-parts';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
@@ -60,7 +60,7 @@ test('Make has its tools in the panel before it is first opened, and none that i
   assert.ok(panel.classList.contains('show'));
 });
 
-const product = (name: string, off = false): Product => ({ attributes: '', art: '', name, press: 'add', off });
+const product = (name: string, off = false): Product => ({ attributes: '', art: '', name, off });
 const GROUPS = [{ id: 'rails', label: 'Hanging', products: [product('Rail'), product('Long rail', true)] }, { id: 'boards', label: 'Shelves', products: [product('Shelf', true)] }];
 
 test('a page of products: every group, one of them, only what fits, or what a word finds', () => {
@@ -92,18 +92,44 @@ test('a page of products that is shown again as it is keeps its cards, and the p
   assert.equal(shown.host.querySelector('.bar-card'), first);
 });
 
+/** The cards of a folded group that stay out of sight until it is opened out, but for the chosen one (section-parts.css). */
+const folded = (cards: Element) => cards.classList.contains('bar-folded') ? [...cards.children].filter(card => card.classList.contains('bar-rest') && card.getAttribute('aria-pressed') !== 'true').length : 0;
+
 test('a long group starts with its first cards and a link to them all; a short one has no link', () => {
-  const group = (count: number) => {
-    const heading = document.createElement('h4'), cards = document.createElement('div');
-    cards.innerHTML = '<button></button>'.repeat(count);
-    foldCards(heading, cards);
-    return { cards, link: heading.querySelector('button') };
-  };
-  assert.equal(group(4).link, null);
-  const { cards, link } = group(9), now = () => [link!.textContent, link!.getAttribute('aria-expanded'), cards.classList.contains('bar-folded')];
-  assert.deepEqual(now(), ['All 9', 'false', true]);
-  link!.click();
-  assert.deepEqual(now(), ['Less', 'true', false]);
+  const heading = document.createElement('h4'), cards = document.createElement('div'), link = () => heading.querySelector('button')!;
+  cards.innerHTML = '<button></button>'.repeat(9);
+  const again = foldCards(heading, cards), now = () => [link().hidden, link().textContent, link().getAttribute('aria-expanded'), folded(cards)];
+  assert.deepEqual(now(), [false, 'See all', 'false', 5]);
+  link().click();
+  assert.deepEqual(now(), [false, 'Show less', 'true', 0]);
+  link().click();
+  for (const card of [...cards.children].slice(4)) (card as HTMLElement).hidden = true;
+  again();
+  assert.equal(link().hidden, true, 'what is taken away does not count');
+});
+
+test('a group of cards that is drawn again stays as open as it was, the keyboard on its card, and the chosen card in sight', () => {
+  const { host, show } = createCardGroup(document, { title: 'Shape', first: 2 }), names = ['a', 'b', 'c', 'd'];
+  const draw = (on: string) => { show(names.map(name => card({ attributes: `data-shape="${name}"`, art: '', name, on: name === on }))); };
+  document.body.append(host);
+  draw('a');
+  const cards = () => host.querySelector('.bar-cards')!, one = (name: string) => host.querySelector<HTMLElement>(`[data-shape="${name}"]`)!;
+  assert.deepEqual([texts(host, '.bar-head b'), folded(cards())], [['Shape'], 2]);
+  draw('d');
+  assert.equal(folded(cards()), 1, 'the chosen one is seen beside the first two');
+  host.querySelector<HTMLElement>('.bar-link')!.click();
+  one('c').focus();
+  draw('c');
+  assert.deepEqual([folded(cards()), document.activeElement === one('c')], [0, true]);
+  host.remove();
+});
+
+test('a heading and a tab say what they are and not how many there are', () => {
+  const { host, show } = createProductPage({ document, id: 'n' });
+  show(GROUPS);
+  assert.deepEqual([texts(host, '.bar-head'), texts(host, '.bar-tabs button')], [['Hanging', 'Shelves'], ['All', 'Hanging', 'Shelves']]);
+  host.querySelector<HTMLElement>('[data-group="rails"]')!.click();
+  assert.deepEqual([...host.querySelectorAll('.bar-tabs [aria-pressed="true"]')].map(({ textContent }) => textContent), ['Hanging']);
 });
 
 test('a rectangular room has a length, a width and a ceiling height to set; any other only its height', () => {

@@ -55,15 +55,18 @@
 /* A suggestion over the room (run-fit-offer.ts): the same bar, its text on two lines where it needs them. */
 .piece-picker.next-step .pp-count { white-space:normal; font-size:13px; }
 @media (prefers-reduced-motion: reduce) { .piece-picker, .pp-mark { animation:none; } }
+@media (max-width:900px) {
 /* Select beside search in the panels. */
 .mp-pick { display:flex; align-items:center; height:36px; min-height:36px; padding:0 14px; border:0; border-radius:22px; background:#fff; color:#2a2722;
   box-shadow:inset 0 0 0 1px #0002; font-weight:400; font-size:13px; }
 .mp-pick[hidden] { display:none; }
+}
 /* On touch screens a text field under 16 px makes iOS Safari zoom the whole page when it is focused. */
 @media (pointer:coarse), (max-width:900px) { .decor-search { font-size:16px; } }
 /* Hundreds of swatch cards: the panel's layout stays its own, and cards out of sight are not laid out or painted. */
 #fins.decor-picker { contain:layout style; }
 .decor-option { content-visibility:auto; contain-intrinsic-size:auto 80px; }
+@media (max-width:900px) {
 /* The material panel: the parts with their finishes, then large real samples grouped by type (material-panel.ts). */
 .mp-head { display:flex; flex-direction:column; gap:10px; margin:0 0 12px; }
 
@@ -87,7 +90,7 @@
 .mp-cancel { height:36px; min-height:36px; padding:0 4px; border:0; background:none; color:var(--acc); font-size:15px; font-weight:400; }
 .mp-row { margin:0 0 14px; }
 .mp-row h4 { display:flex; justify-content:space-between; align-items:center; margin:0 0 7px; font-size:13px; font-weight:700; }
-.mp-row h4 span { font-weight:500; color:var(--mute); font-size:12px; }
+.mp-row h4>span { font-weight:500; color:var(--mute); font-size:12px; }
 .mp-more { min-height:28px; padding:2px 6px; border:0; background:none; color:#6b665c; font-size:12px; font-weight:600; }
 .mp-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .mp-card { position:relative; display:flex; flex-direction:column; align-items:stretch; gap:0; min-width:0; min-height:0; padding:0; border:0; border-radius:12px; overflow:hidden; background:#fff; box-shadow:inset 0 0 0 1px #0001; text-align:left; color:#2a2722; content-visibility:auto; contain-intrinsic-size:auto 118px; }
@@ -140,14 +143,13 @@
 .mp-card { justify-content:flex-start; }
 .mp-card.on { box-shadow:inset 0 0 0 1px #0001; outline:2px solid var(--acc); outline-offset:-2px; }
 #fins .mp-part[aria-selected="true"] { background:#fff; color:#2a2722; }
-/* Desktop: the panel's own header names it, so the section's heading goes and its tools sit on the first line. */
-@media (min-width:901px) {
-}
 .hp-title { margin:0 0 7px; font-size:13px; font-weight:700; }
 .hp .door-style > .door-hang:first-child span { font-size:13px; font-weight:700; color:#2a2722; }
+}
 /* The panel's title row (Finish or Fronts, search, Select) stays at the top while the samples scroll under it:
    just under the sheet's handle on phones, at the top on desktop, where the panel's own header names it. */
 #app #left:is([data-context-section="fronts"],[data-context-section="handles"]) :is([data-wardrobe-controls="material"],[data-wardrobe-controls="handles"]) > h2 { display:none!important; }
+@media (max-width:900px) {
 /* Stuck where it already sits under the sheet's handle (the sheet's padding is inside the sticky area, as for .ph in
    mobile-sheet.css): at 32px it rested 12px lower, over the top of the tiles under it. */
 .mp-tools, .hp-head { position:sticky; top:calc(var(--mobile-sheet-handle-height) - var(--mobile-sheet-padding)); z-index:4; display:flex; align-items:center; gap:6px; min-height:36px; margin:0 0 10px; padding:6px 0 8px;
@@ -156,19 +158,14 @@
 /* Samples scrolling past go under the sheet's handle too, not between it and the row. */
 .mp-tools::before, .hp-head::before { content:''; position:absolute; left:-16px; right:-16px; bottom:100%; height:48px; background:#f8f6f2; }
 .mp-tools::after, .hp-head::after { content:''; position:absolute; left:-16px; right:-16px; top:0; bottom:0; z-index:-1; background:#f8f6f2; }
-@media (min-width:901px) { .mp-tools, .hp-head { top:0; padding-top:0; } .mp-tools::before, .hp-head::before { display:none; }
-  /* The row takes the ground of the left bar and stands under its head (left-bar.css), so it reads as part of the head. */
-  .mp-tools::after, .hp-head::after { left:-20px; right:-20px; background:var(--bar-ground); } .mp-title { display:none; } .mp-tools, .hp-head { justify-content:flex-end; } }
 /* The search field shows it is in use by its caret, as on iOS: no ring round it. */
 #fins .mp-search:is(:focus, :focus-visible) { outline:none !important; box-shadow:none !important; }
 /* Finish and wall paint are catalogues to browse: on a phone their drawer opens to the editor's full height. Other drawers stay
    within half so the piece stays in view. A drag follows the finger up to that height and rises over the top pills
    (mode switcher 41), below menus and dialogs (60+); the keyboard layout is shared. */
-@media (max-width:900px) {
  #app #left.mobile-bottom-sheet:is([data-context-section="fronts"],[data-context-section="material"],[data-context-section="wall-paint"],[data-context-section="leaf-material"],[data-context-section="leaf-front"],[data-context-section="drawer-front"],[data-context-section="drawer-material"]) { --finish-sheet-full:calc(100% - var(--safe-top) - 8px); }
  #app #left.mobile-bottom-sheet:is([data-context-section="fronts"],[data-context-section="material"],[data-context-section="wall-paint"],[data-context-section="leaf-material"],[data-context-section="leaf-front"],[data-context-section="drawer-front"],[data-context-section="drawer-material"])[data-sheet-position="expanded"] { height:var(--finish-sheet-full); max-height:var(--finish-sheet-full); z-index:42; }
  #app #left.mobile-bottom-sheet:is([data-context-section="fronts"],[data-context-section="material"],[data-context-section="wall-paint"],[data-context-section="leaf-material"],[data-context-section="leaf-front"],[data-context-section="drawer-front"],[data-context-section="drawer-material"])[data-sheet-dragging] { max-height:var(--finish-sheet-full); z-index:42; }
-}
 /* A sliding wardrobe's choices (sliding-doors-panel.ts). */
 .dm-layouts { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; }
 .dm-layouts::-webkit-scrollbar { display:none; }
@@ -183,27 +180,32 @@
   border:0; border-radius:22px; background:#fff; box-shadow:inset 0 0 0 1px #0002; color:#2a2722; font:600 13px -apple-system,system-ui,sans-serif; cursor:pointer; }
 .dm-equal[hidden] { display:none; }
 .dm-equal small { font-size:12px; font-weight:500; color:var(--mute,#7d725f); }
+}
 /* Doors (door-panel.ts): one row of four cards, the piece's types (bindings/cabinet.js) or the chosen column's doors; a refused
    type is faint and the reason is said under the row. */
 .hp-doors .door-type { margin:0 0 12px; }
 .door-type .door-grid.door-styles button[hidden] { display:none; }
+@media (max-width:900px) {
 .door-type .door-grid.door-styles button:disabled { order:0; }
 .hp:not([data-scope]) .door-type .door-grid.door-styles { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+}
 .door-type[data-of="column"] :is(h4, .door-grid:not(.dm-column)), .door-type .dm-column[hidden], .dm-back[hidden] { display:none; }
 /* The row is all the doors take: on a phone the sheet is as low as it, so the piece stands whole above it. Sliding doors have more to set. */
 @media (max-width:900px) {
  #app.props-open:not(.inspecting):has(#left[data-context-section="handles"] .hp:not([data-scope]) .hp-doors:not([hidden])>.door-type:not([hidden])):not(:has(.hp-doors>.sd:not([hidden]))) { --mobile-settings-sheet-height:264px; }
  #app.props-open:not(.inspecting):has(#left[data-context-section="handles"] .hp:not([data-scope]) .hp-doors:not([hidden])>.hp-why:not([hidden])):not(:has(.hp-doors>.sd:not([hidden]))) { --mobile-settings-sheet-height:316px; }
  #app.props-open:not(.inspecting):has(#left[data-context-section="handles"] .hp:not([data-scope]) .hp-doors:not([hidden])>.dm-equal:not([hidden])):not(:has(.hp-doors>.sd:not([hidden]))) { --mobile-settings-sheet-height:324px; }
-}
 .dm-column .door-art { background:#e9e4da; }
 .door-grid.door-styles.dm-column button { font-size:11px; line-height:1.2; }
 .dm-column .door-art svg { position:absolute; inset:0; width:100%; height:100%; filter:none; }
 .dm-back { gap:6px; padding:0 14px 0 8px; }
 .dm-back .ic { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+}
 .hp-open:disabled { display:none; }
 @media (max-width:900px) { .hp:not([data-scope]) .door-style-title { display:none!important; } }
+@media (max-width:900px) {
 .handles-picker .door-grid.door-styles button:not(:disabled):is(:hover,:active,:focus) { background:#fff; color:#302d27; }
+}
 .hp-note { margin:0 0 12px; font-size:12px; line-height:1.4; color:var(--mute,#7d725f); }
 .hp-note[hidden], .hp-mixed[hidden] { display:none; }
 /* Fronts for several pieces (doors-scope.ts): Mixed where the pieces differ, and what is
@@ -212,8 +214,11 @@
 .hp-mixed { margin-left:6px; padding:1px 7px; border-radius:8px; background:rgba(0,0,0,.07); font-size:11px; font-weight:600; color:var(--mute,#7d725f); }
 .hp[data-scope] :is(.hp-open, .hp-hang, .hp-corner, .hp-note, [data-d-sliding], [data-hp-pick]) { display:none; }
 @media (max-width:900px) { .hp[data-scope] [data-d="none"] { display:none; } }
+@media (max-width:900px) {
 .sd { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-top:12px; min-width:0; }
+}
 .sd[hidden], .sd [hidden] { display:none; }
+@media (max-width:900px) {
 .sd h5 { display:flex; align-items:baseline; gap:6px; margin:6px 0 -2px; font:700 12px -apple-system,system-ui,sans-serif; color:#2a2722; }
 .sd h5 small { font-weight:500; color:var(--mute,#7d725f); }
 .sd .dm-layouts { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px; overflow:visible; }
@@ -222,6 +227,7 @@
 .sd .dm-layout:disabled { opacity:.4; }
 .sd .dm-layout small { display:block; margin-top:2px; font-weight:500; color:var(--mute,#7d725f); }
 .sd .dm-layout[aria-pressed="true"] small { color:inherit; }
+}
 .sd-front { display:flex; gap:2px; height:120px; padding:6px; border-radius:12px; background:#e9e4da; box-shadow:inset 0 0 0 1px #0000001a; }
 .sd-leaf { display:flex; flex-direction:column; flex:1 1 0; min-width:0; gap:0; border-radius:4px; box-shadow:0 0 0 1px #77736c66; }
 .sd-leaf.fore { position:relative; z-index:1; box-shadow:0 0 0 1px #77736c99, 0 2px 6px #0003; }
@@ -229,10 +235,12 @@
 .sd-part { flex:1 1 0; min-height:0; min-width:0; padding:0; border:0; border-radius:4px; background-size:cover; background-position:center; cursor:pointer; }
 .sd-part.on { outline:3px solid var(--acc); outline-offset:-3px; }
 .sd-part:focus-visible { outline:3px solid var(--acc); outline-offset:-3px; }
+@media (max-width:900px) {
 .sd .hp-dots { display:grid; grid-template-columns:repeat(auto-fill,minmax(64px,1fr)); gap:8px; }
 .sd .hp-dot > i { background-size:cover; background-position:center; }
 .sd .hp-dot.on { background:none; color:#2a2722; }
 .sd .hp-dot.on > i { box-shadow:inset 0 0 0 1px #0002, 0 0 0 2px #fff, 0 0 0 4px var(--acc); }
+}
 .sd-gear { border-radius:12px; background:#0000000a; padding:0 10px; }
 .sd-gear summary { display:flex; align-items:baseline; gap:8px; min-height:40px; padding:10px 0; cursor:pointer; list-style:none; font-size:12px; }
 .sd-gear summary::-webkit-details-marker { display:none; }
@@ -244,7 +252,9 @@
 .sd-access { display:grid; gap:6px; font-size:12px; }
 .sd-blocked { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 10px; border-radius:12px; background:#f6e7d8; color:var(--ink); }
 .sd-blocked p { flex-basis:100%; margin:0; line-height:1.4; }
+@media (max-width:900px) {
 .hp .mp-handle:disabled { opacity:.38; cursor:not-allowed; }
+}
 
 /* Keep the selected surface unobstructed while choosing a finish. */
 #app.props-open:has(#left:is([data-context-section="fronts"],[data-context-section="handles"],[data-context-section="leaf-front"],[data-context-section="drawer-front"])) #labels,
@@ -264,12 +274,14 @@
 #fins [data-save-finish] svg { width:16px; height:16px; padding:6px; box-sizing:content-box; border-radius:50%;
   background:#ffffffec; box-shadow:0 1px 5px #0001; fill:none; stroke:currentColor; stroke-width:1.75 }
 #fins [data-save-finish][aria-pressed=true] svg { fill:currentColor; color:#af403c }
+@media (max-width:900px) {
 #fins .mp-card.on::after { left:7px; right:auto; top:9px }
 #fins .mp-head { margin-bottom:8px }
 #fins .mp-part b { min-height:1.25em }
 #fins .mp-part > i { height:26px }
 #fins .mp-parts:has([data-part="fronts"][hidden]):has([data-part="worktop"][hidden]) .mp-part { flex-direction:row; align-items:center; gap:9px }
 #fins .mp-part > i { flex-shrink:0; min-width:56px }
+}
 /* A tool in use (measure-tool.ts): the same bar, its text on two lines where it needs them; what it measures is drawn
    over the room, each length on its line. */
 .piece-picker.tool-mode { gap:12px; padding:12px; border-radius:28px; background:#262521; color:#f6f3ee; border-color:transparent; box-shadow:0 8px 28px #21170d40; }
@@ -317,20 +329,21 @@
 
 /* The active tab stays visible while its cards scroll. */
 .hp-head[hidden] { display:none; }
+@media (max-width:900px) {
 .hp-tabs { display:flex; flex:1; padding:3px; border-radius:16px; background:#28230f0c; }
 .hp-tabs button { flex:1; min-height:34px; min-width:0; border:0; border-radius:12px; background:transparent; padding:4px; font-size:12px; font-weight:550; color:#544f47; overflow-wrap:anywhere; }
 #app .hp-tabs button[aria-selected="true"] { background:var(--acc); color:var(--panel,#fff); box-shadow:0 1px 4px #302c231c; }
 .hp-handle-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; }
 .hp-handle-heading h4 { margin:0; }
-@media (max-width:900px) {
   .hp-head { z-index:3; }
   .hp-tabs button { min-height:40px; }
-}
 
 /* Product cards share a finish across the whole piece and individual-door pickers. */
 .hp .mp-handle { block-size:auto; min-height:84px; contain-intrinsic-block-size:84px; text-align:center; }
 .hp .mp-handle .mp-hpic { width:100%; height:auto; aspect-ratio:10/7; background:linear-gradient(140deg,#faf9f5,#e5e0d7); }
+}
 .hp .mp-hpic .handle-photo { position:absolute; inset:0; width:auto; height:auto; background-image:var(--handle-sheet,none); background-repeat:no-repeat; transform:scale(1.13); }
+@media (max-width:900px) {
 .hp .mp-hpic svg { width:100%; height:56px; filter:drop-shadow(1px 3px 2px #48361e38); }
 .hp .mp-handle b { margin:auto 0; padding:5px 3px 7px; overflow-wrap:anywhere; }
 .hp .mp-handle small { padding:0 3px 6px; }
@@ -338,7 +351,9 @@
 .hp .mp-handle.on::after { top:4px; right:4px; width:16px; height:16px; font:700 11px/16px system-ui; }
 .hp .mp-handle:is([data-handle-none],[data-leaf-handle-none]) { grid-column:1/-1; min-height:44px; flex-direction:row; justify-content:center; align-items:center; gap:5px; contain-intrinsic-block-size:44px; }
 .hp :is([data-handle-none],[data-leaf-handle-none]) .mp-hpic { background:none; height:38px; width:46px; border-radius:8px; }
+}
 .hp .mp-hpic .push-photo { position:absolute; inset:0; width:auto; height:auto; background:center/cover url(/assets/picker/fronts/panel-fixed.webp); }
+@media (max-width:900px) {
 .hp :is([data-handle-none],[data-leaf-handle-none]) svg { height:32px; }
 .hp [data-row="colour"] .hp-dots { display:flex; flex-wrap:wrap; justify-content:space-evenly; gap:4px; }
 .hp [data-row="colour"] .hp-dot { flex:1 0 min-content; min-width:44px; max-width:100%; padding:5px 0; }
@@ -347,7 +362,9 @@
 .hp [data-row="colour"] .hp-dot > i::after { content:''; position:absolute; inset:0; border-radius:50%; background:linear-gradient(120deg,#0002,#fff4 38%,transparent 65%,#0003); }
 .hp [data-row="size"] :is(.hp-chips,.lp-chips) { display:flex; flex-wrap:wrap; gap:4px; }
 .hp [data-row="size"] :is(.mp-chip,.lp-chip) { flex:1 0 46px; min-width:0; white-space:nowrap; min-height:38px; padding:7px 2px; font-size:12px; }
+}
 .hp [hidden] { display:none!important; }
+@media (max-width:900px) {
 @media (pointer:coarse) { .hp [data-row="size"] :is(.mp-chip,.lp-chip) { min-height:44px; } }
 /* Drawers (drawers-tab.ts): two pictures side by side, then how the fronts sit, over the panel's whole width. */
 .door-grid.door-styles.drawer-heights { grid-template-columns:repeat(2,minmax(0,1fr)); margin:0; }
@@ -356,3 +373,4 @@
 .drawer-heights .door-art svg { position:absolute; inset:0; width:100%; height:100%; }
 .door-hang-seg.drawer-seat { display:flex; }
 .drawer-seat button { flex:1 1 0; min-width:0; height:auto; min-height:40px; padding:4px 6px; font-size:13px; }
+}

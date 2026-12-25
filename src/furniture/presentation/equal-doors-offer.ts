@@ -9,7 +9,7 @@ import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
  * Hidden until there is something to offer. */
 export function appendEqualDoors(root: HTMLElement, commands: { makeDoorsEqual(): boolean }) {
   const button = root.ownerDocument.createElement('button');
-  button.type = 'button'; button.className = 'dm-equal'; button.dataset.doorsEqual = ''; button.hidden = true;
+  button.type = 'button'; button.className = 'dm-equal bar-wide'; button.dataset.doorsEqual = ''; button.hidden = true;
   button.innerHTML = '<span>Make doors equal</span><small></small>';
   button.onclick = () => commands.makeDoorsEqual();
   root.append(button);

@@ -17,7 +17,7 @@ import { getDecor } from '../../src/catalogue/domain/materials/decor-catalog';
 import { matchesMaterialFilter } from '../../src/catalogue/domain/materials/material-browser';
 import { frontStyle } from '../../src/furniture/domain/wardrobe/front-styles';
 import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
-import { createHandlesPanel } from '../../src/furniture/presentation/handles-panel';
+import { frontsPanel, metals } from '../helpers/fronts-panel';
 import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';
 import { alone } from './rule-fixtures';
 
@@ -40,10 +40,8 @@ function newWardrobe() {
 test('joinery · a new wardrobe takes Smoked bronze; Fronts shows it by its name in the colour row', () => {
   const design = newWardrobe();
   assert.equal(design.materials?.handleFinish, BRONZE);
-  const panel = { className: '', innerHTML: '', querySelector: () => ({ children: [] }), querySelectorAll: () => [] };
-  createHandlesPanel({ createElement: () => panel } as unknown as Document, { studioCtx: port, handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
-  const row = panel.innerHTML.slice(panel.innerHTML.indexOf('data-row="colour"'), panel.innerHTML.indexOf('data-row="size"'));
-  assert.ok(row.includes(`data-handle-finish="${BRONZE}" aria-label="Smoked bronze"><i style="background:#5b4a3a" aria-hidden="true"></i><span>Smoked bronze</span>`), row);
+  const { name, look } = metals(frontsPanel(port).element, 'colour').find(({ key }) => key === BRONZE)!;
+  assert.deepEqual([name, look], ['Smoked bronze', 'background:#5b4a3a']);
 });
 
 test('joinery · Smoked bronze renders in its colour, at a satin sheen', () => {

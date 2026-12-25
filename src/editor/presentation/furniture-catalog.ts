@@ -6,7 +6,8 @@ import { esc, icon, measureNumber, unitSuffix } from '../../kit/presentation/edi
 import { translate } from '../../kit/presentation/i18n/language';
 import { createCardRail } from '../../kit/presentation/card-rail';
 import { createFindBar } from '../../kit/presentation/find-bar';
-import { chip, groupHeading as heading, lowCard, nothingHere } from '../../kit/presentation/section-parts';
+import { groupHeading as heading, lowCard, nothingHere, tab } from '../../kit/presentation/section-parts';
+import { bindTabLine } from '../../kit/presentation/tab-line';
 import { bindCatalogDrag } from '../../room/presentation/catalog-drag';
 
 export type ReadyMadeCards = ReturnType<typeof import('../../ideas/presentation/ready-made-placement').createReadyMade>;
@@ -48,11 +49,11 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
 
   const host = document.createElement('div');
   host.className = 'furniture-catalog';
-  host.innerHTML = `<header class="fc-top"><nav class="fc-way bar-only" aria-label="Where you are"></nav><div class="fc-rooms" role="group" aria-label="Room">
+  host.innerHTML = `<header class="fc-top bar-top"><nav class="fc-way bar-only" aria-label="Where you are"></nav><div class="fc-rooms bar-tabs" role="group" aria-label="Room">
     <button type="button" data-fc-room="all"><span class="bar-only">All</span><span class="sheet-only">All rooms</span></button>${roomRow.map(({ id, label, at }) =>
-      `<button type="button" data-fc-room="${esc(id)}" style="--at:${at}">${esc(label)}</button>`).join('')}</div></header><div class="fc-body"></div>`;
+      `<button type="button" data-fc-room="${esc(id)}" style="--at:${at}">${esc(label)}</button>`).join('')}</div><div class="fc-groups bar-tabs bar-only" role="group" hidden></div></header><div class="fc-body"></div>`;
   const $ = <T extends HTMLElement>(selector: string) => host.querySelector<T>(selector)!;
-  const way = $('.fc-way'), rooms = $('.fc-rooms'), body = $('.fc-body'), find = createFindBar({ document, typed: () => { draw(); } });
+  const way = $('.fc-way'), rooms = $('.fc-rooms'), groups = $('.fc-groups'), body = $('.fc-body'), find = createFindBar({ document, typed: () => { draw(); } });
   rooms.before(find.host);
 
   /** The pages from a tile down to the one called `id`. */
@@ -88,13 +89,13 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
     return [...first, ...rest];
   }
   function showReady(title: string, cards: readonly string[]) {
-    if (cards.length) body.append(createCardRail(document, { title, cards, opens: true, seen: ready && (card => { if (card.dataset.designCard) ready.note(card.dataset.designCard, 'impression'); }) }));
+    if (cards.length) body.append(createCardRail(document, { title, cards, seen: ready && (card => { if (card.dataset.designCard) ready.note(card.dataset.designCard, 'impression'); }) }));
   }
 
   function drawHome(pages: readonly CatalogPage[]) {
     const shown = allCategories ? pages : pages.slice(0, FIRST_CATEGORIES);
     body.innerHTML = (allowSketch ? SKETCH_CARD : '') + `<b class="fc-title sheet-only">Categories</b>${heading('Categories')}` + tiles(shown, allowSketch ? SKETCH_TILE : '')
-      + (shown.length < pages.length ? `<button type="button" class="fc-more" data-fc-all>Show all ${pages.length} categories</button>` : '');
+      + (shown.length < pages.length ? `<button type="button" class="fc-more bar-wide" data-fc-all>Show all ${pages.length} categories</button>` : '');
     showReady('Ready-made', readyRooms().map(roomCard));
   }
 
@@ -104,10 +105,11 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
     way.innerHTML = [['', 'Add furniture'], ...trail.slice(0, -1).map(({ id, label }) => [id, label])].map(([id, label], i) =>
       (i ? '<span aria-hidden="true">/</span>' : '') + `<button type="button" data-fc-category="${esc(id!)}">${i ? '' : icon('back')}<span>${esc(label!)}</span></button>`).join('')
       + `<span aria-hidden="true">/</span><b aria-current="page">${esc(page.label)}</b>`;
+    groups.hidden = !level.groups.length;
+    groups.setAttribute('aria-label', level.label);
+    groups.innerHTML = [{ id: level.id, label: 'All' }, ...level.groups].map(({ id, label }) => tab({ attributes: `data-fc-category="${esc(id)}"`, on: id === page.id, label })).join('');
     body.innerHTML = '<button type="button" class="fc-back sheet-only" data-fc-category="">‹ All furniture</button>'
       + `<b class="fc-title sheet-only">${page.pieces.every(piece => piece.empty) ? 'Start with an empty shape' : esc(trail[0]!.label)}</b><small class="fc-path sheet-only">Tap to add or drag into the room</small>`
-      + (level.groups.length ? `<div class="bar-chips wrap fc-groups bar-only" role="group" aria-label="${esc(level.label)}">${chip({ attributes: `data-fc-category="${esc(level.id)}"`, on: level === page, label: 'All', count: level.pieces.length })}${level.groups.map(({ id, label, pieces: held }) =>
-        chip({ attributes: `data-fc-category="${esc(id)}"`, on: id === page.id, label, count: held.length })).join('')}</div>` : '')
       + grid(loose.map(pieceCard).join('') + page.groups.map(group => heading(group.label) + group.pieces.map(pieceCard).join('')).join(''));
     const filled = page.filled && catalog.pages.find(({ id }) => id === page.filled!.category)?.pieces.filter(piece => !piece.empty);
     if (filled) showReady(page.filled!.title, filled.map(pieceCard));
@@ -122,8 +124,8 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
     };
     for (const page of pages) look(page, []);
     const categories = pages.filter(page => finds(said(page.label))), layouts = readyRooms().filter(layout => finds(said(layout.label, roomLabel(layout.item.room) ?? '')));
-    body.innerHTML = (categories.length ? heading('Categories', categories.length) + tiles(categories) : '')
-      + (found.length ? heading('Pieces', found.length) + grid(found.map(pieceCard).join('')) : '')
+    body.innerHTML = (categories.length ? heading('Categories') + tiles(categories) : '')
+      + (found.length ? heading('Pieces') + grid(found.map(pieceCard).join('')) : '')
       + (categories.length || found.length || layouts.length ? '' : nothing('Nothing was found. Try a shorter word, or draw the piece yourself.'));
     showReady('Ready-made rooms', layouts.map(roomCard));
   }
@@ -135,6 +137,7 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
     // A category that is open has the same pieces for every room, and one room is no choice.
     rooms.hidden = catalog.rooms.length < 2 || !find.question() && trail.length > 0;
     way.replaceChildren();
+    groups.hidden = true;
     if (find.question()) drawFound(pages);
     else if (trail.length) drawPage(trail);
     else drawHome(pages);
@@ -148,12 +151,7 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
     [...host.querySelectorAll<HTMLElement>(focus)].find(element => element.checkVisibility?.() ?? true)?.focus({ preventScroll: true });
   }
 
-  // A mouse has one wheel, and the row goes on to the side.
-  rooms.onwheel = event => {
-    if (event.deltaX || rooms.scrollWidth <= rooms.clientWidth) return;
-    event.preventDefault();
-    rooms.scrollBy({ left: event.deltaY, behavior: 'instant' });
-  };
+  for (const line of [rooms, groups]) bindTabLine(line);
   host.onclick = event => {
     const pressed = (event.target as HTMLElement).closest<HTMLElement>('button'), asked = pressed?.dataset;
     if (!asked) return;
@@ -169,8 +167,6 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
       room = asked.fcRoom;
       open = null;
       goTo();
-      // In the middle of the row, the rooms on both sides of it can be seen.
-      rooms.scrollLeft = pressed!.offsetLeft - rooms.offsetLeft - (rooms.clientWidth - pressed!.offsetWidth) / 2;
     }
     else if (asked.fcAll !== undefined) { allCategories = true; draw(); host.querySelectorAll<HTMLElement>('.fc-tiles [data-fc-category]')[FIRST_CATEGORIES]?.focus({ preventScroll: true }); }
   };

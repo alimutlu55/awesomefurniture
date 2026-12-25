@@ -27,7 +27,7 @@ const VIEWS = ['view-', 'look-', 'make-'].map(kind => makeViewActions.filter(([t
 export function createMakeToolsPage({ document, frame, allowed }: MakeToolsPagePorts) {
   const line = ({ tool, icon: sign, title, note, says }: Line) => `<button type="button" class="bar-row" data-tool="${tool}"><i aria-hidden="true">${icon(sign)}</i><span><b>${esc(title)}</b><small>${esc(note)}</small></span>`
     + (says ? `<em class="bar-on">${esc(says[0])}</em><em class="bar-off">${esc(says[1])}</em>` : icon('next')) + '</button>';
-  const chip = ([tool, label]: readonly string[]) => `<button type="button" data-tool="${tool}" data-i18n-sense="tool"><span>${esc(label!)}</span></button>`;
+  const choice = ([tool, label]: readonly string[]) => `<button type="button" data-tool="${tool}" data-i18n-sense="tool"><span>${esc(label!)}</span></button>`;
   // There from the start, so that Make finds its tools to mark when it opens.
   const panel = document.createElement('div');
   panel.className = 'pop make-tools';
@@ -35,7 +35,7 @@ export function createMakeToolsPage({ document, frame, allowed }: MakeToolsPageP
   panel.setAttribute('role', 'region');
   panel.setAttribute('aria-label', 'Make');
   panel.innerHTML = groupHeading('Take it apart') + `<div class="bar-rows">${LINES.filter(({ tool }) => allowed(tool)).map(line).join('')}</div>`
-    + groupHeading('View') + VIEWS.map(chips => `<div class="bar-chips">${chips.filter(([tool]) => allowed(tool!)).map(chip).join('')}</div>`).join('');
+    + groupHeading('View') + VIEWS.map(tools => `<div class="bar-options">${tools.filter(([tool]) => allowed(tool!)).map(choice).join('')}</div>`).join('');
   frame.append(panel);
   return { open() { panel.classList.add('show'); } };
 }
