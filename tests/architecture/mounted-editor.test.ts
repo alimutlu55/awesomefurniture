@@ -60,7 +60,7 @@ test('a wardrobe: selected, sized, fitted, undone and redone, looked at in Make,
   await page.press(/^Sketch/);
   await page.press('Close');
   assert.ok(shows('button', 'Update piece'), 'the sketch is there once its introduction is closed');
-  await page.press('Done');
+  await page.press('Cancel');
   assert.ok(!shows('dialog', 'Sketch'));
   saved('Sketch opened and closed');
 

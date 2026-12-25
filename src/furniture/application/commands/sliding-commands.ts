@@ -1,7 +1,7 @@
 import type { SlidingFronts } from '../../../design/domain/wardrobe/front-settings';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
-import { minHangingDepthOf } from '../../domain/wardrobe/interior-values';
-import { depthForHangers, fittingDepthOf } from '../../domain/wardrobe/door-fit';
+import { depthForHangers, minHangingDepthOf } from '../../domain/wardrobe/interior-values';
+import { fittingDepthOf } from '../../domain/wardrobe/door-fit';
 import { hasTrait } from '../../../design/domain/wardrobe/fittings';
 import { panelHeights, slides, slidingDepth, slidingProblem, slidingSetup, slidingStart, type PanelLayout } from '../../domain/wardrobe/sliding-doors';
 import { pulloutNotice, slidingAccess, slidingRemedies, type PulloutAccess, type SlidingRemedy } from '../../domain/geometry/wardrobe-rules/sliding-access';

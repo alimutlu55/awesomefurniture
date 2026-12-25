@@ -129,7 +129,7 @@ test('Finish: a colour goes on the whole piece unless one part is chosen, and a 
   await page.press('Finish');
   assert.deepEqual(chosen(open, '.mp .bar-tabs'), ['All']);
   const metal = its().handleFinish;
-  await page.press(/Alpine White$/);
+  await page.press(/Alpine White(Super-matte|Matte)?$/);
   const white = its();
   assert.equal(white.carcassDecorId, white.frontDecorId);
   assert.equal(white.handleFinish, metal);
@@ -147,7 +147,7 @@ test('Finish: a colour goes on the whole piece unless one part is chosen, and a 
 test('with nothing chosen Finish goes to every piece, and marks only what they all have', { timeout }, async t => {
   const open = await wardrobes(t, 2), samples = () => root(open).querySelectorAll('.mp-body [aria-pressed="true"]').length;
   await page.press('Finish');
-  await page.press(/Alpine White$/);
+  await page.press(/Alpine White(Super-matte|Matte)?$/);
   assert.deepEqual([samples(), new Set(states(open).map(({ materials }) => materials!.frontDecorId)).size], [1, 1]);
   await choose(open, 0);
   await page.press('Finish');

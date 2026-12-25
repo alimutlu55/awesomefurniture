@@ -1,8 +1,10 @@
 import { constructionOf } from '../../../catalogue/domain/make/saved-construction';
 import { RAIL_ENTRY } from '../../../catalogue/domain/hardware/rails-supports-hardware';
 import { type Construction } from '../../../design/domain/make/make-construction';
-import { fittingDepthOf } from './door-fit';
+import { depthForFitting } from './carcass';
+import { fittingDepthOf, frontInside } from './door-fit';
 import { hasTrait } from '../../../design/domain/wardrobe/fittings';
+import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /**
@@ -70,3 +72,7 @@ export function fittingDepthNeed(studioCtx: StudioContext, d: Parameters<typeof 
   if (front) return frontRailNeeds().depth;
   return railFacesFront(studioCtx, d, kind) ? minDepth : 0;
 }
+
+/** How deep a piece has to be for its hangers to clear its closed doors. Whole centimetres. */
+export const depthForHangers = (studioCtx: StudioContext, design: EditorDesign) =>
+  Math.ceil(depthForFitting(studioCtx, minHangingDepthOf(design), design) + frontInside(studioCtx, design));
