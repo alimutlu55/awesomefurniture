@@ -5732,9 +5732,13 @@
   "Solid or as outlines": "Geschlossen oder als Umriss",
   "Outlines": "Umriss",
   "{0:n} to fix": "{0} zu beheben",
-  "{0:n} parts": "{0} Teile",
-  "{0:n} fittings": "{0} Einbauten",
-  "Ready": "Fertig",
   "Draw its shape yourself": "Die Form selbst zeichnen",
-  "Search doors, walls, lights…": "Türen, Wände, Licht suchen…"
+  "Search doors, walls, lights…": "Türen, Wände, Licht suchen…",
+  "Add (left bar)": "Einfügen",
+  "Add furniture (left bar)": "Möbel einfügen",
+  "Fittings (left bar)": "Einbauten",
+  "Fronts (left bar)": "Fronten",
+  "Finish (left bar)": "Dekor",
+  "Size (left bar)": "Maße",
+  "Drawings (left bar)": "Pläne"
 }

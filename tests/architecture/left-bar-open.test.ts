@@ -12,9 +12,7 @@ const buttons = (open: Open, state = '') => [...root(open).querySelectorAll<HTML
 const bar = (open: Open) => `${open.control('app').dataset.leftBar ?? 'none'} ${buttons(open, '[aria-expanded="true"]').join()}`.trim();
 /** What the switch at the top says: the open layer, and what is chosen in it. */
 const path = (open: Open) => [...root(open).querySelectorAll<HTMLElement>('[data-view-mode][aria-pressed="true"],[data-chosen]')].map(step => step.textContent!.trim());
-/** What a section says is chosen in it. */
-const value = (open: Open, section: string) => root(open).querySelector(`[data-section="${section}"] small`)!.textContent;
-const PIECE = ['size', 'fittings', 'fronts', 'finish', 'legs', 'make', 'add'], NOTHING = ['add', 'fronts', 'finish', 'drawings'];
+const PIECE = ['fittings', 'fronts', 'finish', 'size', 'legs', 'make'], NOTHING = ['add', 'fronts', 'finish', 'drawings'];
 
 /** Two wardrobes side by side, the first with a drawer in it. */
 const wardrobes = (t: TestContext, count = 2) => openAgain(t, { kind: 'wardrobe', width: 100, shape: 'regular' }, kept => {
@@ -50,14 +48,18 @@ test('with nothing chosen it has what goes for the whole design; a chosen piece 
   const open = await wardrobes(t);
   assert.deepEqual([buttons(open), bar(open), path(open)], [NOTHING, 'open add', ['Furniture']]);
   await tapPiece(open, 0);
-  assert.deepEqual([buttons(open), bar(open), path(open)], [PIECE, 'open add', ['Furniture', 'Wardrobe 1']]);
-  assert.deepEqual([value(open, 'size'), value(open, 'fittings')], ['100×230×60', 'Drawer']);
+  assert.deepEqual([buttons(open), bar(open), path(open)], [PIECE, 'open fittings', ['Furniture', 'Wardrobe 1']]);
   await page.press('Finish');
   assert.equal(bar(open), 'open finish');
   await tapPiece(open, 1);
   assert.deepEqual([path(open).at(-1), bar(open)], ['Wardrobe 2', 'open finish'], 'the open panel is about the next piece');
   await page.press('Finish');
   assert.equal(bar(open), 'open', 'pressed again, it closes');
+  await tapPiece(open, 0);
+  assert.equal(bar(open), 'open', 'and stays closed, for the next piece too');
+  await page.key('Escape');
+  assert.equal(bar(open), 'open add', 'but Add furniture was not what was closed');
+  await tapPiece(open, 0);
   await page.press('Finish');
   await page.key('Escape');
   assert.deepEqual([path(open), bar(open), buttons(open)], [['Furniture'], 'open add', NOTHING], 'a panel for one piece does not turn into one for every piece');
@@ -110,6 +112,9 @@ test('hidden, it stays down to its icons whatever is chosen or opened, on this d
   await page.press('Show the bar');
   assert.equal(bar(open), 'open size');
   assert.equal(page.window.localStorage.getItem('wardrobeForge.leftBarHidden'), null);
+  await page.resize(800, t);
+  await page.resize(1280, t);
+  assert.equal(bar(open), 'open size', 'a window made narrow and wide again has the section that was open');
   assert.deepEqual(open.errors, []);
 });
 
@@ -118,9 +123,13 @@ test('the switch at the top goes back to the piece from a drawer in it, and from
   await tapPiece(open, 0);
   await tapPiece(open, 0, 20);
   assert.deepEqual(path(open), ['Furniture', 'Wardrobe 1', 'Drawer']);
-  assert.deepEqual(buttons(open), ['size', 'fronts', 'finish']);
+  assert.deepEqual(buttons(open), ['fronts', 'finish', 'size']);
   await page.press('Wardrobe 1');
-  assert.deepEqual([path(open), buttons(open)], [['Furniture', 'Wardrobe 1'], PIECE]);
+  assert.deepEqual([path(open), buttons(open), bar(open)], [['Furniture', 'Wardrobe 1'], PIECE, 'open fittings'], 'the first section of the drawer is not carried over to the piece');
+  await tapPiece(open, 0, 20);
+  await page.press('Finish');
+  await page.press('Wardrobe 1');
+  assert.equal(bar(open), 'open finish', 'one that was pressed is');
   await page.press('Furniture');
   assert.deepEqual([path(open), buttons(open)], [['Furniture'], NOTHING]);
   assert.deepEqual(open.errors, []);
@@ -136,7 +145,7 @@ test('Make takes the piece apart while it is open; any other section puts it tog
   assert.deepEqual([bar(open), apart()], ['open finish', false]);
   await page.press('Make');
   await page.press('Done');
-  assert.deepEqual([bar(open), apart(), path(open)], ['open', false, ['Furniture', 'Wardrobe 1']]);
+  assert.deepEqual([bar(open), apart(), path(open)], ['open fittings', false, ['Furniture', 'Wardrobe 1']]);
   assert.deepEqual(open.errors, []);
 });
 
@@ -175,8 +184,7 @@ test('a toilet and a door of the room have every tool: their own sections, and b
   await page.press('Add');
   await addToRoom(open, '[data-add-fixture="toilet"]');
   assert.match(path(open)[1]!, /^Toilet/);
-  assert.deepEqual([buttons(open), tools(open)], [['type', 'size', 'finish'], ['duplicate', 'remove']]);
-  await page.press('Type');
+  assert.deepEqual([buttons(open), tools(open)], [['type', 'finish', 'size'], ['duplicate', 'remove']]);
   assert.deepEqual([bar(open), panel(open)], ['open type', 'Type']);
   await page.press('Size');
   assert.deepEqual([bar(open), panel(open)], ['open size', 'Size']);
@@ -197,10 +205,53 @@ test('a section that is opened ends Measure, and Fronts does not start again und
   assert.ok(root(open).querySelector('.door-marks:not([hidden])'), 'a tap chooses a column');
   await page.press('Measure');
   assert.ok(measuring());
+  assert.ok(open.control('app').classList.contains('picking'), 'the toolbar gives its place to the bar of Measure');
   assert.equal(root(open).querySelector('.door-marks:not([hidden])'), null);
   await page.press('Make');
   assert.ok(!measuring());
+  assert.ok(!open.control('app').classList.contains('picking'));
   assert.equal(bar(open), 'open make');
+  await page.press('Done');
+  await page.press('Finish');
+  await page.press('Measure');
+  assert.equal(bar(open), 'open', 'while Measure has the room no other section comes');
+  await page.press('Done');
+  assert.equal(bar(open), 'open finish', 'then the one that was open is back');
+  assert.deepEqual(open.errors, []);
+});
+
+test('no section opens by itself while a divider is placed, or in place of a sliding door', { timeout }, async t => {
+  const open = await openAgain(t, { kind: 'wardrobe', width: 250, shape: 'regular' }, () => {});
+  await tapPiece(open, 0);
+  await page.press('Fronts');
+  await page.press('Add divider');
+  assert.equal(bar(open), 'open', 'the board is placed first');
+  await page.press('Cancel');
+  await page.press('Sliding doors');
+  await page.key('Escape');
+  await page.key('Escape');
+  await tapPiece(open, 0);
+  assert.equal(bar(open), 'open fittings');
+  await open.tap(open.editor!, open.design().wardrobes[0]!.x - 60, 100, open.design().wardrobes[0]!.z + 32);
+  assert.deepEqual([path(open).length, bar(open), buttons(open)], [3, 'open', ['fronts', 'finish', 'size']], 'the door stays chosen');
+  assert.deepEqual(open.errors, []);
+});
+
+test('no section opens by itself over the design check: it stays until it is closed', { timeout }, async t => {
+  const open = await wardrobes(t, 1), check = () => root(open).querySelector('.insight.show');
+  await tapPiece(open, 0);
+  await page.press('Size');
+  await page.type(/^Width/, '300');
+  await page.press('Make');
+  await page.press(/^Assembly/);
+  await page.press('Design check');
+  assert.ok(check(), 'it opens');
+  root(open).querySelector<HTMLElement>('.insight [data-fix]')!.click();
+  await page.pause();
+  assert.ok(check(), 'and stays for what else is to be fixed');
+  root(open).querySelector<HTMLElement>('.insight-close')!.click();
+  await page.pause();
+  assert.equal(bar(open), 'open fittings', 'then the first section is back');
   assert.deepEqual(open.errors, []);
 });
 
@@ -210,8 +261,7 @@ test('Select: the sections come with the first piece, and change those that are 
   assert.deepEqual([buttons(open), tools(open)], [[], ['line-up', 'several-duplicate', 'several-done']]);
   await tapPiece(open, 0);
   await tapPiece(open, 2);
-  assert.deepEqual(buttons(open), ['fronts', 'finish']);
-  await page.press('Fronts');
+  assert.deepEqual([buttons(open), bar(open)], [['fronts', 'finish'], 'open fronts']);
   await page.press('hinged doors');
   assert.deepEqual(style(), ['hinged', 'none', 'hinged']);
   await page.press('Done');

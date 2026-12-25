@@ -28,7 +28,7 @@ const MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11"
 export function createStudioPaintPanel({ document, getStudio, getSelection, editStudio, listen, whole = () => false }: PaintPanelPorts) {
     const root = document.createElement('div');
     root.className = 'wall-paint-panel paint-picker';
-    let paints: readonly PaintColour[] | null = null, built = '';
+    let paints: readonly PaintColour[] | null = null, requested = false, built = '';
     const open = new Set<string>(), shown = new Map<string, number>();
     const button = (cls: string, text: string, data: Record<string, string>) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text;
@@ -56,10 +56,9 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
     const selected = () => { const s = getSelection(); return s?.kind === 'wall' ? getStudio()?.walls.find(w => w.id === s.id) : !s && whole() ? getStudio()?.walls[0] : undefined; };
     const byId = (id: string | undefined) => (id ? paints?.find(p => p.id === id) : undefined);
     /** A wall's colour by name: the maker's paint, else one of the plain colours rooms had before, else its value. */
-    /** The name of a wall's colour; undefined: it is a colour of the person's own, or its maker's are not loaded. */
-    function nameOf(wall: StudioWall): string | undefined {
+    function nameOf(wall: StudioWall): string {
         const look = wallAppearance(wall), paint = byId(look.paint);
-        return paint ? paintLabel(paint).name : WALL_PAINTS.find(p => p.color === look.color)?.name;
+        return paint ? paintLabel(paint).name : WALL_PAINTS.find(p => p.color === look.color)?.name ?? look.color;
     }
     function card(p: PaintColour) {
         const b = button('mp-card', '', { paintId: p.id, paintColor: p.hex });
@@ -111,7 +110,7 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         const look = wallAppearance(wall);
         // The wall's paint as it is, with its sheen (chosen under More): "Selected · Satin".
         current.querySelector('small')!.textContent = `Selected · ${WALL_FINISHES.find(f => f.id === look.finish)!.name}`;
-        current.querySelector('b')!.textContent = nameOf(wall) ?? look.color;
+        current.querySelector('b')!.textContent = nameOf(wall);
         current.querySelector('i')!.style.background = look.color;
         const everyWall = $<HTMLButtonElement>('[data-paint-all]');
         everyWall.closest<HTMLElement>('.pp-sheen')!.hidden = whole();
@@ -162,38 +161,18 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         $<HTMLButtonElement>('[data-mp-cancel]').onclick = () => searching(false);
         listen(search, 'input', () => { shown.delete('results'); render(); });
     }
-    /** Who waits for the makers' colours: what they do once those are there, and what if they do not come. */
-    const waiting = new Map<() => void, () => void>();
-    /** The makers' colours load once, for everyone who asks meanwhile; what could not load is asked for again the next time. */
-    function load(then: () => void, failed: () => void = () => {}) {
-        if (paints) return;
-        const first = !waiting.size;
-        waiting.set(then, failed);
-        if (first) void loadPaints().then(all => { paints = all; }, () => {}).then(() => {
-            const told = [...waiting];
-            waiting.clear();
-            for (const [there, missing] of told) (paints ? there : missing)();
-        });
-    }
     return {
         root,
-        /** What the chosen wall is painted with, or with no wall chosen what the walls have in common; `loaded` is called once
-         * the makers' colours are there, which a paint has its name from. */
-        shown(loaded: () => void): { readonly text: string; readonly asWritten: boolean } | undefined {
-            const studio = getStudio(), one = getSelection(), walls = one ? studio?.walls.filter(({ id }) => id === one.id) : studio?.walls;
-            if (!walls?.length) return undefined;
-            if (walls.some(wall => wallAppearance(wall).paint)) load(loaded);
-            if (new Set(walls.map(wall => wallAppearance(wall).color)).size > 1) return { text: 'Mixed', asWritten: false };
-            const text = nameOf(walls[0]!);
-            return text === undefined ? undefined : { text, asWritten: !!byId(wallAppearance(walls[0]!).paint) };
-        },
         /** Called on every selection change: until Paint is opened (its panel attached), there is nothing to draw or load. */
         render() {
             if (!body) { if (!root.isConnected) return; build(); }
-            load(render, () => {
-                built = '';
-                body.replaceChildren(Object.assign(document.createElement('p'), { className: 'mp-empty', textContent: 'The colours could not load. Open Paint again to retry.' }));
-            });
+            if (!requested) {
+                requested = true;
+                loadPaints().then(all => { paints = all; render(); }, () => {
+                    requested = false; built = '';
+                    body.replaceChildren(Object.assign(document.createElement('p'), { className: 'mp-empty', textContent: 'The colours could not load. Open Paint again to retry.' }));
+                });
+            }
             render();
         },
     };

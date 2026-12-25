@@ -5732,9 +5732,13 @@
   "Solid or as outlines": "Fechadas ou só o contorno",
   "Outlines": "Contorno",
   "{0:n} to fix": "{0} a corrigir",
-  "{0:n} parts": "{0} peças",
-  "{0:n} fittings": "{0} elementos",
-  "Ready": "Pronto",
   "Draw its shape yourself": "Desenhe a forma",
-  "Search doors, walls, lights…": "Procurar portas, paredes, luzes…"
+  "Search doors, walls, lights…": "Procurar portas, paredes, luzes…",
+  "Add (left bar)": "Adicionar",
+  "Add furniture (left bar)": "Adicionar móveis",
+  "Fittings (left bar)": "Interior",
+  "Fronts (left bar)": "Frentes",
+  "Finish (left bar)": "Material",
+  "Size (left bar)": "Medidas",
+  "Drawings (left bar)": "Desenhos"
 }

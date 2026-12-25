@@ -5723,7 +5723,7 @@
   "Steps down from the ceiling": "Descend du plafond par paliers",
   "Splits the room": "Sépare la pièce",
   "{0:n} kinds": "{0} types",
-  "It is too small for a fitting. Make the piece larger under Size.": "C’est trop petit pour un aménagement. Agrandissez le meuble dans Dimensions.",
+  "It is too small for a fitting. Make the piece larger under Size.": "C’est trop petit pour un aménagement. Agrandissez d’abord le meuble.",
   "Show the bar": "Afficher la barre",
   "Take it apart": "Le démonter",
   "Step by step": "Étape par étape",
@@ -5732,9 +5732,13 @@
   "Solid or as outlines": "Pleines ou en contour",
   "Outlines": "Contour",
   "{0:n} to fix": "{0} à corriger",
-  "{0:n} parts": "{0} pièces",
-  "{0:n} fittings": "{0} éléments",
-  "Ready": "Prêt",
   "Draw its shape yourself": "Dessinez sa forme vous-même",
-  "Search doors, walls, lights…": "Chercher portes, murs, lampes…"
+  "Search doors, walls, lights…": "Chercher portes, murs, lampes…",
+  "Add (left bar)": "Ajouter",
+  "Add furniture (left bar)": "Ajouter un meuble",
+  "Fittings (left bar)": "Intérieur",
+  "Fronts (left bar)": "Façades",
+  "Finish (left bar)": "Finition",
+  "Size (left bar)": "Mesures",
+  "Drawings (left bar)": "Plans"
 }

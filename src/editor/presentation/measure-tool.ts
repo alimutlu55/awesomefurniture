@@ -3,6 +3,7 @@ import { levelOnEdge, MEASURE_LEAST, MEASURE_ON, offEdge, offSurface, pointMeasu
 import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
 import type { ViewFollowers } from '../../kit/presentation/view-followers';
 import { createMeasureLoupe } from '../../kit/presentation/measure-loupe';
+import { showInToolbarPlace } from './toolbar-place';
 import { createMeasureMarks, type DrawnMeasure, type MeasureAim, type ScreenLine } from '../../furniture/presentation/measure-marks';
 
 /** A corner, or a point on an edge, that the pointer is near: where, how near on screen (px), and the edge it is on. */
@@ -124,8 +125,8 @@ export function createMeasureTool({ view, keys, lifetime, picking, followers, cl
       caption: now.moved ? lengthWithUnit(pointMeasure(now.fixed, now.moving).length) : '' });
   }
   function render() {
-    bar.hidden = marks.layer.hidden = !active;
-    view.classList.toggle('picking', active);
+    showInToolbarPlace(view, bar, active);
+    marks.layer.hidden = !active;
     view.classList.toggle('measuring', active);
     if (active) followers.add(marks.place); else followers.delete(marks.place);
   }
