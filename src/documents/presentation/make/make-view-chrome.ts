@@ -26,9 +26,11 @@ export function mountMakeChrome({ doc, lifetime, app, panels, view, desktop, bac
   panel.dataset.contextSection = 'make-parts';
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Parts');
-  panel.innerHTML = '<div class="ph"><b class="make-title">Parts</b><span class="pbtns"><button type="button" class="make-back" aria-label="All parts" title="All parts">‹</button>'
+  panel.innerHTML = '<div class="ph"><b class="make-title" data-i18n-sense="board">Parts</b><span class="pbtns"><button type="button" class="make-back" aria-label="All parts" title="All parts">‹</button>'
     + '<button type="button" class="make-close" aria-label="Close" title="Close">×</button></span></div><div class="make-body"></div>';
   const page = createPageHead(doc, back);
+  // A page is called after its part: "Back" is a board there.
+  page.host.querySelector<HTMLElement>('.page-title')!.dataset.i18nSense = 'board';
   panel.prepend(pageTop(doc, page.host));
   panels.append(panel);
   mountMobileSheet({ document: doc, lifetime, panel, name: 'Parts', close, bottom: true, scene: app, docked: desktop });

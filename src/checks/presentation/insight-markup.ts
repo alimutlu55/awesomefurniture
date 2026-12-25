@@ -68,7 +68,7 @@ export function priceMarkup(quotes: readonly Quote[], chosen: number, currency: 
   const lines = (Object.keys(GROUP_LABEL) as QuoteGroup[]).filter(g => q.groups[g] > 0).map(g => `<details class="in-group"><summary><span>${GROUP_LABEL[g]}</span>`
     + `<b>${money(q.groups[g], currency)}</b></summary><table>${q.lines.filter(l => l.group === g).map(l => `<tr><td>${escape(l.label)}${l.size ? ` <span>${escape(l.size)}</span>` : ''}</td>`
     + `<td>${escape(l.qty + ' ' + l.unit)}</td><td>${money(l.total, currency)}</td></tr>`).join('')}</table></details>`).join('');
-  return `<div class="in-currency" role="radiogroup" aria-label="Currency">${currencies.map(c => `<button type="button" role="radio" data-currency="${c}" aria-checked="${c === currency}">${symbols[c]}</button>`).join('')}</div>
+  return `<div class="in-currency bar-options" role="radiogroup" aria-label="Currency">${currencies.map(c => `<button type="button" role="radio" data-currency="${c}" aria-checked="${c === currency}">${symbols[c]}</button>`).join('')}</div>
     <div class="in-ways" role="radiogroup" aria-label="Who builds it">${quotes.map((x, i) => `<button type="button" role="radio" class="in-way" data-way="${i}" aria-checked="${i === chosen}">
       <span>${escape(x.profile.label)}</span><b>${money(x.total, currency)}</b><small>${x.ownMinutes ? 'about ' + hours(x.ownMinutes) + ' of your time' : 'no time of yours'}</small></button>`).join('')}</div>
     <p class="in-sub">${escape(q.profile.summary)}</p>${lines}

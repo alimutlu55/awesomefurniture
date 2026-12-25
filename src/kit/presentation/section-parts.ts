@@ -6,9 +6,9 @@ import { esc, icon } from './editor-format.js';
  * `bar-only` stands beside the room only, `sheet-only` in a phone's sheet only.
  */
 
-export interface LowCard { readonly attributes: string; readonly art: string; readonly title: string; readonly text: string }
+export interface LowCard { readonly attributes: string; readonly art: string; readonly title: string; readonly text?: string }
 /** One thing to do, in one low row that is pressed anywhere. `art`: a picture, a drawing or an icon. */
-export const lowCard = ({ attributes, art, title, text }: LowCard) => `<button type="button" class="bar-low bar-only" ${attributes}><i aria-hidden="true">${art}</i><span><b>${esc(title)}</b><small>${esc(text)}</small></span>${icon('forward')}</button>`;
+export const lowCard = ({ attributes, art, title, text }: LowCard) => `<button type="button" class="bar-low bar-only" ${attributes}><i aria-hidden="true">${art}</i><span><b>${esc(title)}</b>${text ? `<small>${esc(text)}</small>` : ''}</span>${icon('forward')}</button>`;
 
 /** What a group is called. */
 export const groupHeading = (title: string) => `<div class="bar-head bar-only"><b>${esc(title)}</b></div>`;

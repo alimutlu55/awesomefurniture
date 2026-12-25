@@ -43,6 +43,7 @@
 .make-size{font-size:20px;font-weight:650;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
 .make-sub{margin:2px 0 10px;color:var(--mute);font-size:13px}
 .make-panel .unit-seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.make-title-line{margin-top:12px}
 .make-line{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;font-size:13px;color:var(--mute)}
 .make-steps button{flex:1}
 .mk-tile-face{fill:var(--panel);stroke:var(--ink);stroke-width:.8}
@@ -79,7 +80,6 @@
 /* The panel's tabs (the editor's segmented control, full width), hardware rows with line icons, checks and steps. */
 .make-tabs{display:flex;width:100%;margin:0 0 10px}
 .make-tabs button{flex:1;min-width:0;padding-inline:4px}
-@media (min-width:901px){#left-panel .make-tabs{margin-bottom:14px}}
 .make-ico,.make-row svg.make-ico{width:22px;height:22px;flex:none;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .make-ico circle.through{fill:var(--ink)}
 .make-row.make-buy,.make-row.make-check{grid-template-columns:22px minmax(0,1fr) auto;cursor:default}
@@ -201,3 +201,35 @@
 .make-estimate-note{margin:6px 0 0;font-size:11px;color:var(--mute)}
 .make-pax-size{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600}
 .make-pax-size select{min-height:44px;background:var(--seg);color:var(--ink);border:0;border-radius:10px;padding:0 10px;font:inherit}
+
+/* Beside the room its pages look as every panel there (section-parts.css): plain rows with a thin line between them. */
+@media (min-width:901px){
+ #left-panel .make-panel{--seg:var(--bar-soft);--mute:var(--bar-mute)}
+ #app #left-panel .make-tabs{margin-bottom:14px}
+ #left-panel .make-panel .make-title-line{min-height:30px;margin:0 0 4px;color:var(--ink);font-size:15px;font-weight:650;letter-spacing:-.01em}
+ #left-panel .make-title-line>span+span{flex:none;color:var(--mute);font-size:13px;font-weight:400;letter-spacing:0}
+ #left-panel .make-title-line b{font-weight:500}
+ #app #left-panel .make-estimate-more{min-height:30px;padding:0 4px 0 6px;border-radius:8px;font-size:13px;font-weight:500;letter-spacing:0}
+ #app #left-panel .make-estimate-more:hover{background:var(--bar-round)}
+ #left-panel :is(.make-estimate,.make-rows){margin:0 0 24px}
+ #left-panel :is(.make-estimate-ways,.make-rows){gap:0}
+ #left-panel .make-estimate-way{padding:9px 0;border-radius:0;background:none}
+ #left-panel .make-estimate-way+.make-estimate-way{border-top:1px solid var(--bar-rule)}
+ #left-panel .make-estimate-way span{font-size:13px;font-weight:500}
+ #left-panel .make-estimate-way small{font-size:12px}
+ #left-panel .make-estimate-way b{font-size:13px;font-weight:600;letter-spacing:0}
+ #left-panel .make-estimate-note{font-size:12px}
+ #app #left-panel .make-row{padding:7px 0;border-radius:0;background:none}
+ #app #left-panel .make-row+.make-row{border-top:1px solid var(--bar-rule)}
+ #left-panel .make-row:not(.make-buy,.make-check){grid-template-columns:36px 22px minmax(0,1fr) auto}
+ #left-panel .make-row>svg:not(.make-ico){width:36px}
+ #app #left-panel button.make-row:hover .make-name{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--bar-quiet)}
+ #app #left-panel .make-check.ok{grid-template-columns:22px minmax(0,1fr) auto}
+ #left-panel .make-check.ok>span:empty{display:none}
+ #left-panel .make-gate{margin:0 0 12px;padding:0;border-radius:0;background:none}
+ #left-panel .make-steps button{flex:1 0 auto}
+ #left-panel .make-steps{flex-wrap:wrap;gap:6px;margin:0 0 24px}
+ #app #left-panel .make-steps button{min-height:36px;padding:0 11px;border:0;border-radius:8px;background:var(--bar-soft);box-shadow:none;color:var(--ink);font-size:13px;font-weight:500;white-space:nowrap}
+ #app #left-panel .make-steps button:hover{background:var(--bar-round)}
+ #left-panel .make-panel :is(.bar-setting,.mk-ps,.make-chips)+.make-steps{margin-top:14px}
+}

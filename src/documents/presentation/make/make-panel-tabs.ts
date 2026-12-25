@@ -74,7 +74,7 @@ export function createMakePanelTabs({ studioCtx }: { readonly studioCtx: StudioC
       const now = chosen[family.key]!, methods = [...offered(family.key)];
       if (!methods.some(method => method.key === now)) methods.push(METHODS.method(family.key, now));
       if (methods.length < 2) return '';
-      return `<div class="make-line"><span>${family.label}</span><span class="unit-seg" role="group" aria-label="${family.label}">${methods.map(m => {
+      return `<div class="make-line bar-setting"><span data-i18n-sense="board">${family.label}</span><span class="unit-seg bar-options" role="group" aria-label="${family.label}">${methods.map(m => {
       const why = m.key === now ? undefined : choiceRefusal(studioCtx, design, family.key, m.key);
       return `<button type="button" data-family="${family.key}" data-method="${m.key}" aria-pressed="${now === m.key}"${why ? ' disabled' : ''}`
         + ` title="${esc(why ? `${m.label}: ${why}` : m.label)}">${esc(m.short ?? m.label)}</button>`;
