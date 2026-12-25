@@ -7,7 +7,7 @@ const toilet=fixturePiece(PLATFORM_STUDIO, {id:'f1',kind:'toilet',type:'wall-hun
 // Every bar is ranked by use: a phone's holds five tools, the rest lead More. Taking a selection out is
 // the bin beside its name (removeTool), not a tool of the bar. Auto design and Sketch are a wardrobe's, not a kitchen cabinet's.
 const FURNITURE_TOOLS=['add-item','resize','make','fronts','handles','more'];
-for(const [selection,expected] of [['none',['add','more']],['studio',['new','room-size','room-paint']],['room-fixture',['fixture-type','fixture-size','fixture-finish','duplicate']],['wardrobe',FURNITURE_TOOLS],['kitchen',FURNITURE_TOOLS],['item',['resize','drawer-front','drawer-material','open-drawer','stores','more']],['divider',['resize','duplicate']]]) {
+for(const [selection,expected] of [['none',['add','more']],['studio',['new','room-size','room-paint','draw-wall']],['room-fixture',['fixture-type','fixture-size','fixture-finish','duplicate']],['wardrobe',FURNITURE_TOOLS],['kitchen',FURNITURE_TOOLS],['item',['resize','drawer-front','drawer-material','open-drawer','stores','more']],['divider',['resize','duplicate']]]) {
  test(selection+' exposes its editing commands with persistent history',()=>assert.deepEqual(contextualActions(selection,selection==='room-fixture'?toilet:undefined).map(([key])=>key),[...expected,'undo','redo']));
 }
 test('a wardrobe on a phone keeps Fittings, Size, Make, Finish and Fronts on its bar; Legs & top, Auto design, Sketch and Open / close lead More',()=>{
@@ -36,7 +36,7 @@ const {studioMoreActions,fieldActions}=require('../src/layout/domain/pieces/cont
 test('a selected wall offers Add, Size, Paint and Split on its bar, Remove on the bin; every room part its own tools',()=>{
  assert.deepEqual(contextualActions('wall').map(([key])=>key),['new','wall-size','wall-paint','split','undo','redo']);
  assert.equal(contextualActions('wall')[0][1],'Add');
- assert.deepEqual(contextualActions('studio').map(([key])=>key),['new','room-size','room-paint','undo','redo']);
+ assert.deepEqual(contextualActions('studio').map(([key])=>key),['new','room-size','room-paint','draw-wall','undo','redo']);
  assert.deepEqual(contextualActions('opening').map(([key])=>key),['opening-size','duplicate','undo','redo']);
  assert.deepEqual(contextualActions('door').map(([key])=>key),['opening-size','door-opens','duplicate','undo','redo']);
  assert.deepEqual(contextualActions('stairs').map(([key])=>key),['ceiling-size','flip','undo','redo']);
