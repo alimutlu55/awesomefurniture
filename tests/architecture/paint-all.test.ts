@@ -32,7 +32,7 @@ test('paint all: one decor on every piece in one undo step', () => {
 
 test('paint all: palettes, handles and fittings reach every piece; a part a piece cannot take leaves it as it was', () => {
   const { model, commands } = twoPieces();
-  commands.paintAllPalette('cashmere-wild-oak');
+  commands.paintAllPalette('cashmere-sand-oak');
   for (const w of model.scene.wardrobes) assert.equal(resolveMaterials(w.state).frontDecorId, 'egger-u702-pm');
   commands.setAllHandleFinish('matte_black');
   commands.setAllAccessoryFinish('brushed_steel');
@@ -68,7 +68,7 @@ test('the brush paints the piece it taps, and only that piece, in one undo step'
   // A second tap on the same piece changes nothing and leaves no empty undo step.
   assert.equal(commands.paintPiece(second!.id, { kind: 'decor', zone: 'fronts', id: 'egger-h3734-st9' }), 0);
   assert.deepEqual(counts(), { checkpoints: 2, discarded: 1 });
-  assert.equal(commands.paintPiece(9999, { kind: 'palette', id: 'warm-japandi' }), 0);
+  assert.equal(commands.paintPiece(9999, { kind: 'palette', id: 'light-oak-angora' }), 0);
   assert.equal(commands.paintEveryPiece({ kind: 'handleFinish', finish: 'matte_black' }), 2);
   for (const w of model.scene.wardrobes) assert.equal(resolveMaterials(w.state).handleFinish, 'matte_black');
 });

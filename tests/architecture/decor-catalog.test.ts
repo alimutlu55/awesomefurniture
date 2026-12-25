@@ -202,7 +202,7 @@ test('material library: 8 families, code search, zone priorities, palettes and s
   assert.ok(browseMaterials(decorCatalog, 'fronts', 'H1180').some(s => s.code === 'H1180'));
   assert.ok(browseMaterials(decorCatalog, 'fronts', 'fenix').every(s => s.manufacturer === 'Fenix'));
   assert.match(browseMaterials(decorCatalog, 'carcass')[0]!.code, /F416|F433/);
-  assert.equal(designerPalettes.length, 6);
+  assert.equal(designerPalettes.length, 12);
   for (const p of designerPalettes) for (const id of [p.materials.carcassDecorId, p.materials.frontDecorId]) assert.ok(getDecor(PLATFORM_STUDIO, id), id);
   assert.match(materialSurfaceRule(getDecor(PLATFORM_STUDIO, 'egger-f416-st10'), 'Interior'), /woven linen cross-hatch/);
   assert.match(materialSurfaceRule(getDecor(PLATFORM_STUDIO, 'fenix-0750-ntm'), 'Fronts'), /nanotech super-matte/);

@@ -136,9 +136,9 @@ test('Finish: a colour goes on the whole piece unless one part is chosen, and a 
   assert.equal(its().frontDecorId, white.frontDecorId, 'the fronts keep their colour');
   assert.notEqual(its().carcassDecorId, white.carcassDecorId);
   await page.press('All');
-  await page.press(/^Classic Parisian/);
+  await page.press(/^Angora & Walnut/);
   assert.equal(its().handleFinish, 'brushed_brass');
-  assert.deepEqual(chosen(open, '.palette-rail'), ['Classic Parisian']);
+  assert.deepEqual(chosen(open, '.palette-rail'), ['Angora & Walnut']);
   assert.deepEqual(open.errors, []);
 });
 
@@ -149,13 +149,13 @@ test('with nothing chosen Finish goes to every piece, and marks only what they a
   assert.deepEqual([samples(), new Set(states(open).map(({ materials }) => materials!.frontDecorId)).size], [1, 1]);
   await choose(open, 0);
   await page.press('Finish');
-  await page.press(/^Classic Parisian/);
-  assert.deepEqual(chosen(open, '.palette-rail'), ['Classic Parisian']);
+  await page.press(/^Angora & Walnut/);
+  assert.deepEqual(chosen(open, '.palette-rail'), ['Angora & Walnut']);
   await page.key('Escape');
   await page.press('Finish');
   assert.deepEqual([chosen(open, '.palette-rail'), samples()], [[], 0]);
-  await page.press(/^Classic Parisian/);
-  assert.deepEqual(chosen(open, '.palette-rail'), ['Classic Parisian']);
+  await page.press(/^Angora & Walnut/);
+  assert.deepEqual(chosen(open, '.palette-rail'), ['Angora & Walnut']);
   assert.deepEqual(open.errors, []);
 });
 
@@ -166,7 +166,7 @@ test('Copy finish gives the whole look of the chosen piece to the pieces that ar
   assert.ok(!offered('toolbar'), 'with nothing chosen a finish goes to every piece already');
   await choose(open, 0);
   await page.press('Finish');
-  await page.press(/^Classic Parisian/);
+  await page.press(/^Angora & Walnut/);
   const own = look(1);
   assert.notDeepEqual(look(0), own);
   assert.ok(!offered('left-panel'), 'it is on the toolbar alone');

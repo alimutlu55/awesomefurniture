@@ -13,7 +13,7 @@ import { worked } from '../helpers/worked';
 
 /**
  * B77 with a business whose fronts are 2.0–2.2 cm (own file: it installs a catalog for the whole process), cut from its
- * own 22 mm oak. Warm japandi's front is an 18 mm board: on stock-backed fronts the palette cuts them at 1.8 cm (D4), so
+ * own 22 mm oak. The palette's front is an 18 mm board: on stock-backed fronts the palette cuts them at 1.8 cm (D4), so
  * under the platform's limits it is taken at 1.8 cm, and under the business's it is refused whole. The platform offers
  * no 22 mm front, so the piece is the business's and only the limits differ.
  */
@@ -26,7 +26,7 @@ const profile = completeProfile({
       construction: 'plywood', zones: ['fronts'], edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm matching lipping',
       grain: 'vertical', colour: '#b38b5d', description: 'Oiled oak veneered plywood', thicknessMm: 22,
     }],
-    allow: ['egger-f416-st10', 'egger-f416-st10-backing-6', 'egger-h3157-st12', 'egger-h3157-st12-backing-6'],
+    allow: ['egger-f416-st10', 'egger-f416-st10-backing-6', 'egger-h3157-st12', 'egger-h3157-st12-backing-6', 'egger-u705-st9', 'egger-u705-st9-backing-6'],
     defaults: { fronts: { wardrobe: 'b:narrow:oak-22', kitchen: 'b:narrow:oak-22' }, carcass: { wardrobe: 'egger-f416-st10', kitchen: 'egger-f416-st10' } },
   } },
 });
@@ -40,7 +40,7 @@ const palette = (limits: ParameterLimits) => {
   assert.equal(state.frontThickness, 2.2);
   const before = JSON.stringify(state);
   const taken = createDesignCommands(testStudio, worked(() => state), { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits })
-    .applyDesignerPalette('warm-japandi');
+    .applyDesignerPalette('light-oak-angora');
   return { state, said, taken, before };
 };
 
