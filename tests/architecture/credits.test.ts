@@ -14,6 +14,7 @@ import type { CreditRuntime } from '../../src/account/infrastructure/credits/cre
 import { handleApi } from '../../src/app/api-router';
 import { FURNIDRAW_BUSINESS } from './furnidraw-business';
 import { handleCredits } from '../../src/account/infrastructure/credits/credit-http';
+import { createCreditsClient } from '../../src/account/presentation/credits/credits-client';
 
 const buyer: CreditUser = { id: 'b0000000-0000-4000-8000-000000000001', anonymous: false, email: 'buyer@example.test' };
 const guest: CreditUser = { id: 'b0000000-0000-4000-8000-000000000002', anonymous: true, email: null };
@@ -195,6 +196,10 @@ test('the API in test mode: wallet, a pretend checkout through the signed webhoo
   const confirmed = await (await api('/api/credits/orders/' + started.orderId)).json() as { status: string; balance: number };
   assert.deepEqual([confirmed.status, confirmed.balance - before.balance], ['paid', STARTER]);
   assert.equal((await post('/api/payments/test/webhook', { id: 'evt_forged' })).status, 400, 'an unsigned notification credits nothing');
+  const wayBack = async (returnTo: string) => new URL((await (await post('/api/credits/checkout', { pack: 'starter', returnTo })).json() as { url: string }).url).searchParams.get('success')!.replace(/order=.*/, '');
+  assert.equal(await wayBack('/editor/?session=a0000000-0000-4000-8000-000000000001'),
+    'http://localhost:5173/editor/?session=a0000000-0000-4000-8000-000000000001&checkout=success&', 'back to the design that was open');
+  assert.equal(await wayBack('/editor/?session=1&next=//evil.example'), 'http://localhost:5173/editor.html?checkout=success&');
   assert.equal((await post('/api/credits/checkout', { pack: 'starter', returnTo: '//evil.example/' })).status, 200, 'the return path falls back to the editor');
   assert.equal((await api('/api/credits', { headers: { origin: 'https://evil.example' } })).status, 403);
   assert.equal((await handleApi(new Request('http://x.test/api/credits'), { ...env, CREDITS_MODE: 'test' }, { business: FURNIDRAW_BUSINESS }))!.status, 503,
@@ -339,4 +344,34 @@ test('each visitor buys in their currency: zloty in Poland, euro in the EU, doll
   assert.equal((await walletFor({ 'cf-ipcountry': 'PL' })).packs[0]!.currency, 'pln');
   assert.equal((await walletFor({ 'x-test-country': 'ES' })).packs[0]!.currency, 'eur');
   assert.equal((await walletFor({})).packs[0]!.currency, 'usd');
+});
+
+test('the design is kept before a payment and before a pass is tied to it, and neither goes on when it cannot be', async t => {
+  const design = 'a0000000-0000-4000-8000-000000000001', asked: [string, unknown][] = [], left: string[] = [];
+  const features = CREDIT_FEATURES.map(f => ({ ...f, freeLeft: 1 }));
+  t.mock.method(globalThis, 'fetch', async (path: string, init: RequestInit = {}) => {
+    asked.push([path, init.body ? JSON.parse(String(init.body)) : null]);
+    return Response.json(path === '/api/credits' ? { balance: 0, features, packs: [], passes: [], history: [] }
+      : path.endsWith('checkout') ? { orderId: '1', url: 'https://pay.test/' } : { balance: 0 });
+  });
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  Object.defineProperty(globalThis, 'location', { configurable: true, value: new URL('https://studio.test/editor/') });
+  t.after(() => { if (previous) Object.defineProperty(globalThis, 'location', previous); else Reflect.deleteProperty(globalThis, 'location'); });
+  // The design has no id until it is kept: a link's, that nobody touched yet.
+  let id: string | null = null, room = true;
+  const keep = () => { if (room) id = design; return Promise.resolve(room); };
+  const client = createCreditsClient({ accessToken: () => Promise.resolve(null), designId: () => id, saveDesignForPass: keep, saveDesignToLeave: keep,
+    redirect: url => { left.push(url); }, returned: () => null });
+  await client.refresh();
+  asked.length = 0; room = false;
+  const unsaved = { message: 'Your design could not be saved. Try again.' };
+  await assert.rejects(client.checkout('starter'), unsaved);
+  await assert.rejects(client.spend('technical-drawings', 'key'), unsaved);
+  assert.deepEqual([asked, left], [[], []]);
+  room = true;
+  await client.checkout('starter');
+  assert.deepEqual([asked[0], left], [['/api/credits/checkout', { pack: 'starter', returnTo: '/editor/?session=' + design }], ['https://pay.test/']]);
+  id = null;
+  await client.spend('technical-drawings', 'key');
+  assert.deepEqual(asked[1], ['/api/credits/spend', { feature: 'technical-drawings', key: 'key', scope: design }]);
 });

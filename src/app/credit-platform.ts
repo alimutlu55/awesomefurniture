@@ -16,6 +16,7 @@ interface Workspace {
   /** The open design's id, for passes. */
   designId(): string | null;
   saveDesignForPass(): Promise<boolean>;
+  saveDesignToLeave(): Promise<boolean>;
 }
 
 /**
@@ -30,6 +31,7 @@ export function createCreditPlatform(platform: SessionPlatform, workspace: Works
     accessToken: () => accountToken(client),
     designId: workspace.designId,
     saveDesignForPass: workspace.saveDesignForPass,
+    saveDesignToLeave: workspace.saveDesignToLeave,
     redirect(url) { location.assign(url); },
     returned() { const value = returned; returned = null; return value; },
   };

@@ -188,6 +188,15 @@ test('a design of one\'s own opens by its address: this browser\'s copy where it
   assert.equal((await open('?project=other&session=mine')).draft.document.id, 'mine');
 });
 
+test('a design that never reached the cloud opens by its address too, and one that was removed there does not', async () => {
+  signedInAs(ACCOUNT);
+  inCloud('newest');
+  await inBrowser(ACCOUNT, 'paid-from', null);
+  await inBrowser(ACCOUNT, 'removed', 2, 'Removed', false);
+  assert.deepEqual(seen(await open('?session=paid-from&checkout=success&order=1')), { ...UNTITLED, name: 'Design paid-from', deferCreation: false });
+  assert.equal((await open('?session=removed')).sharedSession, 'invalid');
+});
+
 test('a shared design opens as the reader\'s own copy, with a new identity and a name that says so', async () => {
   signedInAs(ACCOUNT);
   await inBrowser(ACCOUNT, 'mine', null);

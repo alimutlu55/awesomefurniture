@@ -6,12 +6,19 @@ import type { SessionPlatform } from './session-bootstrap';
 import { authCaptchaOptions } from '../account/infrastructure/auth-captcha';
 
 
+interface AccountWorkspace {
+  /** Saves the open design to the account; false when it could not. */
+  save(): Promise<boolean>;
+  /** Keeps the open design before the page is loaded anew, one that was not touched yet too. */
+  keep(): Promise<boolean>;
+}
+
 /**
  * Accounts for the editor, on the Supabase session the app already holds. Designing needs none: every visitor starts
  * as a guest. Signing in or creating an account remembers the guest first, and the next start moves the guest's
  * designs and credits into the account (src/account/infrastructure/guest-handover.ts) before any design opens.
  */
-export function createAccountPlatform(platform: SessionPlatform, workspace: { save(): Promise<boolean> }): AccountPlatform | undefined {
+export function createAccountPlatform(platform: SessionPlatform, workspace: AccountWorkspace): AccountPlatform | undefined {
   const { client, user, storage } = platform;
   if (!client) return undefined;
   const auth = client.auth;
@@ -27,10 +34,15 @@ export function createAccountPlatform(platform: SessionPlatform, workspace: { sa
   const fail = (error: unknown): never => { changing = false; throw error; };
   /** A reset code is used once: after it was accepted, a retry only sets the password (the person is signed in by then). */
   let resetVerified: string | null = null;
+  /** What the next start finds of the guest: the design that is open, and who they were. */
+  async function leaveAsGuest() {
+    changing = true;
+    await workspace.keep().catch(() => false);
+    await rememberGuest(client!, storage).catch(() => undefined);
+  }
   /** Signs in (the work), then reloads: the next start moves the guest into the account. */
   async function signInWith(work: () => Promise<{ error: unknown }>) {
-    changing = true;
-    await rememberGuest(client!, storage).catch(() => undefined);
+    await leaveAsGuest();
     const { error } = await work().catch((e: unknown) => ({ error: e }));
     if (error) fail(error);
     location.reload();
@@ -61,8 +73,7 @@ export function createAccountPlatform(platform: SessionPlatform, workspace: { sa
       options: await authCaptchaOptions() })),
     async signUp(address, password) {
       // Remembered first: a project that confirms new accounts at once signs in within signUp itself.
-      changing = true;
-      await rememberGuest(client, storage).catch(() => undefined);
+      await leaveAsGuest();
       const captcha = await authCaptchaOptions().catch(fail);
       const { data, error } = await auth.signUp({ email: address, password, options: { emailRedirectTo: location.href, ...captcha } })
         .catch((e: unknown) => ({ data: null, error: e }));
@@ -80,9 +91,8 @@ export function createAccountPlatform(platform: SessionPlatform, workspace: { sa
       if (error) throw error;
     },
     async google() {
-      changing = true;
-      await rememberGuest(client, storage).catch(() => undefined);
-        // Supabase leaves for Google at once; the person comes back to this page, signed in.
+      await leaveAsGuest();
+      // Supabase leaves for Google at once; the person comes back to this page, signed in.
       const { error } = await auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href } });
       if (error) fail(error);
     },

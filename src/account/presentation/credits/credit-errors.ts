@@ -9,6 +9,7 @@ function customerMessage(code: unknown): string {
     case 'RATE_LIMITED': return 'You started many checkouts in the last hour. Please wait a little and try again.';
     case 'ORDER_NOT_FOUND': return 'We could not find this purchase. If you were charged, your credits will arrive shortly.';
     case 'CHECKOUT_FAILED': return 'We could not open the payment page. Please try again in a moment.';
+    case 'DESIGN_NOT_SAVED': return 'Your design could not be saved. Try again.';
     case 'UNKNOWN_PACK':
     case 'UNKNOWN_PROVIDER': return 'This option is no longer available. Reload the page and try again.';
     default: return fallback;

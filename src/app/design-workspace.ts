@@ -23,6 +23,9 @@ import { readyMadeOffer } from '../ideas/domain/ready-made-offer';
 import type { KeepWorkOffer, ReturnVisit } from '../account/presentation/retention/return-card.ports';
 import type { UsageConsentPort } from '../account/presentation/retention/usage-consent.ports';
 import type { StudioSettings } from '../setup/domain/business-profile';
+import { hasDesignWork } from '../account/application/guest-work';
+import { createSessionStart } from '../ideas/application/projects/session-start';
+import { appCatalog } from './audience';
 import type { FeaturesPort } from '../setup/domain/features/feature-on';
 import type { SpecOffer } from '../spec/application/spec-offer';
 
@@ -76,13 +79,11 @@ export function createDesignWorkspace({
   const previewCache = new Map<string, string>();
   const credits = features.panel('credits') ? createCreditPlatform(platform, {
     designId: () => currentId,
-    saveDesignForPass: () => ordered(async () => {
-      if (!initialStarterUrl || current.draft.document.id !== platform.draft.document.id) return true;
-      return !!sessions && await sessions.save(true);
-    }),
+    saveDesignForPass: () => ordered(async () => !!sessions && await sessions.keep()),
+    saveDesignToLeave: keepToLeave,
   }, checkout) : undefined;
   // Signing out erases this browser's copy of the designs, so everything open is saved to the account first.
-  const account = features.panel('account') ? createAccountPlatform(platform, { save: () => ordered(async () => sessions ? sessions.save() : true) }) : undefined;
+  const account = features.panel('account') ? createAccountPlatform(platform, { save: () => ordered(async () => sessions ? sessions.save() : true), keep: keepToLeave }) : undefined;
   const imaging = features.on('ai-images') ? createImagePlatform(platform, root.ownerDocument, analytics.track) : null;
   const transition = createLoadingState(root);
   const libraryAction = (action: AnalyticsEventMap['design_library_action']['action']) =>
@@ -94,6 +95,15 @@ export function createDesignWorkspace({
     });
     pending = operation;
     return operation;
+  }
+  /** Paying and signing in load the page anew: what is open is kept first, a design from a link that was not touched yet too.
+   * The empty room everybody starts in is not: nothing would be lost, and it would stand in the person's designs. */
+  function keepToLeave(): Promise<boolean> {
+    return ordered(async () => {
+      if (!sessions) return true;
+      const untouched = createSessionStart({ studioCtx: appCatalog(platform.page) }).untouched(studio.startingRoom);
+      return !sessions.persisted && !hasDesignWork(sessions.document(), studio.startingRoom, untouched) || sessions.keep();
+    });
   }
   function route(kind: LibraryPage | 'editor', replace = false) {
     const url = new URL(location.href);
