@@ -128,7 +128,7 @@ test('public app lists and palettes are unchanged through StudioContext', () => 
     }
   }
   assert.deepEqual(offeredPalettes(offered), designerPalettes);
-  assert.equal(offeredPalettes(offered).length, 6);
+  assert.equal(offeredPalettes(offered).length, 12);
 });
 
 test('kitchen-studio offers only its allowed materials in every zone and stamps its defaults', () => {

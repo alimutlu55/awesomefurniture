@@ -16,7 +16,7 @@ const ALLOWED: Record<string, RegExp> = {
   'src/design/domain/wardrobe/material-choices.ts': /^\s*backingDecorId\?: string \| undefined;$/,
   'src/saving/infrastructure/serialization/materials-schema.ts': /backingDecorId: decorId\('backing'\)\.optional\(\)/,
   // The designer palettes' data (each names a backing; applyDesignerPalette writes it through withBacking).
-  'src/catalogue/domain/materials/designer-palettes.ts': /^\s*\{ drawerDecorId: '[^']+', backingDecorId: '[^']+'/,
+  'src/catalogue/domain/materials/designer-palettes.ts': /^\s*materials: \{ carcassDecorId: body, .*backingDecorId: `\$\{body\}-backing-6`/,
 };
 // A key in an object literal (never after a `.`: `a ? m.backingDecorId : b` is a read) or an assignment.
 const WRITE = /(?<![.\w])backingDecorId\??\s*:|\bbackingDecorId\s*=(?!=)/;

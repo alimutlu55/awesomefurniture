@@ -101,7 +101,7 @@ const EDITS: Record<string, { on?: (e: Editor) => void; ask(e: Editor): unknown 
   changePieces: { on: two, ask: e => e.all.changePieces([1, 2], piece => { piece.state.doors = 'glass'; }) },
   paintEveryPiece: { on: two, ask: e => e.all.paintEveryPiece({ kind: 'decor', zone: 'carcass', id: decor(e) }) },
   paintAllDecor: { on: two, ask: e => e.all.paintAllDecor('fronts', decor(e)) },
-  paintAllPalette: { on: two, ask: e => e.all.paintAllPalette('warm-japandi') },
+  paintAllPalette: { on: two, ask: e => e.all.paintAllPalette('light-oak-angora') },
   setAllLinkedDecors: { on: two, ask: e => e.all.setAllLinkedDecors(false) },
   setAllHandleFinish: { on: two, ask: e => e.all.setAllHandleFinish('matte_black') },
   setAllHandles: { on: two, ask: e => e.all.setAllHandles('knob') },

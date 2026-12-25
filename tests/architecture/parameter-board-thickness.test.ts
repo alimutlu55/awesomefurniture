@@ -414,7 +414,7 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
   const commands = createDesignCommands(PLATFORM_STUDIO, worked(() => stockBacked19), { report: msg => reports.push(msg) }, { fittings: undefined, items: platform, limits: platform.limits });
   assert.equal(commands.setOwnDecor('carcass', 'egger-w1100-st9'), false);
   assert.equal(commands.setDecor('carcass', 'egger-w1100-st9'), false);
-  assert.equal(commands.applyDesignerPalette('warm-japandi'), false);
+  assert.equal(commands.applyDesignerPalette('light-oak-angora'), false);
   assert.equal(stockBacked19.materials?.carcassDecorId, before.materials?.carcassDecorId);
   assert.equal(stockBacked19.construction?.panelThicknessMm, 19);
   assert.ok(reports.some(msg => msg.includes('19 mm')));
@@ -431,16 +431,16 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
     },
   };
   const paletteCommands = createDesignCommands(PLATFORM_STUDIO, worked(() => stockBacked18), {}, { fittings: undefined, items: platform, limits: platform.limits });
-  assert.equal(paletteCommands.applyDesignerPalette('warm-japandi'), true);
-  assert.equal(stockBacked18.materials?.carcassDecorId, 'egger-f416-st10');
+  assert.equal(paletteCommands.applyDesignerPalette('light-oak-angora'), true);
+  assert.equal(stockBacked18.materials?.carcassDecorId, 'egger-u705-st9');
   assert.equal(stockBacked18.materials?.frontDecorId, 'egger-h3157-st12');
-  assert.equal(stockBacked18.materials?.drawerDecorId, 'egger-f416-st10');
-  assert.equal(stockBacked18.materials?.backingDecorId, 'egger-f416-st10-backing-6');
+  assert.equal(stockBacked18.materials?.drawerDecorId, 'egger-u705-st9');
+  assert.equal(stockBacked18.materials?.backingDecorId, 'egger-u705-st9-backing-6');
   assert.equal(stockBacked18.materials?.handleFinish, 'matte_black');
   assert.equal(stockBacked18.materials?.internalAccessoryFinish, 'matte_black');
   assert.equal(stockBacked18.materials?.frontProfile, 'slab');
   assert.equal(stockBacked18.materials?.integratedLed, false);
-  assert.equal(stockBacked18.secs[0]![0]!.decorId, 'egger-f416-st10');
+  assert.equal(stockBacked18.secs[0]![0]!.decorId, 'egger-u705-st9');
   const paletteDoc = sceneToProject(createProject('pal', 'Palette'), {
     activeWardrobe: 1, nextWardrobeId: 2,
     wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: stockBacked18, chosen: nothingChosen() }],

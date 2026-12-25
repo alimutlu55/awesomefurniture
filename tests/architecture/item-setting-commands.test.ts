@@ -37,15 +37,12 @@ const minimal = (() => {
   });
   return portOf('minimal', profile);
 })();
-/** The platform without Anodized champagne handles and without shaker fronts: every palette's decors are offered, and
- * Cashmere & Wild Oak's handle finish and Classic Parisian's front style are not. */
-const palettes = (() => {
-  const profile = { ...profileOf('minimal'), collections: completeProfile({ collections: {
-    'handle-finishes': { allow: ['matte_black', 'brushed_brass', 'handleless_tip_on'] },
-    'front-styles': { allow: ['slab', 'profiled', 'rail'] },
-  } }).collections };
-  return portOf('palettes', profile);
-})();
+/** The platform without Anodized champagne handles, and the one without slab fronts: every palette's decors are offered,
+ * and Porcelain & Oak's handle finish in the first, every palette's front style in the second, are not. */
+const platformWith = (business: string, collections: object) =>
+  portOf(business, { ...profileOf('minimal'), collections: completeProfile({ collections }).collections });
+const noChampagne = platformWith('no-champagne', { 'handle-finishes': { allow: ['matte_black', 'brushed_brass', 'handleless_tip_on'] } });
+const noSlab = platformWith('no-slab', { 'front-styles': { allow: ['shaker', 'profiled', 'rail'], defaults: { fronts: { wardrobe: 'shaker', kitchen: 'shaker' } } } });
 /** Minimal with aluminium frames (B83), on the bottom-running tracks only, split as one or two panels: a frame goes on,
  * and a top-hung gear and a three-panel split are known and not offered. */
 const framed = (() => {
@@ -98,7 +95,7 @@ const panels = (w: World) => {
   assert.ok(w.design.setSlidingPanels(0, 'two'), 'its first leaf is split');
 };
 const cabinet = (w: World) => w.scene.wardrobes[0]!;
-const OAK = 'cashmere-wild-oak', PARIS = 'classic-parisian', JAPANDI = 'warm-japandi';
+const CHAMPAGNE = 'porcelain-oak', BLACK = 'light-oak-angora';
 
 /** Every command that sets an item id. A new one joins this table, and with it the check. */
 const TABLE: readonly Row[] = [
@@ -111,8 +108,8 @@ const TABLE: readonly Row[] = [
   { name: 'setDecor', refused: w => w.design.setDecor('fronts', 'egger-h3170-st12'), taken: w => w.design.setDecor('fronts', 'kronospan-k7166-bs') },
   { name: 'setOwnDecor', refused: w => w.design.setOwnDecor('fronts', 'egger-h3170-st12'), taken: w => w.design.setOwnDecor('fronts', 'kronospan-k7166-bs') },
   { name: 'applyDesignerPalette', refused: w => w.design.applyDesignerPalette(designerPalettes[0]!.id), taken: w => w.design.applyDesignerPalette(designerPalettes[0]!.id), takenOn: 'platform' },
-  { name: 'applyDesignerPalette (handle finish)', on: palettes, refused: w => w.design.applyDesignerPalette(OAK), taken: w => w.design.applyDesignerPalette(JAPANDI) },
-  { name: 'applyDesignerPalette (front style)', on: palettes, refused: w => w.design.applyDesignerPalette(PARIS), taken: w => w.design.applyDesignerPalette(JAPANDI) },
+  { name: 'applyDesignerPalette (handle finish)', on: noChampagne, refused: w => w.design.applyDesignerPalette(CHAMPAGNE), taken: w => w.design.applyDesignerPalette(BLACK) },
+  { name: 'applyDesignerPalette (front style)', on: noSlab, refused: w => w.design.applyDesignerPalette(BLACK), taken: w => w.design.applyDesignerPalette(BLACK), takenOn: 'platform' },
   { name: 'setFinish', refused: w => w.design.setFinish('White'), taken: w => w.design.setFinish('White'), takenOn: 'platform' },
   { name: 'setHandle', refused: w => w.design.setHandle('bar'), taken: w => w.design.setHandle('knob') },
   { name: 'setHandleFinish', refused: w => w.design.setHandleFinish('brushed_brass'), taken: w => w.design.setHandleFinish('matte_black') },
@@ -127,9 +124,9 @@ const TABLE: readonly Row[] = [
   { name: 'setAllHandleFinish', refused: w => w.sceneCommands.setAllHandleFinish('brushed_brass'), taken: w => w.sceneCommands.setAllHandleFinish('matte_black') },
   { name: 'setAllHandles', refused: w => w.sceneCommands.setAllHandles('bar'), taken: w => w.sceneCommands.setAllHandles('knob') },
   { name: 'paintAllDecor', refused: w => w.sceneCommands.paintAllDecor('fronts', 'egger-h3170-st12'), taken: w => w.sceneCommands.paintAllDecor('fronts', 'kronospan-k7166-bs') },
-  { name: 'paintAllPalette', on: palettes, refused: w => w.sceneCommands.paintAllPalette(OAK), taken: w => w.sceneCommands.paintAllPalette(JAPANDI) },
-  { name: 'paintPiece', on: palettes, refused: w => w.sceneCommands.paintPiece(cabinet(w).id, { kind: 'palette', id: PARIS }), taken: w => w.sceneCommands.paintPiece(cabinet(w).id, { kind: 'palette', id: JAPANDI }) },
-  { name: 'paintSomePieces', refused: w => w.sceneCommands.paintSomePieces([cabinet(w).id], { kind: 'palette', id: JAPANDI }), taken: w => w.sceneCommands.paintSomePieces([cabinet(w).id], { kind: 'handleFinish', finish: 'matte_black' }) },
+  { name: 'paintAllPalette', on: noChampagne, refused: w => w.sceneCommands.paintAllPalette(CHAMPAGNE), taken: w => w.sceneCommands.paintAllPalette(BLACK) },
+  { name: 'paintPiece', on: noChampagne, refused: w => w.sceneCommands.paintPiece(cabinet(w).id, { kind: 'palette', id: CHAMPAGNE }), taken: w => w.sceneCommands.paintPiece(cabinet(w).id, { kind: 'palette', id: BLACK }) },
+  { name: 'paintSomePieces', refused: w => w.sceneCommands.paintSomePieces([cabinet(w).id], { kind: 'palette', id: BLACK }), taken: w => w.sceneCommands.paintSomePieces([cabinet(w).id], { kind: 'handleFinish', finish: 'matte_black' }) },
   { name: 'paintEveryPiece', refused: w => w.sceneCommands.paintEveryPiece({ kind: 'handleFinish', finish: 'brushed_brass' }), taken: w => w.sceneCommands.paintEveryPiece({ kind: 'handleFinish', finish: 'matte_black' }) },
   { name: 'setAllAccessoryFinish', refused: w => w.sceneCommands.setAllAccessoryFinish('matte_black'), taken: w => w.sceneCommands.setAllAccessoryFinish('brushed_steel') },
 ];

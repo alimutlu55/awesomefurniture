@@ -355,8 +355,8 @@ test('Size panel, per-part overrides, cabinet finish, palettes and retired SKUs 
   assert.ok(builtReopened.parts.some(p => p.name === 'Shelf' && Math.abs(p.cut.thickness - 1.8) < 1e-6 && p.decorId === 'b:board-studio:oak-18'));
   assert.ok(!builtReopened.parts.some(p => p.decorId === 'b:board-studio:oak-18-retired'));
 
-  // Real designer palette ('warm-japandi') cannot assign an 18 mm SKU to a 22 mm stock-backed piece.
-  assert.equal(designCommands.applyDesignerPalette('warm-japandi'), false);
+  // Real designer palette ('light-oak-angora') cannot assign an 18 mm SKU to a 22 mm stock-backed piece.
+  assert.equal(designCommands.applyDesignerPalette('light-oak-angora'), false);
   assert.equal(state.materials?.carcassDecorId, 'b:board-studio:oak-22');
 
   // Retired SKU is rejected as a new choice even on a plain piece with no thickness settings.

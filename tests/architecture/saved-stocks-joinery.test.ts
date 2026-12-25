@@ -47,11 +47,12 @@ const oak25New = { ...oak25, id: 'oak-25-new', name: 'Atelier Oiled Oak 25mm, ne
 // Sized before they are stamped, so joinery's wardrobe starting sizes are left out (as parameter-backs-catalog does).
 // B91: left out means the registries' own starting size, stated.
 const { parameters } = changeParameters(joinery, { wardrobeDefaultWidth: undefined, wardrobeDefaultHeight: undefined });
+const PALETTE_BACKING = 'egger-u705-st9-backing-6';
 const profileWith = (materials: object): BusinessProfile => deserializeBusinessProfile(JSON.stringify({
   ...joinery, parameters,
   collections: { ...joinery.collections, materials: {
     ...joinery.collections.materials,
-    ...offering(joinery.collections.materials, ['egger-f416-st10', 'egger-f416-st10-backing-6', 'egger-h3157-st12', 'egger-h3157-st12-backing-6']), ...materials,
+    ...offering(joinery.collections.materials, ['egger-f416-st10', 'egger-f416-st10-backing-6', 'egger-h3157-st12', 'egger-h3157-st12-backing-6', 'egger-u705-st9', PALETTE_BACKING]), ...materials,
   } },
 }));
 const FIRST = profileWith({ own: [...own, backing6, oak25, walnutBacking] });
@@ -73,7 +74,6 @@ function install(profile: BusinessProfile) {
 }
 
 const BACKING_8 = 'b:joinery:oak-backing', BACKING_6 = 'b:joinery:oak-backing-6', BACKING_6_NEW = 'b:joinery:oak-backing-6-new';
-const PALETTE_BACKING = 'egger-f416-st10-backing-6';
 const drawers = { w: 160, h: 220, n: 2, secs: [[{ k: 'drawer', h: 20 }, { k: 'drawer', h: 20 }], [{ k: 'shelf', h: 40 }], [], [], [], []] };
 const commands = (state: EditorDesign) => {
   const items = studioContext(testCatalog);
@@ -126,7 +126,7 @@ test('saved stocks · a backing with no 6 mm stock saves itself as the bottom, w
 test('saved stocks · a designer palette saves its backing’s bottom', () => {
   install(FIRST);
   const plain = { ...createEditorState(testStudio), ...createInitialDesign(), ...drawers, materials: undefined, construction: undefined } as EditorDesign;
-  assert.equal(commands(plain).applyDesignerPalette('warm-japandi'), true);
+  assert.equal(commands(plain).applyDesignerPalette('light-oak-angora'), true);
   assert.equal(plain.materials?.backingDecorId, PALETTE_BACKING);
   keepsBottom(plain, PALETTE_BACKING);
 
@@ -134,7 +134,7 @@ test('saved stocks · a designer palette saves its backing’s bottom', () => {
   const backed = { ...createEditorState(testStudio), ...createInitialDesign(), ...drawers,
     materials: { ...defaultMaterials(), carcassDecorId: 'egger-f416-st10', frontDecorId: 'egger-h3157-st12', linkedDecors: false },
     construction: { joints: 'confirmat', back: 'nailed', panelThicknessMm: 18, stockBacked: ['carcass'] } } as EditorDesign;
-  assert.equal(commands(backed).applyDesignerPalette('warm-japandi'), true);
+  assert.equal(commands(backed).applyDesignerPalette('light-oak-angora'), true);
   assert.equal(backed.materials?.backingDecorId, PALETTE_BACKING);
   keepsBottom(backed, PALETTE_BACKING);
 });
