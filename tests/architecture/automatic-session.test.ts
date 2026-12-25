@@ -1,6 +1,7 @@
 import { PLATFORM_SOURCE, pageCatalogOf } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ProjectConflictError } from '../../src/saving/application/ports/project-repository';
 import { connectSessions } from '../../src/app/session-platform';
 import { MemoryProjectRepository } from '../../src/saving/infrastructure/persistence/memory/memory-project-repository';
 import { createBrowserDrafts } from '../../src/saving/infrastructure/persistence/browser-drafts';
@@ -225,7 +226,7 @@ for (const action of ['none', 'edit', 'unload-edit', 'share', 'drawing-pass'] as
         assert.equal(new URL(await connection.share()).searchParams.get('session'), 'fresh');
         assert.equal((await memory.list()).length, 1);
       } else if (action === 'drawing-pass') {
-        assert.equal(await connection.save(true), true);
+        assert.equal(await connection.keep(), true);
         assert.equal(drafts.read()?.document.id, connection.id);
         assert.ok(await memory.load(connection.id), 'the pass can be tied to a saved design before any edits');
       }
@@ -295,5 +296,33 @@ test('a design is saved with the installed business, its document as furnidraw s
     for (const connection of connections) connection.dispose();
     if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow); else Reflect.deleteProperty(globalThis, 'window');
     if (previousLocation) Object.defineProperty(globalThis, 'location', previousLocation); else Reflect.deleteProperty(globalThis, 'location');
+  }
+});
+
+test('an untouched design is kept before the page is left: in this browser while the cloud is away, and said when neither takes it', async t => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: {
+    setInterval: () => 0, addEventListener: () => undefined, removeEventListener: () => undefined,
+  } });
+  t.after(() => { if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow); else Reflect.deleteProperty(globalThis, 'window'); });
+  const away = { save: () => Promise.reject(new Error('offline')), load: () => Promise.reject(new Error('offline')) };
+  const removed = { save: () => Promise.reject(new ProjectConflictError()), load: () => Promise.resolve(null) };
+  for (const repository of [null, away, removed]) for (const full of [false, true]) {
+    const data = new Map<string, string>();
+    const disk: Storage = {
+      get length() { return data.size; }, clear: () => data.clear(), key: index => [...data.keys()][index] ?? null, getItem: key => data.get(key) ?? null,
+      setItem: (key, value) => { if (full) throw new DOMException('Full', 'QuotaExceededError'); data.set(key, value); }, removeItem: key => { data.delete(key); },
+    };
+    const drafts = createBrowserDrafts(platformStudio(), disk, 'visitor'), model = createEditorModel(platformPort), started: string[] = [];
+    const connection = connectSessions({ page: PLATFORM_PAGE, repository, drafts, client: null, deferCreation: true,
+      draft: { document: createProject('from-a-link', 'Untitled design'), expectedRevision: null }, saved: false } as never,
+      { snapshot: model.snapshot, scene: () => model.scene } as never, undefined, id => started.push(id));
+    await connection.ready;
+    assert.equal(data.size, 0);
+    const gone = repository === removed;
+    assert.equal(await connection.keep(), !full && !gone, `${gone ? 'removed elsewhere' : repository ? 'cloud away' : 'no cloud'}, ${full ? 'no room' : 'room'}`);
+    assert.deepEqual(started, ['from-a-link'], 'it has an address from now on');
+    if (!full && !gone) assert.equal(drafts.read()?.document.wardrobes.length, 1, 'and opens next time');
+    await connection.dispose();
   }
 });

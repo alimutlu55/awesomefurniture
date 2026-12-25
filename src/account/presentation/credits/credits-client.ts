@@ -2,6 +2,8 @@ import type { CreditWallet, OrderConfirmation, SpendReceipt } from '../../applic
 import type { CreditsPlatform } from './credits.ports';
 import { CreditUserError } from './credit-errors';
 
+/** The ids an address of the checkout's way back may name (credit-http.ts). */
+const DESIGN_ID = /^[0-9a-f-]{36}$/;
 type Listener = (wallet: CreditWallet | null) => void;
 
 /** The editor's view of the wallet: one copy of the balance that the chip, the wallet sheet and the paid actions share. */
@@ -51,16 +53,19 @@ export function createCreditsClient(platform: CreditsPlatform) {
       const scope = platform.designId();
       return wallet?.passes.find(p => p.feature === key && p.scope === scope && Date.parse(p.expiresAt) > Date.now()) ?? null;
     },
+    /** Leaves for the payment page, and comes back to the design that is open now. */
     async checkout(pack: string) {
+      if (platform.saveDesignToLeave && !await platform.saveDesignToLeave()) throw new CreditUserError('DESIGN_NOT_SAVED');
+      const design = platform.designId();
       const started = await call<{ orderId: string; url: string }>('/api/credits/checkout', {
-        method: 'POST', body: JSON.stringify({ pack, returnTo: location.pathname }),
+        method: 'POST', body: JSON.stringify({ pack, returnTo: location.pathname + (design && DESIGN_ID.test(design) ? '?session=' + design : '') }),
       });
       platform.redirect(started.url);
     },
     confirm: (orderId: string) => call<OrderConfirmation>('/api/credits/orders/' + encodeURIComponent(orderId)),
     async spend(feature: string, key: string) {
       const passHours = wallet?.features.find(item => item.key === feature)?.passHours;
-      if (passHours && platform.saveDesignForPass && !await platform.saveDesignForPass()) throw new CreditUserError(undefined);
+      if (passHours && platform.saveDesignForPass && !await platform.saveDesignForPass()) throw new CreditUserError('DESIGN_NOT_SAVED');
       const receipt = await call<SpendReceipt>('/api/credits/spend', { method: 'POST', body: JSON.stringify({ feature, key, scope: platform.designId() }) });
       await refresh().catch(() => balance(receipt.balance));
       return receipt;

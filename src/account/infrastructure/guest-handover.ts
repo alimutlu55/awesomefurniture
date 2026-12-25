@@ -3,7 +3,7 @@ import { hasDesignWork } from '../application/guest-work';
 import type { MergeResult } from '../application/account-merge';
 import type { BuiltInStudioId } from '../../design/domain/studio/studio-templates';
 import type { ProjectDocument } from '../../design/domain/project/project';
-import { adoptDrafts, forgetDrafts } from '../../saving/infrastructure/persistence/browser-drafts';
+import { adoptDrafts, createBrowserDrafts, forgetDrafts } from '../../saving/infrastructure/persistence/browser-drafts';
 import { createProjectCodec } from '../../saving/infrastructure/serialization/project-codec';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
@@ -73,6 +73,15 @@ export function createGuestHandover({ studioCtx }: { readonly studioCtx: StudioC
   requireStudioCtx(studioCtx, 'createGuestHandover');
   const { parseProject } = createProjectCodec({ studioCtx });
 
+  /** The guest's designs that never reached the cloud: only this browser has them. */
+  function unsentDesigns(storage: Storage, guestId: string, startingRoom: BuiltInStudioId | undefined, start: ProjectDocument | undefined): GuestOffer['designs'] {
+    const drafts = createBrowserDrafts(studioCtx, storage, guestId);
+    return drafts.list().flatMap(({ id, name }) => {
+      const draft = drafts.read(id);
+      return draft?.expectedRevision === null && hasDesignWork(draft.document, startingRoom, start) ? [{ id, name }] : [];
+    });
+  }
+
   /** Reads what the guest owns, as the guest (a guest may read its own rows), and keeps what is worth asking about. */
   async function inspectGuest(project: Project, token: string, guestId: string, fetcher: typeof fetch,
     startingRoom: BuiltInStudioId | undefined, start: ProjectDocument | undefined): Promise<GuestOffer> {
@@ -119,7 +128,9 @@ export function createGuestHandover({ studioCtx }: { readonly studioCtx: StudioC
     try {
       const token = await guestToken(guest, project, storage);
       if (!token) { storage.removeItem(KEY); return { status: 'lost' }; }
-      const found = await inspectGuest(project, token, guest.id, fetcher, startingRoom, start);
+      const { credits, designs: sent } = await inspectGuest(project, token, guest.id, fetcher, startingRoom, start);
+      const unsent = unsentDesigns(storage, guest.id, startingRoom, start).filter(design => !sent.some(({ id }) => id === design.id));
+      const found: GuestOffer = { designs: [...unsent, ...sent], credits };
       if (!found.designs.length && !found.credits) { settle(storage, guest); return { status: 'none' }; }
       return { status: 'offer', ...found };
     } catch { return { status: 'pending' }; }

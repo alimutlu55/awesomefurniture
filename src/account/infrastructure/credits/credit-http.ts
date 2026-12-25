@@ -50,9 +50,9 @@ const sameOrigin = (request: Request) => {
   const origin = request.headers.get('origin');
   return !(origin && origin !== new URL(request.url).origin) && request.headers.get('sec-fetch-site') !== 'cross-site';
 };
-/** Only a path on this site: a checkout never returns anywhere else. */
+/** Only a path on this site, and the design that was open there: a checkout never returns anywhere else. */
 function returnPath(value: unknown) {
-  return typeof value === 'string' && /^\/(?!\/)[A-Za-z0-9/_.-]{0,120}$/.test(value) ? value : '/editor.html';
+  return typeof value === 'string' && /^\/(?!\/)[A-Za-z0-9/_.-]{0,120}(?:\?session=[0-9a-f-]{36})?$/.test(value) ? value : '/editor.html';
 }
 
 /** The currency a visitor buys in, from the country Cloudflare puts on every request (a browser cannot set it). Test mode

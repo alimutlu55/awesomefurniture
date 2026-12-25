@@ -188,6 +188,15 @@ test('a design of one\'s own opens by its address: this browser\'s copy where it
   assert.equal((await open('?project=other&session=mine')).draft.document.id, 'mine');
 });
 
+test('a design that never reached the cloud opens by its address too, and one that was removed there does not', async () => {
+  signedInAs(ACCOUNT);
+  inCloud('newest');
+  await inBrowser(ACCOUNT, 'paid-from', null);
+  await inBrowser(ACCOUNT, 'removed', 2, 'Removed', false);
+  assert.deepEqual(seen(await open('?session=paid-from&checkout=success&order=1')), { ...UNTITLED, name: 'Design paid-from', deferCreation: false });
+  assert.equal((await open('?session=removed')).sharedSession, 'invalid');
+});
+
 test('a shared design opens as the reader\'s own copy, with a new identity and a name that says so', async () => {
   signedInAs(ACCOUNT);
   await inBrowser(ACCOUNT, 'mine', null);
@@ -228,6 +237,15 @@ test('after signing in, the guest\'s work is offered, and a link to one of its d
   server.refuses = { credit_accounts: 500 };
   const unchecked = await open('?session=guests');
   assert.deepEqual([unchecked.handover, unchecked.draft.document.id, unchecked.sharedSession], [{ status: 'pending' }, 'mine', null]);
+});
+
+test('a guest\'s design that never reached the cloud is offered after signing in too, not dropped with the guest', async () => {
+  signedInAs(ACCOUNT);
+  browser.kept.set('wardrobe:account:guest', JSON.stringify({ id: GUEST, accessToken: 'guest-token', refreshToken: 'guest-refresh', expiresAt: Date.now() + 3_600_000 }));
+  await draftsOf(GUEST).write({ document: { ...createProject('unsent', 'Hallway'), maxReach: 210 }, expectedRevision: null });
+  await inBrowser(GUEST, 'nothing-done', null, 'Untitled design', false);
+  assert.deepEqual((await open()).handover, { status: 'offer', designs: [{ id: 'unsent', name: 'Hallway' }], credits: 0 });
+  assert.ok(draftsOf(GUEST).read('unsent'));
 });
 
 test('without an identity the design stays in this browser: said, and only a design kept here opens by its address', async () => {
