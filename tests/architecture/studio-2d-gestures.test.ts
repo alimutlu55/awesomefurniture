@@ -296,4 +296,8 @@ test('two taps draw one wall and the next tap starts another, and two fingers on
   tap(60, 200);
   assert.equal(walls(), before + 1, 'a new start');
   assert.equal(f.gestures.getTool(), 'wall', 'the tool stays on');
+  assert.deepEqual([f.gestures.dropWallStart(), f.gestures.dropWallStart(), walls()], [true, false, before + 1], 'the start is taken back, the wall stays');
+  assert.equal(f.history.step, 1);
+  f.history.undo();
+  assert.deepEqual([f.history.step, walls()], [0, before]);
 });

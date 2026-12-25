@@ -104,6 +104,8 @@ export function kitchenSpans(studioCtx: StudioContext, units: readonly UnitPose[
   for (const run of kitchenRuns(studioCtx, splash, (a, b) => Math.abs(top(a) - top(b)) < .5
     && a.state.materials?.backsplashDecorId === b.state.materials?.backsplashDecorId
     && worktopThickness(studioCtx, a.state) === worktopThickness(studioCtx, b.state))) {
+    // A panel alone (beside a tall unit) has no worktop, so nothing to splash on.
+    if (!run.some(c => !installationKind(c.state))) continue;
     const first = run[0]!, back = Math.min(...run.map(c => backLine(c, first.angle)));
     const thickness = getDecor(studioCtx, first.state.materials!.backsplashDecorId!).thicknessMm / 10;
     spans.push(span('backsplash', run, top(first) + worktopThickness(studioCtx, first.state), 60, back, thickness));

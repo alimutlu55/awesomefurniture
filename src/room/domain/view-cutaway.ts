@@ -32,6 +32,8 @@ export interface ViewBody {
   readonly x: number; readonly y: number; readonly z: number; readonly angle: number;
   readonly width: number; readonly depth: number; readonly height: number;
   readonly blocks: boolean;
+  /** Fixed to the wall behind it (a splashback): it rests on nothing, though a worktop ends right under it. */
+  readonly mounted?: boolean;
 }
 export interface CutawayView {
   /** Where the camera is. */
@@ -131,8 +133,8 @@ function roomSights(plan: Plan, room: PlanRoom): readonly ViewPoint[] {
 function supports(bodies: readonly ViewBody[]): Map<ViewBody, ViewBody> {
   const under = new Map<ViewBody, ViewBody>();
   for (const b of bodies) {
-    if (b.y <= 0) continue;
-    const a = bodies.find(o => o !== b && o.blocks && Math.abs(b.y - (o.y + o.height)) <= REST_GAP && holds({ ...o, y: b.y, height: 0 }, b, 1));
+    if (b.y <= 0 || b.mounted) continue;
+    const a = bodies.find(o => o !== b && o.blocks && !o.mounted && Math.abs(b.y - (o.y + o.height)) <= REST_GAP && holds({ ...o, y: b.y, height: 0 }, b, 1));
     if (a) under.set(b, a);
   }
   return under;
