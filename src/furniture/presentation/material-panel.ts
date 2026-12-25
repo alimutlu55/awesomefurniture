@@ -31,7 +31,7 @@ interface Part {
 }
 /** What of a piece can be painted. Beside the room each has a tab, and there is no More. */
 const PARTS: readonly Part[] = [
-  { id: 'whole', title: 'Whole piece', zones: ['carcass', 'fronts'], inSheet: false },
+  { id: 'whole', title: 'All', zones: ['carcass', 'fronts'], inSheet: false },
   { id: 'fronts', title: 'Fronts', zones: ['fronts'], inSheet: true },
   { id: 'inside', title: 'Inside', zones: ['carcass'], inSheet: true },
   { id: 'worktop', title: 'Worktop', zones: ['worktop'], inSheet: true },

@@ -172,7 +172,7 @@
  /* What stands under its own heading ends with the space of a group, whatever it ends with. */
  #app[data-left-bar] #left-panel :is(.bar-group,.mp-row){margin:0 0 24px}
 
- /* A panel of tabs with all its pages on one (panel-tabs.ts). */
+ /* A panel whose tabs are a phone's only: beside the room all its pages stand one below the other. */
  #app[data-left-bar] #left-panel .all-beside>[role="tabpanel"][hidden]{display:block!important}
 }
 @media (min-width:901px) and (prefers-reduced-motion:no-preference){.bar-tabs{scroll-behavior:smooth}}

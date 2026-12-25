@@ -30,8 +30,7 @@ export interface HandlesPanelPorts {
 const sizeName = (size: HandleSize | undefined) => size === undefined ? 'One screw' : size === 'full' ? 'Full height' : `${size} mm`;
 
 /** Fronts: where the doors go and their type, the drawers' fronts, how all of them look, and their handles, a tab for each. Every tab stays mounted, so
- * changing tabs keeps the choices and the door layout bindings. Beside the room all of it is on one page, and a tab goes to
- * its part. */
+ * changing tabs keeps the choices and the door layout bindings. Beside the room it opens with all of it, under the tab All. */
 export function createHandlesPanel(document: Document, ports: HandlesPanelPorts) {
   const offeredHandles = ports.studioCtx.offered('handles').map(entry => entry.item);
   // The finishes the business offers (B82): push to open is a card among the handles, only where it is offered; the
@@ -41,7 +40,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   const firstColour = colours[0]?.key;
   const fittings = ports.studioCtx.offered('accessory-finishes').map(entry => entry.item);
   const panel = document.createElement('div');
-  panel.className = 'hp all-beside';
+  panel.className = 'hp';
   const dot = (attr: string, f: MetalFinishDef, on?: boolean) => {
     const name = esc(f.name), look = f.swatch ? `${f.colour} url(&quot;${esc(f.swatch)}&quot;) center/cover` : f.colour;
     const state = on === undefined ? '' : on ? ' on" aria-pressed="true' : '" aria-pressed="false';
@@ -52,6 +51,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
     return `<button type="button" class="mp-card mp-handle bar-card" data-handle-kind="${esc(h.key)}">${pic}<b>${esc(h.name)}</b>${h.code ? `<small class="mp-hcode">${esc(h.code)}</small>` : ''}<small class="bar-only" data-comes-in></small></button>`;
   };
   panel.innerHTML = `<div class="hp-head bar-top"><div class="hp-tabs bar-tabs" role="tablist" aria-label="Fronts">
+      <button type="button" role="tab" class="bar-only" data-all-tab aria-selected="false" tabindex="-1">All</button>
       <button type="button" role="tab" id="hp-tab-doors" data-doors-tab aria-controls="hp-doors" aria-selected="true">Doors</button>
       <button type="button" role="tab" id="hp-tab-drawers" data-drawers-tab aria-controls="hp-drawers" aria-selected="false" tabindex="-1" hidden>Drawers</button>
       <button type="button" role="tab" id="hp-tab-style" data-style-tab aria-controls="hp-style" aria-selected="false" tabindex="-1">Style</button>
@@ -74,9 +74,9 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
     </div>`;
   const $ = <T extends HTMLElement>(s: string) => panel.querySelector<T>(s)!;
   const all = <T extends HTMLElement>(s: string) => [...panel.querySelectorAll<T>(s)];
-  const tabs = all<HTMLButtonElement>('[role="tab"]');
+  const tabs = all<HTMLButtonElement>('[role="tab"][id]');
   const pages = all('[role="tabpanel"]');
-  const showTab = bindPanelTabs(tabs, pages);
+  const tabLine = bindPanelTabs(tabs, pages, { all: $('[data-all-tab]') });
   let design: EditorDesign | null = null, sizesShown = '', takesDoors = true, hasDrawers = false;
   const [doorsTab, drawersTab, styleTab] = tabs as [HTMLButtonElement, HTMLButtonElement, HTMLButtonElement, HTMLButtonElement];
   foldCards($('.hp-handle-heading'), $('[data-row="style"] .mp-cards'));
@@ -119,7 +119,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
     // Sliding leaves have no style: their look is set with them, under Doors. A piece its drawers close takes no doors.
     // For several pieces their fronts are read together, and the tabs with them (doors-scope.ts).
     if (!panel.dataset.scope) { doorsTab.hidden = !takesDoors; drawersTab.hidden = !hasDrawers; styleTab.hidden = slides(design); }
-    if (tabs.find(tab => tab.getAttribute('aria-selected') === 'true')?.hidden) showTab(tabs.findIndex(tab => !tab.hidden));
+    tabLine.settle();
     const m = resolveMaterials(design), slid = slides(design), h = slid ? slidingPull(ports.studioCtx, design) : resolveHandle(ports.studioCtx, m);
     const grip = !slid && showsFronts(design) && styleGrips(madeStyle(ports.studioCtx, { ...design, materials: m }));
     const help = $<HTMLElement>('[data-grip-note]');
@@ -171,7 +171,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
     doors: $<HTMLElement>('.hp-doors'),
     drawers: $<HTMLElement>('.hp-drawers'),
     style: $<HTMLElement>('.hp-style'),
-    enter() { showTab(tabs.findIndex(tab => !tab.hidden)); },
+    enter: tabLine.start,
     /** Whether the piece takes doors at all: without, there is no Doors tab (door-panel.ts tells). */
     offerDoors(takes: boolean) { if (takes !== takesDoors) { takesDoors = takes; render(); } },
     /** Shows the piece; `drawers`: whether its drawers have fronts to set (drawers-tab.ts), else there is no Drawers tab. */
