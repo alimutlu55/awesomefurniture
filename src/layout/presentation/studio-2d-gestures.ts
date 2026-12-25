@@ -38,6 +38,8 @@ export interface Studio2DGesturesPorts {
   /** Whether the room is what is worked on: then its walls are taken hold of, otherwise the furniture (editing/application/layer.ts). */
   readonly roomOpen: () => boolean;
   readonly getSelection: () => RoomSelection; readonly setSelection: (s: RoomSelection) => void;
+  /** What was pressed is let go where it was, without a drag; 'pan' is the empty plan. */
+  readonly tapped: (on: DragState['kind']) => void;
   readonly editStudio: (fn: (s: Studio) => Studio | null, record?: boolean, quiet?: boolean) => boolean;
   readonly history: Pick<DesignHistory, 'begin'>;
   /** The pieces under the room's ceilings take their shape, and their fittings are fitted again. */
@@ -335,6 +337,7 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
   function finishDrag(cancel = false) {
     const finished = drag;
     drag = null;
+    if (finished && !finished.moved && !cancel) ports.tapped(finished.kind);
     if (!finished?.moved || !finished.edit) return;
     if (cancel || (finished.kind === 'furniture' && ports.settleCabinet(Number(finished.id)))) { finished.edit.cancel(); return; }
     ports.followCeilings();

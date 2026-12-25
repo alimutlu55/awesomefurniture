@@ -35,9 +35,9 @@ export const studioChoices = (className?: string) =>
  * with a door, a window, an archway or a wall utility on it. A card without a `note` says the size it starts at. */
 export const ROOM_PARTS = [
   { kind: 'wall', name: 'Wall', description: 'Adds a wall from a free wall end, or one standing in the room', note: 'Splits the room' },
-  { kind: 'door', name: 'Door', description: 'Adds a door to the selected wall, or a free one', note: null },
-  { kind: 'window', name: 'Window', description: 'Adds a window to the selected wall, or a free one', note: null },
-  { kind: 'archway', name: 'Archway', description: 'Adds an archway to the selected wall, or a free one', note: 'No door' },
+  { kind: 'door', name: 'Door', description: 'Adds a door to the wall you choose', note: null },
+  { kind: 'window', name: 'Window', description: 'Adds a window to the wall you choose', note: null },
+  { kind: 'archway', name: 'Archway', description: 'Adds an archway to the wall you choose', note: 'No door' },
   ...WALL_UTILITIES.map(u => ({ kind: u.kind, name: u.name, description: u.description, note: u.note })),
 ] as const;
 export function roomPartArt(kind: typeof ROOM_PARTS[number]['kind']): string {

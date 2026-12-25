@@ -267,8 +267,16 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         late.report('Select a wall for the ' + label + '.');
     }
 
+    /** What waits for a wall goes on the one just chosen. */
+    function giveWaiting() {
+        const action = selectionState.pendingStudioAction;
+        if (!action || editor.selection()?.kind !== 'wall') return;
+        selectionState.change({ pendingStudioAction: null });
+        editor.act(action);
+    }
+
     return {
-        editor, resizePanel, show, actOnWall, addFixture, addFurnishing, openShape,
+        editor, resizePanel, show, actOnWall, giveWaiting, addFixture, addFurnishing, openShape,
         /** Dragging the selected wall, opening or ceiling by its surface on the canvas. */
         surface: {
             grab(e: PointerEvent) {
@@ -284,11 +292,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         room: { pickables: () => late.rendering().studioPickables(), pick: (hit: THREE.Intersection | undefined) => {
             const picked = editor.pick(hit);
             if (picked && editor.selection()?.kind !== 'opening') late.camera().camRelease();
-            if (picked && editor.selection()?.kind === 'wall' && selectionState.pendingStudioAction) {
-                const action = selectionState.pendingStudioAction;
-                selectionState.change({ pendingStudioAction: null });
-                editor.act(action);
-            }
+            if (picked) giveWaiting();
             return picked;
         } },
     };
