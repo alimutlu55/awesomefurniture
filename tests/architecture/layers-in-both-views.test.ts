@@ -1,5 +1,5 @@
 // The layer and what is chosen in it hold in the plan and in the model alike: what is locked stays locked, to the pointer and
-// to the keys, and a choice goes to the piece the page names. The view follows that piece, and marks what is wrong with it.
+// to the keys, and a choice goes to the piece the page names. The view stays where it is, and marks what is wrong with that piece.
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { openAgain, page } from '../helpers/mounted-editor';
@@ -57,20 +57,22 @@ test('drawing walls ends with Room, and the keys of the furniture do nothing in 
   assert.deepEqual(open.errors, []);
 });
 
-test('the view goes along with the piece that is chosen, however it was', { timeout }, async t => {
-  const open = await wardrobes(t, 4);
-  const inView = (index: number) => { const { x, y } = open.editor!.projectPoint(...at(open, index)); return Math.abs(x - .5) < .2 && Math.abs(y - .5) < .3; };
+test('the view stays where it is, whatever is chosen and however it was', { timeout }, async t => {
+  const open = await wardrobes(t, 4), mark = at(open, 1);
+  const seen = async () => { await page.pause(1500); const { x, y } = open.editor!.projectPoint(...mark); return [x, y].map(part => part.toFixed(4)); };
+  const before = await seen();
   await open.tap(open.editor!, ...at(open, 0));
-  await page.pause(1500);
-  assert.deepEqual([inView(0), inView(3)], [true, false]);
+  assert.deepEqual([path(open), await seen()], ['Furniture / Wardrobe 1', before]);
+  await page.press('Fronts');
+  assert.deepEqual(await seen(), before, 'nor for its fronts');
   await page.press('2D');
   await tapPlan(open, `[data-cabinet-id="${open.design().wardrobes[3]!.id}"] polygon`);
   await page.press('3D');
-  await page.pause(1500);
-  assert.deepEqual([inView(0), inView(3)], [false, true], 'chosen on the plan');
+  assert.deepEqual([path(open), await seen()], ['Furniture / Wardrobe 4', before], 'chosen on the plan');
   await page.press('Duplicate');
-  await page.pause(1500);
-  assert.ok(inView(4), 'a copy');
+  assert.deepEqual(await seen(), before, 'a copy');
+  await page.press('Furniture');
+  assert.deepEqual([path(open), await seen()], ['Furniture', before], 'let go of');
   assert.deepEqual(open.errors, []);
 });
 
