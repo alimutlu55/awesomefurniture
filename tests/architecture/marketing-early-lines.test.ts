@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Window } from 'happy-dom';
 import { keepEarlyLines } from '../../src/website/presentation/early-lines';
+import { letPaperScroll } from '../../src/website/presentation/paper-scrolls';
 
 // The first touch on a page loads the Sketch, and on a phone that touch is often the first line: it must not be lost.
 const drawing = () => {
@@ -36,4 +37,21 @@ test('a line still being drawn is waited for; one the phone took over is dropped
   assert.deepEqual((await taken).map(line => line.path.length), [3]);
   pointer('pointerdown', 0, 0); pointer('pointerup', 80, 0);
   assert.equal((await taken).length, 1, 'then the Sketch itself has the pen');
+});
+
+test('a finger on the piece draws; on the empty paper round it, it scrolls the page', () => {
+  const window = new Window(), doc = window.document as unknown as Document;
+  doc.body.innerHTML = '<div><svg><rect class="skc-panel"></rect><rect class="skc-panel"></rect></svg><button></button></div>';
+  const card = doc.querySelector('div')!, [left, right] = Array.from(card.querySelectorAll('rect'));
+  Object.assign(left!, { getBoundingClientRect: () => ({ left: 100, right: 104, top: 50, bottom: 250 }) });
+  Object.assign(right!, { getBoundingClientRect: () => ({ left: 296, right: 300, top: 50, bottom: 250 }) });
+  letPaperScroll(card);
+  const draws = (x: number, y: number, on: Element = card.querySelector('svg')!) => {
+    const touch = Object.assign(new window.Event('touchstart', { bubbles: true, cancelable: true }), { touches: [{ clientX: x, clientY: y }] });
+    on.dispatchEvent(touch as unknown as Event);
+    return touch.defaultPrevented;
+  };
+  assert.deepEqual([draws(200, 150), draws(90, 150), draws(200, 40)], [true, true, true], 'in it, or just outside its boards');
+  assert.deepEqual([draws(60, 150), draws(340, 150), draws(200, 290)], [false, false, false], 'on the paper');
+  assert.equal(draws(200, 150, card.querySelector('button')!), false, 'Undo stays a button');
 });
