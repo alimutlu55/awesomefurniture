@@ -42,7 +42,7 @@ const profile = completeProfile({
     backThickness: { min: 6, max: 8 },
   },
   collections: { materials: {
-    own, allow: ['egger-f416-st10', 'egger-f416-st10-backing-6', 'egger-h3157-st12', 'egger-h3157-st12-backing-6', 'agc-glass-planibel-grey-float'],
+    own, allow: ['egger-f416-st10', 'egger-f416-st10-backing-6', 'egger-h3157-st12', 'egger-h3157-st12-backing-6', 'egger-u705-st9', 'egger-u705-st9-backing-6', 'agc-glass-planibel-grey-float'],
     defaults: { fronts: { wardrobe: 'b:bench:oak', kitchen: 'b:bench:oak' }, carcass: { wardrobe: 'b:bench:birch', kitchen: 'b:bench:birch' } },
   } },
 });
@@ -117,9 +117,9 @@ test('material limits · a palette whose drawer stock falls outside is refused w
   const state = savedWithDrawers(), said: string[] = [];
   assert.equal(commands(state, said).setDecor('drawers', 'b:bench:birch-22'), true, said.at(-1));
   assert.equal(param(testStudio, state, 'drawerThickness'), 22);
-  // Warm japandi's drawers are its 18 mm oak: the boxes would become 18 mm.
+  // The palette's drawers are cut from its body, an 18 mm board: the boxes would become 18 mm.
   const before = snapshot(state);
-  assert.equal(commands(state, said).applyDesignerPalette('warm-japandi'), false);
+  assert.equal(commands(state, said).applyDesignerPalette('light-oak-angora'), false);
   assert.deepEqual(said, [DRAWERS]);
   assert.equal(snapshot(state), before, 'materials and construction unchanged');
 });

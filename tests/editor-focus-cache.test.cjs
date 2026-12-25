@@ -7,24 +7,27 @@ const { createScenePicking } = require('../src/view-3d/presentation/scene-pickin
 const { createMeasurementInspector } = require('../src/editor/presentation/measurement-inspector.js');
 const { currentLengthUnit, setLengthUnit } = require('../src/kit/presentation/length-unit-state.ts');
 
-test('switching empty spaces in the same bay rebuilds its Add button and space rulers', t => {
+test('switching empty spaces in the same bay rebuilds its space rulers', t => {
     const f = roomRenderFixture(t), state = f.model.activeCabinet().state;
     state.secs = Array.from({ length: 6 }, () => []);
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: 156.4, y: 90 }];
     f.selectionState.change({ focusOn: true, deep: false, room: null });
+    f.inspector.inside = () => f.selectionState.deep;
     f.renderer.build();
     const whole = f.renderState.Gr;
     f.selectionState.change({ deep: true });
     f.selectionState.change({ inside: { space: { i: 0, x: 20, y: 50 } } });
     f.renderer.build();
     assert.notEqual(f.renderState.Gr, whole, 'entering an empty space leaves the whole-piece cache');
-    const low = f.renderState.labs.find(l => l.el.classList.contains('add'));
+    // The ruler over a space's width stands at the foot of it.
+    const ruler = () => f.renderState.labs.find(l => l.el.classList.contains('net') && l.el.textContent.startsWith('W '));
+    const low = ruler();
     const lowerGroup = f.renderState.Gr;
     f.selectionState.change({ inside: { space: { i: 0, x: 20, y: 140 } } });
     f.renderer.build();
-    const high = f.renderState.labs.find(l => l.el.classList.contains('add'));
+    const high = ruler();
     assert.notEqual(f.renderState.Gr, lowerGroup);
-    assert.ok(high.p.y > low.p.y + 30, 'Add follows the newly chosen opening');
+    assert.ok(high.p.y > low.p.y + 30, 'the rulers follow the newly chosen opening');
     const unchanged = f.renderState.Gr;
     f.renderer.build();
     assert.equal(f.renderState.Gr, unchanged, 'unchanged selection still reuses the cache');
