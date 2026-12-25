@@ -26,7 +26,8 @@
   .drawings-bar{flex-wrap:wrap;row-gap:8px}
   .drawings-title{flex-direction:column;gap:1px}
   .drawings-tools{order:3;flex-basis:100%;justify-content:space-between}
-  .drawings-tools .drawings-jump{flex:1;max-width:none;font-size:16px}
+  .drawings-tools .drawings-jump{flex:1 1 0;width:0;max-width:none;font-size:16px}
+  .drawings-tools{min-width:0}
   .drawings-pdf{margin-left:4px}
   .drawings-sheets{padding:10px}
 }
