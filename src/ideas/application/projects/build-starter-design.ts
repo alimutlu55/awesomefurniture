@@ -65,12 +65,14 @@ export function createFirstPieces({ studioCtx }: { readonly studioCtx: StudioCon
       if (room) createSceneCommands(() => scene, { studioCtx }).placeStudio(room);
       return scene;
     },
-    // A kitchen: the starting room (the business's, B81, else the bedroom) with one unit of the starting preset (a base
-    // cabinet), as a starter link or a session that starts with a kitchen makes it.
+    // A kitchen: one unit of the starting preset (a base cabinet) against the wall that furniture stands on in the starting
+    // room (the business's, B81, else the bedroom), as a starter link or a session that starts with a kitchen makes it.
     kitchen: room => {
-      const scene = startingScene(room);
-      const preset = startingKitchenPreset(studioCtx);
-      return preset !== undefined && createSceneCommands(() => scene, { studioCtx }).addKitchenUnit(preset) ? scene : null;
+      const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
+      const preset = startingKitchenPreset(studioCtx), commands = createSceneCommands(() => scene, { studioCtx });
+      if (preset === undefined || !commands.addKitchenUnit(preset)) return null;
+      commands.placeStudio(room ?? DEFAULT_STARTING_ROOM);
+      return scene;
     },
   };
 }
