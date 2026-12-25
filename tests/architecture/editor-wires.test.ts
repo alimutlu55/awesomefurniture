@@ -90,9 +90,11 @@ test('a wardrobe: its sections, doors, dividers and fittings, its menus, and how
     assert.ok(!shows('button', 'Drawer'), 'the fittings are folded away');
     await pressUnseen('pop2', '.pmin');
     assert.ok(shows('button', 'Drawer'));
-    await page.press('Hide the bar');
-    assert.ok(shows('button', 'Drawer'), 'the bar is reduced to its icons, the fittings stay');
-    await page.press('Show the bar');
+    const openedSection = () => page.the('button', 'Fittings').getAttribute('aria-expanded');
+    await page.press('Hide panel');
+    assert.equal(openedSection(), 'false', 'the panel closes');
+    await page.press('Show panel');
+    assert.equal(openedSection(), 'true', 'and opens again with the fittings');
     await pressUnseen('pill-menu', '[data-m="drawer"]');
     assert.equal(drawer().k, 'drawer');
     await open.tap(editor, 60, 20, 30);
