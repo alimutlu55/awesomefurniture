@@ -32,6 +32,11 @@
         "Paint"
       ],
       [
+        "draw-wall",
+        "Draw wall",
+        "Draw walls from point to point"
+      ],
+      [
         "undo",
         "Undo"
       ],

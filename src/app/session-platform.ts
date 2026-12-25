@@ -85,6 +85,19 @@ export function connectSessions(platform: SessionPlatform, editor: ReturnType<ty
       try { await flush(); } catch (error) { return !force && error instanceof DesignUnavailableError; }
       return !!repository;
     }),
+    /** The design as it stands in the editor now. */
+    document: () => sceneToProject(saver.document, capture()),
+    /** Keeps the design before the person leaves the page or pays for something of it, an untouched one too: in the account,
+     * and where that cannot be reached in this browser. False when neither could take it. */
+    keep: () => ordered(async () => {
+      begin(true);
+      try { await flush(); return true; } catch (error) {
+        // Removed elsewhere: a copy here would not open again.
+        if (error instanceof DesignUnavailableError) return false;
+        try { return !await tryCopy(drafts, { document: sceneToProject(saver.document, capture()), expectedRevision: saver.revision }); }
+        catch { return false; }
+      }
+    }),
     /** Caller freezes editor input until this resolves; no later capture may read a new editor. */
     close: () => ordered(async () => {
       if (!begin()) {

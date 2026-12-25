@@ -4,9 +4,11 @@ export interface CreditsPlatform {
   accessToken(): Promise<string | null>;
   /** The design that open passes belong to (technical drawings stay free for it for 24 hours). */
   designId(): string | null;
-  /** Saves a new starter before spending credits on a pass tied to its design ID. */
+  /** Keeps the open design before a pass is tied to its ID, one that was not touched yet too. False when nothing could keep it. */
   saveDesignForPass?(): Promise<boolean>;
-  /** Leaves for a hosted checkout. The design is saved as a browser draft on the way out. */
+  /** Keeps the open design before the page is left for a hosted checkout. False when it would be lost. */
+  saveDesignToLeave?(): Promise<boolean>;
+  /** Leaves for a hosted checkout. */
   redirect(url: string): void;
   /** A checkout that just sent the person back to the editor, read once at start. */
   returned(): { orderId: string; outcome: 'success' | 'cancel' } | null;

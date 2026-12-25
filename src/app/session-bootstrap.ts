@@ -128,7 +128,10 @@ async function openOwned(requestedId: string, repository: ProjectRepository, dra
     if (!draft) throw error;
     return { ...NOTHING, draft, warning: 'Cloud save unavailable. Local draft restored.' };
   }
-  return owned && openStored(owned, drafts.read(requestedId), drafts);
+  const copy = drafts.read(requestedId);
+  if (owned) return openStored(owned, copy, drafts);
+  // One that never reached the cloud is in this browser only.
+  return copy?.expectedRevision === null ? { ...NOTHING, draft: copy } : null;
 }
 
 /** Where shared designs are read: the cloud, asked as the page's business. */
