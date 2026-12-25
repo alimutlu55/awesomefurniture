@@ -277,3 +277,18 @@ test('fixtures slide on the plan in one undo step and pointer cancellation resto
   f.gestures.onPointerUp(undefined, true);
   assert.equal(f.model.snapshot(), before); assert.equal(f.history.undoCount, 0);
 });
+
+test('a wall is drawn from tap to tap, and two fingers on the plan place nothing', () => {
+  const f = fixture(createStudio('bedroom')), walls = () => f.model.scene.studio!.walls.length, before = walls();
+  const tap = (x: number, z: number) => { f.gestures.onPointerDown(f.event(x, z), f.surface); f.gestures.onPointerUp(f.event(x, z)); };
+  f.gestures.setTool('wall');
+  f.gestures.onPointerDown(f.event(-60, 100), f.surface);
+  f.gestures.onPointerDown(f.event(60, 100, '', '', 2), f.surface);
+  f.gestures.onPointerUp(f.event(-60, 100)); f.gestures.onPointerUp(f.event(60, 100, '', '', 2));
+  assert.equal(walls(), before, 'a pinch');
+  tap(-60, 140);
+  assert.equal(walls(), before, 'its first end alone, the pinch left none behind');
+  tap(60, 140);
+  assert.equal(walls(), before + 1);
+  assert.equal(f.history.undoCount, 1);
+});
