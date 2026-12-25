@@ -9,13 +9,16 @@ import { esc, icon } from './editor-format.js';
 export interface HeroCard {
   readonly art: string;
   readonly title: string;
-  readonly text: string;
+  /** Without it the card is one low row, and the button is down to its icon. */
+  readonly text?: string;
   /** What kind of thing it is, or the size it is about. */
   readonly tag?: string;
   readonly action: { readonly attributes: string; readonly icon: string; readonly label: string };
 }
 /** The one thing worth doing first in a section. */
-export const heroCard = ({ art, title, text, tag, action }: HeroCard) => `<div class="bar-hero bar-only">${art}<div><b>${esc(title)}</b><p>${esc(text)}</p>`
+export const heroCard = ({ art, title, text, tag, action }: HeroCard) => text === undefined
+  ? `<div class="bar-hero low bar-only">${art}<b>${esc(title)}</b><button type="button" class="bar-do" ${action.attributes} aria-label="${esc(action.label)}" title="${esc(action.label)}">${icon(action.icon)}</button></div>`
+  : `<div class="bar-hero bar-only">${art}<div><b>${esc(title)}</b><p>${esc(text)}</p>`
   + `<div>${tag ? `<small>${esc(tag)}</small>` : ''}<button type="button" class="bar-do" ${action.attributes}>${icon(action.icon)}<span>${esc(action.label)}</span></button></div></div></div>`;
 
 /** What a group of cards is called, how many there are, and what else its line holds. */

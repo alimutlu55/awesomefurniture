@@ -47,6 +47,11 @@
  #app .bar-do{min-height:36px;margin-left:auto;padding:0 11px 0 9px;gap:5px;border:0;border-radius:8px;background:var(--bar-tan);color:#1f1e1b;font-size:13px;font-weight:600}
  #app .bar-do:hover{background:var(--bar-tan-hover)}
  .bar-do .ic{width:16px;height:16px;stroke-width:2}
+ /* One low row, pressed anywhere. */
+ .bar-hero.low{position:relative;grid-template-columns:44px minmax(0,1fr) auto;margin-bottom:16px;padding:8px 10px}
+ .bar-hero.low b{line-height:1.25}
+ #app .bar-hero.low .bar-do{width:36px;margin:0;padding:0;justify-content:center}
+ .bar-hero.low .bar-do::after{content:"";position:absolute;inset:0;border-radius:inherit}
 
  /* Headings, and what their line ends with. */
  .bar-head{display:flex;align-items:center;gap:8px;min-height:30px;margin-bottom:10px}

@@ -81,8 +81,7 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
       + `<b>${esc(layout.label)}</b>${factLine([roomLabel(layout.item.room), width && depth ? `${measureNumber(width)} × ${measureNumber(depth)}${unitSuffix()}` : ''])}<i class="bar-use bar-only" aria-hidden="true">${icon('plus')}<span>Place room</span></i></button>`;
   };
   const SKETCH_TILE = `<button type="button" class="bar-card fc-tile fc-sketch sheet-only" data-sketch-new title="Draw your own piece from the front">${sketchIcon()}<b>Draw your own</b></button>`;
-  const SKETCH_HERO = heroCard({ art: SKETCH_HERO_ART, title: 'Draw Custom Piece', text: 'Create bespoke items with exact width, height & depth dimensions', tag: 'CUSTOM BUILDER',
-    action: { attributes: 'data-sketch-new', icon: 'plus', label: 'Sketch Custom' } });
+  const SKETCH_HERO = heroCard({ art: SKETCH_HERO_ART, title: 'Draw Custom Piece', action: { attributes: 'data-sketch-new', icon: 'plus', label: 'Sketch Custom' } });
   const tiles = (pages: readonly CatalogPage[], before = '') => `<div class="bar-cards fc-tiles">${before}${pages.map(categoryCard).join('')}</div>`;
   const grid = (inside: string) => `<div class="bar-cards fc-pieces">${inside}</div>`;
   const nothing = (said: string) => nothingHere(said, allowSketch ? `<button type="button" class="bar-do" data-sketch-new>${icon('plus')}<span>Sketch Custom</span></button>` : '');
