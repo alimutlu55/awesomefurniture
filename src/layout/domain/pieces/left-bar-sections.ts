@@ -23,7 +23,7 @@ export interface LeftBarSection {
 /** The page of what a workshop needs of the design as a whole. */
 export const WORKSHOP = 'workshop';
 /** What is made of a design for the workshop, in the order it stands on that page (drawings-page.ts says how each looks). */
-export const WORKSHOP_TOOLS = ['check', 'storage', 'drawings', 'cutting-list', 'pictures', 'share'] as const;
+export const WORKSHOP_TOOLS = ['check', 'storage', 'drawings', 'pictures', 'share'] as const;
 export type WorkshopToolId = typeof WORKSHOP_TOOLS[number];
 
 export const LEFT_BAR_SECTIONS: readonly LeftBarSection[] = [

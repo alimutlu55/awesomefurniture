@@ -13,7 +13,7 @@ export interface MakeToolsPagePorts {
 interface Line { readonly tool: string; readonly icon: string; readonly title: string; readonly note: string; /** What a switch says while it is on, and off. */ readonly says?: readonly [on: string, off: string] }
 const LINES: readonly Line[] = [
   { tool: 'make-assembly', icon: 'apart', title: 'Assembly', note: 'Step by step' },
-  { tool: 'make-parts', icon: 'parts', title: 'Parts', note: 'Every board and screw' },
+  { tool: 'make-parts', icon: 'parts', title: 'Parts and cutting list', note: 'Boards, edges, hardware' },
   { tool: 'make-measures', icon: 'dims', title: 'Sizes', note: 'Measurements on or off', says: ['On', 'Off'] },
   { tool: 'make-fronts', icon: 'doors', title: 'Fronts', note: 'Solid or as outlines', says: ['Solid', 'Outlines'] },
 ];

@@ -269,7 +269,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const share = bindShareMenu({ dom, shell, model, lifetime, shareLink: features.on('sharing') ? shareLink : undefined, track });
         // What the workshop needs, by its tool; what is made further down is there once a person can press it.
         const workshop: Workshop = {
-            ...(make ? { make: { open: () => { selectionState.toFurniture(); make.open(); } }, 'cutting-list': { open: () => { selectionState.toFurniture(); make.open('cutting'); make.act('make-parts'); } } } : {}),
+            ...(make ? { make: { open: () => { selectionState.toFurniture(); make.open(); } } } : {}),
             ...(designCheckOn ? { check: { open: () => insight?.open(), tag: line => insight?.count(line) } } : {}),
             storage: { open: () => { dom.$('#fitchip').click(); } },
             ...(drawingsOn ? { drawings: { open: trigger => drawings?.open(trigger), tag: line => { credits?.badge(line, 'technical-drawings'); } } } : {}),

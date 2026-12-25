@@ -201,13 +201,20 @@ test('Legs & top: what the piece stands on is one card', { timeout }, async t =>
   assert.deepEqual(open.errors, []);
 });
 
+test('Make: the parts, the hardware and the cutting list of the chosen piece open from one line', { timeout }, async t => {
+  const open = await wardrobes(t, 2);
+  await choose(open, 1);
+  await page.press('Make');
+  await page.press(/^Parts and cutting list/);
+  assert.deepEqual([...root(open).querySelectorAll('.make-panel.show [data-tab]')].map(tab => tab.textContent), ['Parts', 'Hardware', 'Cutting']);
+  assert.deepEqual(open.errors, []);
+});
+
 test('Drawings: each line opens what it names', { timeout }, async t => {
   const open = await wardrobes(t);
   await page.press('Drawings');
   await page.press(/^Technical drawings/);
   await page.press('Close technical drawings');
-  await page.press(/^Parts and cutting list/);
-  assert.ok(root(open).querySelector('.make-panel.show'), 'the list of the parts');
   assert.deepEqual(open.errors, []);
 });
 

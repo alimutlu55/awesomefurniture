@@ -260,12 +260,12 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
   }
   const roomSolids = (input: ReturnType<typeof drawingInputOf>) => obstacles(studioCtx, input.studio, placePieces(studioCtx, input));
   /** Takes the active piece apart; its list of parts then opens on `tab`. */
-  function open(tab: PanelTab = 'parts') {
+  function open() {
     const { cabinet, piece, input } = pieceOf(ports.scene().activeWardrobe);
     if (!piece || !cabinet) { ports.toast('Select a wardrobe or cabinet to make'); return; }
     ports.closePanels();
     Object.assign(st, { piece, pose: { x: cabinet.x, y: cabinet.y || 0, z: cabinet.z, angle: cabinet.angle }, apartOn: false, apart: 0, selected: null, marks: '',
-      id: cabinet.id, tab, cut: null, openOn: false, open: 0, filming: false, from: 'iso' });
+      id: cabinet.id, tab: 'parts', cut: null, openOn: false, open: 0, filming: false, from: 'iso' });
     player.load(piece, -(cabinet.y || 0), buildsLying(piece, ports.scene())); player.seek(0);
     make3d.show(piece, st.pose, roomSolids(input));
     make3d.setLook(st.look);

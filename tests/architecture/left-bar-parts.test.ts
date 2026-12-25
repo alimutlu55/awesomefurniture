@@ -28,8 +28,8 @@ test('Drawings has a line for what the business offers, and in an empty room onl
     createDrawingsPage({ document, frame, workshop, furnished: () => furnished }).open();
     return texts(frame, '.bar-row b');
   };
-  const all = { check: tool, storage: tool, drawings: tool, 'cutting-list': tool, pictures: tool, share: tool };
-  assert.deepEqual(lines(all, true), ['Design check', 'Storage and fit', 'Technical drawings', 'Parts and cutting list', 'Export images & 3D', 'Share']);
+  const all = { check: tool, storage: tool, drawings: tool, pictures: tool, share: tool };
+  assert.deepEqual(lines(all, true), ['Design check', 'Storage and fit', 'Technical drawings', 'Export images & 3D', 'Share']);
   assert.deepEqual(lines(all, false), ['Technical drawings', 'Share']);
   assert.deepEqual(texts(frame, '.bar-nothing p'), ['There is no furniture in the room yet. Add a piece first.']);
   assert.deepEqual(lines({ share: tool }, true), ['Share']);
