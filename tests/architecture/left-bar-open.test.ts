@@ -75,7 +75,7 @@ test('with nothing chosen in Furniture, Add furniture is open; who closes it has
   await page.press('Fronts');
   assert.equal(bar(open), 'open fronts');
   await page.press('Fronts');
-  assert.equal(bar(open), 'open', 'another section that is closed leaves none open');
+  assert.equal(bar(open), 'open add', 'another section that is closed leaves it open');
   await page.press('Room');
   assert.deepEqual([bar(open), name()], ['open', 'Add'], 'Room opens nothing by itself');
   await page.press('Furniture');

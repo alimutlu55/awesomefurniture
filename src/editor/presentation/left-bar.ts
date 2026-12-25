@@ -45,7 +45,7 @@ interface Face { readonly button: HTMLElement; readonly name: HTMLElement; reado
  * The left bar: a button for each section that what is chosen has (left-bar-sections.ts), with what is chosen in it now, and
  * the next step marked. A press opens the section's panel beside the bar, and closes it again. An open panel follows the
  * choice while another part has the section too, and closes with it otherwise. With nothing chosen in Furniture Add furniture
- * is open by itself, unless the person closed it. The panels themselves are the editor's own (left-bar-panels.ts), opened by
+ * is open where no other section is, unless the person closed it. The panels themselves are the editor's own (left-bar-panels.ts), opened by
  * their own tools.
  */
 export function createLeftBar({ document, app, rail, hide, show, wide, panels, choice, value, next, changes, edits, run, endTools, endMake, took, remembered, lifetime }: LeftBarPorts) {
@@ -114,17 +114,12 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
     });
   }
 
-  /** The section is Add furniture: in Room, Add is for the room. */
-  function addsFurniture(id: SectionId): boolean {
-    const { tools, also } = choice.now();
-    return id === 'add' && sectionTool(id, [...tools, ...also]) === 'add';
-  }
-
   /** Opens a section for what is chosen now. */
   function open(id: SectionId, asked: boolean) {
     const { tools, also } = choice.now(), tool = sectionTool(id, [...tools, ...also]);
     if (!tool) return;
     opening = true;
+    if (tool === 'add') putAway = false;
     try {
       panels.close(asked);
       if (asked) endTools();
@@ -153,8 +148,8 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
       if (!stays) panels.close();
       else if (sectionTool(at, tools) && now.kind !== openedFor) open(at, false);
     }
-    // Nothing is chosen, to begin with or any more: Add furniture is open, unless the person put it away.
-    if (now.resting && (came || !before?.resting) && !putAway && !panels.section()) open('add', false);
+    // Nothing is chosen, and no other section is open: Add furniture is, unless the person put it away.
+    if (now.resting && !putAway && !panels.section()) open('add', false);
     draw();
   }
 
@@ -163,8 +158,12 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
     const at = panels.section();
     if (id === suggested) took();
     if (choice.now().making) { opening = true; try { endMake(); } finally { opening = false; } }
-    if (addsFurniture(id)) putAway = id === at;
-    if (id === at) { endTools(); panels.close(true); was = choice.now(); } else open(id, true);
+    if (id === at) {
+      endTools();
+      panels.close(true);
+      was = choice.now();
+      if (id === 'add') putAway = sectionTool(id, [...was.tools, ...was.also]) === 'add';
+    } else open(id, true);
     draw();
   }
 
