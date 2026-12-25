@@ -39,11 +39,11 @@ test('a phone has every tool a wider screen has in its left bar and toolbar toge
 });
 
 test('each selection has the tools that act on it at once, in one order, and last what takes it away', () => {
-  const piece = ['open-fronts', 'duplicate', 'turn-piece', 'measure', 'reset', 'remove'];
+  const piece = ['open-fronts', 'duplicate', 'copy-finish', 'turn-piece', 'measure', 'reset', 'remove'];
   const expected: Readonly<Record<string, readonly string[]>> = {
     none: ['measure'], all: ['open-all', 'measure', 'select-several'], run: ['open-all', 'measure', 'select-several'], wardrobe: piece, kitchen: piece,
     leaf: ['leaf-open', 'leaf-hinge', 'leaves-1', 'leaves-2', 'leaf-facts', 'leaf-remove'], item: ['open-drawer', 'stores', 'item-hinge', 'duplicate', 'remove'], divider: ['duplicate', 'remove'],
-    several: ['line-up', 'several-duplicate', 'several-done'], make: ['make-done'], placing: [], installation: ['duplicate', 'remove'],
+    several: ['line-up', 'several-duplicate', 'several-done'], make: ['make-done'], placing: [], installation: ['duplicate', 'copy-finish', 'remove'],
     studio: ['measure'], wall: ['split', 'remove'], opening: ['duplicate', 'remove'], door: ['door-opens', 'duplicate', 'remove'], stairs: ['flip', 'remove'], slope: ['slope-wall', 'remove'],
     'room-furnishing': ['turn', 'duplicate', 'remove'], 'room-fixture': ['duplicate', 'remove'],
   };

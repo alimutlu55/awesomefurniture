@@ -136,15 +136,16 @@ test('with nothing chosen Finish goes to every piece, and marks only what they a
 
 test('Copy finish gives the whole look of the chosen piece to the pieces that are tapped', { timeout }, async t => {
   const open = await wardrobes(t, 3), look = (at: number) => { const { carcassDecorId, frontDecorId, handleFinish } = states(open)[at]!.materials!; return [carcassDecorId, frontDecorId, handleFinish]; };
-  const offered = () => !root(open).querySelector('[data-tool="copy-finish"]')!.closest('[hidden]');
+  const offered = (part: string) => !!root(open).querySelector(`[data-editor-id="${part}"] :is([data-action="copy-finish"],[data-tool="copy-finish"])`);
   await page.press('Finish');
-  assert.ok(!offered(), 'with nothing chosen a finish goes to every piece already');
+  assert.ok(!offered('toolbar'), 'with nothing chosen a finish goes to every piece already');
   await choose(open, 0);
   await page.press('Finish');
   await page.press(/^Classic Parisian/);
   const own = look(1);
   assert.notDeepEqual(look(0), own);
-  await pressIn('[data-editor-id="left"]', /^Copy finish/);
+  assert.ok(!offered('left-panel'), 'it is on the toolbar alone');
+  await pressIn('[data-editor-id="toolbar"]', 'Copy finish');
   await open.tap(open.editor!, open.design().wardrobes[2]!.x, 150, open.design().wardrobes[2]!.z + 30);
   await page.press(/^Give 1/);
   assert.deepEqual([look(1), look(2)], [own, look(0)]);

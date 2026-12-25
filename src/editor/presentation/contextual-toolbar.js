@@ -87,8 +87,9 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         'look-xray':icon('xray'),'make-apart':icon('apart'),'make-open':icon('open'),'make-numbers':icon('numbers'),'open-drawer':icon('open'),'open-fronts':icon('open')};
     /** The tools that open a menu, and what each lists. */
     const menuOf = key => key === 'replace' ? replacements() : key === 'make-view' ? makeViewActionsFor(allowed) : undefined;
-    /** Front, a door's or drawer's, is another word than the front view in most languages (localized-ui.ts). */
-    const sense = (b, key) => { b.dataset.i18nSense = key === 'leaf-front' || key === 'drawer-front' ? 'door or drawer' : 'tool'; };
+    /** Front, a door's or drawer's, is another word than the front view in most languages (localized-ui.ts), and beside the left
+     * bar Copy finish has the word that Finish has there. */
+    const sense = (b, key) => { b.dataset.i18nSense = key === 'leaf-front' || key === 'drawer-front' ? 'door or drawer' : key === 'copy-finish' && beside() ? 'left bar' : 'tool'; };
     /** A tool the selected part can do but not now: disabled, saying why. */
     const block = (b, key) => {
         const reason = blockedReason(current.selection, current.can, key);

@@ -31,7 +31,7 @@ export const LEFT_BAR_SECTIONS: readonly LeftBarSection[] = [
   { id: 'type', label: 'Type', icon: 'fixture-type', tools: ['fixture-type', 'furnishing-type'] },
   { id: 'fittings', label: 'Fittings', icon: 'stores', tools: ['add-item'], holds: ['auto'] },
   { id: 'fronts', label: 'Fronts', icon: 'doors', tools: ['handles', 'leaf-front', 'drawer-front', 'all-doors'] },
-  { id: 'finish', label: 'Finish', icon: 'material', tools: ['fronts', 'leaf-material', 'drawer-material', 'all-finish', 'fixture-finish'], holds: ['copy-finish'] },
+  { id: 'finish', label: 'Finish', icon: 'material', tools: ['fronts', 'leaf-material', 'drawer-material', 'all-finish', 'fixture-finish'] },
   { id: 'size', label: 'Size', icon: 'sliders', tools: ['resize', 'opening-size', 'room-size', 'wall-size', 'ceiling-size', 'fixture-size', 'door-opens'], holds: ['sketch'] },
   { id: 'paint', label: 'Paint', icon: 'material', tools: ['wall-paint', 'room-paint'] },
   { id: 'legs', label: 'Legs & top', icon: 'legs-top', tools: ['legs-top'] },
