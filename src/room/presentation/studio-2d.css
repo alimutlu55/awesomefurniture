@@ -7,6 +7,8 @@
 
 .sp2d-svg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:default;outline:none;touch-action:none}
 .sp2d-svg.drawing-wall{cursor:crosshair}
+/* While walls are drawn a tap is only ever an end of one. */
+.drawing-wall .sp2d-handle-extend{display:none}
 .sp2d-svg.panning{cursor:grab}
 .sp2d-svg.panning:active{cursor:grabbing}
 
