@@ -124,7 +124,7 @@
 .cr-primary:hover:not(:disabled) { filter: brightness(1.08); }
 .cr-primary:active:not(:disabled) { transform: scale(.985); }
 /* Not yet possible: quieter, and still easy to read. */
-.cr-primary:disabled { color: #5c5850; background: #e4dfd4; box-shadow: none; cursor: default; }
+.cr-sheet .cr-primary:disabled { opacity: 1; color: #5c5850; background: #e4dfd4; box-shadow: none; cursor: default; }
 .cr-quiet { width: 100%; min-height: 44px; margin-top: 8px; border: 0; border-radius: 14px; background: transparent; color: var(--cr-mute); font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; cursor: pointer; }
 .cr-quiet:hover { background: color-mix(in srgb, var(--cr-ink) 6%, transparent); color: var(--cr-ink); }
 .cr-secure { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 0 0; font-size: 12.5px; color: var(--cr-mute); text-align: center; }
