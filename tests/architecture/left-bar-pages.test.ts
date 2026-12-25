@@ -78,6 +78,8 @@ test('Room: its size is typed, its walls take a paint, and a door goes in', { ti
   await page.press('Add');
   const { openings } = open.design().studio!;
   await page.press(/^Door\d/);
+  assert.equal(open.design().studio!.openings.length, openings.length, 'it waits for its wall');
+  await open.tap(open.editor!, 0, 240, Math.min(...open.design().studio!.corners.map(corner => corner.z)) + 5);
   assert.equal(open.design().studio!.openings.length, openings.length + 1);
   assert.deepEqual(open.errors, []);
 });
