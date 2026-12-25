@@ -36,6 +36,8 @@ export interface Studio2DPlannerPorts {
   readonly callbacks: {
     onSwitch3D?: () => void;
     clearFurnitureFocus: () => void;
+    /** A wall was tapped, and is chosen: what waits for one goes on it. */
+    wallTapped: () => void;
   };
   readonly listen: (target: EventTarget, type: string, handler: (e: Event) => void, options?: boolean | AddEventListenerOptions) => void;
   readonly observe: ReturnType<typeof import('../../kit/presentation/viewport/editor-lifetime.js').createEditorLifetime>['observe'];
@@ -96,6 +98,8 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     setActiveWardrobe: id => { selectionState.change({ piece: id, focusOn: true }); },
     getSelection: () => selectionState.room ?? null,
     setSelection: chooseRoomPart,
+    // As in the 3D view: what waits for a wall goes on the one tapped, and a tap beside everything ends the wait.
+    tapped: on => { if (on === 'wall') callbacks.wallTapped(); else if (on === 'pan') selectionState.change({ pendingStudioAction: null }); },
     editStudio: (fn, rec, q) => sceneCommands.editStudio(fn, rec, q),
     history, followCeilings: () => { sceneCommands.followCeilings(true); },
     previewTranslation: (id, pose) => sceneCommands.previewTranslation(id, pose),

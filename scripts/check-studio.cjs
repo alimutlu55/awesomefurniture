@@ -102,7 +102,7 @@ const roomLink=template=>'/editor.html#spec='+encodeURIComponent(JSON.stringify(
   await page.waitForTimeout(500);
   assert.equal(await context(),'wall','the wall under the stairs is selected');
   await tap(toolbar.locator('[data-action="new"]'));
-  await tap(el('pop2').locator('[data-wall-tab][data-category="ceilings"]'));
+  await tap(el('pop2').locator('[data-room-tab][data-category="ceilings"]'));
   assert.deepEqual(await el('pop2').locator('[data-add-ceiling]:visible').evaluateAll(es=>es.map(e=>e.dataset.addCeiling)),['stairs','landing','slope','box','pillar','boxing','stepped'],'the ceiling shapes to choose from');
   await tap(el('pop2').locator('[data-add-ceiling="landing"]'));
   await page.waitForTimeout(1300);

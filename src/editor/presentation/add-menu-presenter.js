@@ -18,11 +18,22 @@ import { presetChoice } from '../../furniture/domain/piece-presets';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** Phone catalogue categories that add to the scene (the room, a wardrobe, kitchen cabinets) rather than into the selected space. */
 const SCENE_CATEGORIES = ['room', 'wall', 'utilities', 'openings', 'ceilings', 'fixtures', 'furnishings', ...tileCategories().map(c => c.id)];
+/** The room's tabs on a phone's Add sheet: name and icon by what they hold. */
+const ROOM_TABS = { openings: ['Openings', 'room-door'], room: ['Walls', 'room-wall'], ceilings: ['Ceiling', 'room-stairs'], utilities: ['Utilities', 'room-water'], fixtures: ['Fixtures', 'toilet'], furnishings: ['Furnishings', 'bed'] };
+const ON_WALL = ['utilities', 'openings', 'ceilings', 'fixtures'];
+/** The tabs the sheet has for `context`, in their order; it opens on the first. The room's stand as they do on its page beside
+ * the room (ROOM_GROUPS in studio-panel.ts): doors and windows first, and the walls before them while there is no room yet.
+ * @param {string | undefined} context @param {boolean} hasRoom @returns {string[]} */
+export function roomTabs(context, hasRoom) {
+    if (context === 'wall') return ON_WALL;
+    if (context !== 'studio') return [];
+    return [...(hasRoom ? ['openings', 'room'] : ['room', 'openings']), 'ceilings', 'utilities', 'fixtures', 'furnishings'];
+}
 /** The Add item panel: suggestion cards for the selected space, the More items list and the phone
  * catalogue with its categories. Cards only render here; their clicks are bound in bindings/add-menu.js.
  * @param {{ studioCtx: import('../../catalogue/domain/studio-context').StudioContext;
  *   $: ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>['$'];
- *   model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet'>;
+ *   model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'activeCabinet' | 'scene'>;
  *   geometry: Parameters<typeof createAddSuggestions>[2];
  *   addCabinet: (copy?: boolean, template?: string, wall?: string, size?: ReturnType<typeof presetChoice>) => unknown;
  *   roomProducts?: () => string;
@@ -64,7 +75,7 @@ export function createAddMenuPresenter({ studioCtx, $, model, geometry, addCabin
     });
     /** What else fits the piece (fitting-fit.ts, D4), the best first. */
     const moreCards = () => addMenu.moreSuggestions().filter(x => x.fit).sort((a, c) => c.s - a.s || a.o - c.o);
-    function fittingChoices(categories, shapes, shapeButton) {
+    function fittingChoices(categories, shapes, shapeButton, tabs) {
         const { list, intent } = addMenu.addSuggestions(), ranked = list.slice().sort((a, c) => (Number(c.fit) - Number(a.fit)) || c.s - a.s || a.o - c.o), feat = ranked.slice(0, 6);
         // More: the rest of what suits the space, then everything else that fits the piece (fitting-fit.ts, D4).
         const more = moreCards();
@@ -86,11 +97,8 @@ export function createAddMenuPresenter({ studioCtx, $, model, geometry, addCabin
         const autoDesign = allowAutoDesign(model.activeCabinet().state) ? '<button type="button" data-auto-design>'+icon('spark')+'<span>Auto design</span></button>' : '';
         // The wardrobe and kitchen pills serve their own contexts; Add furniture lists every kind as category tiles instead.
         const tab = key => FURNITURE.some(m => m.key === key) ? ' data-furniture-tab' : '';
-        const studioTab = key => ['room', 'ceilings', 'fixtures', 'furnishings'].includes(key) ? ' data-studio-tab' : '';
-        const wallTab = key => ['utilities', 'openings', 'ceilings', 'fixtures'].includes(key) ? ' data-wall-tab' : '';
-        const wallPills = allowStudio ? [['utilities', 'Utilities', 'room-water'], ['openings', 'Openings', 'room-door'], ['ceilings', 'Ceiling', 'room-stairs'], ['fixtures', 'Fixtures', 'toilet']] : [];
-        const scenePills = [...(allowStudio ? [['room', 'Walls', 'room-wall']] : []), ['wardrobe', 'Wardrobe', 'wardrobe'], ['kitchen', 'Cabinets', 'cabinet'], ...wallPills, ...(allowStudio ? [['furnishings', 'Furnishings', 'bed']] : [])];
-        categories.innerHTML = autoDesign + [...scenePills, ...pills].map(([key, name, ic]) => '<button type="button" data-category="' + key + '" aria-pressed="false"' + tab(key) + wallTab(key) + studioTab(key) + (SCENE_CATEGORIES.includes(key) ? ' hidden' : '') + '>' + icon(ic) + '<span>' + name + '</span></button>').join('');
+        const scenePills = [...tabs.map(key => [key, ...ROOM_TABS[key]]), ['wardrobe', 'Wardrobe', 'wardrobe'], ['kitchen', 'Cabinets', 'cabinet']];
+        categories.innerHTML = autoDesign + [...scenePills, ...pills].map(([key, name, ic]) => '<button type="button" data-category="' + key + '" aria-pressed="false"' + tab(key) + (tabs.includes(key) ? ' data-room-tab' : SCENE_CATEGORIES.includes(key) ? ' hidden' : '') + '>' + icon(ic) + '<span>' + name + '</span></button>').join('');
         (/** @type {HTMLButtonElement | null} */ (categories.querySelector('[data-auto-design]')))?.addEventListener('click', () => $('#launch-wizard').click());
         const cards = forSpace.map(x => '<button type="button" '+attr(x)+' data-product-category="'+group(x.k)+'" aria-disabled="'+!x.fit+'" class="'+(!x.fit?'no':x.warn?'warn':'')+'" title="'+esc(nm(x)+(x.hint?' · '+x.hint:''))+'">'+fittingPicture(x.k)+'<span>'+nm(x)+'</span></button>');
         // Knee space, among them though it is not a fitting (knee-space-card.ts); in no category of its own.
@@ -131,7 +139,8 @@ export function createAddMenuPresenter({ studioCtx, $, model, geometry, addCabin
         // Only what the business offers makes a new piece (furniture-offer.ts): its kinds, its shapes under its names.
         const wardrobes = offer.offersKind('wardrobe');
         const shapes = wardrobes ? offer.shapes.map(t => ({ id: t.id, name: t.label, description: t.item.description })) : [], shapeButton = (t, extra) => '<button type="button" class="shape-product" data-add-shape="' + t.id + '"' + extra + ' title="' + esc('New ' + t.name.toLowerCase() + ' wardrobe · ' + t.description) + '">' + templateArt(t.id) + '<span>' + esc(t.name) + '</span></button>';
-        const fittings = fittingChoices(categories, shapes, shapeButton);
+        const tabs = allowStudio ? roomTabs(context, !!model.scene?.studio) : [];
+        const fittings = fittingChoices(categories, shapes, shapeButton, tabs);
         const wardrobeArt = '<svg class="product-art" viewBox="0 0 146 110" aria-hidden="true"><path d="M42 17 92 10 112 24 62 32Z" fill="#e0c49b"/><path d="M42 17v80l20 10V32Z" fill="#b59261"/><path d="M62 32 112 24v72l-50 11Z" fill="#cfad79"/><path d="m87 28 0 74m-5-43v10m10-12v10" stroke="#8d734f" stroke-width="1.5"/></svg>';
         products.innerHTML = (wardrobes ? '<button type="button" data-product-category="wardrobe" data-add-wardrobe>'+wardrobeArt+'<span>Wardrobe</span></button>' : '')
             + shapes.map(t => shapeButton(t, ' data-product-category="wardrobe" hidden')).join('')
@@ -161,10 +170,7 @@ export function createAddMenuPresenter({ studioCtx, $, model, geometry, addCabin
         const titles = { fixtures: 'Fixtures', furnishings: 'Furnishings', ceilings: 'Ceiling', wall: 'Add', studio: 'Add', room: 'Walls', kitchen: 'Add cabinet' };
         heading.textContent = titles[context] ?? 'Add wardrobe';
         categories.prepend(heading);
-        if (context === 'wall') categories.querySelectorAll('[data-wall-tab]').forEach(t => t.removeAttribute('hidden'));
-        if (context === 'studio') categories.querySelectorAll('[data-studio-tab]').forEach(t => t.removeAttribute('hidden'));
-        // The wall opens on utilities.
-        show(context === 'wall' ? 'utilities' : context === 'studio' ? 'room' : context ?? 'all');
+        show(tabs[0] ?? context ?? 'all');
     }
     return { renderAddChoices, syncAddChoices };
 }

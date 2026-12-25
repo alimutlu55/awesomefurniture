@@ -15,17 +15,19 @@ import type { RoomSelection } from '../../editing/application/room-selection';
 interface StudioPanelPorts {
   readonly dom: ReturnType<typeof import('../../kit/presentation/editor-dom.js').createEditorDom>;
   readonly model: Pick<import('../../editing/application/projects/editor-model.js').EditorModel, 'scene'>;
-  readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../application/commands/studio-commands').createStudioCommands>, 'addStudioRoom' | 'addStudioWall' | 'addStudioOpening'>>;
+  readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../application/commands/studio-commands').createStudioCommands>, 'addStudioRoom' | 'addStudioWall'>>;
   readonly getSelection: () => RoomSelection;
   readonly callbacks: {
     /** A built-in room was placed (or removed): show it whole. */
     placed(): void;
     chooseCeiling(shape: string): void;
+    /** A door, a window or a utility was chosen: it goes on the selected wall, else on the one selected next. */
+    chooseOpening(kind: OpeningKind): void;
     /** A toilet, a basin or another fixture was chosen: add it to the wall in view (or the selected one). */
     chooseFixture(kind: string): void;
     /** A bed, a rug or other furnishing was chosen: add it where its kind goes in the room. */
     chooseFurnishing(kind: string): void;
-    /** A wall or opening was added: select it for editing. */
+    /** A wall was added: select it for editing. */
     added(selection: RoomSelection): void;
   };
 }
@@ -61,8 +63,7 @@ const sizeNote = (width: number, other: number) => `${measureNumber(width)} × $
 const kindNote = (types: readonly { readonly size: { readonly width: number; readonly depth: number } }[]) =>
   types.length > 1 ? types.length + ' kinds' : sizeNote(types[0]!.size.width, types[0]!.size.depth);
 
-/** Walls offers a wall and built-in room plans.
- * Openings and utilities belong to the selected wall's Add menu. */
+/** What can be added to the room: its walls and whole plans, and what goes on, under and between them. */
 export function createStudioPanel({ dom, model, sceneCommands, getSelection, callbacks }: StudioPanelPorts) {
   let choices: readonly RoomShape[] | undefined;
   const active = () => model.scene.studio?.template ?? 'none';
@@ -132,8 +133,7 @@ export function createStudioPanel({ dom, model, sceneCommands, getSelection, cal
         const id = sceneCommands.addStudioWall(wall);
         if (id) callbacks.added({ kind: 'wall', id });
       } else if (part && (OPENING_KINDS as readonly string[]).includes(part)) {
-        const id = sceneCommands.addStudioOpening(part as OpeningKind, wall);
-        if (id) callbacks.added({ kind: 'opening', id });
+        callbacks.chooseOpening(part as OpeningKind);
       }
     });
   }

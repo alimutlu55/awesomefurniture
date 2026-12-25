@@ -201,6 +201,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             viewed: () => viewedPlacement(model.scene.studio, resources.cam, undefined, cameraState.tgt) } }) : undefined;
         const studioPanel = room ? createStudioPanel({ dom, model, sceneCommands, getSelection: room.editor.selection, callbacks: {
             chooseCeiling: shape => { inspector.hidePop(); room.actOnWall('ceiling:' + shape); },
+            chooseOpening: kind => { inspector.hidePop(); room.actOnWall(kind); },
             chooseFixture: kind => { inspector.hidePop(); room.addFixture(kind); },
             chooseFurnishing: kind => { inspector.hidePop(); room.addFurnishing(kind); },
             placed: roomPlaced,

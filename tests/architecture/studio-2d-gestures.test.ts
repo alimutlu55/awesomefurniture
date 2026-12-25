@@ -30,10 +30,11 @@ function fixture(studio: Studio = createStudio('wall'), zoom = 1, furniture = fa
   let transform = { width: 1200, height: 900, panX: 0, panZ: 150, zoom };
   let selection: RoomSelection = null;
   let commits = 0;
+  const taps: string[] = [];
   const gestures = createStudio2DGestures(PLATFORM_STUDIO, {
     roomOpen: () => room, getStudio: () => model.scene.studio!, getWardrobes: () => model.scene.wardrobes,
     getActiveWardrobe: () => model.scene.activeWardrobe, setActiveWardrobe: id => { model.scene.activeWardrobe = id; },
-    getSelection: () => selection, setSelection: s => { selection = s; },
+    getSelection: () => selection, setSelection: s => { selection = s; }, tapped: on => { taps.push(on); },
     editStudio: commands.editStudio, history, followCeilings: () => { commits++; }, render: () => {},
     previewTranslation: commands.previewTranslation, settleCabinet: commands.settleCabinet,
     studioProblem: commands.studioProblem,
@@ -52,7 +53,7 @@ function fixture(studio: Studio = createStudio('wall'), zoom = 1, furniture = fa
     gestures.onPointerMove(event(...to), surface);
     gestures.onPointerUp(event(...to));
   };
-  return { model, history, gestures, surface, event, drag, commits: () => commits };
+  return { model, history, gestures, surface, event, drag, taps, commits: () => commits };
 }
 
 test('2D furniture sweeps stop at walls even when a single pointer move goes beyond them', () => {
@@ -67,6 +68,15 @@ test('2D furniture sweeps stop at walls even when a single pointer move goes bey
   f.history.undo(); assert.equal(f.model.snapshot(), before);
   f.history.redo(); assert.equal(f.model.snapshot(), after);
   assert.equal(f.commits(), 1, 'history UI and rendering are refreshed on commit');
+});
+
+test('a press that is let go where it was is a tap, on a wall or beside everything; a drag is not', () => {
+  const f = fixture(createStudio('bedroom'));
+  f.drag([0, 0], [0, 0], 'data-wall-id', 'w1');
+  f.drag([0, 150], [0, 150], '', '');
+  f.drag([0, 150], [60, 150], '', '');
+  f.drag([0, 0], [0, -40], 'data-wall-id', 'w1');
+  assert.deepEqual(f.taps, ['wall', 'pan']);
 });
 
 test('the plan moves only what belongs to the open layer', () => {

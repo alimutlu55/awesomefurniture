@@ -219,6 +219,29 @@ test('a toilet and a door of the room have every tool: their own sections, and b
   assert.deepEqual(open.errors, []);
 });
 
+test('a door or a socket added with no wall chosen waits for the wall that is tapped, in 3D and in the plan', { timeout }, async t => {
+  const open = await wardrobes(t), openings = () => open.design().studio!.openings.map(({ kind, wall }) => [kind, wall]);
+  await roomOf(open);
+  const before = openings(), said = () => root(open).querySelector('.edit-notice')?.textContent;
+  await page.press('Add');
+  await addToRoom(open, '[data-add-room="door"]');
+  assert.deepEqual([openings(), said()], [before, 'Select a wall for the door.']);
+  await tapWall(open);
+  assert.deepEqual([openings().length, openings().at(-1)![0]], [before.length + 1, 'door']);
+  assert.match(path(open)[1]!, /^Door/);
+  await page.press('Room');
+  await page.press('2D');
+  await page.press('Add');
+  await addToRoom(open, '[data-add-room="socket"]');
+  assert.equal(openings().length, before.length + 1);
+  root(open).querySelector<SVGSVGElement>('.sp2d-svg')!.setPointerCapture ??= () => {};
+  for (const type of ['pointerdown', 'pointerup']) root(open).querySelector('.sp2d-wall-poly[data-wall-id="w1"]')!
+    .dispatchEvent(new page.window.PointerEvent(type, { bubbles: true, composed: true, button: 0, pointerId: 1, clientX: 10, clientY: 10 }));
+  await page.pause();
+  assert.deepEqual(openings().at(-1), ['socket', 'w1']);
+  assert.deepEqual(open.errors, []);
+});
+
 test('a section that is opened ends Measure, and Fronts does not start again under it', { timeout }, async t => {
   const open = await wardrobes(t, 1), measuring = () => open.control('view').classList.contains('measuring');
   await tapPiece(open, 0);

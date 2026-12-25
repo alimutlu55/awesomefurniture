@@ -85,3 +85,11 @@ test('Add to wall does not include the All tab or force wardrobe items', () => {
     assert.ok(categoriesEl.innerHTML.includes('data-category="utilities"'), 'wall categories must include utilities');
     assert.ok(categoriesEl.innerHTML.includes('data-category="openings"'), 'wall categories must include openings');
 });
+
+test('a phone\'s Add for the room has a tab for all that goes in it, doors and windows first', () => {
+    const { roomTabs } = require('../src/editor/presentation/add-menu-presenter.js');
+    assert.deepEqual(roomTabs('studio', true), ['openings', 'room', 'ceilings', 'utilities', 'fixtures', 'furnishings']);
+    assert.deepEqual(roomTabs('studio', false).slice(0, 2), ['room', 'openings'], 'with no room yet the rooms come first');
+    assert.deepEqual(roomTabs('wall', true), ['utilities', 'openings', 'ceilings', 'fixtures']);
+    assert.deepEqual(roomTabs(undefined, true), []);
+});
