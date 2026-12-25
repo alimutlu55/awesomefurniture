@@ -10,6 +10,10 @@
  .sheet-only{display:none!important}
  #app[data-left-bar] #left-panel :is([class*="bar-"],.door-hang,.size-row,.resize-field-control)[hidden]{display:none!important}
 
+ /* A field one writes in has one thin frame, that of the whole field; what stands in it has none of its own. */
+ #app[data-left-bar] #left-panel :is(.bar-find label,.bar-number,.size-field):focus-within{outline:1px solid var(--bar-mute);outline-offset:-1px}
+ #app[data-left-bar] #left-panel :is(.bar-find label,.bar-number,.size-field) input:focus-visible{outline:0}
+
  /* The search and the tabs stay in sight over what scrolls. */
  #left-panel .bar-top{position:sticky;top:calc(-1*var(--bar-pad));z-index:20;margin:calc(-1*var(--bar-pad)) calc(-1*var(--bar-pad)) 0;padding:var(--bar-pad) var(--bar-pad) 12px;background:var(--bar-ground)}
  .bar-find{position:relative}
@@ -18,7 +22,6 @@
  #app .bar-find input{flex:1;min-width:0;height:42px;padding:0;border:0;outline:0;background:none;color:var(--ink);font:inherit;font-size:13px;letter-spacing:-.02em;text-overflow:ellipsis}
  #app .bar-find input::placeholder{color:var(--bar-mute);opacity:1}
  .bar-find input:placeholder-shown::-webkit-search-cancel-button{display:none}
- #app .bar-find label:focus-within{outline:2px solid var(--acc);outline-offset:1px}
  /* The filter is a sign in the field. */
  .bar-find label:not(:last-child){padding-right:46px}
  #app #left-panel .bar-find>button{position:absolute;top:4px;right:4px;width:34px;height:34px;min-height:0;padding:0;border:0;border-radius:8px;background:none;color:var(--bar-mute)}
@@ -51,7 +54,7 @@
  /* A picture and, under it, what it is, two in a line; colours and woods stand three in a line. What is chosen has a dark ring
     round its picture. What cannot be taken now is faint, and its line says why. */
  #left-panel .bar-cards{display:grid;grid-template-columns:repeat(var(--card-columns,2),minmax(0,1fr));gap:var(--card-gap);margin:0 0 24px}
- .bar-cards.three{--card-columns:3}
+ #left-panel .bar-cards.three{--card-columns:3;column-gap:8px}
  .bar-cards>.bar-head{grid-column:1/-1;margin-bottom:-10px!important}
  .bar-cards>*~.bar-head{margin-top:6px!important}
  #app[data-left-bar] #left-panel .bar-card{
@@ -72,8 +75,6 @@
  #app[data-left-bar] #left-panel .bar-card:is(.no,:disabled){cursor:default}
  #app[data-left-bar] #left-panel .bar-card:is(.no,:disabled)>:is(img,svg,.bar-pic,b,span){opacity:.45}
  #app[data-left-bar] #left-panel .bar-card:is(.no,:disabled):hover>:is(img,svg.product-art,.bar-pic){outline:0}
- /* A name breaks between its words. */
- #left-panel :is(.bar-card,.bar-row,.bar-low) :is(b,small,span){overflow-wrap:break-word}
  /* A picture that is not one image: a colour, a wood, a photograph over its drawing. */
  .bar-pic::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #0000000f}
  #left-panel .bar-pic>*{position:absolute;inset:0;display:block;box-sizing:border-box;width:100%;height:100%;object-fit:cover;background-size:cover;background-position:center}
@@ -150,7 +151,6 @@
  #app[data-left-bar] #left-panel :is(.bar-number,.size-field){
   flex:none;display:flex;align-items:center;gap:4px;box-sizing:border-box;width:88px!important;max-width:none;height:34px;margin:0;padding:0 10px;border:0;border-radius:8px;background:var(--bar-soft)
  }
- #app[data-left-bar] #left-panel :is(.bar-number,.size-field):focus-within{outline:2px solid var(--acc);outline-offset:1px}
  #app[data-left-bar] #left-panel :is(.bar-number,.size-field) input{
   flex:1;width:0!important;min-width:0;height:34px;min-height:0!important;margin:0;padding:0!important;border:0!important;outline:0;background:none;color:var(--ink);font:inherit;font-size:13px!important;font-weight:600;text-align:right;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield
  }
