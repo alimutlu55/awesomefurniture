@@ -24,3 +24,7 @@ test('blue marks a measurement or a drawing, never a choice', () => {
   for (const { file, css } of sheets) for (const rule of css.split('}'))
     if (/#0a84ff|#0a64c8/i.test(rule)) assert.match(rule, /\.measure-|\.sp2d-/, `${file}: ${rule.trim().slice(0, 120)}`);
 });
+
+test('a name breaks between its words only: no browser parts a word by itself', () => {
+  for (const { file, css } of sheets) assert.doesNotMatch(css, /hyphens:\s*auto|word-break:\s*break-(?:all|word)/, file);
+});

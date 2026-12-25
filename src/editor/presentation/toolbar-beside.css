@@ -20,14 +20,15 @@
 
  /* The room a button keeps to its neighbour is its own border, so that it can be pressed there too. */
  #app #toolbar :is(.contextual-actions .tb,.contextual-head #undo2,.contextual-head #redo2){
-  flex:0 1 var(--tool)!important;box-sizing:border-box;width:var(--tool)!important;min-width:52px!important;max-width:none!important;height:64px!important;min-height:0!important;margin:0!important;padding:0 2px!important;
+  flex:0 1 var(--tool)!important;box-sizing:border-box;width:var(--tool)!important;min-width:min-content!important;max-width:none!important;height:64px!important;min-height:0!important;margin:0!important;padding:0 2px!important;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
   border:4px solid transparent!important;border-radius:16px!important;background:none padding-box!important;box-shadow:none!important;color:var(--ink);font:500 12px/14px system-ui
  }
  #app #toolbar :is(.contextual-actions .tb,#undo2,#redo2)[hidden]{display:none!important}
- /* A longer name takes a second line; the pictures stand in one line all the same. */
+ /* A longer name takes a second line, between its words: a button is never narrower than its longest one. The pictures stand in
+    one line all the same. */
  #app #toolbar .contextual-actions .tb>span,#app #toolbar .contextual-head .contextual-history-label{
-  box-sizing:border-box;display:grid!important;place-content:center;max-width:100%;min-height:26px;font:500 12px/13px system-ui;text-align:center;white-space:normal;hyphens:auto
+  box-sizing:border-box;display:grid!important;place-content:center;min-width:40px;max-width:100%;min-height:26px;padding:0 2px;font:500 12px/13px system-ui;text-align:center;white-space:normal
  }
  #app #toolbar :is(.contextual-actions .tb,#undo2,#redo2) .ic{flex:none;width:21px!important;height:21px!important}
  #app #toolbar :is(.contextual-actions .tb,#undo2,#redo2):enabled:hover{background-color:var(--seg)!important}

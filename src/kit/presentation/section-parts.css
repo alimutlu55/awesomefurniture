@@ -72,13 +72,8 @@
  #app[data-left-bar] #left-panel .bar-card:is(.no,:disabled){cursor:default}
  #app[data-left-bar] #left-panel .bar-card:is(.no,:disabled)>:is(img,svg,.bar-pic,b,span){opacity:.45}
  #app[data-left-bar] #left-panel .bar-card:is(.no,:disabled):hover>:is(img,svg.product-art,.bar-pic){outline:0}
- /* A name breaks between its words. One that is wider than its card on its own is parted as its language parts it. */
- #left-panel :is(.bar-card,.bar-row,.bar-low) :is(b,small,span){hyphens:manual;overflow-wrap:break-word}
- @supports (hyphenate-limit-chars:17 6 6){
-  #left-panel :is(.bar-card,.bar-row,.bar-low) :is(b,small,span){hyphens:auto;hyphenate-limit-chars:17 6 6}
-  #left-panel .three .bar-card :is(b,small,span){hyphenate-limit-chars:11 4 4}
-  @media (max-width:1110px){#left-panel .three .bar-card :is(b,small,span){hyphenate-limit-chars:8 4 4}}
- }
+ /* A name breaks between its words. */
+ #left-panel :is(.bar-card,.bar-row,.bar-low) :is(b,small,span){overflow-wrap:break-word}
  /* A picture that is not one image: a colour, a wood, a photograph over its drawing. */
  .bar-pic::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #0000000f}
  #left-panel .bar-pic>*{position:absolute;inset:0;display:block;box-sizing:border-box;width:100%;height:100%;object-fit:cover;background-size:cover;background-position:center}
