@@ -1,4 +1,5 @@
 import { closeEditorPanels } from '../../kit/presentation/mobile-panel-owner.js';
+import { leavePages } from '../../kit/presentation/inner-page';
 import { sectionOf, type SectionId } from '../../layout/domain/pieces/left-bar-sections';
 
 /** The panels that are not called after a tool that opens them. */
@@ -19,7 +20,7 @@ export interface LeftBarPanelsPorts {
 /**
  * The panels in the left bar as the page has them. Many places open and close one, by its class and its name alone: this
  * says which section that is, and hears of it. A panel that belongs to no section (the design check, the welcome) lies over
- * the one that is open until it is closed.
+ * the one that is open until a person goes back from it.
  */
 export function createLeftBarPanels({ app, frame, settings, add, lifetime }: LeftBarPanelsPorts) {
   const shown = () => [...frame.querySelectorAll<HTMLElement>(':scope > .pop.show'), ...(app.classList.contains('props-open') ? [settings] : [])];
@@ -36,6 +37,8 @@ export function createLeftBarPanels({ app, frame, settings, add, lifetime }: Lef
     const tool = toolIn(panel);
     return sectionOf(tool)?.id ?? CALLED[tool] ?? null;
   }
+  /** The section that is open and its content, as the pages inside it were opened on them. */
+  let holds = '';
   const isGuest = (panel: HTMLElement) => panel !== settings && sectionIn(panel) === null;
   function listen(heard: () => void) {
     const Observer = app.ownerDocument.defaultView?.MutationObserver;
@@ -55,6 +58,18 @@ export function createLeftBarPanels({ app, frame, settings, add, lifetime }: Lef
     /** The section that is open; null: none is. */
     section: () => shown().map(sectionIn).find(section => section !== null) ?? null,
     any: () => shown().length > 0,
+    /** A panel of no section lies over the open one. */
+    covered: () => shown().some(isGuest),
+    /** Says what the section that is open is called, where the pages inside its panel lead back to; empty: none is open. Pages
+     * of what was open before are left, and those that show what is no longer there. */
+    call(name: string) {
+      const now = [name, ...shown().filter(panel => !isGuest(panel)).map(toolIn)].join();
+      leavePages(frame, now === holds);
+      holds = now;
+      if (frame.dataset.panelName !== name) frame.dataset.panelName = name;
+    },
+    /** Leaves the pages inside the panels: one of them is opened anew. */
+    leavePages: () => { leavePages(frame); },
     /** Closes what is open; the panels of no section stay, unless `all` go. */
     close: (all = false) => { closeEditorPanels(app, shown().filter(panel => panel !== settings && (all || !isGuest(panel)))); },
   };

@@ -51,8 +51,8 @@
 #left-rail #left-panel-turn{margin-top:auto}
 #app:not([data-left-panel]) #left-panel-turn path+path{transform:rotate(180deg);transform-origin:15.25px 12px}
 
-/* The panel: the section that is open, which scrolls. One of no section (the design check, a colour's page) lies over it until
-   it is closed, with a heading and a cross of its own. */
+/* The panel: the section that is open, which scrolls. One of no section (the design check) is a page over it, with the way back
+   of every page (page-head.ts); a heading and a cross are a sheet's. */
 #app[data-left-bar] #left-panel{position:relative;display:none;flex-direction:column;width:var(--panel-width)}
 #app[data-left-bar][data-left-panel] #left-panel{display:flex}
 #app[data-left-bar] #left-panel>:is(#left,.pop){
@@ -60,17 +60,9 @@
  inset:auto;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;transition:none;animation:none;--mobile-sheet-exit:none;
  overflow:hidden auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#0000002e transparent
 }
-#app[data-left-bar] #left-panel>.editor-panel{position:absolute;z-index:2;inset:0;padding-top:0}
+#app[data-left-bar] #left-panel>.editor-panel{position:absolute;z-index:2;inset:0}
 :host([data-theme="dark"]) #app[data-left-bar] #left-panel>:is(#left,.pop){scrollbar-color:#ffffff2e transparent}
-#app[data-left-bar] #left-panel>:is(#left,.pop:not(.editor-panel))>.ph{display:none}
-#app[data-left-bar] #left-panel>.editor-panel>.ph{
- position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;min-height:60px;margin:0 calc(-1*var(--bar-pad)) 8px;padding:12px 12px 8px var(--bar-pad);border:0;background:var(--bar-ground)
-}
-#app[data-left-bar] #left-panel>.editor-panel>.ph b{color:var(--ink);font-size:18px;font-weight:650;letter-spacing:-.4px;line-height:1.15}
-#app[data-left-bar] .editor-panel .pbtns button{
- width:40px;height:40px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--bar-round);color:var(--ink);cursor:pointer
-}
-#app[data-left-bar] .editor-panel .pbtns button:hover{background:var(--bar-hover)}
+#app[data-left-bar] #left-panel>:is(#left,.pop)>.ph{display:none}
 #app[data-left-bar] :is(#left-rail,#left-panel) :is(button,select,input):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #app[data-left-bar] #left-rail button:focus-visible{outline-offset:-2px}
 

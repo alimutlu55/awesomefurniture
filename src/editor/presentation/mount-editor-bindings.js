@@ -429,4 +429,5 @@ export function mountEditorBindings(ports) {
     });
     lifetime.cleanup(frontMotion.subscribe(toolbar.sync));
     renderKeyboardHelp({ $, document });
+    return { leftBar };
 }

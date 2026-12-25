@@ -79,7 +79,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   const tabLine = bindPanelTabs(tabs, pages, { all: $('[data-all-tab]') });
   let design: EditorDesign | null = null, sizesShown = '', takesDoors = true, hasDrawers = false;
   const [doorsTab, drawersTab, styleTab] = tabs as [HTMLButtonElement, HTMLButtonElement, HTMLButtonElement, HTMLButtonElement];
-  foldCards($('.hp-handle-heading'), $('[data-row="style"] .mp-cards'));
+  foldCards($('.hp-handle-heading'), $('[data-row="style"] .mp-cards'), 'Handle');
   const mark = (b: HTMLElement, on: boolean) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
   const current = () => design && slides(design) ? slidingPull(ports.studioCtx, design) : resolveHandle(ports.studioCtx, resolveMaterials(design ?? {}));
   const restoreColour = () => resolveMaterials(design ?? {}).handleFinish === PUSH_TO_OPEN ? firstColour : undefined;

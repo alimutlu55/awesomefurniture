@@ -2,7 +2,7 @@
 .wp-planner{--ink:#262521;--mute:#68655d;--panel:#faf9f5;--line:#ded9ce;--bg:#fffefa;
  position:absolute;inset:0;z-index:90;display:flex;align-items:center;justify-content:flex-start;padding:24px;
  font:14px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:transparent;touch-action:none}
-.wp-planner> :is(.ph,.mobile-sheet-handle),.wp-planner [hidden],.wp-planner :empty.wp-copy{display:none!important}
+.wp-planner> :is(.ph,.page-top,.mobile-sheet-handle),.wp-planner [hidden],.wp-planner :empty.wp-copy{display:none!important}
 .wp-panel{position:relative;display:flex;flex-direction:column;max-height:100%;width:420px;flex:none;background:var(--panel);
  border:1px solid var(--line);border-radius:28px;box-shadow:0 16px 54px #45392312;overflow:hidden}
 .wp-panel button{cursor:pointer;touch-action:manipulation}

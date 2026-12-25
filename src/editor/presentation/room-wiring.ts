@@ -16,6 +16,7 @@ import { surfaceProfile } from '../../room/domain/surface-profile';
 import type { StudioEditorPorts } from '../../room/presentation/studio-editor.ports';
 import type { SurfaceShapeEditorPorts } from '../../room/presentation/surface-shape-editor.ports';
 import type { Changes } from '../../editing/application/changes';
+import { goBack } from '../../kit/presentation/page-head';
 import type { DesignHistory } from '../../editing/application/history/design-edits';
 import type { Redraws } from '../../editing/application/redraws';
 import type { Selection } from '../../editing/application/selection';
@@ -168,7 +169,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
     resizePanel = createStudioResizePanel({ dom, fields, selection: editor.selection, paint: paintPanel, shape, fixture: typeAndFinish,
         prepare: () => { dom.$('#px').click(); late.camera().camRelease(); } });
 
-    /** Escape leaves the room part; Delete removes it. Other keys are not meant for the wardrobes then. */
+    /** Escape leaves the page inside the panel, then the room part; Delete removes it. Other keys are not meant for the wardrobes then. */
     listen(dom.window, 'keydown', e => {
         // The editor lives in a shadow root, which hides its elements from window listeners: ask the root what has focus.
         const root = dom.$('#app').getRootNode() as Document | ShadowRoot, k = e as KeyboardEvent;
@@ -185,7 +186,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         if (target && (['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName) || target.closest?.('.contextual-popover,.surface-shape'))) return;
         // The plan owns Escape while a pointer edit is active, including cancellation of its preview.
         if (k.key === 'Escape' && selectionState.studioView === '2d') return;
-        if (k.key === 'Escape') editor.select(null);
+        if (k.key === 'Escape') { if (!goBack(dom.$('#app'))) editor.select(null); }
         else if (k.key === 'Delete' || k.key === 'Backspace') editor.act('remove');
         else if (onPiece() && k.key.startsWith('Arrow')) {
             const by = k.shiftKey ? 10 : 1;

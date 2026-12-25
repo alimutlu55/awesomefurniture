@@ -1,3 +1,4 @@
+import { goBack } from '../../kit/presentation/page-head';
 import { renderUtilities } from '../../room/presentation/studio-2d-utilities';
 import { dropsOnPlan } from '../../room/presentation/catalog-drag';
 import { overlayInsets } from '../../room/presentation/studio-2d-overlays';
@@ -344,7 +345,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
       if (turner() || planPieces.active()) { ke.preventDefault(); ke.stopImmediatePropagation(); cancelAll(); return; }
       const editing = gestures.isEditing();
       gestures.onPointerUp(undefined, true); stopDrawing();
-      if (editing) { ke.preventDefault(); ke.stopImmediatePropagation(); }
+      if (editing || goBack($('#app'))) { ke.preventDefault(); ke.stopImmediatePropagation(); }
       else if (selectionState.room) selectionState.change({ room: null });
       render();
     }

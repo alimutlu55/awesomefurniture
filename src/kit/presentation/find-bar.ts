@@ -24,14 +24,17 @@ export function createFindBar({ document, typed }: FindBarPorts) {
   host.innerHTML = findField();
   const search = host.querySelector('input')!;
   let question = '';
+  const ask = (text: string) => { search.value = question = text; };
   search.oninput = () => { question = search.value; typed(); };
-  search.onkeydown = event => { if (event.key === 'Escape' && question) { event.stopPropagation(); search.value = question = ''; typed(); } };
+  search.onkeydown = event => { if (event.key === 'Escape' && question) { event.stopPropagation(); ask(''); typed(); } };
   return {
     host,
     question: () => question.trim(),
     /** Says what can be searched. */
     show(placeholder: string) { if (search.placeholder !== placeholder) { search.placeholder = placeholder; search.setAttribute('aria-label', placeholder); } },
-    empty() { search.value = question = ''; },
+    empty() { ask(''); },
+    /** Asks again what was asked before. */
+    ask,
   };
 }
 

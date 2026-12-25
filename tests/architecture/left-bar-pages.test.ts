@@ -226,6 +226,43 @@ test('Legs & top: what the piece stands on is one card', { timeout }, async t =>
   assert.deepEqual(open.errors, []);
 });
 
+test('every page inside a panel has the way back at its top, and no cross: a step at a time, by its button or by Escape', { timeout }, async t => {
+  const open = await wardrobes(t), its = () => states(open)[0]!.materials!;
+  /** What one came from and what the page is, for the page that lies on top. */
+  const top = () => { const back = [...root(open).querySelectorAll('.page-back')].filter(button => !button.closest('[hidden],.pop:not(.show)')).at(-1); return back ? [back.textContent, back.nextElementSibling!.textContent] : null; };
+  const seeAll = async (heading: string) => { [...root(open).querySelectorAll<HTMLElement>(`${heading} .bar-link`)].find(link => link.textContent!.endsWith('See all') && !link.hidden)!.click(); await page.pause(); };
+  await choose(open, 0);
+  await page.press('Finish');
+  assert.equal(top(), null);
+  await seeAll('[data-row="oak"]');
+  assert.deepEqual(top(), ['Finish', 'Light wood']);
+  const oak = root(open).querySelectorAll<HTMLElement>('.list-page .mp-card')[7]!;
+  oak.click();
+  await page.pause();
+  assert.equal(its().frontDecorId, oak.dataset.decorId);
+  assert.deepEqual([oak.getAttribute('aria-pressed'), top()], ['true', ['Finish', 'Light wood']], 'a choice does not leave the page');
+  await page.key('Escape');
+  assert.deepEqual([top(), chosen(open, '.mp .bar-tabs')], [null, ['All']]);
+  await seeAll('.palette-rail');
+  assert.deepEqual(top(), ['Finish', 'Palettes']);
+  await page.press('Fronts');
+  assert.equal(top(), null, 'another section is another panel');
+  await seeAll('.hp-handle-heading');
+  assert.deepEqual(top(), ['Fronts', 'Handle']);
+  await page.press(/^Fronts$/);
+  await page.press('Make');
+  await page.press(/^Parts and cutting list/);
+  assert.deepEqual(top(), ['Make', 'Parts and cutting list']);
+  root(open).querySelector<HTMLElement>('.make-panel [data-n="2"]')!.click();
+  assert.equal(top()![0], 'Parts and cutting list');
+  await page.key('Escape');
+  assert.deepEqual(top(), ['Make', 'Parts and cutting list']);
+  await page.key('Escape');
+  assert.equal(top(), null);
+  assert.ok(root(open).querySelector('.make-on,.make-tools'), 'Make is open still');
+  assert.deepEqual(open.errors, []);
+});
+
 test('Make: the parts, the hardware and the cutting list of the chosen piece open from one line', { timeout }, async t => {
   const open = await wardrobes(t, 2);
   await choose(open, 1);
