@@ -1,13 +1,15 @@
 import { STUDIO_LIMITS, corner, cornerDegree, nextId, wall, wallExtent, wallFace, wallLine, type Studio, type StudioCorner, type StudioOpening, type StudioWall } from '../../design/domain/studio/studio';
 import { studioTemplate } from '../../design/domain/studio/studio-templates';
-import { boundedRoomPolygons } from './room-polygons';
+import { boundedRoomPolygons, roomArea } from './room-polygons';
 
 export interface Point2D { readonly x: number; readonly z: number; }
 
 export interface DetectedRoom {
   readonly name: string;
+  /** The floor inside the walls, to 0.1 m². */
   readonly areaM2: number;
   readonly centroid: Point2D;
+  /** The outline on the walls' centre lines, for filling the floor up to under them. */
   readonly polygon: readonly Point2D[];
 }
 
@@ -141,7 +143,7 @@ export function detectRooms(studio: Studio): readonly DetectedRoom[] {
       const p = pts[i]!, q = pts[(i + 1) % pts.length]!;
       signedArea += p.x * q.z - q.x * p.z;
     }
-    const areaCm2 = Math.abs(signedArea) / 2;
+    const areaCm2 = roomArea(studio, pts);
     if (areaCm2 < 1000) continue; // smaller than 0.1 m2
     const areaM2 = Math.round((areaCm2 / 10000) * 10) / 10;
 

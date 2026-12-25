@@ -95,8 +95,8 @@ const floorArea = (polygon: readonly FloorPoint[]) =>
   Math.abs(polygon.reduce((sum, p, i) => { const q = polygon[(i + 1) % polygon.length]!; return sum + p.x * q.z - q.x * p.z; }, 0)) / 2;
 
 /** A room's floor inside its walls: the outline its walls' inner faces make (each side of the floor moved in by half its
- * wall's thickness; a wall that stands into the room is walked round), for its area and for drawing it. */
-export function insideOutline(studio: Studio, floor: readonly StudioCorner[]): FloorPoint[] {
+ * wall's thickness; a wall that stands into the room is walked round). */
+function insideOutline(studio: Studio, floor: readonly StudioCorner[]): FloorPoint[] {
   const n = floor.length, half = (a: string, b: string) => (studio.walls.find(w => (w.a === a && w.b === b) || (w.a === b && w.b === a))?.thickness ?? 0) / 2;
   // Each side of the floor (walked with the room on its left, as boundedRoomPolygons gives it), moved in to its wall's face.
   const sides = floor.map((p, i) => {
@@ -112,8 +112,9 @@ export function insideOutline(studio: Studio, floor: readonly StudioCorner[]): F
     return [{ x: before.x + before.ux * r, z: before.z + before.uz * r }];
   });
 }
-/** A floor's area, in cm². */
-export const areaOf = (polygon: readonly FloorPoint[]): number => floorArea(polygon);
+/** A room's area, in cm²: its floor inside its walls, as a tape measure gives it (400 by 350 between the walls is 14 m²).
+ * The one answer wherever a room's area is shown or told. */
+export const roomArea = (studio: Studio, floor: readonly StudioCorner[]): number => floorArea(insideOutline(studio, floor));
 
 /** An enclosed room of the plan: its floor and the walls whose room side faces into it (the walls a piece in it can
  * stand against). A dividing wall faces one of the rooms it divides, the one it was drawn facing. */
