@@ -49,16 +49,16 @@
  .bar-do .ic{width:16px;height:16px;stroke-width:2}
  /* One low row: a picture on squared paper, what it is, and an arrow. */
  #app .bar-low{
-  display:grid;grid-template-columns:56px minmax(0,1fr) 18px;gap:11px;align-items:center;box-sizing:border-box;width:100%;height:auto;margin:0 0 18px;padding:7px 11px 7px 7px;border:1px solid var(--bar-line);border-radius:15px;
+  display:grid;grid-template-columns:56px minmax(0,1fr) 18px;gap:11px;align-items:center;box-sizing:border-box;width:100%;height:auto;margin:0 0 18px;padding:7px 11px 7px 7px;border:1px solid var(--bar-line);border-radius:16px;
   background:var(--bar-card);color:var(--ink);font:inherit;text-align:left;cursor:pointer
  }
  #app .bar-low:hover{border-color:var(--bar-quiet)}
  .bar-low>i{
-  display:grid;place-items:center;aspect-ratio:1;border-radius:11px;
+  display:grid;place-items:center;aspect-ratio:1;border-radius:12px;
   background:linear-gradient(#82683f12 1px,transparent 1px) 0 0/14px 14px,linear-gradient(90deg,#82683f12 1px,transparent 1px) 0 0/14px 14px,var(--bar-soft)
  }
  .bar-low>i svg{width:72%;height:auto}
- .bar-low b{display:block;font-size:14px;font-weight:600;line-height:18px;letter-spacing:-.01em}
+ .bar-low b{display:block;font-size:13px;font-weight:600;line-height:17px;letter-spacing:-.01em}
  .bar-low small{display:block;margin-top:1px;font-size:12px;line-height:15px;color:var(--bar-mute)}
  .bar-low>.ic{width:18px;height:18px}
 

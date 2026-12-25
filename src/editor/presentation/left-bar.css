@@ -23,7 +23,7 @@
 
 #app[data-left-bar] #left-bar{
  position:absolute;z-index:50;left:var(--bar-gap);top:var(--bar-gap);bottom:var(--bar-gap);display:flex;overflow:hidden;
- border-radius:20px;background:var(--bar-ground);box-shadow:0 0 0 1px #0000000d,0 8px 30px #3b2f1a14
+ border-radius:22px;background:var(--bar-ground);box-shadow:0 0 0 1px #0000000d,0 8px 30px #3b2f1a14
 }
 
 /* The buttons. On a low window they scroll between the way back and the foot. */
