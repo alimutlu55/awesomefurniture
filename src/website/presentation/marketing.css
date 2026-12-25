@@ -196,7 +196,7 @@ nav a.l:hover, .guides-nav:hover { border-bottom-color: var(--pigment); }
 
 /* The Sketch drawing, on the home page and the wardrobe designer page alike. */
 .wardrobe-sketch {
-  --mute: var(--muted); --acc: var(--pigment); --gold: #b38a52; --bad: #b3261e; --panel: var(--ground);
+  --mute: var(--muted); --acc: var(--pigment); --gold: #b38a52; --bad: #b3261e; --panel: var(--ground); --scene: var(--ground);
   position: relative; overflow: hidden; background: var(--ground); border: 1px solid var(--rule-strong);
 }
 .wardrobe-sketch > .sk-svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: crosshair; user-select: none; }
