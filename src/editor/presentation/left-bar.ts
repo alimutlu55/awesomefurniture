@@ -30,6 +30,10 @@ export interface LeftBarPorts {
   readonly lifetime: { listen(target: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>, type: string, heard: (event: Event) => void): void; cleanup(dispose: () => void): void };
 }
 
+/** What has the whole view while it is open, by the class it puts on the editor's root: the film of a piece being put together,
+ * and Plan my wardrobe. */
+const WHOLE_VIEW = ['assembly-studio-on', 'wardrobe-steps-on'];
+
 /** One button of the bar, as it is drawn. */
 interface Face { readonly button: HTMLElement; readonly name: HTMLElement }
 
@@ -93,8 +97,8 @@ export function createLeftBar({ document, app, rail, foot, wide, panels, choice,
     button.setAttribute('aria-describedby', faults.id);
   }
 
-  /** The whole view is free for the bar: wide enough, and not given to the film of a piece being put together. */
-  const stands = () => wide.matches && !app.classList.contains('assembly-studio-on');
+  /** The view has a place for the bar: it is wide enough, and not given to something else as a whole. */
+  const stands = () => wide.matches && !WHOLE_VIEW.some(name => app.classList.contains(name));
   /** The sections of what is chosen, and the one that is open where that has it no more: what was just put in it is chosen. */
   function sectionsNow({ tools }: Choice, at: SectionId | null): SectionId[] {
     const has = sectionsFor(tools);

@@ -1,5 +1,5 @@
 /* The left bar (left-bar.ts): a button for each section of what is chosen and, beside them, the panel of the one that is open.
-   `data-left-bar` on the root says that it stands, `data-left-panel` that a panel is open. Without the first (up to 900px, and while a piece is being put together on the whole view) there is no bar, and
+   `data-left-bar` on the root says that it stands, `data-left-panel` that a panel is open. Without the first (up to 900px, and while something else has the whole view) there is no bar, and
    its panels are the sheets of mobile-sheet.css.
    `--left-bar` is what it takes of the left: the room and all that stands over it begin there. */
 #left-bar,#left-panel{display:contents}
