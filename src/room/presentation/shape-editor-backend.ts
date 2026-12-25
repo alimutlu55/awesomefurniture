@@ -61,7 +61,10 @@ export function createSurfaceShapeBackend({ model, sceneCommands, redraws, callb
       const c = s.ref.kind === 'ceiling' ? model.scene.studio?.ceilings?.find(x => x.id === s.ref.id) : undefined;
       const outer = c && c.run === 'along' && s.primary && !c.section && Math.min(...points.map(p => p.y)) >= STUDIO_LIMITS.minCeilingHeight ? outerEdgeHeight(c) : undefined;
       const kind = builtIn(s);
-      const fields = kind && !pick ? builtInFields(kind, shapeFields(s, points, pick), points) : shapeFields(s, points, pick, outer);
+      const all = kind && !pick ? builtInFields(kind, shapeFields(s, points, pick), points) : shapeFields(s, points, pick, outer);
+      // A wall stands on the floor. One that does not is a bulkhead or a drop over an opening, and says so.
+      const fields = s.ref.kind !== 'wall' ? all : all.map(f => f.key !== 'floor' ? f
+        : { ...f, fold: { title: 'Raised wall', note: 'Lifts the wall and leaves open space under it', open: f.value > .05 } });
       if (!pick && s.ref.kind === 'wall' && s.view === 'front') {
         // The wall's own length, inside the room, comes first: typing it moves the wall's free end, as dragging the
         // wall does. It stands in for the outline's Width, which looked like the wall's size but only cut the wall

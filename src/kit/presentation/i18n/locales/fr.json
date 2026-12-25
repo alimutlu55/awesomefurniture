@@ -2393,7 +2393,7 @@
   "Seen from": "Vu depuis",
   "Shape drawing. Drag corners and edges; arrow keys move what is picked": "Dessin de la forme. Faites glisser les angles et les bords ; les flèches déplacent la sélection",
   "Edit what is picked": "Modifier la sélection",
-  "Dashed: adjoining walls · Aligns within 10 mm": "Pointillés : murs adjacents · aimantation à 10 mm",
+  "Dashed: adjoining walls · Aligns within {0}": "Pointillés : murs adjacents · aimantation à {0}",
   "Seen from the side": "Vue de côté",
   "Seen face on from the room": "Vue de face depuis la pièce",
   "Remove corner": "Supprimer l’angle",
@@ -5732,5 +5732,7 @@
   "Finish (left bar)": "Finition",
   "Copy finish (left bar)": "Copier la finition",
   "Size (left bar)": "Mesures",
-  "Drawings (left bar)": "Plans"
+  "Drawings (left bar)": "Plans",
+  "Raised wall": "Mur surélevé",
+  "Lifts the wall and leaves open space under it": "Relève le mur et laisse un espace libre dessous"
 }

@@ -2393,7 +2393,7 @@
   "Seen from": "Bakış yönü",
   "Shape drawing. Drag corners and edges; arrow keys move what is picked": "Şekil çizimi. Köşeleri ve kenarları sürükleyin; ok tuşları seçileni taşır",
   "Edit what is picked": "Seçileni düzenle",
-  "Dashed: adjoining walls · Aligns within 10 mm": "Kesikli: komşu duvarlar · 10 mm içinde hizalanır",
+  "Dashed: adjoining walls · Aligns within {0}": "Kesikli: komşu duvarlar · {0} içinde hizalanır",
   "Seen from the side": "Yandan görünüş",
   "Seen face on from the room": "Odadan karşıdan görünüş",
   "Remove corner": "Köşeyi kaldır",
@@ -5732,5 +5732,7 @@
   "Finish (left bar)": "Yüzey",
   "Copy finish (left bar)": "Yüzeyi kopyala",
   "Size (left bar)": "Ölçüler",
-  "Drawings (left bar)": "Çizimler"
+  "Drawings (left bar)": "Çizimler",
+  "Raised wall": "Yükseltilmiş duvar",
+  "Lifts the wall and leaves open space under it": "Duvarı kaldırır, altında boşluk bırakır"
 }

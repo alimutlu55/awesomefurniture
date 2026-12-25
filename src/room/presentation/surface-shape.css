@@ -49,6 +49,13 @@
 .surface-shape-field .size-field:focus-within{border-color:var(--ink)}
 .surface-shape .surface-shape-field input{flex:1;width:100%!important;min-width:0;padding:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;outline:none}
 .surface-shape-field small{color:var(--mute)}
+.surface-shape-fold{grid-column:1/-1}
+.surface-shape-fold>summary{display:grid;grid-template-columns:minmax(0,1fr) 16px;align-items:center;gap:2px 8px;min-height:44px;font-size:13px;list-style:none;cursor:pointer}
+.surface-shape-fold>summary::-webkit-details-marker{display:none}
+.surface-shape-fold>summary>small{grid-column:1;color:var(--mute);font-size:12px;line-height:16px}
+.surface-shape-fold>summary::after{content:"";grid-area:1/2;justify-self:center;width:6px;height:6px;border:solid var(--mute);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+.surface-shape-fold[open]>summary{margin-bottom:8px}
+.surface-shape-fold[open]>summary::after{transform:rotate(135deg)}
 .surface-shape-actions{display:flex;gap:8px;margin-top:12px}
 .surface-shape-actions button{flex:1;min-height:40px;border-radius:12px}
 }

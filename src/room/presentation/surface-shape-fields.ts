@@ -4,7 +4,11 @@ import type { ShapePick } from './surface-shape-drawing';
 
 /** The exact sizes the Shape editor offers for what is picked: a corner's place, an edge's length and level,
  * or, with nothing picked, the whole shape's size and place. Values are centimetres. */
-export interface ShapeField { readonly key: string; readonly label: string; readonly value: number; readonly hint?: string; readonly unit?: string }
+export interface ShapeField { readonly key: string; readonly label: string; readonly value: number; readonly hint?: string; readonly unit?: string;
+  /** What few need: it stands under a heading that opens it, with a line on what it does. */
+  readonly fold?: ShapeFold }
+/** `open`: it is in use, so it is not left closed. */
+export interface ShapeFold { readonly title: string; readonly note: string; readonly open: boolean }
 
 const level = (a: ProfileVertex, b: ProfileVertex) => Math.abs(a.y - b.y) < 1e-6 ? 'level' : Math.abs(a.x - b.x) < 1e-6 ? 'upright' : null;
 const fromLabel = (s: SurfaceProfile) => s.fromLabel;

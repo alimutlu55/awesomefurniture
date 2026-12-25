@@ -1,8 +1,8 @@
 import { addPoint, findPoint, flipProfile, healProfile, movePoint, profileProblem, removePoint, slideEdge, stepEdge, translateProfile, PROFILE,
   type ProfileVertex, type Vec } from '../../basics/domain/geometry/profile-polygon';
 import { profileMessage, type SurfaceProfile, type SurfaceRef, type SurfaceView } from '../domain/surface-profile';
-import { drawingBox, drawingMarkup, rectangularWardrobe, type ShapeGuide, type ShapePick } from './surface-shape-drawing';
-import { hitShape, snapCorner, snapMove, snapSlide, profileSmartGuides, autoProfileValue, SHAPE_PX } from './surface-shape-snap';
+import { EDGE_LABEL_ROOM, drawingBox, drawingMarkup, rectangularWardrobe, type ShapeGuide, type ShapePick } from './surface-shape-drawing';
+import { SHAPE_ALIGN_CM, hitShape, snapCorner, snapMove, snapSlide, profileSmartGuides, autoProfileValue, SHAPE_PX } from './surface-shape-snap';
 import { applyShapeField } from './surface-shape-fields';
 import { createSurfaceShapeBackend } from './shape-editor-backend';
 import { createShapeSession } from './surface-shape-session';
@@ -38,7 +38,7 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
     + `<svg class="surface-shape-svg" tabindex="0" role="application" preserveAspectRatio="xMidYMid meet" `
     + `aria-label="Shape drawing. Drag corners and edges; arrow keys move what is picked"></svg>`
     + `<div class="surface-shape-pill" role="toolbar" aria-label="Edit what is picked" hidden></div><div class="surface-shape-badge" role="status" hidden></div></div>`
-    + `<p class="surface-shape-reference-key" hidden>Dashed: adjoining walls · Aligns within 10 mm</p>`
+    + `<p class="surface-shape-reference-key" hidden></p>`
     + `<div class="surface-shape-fields"></div><div class="surface-shape-actions bar-options"><button type="button" data-shape-act="undo" aria-label="Undo">Undo</button>`
     + `<button type="button" data-shape-act="redo" aria-label="Redo">Redo</button><button type="button" data-shape-act="flip">Flip</button>`
     + `<button type="button" data-shape-act="reset">Full wall</button></div>`;
@@ -73,7 +73,7 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
     root.hidden = !s;
     // The drawing needs the mounted sheet dimensions.
     if (!s || !root.isConnected) return;
-    const points = drag?.last ?? s.points, box = drag?.box ?? clearTop(zoom.view(drawingBox(s, points)));
+    const points = drag?.last ?? s.points, box = drag?.box ?? frame(drawingBox(s, points));
     svg.setAttribute('viewBox', `${box.x} ${box.y} ${box.w} ${box.h}`);
     svg.style.aspectRatio = `${box.w} / ${box.h}`;
     if (fieldEditing && !drag) {
@@ -82,7 +82,9 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
     svg.innerHTML = drawingMarkup({ profile: s, points, pick: drag ? (drag.hit.kind === 'body' ? null : { kind: drag.hit.kind, index: drag.hit.kind === 'edge' ? drag.edge : drag.hit.index }) : pick,
       guides, px: scale(), problem: !!drag?.problem, box, viewportWidth: svg.clientWidth, pitch: !!backend.oneView?.(s) });
     const plain = !!backend.oneView?.(s);
-    $<HTMLElement>('.surface-shape-reference-key').hidden = plain || !s.adjoining?.length;
+    const key = $<HTMLElement>('.surface-shape-reference-key');
+    key.hidden = plain || !s.adjoining?.length;
+    key.textContent = 'Dashed: adjoining walls · Aligns within ' + measureNumber(SHAPE_ALIGN_CM) + unitSuffix();
     $<HTMLElement>('.surface-shape-hint').hidden = plain;
     for (const view of root.querySelectorAll<HTMLElement>('[data-shape-view]')) view.hidden = plain;
     renderViews(s);
@@ -90,7 +92,7 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
     root.querySelector<HTMLElement>('[data-shape-act="reset"]')!.hidden = !backend.reset?.(s);
     renderPill(points);
     renderBadge();
-    renderShapeInputs(root, fieldsRoot, backend.fields(s, points, pick));
+    renderShapeInputs(root, fieldsRoot, s.ref.id, backend.fields(s, points, pick));
     if (fitNext && !drag) { fitNext = false; if (backend.autoFocusNarrow !== false) focusNarrow(s); }
   }
   /** A part narrower on screen than a fingertip's reach (a wall's 12 cm cross-section) opens zoomed on its top,
@@ -102,17 +104,20 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
     zoom.frame({ x: (Math.min(...xs) + Math.max(...xs)) / 2, y: -Math.max(...ys) + shown * .35 }, factor);
     render();
   }
-  /** The drawing's frame with its top strip kept clear for the Front | Side switch over it: the frame grows upward
-   * (and as much sideways) so the drawing keeps its size on screen and nothing in it sits under the switch. */
-  function clearTop(box: ReturnType<typeof drawingBox>) {
-    const W = svg.clientWidth || stage.clientWidth, cap = parseFloat(getComputedStyle(svg).maxHeight);
+  /** The drawing's frame as zoomed, with its top strip kept clear for the Front | Side switch over it and room under
+   * the floor for the length of an edge that lies on it: the frame grows up and down (and as much sideways), so the
+   * panel keeps its height, nothing sits under the switch and no length is pressed against its own edge. */
+  function frame(whole: ReturnType<typeof drawingBox>) {
+    const box = zoom.view(whole), W = svg.clientWidth || stage.clientWidth, cap = parseFloat(getComputedStyle(svg).maxHeight);
     if (!(W > 0)) return box;
     const H = Math.min(W * box.h / box.w, Number.isFinite(cap) ? cap : Infinity);
     // In a narrow drawing the width over the part has no place beside the switch: it stands below it.
     const clear = W < 300 ? 60 : 46;
     if (!(H > clear * 2)) return box;
-    const h = box.h / (1 - clear / H), w = box.w * h / box.h;
-    return { x: box.x - (w - box.w) / 2, y: box.y - (h - box.h), w, h };
+    // What the drawing has under its floor already, as a share of its height, is counted in.
+    const under = (whole.y + whole.h) / whole.h, below = Math.max(0, (EDGE_LABEL_ROOM - under * (H - clear)) / (1 - under));
+    const perPx = box.h / (H - clear - below), h = H * perPx, w = box.w * h / box.h;
+    return { x: box.x - (w - box.w) / 2, y: box.y - clear * perPx, w, h };
   }
   /** Front and Side, both always open: a lifted outer edge shows from the side as the slope of its underside. */
   function renderViews(s: SurfaceProfile) {
@@ -238,7 +243,7 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
     svg.focus({ preventScroll: true });
     const h: Hit = hit === 'body' ? { kind: 'body' } : hit;
     if (!ref || !session.begin(ref, s.view)) return;
-    drag = { pointer: e.pointerId, hit: h, start: at, client: { x: e.clientX, y: e.clientY }, profile: s, box: clearTop(zoom.view(drawingBox(s, s.points))),
+    drag = { pointer: e.pointerId, hit: h, start: at, client: { x: e.clientX, y: e.clientY }, profile: s, box: frame(drawingBox(s, s.points)),
       last: s.points, moved: false, merge: undefined, edge: h.kind === 'edge' ? h.index : -1, badge: '', problem: null };
     try { svg.setPointerCapture(e.pointerId); } catch { /* the drag still follows the stage's events */ }
   }
