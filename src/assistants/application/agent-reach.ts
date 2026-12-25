@@ -57,7 +57,7 @@ const BY_SPEC: Readonly<Record<string, string>> = {
   'wall:wall-paint': 'room.paint', 'ceiling:flip': 'ceilings.flip',
   // The room as a whole and its parts' own tools: its size and every wall's paint; a door's hinges and
   // swing; one more entry is a copy, and a sloped ceiling on another wall is its `wall`.
-  'studio:room-size': 'room.width', 'studio:room-paint': 'room.paint',
+  'studio:room-size': 'room.width', 'studio:room-paint': 'room.paint', 'studio:draw-wall': 'room.walls',
   'opening:door-opens': 'room.openings.hinge', 'opening:duplicate': 'room.openings', 'ceiling:duplicate': 'ceilings', 'ceiling:slope-wall': 'ceilings.wall',
   // Several pieces at once are each piece's own fields: a finish step and a handle on each, a copy as one more entry,
   // a line of fronts as each piece's place, a kitchen's width as its units' widths. Copy finish is the same finish step.

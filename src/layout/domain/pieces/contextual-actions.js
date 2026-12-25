@@ -84,9 +84,9 @@ const actions = {
     // A divider or shelf being placed (editor/door-mode.ts): its own row holds Cancel, Middle and Place.
     placing: [],
     // Nothing selected in Studio: the room as a whole. Add opens one sheet with a tab per part of the room; Size is its
-    // inside length, width and ceiling height; Paint is every wall's. Another room or wall is in Add; the room's outline
+    // inside length, width and ceiling height; Paint is every wall's; Draw wall is there while the plan is shown. Another room or wall is in Add; the room's outline
     // is shaped in the 2D plan.
-    studio: [['new', 'Add'], ['room-size', 'Size'], ['room-paint', 'Paint']],
+    studio: [['new', 'Add'], ['room-size', 'Size'], ['room-paint', 'Paint'], ['draw-wall', 'Draw wall', 'Draw walls from point to point']],
     // A sink or hob placed on its own has no inside or fronts: it is sized, copied or removed.
     installation: [['new', 'Add cabinet'], ['resize', 'Size'], ['fronts', 'Finish'], ['more', 'More']],
     fixture: [['new', 'Add cabinet'], ['resize', 'Size'], ['duplicate', 'Duplicate'], ['remove', 'Remove']],
@@ -258,7 +258,7 @@ const BESIDE_BAR = {
     board: ['shelf-held', 'duplicate'],
     none: ['measure'], all: EVERY_PIECE, run: EVERY_PIECE, several: ['line-up', 'several-duplicate', 'several-done'], make: ['make-done'],
     installation: ['duplicate', 'copy-finish'], fixture: ['duplicate'],
-    studio: ['measure'], wall: ['split'], opening: ['duplicate'], door: ['door-opens', 'duplicate'],
+    studio: ['draw-wall', 'measure'], wall: ['split'], opening: ['duplicate'], door: ['door-opens', 'duplicate'],
     ceiling: ['duplicate'], stairs: ['flip'], slope: ['slope-wall'], 'room-fixture': ['duplicate'], 'room-furnishing': ['turn', 'duplicate'],
 };
 /**

@@ -41,7 +41,7 @@ export const HOLD_MS = 450;
  * along its run, one more each time the pull passes most of a unit's width, and lets go of them when pulled back.
  * A long press on the unit, then a slide, does the same towards the side it slides to. The copies are real
  * units from the first moment, so the worktop and plinth extend over them as they appear; letting go keeps them
- * as one undo step, Escape or a cancelled pointer puts everything back. Copies retain the selected cabinet's
+ * as one undo step with the last of them chosen, Escape or a cancelled pointer puts everything back. Copies retain the selected cabinet's
  * appliances and front settings (see furniture/domain/kitchen/kitchen-design.ts).
  */
 export function createKitchenArrayGesture({ dom, model, sceneCommands, history, redraws, lifetime, picking, renderState, callbacks, studioCtx }: KitchenArrayPorts) {
@@ -99,6 +99,8 @@ export function createKitchenArrayGesture({ dom, model, sceneCommands, history, 
       return;
     }
     const last = model.scene.wardrobes[model.scene.wardrobes.length - 1];
+    // What was just added is what is worked on next: chosen, it stands clear while the others fade.
+    if (last) model.scene.activeWardrobe = last.id;
     if (g.count === 1 && last && isCoverUnit(last.state)) {
       callbacks.toast('Corner cover (' + Math.round(last.state.w * 10) / 10 + ' cm) fitted to close the corner');
     } else if (g.count === 1 && last && last.state.w < g.width - .5) {

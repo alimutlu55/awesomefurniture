@@ -5737,5 +5737,13 @@
   "Size (left bar)": "Ölçüler",
   "Drawings (left bar)": "Çizimler",
   "Raised wall": "Yükseltilmiş duvar",
-  "Lifts the wall and leaves open space under it": "Duvarı kaldırır, altında boşluk bırakır"
+  "Lifts the wall and leaves open space under it": "Duvarı kaldırır, altında boşluk bırakır",
+  "Draw wall": "Duvar çiz",
+  "Draw walls from point to point": "Noktadan noktaya duvar çizin",
+  "Tap where the wall starts": "Duvarın başladığı yere dokunun",
+  "Tap where it ends": "Bittiği yere dokunun",
+  "Plinth, panels and thicknesses": "Baza, paneller ve kalınlıklar",
+  "Length {0}": "Uzunluk {0}",
+  "Width {0}": "Genişlik {0}",
+  "Ceiling height {0}": "Tavan yüksekliği {0}"
 }

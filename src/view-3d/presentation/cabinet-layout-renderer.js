@@ -360,7 +360,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
                 dimLine(new V(w / 2, 0, d / 2), new V(w / 2, right, d / 2), 'H ' + f(right) + unitSuffix(), 'lbl dim dimension-scrubber scrub-h-right', 'height');
             }
             // The wardrobe depth remains available on the model alongside width and height.
-            dimLine(new V(w / 2, 0, -d / 2), new V(w / 2, 0, d / 2), 'D ' + measureNumber(d) + unitSuffix(), 'lbl dim dimension-scrubber scrub-d', 'depth');
+            dimLine(new V(w / 2, 0, -d / 2), new V(w / 2, 0, d / 2), 'D ' + measureNumber(d) + unitSuffix(), 'lbl dim dimension-scrubber scrub-d', 'depth-right');
         }
         // The project's max reach, or its own user's (nothing to type), on the selected piece when it rises to that height.
         const reach = maxReach(), cabinetY = renderState.renderCabinet?.y || 0;

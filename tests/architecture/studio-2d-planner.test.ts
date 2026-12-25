@@ -21,6 +21,8 @@ class FakeElement {
   get ownerDocument() { return { defaultView: null, getElementById: () => null }; }
   setAttribute() { /* Not looked at here. */ }
   appendChild() { /* Not looked at here. */ }
+  append() { /* Not looked at here. */ }
+  addEventListener() { /* Not looked at here. */ }
   getContext() { return null; }
 }
 

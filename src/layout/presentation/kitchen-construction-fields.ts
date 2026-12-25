@@ -40,9 +40,12 @@ export function bindKitchenConstruction(ports: BindKitchenConstructionPorts & { 
   root.id = 'kitchen-construction'; root.className = 'construction-fields'; root.hidden = true;
   dom.$('#sliders').append(root);
   root.insertAdjacentHTML('beforeend', '<p class="corner-joint-summary" role="status" hidden></p>');
+  // Width, height and depth stand over it: what a workshop sets is one tap further.
+  root.insertAdjacentHTML('beforeend', '<details class="size-fold bar-fold"><summary><b>Construction</b><small>Plinth, panels and thicknesses</small></summary></details>');
+  const fold = root.querySelector('details')!;
   for (const parameter of FIELDS) {
     const key = keyOf(parameter), { label, min, max } = numberField(parameter);
-    root.insertAdjacentHTML('beforeend', sizeControlMarkup({ label, min, max, inputAttributes: { 'data-construction': key, 'aria-label': label } }));
+    fold.insertAdjacentHTML('beforeend', sizeControlMarkup({ label, min, max, inputAttributes: { 'data-construction': key, 'aria-label': label } }));
     const input = root.querySelector<HTMLInputElement>('[data-construction="' + key + '"]')!, row = input.closest<HTMLElement>('.size-control')!;
     const sync = () => { syncKitchenConstruction(dom, model.activeCabinet().state); };
     // A business's list of values is offered as buttons in the row, in place of the number field and slider (B76).
@@ -76,7 +79,7 @@ export function createKitchenConstructionFields({ studioCtx }: { readonly studio
     root.hidden = d.product !== 'kitchen' || isFixture(d);
     if (root.hidden) return;
     const boxes = model.scene.wardrobes, selected = model.activeCabinet();
-    const joints = boxes.flatMap(p => cornerReturnJoints(studioCtx, p, boxes).filter(j => j.blind && (p.id === selected.id || j.otherId === selected.id)));
+    const corners = boxes.flatMap(p => cornerReturnJoints(studioCtx, p, boxes).filter(j => p.id === selected.id || j.otherId === selected.id)), joints = corners.filter(j => j.blind);
     const summary = root.querySelector<HTMLElement>('.corner-joint-summary')!;
     summary.hidden = !joints.length;
     summary.textContent = joints.map(j => {
@@ -87,7 +90,8 @@ export function createKitchenConstructionFields({ studioCtx }: { readonly studio
     for (const parameter of FIELDS) {
       const key = keyOf(parameter), input = root.querySelector<HTMLInputElement>('[data-construction="' + key + '"]')!;
       const row = input.closest<HTMLElement>('.size-control')!;
-      row.hidden = !applies(studioCtx, d, key);
+      // The corner's allowance is of use only where the unit stands at one.
+      row.hidden = !applies(studioCtx, d, key) || key === 'cornerStrip' && !corners.length;
       if (row.hidden) continue;
       const value = param(studioCtx, d, key), choices = fieldChoices(limits.limitFor(studioCtx, key, d), value);
       const list = choices.kind === 'list', range = row.querySelector<HTMLInputElement>('input[type="range"]');
@@ -104,6 +108,8 @@ export function createKitchenConstructionFields({ studioCtx }: { readonly studio
       }
       if (dom.document.activeElement !== input) input.value = String(value);
     }
+    const fold = root.querySelector('details')!;
+    fold.hidden = [...fold.querySelectorAll<HTMLElement>('.size-control')].every(row => row.hidden);
     syncResizeFields(root);
   }
   return { syncKitchenConstruction };

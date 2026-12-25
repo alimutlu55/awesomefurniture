@@ -1,3 +1,4 @@
+import { createDrawWallBar } from './draw-wall-bar';
 import { goBack } from '../../kit/presentation/page-head';
 import { renderUtilities } from '../../room/presentation/studio-2d-utilities';
 import { dropsOnPlan } from '../../room/presentation/catalog-drag';
@@ -262,6 +263,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     const guides = planPieces.active() ? planPieces.guides() : gestures.getGuides();
     const drawState = gestures.getWallDrawState();
     drawDrag(guides, drawState);
+    if (gestures.getTool() === 'wall') drawBar.show(!!drawState);
     offerWallPoint(studio, sel);
     const markup = renderPlanLabels(layoutPlanLabels({ studioCtx, studio: studio ?? null, wardrobes: model.scene.wardrobes,
       transform, selection: sel, activeCabinet: actCab, guides, drawing: drawState, exclusions: coveredByControls(),
@@ -279,7 +281,13 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     const { left, top } = svg.getBoundingClientRect();
     return createTransform(transform).toScene(x - left, y - top);
   });
-  const stopDrawing = () => { gestures.cancelDrawing(); svg.classList.remove('drawing-wall'); };
+  const drawBar = createDrawWallBar(document, $('#view'), () => { stopDrawing(); });
+  /** Draw wall: each tap is an end of a wall, and the next wall goes on from there, until Done or Escape. */
+  function drawWalls() {
+    if (selectionState.room) selectionState.change({ room: null });
+    gestures.setTool('wall'); svg.classList.add('drawing-wall'); drawBar.show(false);
+  }
+  function stopDrawing() { gestures.cancelDrawing(); svg.classList.remove('drawing-wall'); drawBar.hide(); }
   const cancelAll = () => { for (const r of turners) r.finish(true); planPieces.finish(true); };
   listen(svg, 'pointermove', (e: Event) => turner() ? turner()!.move(e as PointerEvent, svg)
     : planPieces.active() ? planPieces.move(e as PointerEvent, svg) : gestures.onPointerMove(e as PointerEvent, svg));
@@ -345,18 +353,19 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     }
     else if (ke.key === 'Escape') {
       if (turner() || planPieces.active()) { ke.preventDefault(); ke.stopImmediatePropagation(); cancelAll(); return; }
+      if (gestures.getTool() === 'wall') { ke.preventDefault(); ke.stopImmediatePropagation(); stopDrawing(); return; }
       const editing = gestures.isEditing();
-      gestures.onPointerUp(undefined, true); stopDrawing();
+      gestures.onPointerUp(undefined, true);
       if (editing || goBack($('#app'))) { ke.preventDefault(); ke.stopImmediatePropagation(); }
       else if (selectionState.room) selectionState.change({ room: null });
       render();
     }
     else if (!roomOpen(selectionState)) return;
-    else if (ke.key === 'w' || ke.key === 'W') { gestures.setTool('wall'); svg.classList.add('drawing-wall'); }
+    else if (ke.key === 'w' || ke.key === 'W') drawWalls();
     else if (ke.key === 'v' || ke.key === 'V') stopDrawing();
   }, true);
   return {
-    render,
+    render, drawWalls, stopDrawing,
     fitScene,
     zoomIn() {
       transform = { ...transform, zoom: Math.min(6.0, transform.zoom * 1.25) };

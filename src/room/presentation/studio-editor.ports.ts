@@ -51,5 +51,7 @@ export interface StudioEditorPorts {
         /** Opens the toolbar's fields for the selection, with one field in focus (tap to type). */
         openFields(action: string, field: string): void;
         report(message: string): void;
+        /** The size of the whole room is open: its sizes stand in the room. */
+        sizingRoom(): boolean;
     };
 }

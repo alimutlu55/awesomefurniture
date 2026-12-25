@@ -1,8 +1,9 @@
-/** Dimension endpoints are projected geometry; only their annotation spacing is in CSS pixels. */
+/** Dimension endpoints are projected geometry; only their annotation spacing is in CSS pixels. `depth-right`: a depth along the
+ * piece's right side, whose number stands outside the piece and not over its front. */
 export function rulerScreenPlacement(a, b, axis, ew, eh, bounds) {
     const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
     let nx = len > .01 ? -dy / len : 0, ny = len > .01 ? dx / len : -1;
-    const preferred = axis === 'height' ? [1, 0] : axis === 'height-left' || axis === 'depth' ? [-1, 0]
+    const preferred = axis === 'height' || axis === 'depth-right' ? [1, 0] : axis === 'height-left' || axis === 'depth' ? [-1, 0]
         : axis === 'under' ? [0, 1] : [0, -1];
     if (nx * preferred[0] + ny * preferred[1] < 0) { nx = -nx; ny = -ny; }
     const gap = 8, radius = Math.abs(nx) * ew / 2 + Math.abs(ny) * eh / 2;

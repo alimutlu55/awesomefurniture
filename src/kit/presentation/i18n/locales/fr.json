@@ -5737,5 +5737,13 @@
   "Size (left bar)": "Mesures",
   "Drawings (left bar)": "Plans",
   "Raised wall": "Mur surélevé",
-  "Lifts the wall and leaves open space under it": "Relève le mur et laisse un espace libre dessous"
+  "Lifts the wall and leaves open space under it": "Relève le mur et laisse un espace libre dessous",
+  "Draw wall": "Dessiner un mur",
+  "Draw walls from point to point": "Dessiner des murs de point en point",
+  "Tap where the wall starts": "Touchez le point de départ du mur",
+  "Tap where it ends": "Touchez le point d’arrivée",
+  "Plinth, panels and thicknesses": "Socle, panneaux et épaisseurs",
+  "Length {0}": "Longueur {0}",
+  "Width {0}": "Largeur {0}",
+  "Ceiling height {0}": "Hauteur sous plafond {0}"
 }
