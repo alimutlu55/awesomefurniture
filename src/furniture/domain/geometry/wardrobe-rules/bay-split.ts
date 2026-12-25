@@ -46,15 +46,20 @@ function boardsOfSplitBay(dividers: readonly EditorDivider[], i: number, x0: num
   return result;
 }
 
+/** Whether a loose board in bay `i`, `bw` wide, is anything but a shelf right across it. */
+const parted = (design: EditorDesign, i: number, bw: number) =>
+  design.dividers.some(({ i: bay, orientation, x0, x1 }) => bay === i && !(orientation === 'horizontal' && x0! <= WHOLE && x1! >= bw - WHOLE));
+const PARTED = { ok: false, reason: 'Remove the dividers in this bay first, then split it' } as const;
+const TOO_MANY = { ok: false, reason: 'A piece has at most ' + MAX_BAYS + ' bays' } as const;
+
 /** Bay `i` split in two, or why it cannot be: under its middle, or with the partition's centre at `at` (from the bay's
  * left inside face) and the loose boards carried on in both halves. Never changes `design`. */
 export function planBaySplit<Design extends EditorDesign>(studioCtx: StudioContext, design: Design, i: number, at?: number): BaySplitPlan<Design> {
   const items = design.secs[i] ?? [];
   if (i < 0 || i >= design.n) return { ok: false, reason: 'Select a bay to split' };
-  if (design.n >= MAX_BAYS) return { ok: false, reason: 'A piece has at most ' + MAX_BAYS + ' bays' };
+  if (design.n >= MAX_BAYS) return TOO_MANY;
   const stock = wardrobePanelThickness(studioCtx, design), widths = sectionWidths(studioCtx, design), bw = widths[i]!, inner = toMm(bw - stock);
-  const across = ({ orientation, x0, x1 }: EditorDivider) => orientation === 'horizontal' && x0! <= WHOLE && x1! >= bw - WHOLE;
-  if (at === undefined && design.dividers.some(d => d.i === i && !across(d))) return { ok: false, reason: 'Remove the dividers in this bay first, then split it' };
+  if (at === undefined && parted(design, i, bw)) return PARTED;
   const first = at === undefined ? Math.floor(inner / 2) : toMm(at - stock / 2), left = first / 10, right = (inner - first) / 10;
   const boards = boardsOfSplitBay(design.dividers, i, left, left + stock, bw);
   if (!boards) return { ok: false, reason: 'A divider is in the way here.' };
@@ -85,4 +90,25 @@ export function planBaySplit<Design extends EditorDesign>(studioCtx: StudioConte
   for (let k = 0; k < candidate.n; k++) if (!geometry.sectionLayoutValid(k)) return { ok: false, reason: 'The fittings would not fit the bays once split' };
   if (!candidate.dividers.every((d, k) => geometry.dividerValid(d, k))) return { ok: false, reason: 'The dividers would not fit the bays once split' };
   return { ok: true, design: candidate };
+}
+
+/** Bay `i` split in `parts` equal bays, or why it cannot be: what is across it is in every one of them. Never changes `design`. */
+export function planBayParts<Design extends EditorDesign>(studioCtx: StudioContext, design: Design, i: number, parts: number): BaySplitPlan<Design> {
+  if (parts === 2) return planBaySplit(studioCtx, design, i);
+  if (i < 0 || i >= design.n) return { ok: false, reason: 'Select a bay to split' };
+  if (design.n + parts - 1 > MAX_BAYS) return TOO_MANY;
+  const stock = wardrobePanelThickness(studioCtx, design), bw = sectionWidths(studioCtx, design)[i]!;
+  if (parted(design, i, bw)) return PARTED;
+  /** How wide each of `count` bays is in `width`: whole millimetres, what is over goes to the last. */
+  const each = (width: number, count: number) => Math.floor(toMm(width - stock * (count - 1)) / count) / 10;
+  const layout = WardrobePlanner.layoutSection(design.secs[i] ?? [], bw), narrowest = each(bw, parts);
+  const tight = (design.secs[i] ?? []).find((it, j) => layout[j]!.w >= bw - WHOLE && (fitting(it.k)?.fits.minWidth ?? 0) > narrowest + .01);
+  if (tight) return { ok: false, reason: `${nameOf(tight)} needs ${fitting(tight.k)!.fits.minWidth} cm; each of the ${parts} bays would be ${narrowest} cm` };
+  let plan: BaySplitPlan<Design> = { ok: true, design };
+  // One bay after another from the left, each as wide as the rest will be.
+  for (let k = 0; plan.ok && k < parts - 1; k++) {
+    const width: number = sectionWidths(studioCtx, plan.design)[i + k]!;
+    plan = planBaySplit(studioCtx, plan.design, i + k, each(width, parts - k) + stock / 2);
+  }
+  return plan;
 }

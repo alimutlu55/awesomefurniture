@@ -47,16 +47,17 @@ const overlaps = (box: Box, placed: readonly Box[]) => placed.some(q => box[0] <
 /**
  * Measurement lines and their labels, in screen pixels. Higher ranks are placed first; a label that would sit on one
  * already placed, or that is squeezed by the angle it is seen at, waits until the view turns and there is room.
- * `move` is where the measurement's board has gone when the piece is apart.
+ * `move` is where the measurement's board has gone when the piece is apart. `whole` writes the piece's own sizes, with the unit all are in.
  */
-export function measureMarks(pr: Projector, list: readonly Measure[], length: LengthText, fs: number, move: (m: Measure) => Vec3, placed: Box[] = []) {
-  let out = '';
+export function measureMarks(pr: Projector, list: readonly Measure[], length: LengthText, fs: number, move: (m: Measure) => Vec3, placed: Box[] = [], whole = length) {
+  // Every line first, then every figure on its own ground: no line is drawn through a figure.
+  let lines = '', tags = '';
   for (const m of [...list].sort((a, b) => a.rank - b.rank)) {
     const shift = move(m), a0 = add(m.a, shift), b0 = add(m.b, shift);
     if (m.face && pr.facing && pr.facing([(a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2, (a0[2] + b0[2]) / 2], m.face) < .35) continue;
     const pa = pr(a0), pb = pr(b0), PA = pr(add(a0, m.offset)), PB = pr(add(b0, m.offset));
     if (!pa || !pb || !PA || !PB) continue;
-    const size = m.rank === 1 ? fs : fs * .92, label = length(m.length), d = [PB[0] - PA[0], PB[1] - PA[1]] as const, dl = Math.hypot(d[0], d[1]);
+    const size = m.rank === 1 ? fs : fs * .92, label = m.rank === 1 ? whole(m.length) : length(m.length), d = [PB[0] - PA[0], PB[1] - PA[1]] as const, dl = Math.hypot(d[0], d[1]);
     const tw = label.length * size * .62 + size * .8, th = size * 1.45;
     if (dl < (m.ordinate ? 2 : Math.min(tw, th * 2.2))) continue;
     let e = [PA[0] - pa[0], PA[1] - pa[1]], el = Math.hypot(e[0]!, e[1]!);
@@ -70,13 +71,14 @@ export function measureMarks(pr: Projector, list: readonly Measure[], length: Le
     placed.push(box);
     const k = 4, u = [d[0] / dl, d[1] / dl] as const, tick = (p: readonly [number, number]) =>
       line([p[0] - (u[0] + e[0]!) * k * .7, p[1] - (u[1] + e[1]!) * k * .7], [p[0] + (u[0] + e[0]!) * k * .7, p[1] + (u[1] + e[1]!) * k * .7], 'make-dim');
-    if (el) out += line(pa, [PA[0] + e[0]! * k, PA[1] + e[1]! * k], 'make-ext') + line(pb, [PB[0] + e[0]! * k, PB[1] + e[1]! * k], 'make-ext');
+    const group = `<g class="make-measure r${m.rank}${m.ordinate ? ' ord' : ''}">`;
+    lines += group; if (el) lines += line(pa, [PA[0] + e[0]! * k, PA[1] + e[1]! * k], 'make-ext') + line(pb, [PB[0] + e[0]! * k, PB[1] + e[1]! * k], 'make-ext');
     const level = (p: readonly [number, number]) => line([p[0] - e[0]! * 6, p[1] - e[1]! * 6], [p[0] + e[0]! * 6, p[1] + e[1]! * 6], 'make-dim');
-    out += `<g class="make-measure r${m.rank}${m.ordinate ? ' ord' : ''}">` + line(PA, PB, 'make-dim') + (m.ordinate ? level(PA) + level(PB) : tick(PA) + tick(PB))
-      + `<rect class="make-tag" x="${n1(box[0])}" y="${n1(box[1])}" width="${n1(tw)}" height="${n1(th)}" rx="${n1(th / 2)}"/>`
+    lines += line(PA, PB, 'make-dim') + (m.ordinate ? level(PA) + level(PB) : tick(PA) + tick(PB)) + '</g>';
+    tags += group + `<rect class="make-tag" x="${n1(box[0])}" y="${n1(box[1])}" width="${n1(tw)}" height="${n1(th)}" rx="${n1(th / 2)}"/>`
       + `<text class="make-tagt" font-size="${n1(size)}" x="${n1(cx)}" y="${n1(cy)}" text-anchor="middle" dominant-baseline="central">${label}</text></g>`;
   }
-  return out;
+  return lines + tags;
 }
 
 /** Gaps too narrow to write a figure inside (a door's reveal): arrows come in to each side from outside, as drawings
@@ -214,7 +216,7 @@ export function createMakeMarks({ studioCtx }: { readonly studioCtx: StudioConte
   }
 
   /** Everything Make writes over the model for its state, in screen pixels. */
-  function marksSvg(piece: MakePiece, state: MarksState, pr: Projector, offsetOf: (b: Board) => Vec3, length: LengthText, size: { w: number; h: number }, fs = 13) {
+  function marksSvg(piece: MakePiece, state: MarksState, pr: Projector, offsetOf: (b: Board) => Vec3, length: LengthText, size: { w: number; h: number }, fs = 13, whole = length) {
     const placed: Box[] = [];
     let out = '';
     // A build step: only the numbers of the parts it adds, the piece's own sizes would measure what is not there yet.
@@ -224,7 +226,7 @@ export function createMakeMarks({ studioCtx }: { readonly studioCtx: StudioConte
     if (state.measures) {
       const part = state.selected === null ? null : piece.parts.find(p => p.n === state.selected) ?? null;
       if (part) out = measureMarks(pr, partMeasures(part, state.apart < .05), length, fs, () => offsetOf(part.boards[0]!), placed);
-      else if (state.apart < .05) out = measureMarks(pr, pieceMeasures(piece).filter(m => !(state.open && m.part !== undefined)), length, fs, () => [0, 0, 0], placed);
+      else if (state.apart < .05) out = measureMarks(pr, pieceMeasures(piece).filter(m => !(state.open && m.part !== undefined)), length, fs, () => [0, 0, 0], placed, whole);
       else out = sizeLabels(pr, piece, offsetOf, length, fs, state.solidFronts && !state.open, placed);
     }
     if (state.numbers) out += numberMarks(pr, piece, offsetOf, size, fs, state.selected);

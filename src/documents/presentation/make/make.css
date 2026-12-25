@@ -12,7 +12,7 @@
 /* Measurements, drawn as the editor draws its own: hairlines and white rounded labels. */
 .make-dim{stroke:var(--ink);stroke-opacity:.62;stroke-width:1;fill:none}
 .make-ext{stroke:var(--ink);stroke-opacity:.3;stroke-width:1;fill:none}
-.make-tag{fill:var(--panel);fill-opacity:.94;stroke:color-mix(in srgb,var(--line) 70%,transparent);stroke-width:1}
+.make-tag{fill:var(--panel);stroke:color-mix(in srgb,var(--line) 70%,transparent);stroke-width:1}
 .make-tagt{fill:var(--ink);font-weight:600}
 .make-measure.r3 .make-tag{fill:var(--ink);fill-opacity:1;stroke:none}
 .make-measure.r3 .make-tagt{fill:var(--panel)}

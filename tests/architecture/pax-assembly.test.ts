@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { createPaxAssembly3d } from '../../src/documents/presentation/make/pax-assembly-3d';
+import { paxKitPicker } from '../../src/documents/presentation/make/pax-assembly-studio';
+import type { MakePiece } from '../../src/build/domain/make-parts';
 import { PAX_CHAPTERS, PAX_KITS, paxLayout, paxState } from '../../src/build/domain/pax-assembly';
 
 test('PAX mounting order puts each empty frame on its own track before adding any infill', () => {
@@ -86,4 +88,14 @@ test('rendered infills, rollers and guides follow their own frame while both cab
     }
     assert.deepEqual(parts.map(position), fixed);
   } finally { model.dispose(); }
+});
+
+test('the PAX guide is offered for a wardrobe the size of a kit or with sliding doors, on its own size, and for no other piece', () => {
+  const picker = (w: number, h: number, more: object = {}) => paxKitPicker({ size: { w, h, d: 60 }, sliding: undefined, piece: { design: {} }, ...more } as unknown as MakePiece);
+  const chosen = (markup: string) => /value="\d" selected>([^<]+)</.exec(markup)?.[1];
+  assert.equal(picker(205, 230), '');
+  assert.equal(picker(200, 230), '');
+  for (const { width, height } of PAX_KITS) assert.equal(chosen(picker(width, height)), `${width} × ${height} cm`);
+  assert.ok(chosen(picker(240, 230, { sliding: {} })));
+  assert.equal(picker(150, 201, { piece: { design: { product: 'sideboard' } } }), '');
 });

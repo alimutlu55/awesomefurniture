@@ -27,7 +27,6 @@
    "drawerFolded": 36
   },
   "warnings": [
-   "Estimated cost 996 is over your 900 budget.",
    "Some daily items sit outside the 60–150 cm prime zone. Frequent items are easier to use nearer to it."
   ],
   "sections": [
@@ -224,7 +223,6 @@
    "drawerFolded": 36
   },
   "warnings": [
-   "Estimated cost 1003 is over your 900 budget.",
    "Some daily items sit outside the 60–150 cm prime zone. Frequent items are easier to use nearer to it."
   ],
   "sections": [
@@ -602,7 +600,6 @@
    "drawerFolded": 12
   },
   "warnings": [
-   "Estimated cost 944 is over your 900 budget.",
    "Open folded shelves are 60 cm deep, so the back row is hidden. Drawers or pull-outs are easier to use.",
    "Some daily items sit outside the 60–150 cm prime zone. Frequent items are easier to use nearer to it."
   ],
@@ -981,7 +978,6 @@
    "drawerFolded": 24
   },
   "warnings": [
-   "Estimated cost 956 is over your 900 budget.",
    "Open folded shelves are 60 cm deep, so the back row is hidden. Drawers or pull-outs are easier to use."
   ],
   "sections": [
@@ -1169,9 +1165,7 @@
    "seasonalLitres": 322.75,
    "drawerFolded": 36
   },
-  "warnings": [
-   "Estimated cost 997 is over your 900 budget."
-  ],
+  "warnings": [],
   "sections": [
    {
     "width": 55,
@@ -1357,9 +1351,7 @@
    "seasonalLitres": 322.74,
    "drawerFolded": 24
   },
-  "warnings": [
-   "Estimated cost 925 is over your 900 budget."
-  ],
+  "warnings": [],
   "sections": [
    {
     "width": 71.4,

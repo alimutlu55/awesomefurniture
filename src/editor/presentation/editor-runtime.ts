@@ -274,7 +274,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         // What the workshop needs, by its tool; what is made further down is there once a person can press it.
         const workshop: Workshop = {
             ...(make ? { make: { open: () => { selectionState.toFurniture(); make.open(); } } } : {}),
-            ...(designCheckOn ? { check: { open: () => insight?.open(), tag: line => insight?.count(line) } } : {}),
+            ...(designCheckOn ? { check: { ...(priceEstimatesOn ? { note: 'Weights, safety and price' } : {}), open: () => insight?.open(), tag: line => insight?.count(line) } } : {}),
             storage: { open: () => { dom.$('#fitchip').click(); } },
             ...(drawingsOn ? { drawings: { open: trigger => drawings?.open(trigger), tag: line => { credits?.badge(line, 'technical-drawings'); } } } : {}),
             ...(features.on('moods') ? { pictures: { open: () => experience.pictures?.open() } } : {}),
@@ -295,7 +295,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const credits = features.on('credits') && creditsPlatform ? bindCreditWallet({ dom, lifetime, platform: creditsPlatform,
             toast: message => shell.toast(message), closeMenu: () => shell.closeDD(),
             signIn: () => account?.open({ reason: 'credits' }), track, legalPages }) : null;
-        const drawings = drawingsOn ? bindDrawingsViewer({ studioCtx: specOffered.studioCtx, dom, lifetime, scene: () => model.scene, closeMenu: () => shell.closeDD(), credits, track, producer: studio.name }) : null;
+        const drawings = drawingsOn ? bindDrawingsViewer({ studioCtx: specOffered.studioCtx, dom, lifetime, scene: () => model.scene, closeMenu: () => shell.closeDD(), credits, track, producer: studio.name,
+            toast: message => shell.toast(message), ...(designCheckOn ? { openCheck: () => { make?.act('make-done'); insight?.open(); } } : {}) }) : null;
         // Insight: the engine's design check, prices, passport and change history; fixes go through the editor's commands.
         const insight = designCheckOn ? bindInsightPanel({ dom, lifetime, scene: () => model.scene, engine, closeMenu: () => shell.closeDD(), toast: message => shell.toast(message),
             currency, setCurrency: next => { currency = next; }, priceEstimates: priceEstimatesOn, bringPanel: () => { leftBar.under(WORKSHOP); },

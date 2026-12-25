@@ -1,7 +1,7 @@
 import { type ManufacturingFinding, validateForManufacture } from '../drawings/manufacturing-validation';
 import type { BuildModel } from '../../../build/domain/build-model';
 import { type EngineFinding, type Fix, type RulePack, pieceOfMark, showPiece } from './engine-rules';
-import { bayUnder, splitFix } from './split-fix';
+import { bayUnder, type SplitFor, splitFix, splitOnce } from './split-fix';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /**
@@ -13,13 +13,17 @@ import type { StudioContext } from '../../../catalogue/domain/studio-context';
 
 /** About square: a door hinged against a wall stops a degree or two before it, at its handle. Degrees. */
 const OPEN_ENOUGH = 85;
-function fromFinding(studioCtx: StudioContext, model: BuildModel, f: ManufacturingFinding): EngineFinding {
+function fromFinding(studioCtx: StudioContext, model: BuildModel, splitFor: SplitFor, f: ManufacturingFinding): EngineFinding {
   const where = pieceOfMark(model, f.at?.mark ?? f.marks[0]), built = model.pieces.find(p => p.piece.id === where.piece);
   // Make's board list starts with the piece's cut boards in `pieceBoards` order, the order the check names boards by.
   const board = f.at?.board, boards = built && board !== undefined ? built.make.boards : [];
-  const fixes: Fix[] = [];
+  const fixes: Fix[] = [], needsPartition = f.fix === 'Add a partition';
+  let notSplit: string | undefined;
   if (where.piece !== undefined) {
-    if ((f.fix === 'Add a partition' || f.partition) && built) fixes.push(...splitFix(studioCtx, built, bayUnder(studioCtx, built, boards[board!])));
+    if ((needsPartition || f.partition) && built) {
+      const split = splitFix(splitFor, built, bayUnder(studioCtx, built, boards[board!]), 'shelf-span');
+      fixes.push(...split.fixes); notSplit = split.why;
+    }
     if (f.resize) fixes.push({ label: f.fix ?? 'Make it ' + f.resize.d + ' cm deep', action: { kind: 'set-size', piece: where.piece, axis: 'd', value: f.resize.d } });
     if (f.strip) fixes.push({ label: f.fix ?? 'Add a filler strip', action: { kind: 'wall-strip', piece: where.piece, ...f.strip } });
     // A pull-out behind sliding doors: the changes that free it, each one tap.
@@ -33,7 +37,8 @@ function fromFinding(studioCtx: StudioContext, model: BuildModel, f: Manufacturi
   const open = 'It is open enough to use; ' + (f.limit !== undefined ? `a filler at least ${f.limit} mm wide beside it gives its handle room, and lets it open square.` : 'a hinge that stops it there keeps it off what it meets.');
   return {
     id: 'manufacturing:' + f.id, pack: 'manufacturing', severity: f.severity === 'critical' ? 'blocking' : enough ? 'advice' : 'warning',
-    title: f.message, why: enough ? open : f.rule + (f.fix && (f.partition || !fixes.some(x => x.action.kind !== 'select-piece')) ? '. ' + f.fix + '.' : ''),
+    title: f.message, why: enough ? open : f.rule + (f.fix && (f.partition || !fixes.some(x => x.action.kind !== 'select-piece')) && !(needsPartition && notSplit) ? '. ' + f.fix + '.' : notSplit ? '.' : '')
+      + (notSplit ? ` ${notSplit}.` : ''),
     ...where, board,
     ...(f.measured !== undefined ? { measured: { value: f.measured, unit: 'mm' as const } } : {}),
     ...(f.limit !== undefined ? { limit: { value: f.limit, unit: 'mm' as const } } : {}),
@@ -44,5 +49,8 @@ function fromFinding(studioCtx: StudioContext, model: BuildModel, f: Manufacturi
 export const manufacturingPack: RulePack = {
   key: 'manufacturing',
   label: 'Manufacturing check',
-  evaluate: (model, studioCtx: StudioContext) => validateForManufacture(studioCtx, model.input).findings.map(f => fromFinding(studioCtx, model, f)),
+  evaluate: (model, studioCtx: StudioContext) => {
+    const splitFor = splitOnce(studioCtx, model);
+    return validateForManufacture(studioCtx, model.input).findings.map(f => fromFinding(studioCtx, model, splitFor, f));
+  },
 };
