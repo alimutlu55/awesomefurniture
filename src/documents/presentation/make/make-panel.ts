@@ -66,7 +66,7 @@ function partsList(ports: PanelView) {
     + `<b>${length(p.cut.length)} × ${length(p.cut.width)}</b></button>`).join('')}</div>`;
 
   const hardwareRows = piece.buy.length
-    ? `<div class="make-line make-title-line"><span>Hardware &amp; Components</span><span><b>${piece.buy.reduce((s, b) => s + b.qty, 0)} items</b></span></div>`
+    ? `<div class="make-line make-title-line"><span>Hardware &amp; Components</span><span class="sheet-only"><b>${piece.buy.reduce((s, b) => s + b.qty, 0)} items</b></span></div>`
       + `<div class="make-rows">${piece.buy.map(b => {
         const disp = hardwareDisplay(b);
         const inner = `${fittingIcon(b.kind)}<span class="make-name">${esc(disp.name)}`

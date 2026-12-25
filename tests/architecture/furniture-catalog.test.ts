@@ -37,11 +37,11 @@ function opened(change: Partial<FurnitureCatalogPorts> = {}) {
     title: () => head() ? texts('.page-title')[0]! : 'Add furniture', from: () => head()?.querySelector('.page-back')!.textContent, names: () => texts('.fc-tiles [data-fc-category] b'), pieces: () => texts('.fc-pieces .fc-product > span'), heads: () => texts('.fc-body .bar-head').map(text => text.replace(/\s+/g, ' ')) };
 }
 
-test('it opens on the categories, each with its count', () => {
+test('it opens on the categories, by their names', () => {
   const { names, title, texts, all } = opened();
   assert.equal(title(), 'Add furniture');
   assert.deepEqual(names(), platform.pages.map(category => category.label));
-  assert.deepEqual(texts('[data-fc-category="kitchen"] small'), ['25 models']);
+  assert.deepEqual(texts('[data-fc-category] small'), [], 'a category says its name alone');
   assert.equal(all('h2').length, 0, 'the lit button of the left bar says what the panel is');
 });
 
