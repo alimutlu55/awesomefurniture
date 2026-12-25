@@ -27,7 +27,7 @@ function editor(chosen: Chosen, make: { active: boolean } | null = null) {
     dividers: [{ i: 0, orientation: 'vertical', x: 45, y0: 155, y1: 200 }, { i: 1, orientation: 'horizontal', y: 120, x0: 0, x1: 95 }] });
   const interaction = createInteractionState(), classes = new Set<string>();
   const root = { activeElement: null as unknown }, wizard = { hidden: true };
-  const app = { dataset: {} as Record<string, string>, classList: { contains: (name: string) => classes.has(name) }, getRootNode: () => root };
+  const app = { dataset: {} as Record<string, string>, classList: { contains: (name: string) => classes.has(name) }, getRootNode: () => root, querySelectorAll: () => [] };
   const near = chosen !== 'nothing', inside = near && chosen !== 'the piece';
   const changes = createChanges(), selection = selectionOf(model, { focusOn: near, deep: inside, leaf: chosen === 'a door' ? { wardrobe: 1, bay: 0, key: '0.0.0' } : null,
     board: chosen === 'a board' ? { wardrobe: 1, bay: 0, item: 1, edge: 'top' } : null,
