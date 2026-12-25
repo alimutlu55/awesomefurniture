@@ -61,7 +61,7 @@ test('result cards show owned-item fit without internal scores or variant tags',
   geometry:{plannerConfig:()=>({needs}),ih:()=>220},plannerState:{ideas:[plan]}});
  presenter.renderIdeas();
  const html=elements['#ideas'].innerHTML;
- assert.match(html,/#1 Best match/);assert.match(html,/10 of 10 items fit/);assert.doesNotMatch(html,/growth fit|Quality|Access|Family variant|trade-offs/);
+ assert.match(html,/<h4><span>Best match</);assert.match(html,/10 of 10 items fit/);assert.doesNotMatch(html,/growth fit|Quality|Access|Family variant|trade-offs/);
  assert.match(html,/10 \/ 10/);
  assert.doesNotMatch(html,/<p\b|<details\b|Why this plan|short<\/span>/);
  assert.match(html,/data-idea="0"/);

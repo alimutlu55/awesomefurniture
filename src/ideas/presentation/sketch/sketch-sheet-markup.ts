@@ -25,7 +25,7 @@ const size = (key: string, label: string, short: string) =>
 export const SHEET_MARKUP = `<header class="sk-head"><b class="sk-title">Sketch</b>`
   + `<span class="sk-steps">${rail('data-act="undo"', ICONS.undo, 'Undo')}${rail('data-act="redo"', ICONS.redo, 'Redo')}</span>`
   + `<span class="sk-sizes">${shut}<span class="sk-size" hidden>${size('w', 'Width', 'W')}${size('h', 'Height', 'H')}</span>${size('d', 'Depth', 'D')}</span>`
-  + `<button type="button" class="sk-done" data-act="close" aria-label="Done"><span class="sk-long">Done</span><span class="sk-short" aria-hidden="true">×</span></button></header>`
+  + `<button type="button" class="sk-leave" data-act="leave" aria-label="Cancel"><span class="sk-long">Cancel</span><span class="sk-short" aria-hidden="true">×</span></button></header>`
   + `<nav class="sk-rail" role="toolbar" aria-label="Sketch">`
   + rail('data-tool="move" aria-pressed="false"', ICONS.move, 'Move', 'V') + rail('data-tool="draw" aria-pressed="true"', ICONS.draw, 'Draw', 'P')
   + rail('data-tool="erase" aria-pressed="false"', ICONS.erase, 'Erase', 'E') + '<hr class="sk-rail-line">'

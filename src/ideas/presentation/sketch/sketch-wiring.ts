@@ -59,10 +59,10 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     check: sketch => commands.check(sketch, mode === 'redraw' ? active().state : undefined),
     cornerOffer: design => cornerOffer(design),
     finish,
-    // A new piece left unbuilt is kept as a draft: Draw your own opens on it again. The first time Sketch opens, it is
-    // presented (its intro card); closed, the card goes too.
+    // A new piece the editor closes the sheet over is kept as a draft: Draw your own opens on it again. One the person
+    // discards is not. The first time Sketch opens, it is presented (its intro card); closed, the card goes too.
     shown: open => {
-      if (open) { closePanels(); intro.offer(); } else { intro.close(); if (mode === 'new' && !built && sheet.drawing.panels.length) draft = sheet.drawing; }
+      if (open) { closePanels(); intro.offer(); } else { intro.close(); if (mode === 'new' && !built) draft = sheet.drawing.panels.length ? sheet.drawing : null; }
     },
   });
   const intro = createIntroCard({

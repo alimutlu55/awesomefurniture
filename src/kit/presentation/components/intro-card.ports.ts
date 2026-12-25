@@ -3,6 +3,8 @@ export interface IntroMedia {
   readonly kind: 'video' | 'image';
   /** A bundled asset's URL (`new URL('./clip.mp4', import.meta.url).href`), so it is served from any studio's address. */
   readonly src: string;
+  /** A clip's picture, shown until it plays: its last moment, which says what the slide says. */
+  readonly poster?: string;
   /** What it shows, for someone who cannot see it. */
   readonly label: string;
 }
@@ -26,7 +28,7 @@ export interface IntroCardPorts {
   intro: Intro;
   /** The viewer's browser storage, where the intros they have seen are kept; null where it is unavailable. */
   storage(): Storage | null;
-  /** Whether the viewer asked for less motion: clips then wait to be played. */
+  /** Whether the viewer asked for less motion: clips then stand as their picture until they are played. */
   reducedMotion(): boolean;
   /** Told when the card is shown, and how it was left (finished, closed, at which slide). */
   seen?(event: { id: string; how: 'shown' | 'finished' | 'closed'; slide: number }): void;

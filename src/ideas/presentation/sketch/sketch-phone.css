@@ -1,4 +1,4 @@
-/* Sketch on a phone (its desk is sketch.css, which this follows): the drawing is never covered. Done, Undo, Redo and Build over it; under it one bar, of tools, that what is picked,
+/* Sketch on a phone (its desk is sketch.css, which this follows): the drawing is never covered. Cancel, Undo, Redo and Build over it; under it one bar, of tools, that what is picked,
  * the fittings, the sizes and More each take the place of, in one row swept across. */
 @media (max-width:640px){
   .sketch-sheet{--bar:68px;grid-template-columns:minmax(0,1fr);grid-template-rows:50px minmax(0,1fr) var(--bar);grid-template-areas:"head" "stage" "bar"}
@@ -6,8 +6,8 @@
   .sk-head,.sk-foot{display:contents}
   .sk-title,.sk-wide,.sk-clear,.sk-start,.sk-catalog,.sk-rail-line,.sk-long,.sk-status.is-hint,.sketch-sheet:not(.has-doors) .sk-inside{display:none}
   .sk-short{display:inline}
-  .sk-done,.sk-steps,.sk-build{grid-area:head;align-self:center;justify-self:start}
-  .sk-done{width:40px;height:40px;margin-left:6px;padding:0;font-size:22px;font-weight:400;line-height:1;background:transparent;color:var(--ink)}
+  .sk-leave,.sk-steps,.sk-build{grid-area:head;align-self:center;justify-self:start}
+  .sk-leave{width:40px;height:40px;margin-left:6px;padding:0;font-size:22px;font-weight:400;line-height:1;background:transparent;color:var(--ink)}
   .sk-steps{display:flex;margin-left:52px}
   .sk-steps .sk-rail-btn{width:44px;height:42px;padding:0;align-content:center}
   .sk-steps span{display:none}
@@ -51,7 +51,7 @@
   .sk-card .product-art{width:52px;height:38px}
   /* Typing: the bar sits on the keyboard, the piece over it. */
   .sketch-sheet.is-typing{grid-template-rows:0 minmax(0,1fr) var(--bar)}
-  .is-typing .sk-done,.is-typing .sk-steps,.is-typing .sk-build,.sketch-sheet.is-typing::before{display:none}
+  .is-typing .sk-leave,.is-typing .sk-steps,.is-typing .sk-build,.sketch-sheet.is-typing::before{display:none}
 }
 /* A finger leaves its hover on the tool it tapped: every tool keeps its own look, chosen or not. */
 @media (hover:none){

@@ -60,7 +60,7 @@ test('a style card cannot silently replace the selected board', () => {
   const card = styleCard(style, style.name, 'style-key', undefined, { current, shapes: [] });
   assert.doesNotMatch(card, /data-style-finish/);
   assert.match(card, /disabled/);
-  assert.match(card, /Not in this finish/);
+  assert.match(card, /Needs another finish|Needs matte colour or real wood|Needs a plain or wood finish/);
 });
 
 test('whole cabinet and individual door styles keep the selected finishes and their links', () => {
@@ -131,4 +131,13 @@ test('choosing a metal pull from push to open changes the finish, kind and size 
   const h = resolveHandle(PLATFORM_STUDIO, state.materials);
   assert.deepEqual([h.kind.key, h.size, h.finish, h.none], ['bridge', 192, 'dark_bronze', false]);
   assert.equal(steps(), 2);
+});
+
+test('a pull-down rail put in by hand goes in, and the wardrobe takes them from then on', () => {
+  const { state, edit } = wardrobe();
+  Object.assign(state, { h: 240, d: 64, secs: [[]] });
+  assert.equal(!!state.profile.allowLift, false);
+  edit.addMod0('lift');
+  assert.deepEqual(state.secs[0]!.map(it => it.k), ['lift']);
+  assert.equal(state.profile.allowLift, true);
 });

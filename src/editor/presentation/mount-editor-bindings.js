@@ -87,7 +87,7 @@ export function mountEditorBindings(ports) {
         feel: () => { if (!dom.matchMedia('(prefers-reduced-motion: reduce)').matches) try { dom.navigator.vibrate?.(5); } catch { /* Optional hardware capability. */ } } });
     bindFitToRoomFields({ dom, model, sceneCommands, lifetime, shell, track });
     const panelCommands = tools.scoped(commands), picker = tools.picker, measure = tools.measuring;
-    const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, scope: tools.scope, picking, followers: resources.followers, lifetime, studioCtx });
+    const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, scope: tools.scope, picking, followers: resources.followers, lifetime, studioCtx, openFinish: () => openControls('fronts') });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
     const piece = () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined, widths = () => geometry.widths();
     // The Fronts panel. The inspector draws it for one piece; then each of these hears, in this order: the doors' row, what
@@ -387,7 +387,7 @@ export function mountEditorBindings(ports) {
         several: tools.several, toFix: checked.toFix, selection: selectionNow, wholePiece: () => furnitureKind(model.activeCabinet().state), capabilities, allowed });
     lifetime.cleanup(checked.listen(() => leftBar.refresh()));
     const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: () => doors.placing() ? [] : tools.tools(), suggest, suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
-        used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:leafToolState({ selectionState, model, frontMotion }),
+        say: message => shell.toast(message), used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:leafToolState({ selectionState, model, frontMotion }),
         allowed,
         getSelection: () => {
             viewModes.sync();
