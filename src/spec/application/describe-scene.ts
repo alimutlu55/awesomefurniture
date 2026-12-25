@@ -11,7 +11,7 @@ import { roomHeight, type Skirting, wallFace, wallLine } from '../../design/doma
 import { skirtingOf } from '../../room/domain/skirting';
 import type { Studio } from '../../design/domain/studio/studio';
 import { ceilingFrame } from '../../room/domain/studio-ceiling';
-import { areaOf, insideOutline, planRooms } from '../../room/domain/room-polygons';
+import { planRooms, roomArea } from '../../room/domain/room-polygons';
 import { wallSides } from '../../room/domain/studio-draw';
 import { resolveShape, sectionOrigins } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { fixturePlace } from '../../room/domain/fixtures/fixture-place';
@@ -321,7 +321,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
             sill: o.sill, x: r1((line?.a.x ?? 0) + (line?.ux ?? 0) * o.offset), z: r1((line?.a.z ?? 0) + (line?.uz ?? 0) * o.offset), ...(o.kind === 'door' ? { hinge: o.hinge ?? 'left', swing: o.swing ?? 'in' } : {}) })),
         };
       }),
-      rooms: order.map((i, n) => ({ room: n + 1, area: Math.round(areaOf(insideOutline(studio, found[i]!.floor)) / 100) / 100,
+      rooms: order.map((i, n) => ({ room: n + 1, area: Math.round(roomArea(studio, found[i]!.floor) / 100) / 100,
         walls: round[i]!.map(w => wallNumber(w.id)), corners: [...new Set(found[i]!.floor.map(c => partNumber(c.id)))] })),
       fixtures: (studio.fixtures ?? []).map((f, n) => {
         const wall = studio.walls.find(w => w.id === f.wall), face = wall && wallFace(studio, wall);
