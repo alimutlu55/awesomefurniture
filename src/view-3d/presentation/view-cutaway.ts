@@ -26,8 +26,9 @@ export interface ViewCutawayPorts {
     keptWall(): string | undefined;
     hide(hidden: (family: 'fixture' | 'furnishing', id: string) => boolean): void;
   } | null;
-  /** The parts kitchen units share (worktops, plinths): they hide with their units. */
-  readonly runs: { hide(hidden: (unit: number) => boolean): void } | null;
+  /** The parts kitchen units share. Worktops and plinths hide with their units; a splashback hangs on the wall, so it is
+   * a body of its own (`bodies`), which the rule asks as it asks a wall cabinet. */
+  readonly runs: { bodies(): readonly ViewBody[]; hide(hidden: (unit: number) => boolean, gone: (part: PieceRef) => boolean): void } | null;
   /** Told which cabinets stepped aside (their ids, spaced) whenever that changes: for assistive tools and checks. */
   mark?(cabinets: string): void;
 }
@@ -48,13 +49,14 @@ export function createViewCutaway(studioCtx: StudioContext, ports: ViewCutawayPo
   const material = new THREE.LineDashedMaterial({ color: new THREE.Color('#8d7d65').convertSRGBToLinear(), toneMapped: false, dashSize: 5, gapSize: 4, transparent: true, opacity: .8, depthTest: false });
   /** Piece → seconds it has been out of the way while still hidden. */
   const hidden = new Map<string, number>();
-  let drawn = '', marked = '', bodies: readonly ViewBody[] = [], of: Studio | undefined, stamp = '';
+  let drawn = '', marked = '', pieces: readonly ViewBody[] = [], shared: readonly ViewBody[] = [], bodies: readonly ViewBody[] = [], of: Studio | undefined, stamp = '';
 
   /** The pieces of the room as boxes, made again only when the room, a cabinet or its place changes. */
   function read() {
     const { studio, cabinets } = ports.room();
-    const next = placedKey(cabinets, drawnSettings);
-    if (studio !== of || next !== stamp) { of = studio; stamp = next; bodies = roomOf(studioCtx, studio, cabinets).bodies; }
+    const next = placedKey(cabinets, drawnSettings), parts = ports.runs?.bodies() ?? [], changed = studio !== of || next !== stamp;
+    if (changed) { of = studio; stamp = next; pieces = roomOf(studioCtx, studio, cabinets).bodies; }
+    if (changed || parts !== shared) { shared = parts; bodies = [...pieces, ...parts]; }
     return { studio, cabinets };
   }
 
@@ -76,9 +78,9 @@ export function createViewCutaway(studioCtx: StudioContext, ports: ViewCutawayPo
     for (const key of hidden.keys()) if (!present.has(key)) hidden.delete(key);
     const groups = ports.groups();
     cabinets.forEach((c, i) => { const g = groups[i]; if (g) g.visible = !hidden.has('cabinet:' + c.id); });
-    ports.runs?.hide(unit => hidden.has('cabinet:' + unit));
+    ports.runs?.hide(unit => hidden.has('cabinet:' + unit), part => hidden.has(name(part)));
     ports.studio?.hide((family, id) => hidden.has(family + ':' + id));
-    const aside = bodies.filter(b => hidden.has(name(b.key)));
+    const aside = pieces.filter(b => hidden.has(name(b.key)));
     const key = aside.map(b => [name(b.key), b.x, b.z, b.angle, b.width, b.depth].join()).join('|');
     if (key !== drawn) { drawn = key; drawOutlines(aside); }
     const ids = hiddenIds().join(' ');

@@ -31,12 +31,13 @@ export interface Studio2DPlannerPorts {
   readonly sceneCommands: Pick<ReturnType<typeof import('../../layout/application/commands/scene-commands').createSceneCommands>,
     'editStudio' | 'standingAgainst' | 'carryWardrobes' | 'previewTranslation' | 'previewRotation' | 'restorePose' | 'settleCabinet' | 'studioProblem' | 'followCeilings'
     | 'dragPiece' | 'restorePiece' | 'previewPiece'>;
-  readonly history: Pick<DesignHistory, 'begin'>;
+  readonly history: Pick<DesignHistory, 'begin' | 'step' | 'undoCount'>;
   readonly selectionState: Pick<Selection, 'viewMode' | 'studioView' | 'room' | 'focusOn' | 'change'>;
   readonly changes: Pick<Changes, 'together'>;
   readonly callbacks: {
     onSwitch3D?: () => void;
     clearFurnitureFocus: () => void;
+    undo: () => void;
     /** A wall was tapped, and is chosen: what waits for one goes on it. */
     wallTapped: () => void;
   };
@@ -263,7 +264,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     const guides = planPieces.active() ? planPieces.guides() : gestures.getGuides();
     const drawState = gestures.getWallDrawState();
     drawDrag(guides, drawState);
-    if (gestures.getTool() === 'wall') drawBar.show(!!drawState);
+    if (gestures.getTool() === 'wall') drawBar.show(!!drawState, !!drawState || drawnSince());
     offerWallPoint(studio, sel);
     const markup = renderPlanLabels(layoutPlanLabels({ studioCtx, studio: studio ?? null, wardrobes: model.scene.wardrobes,
       transform, selection: sel, activeCabinet: actCab, guides, drawing: drawState, exclusions: coveredByControls(),
@@ -281,11 +282,17 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     const { left, top } = svg.getBoundingClientRect();
     return createTransform(transform).toScene(x - left, y - top);
   });
-  const drawBar = createDrawWallBar(document, $('#view'), () => { stopDrawing(); });
+  const drawBar = createDrawWallBar(document, $('#view'), {
+    undo: () => { if (!gestures.dropWallStart() && drawnSince()) callbacks.undo(); },
+    done: () => { stopDrawing(); },
+  });
+  /** Where the design stood when Draw wall was opened: Undo in its bar goes no further back. */
+  let openedAt = 0;
+  const drawnSince = () => history.undoCount > 0 && history.step > openedAt;
   /** Draw wall: one tap starts a wall and the next ends it, wall after wall, until Done or Escape. */
   function drawWalls() {
     if (selectionState.room) selectionState.change({ room: null });
-    gestures.setTool('wall'); svg.classList.add('drawing-wall'); drawBar.show(false);
+    gestures.setTool('wall'); svg.classList.add('drawing-wall'); openedAt = history.step; drawBar.show(false, false);
   }
   function stopDrawing() { gestures.cancelDrawing(); svg.classList.remove('drawing-wall'); drawBar.hide(); }
   const cancelAll = () => { for (const r of turners) r.finish(true); planPieces.finish(true); };

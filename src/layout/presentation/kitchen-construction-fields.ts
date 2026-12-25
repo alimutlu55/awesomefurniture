@@ -41,7 +41,7 @@ export function bindKitchenConstruction(ports: BindKitchenConstructionPorts & { 
   dom.$('#sliders').append(root);
   root.insertAdjacentHTML('beforeend', '<p class="corner-joint-summary" role="status" hidden></p>');
   // Width, height and depth stand over it: what a workshop sets is one tap further.
-  root.insertAdjacentHTML('beforeend', '<details class="size-fold bar-fold"><summary><b>Construction</b><small>Plinth, panels and thicknesses</small></summary></details>');
+  root.insertAdjacentHTML('beforeend', '<details class="size-fold bar-fold"><summary><b>Construction</b><small>Advanced settings</small></summary></details>');
   const fold = root.querySelector('details')!;
   for (const parameter of FIELDS) {
     const key = keyOf(parameter), { label, min, max } = numberField(parameter);

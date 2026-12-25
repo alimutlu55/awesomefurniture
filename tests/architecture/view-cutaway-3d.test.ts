@@ -9,7 +9,9 @@ import * as THREE from 'three';
 import { kitchenUnit } from '../../src/design/domain/kitchen/kitchen-units';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
 import { wallLine, type Studio } from '../../src/design/domain/studio/studio';
+import { decorCatalog } from '../../src/catalogue/domain/materials/decor-catalog';
 import { createViewCutaway } from '../../src/view-3d/presentation/view-cutaway';
+import { createKitchenRunRenderer } from '../../src/view-3d/presentation/kitchen-run-renderer';
 import { nothingChosen, type EditorCabinet } from '../../src/editing/application/projects/editor-scene';
 import type { PieceRef } from '../../src/room/domain/view-cutaway';
 
@@ -28,7 +30,7 @@ function stage(cabinets: EditorCabinet[], studio: Studio | undefined = room) {
   const cutaway = createViewCutaway(PLATFORM_STUDIO, {
     scene, groups: () => groups, room: () => ({ studio, cabinets }), aim: () => ({ subject, focus: { x: 0, z: 160 } }),
     studio: { frame: (_camera, _dt, lowered = []) => { seen.lowered = lowered; }, keptWall: () => undefined, hide: hidden => { seen.pieces = hidden; } },
-    runs: { hide: hidden => { seen.runs = hidden; } }, mark: ids => { seen.marked = ids; },
+    runs: { bodies: () => [], hide: hidden => { seen.runs = hidden; } }, mark: ids => { seen.marked = ids; },
   });
   const look = (x: number, y: number, z: number, dt = .016) => { camera.position.set(x, y, z); cutaway.frame(camera, dt); };
   return { scene, groups, seen, cutaway, look, select: (id: number | null) => { subject = id === null ? null : { family: 'cabinet', id: String(id) }; } };
@@ -83,4 +85,25 @@ test('the room\'s own pieces are asked for by family and id, and a cabinet taken
   cabinets.pop();
   s.look(0, 320, 900);
   assert.deepEqual(s.cutaway.hiddenIds(), []);
+});
+test('from behind the kitchen: the splashback and the tall unit\'s stretch of plinth hide too, and come back in front', () => {
+  const marble = { ...kitchen('base').materials, backsplashDecorId: decorCatalog.find(d => d.id.endsWith('-backsplash-12'))!.id };
+  const cabinets = [unit(1, 'base', 'w3', 100), unit(2, 'tall', 'w3', 160)].map(c => ({ ...c, state: { ...c.state, materials: marble } })) as EditorCabinet[];
+  const scene = new THREE.Scene(), grey = () => new THREE.MeshStandardMaterial(), groups = cabinets.map(() => new THREE.Group()), camera = new THREE.PerspectiveCamera();
+  const runs = createKitchenRunRenderer(PLATFORM_STUDIO, scene, { M: grey, wood: grey, shade: color => color });
+  runs.sync(cabinets);
+  const cutaway = createViewCutaway(PLATFORM_STUDIO, { scene, groups: () => groups, runs, studio: null, room: () => ({ studio: room, cabinets }), aim: () => ({ subject: null, focus: { x: 0, z: 160 } }) });
+  const boards = (kind: string) => runs.group.children.filter((o): o is THREE.Mesh => o.userData.kitchenSpan === kind);
+  const long = () => { const g = boards('plinth')[0]!.geometry; g.computeBoundingBox(); return Math.round(g.boundingBox!.max.x - g.boundingBox!.min.x); };
+  assert.equal(boards('backsplash').length, 1, 'one over the base unit, none on the tall unit\'s own panels');
+  const whole = long();
+  camera.position.set(0, 320, 900); cutaway.frame(camera, .016);
+  assert.deepEqual(groups.map(g => g.visible), [true, false]);
+  assert.equal(boards('backsplash')[0]!.visible, false);
+  assert.equal(boards('worktop')[0]!.visible, true, 'the worktop is looked over');
+  assert.ok(boards('plinth')[0]!.visible && long() < whole - 50, 'the plinth stays under the base unit only');
+  camera.position.set(0, 320, -900); cutaway.frame(camera, 1);
+  assert.equal(boards('backsplash')[0]!.visible, true);
+  assert.equal(long(), whole);
+  cutaway.dispose(); runs.dispose();
 });

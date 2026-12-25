@@ -383,6 +383,14 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
     scheduleRefresh();
   }
 
+  /** Takes back the first end of a wall that has no other yet; false when there is none. */
+  function dropWallStart(): boolean {
+    if (!wallDrawStart) return false;
+    wallDrawStart = wallDrawCurrent = wallPress = null;
+    scheduleRefresh();
+    return true;
+  }
+
   function cancelDrawing() {
     wallDrawStart = null;
     wallDrawCurrent = null;
@@ -392,7 +400,7 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
   return {
     onPointerDown, onPointerMove, onPointerUp, onWheel,
     isEditing: () => !!drag && drag.kind !== 'pan' && drag.kind !== 'pinch',
-    extendWall, setTool, getTool: () => activeTool, cancelDrawing,
+    extendWall, setTool, getTool: () => activeTool, cancelDrawing, dropWallStart,
     getWallDrawState: (): WallDraft | null => wallDrawStart && wallDrawCurrent ? { start: wallDrawStart, current: wallDrawCurrent } : null,
     getWallActionTarget: () => wallActionTarget,
     clearWallActionTarget: () => { wallActionTarget = null; scheduleRefresh(); },

@@ -312,6 +312,7 @@ export function mountEditorBindings(ports) {
         dom, model, sceneCommands, history, selectionState, changes,
         callbacks: {
             clearFurnitureFocus: () => inspector.clearFocus(),
+            undo: () => inspector.undo(),
             wallTapped: room.giveWaiting,
         },
         listen: lifetime.listen,
