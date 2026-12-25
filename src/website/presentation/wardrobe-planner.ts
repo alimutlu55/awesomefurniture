@@ -4,8 +4,7 @@ import { resizeFrame } from '../../furniture/domain/sketch/sketch-edits';
 import type { SketchDrawing } from '../../ideas/domain/sketch/sketch-panels';
 import { readInk } from '../../ideas/domain/sketch/ink/ink-read';
 import { drawingFromSketch, recognize, tidyFrame } from '../../ideas/domain/sketch/sketch-recognize';
-import { EMPTY_CELL, SKETCH_VERSION, mm, type Sketch, type SketchNode } from '../../design/domain/sketch/sketch';
-import { sketchInterior } from '../../furniture/domain/sketch/sketch-layout';
+import { mm } from '../../design/domain/sketch/sketch';
 import { sketchCanvasMarkup } from '../../ideas/presentation/sketch/sketch-canvas';
 import { createSketchView } from '../../ideas/presentation/sketch/sketch-view';
 import { emptyWardrobe } from './wardrobe-hero';
@@ -17,44 +16,6 @@ const ENGLISH_HINT = 'Draw a line across for a shelf, or up and down for a divid
 const ENGLISH_INVALID = 'Enter a {name} between {min} and {max} cm.';
 const CM_PER_INCH = 2.54;
 
-/** Builds a clean, always-valid parametric wardrobe layout for the hero's quick-start buttons. */
-function presetSketch(kind: string, size: Size): Sketch {
-  if (kind === 'clear') return emptyWardrobe(size);
-  const { W, H } = sketchInterior(size);
-  const topShelfY = H >= 150 ? mm(H - 38) : null;
-  const midShelfY = H >= 150 ? mm(H * 0.48) : null;
-  const withTopShelf = (lower: SketchNode = EMPTY_CELL): SketchNode =>
-    topShelfY ? { axis: 'h', at: topShelfY, a: lower, b: EMPTY_CELL } : lower;
-  const stackedShelves = (): SketchNode => {
-    if (!topShelfY || !midShelfY) return EMPTY_CELL;
-    const lowY = mm(midShelfY * 0.5), highY = mm(midShelfY + (topShelfY - midShelfY) * 0.5);
-    return {
-      axis: 'h', at: topShelfY, b: EMPTY_CELL,
-      a: {
-        axis: 'h', at: midShelfY,
-        a: { axis: 'h', at: lowY, a: EMPTY_CELL, b: EMPTY_CELL },
-        b: { axis: 'h', at: highY, a: EMPTY_CELL, b: EMPTY_CELL },
-      },
-    };
-  };
-  const wantedBays = kind === 'three-bay' ? 3 : 2;
-  const bays = Math.min(wantedBays, Math.max(1, Math.floor(W / 44)));
-  let root: SketchNode;
-  if (bays <= 1) {
-    root = withTopShelf();
-  } else if (bays === 2) {
-    const x1 = mm(W / 2);
-    root = { axis: 'v', at: x1, a: withTopShelf(), b: midShelfY ? withTopShelf({ axis: 'h', at: midShelfY, a: EMPTY_CELL, b: EMPTY_CELL }) : withTopShelf() };
-  } else {
-    const x1 = mm(W / 3), x2 = mm((W * 2) / 3);
-    root = {
-      axis: 'v', at: x1, a: withTopShelf(),
-      b: { axis: 'v', at: x2, a: stackedShelves(), b: withTopShelf() },
-    };
-  }
-  return { version: SKETCH_VERSION, w: mm(size.w), h: mm(size.h), d: mm(size.d), root };
-}
-
 /** The marketing page's wardrobe planner, built with the studio's items. */
 export function createWardrobePlanner({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createWardrobePlanner');
@@ -62,8 +23,8 @@ export function createWardrobePlanner({ studioCtx }: { readonly studioCtx: Studi
   /**
    * The wardrobe designer page's drawing (wardrobe-hero.ts): the empty carcass for the size typed, and lines drawn in it
    * freely, as ink, become boards when the pen lifts, read as Sketch reads them (`readInk`: across a shelf, up and down a
-   * divider, snapped to the boards they meet; a scratch-out takes one away). Visitors can also switch units (cm / in) or
-   * apply a one-click 2-bay / 3-bay starter layout. Undo takes the last line back. Build it in 3D (and the header's link)
+   * divider, snapped to the boards they meet; a scratch-out takes one away). Visitors can also switch units (cm / in).
+   * Undo takes the last line back. Build it in 3D (and the header's link)
    * opens the editor on the piece as drawn; untouched, it takes someone who has used the editor before (`returning`) back
    * to their latest design (`landingEditorHref`).
    */
@@ -72,7 +33,6 @@ export function createWardrobePlanner({ studioCtx }: { readonly studioCtx: Studi
     const inputs = Array.from(root.querySelectorAll<HTMLInputElement>('.wardrobe-measurements input'));
     const suffixes = Array.from(root.querySelectorAll<HTMLElement>('[data-unit-suffix]'));
     const unitButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-unit-choice]'));
-    const presetButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-sketch-preset]'));
     const status = root.querySelector<HTMLElement>('.wardrobe-planner-status')!;
     const card = root.querySelector<HTMLElement>('[data-wardrobe-sketch]')!;
     const undo = root.querySelector<HTMLButtonElement>('[data-wardrobe-undo]')!;
@@ -165,15 +125,6 @@ export function createWardrobePlanner({ studioCtx }: { readonly studioCtx: Studi
       unitButtons.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.unitChoice === unit)));
     };
     unitButtons.forEach(btn => btn.addEventListener('click', () => setUnit(btn.dataset.unitChoice === 'in' ? 'in' : 'cm')));
-
-    presetButtons.forEach(btn => btn.addEventListener('click', () => {
-      if (inputs.some(input => !input.validity.valid)) return;
-      const kind = btn.dataset.sketchPreset ?? 'clear';
-      const next = presetSketch(kind, typed());
-      if (kind !== 'clear') once('landing_sketch_drawn');
-      change(drawingFromSketch(next));
-      frame();
-    }));
 
     const applyInputs = () => {
       const invalid = inputs.find(input => !input.validity.valid);

@@ -97,7 +97,7 @@ export function startMarketing({ track, loadCatalog, returning = false }: {
     let pendingControl: HTMLButtonElement | null = null;
     const captureEarlyTap = (event: Event) => {
       if (mounted) return;
-      const button = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-sketch-preset], [data-unit-choice]');
+      const button = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-unit-choice]');
       if (button) pendingControl = button;
     };
     wardrobePlanner.addEventListener('click', captureEarlyTap);

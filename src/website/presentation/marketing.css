@@ -212,14 +212,12 @@ nav a.l:hover, .guides-nav:hover { border-bottom-color: var(--pigment); }
 .wardrobe-undo[hidden] { display: none; }
 .wardrobe-undo:hover { color: var(--pigment); border-color: var(--pigment); }
 .wardrobe-hook-controls { display: grid; gap: 8px; min-width: 0; }
-.wardrobe-quickbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.wardrobe-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.quickbar-label { color: var(--muted); font: 500 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; margin-right: 2px; }
-.wardrobe-presets button, .unit-toggle button {
+.wardrobe-quickbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.unit-toggle button {
   min-height: 28px; padding: 0 9px; border: 1px solid var(--rule-strong); background: color-mix(in srgb, var(--ground) 72%, transparent);
   color: var(--ink); cursor: pointer; font: 500 12px/1 var(--mono); transition: background .15s, color .15s, border-color .15s;
 }
-.wardrobe-presets button:hover, .unit-toggle button:hover { border-color: var(--pigment); color: var(--pigment); }
+.unit-toggle button:hover { border-color: var(--pigment); color: var(--pigment); }
 .unit-toggle { display: inline-flex; }
 .unit-toggle button + button { margin-left: -1px; }
 .unit-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--ground); border-color: var(--ink); position: relative; z-index: 1; }

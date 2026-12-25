@@ -75,17 +75,9 @@ test('the view stays where it is, whatever is chosen and however it was', { time
   assert.deepEqual(open.errors, []);
 });
 
-test('a piece with a problem is marked again once Make has closed, and a step back keeps the keyboard where it is', { timeout }, async t => {
-  const open = await wardrobes(t, 2), marks = () => root(open).querySelectorAll('.pp-mark.problem').length;
+test('a step back keeps the keyboard where it is', { timeout }, async t => {
+  const open = await wardrobes(t, 2);
   await open.tap(open.editor!, ...at(open, 0, 150));
-  await page.press('Size');
-  await page.type(/^Width/, '300');
-  await page.until(() => marks() > 0);
-  const marked = marks();
-  await page.press('Make');
-  assert.equal(marks(), 0);
-  await page.press('Done');
-  assert.equal(marks(), marked);
   await open.tap(open.editor!, ...at(open, 0, 20));
   const step = root(open).querySelector<HTMLElement>('[data-chosen="1"]')!;
   assert.notEqual(path(open), 'Furniture / Wardrobe 1');

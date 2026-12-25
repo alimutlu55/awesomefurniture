@@ -34,7 +34,7 @@ readonly make?: Readonly<Pick<ReturnType<typeof import('../../documents/presenta
 /** What a tool opens of what the workshop needs (drawings-page.ts); a business without it has no such tool here. */
 readonly workshop: import('./drawings-page').Workshop;
 /** What the design check says of the design as it is now (check-watch.ts). */
-readonly checked: Pick<import('./check-watch').CheckWatch, 'toFix' | 'faulty' | 'listen'>;
+readonly checked: Pick<import('./check-watch').CheckWatch, 'toFix' | 'listen'>;
 /** Sketch: the selected piece redrawn from the front (its Sketch tool). */
 readonly sketch?: Readonly<Pick<ReturnType<typeof import('../../ideas/presentation/sketch/sketch-wiring').createSketchWiring>, 'openRedraw'>> | null;
 /** Pull-to-array on a selected kitchen unit, for the canvas bindings and Escape. */
