@@ -22,11 +22,12 @@ const { createYourImagesView } = await import('../../src/pictures/presentation/y
 
 const WARDROBE = { specification: { design: { furniture: [] } }, references: [] } as unknown as DesignImageRequest;
 const OAK_WARDROBE = { specification: { design: { furniture: [{ product: 'wardrobe', fin: 'Oak' }] } }, references: [] } as unknown as DesignImageRequest;
+const DESIGN = 'd0000000-0000-4000-8000-000000000001';
 const DRAWN = 'data:image/jpeg;base64,ZGVzaWdu';
 const texture = () => new Response('oak', { headers: { 'Content-Type': 'image/webp' } });
 const id = (n: number) => `a0000000-0000-4000-8000-00000000000${n}`;
 const image = (n: number, more: Partial<DesignImageView> = {}): DesignImageView =>
-  ({ id: id(n), style: 'realistic', status: 'ready', failure: null, createdAt: '2026-12-23T12:00:00.000Z', availableUntil: '2026-12-30T12:00:00.000Z', ...more });
+  ({ id: id(n), style: 'realistic', designId: null, status: 'ready', failure: null, createdAt: '2026-12-23T12:00:00.000Z', availableUntil: '2026-12-30T12:00:00.000Z', ...more });
 const making = (n: number) => image(n, { status: 'making', availableUntil: null });
 const failed = (n: number) => image(n, { status: 'failed', failure: 'PROVIDER_ERROR', availableUntil: null });
 const refusal = (status: number, code: string) => Response.json({ error: { code, message: 'Set GEMINI_API_KEY on the server.' } }, { status });
@@ -81,12 +82,12 @@ async function visit(t: TestContext, images: DesignImageView[] = [], { guest = f
   const credits = { needsAccount: () => { if (guest) wallet.push('sign in'); return guest; }, resume() {}, open: () => { wallet.push('buy credits'); }, client: {
     feature: () => ({ cost: 10 }), wallet: { balance }, subscribe: (listener: () => void) => { listener(); return () => {}; }, balance: (now: number) => { wallet.push('balance ' + now); }, refresh: async () => { wallet.push('refresh'); } } };
   const on = {
-    server, wallet, tracked, $,
+    server, view, wallet, tracked, $,
     /** Goes to the design: a new editor, as the app opens one each time. */
     toDesign() {
       view.shown(false); $('#page').hidden = true; $('#app').innerHTML = '<div id="view-modes"></div><div id="topright"></div>'; $('#app').hidden = false;
       editor = createEditorLifetime();
-      bindDesignImages({ studioCtx, lifetime: editor as never, images: { images: yours, show: on.toImages }, credits: credits as never, track,
+      bindDesignImages({ studioCtx, lifetime: editor as never, images: { images: yours, design: () => DESIGN, show: on.toImages }, credits: credits as never, track,
         dom: { host: $('#app'), $: (selector: string) => $(selector) } as never, capture: () => ({ request: design(), picture: DRAWN }),
         summary: () => ({ product: 'wardrobe', pieces: 1 }), addFurniture: () => { wallet.push('add furniture'); } });
     },
@@ -564,4 +565,26 @@ test('a page that is left asks nothing more and keeps no picture', async t => {
   on.leaveSite();
   await page.pause(20_000);
   assert.deepEqual([on.server.asked.length, revoked.mock.callCount()], [length, 1]);
+});
+
+test('each image says which design it is of, as long as that design is there, and can be saved from its card', async t => {
+  const other = 'd0000000-0000-4000-8000-000000000002', on = await visit(t, [image(3), image(2, { designId: other }), image(1, { designId: DESIGN })]);
+  const names = () => [...page.window.document.querySelectorAll('.ai-card')].map(card => card.querySelector('.ai-card-name')?.textContent ?? null);
+  on.toImages(); await page.pause(50);
+  assert.deepEqual(names(), [null, null, null]);
+  on.view.designs(new Map([[DESIGN, 'Hall wardrobe']]));
+  assert.deepEqual(names(), [null, null, 'Hall wardrobe']);
+  await page.pause(50);
+  const save = on.$('.ai-card-save') as HTMLAnchorElement;
+  assert.deepEqual([save.hidden, save.download, save.href.startsWith('blob:')], [false, 'design-ai.jpg', true]);
+  save.addEventListener('click', event => event.preventDefault());
+  save.click();
+  assert.deepEqual([on.tracked, on.large], [['ai_image_downloaded'], null]);
+});
+
+test('an order says which design it is of', async t => {
+  const on = await visit(t), sent: unknown[] = [], real = page.window.fetch;
+  t.mock.method(page.window, 'fetch', async (path: string, init: RequestInit = {}) => { if (init.method === 'POST') sent.push(JSON.parse(String(init.body)).designId); return real(path, init); });
+  await on.start();
+  assert.deepEqual(sent, [DESIGN]);
 });

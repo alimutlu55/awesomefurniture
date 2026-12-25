@@ -56,6 +56,7 @@ function createContract(studioCtx: StudioContext) {
       .every(leaf => leaf.decor === undefined || !!studioCtx.get('materials', leaf.decor)?.item.allowedZones.includes('fronts'))),
     'Door leaf decors must be catalog front decors');
   return z.strictObject({
+    designId: z.uuid().optional(),
     specification,
     renderConfig: z.strictObject({
       category: z.enum(['wardrobe', 'kitchen']), style: z.enum(RENDER_STYLES).optional(), stagingLevel: z.union([z.literal(1), z.literal(2), z.literal(3)]),

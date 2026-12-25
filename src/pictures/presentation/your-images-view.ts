@@ -3,7 +3,7 @@ import type { createEditorLifetime } from '../../kit/presentation/viewport/edito
 import { noopAnalytics, type TrackEvent } from '../../usage/application/analytics-port';
 import { IMAGE_DAYS, type DesignImageView } from '../application/projects/design-image';
 import { lookName } from './image-looks';
-import { createOneImage, lastDay } from './one-image';
+import { createOneImage, fileName, lastDay, SAVE } from './one-image';
 import type { YourImages } from './your-images';
 import styles from './your-images.css?raw';
 
@@ -25,17 +25,28 @@ export function createYourImagesView({ page, lifetime, images, track = noopAnaly
     + '<div class="ai-none" hidden><h2>No images yet.</h2><p>Open a design and tap “AI image” to create one.</p></div>';
   const list = element.querySelector<HTMLElement>('.ai-cards')!, none = element.querySelector<HTMLElement>('.ai-none')!;
   const trouble = element.querySelector<HTMLElement>('.ai-trouble')!;
-  const large = createOneImage({ page, lifetime, images, saved: ({ style }) => { track('ai_image_downloaded', { style }); }, removed: () => { land(null); } });
+  const saved = ({ style }: DesignImageView) => { track('ai_image_downloaded', { style }); };
+  const large = createOneImage({ page, lifetime, images, saved, removed: () => { land(null); } });
   element.append(large.element);
-  let shown = false;
+  let shown = false, names: ReadonlyMap<string, string> = new Map();
 
+  /** Which design it is a picture of; nothing when that is not known, or the design is deleted. */
+  function nameOn(card: HTMLElement, { designId }: DesignImageView) {
+    const name = designId === null ? undefined : names.get(designId), copy = card.querySelector('.ai-card-copy');
+    if (!name || !copy) return;
+    const line = page.createElement('span');
+    line.className = 'ai-card-name'; line.setAttribute('translate', 'no'); line.textContent = line.title = name;
+    copy.prepend(line);
+  }
   function card(image: DesignImageView) {
     const item = page.createElement('li'), ready = image.status === 'ready';
     item.className = 'ai-card'; item.dataset.id = image.id;
     const copy = (says: string) => `<span class="ai-card-copy">${lookName(image.style)} <small>${says}</small></span>`;
     if (image.status === 'failed') item.innerHTML = copy('Could not be created. Your credits are back.') + ' <button type="button" class="ai-card-remove">Remove</button>';
     else item.innerHTML = `<button type="button" class="ai-card-open"${ready ? '' : ' disabled'}><span class="ai-card-picture"><img alt="" hidden></span>`
-      + `${images.isNew(image.id) ? '<em>New</em> ' : ''}${copy(ready ? 'Until ' + lastDay(image) : 'Being created…')}</button>`;
+      + `${images.isNew(image.id) ? '<em>New</em> ' : ''}${copy(ready ? 'Until ' + lastDay(image) : 'Being created…')}</button>`
+      + (ready ? `<a class="ai-card-save" aria-label="Save image" download hidden>${SAVE}</a>` : '');
+    nameOn(item, image);
     return item;
   }
 
@@ -51,7 +62,11 @@ export function createYourImagesView({ page, lifetime, images, track = noopAnaly
     for (const { id, img, done } of waiting) {
       if (images.list.find(image => image.id === id)?.status !== 'ready') continue;
       if (!img.isConnected || !shown) return;
-      await images.picture(id).then(({ url }) => { img.src = url; }, done);
+      await images.picture(id).then(({ url, type }) => {
+        img.src = url;
+        const save = img.closest('.ai-card')!.querySelector<HTMLAnchorElement>('.ai-card-save')!;
+        save.href = url; save.download = fileName(type); save.hidden = false;
+      }, done);
     }
   }
 
@@ -68,8 +83,9 @@ export function createYourImagesView({ page, lifetime, images, track = noopAnaly
   }
 
   lifetime.listen(list, 'click', (event: MouseEvent) => {
-    const button = (event.target as Element).closest('button'), image = images.list.find(one => one.id === button?.closest<HTMLElement>('.ai-card')?.dataset.id);
+    const button = (event.target as Element).closest('button, .ai-card-save'), image = images.list.find(one => one.id === button?.closest<HTMLElement>('.ai-card')?.dataset.id);
     if (!button || !image) return;
+    if (button.matches('.ai-card-save')) { saved(image); return; }
     if (image.status === 'ready') { void large.open(image); return; }
     // One that could not be removed stays as it was; it goes by itself in the end.
     images.remove(image.id).catch(() => undefined);
@@ -79,6 +95,7 @@ export function createYourImagesView({ page, lifetime, images, track = noopAnaly
 
   return {
     title: 'Your images', element,
+    designs(next: ReadonlyMap<string, string>) { names = next; render(); },
     /** The page is on show, or not any more: then what was on it has been seen. */
     shown(on: boolean) {
       if (on === shown) return;

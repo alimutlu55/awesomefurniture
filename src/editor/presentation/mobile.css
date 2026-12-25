@@ -12,6 +12,8 @@
  .edit-notice{top:calc(134px + var(--safe-top))}
  #app .ai-news{top:calc(134px + var(--safe-top))}
  #app:has(.ai-news > div) .edit-notice{top:calc(208px + var(--safe-top))}
+ /* Under an open menu, which fills the place below its button. */
+ #app:has(.dd:not([hidden])) .edit-notice{top:auto;bottom:calc(16px + var(--safe-bottom))}
 }
 .mobile-add-browser{display:none}
 /* Top tools share a single glass surface, with no inner elevated containers. */

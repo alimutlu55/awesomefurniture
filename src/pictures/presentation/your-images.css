@@ -16,6 +16,13 @@
 .ai-card-picture img[hidden] { display: none; }
 .ai-card em { position: absolute; left: 12px; top: 12px; height: 28px; padding: 0 12px; border-radius: 14px; background: #262521; color: #fff; font-size: 12.5px; font-style: normal; font-weight: 600; line-height: 28px; }
 .ai-card-copy { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 11px 4px 0; }
+.ai-card-copy:has(.ai-card-name) { flex-wrap: wrap; row-gap: 0; }
+.ai-card-name { width: 100%; overflow: hidden; font-size: 16px; font-weight: 500; letter-spacing: -.3px; text-overflow: ellipsis; white-space: nowrap; }
+.ai-card-name ~ b { color: var(--mute); }
+.ai-card .ai-card-save { position: absolute; right: 10px; top: 10px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(250,248,244,.92); color: #262521; }
+.ai-card .ai-card-save[hidden] { display: none; }
+.ai-card .ai-card-save:hover { background: #fff; }
+.ai-card .ai-card-save:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .ai-card-copy b { font-size: 15px; font-weight: 550; }
 .ai-card-copy small { color: var(--mute); font-size: 13px; text-align: right; }
 .ai-card:has(.ai-card-remove) { display: flex; align-items: center; gap: 8px; padding: 6px 4px 6px 16px; border-radius: 20px; background: var(--soft); }

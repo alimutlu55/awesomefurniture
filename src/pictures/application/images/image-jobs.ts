@@ -39,8 +39,8 @@ export function createImageJobs({ records, files, make, start, now = () => new D
   const later = (ms: number) => new Date(now().getTime() + ms).toISOString();
 
   /** Takes an order whose credits are held. When it cannot be started nothing of it is left: whoever held them gives them back. */
-  async function order(input: { owner: ImageOwner; spendId: string; style: RenderStyle; order: string }): Promise<ImageJob> {
-    const job: ImageJob = { id: crypto.randomUUID(), owner: input.owner, spendId: input.spendId, style: input.style,
+  async function order(input: { owner: ImageOwner; spendId: string; style: RenderStyle; designId?: string | null; order: string }): Promise<ImageJob> {
+    const job: ImageJob = { id: crypto.randomUUID(), owner: input.owner, spendId: input.spendId, style: input.style, designId: input.designId ?? null,
       status: 'making', failure: null, mimeType: null, createdAt: now().toISOString(), expiresAt: later(IMAGE_DAYS * DAY) };
     try {
       await files.put(orderFile(job), input.order, 'application/json');

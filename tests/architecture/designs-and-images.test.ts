@@ -7,7 +7,7 @@ import type { DesignImageView } from '../../src/pictures/application/projects/de
 
 const timeout = 60_000, WARDROBE = { kind: 'wardrobe', width: 240, shape: 'regular' } as const;
 const image = (n: number, status: DesignImageView['status'] = 'ready'): DesignImageView =>
-  ({ id: `a0000000-0000-4000-8000-00000000000${n}`, style: 'realistic', status, failure: null, createdAt: '2026-12-23T12:00:00.000Z', availableUntil: status === 'ready' ? '2026-12-30T12:00:00.000Z' : null });
+  ({ id: `a0000000-0000-4000-8000-00000000000${n}`, style: 'realistic', designId: null, status, failure: null, createdAt: '2026-12-23T12:00:00.000Z', availableUntil: status === 'ready' ? '2026-12-30T12:00:00.000Z' : null });
 
 /** The app's workspace, with a server that keeps `images`. */
 async function open(t: TestContext, images: DesignImageView[] = [], address?: string) {
@@ -99,4 +99,22 @@ test('choosing designs ends when the person turns to their images', { timeout },
   assert.deepEqual(page.all('button', 'Rename'), []);
   await page.press('Your designs');
   page.the('button', 'Select');
+});
+
+test('each design has its own menu: rename, duplicate and delete, which asks first', { timeout }, async t => {
+  const on = await open(t);
+  await on.toImages(); await page.press('Your designs');
+  const more = () => page.all('button', /^More /).length, all = () => page.all('button', /^(Rename|Duplicate|Delete)$/).length;
+  assert.deepEqual([more(), all()], [1, 0]);
+  await page.press('More ' + on.name);
+  assert.deepEqual([all(), on.at[0]], [3, 'Your designs'], 'the design itself is not opened');
+  await page.key('Escape');
+  assert.equal(all(), 0);
+  await page.press('More ' + on.name); await page.press('Duplicate');
+  assert.deepEqual([more(), all()], [2, 0]);
+  await page.press('More ' + on.name); await page.press('Delete');
+  await page.press('Cancel');
+  assert.equal(more(), 2, 'it asks first');
+  await page.press('Select');
+  assert.equal(more(), 0, 'choosing several has the bar instead');
 });

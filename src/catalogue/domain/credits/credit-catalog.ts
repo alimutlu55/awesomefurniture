@@ -49,7 +49,7 @@ export const CREDIT_FEATURES = [
   },
   {
     key: 'technical-drawings', label: 'Technical drawings',
-    description: 'The full A3 drawing set and PDF of one design. Changes to that design stay free for 24 hours.',
+    description: 'For one design: the A3 drawings as a PDF and, in Make, the cut list and the CNC files. Paid once, it stays open for 24 hours, changes included.',
     unit: { one: 'drawing set', many: 'drawing sets' }, icon: 'sheet',
     cost: 20, freeUses: 1, passHours: 24, settlement: 'immediate',
     providerCost: { typical: 0, worst: 0 },

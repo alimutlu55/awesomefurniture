@@ -8,7 +8,7 @@ import { requireStudioCtx } from '../../../catalogue/domain/studio-context';
 
 export const GEMINI_IMAGE_MODEL = 'gemini-nano-banana-2.1';
 
-export interface WrittenOrder { readonly style: RenderStyle; readonly order: string }
+export interface WrittenOrder { readonly style: RenderStyle; readonly designId: string | null; readonly order: string }
 
 /** Orders for the image provider, written under the studio's items (B90): its own materials, front styles, handles and
  * finishes are described. An order is complete, so whoever sends it needs neither the design nor the catalog. */
@@ -50,7 +50,7 @@ export function createDesignImageOrders({ studioCtx }: { readonly studioCtx: Stu
   /** The order for what the page sent; null when that is no design this studio can make. */
   function orderFrom(sent: unknown): WrittenOrder | null {
     const input = parseDesignImageRequest(sent);
-    return input && { style: input.renderConfig?.style ?? DEFAULT_STYLE, order: designImageOrder(input) };
+    return input && { style: input.renderConfig?.style ?? DEFAULT_STYLE, designId: input.designId ?? null, order: designImageOrder(input) };
   }
   return { designImageOrder, orderFrom };
 }

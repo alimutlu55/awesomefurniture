@@ -29,6 +29,8 @@ export interface DesignReferenceImage {
   camera: { position: number[]; target: number[]; fov: number };
 }
 export interface DesignImageRequest {
+  /** The design it is made of, by its id, so that the person's list can say which. */
+  designId?: string;
   specification: ImageDesignSpecification;
   references: DesignReferenceImage[];
   renderConfig?: RenderPromptConfig;
@@ -49,6 +51,8 @@ export type ImageState = typeof IMAGE_STATES[number];
 export interface DesignImageView {
   id: string;
   style: RenderStyle;
+  /** The design it was made of; null when that is not known. The design may be deleted since. */
+  designId: string | null;
   status: ImageState;
   /** Why there is no image, when it failed: a code the page has its own words for. */
   failure: string | null;

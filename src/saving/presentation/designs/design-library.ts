@@ -3,6 +3,7 @@ import { bindLocalizedUi } from '../../../kit/presentation/i18n/localized-ui';
 import { bindPageViewport } from '../../../kit/presentation/page-viewport';
 import type { ProjectSummary } from '../../application/ports/project-repository';
 import { createDesignDialog } from './name-dialog';
+import { createDesignMenu, type DesignDeed } from './design-menu';
 import { createLibraryTabs, type LibraryPage, type PageBeside } from './library-tabs';
 import styles from './design-library.css?raw';
 import loadingStyles from '../../../kit/presentation/components/loading-state.css?raw';
@@ -29,6 +30,7 @@ interface LibraryActions {
 const icon = (path: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${path}</svg>`;
 const BACK = icon('<path d="M12.2 4.4 6.6 10l5.6 5.6"/>'), FIND = icon('<circle cx="8.8" cy="8.8" r="5.6"/><path d="m13 13 4 4"/>'), ADD = icon('<path d="M10 3v14M3 10h14"/>');
 const SELECT = icon('<path d="m2.6 5.4 1.5 1.5 2.7-3M2.6 13.2l1.5 1.5 2.7-3M10.2 5.6h7.2M10.2 13.6h7.2"/>'), DONE = icon('<path d="m4.4 10.6 3.8 3.8 7.6-8.6"/>');
+const MORE = icon('<path d="M10 4.2v.01M10 10v.01M10 15.8v.01"/>');
 
 /** Parent destination only. It never mutates the live editor or owns persistence. At the top the way back to the current
  * design and the heading; with a page `beside` the designs, the tabs of the two in its place. The tools float at the bottom. */
@@ -67,6 +69,10 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
   header.append(back, tabs ? tabs.element : heading);
   content.append(header, designs, ...(beside ? [beside.element] : [])); page.append(content); shadow.append(page);
   const dialog = createDesignDialog(document, shadow);
+  const menu = createDesignMenu(document, shadow, () => tools.getBoundingClientRect().top, (deed, opener) => {
+    const row = state.items.find(item => item.id === opener.dataset.of);
+    if (row) void act[deed](row, opener);
+  });
   document.body.append(host);
   const stopTranslation = bindLocalizedUi(shadow);
   // The tools stay above the keyboard of a phone, and what was found stays in sight.
@@ -112,7 +118,7 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
     if (fetching && state.items.length) listLoading.start(); else listLoading.stop();
   }
   function render() {
-    generation++; observer.disconnect();
+    generation++; observer.disconnect(); menu.close();
     if (!selectedRow()) selected = null;
     const query = search.value.toLocaleLowerCase();
     const items = state.items.filter(row => row.name.toLocaleLowerCase().includes(query));
@@ -132,7 +138,10 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
       const date = new Date(item.updatedAt);
       const edited = Number.isNaN(date.valueOf()) ? 'Saved in this browser' : 'Edited ' + new Intl.DateTimeFormat(currentLanguage(), { dateStyle: 'medium' }).format(date);
       copy.append(name, el('small', '', edited));
-      row.append(frame, copy); list.append(row); observer.observe(row);
+      row.append(frame, copy);
+      const card = el('div', 'design-card'); card.append(row);
+      if (!selecting) card.append(moreOf(item));
+      list.append(card); observer.observe(row);
     }
     const current = state.items.find(item => item.id === state.currentId);
     back.hidden = !current;
@@ -143,6 +152,13 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
     note.hidden = !state.items.length;
     message.textContent = state.warning ?? ''; retry.hidden = !state.warning;
     controls();
+  }
+  /** The ⋮ of a card. */
+  function moreOf(item: ProjectSummary) {
+    const more = el('button', 'more'); more.innerHTML = MORE; more.dataset.of = item.id;
+    more.setAttribute('data-i18n-preserve-attributes', 'aria-label'); more.setAttribute('aria-label', translate('More') + ' ' + item.name);
+    more.setAttribute('aria-haspopup', 'menu'); more.setAttribute('aria-expanded', 'false');
+    return more;
   }
   async function run(work: () => Promise<void>, label: string, id: string | null = selected, place: HTMLElement = id ? bar : add) {
     if (busy || fetching) return false;
@@ -157,7 +173,8 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
       return false;
     } finally {
       action.stop(); busy = false; activeId = null; status.textContent = ''; controls();
-      if (!host.hidden && token !== generation) { if (selecting) select.focus({ preventScroll: true }); else start(); }
+      if (!host.hidden && token !== generation) { if (selecting) select.focus({ preventScroll: true });
+        else (place.matches('.more') && list.querySelector<HTMLElement>(`.more[data-of="${CSS.escape(id!)}"]`) || { focus: start }).focus({ preventScroll: true }); }
     }
   }
   async function create() {
@@ -177,24 +194,27 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
   search.addEventListener('input', render);
   retry.addEventListener('click', () => { void run(actions.refresh, 'Loading designs…'); });
   list.addEventListener('click', event => {
+    const more = (event.target as Element).closest<HTMLButtonElement>('.more');
+    if (more) { menu.toggle(more); return; }
     const row = (event.target as Element).closest<HTMLButtonElement>('button[data-id]');
     if (!row || busy) return;
     if (selecting) { selected = selected === row.dataset.id ? null : row.dataset.id!; render(); list.querySelector<HTMLButtonElement>(`[data-id="${CSS.escape(row.dataset.id!)}"]`)?.focus(); }
     else void run(() => actions.open(row.dataset.id!), 'Opening design…', row.dataset.id!);
   });
-  rename.addEventListener('click', async () => {
-    const row = selectedRow(); if (!row) return;
-    const name = await dialog.open('rename', row.name);
-    if (name !== null) await run(() => actions.rename(row.id, name), 'Renaming design…');
-  });
-  duplicate.addEventListener('click', () => { const row = selectedRow(); if (row) void run(() => actions.duplicate(row.id), 'Duplicating design…'); });
-  remove.addEventListener('click', async () => {
-    const row = selectedRow(); if (!row) return;
-    if (await dialog.open('delete', row.name) === null) return;
-    if (await run(() => actions.remove(row.id, row.revision), 'Deleting design…')) {
-      choose(false); start();
-    }
-  });
+  /** What can be done with a design: with the chosen one from the bar, and with each from its own card. */
+  const act: Record<DesignDeed, (row: ProjectSummary, place: HTMLElement) => Promise<void>> = {
+    async rename(row, place) {
+      const name = await dialog.open('rename', row.name);
+      if (name !== null) await run(() => actions.rename(row.id, name), 'Renaming design…', row.id, place);
+    },
+    async duplicate(row, place) { await run(() => actions.duplicate(row.id), 'Duplicating design…', row.id, place); },
+    async remove(row, place) {
+      if (await dialog.open('delete', row.name) === null) return;
+      if (await run(() => actions.remove(row.id, row.revision), 'Deleting design…', row.id, place) && selecting) { choose(false); start(); }
+    },
+  };
+  for (const [button, deed] of [[rename, 'rename'], [duplicate, 'duplicate'], [remove, 'remove']] as const)
+    button.addEventListener('click', () => { const row = selectedRow(); if (row) void act[deed](row, bar); });
   shadow.addEventListener('keydown', event => {
     if ((event as KeyboardEvent).key === 'Escape' && selecting && !shadow.querySelector('dialog[open]')) {
       choose(false); select.focus();
@@ -204,7 +224,7 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
   const stopDates = onLanguageChange(render);
   return {
     get visible() { return !host.hidden; },
-    update(next: LibraryState) { state = next; loaded = true; message.classList.remove('error'); render(); },
+    update(next: LibraryState) { state = next; loaded = true; beside?.designs?.(new Map(next.items.map(({ id, name }) => [id, name]))); message.classList.remove('error'); render(); },
     loading(on: boolean) {
       fetching = on;
       if (on) { status.textContent = 'Loading your designs…'; message.textContent = ''; message.classList.remove('error'); retry.hidden = true; }
@@ -212,7 +232,7 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
       controls();
     },
     show(page: LibraryPage = 'designs') { host.dataset.theme = document.documentElement.dataset.theme ?? 'light'; host.hidden = false; tabs?.show(page); start(); },
-    hide() { host.hidden = true; tabs?.show(null); selecting = false; selected = null; search.value = ''; },
+    hide() { host.hidden = true; menu.close(); tabs?.show(null); selecting = false; selected = null; search.value = ''; },
     error(text: string) { loaded = true; message.textContent = text; message.classList.add('error'); retry.hidden = false; controls(); },
     dispose() { tabs?.dispose(); freeViewport(); stopDates(); stopTranslation(); observer.disconnect(); dialog.dispose(); host.remove(); },
   };

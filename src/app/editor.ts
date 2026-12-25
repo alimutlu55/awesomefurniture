@@ -28,6 +28,9 @@ import { startupFailureProperties } from './startup-failure';
 import { appAgrees, appCatalog, appFeatures, appSpecOffer, appStudio } from './audience';
 import '../kit/presentation/components/loading-state.css';
 
+/** What a design link that opens nothing is told with. */
+const LINK_FAILED='This design link could not be opened';
+
 const root=document.querySelector<HTMLElement>('#editor-root');
 if(!root) throw new Error('Editor mount point is missing.');
 const startup = document.querySelector<HTMLElement>('#workspace-loading') ?? document.createElement('div');
@@ -84,10 +87,11 @@ async function main(): Promise<void> {
  // A design link opens that design, on loading and when the link changes: #design= is a design someone
  // shared (the whole design), #spec= one an assistant described.
  const openLink=async()=>{
+  editor?.tell(null);
   if(features.link('design') && hasDesign(location.hash)) {
    await designFromLink(here.studioCtx, location.hash).then(project=>{editor?.replaceDesign(project);editor?.notify('This is the shared design. Undo goes back to yours.');
     analytics.track('shared_link_opened',{link_kind:'design_hash',status:'opened'});},
-    ()=>{editor?.notify('This design link could not be opened: it is damaged or cut short. Ask for the link again.');
+    ()=>{editor?.tell({title:LINK_FAILED,text:'It is damaged or cut short. Ask for the link again.'});
     analytics.track('shared_link_opened',{link_kind:'design_hash',status:'invalid'});});
    return;
   }
@@ -96,7 +100,9 @@ async function main(): Promise<void> {
   try { built=checkSpec(here.studioCtx, specFromLink(location.hash), { sketch: features.on('sketch'), opening: true, planned: true }); } catch { /* not a readable link */ }
   analytics.track('shared_link_opened',{link_kind:'spec_hash',status:built?.project?'opened':'invalid',made:specLinkMade(url.search,location.hash)});
   if(built?.project) editor?.replaceDesign(built.project, url.searchParams.get('edit') === 'wardrobe');
-  else editor?.notify('This design link could not be opened: '+(built && !built.result.ok ? built.result.problems.map(p=>p.message).join(' ') : 'it is not a design spec.'));
+  else if(built && !built.result.ok) editor?.tell({title:LINK_FAILED,text:'If an assistant made this link, give it these problems. It can then make a new one.',
+   details:{lines:built.result.problems.map(p=>(p.path ? p.path+': ' : '')+p.message),copy:'Copy problems for AI'}});
+  else editor?.tell({title:LINK_FAILED,text:'It does not hold a design. Ask for the link again.'});
  };
  analytics.track('editor_session_started', sessionStart(url, session, starter && requestedStarter && (requestedStarter.kind === 'kitchen' ? 'kitchen' : 'wardrobe'), document.referrer));
  const returnVisit=returnVisitFor(url,session,visits,!!starter,!!navigator.webdriver,features.link('design'));
@@ -113,6 +119,8 @@ async function main(): Promise<void> {
  if (starter && requestedStarter) {
   analytics.track('starter_design_loaded', { product: requestedStarter.kind === 'kitchen' ? 'kitchen' : 'wardrobe' });
  }
+ // The session opens all the same, on what the person had: that is not what the link promised.
+ if(url.searchParams.get('starter') && !requestedStarter && !url.hash && !['session','project','view'].some(name=>url.searchParams.has(name))) editor?.notify('The ready-made design of this link was not found.');
  window.addEventListener('hashchange',openLink);
  const dispose=()=>{window.removeEventListener('hashchange',openLink);document.removeEventListener('visibilitychange',onPageHidden);
   workspace.dispose();analytics.dispose();};
@@ -127,10 +135,13 @@ void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch
  analytics.track('editor_startup_failed',startupFailureProperties(error,navigator));
  analytics.flush();
  const style=document.createElement('style');
- style.textContent=':host,#editor-root{display:block;box-sizing:border-box;max-width:640px;margin:0 auto;padding:24px 16px;font:16px/1.5 system-ui,sans-serif;color:#2b2a27}h1{font-size:22px;line-height:1.3}a{color:inherit}';
- style.textContent+='button{font:inherit;min-height:44px;padding:8px 16px;border:1px solid #2b2a27;border-radius:6px;cursor:pointer;background:#fff;color:inherit}';
- errorRoot.append(style);
- const say=(tag:string,content:string)=>{const el=document.createElement(tag);el.textContent=content;errorRoot.append(el);return el;};
+ style.textContent=':host,#editor-root{display:block;box-sizing:border-box;min-height:100%;padding:max(24px,12vh) 20px 24px;background:#f5f2eb;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#2b2a27}'
+  +'section{box-sizing:border-box;max-width:520px;margin:0 auto;padding:28px;border-radius:24px;background:#fffefb;box-shadow:0 16px 60px #45392324}h1{margin:0 0 12px;font-size:22px;line-height:1.3;letter-spacing:-.02em}p{margin:0 0 14px;overflow-wrap:anywhere}'
+  +'nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}nav>*{box-sizing:border-box;display:grid;place-items:center;min-height:48px;padding:10px 22px;border:1px solid #2b2a27;border-radius:28px;font:inherit;font-weight:600;cursor:pointer;background:transparent;color:inherit;text-decoration:none}'
+  +'nav>:first-child{background:#2b2a27;color:#fffdf8}nav>:focus-visible{outline:2px solid #2b2a27;outline-offset:3px}';
+ const card=document.createElement('section'), asked=new URLSearchParams(location.search);
+ errorRoot.append(style,card);
+ const say=(tag:string,content:string)=>{const el=document.createElement(tag);el.textContent=translate(content);card.append(el);return el;};
  // The 3D editor starts after the page's catalog: a WebGL failure always has one.
  if(/webgl/i.test(text) && page) {
   const here = page;
@@ -152,8 +163,16 @@ void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch
    say('p',built?.result.ok ? 'This design link builds: '+built.result.report.wardrobes.length+' wardrobe(s). It opens in a browser with 3D.'
     : 'This design link cannot be built: '+(built && !built.result.ok ? built.result.problems.map(p=>p.path+': '+p.message).join(' ') : 'it is not a design spec.'));
   }
- } else say('p',text||'Could not start the editor.').role='alert';
- const retry=document.createElement('button');retry.type='button';retry.textContent='Try again';
- retry.addEventListener('click',()=>location.reload());errorRoot.append(retry);
+ } else {
+  say('h1',asked.has('session') || asked.has('project') ? 'This design could not be opened' : 'The editor could not start');
+  say('p',text||'Could not start the editor.').role='alert';
+ }
+ const ways=document.createElement('nav');
+ // One design that cannot be opened does not keep the person from the others.
+ if(!/webgl/i.test(text) && (asked.has('session') || asked.has('project'))) {
+  const designs=document.createElement('a');designs.href='/editor/?view=designs';designs.textContent=translate('Open your designs');ways.append(designs);
+ }
+ const retry=document.createElement('button');retry.type='button';retry.textContent=translate('Try again');
+ retry.addEventListener('click',()=>location.reload());ways.append(retry);card.append(ways);
  console.error(error);
 });

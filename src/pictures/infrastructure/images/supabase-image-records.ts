@@ -8,11 +8,16 @@ const imageRow = z.object({
   id: z.string(), user_id: z.string(), business_id: z.string(), spend_id: z.string(), style: z.enum(RENDER_STYLES),
   status: z.enum(IMAGE_STATES), failure: z.string().nullable(), mime_type: z.enum(GENERATED_IMAGE_TYPES).nullable(),
   created_at: time, expires_at: time,
+  // Missing in a database that has not had 20261226000000_design_images_design.sql yet.
+  design_id: z.string().nullish(),
 }).transform((row): ImageJob => ({
-  id: row.id, owner: { userId: row.user_id, business: row.business_id }, spendId: row.spend_id, style: row.style,
+  id: row.id, owner: { userId: row.user_id, business: row.business_id }, spendId: row.spend_id, style: row.style, designId: row.design_id ?? null,
   status: row.status, failure: row.failure, mimeType: row.mime_type, createdAt: row.created_at, expiresAt: row.expires_at,
 }));
-const FIELDS = 'id,user_id,business_id,spend_id,style,status,failure,mime_type,created_at,expires_at';
+/** Every column there is: naming `design_id` would fail in a database that has not got it yet. */
+const FIELDS = '*';
+/** What the database answers to a row with a column it does not have: Postgres, and the API in front of it. */
+const NO_COLUMN = new Set(['42703', 'PGRST204']);
 /** The most images one list shows, the newest first. */
 const MOST = 100;
 
@@ -33,8 +38,11 @@ export function createSupabaseImageRecords(client: SupabaseClient): ImageRecords
     read: async id => (await jobs(images().select(FIELDS).eq('id', id)))[0] ?? null,
     paidBy: async spendId => (await jobs(images().select(FIELDS).eq('spend_id', spendId)))[0] ?? null,
     async add(job) {
-      const { error } = await images().insert({ id: job.id, user_id: job.owner.userId, business_id: job.owner.business, spend_id: job.spendId,
-        style: job.style, status: job.status, failure: job.failure, mime_type: job.mimeType, created_at: job.createdAt, expires_at: job.expiresAt });
+      const row: Record<string, unknown> = { id: job.id, user_id: job.owner.userId, business_id: job.owner.business, spend_id: job.spendId,
+        style: job.style, status: job.status, failure: job.failure, mime_type: job.mimeType, created_at: job.createdAt, expires_at: job.expiresAt };
+      let { error } = await images().insert(job.designId ? { ...row, design_id: job.designId } : row);
+      // The name of its design is a help, not a condition: without a place for it the image is made all the same.
+      if (error && job.designId && NO_COLUMN.has(error.code)) ({ error } = await images().insert(row));
       if (error) throw error;
     },
     of: owner => jobs(images().select(FIELDS).eq('user_id', owner.userId).eq('business_id', owner.business)

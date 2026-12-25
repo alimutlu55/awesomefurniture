@@ -2,6 +2,8 @@
 export interface PageBeside {
   readonly title: string;
   readonly element: HTMLElement;
+  /** What the designs are called, by their ids: told each time the list of them is. */
+  designs?(names: ReadonlyMap<string, string>): void;
   /** It is on show, or not any more. */
   shown(on: boolean): void;
   /** Whether something new waits on it. */

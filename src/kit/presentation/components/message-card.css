@@ -1,0 +1,13 @@
+/* What stays until it is closed (message-card.ts): on the left above the toolbar, at every size. */
+.message-card{position:absolute;z-index:24;left:calc(var(--left-bar,0px) + max(16px,env(safe-area-inset-left,0px)));bottom:calc(112px + var(--safe-bottom,0px));box-sizing:border-box;width:min(380px,calc(100% - 32px));max-height:calc(100% - 228px);
+ display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid var(--line);border-radius:24px;background:var(--panel);color:var(--ink);box-shadow:0 16px 60px #45392324}
+.message-card h2{margin:0 36px 0 0;color:var(--ink);font-size:18px;font-weight:600;line-height:1.25;letter-spacing:-.02em;text-transform:none}
+.message-card p{margin:0;font-size:14px;line-height:1.45}
+.message-card ul{flex:0 1 auto;min-height:44px;max-height:220px;overflow:auto;margin:0;padding:10px 14px;list-style:none;border-radius:14px;background:var(--bg);font-size:13px;line-height:1.45;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.message-card li+li{margin-top:6px}
+.message-card .message-close{position:absolute;top:8px;right:8px;width:44px;height:44px;padding:0;border:0;border-radius:22px;background:transparent;color:var(--mute);font-size:22px;line-height:1}
+.message-card .message-close:hover{background:var(--bg)}
+.message-card .message-copy{flex:none;min-height:44px;border:0;border-radius:28px;background:var(--ink);color:var(--panel);font-weight:600}
+.message-card :is(button,ul):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (max-width:900px){.message-card{bottom:calc(156px + var(--safe-bottom,0px));max-height:calc(100% - 300px)}}
+@media (max-width:600px){.message-card{left:12px;right:12px;width:auto}}

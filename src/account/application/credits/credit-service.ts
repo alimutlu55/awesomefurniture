@@ -46,7 +46,7 @@ export function createCreditService({ store, providers, requireAccount, analytic
   /** Credits belong to an account, so buying and spending them needs one; designing does not. */
   const isGuest = (user: CreditUser) => requireAccount && (user.anonymous || !user.email);
   const needAccount = (user: CreditUser, action: string) => {
-    if (isGuest(user)) throw new CreditError('ACCOUNT_REQUIRED', `Sign up or sign in to ${action}.`);
+    if (isGuest(user)) throw new CreditError('ACCOUNT_REQUIRED', `Sign in or create an account to ${action}.`);
   };
   const refuseShort = (result: SpendResult) => {
     if (result.status === 'insufficient') {

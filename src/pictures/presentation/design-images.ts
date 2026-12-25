@@ -13,6 +13,8 @@ import type { DesignImageOrder, YourImages } from './your-images';
 /** What an editor needs of the page it is on to offer AI images: they outlive it. */
 export interface ImagesPage {
   readonly images: YourImages;
+  /** The id of the open design; null when it has none yet. */
+  design(): string | null;
   /** Leaves the editor for the page with the person's images. */
   show(): void;
 }
@@ -34,7 +36,7 @@ interface Ports {
 /** AI images in the editor: the button that says whether one is being made, the sheet that orders one, and the bar that says
  * what became of it. Meanwhile, and afterwards, the person goes on with their design. */
 export function bindDesignImages(ports: Ports) {
-  const { studioCtx, dom, lifetime, images: { images, show }, capture, credits, track, summary, addFurniture } = ports;
+  const { studioCtx, dom, lifetime, images: { images, design, show }, capture, credits, track, summary, addFurniture } = ports;
   const page = dom.host.ownerDocument, app = dom.$('#app'), button = createImageButton({ dom, lifetime, open });
   /** What only a screen reader has to be told: the others see it. */
   const status = page.createElement('p');
@@ -58,7 +60,7 @@ export function bindDesignImages(ports: Ports) {
     if (pay.short()) return;
     sheet.close();
     status.textContent = 'Creating your image. This usually takes about a minute.';
-    try { pay.paid(await images.order(order)); }
+    try { pay.paid(await images.order({ ...order, ...(design() ? { designId: design()! } : {}) })); }
     catch (error) {
       if (!lifetime.disposed) pay.refresh();
       if (lifetime.disposed || !pay.refused(error)) images.tell(designImageErrorMessage(error));

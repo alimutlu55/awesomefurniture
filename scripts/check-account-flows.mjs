@@ -93,7 +93,7 @@ try {
     });
 
     await run('sign up, confirm with the code', null, null, async ({ page, sheet, error, fill, submit, calls, shot }) => {
-      assert.equal((await page.locator('.ac-menu').innerText()).trim(), 'Sign in / Sign up');
+      assert.equal((await page.locator('.ac-menu').innerText()).trim(), 'Sign in / Create account');
       await page.locator('.ac-menu').click();
       await sheet.waitFor();
       await page.locator('.ac-google').waitFor();

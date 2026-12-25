@@ -43,5 +43,5 @@ const SIGN_OUT = '<svg class="ac-icon" viewBox="0 0 24 24" aria-hidden="true"><p
 
 /** The ⋮ menu's last item: the way to sign in, or, signed in, just Sign out (no account page in between). */
 export function accountMenuItem(email: string | null) {
-  return email ? `${SIGN_OUT}<span>Sign out</span>` : `${PERSON}<span>Sign in / Sign up</span>`;
+  return email ? `${SIGN_OUT}<span>Sign out</span>` : `${PERSON}<span>Sign in / Create account</span>`;
 }
