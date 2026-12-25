@@ -123,7 +123,8 @@ export const studioMoreActions = [];
 /** More with nothing selected: the design as a whole. */
 export const allMoreActions = [['share', 'Share']];
 /** Tools: each changes what a tap on the furniture does until Done, whatever is selected. They stand in every More of
- * Furniture under Tools (the toolbar's drawer). Copy finish is the panels' Select: the pieces that take a finish. */
+ * Furniture under Tools (the toolbar's drawer); beside the left bar each is on the bars it is of use on (BESIDE_BAR). Copy finish
+ * is the panels' Select: the pieces that take a finish. */
 export const TOOL_ACTIONS = [['measure', 'Measure'], ['copy-finish', 'Copy finish'], ['select-several', 'Select']];
 /** The tools that work on the furniture as it stands in the 3D view: a front that opens, a point that is measured, pieces
  * picked one by one, a board that is placed, a piece taken apart. A plan shows none of that, so from there they go to the 3D view. */
@@ -250,13 +251,13 @@ const EVERY_PIECE = ['open-all', 'measure', 'select-several'];
 /** What stands on the bar beside the left bar, in this order: what is done to the selection at once. Whatever else a selection
  * can do is chosen in the left bar (left-bar-sections.ts). */
 const BESIDE_BAR = {
-    piece: ['open-fronts', 'duplicate', 'turn-piece', 'measure', 'reset'],
+    piece: ['open-fronts', 'duplicate', 'copy-finish', 'turn-piece', 'measure', 'reset'],
     front: ['leaf-open', 'leaf-hinge', ...Array.from({ length: MAX_LEAVES }, (_, n) => 'leaves-' + (n + 1)), 'leaf-divide', 'leaf-shelf',
         'leaf-join-up', 'leaf-join-down', 'leaf-join-left', 'leaf-join-right', 'leaf-separate', 'leaf-facts'],
     fitting: ['open-drawer', 'stores', 'item-hinge', 'duplicate'],
     board: ['shelf-held', 'duplicate'],
     none: ['measure'], all: EVERY_PIECE, run: EVERY_PIECE, several: ['line-up', 'several-duplicate', 'several-done'], make: ['make-done'],
-    installation: ['duplicate'], fixture: ['duplicate'],
+    installation: ['duplicate', 'copy-finish'], fixture: ['duplicate'],
     studio: ['measure'], wall: ['split'], opening: ['duplicate'], door: ['door-opens', 'duplicate'],
     ceiling: ['duplicate'], stairs: ['flip'], slope: ['slope-wall'], 'room-fixture': ['duplicate'], 'room-furnishing': ['turn', 'duplicate'],
 };
