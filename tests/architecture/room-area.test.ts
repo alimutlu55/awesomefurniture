@@ -101,3 +101,22 @@ test('many shared partitions return only individual cells, without enumerating c
   assert.ok(rooms.every(r => r.areaM2 === 8.3));
   assert.equal(new Set(rooms.map(r => `${r.centroid.x},${r.centroid.z}`)).size, count * count);
 });
+
+test('walls almost in line keep their lengths when one is thicker, and the room its area', () => {
+  const nearlyStraight = (off: number, thickness: number): Studio => ({ template: 'custom', openings: [],
+    corners: [[-206, -6], [0, -6 + off], [206, -6], [206, 356], [-206, 356]].map(([x, z], i) => ({ id: `c${i}`, x: x!, z: z! })),
+    walls: [0, 1, 2, 3, 4].map(i => ({ id: `w${i}`, a: `c${i}`, b: `c${(i + 1) % 5}`, height: 260, thickness: i === 1 ? thickness : 12 })) });
+  const thicker = nearlyStraight(1, 20);
+  assert.deepEqual(thicker.walls.slice(0, 2).map(w => Math.round(wallFace(thicker, w)!.length)), [200, 200], 'not 612 and -212');
+  for (const off of [-10, -5, -1, 0, 1, 5, 10]) for (const thickness of [12, 13, 20, 40]) {
+    const room = nearlyStraight(off, thickness), told = `corner ${off} cm off the line, ${thickness} cm thick`;
+    for (const w of room.walls.slice(0, 2)) for (const side of ['front', 'back'] as const) {
+      const { length } = wallFace(room, w, side)!, expected = side === 'front' ? 200 : 212;
+      // Where the faces do cross, they do so within half the thicker wall of the corner.
+      assert.ok(Math.abs(length - expected) <= Math.max(12, thickness) / 2, `${told}: ${side} of ${w.id} is ${length}`);
+    }
+    // The room is 400 × 350, less the triangle the corner cuts off and what the thicker half takes.
+    const area = 14 - (off * 206 + (thickness - 12) / 2 * 200) / 1e4;
+    assert.ok(Math.abs(areas(room)[0]! - area) < .11, `${told}: ${areas(room)[0]} m², not ${area}`);
+  }
+});
