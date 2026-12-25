@@ -9,6 +9,8 @@ export type SectionId = 'add' | 'type' | 'size' | 'fittings' | 'fronts' | 'finis
 export interface LeftBarSection {
   readonly id: SectionId;
   readonly label: string;
+  /** What it is called instead where it opens with one of these tools. */
+  readonly labels?: Readonly<Record<string, string>>;
   /** Its icon, by its name among the editor's own (editor-format.js). */
   readonly icon: string;
   /** The tools whose panel it shows. For a selection that has several of them it opens with the first. */
@@ -24,7 +26,7 @@ export const WORKSHOP_TOOLS = ['check', 'storage', 'drawings', 'cutting-list', '
 export type WorkshopToolId = typeof WORKSHOP_TOOLS[number];
 
 export const LEFT_BAR_SECTIONS: readonly LeftBarSection[] = [
-  { id: 'add', label: 'Add', icon: 'plus', tools: ['add', 'new'] },
+  { id: 'add', label: 'Add', labels: { add: 'Add furniture' }, icon: 'plus', tools: ['add', 'new'] },
   { id: 'type', label: 'Type', icon: 'fixture-type', tools: ['fixture-type', 'furnishing-type'] },
   { id: 'size', label: 'Size', icon: 'sliders', tools: ['resize', 'opening-size', 'room-size', 'wall-size', 'ceiling-size', 'fixture-size', 'door-opens'], holds: ['sketch'] },
   { id: 'fittings', label: 'Fittings', icon: 'stores', tools: ['add-item'], holds: ['auto'] },
@@ -41,6 +43,11 @@ export const leftBarSection = (id: SectionId) => LEFT_BAR_SECTIONS.find(section 
 export const sectionOf = (tool: string) => LEFT_BAR_SECTIONS.find(section => section.tools.includes(tool));
 /** Which of a selection's `tools` opens the section; undefined: it has none. */
 export const sectionTool = (id: SectionId, tools: readonly string[]) => leftBarSection(id).tools.find(tool => tools.includes(tool));
+/** What the section is called for a selection with these `tools`. */
+export function sectionLabel(id: SectionId, tools: readonly string[]): string {
+  const { label, labels } = leftBarSection(id);
+  return labels?.[sectionTool(id, tools) ?? ''] ?? label;
+}
 
 /** The sections for what is chosen: those of its own `tools`, and after them those of `also`, the design's that stand with them. */
 export function sectionsFor(tools: readonly string[], also: readonly string[] = []): SectionId[] {

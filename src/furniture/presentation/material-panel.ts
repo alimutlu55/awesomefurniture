@@ -89,6 +89,7 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
       <button type="button" data-shelf="recent">Recent</button>
       <button type="button" data-shelf="saved">Favorites</button>
     </div>
+    <div class="bar-rows bar-only" data-mp-copy hidden>${openingRow({ attributes: 'data-tool="copy-finish"', icon: 'brush', title: 'Copy finish', note: 'Use it on other pieces' })}</div>
     <button type="button" class="mp-match" data-mp-match hidden><i aria-hidden="true"></i><span><b>Same as fronts</b><small></small></span></button>
     ${about('Same as the inside')}
     <div class="mp-body"></div>
@@ -317,7 +318,9 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
     const pick = $<HTMLButtonElement>('[data-mp-pick]');
     pick.hidden = !ports.pick || ports.pieces() < 2;
     pick.setAttribute('aria-label', `Choose the pieces that take this ${(single && part.id !== 'worktop' ? 'board' : part.title.toLowerCase())} finish`);
-    // The whole look of a piece is given with Copy finish, on the toolbar.
+    // Copy finish gives the whole look of the chosen piece: it stands with the whole piece, or, on one that is not painted as
+    // a whole, with its boards.
+    $<HTMLElement>('[data-mp-copy]').hidden = pick.hidden || !!ports.several() || (part.id !== 'whole' && offers(partOf('whole')));
     $<HTMLElement>('[data-mp-others]').hidden = pick.hidden || part.id === 'whole' || !currentDecor(zone);
   }
   // The magnifier only opens search (a second tap, or a repeated click on a phone, never closes it); Cancel closes it.

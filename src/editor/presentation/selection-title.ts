@@ -17,7 +17,7 @@ import type { PlacingBoard } from '../../doors/presentation/door-mode.ports';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 type Ports = Pick<MountEditorBindingsPorts, 'model' | 'selectionState' | 'inspector' | 'geometry'> & {
-  /** Select several (editor-tools.ts): the pieces picked, null while it is off, and the way out of it. */
+  /** Select (editor-tools.ts): the pieces picked, null while it is off, and the way out of it. */
   readonly tools: { several(): readonly number[] | null; leave(): void };
   /** The board being placed for doors (door-mode.ts), and the step back out of it. */
   readonly doors: { placing(): PlacingBoard | null; back(): boolean };

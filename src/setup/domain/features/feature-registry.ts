@@ -134,14 +134,14 @@ export function featureRegistry<const List extends readonly Feature[]>(list: Lis
 /** Core toolbar and menu actions that are always on, with the reason each cannot be switched off. */
 export const CORE_ACTIONS: Readonly<Record<string, string>> = Object.freeze({
   add: 'Open Add furniture when nothing is selected; the editor has no furniture without it',
-  'all-finish': 'Finish for every piece, or for the pieces picked with Select several; the Finish panel itself is core',
-  'all-doors': 'Fronts for every piece, or for the pieces picked with Select several',
+  'all-finish': 'Finish for every piece, or for the pieces picked with Select; the Finish panel itself is core',
+  'all-doors': 'Fronts for every piece, or for the pieces picked with Select',
   'line-up': 'Put the fronts of the picked pieces in one line',
   'several-duplicate': 'Copy each of the picked pieces',
   measure: 'Measure between two points of the room: press, drag, let go; every measure stays until Done; read only',
   'copy-finish': "Give the selected piece's whole finish to the pieces tapped",
   'select-several': 'Pick several pieces to change together',
-  'several-done': 'Stop picking pieces with Select several',
+  'several-done': 'Stop picking pieces with Select',
   'open-all': 'Open or close every front in the room (doors, flaps, drawers); a preview, never saved',
   'add-item': 'Add fittings into the selected section; basic interior editing needs it',
   resize: 'Size the selected piece, fitting or divider; dimensions are core to every design',

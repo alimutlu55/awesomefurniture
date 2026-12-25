@@ -1,4 +1,4 @@
-import { leftBarSection, sectionOf, sectionsFor, sectionTool, staysOpen, type SectionId } from '../../layout/domain/pieces/left-bar-sections';
+import { leftBarSection, sectionLabel, sectionOf, sectionsFor, sectionTool, staysOpen, type SectionId } from '../../layout/domain/pieces/left-bar-sections';
 import { icon } from '../../kit/presentation/editor-format.js';
 import type { Choice, createLeftBarChoice } from './left-bar-choice';
 import type { createLeftBarPanels } from './left-bar-panels';
@@ -39,13 +39,14 @@ export interface LeftBarPorts {
 }
 
 /** One button of the bar, as it is drawn. */
-interface Face { readonly button: HTMLElement; readonly value: HTMLElement; said: string }
+interface Face { readonly button: HTMLElement; readonly name: HTMLElement; readonly value: HTMLElement; said: string }
 
 /**
  * The left bar: a button for each section that what is chosen has (left-bar-sections.ts), with what is chosen in it now, and
  * the next step marked. A press opens the section's panel beside the bar, and closes it again. An open panel follows the
- * choice while another part has the section too, and closes with it otherwise. Only in a room without furniture Add opens by
- * itself. The panels themselves are the editor's own (left-bar-panels.ts), opened by their own tools.
+ * choice while another part has the section too, and closes with it otherwise. With nothing chosen in Furniture Add furniture
+ * is open where no other section is, unless the person closed it. The panels themselves are the editor's own (left-bar-panels.ts), opened by
+ * their own tools.
  */
 export function createLeftBar({ document, app, rail, hide, show, wide, panels, choice, value, next, changes, edits, run, endTools, endMake, took, remembered, lifetime }: LeftBarPorts) {
   const faces = new Map<SectionId, Face>();
@@ -54,23 +55,29 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
   /** The kind of part that the open panel was opened for. */
   let openedFor = '';
   let opening = false, suggested: SectionId | undefined;
+  /** The person closed Add furniture and has not opened it again. */
+  let putAway = false;
 
   function face(id: SectionId): Face {
     const known = faces.get(id);
     if (known) return known;
-    const { label, icon: picture } = leftBarSection(id), button = document.createElement('button');
+    const button = document.createElement('button');
     button.type = 'button';
     button.dataset.section = id;
     button.dataset.i18nSense = 'tool';
-    button.title = label;
     // It is called by its section alone; what is chosen there describes it.
-    button.setAttribute('aria-label', label);
     button.setAttribute('aria-describedby', 'left-value-' + id);
-    button.innerHTML = `${icon(picture)}<b>${label}</b><small id="left-value-${id}"></small>`;
+    button.innerHTML = `${icon(leftBarSection(id).icon)}<b></b><small id="left-value-${id}"></small>`;
     button.addEventListener('click', () => { press(id); });
-    const made: Face = { button, value: button.querySelector('small')!, said: '' };
+    const made: Face = { button, name: button.querySelector('b')!, value: button.querySelector('small')!, said: '' };
     faces.set(id, made);
     return made;
+  }
+  /** What a button is called, which for Add is another thing in Furniture than in Room. */
+  function call({ button, name }: Face, label: string) {
+    if (button.dataset.label === label) return;
+    button.dataset.label = name.textContent = button.title = label;
+    button.setAttribute('aria-label', label);
   }
   /** The value has little room on the button: the whole of it is there on hovering it. What is unchanged is left alone, or it
    * would be translated again. */
@@ -100,6 +107,7 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
     suggested = next();
     standing.forEach((shown, i) => {
       const id = ids[i]!;
+      call(shown, sectionLabel(id, [...now.tools, ...now.also]));
       say(shown, value(id));
       shown.button.setAttribute('aria-expanded', String(id === at));
       shown.button.toggleAttribute('data-next', id === suggested && id !== at);
@@ -111,6 +119,7 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
     const { tools, also } = choice.now(), tool = sectionTool(id, [...tools, ...also]);
     if (!tool) return;
     opening = true;
+    if (tool === 'add') putAway = false;
     try {
       panels.close(asked);
       if (asked) endTools();
@@ -132,17 +141,15 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
     const now = choice.now(), before = was, added = edits() !== seen, at = panels.section();
     const other = !before || now.key !== before.key || now.kind !== before.kind;
     was = now; seen = edits();
-    // A saved design took the place of the empty room: what the empty room opened goes with it.
-    if (at === 'add' && before?.empty && !now.empty && !added) panels.close();
-    else if (now.making !== (at === 'make')) { if (now.making) open('make', false); else panels.close(); }
+    if (now.making !== (at === 'make')) { if (now.making) open('make', false); else panels.close(); }
     else if (at && came) open(at, false);
     else if (at && other) {
       const tools = [...now.tools, ...now.also], stays = staysOpen({ showing: at, before: before ? [...before.tools, ...before.also] : [], tools, chosen: now.key !== null, added });
       if (!stays) panels.close();
       else if (sectionTool(at, tools) && now.kind !== openedFor) open(at, false);
     }
-    // A room without furniture starts with what can be added: once, and never over what a person opened or closed there.
-    if (now.empty && !before?.empty && !panels.section()) open('add', false);
+    // Nothing is chosen, and no other section is open: Add furniture is, unless the person put it away.
+    if (now.resting && !putAway && !panels.section()) open('add', false);
     draw();
   }
 
@@ -151,7 +158,12 @@ export function createLeftBar({ document, app, rail, hide, show, wide, panels, c
     const at = panels.section();
     if (id === suggested) took();
     if (choice.now().making) { opening = true; try { endMake(); } finally { opening = false; } }
-    if (id === at) { endTools(); panels.close(true); was = choice.now(); } else open(id, true);
+    if (id === at) {
+      endTools();
+      panels.close(true);
+      was = choice.now();
+      if (id === 'add') putAway = sectionTool(id, [...was.tools, ...was.also]) === 'add';
+    } else open(id, true);
     draw();
   }
 

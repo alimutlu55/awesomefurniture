@@ -3,6 +3,7 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { openAgain, page } from '../helpers/mounted-editor';
+import { LEFT_BAR_SECTIONS } from '../../src/layout/domain/pieces/left-bar-sections';
 
 const timeout = 120_000;
 type Open = Awaited<ReturnType<typeof openAgain>>;
@@ -131,6 +132,45 @@ test('with nothing chosen Finish goes to every piece, and marks only what they a
   assert.deepEqual([chosen(open, '.palette-rail'), samples(), value()], [[], 0, 'Mixed']);
   await page.press(/^Classic Parisian/);
   assert.deepEqual(chosen(open, '.palette-rail'), ['Classic Parisian']);
+  assert.deepEqual(open.errors, []);
+});
+
+test('Copy finish gives the whole look of the chosen piece to the pieces that are tapped', { timeout }, async t => {
+  const open = await wardrobes(t, 3), look = (at: number) => { const { carcassDecorId, frontDecorId, handleFinish } = states(open)[at]!.materials!; return [carcassDecorId, frontDecorId, handleFinish]; };
+  const offered = () => !root(open).querySelector('[data-tool="copy-finish"]')!.closest('[hidden]');
+  await page.press('Finish');
+  assert.ok(!offered(), 'with nothing chosen a finish goes to every piece already');
+  await choose(open, 0);
+  await page.press('Finish');
+  await page.press(/^Classic Parisian/);
+  const own = look(1);
+  assert.notDeepEqual(look(0), own);
+  await pressIn('[data-editor-id="left"]', /^Copy finish/);
+  await open.tap(open.editor!, open.design().wardrobes[2]!.x, 150, open.design().wardrobes[2]!.z + 30);
+  await page.press(/^Give 1/);
+  assert.deepEqual([look(1), look(2)], [own, look(0)]);
+  assert.deepEqual(open.errors, []);
+});
+
+test('what a section holds has a button there', { timeout }, async t => {
+  const open = await wardrobes(t, 2), missing: string[] = [];
+  // Auto design starts from a card of its own, and Make shows its views themselves instead of a menu of them.
+  const standsAs: Readonly<Record<string, string>> = { auto: '[data-plan-inside]', 'make-view': '[data-tool="view-iso"]' };
+  const look = async (chosen: boolean) => {
+    for (const { id, holds } of LEFT_BAR_SECTIONS) {
+      const button = holds && root(open).querySelector<HTMLElement>(`[data-section="${id}"]`);
+      if (!button || (id === 'drawings') === chosen) continue;
+      if (button.getAttribute('aria-expanded') !== 'true') { button.click(); await page.pause(); }
+      for (const tool of holds) {
+        const line = root(open).querySelector(`[data-editor-id="left-panel"] ${standsAs[tool] ?? `[data-tool="${tool}"]`}`);
+        if (!line || line.closest('[hidden]')) missing.push(`${id}: ${tool}`);
+      }
+    }
+  };
+  await look(false);
+  await choose(open, 0);
+  await look(true);
+  assert.deepEqual(missing, []);
   assert.deepEqual(open.errors, []);
 });
 

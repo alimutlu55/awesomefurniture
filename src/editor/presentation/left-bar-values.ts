@@ -20,7 +20,7 @@ export interface LeftBarValuesPorts {
   readonly studioCtx: StudioContext;
   readonly model: Pick<EditorModel, 'scene' | 'activeCabinet'>;
   readonly selectionState: Selection;
-  /** The pieces picked with Select several; null while it is off. */
+  /** The pieces picked with Select; null while it is off. */
   several(): readonly number[] | null;
   /** The sizes of what is chosen, in centimetres (selection-title.ts). */
   size(): readonly number[];

@@ -58,7 +58,7 @@ const FRONT_CHOICES: ReadonlySet<PanelChoice> = new Set(['setHandleFinish', 'set
 /**
  * The tools of More and what is done to several pieces at once. A tool changes what a tap on the furniture does until
  * it is done (contextual-actions.js TOOL_ACTIONS): Measure is a tape drawn between two points (measure-tool.ts), Copy finish is
- * the panels' Select starting from the selected piece's whole look, Select several picks pieces (a tick on each) whose bar
+ * the panels' Select starting from the selected piece's whole look, the toolbar's Select picks pieces (a tick on each) whose bar
  * lines them up, copies them, or opens Finish and Doors for them. With nothing selected the same two panels are for every
  * piece: `scope` says whose a panel's choice is.
  */
@@ -70,7 +70,7 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
   const measure = createMeasureTool({ view, keys: dom.window, lifetime, picking, followers, closePanel: () => dom.$('#left-close')?.click(), feel });
   const marks = createPieceMarks(view, id => picking.pieceScreen(id), followers);
   lifetime.cleanup(() => { measure.dispose(); marks.dispose(); });
-  /** The pieces picked with Select several, in the order picked; null while it is off. Never saved. */
+  /** The pieces picked with Select, in the order picked; null while it is off. Never saved. */
   let picked: number[] | null = null;
   const pieces = () => model.scene.wardrobes;
   const furniture = () => selectionState.viewMode !== 'studio';

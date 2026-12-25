@@ -13,7 +13,7 @@ const WHOSE: Record<string, string> = { leaf: 'For this door', item: 'For this f
 
 /**
  * More in two groups: what the selection has beyond its bar ("For this wardrobe"), then the tools that work on anything
- * (Measure, Copy finish, Select several), which are picked first and then used on the furniture. The tiles are the
+ * (Measure, Copy finish, Select), which are picked first and then used on the furniture. The tiles are the
  * drawer's own (contextual-toolbar.js); this only sets them under their headings.
  */
 export function arrangeDrawer(document: Document, menu: HTMLElement, items: HTMLElement, { context, name, tools }: DrawerParts): void {

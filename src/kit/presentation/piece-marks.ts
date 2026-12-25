@@ -5,7 +5,7 @@ const SIGNS = {
   problem: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v8.5M12 18.4v.1"/></svg>',
 };
 
-/** Marks on pieces, kept on them as the view turns: a tick on those that are picked (the finish picker's, Select several's), or
+/** Marks on pieces, kept on them as the view turns: a tick on those that are picked (the finish picker's, Select's), or
  * a sign on those with a problem. */
 export function createPieceMarks(view: HTMLElement, pieceScreen: (id: number) => { x: number; y: number } | null, followers: ViewFollowers, sign: keyof typeof SIGNS = 'picked') {
   const doc = view.ownerDocument;

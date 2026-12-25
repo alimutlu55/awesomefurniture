@@ -14,8 +14,8 @@ export interface Choice {
   readonly also: readonly string[];
   /** The chosen piece is shown taken apart (Make). */
   readonly making: boolean;
-  /** There is no furniture yet: the one thing to do is to add some. */
-  readonly empty: boolean;
+  /** Nothing is chosen in Furniture: the bar stands as it starts, with Add furniture open. */
+  readonly resting: boolean;
 }
 
 export interface LeftBarChoicePorts {
@@ -28,7 +28,7 @@ export interface LeftBarChoicePorts {
   /** What a selection can do now. */
   capabilities(selection: string): object | undefined;
   allowed(tool: string): boolean;
-  /** The pieces picked with Select several; null while it is off. */
+  /** The pieces picked with Select; null while it is off. */
   several(): readonly number[] | null;
 }
 
@@ -51,12 +51,12 @@ export function createLeftBarChoice({ model, selectionState, selection, wholePie
       const name = selection(), making = name === 'make', about = making || name === 'placing' ? wholePiece() : name, nothing = NOTHING[about];
       if (nothing) {
         const workshop = selectionState.viewMode === 'studio' ? [] : [WORKSHOP];
-        return { key: null, kind: nothing, tools: [...toolsOf(about), ...workshop], also: [], making, empty: about === 'none' };
+        return { key: null, kind: nothing, tools: [...toolsOf(about), ...workshop], also: [], making, resting: nothing === 'all' };
       }
       // Nothing can be changed on several pieces until one is picked.
       const picked = several(), tools = picked && !picked.length ? [] : toolsOf(about);
       const whole = !selectionState.room && !picked && about === wholePiece();
-      return { key: key(about), kind: about, tools, also: whole ? ['add'].filter(allowed) : [], making, empty: false };
+      return { key: key(about), kind: about, tools, also: whole ? ['add'].filter(allowed) : [], making, resting: false };
     },
   };
 }
