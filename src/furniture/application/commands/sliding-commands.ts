@@ -1,8 +1,7 @@
 import type { SlidingFronts } from '../../../design/domain/wardrobe/front-settings';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
-import { depthForFitting } from '../../domain/wardrobe/carcass';
 import { minHangingDepthOf } from '../../domain/wardrobe/interior-values';
-import { fittingDepthOf } from '../../domain/wardrobe/door-fit';
+import { depthForHangers, fittingDepthOf } from '../../domain/wardrobe/door-fit';
 import { hasTrait } from '../../../design/domain/wardrobe/fittings';
 import { panelHeights, slides, slidingDepth, slidingProblem, slidingSetup, slidingStart, type PanelLayout } from '../../domain/wardrobe/sliding-doors';
 import { pulloutNotice, slidingAccess, slidingRemedies, type PulloutAccess, type SlidingRemedy } from '../../domain/geometry/wardrobe-rules/sliding-access';
@@ -56,7 +55,7 @@ export function createSlidingCommands({ getDesign, run, effects, items, moveSide
     function sayDepth() {
         const d = getDesign(), track = slidingDepth(studioCtx, d), left = fittingDepthOf(studioCtx, d).depth, need = minHangingDepthOf(d);
         if (hangs(d) && left < need - 1e-6) {
-            const deep = Math.ceil(depthForFitting(studioCtx, need, d) + track);
+            const deep = depthForHangers(studioCtx, d);
             const resize = effects.resizeCabinet;
             effects.report(`Sliding doors on. Their tracks take ${Math.round(track * 10)} mm of depth, so hangers have ${Math.round(left * 10)} mm of the ${Math.round(need * 10)} they need.`,
                 resize ? { label: `Make it ${deep} cm deep`, fn: () => { resize('d', deep); } } : undefined);
@@ -184,8 +183,11 @@ export function createSlidingCommands({ getDesign, run, effects, items, moveSide
         if (r.kind === 'leaves') return setSlidingDoors({ leaves: r.leaves, ...(r.leaves !== 3 ? { tracks: 2 } : {}) });
         return raiseItem(r.bay, r.item, r.by);
     }
+    /** The piece made this deep (cm), so that sliding doors go on it, one undo step. The room has its say: a piece with no space
+     * to grow stays as it is, and why is said. */
+    const deepenForSliding = (depth: number): boolean => effects.resizeCabinet?.('d', depth) ?? false;
     /** What is reached behind the doors and what does not open (for the panel). */
     const access = () => slidingAccess(studioCtx, getDesign());
     const remedies = (p: PulloutAccess) => slidingRemedies(studioCtx, getDesign(), p);
-    return { setSlidingDoors, setSlidingLeafDecor, setSlidingPanels, setSlidingPanelDecor, setBayWidths, raiseItem, applyRemedy, watching, slidingAccess: access, slidingRemedies: remedies };
+    return { setSlidingDoors, setSlidingLeafDecor, setSlidingPanels, setSlidingPanelDecor, setBayWidths, raiseItem, applyRemedy, deepenForSliding, watching, slidingAccess: access, slidingRemedies: remedies };
 }

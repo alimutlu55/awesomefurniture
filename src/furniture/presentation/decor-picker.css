@@ -247,6 +247,7 @@
 .sd-gear[open] summary::after { transform:rotate(90deg); }
 .sd-gear summary small { min-width:0; color:var(--mute,#7d725f); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .sd-gear .door-hang-seg { flex-wrap:wrap; }
+.sd-why .mp-chip { display:block; margin-top:8px; }
 .sd-note { margin:4px 0 10px; font-size:12px; line-height:1.4; color:var(--mute,#7d725f); }
 .sd-access { display:grid; gap:6px; font-size:12px; }
 .sd-blocked { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 10px; border-radius:12px; background:#f6e7d8; color:var(--ink); }
@@ -374,3 +375,14 @@
 .door-hang-seg.drawer-seat { display:flex; }
 .drawer-seat button { flex:1 1 0; min-width:0; height:auto; min-height:40px; padding:4px 6px; font-size:13px; }
 }
+.mp-card .mp-finish { padding:0 7px 6px; margin-top:-6px; }
+.mp-only { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 14px; font-size:13px; font-weight:600; }
+.mp-only[hidden] { display:none; }
+.mp-only .mp-chip { flex:none; }
+/* A style made only in other finishes: its card opens Finish on them. */
+.door-grid.door-styles button[data-needs-finish] .door-art { opacity:.55; }
+#app[data-left-bar] #left-panel :is([data-gap-note],.front-seat) { margin:4px 0 14px; }
+/* How the doors sit, drawn from above: the frame's two sides, and the door. */
+.front-seat { display:flex; align-items:center; gap:12px; }
+.front-seat svg { flex:none; width:64px; height:30px; fill:#d9bf97; }
+.front-seat svg .door { fill:var(--ink); }

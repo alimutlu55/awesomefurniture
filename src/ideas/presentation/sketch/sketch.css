@@ -3,13 +3,21 @@
   grid-template-areas:"head head head" "rail stage kit" "foot foot foot";background:var(--bg);color:var(--ink);-webkit-user-select:none;user-select:none}
 .sketch-sheet input{-webkit-user-select:text;user-select:text}
 .sketch-sheet input,.sketch-sheet select{width:5.6em}
-/* Header: what it is, its sizes, Done. */
+/* Header: what it is, its sizes, Cancel. */
 .sk-head{grid-area:head;display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 .sk-title{font-size:16px;margin-right:auto}
 .sk-sizes,.sk-size{display:flex;align-items:center;gap:12px}
 .sk-sizes label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
 .sk-short{display:none}
-.sk-done{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:650;padding:7px 16px}
+.sk-leave{padding:7px 16px}
+/* The question before a drawing that is not built is left. */
+.sk-ask{width:min(360px,calc(100% - 40px));box-sizing:border-box;margin:auto;padding:22px;border:0;border-radius:20px;background:var(--panel);color:var(--ink)}
+.sk-ask::backdrop{background:#30291f66}
+.sk-ask h2{margin:0 0 8px;font-size:19px;font-weight:650;letter-spacing:-.01em}
+.sk-ask p{margin:0;font-size:13.5px;line-height:1.45;color:var(--mute)}
+.sk-ask div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:20px}
+.sketch-sheet .sk-ask button{padding:9px 16px}
+.sketch-sheet .sk-ask [data-ask="discard"]{color:var(--bad)}
 /* The rail of tools beside the drawing. */
 .sk-rail{grid-area:rail;display:flex;flex-direction:column;gap:4px;padding:10px 8px;background:var(--panel);border-right:1px solid var(--line)}
 .sk-rail-btn{display:grid;justify-items:center;gap:3px;padding:7px 2px;border-color:transparent;background:transparent;font-size:11px;color:var(--mute)}

@@ -7,10 +7,11 @@ import { getDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import { boardMass, isPane, substrateOf } from '../../../catalogue/domain/materials/substrate';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import { hasLegacyWholePieceStock } from '../../../catalogue/domain/make/board-values';
-import { fittingDepth, fittingSetbackOf, backFaceOf, wardrobePanelThickness, type PanelStockDesign } from './carcass';
+import { depthForFitting, fittingDepth, fittingSetbackOf, backFaceOf, wardrobePanelThickness, type PanelStockDesign } from './carcass';
 import { frontOverlay, resolveFronts } from './front-styles';
 import { slides, slidingDepth } from './sliding-doors';
 import { topReach } from './top-reach';
+import { minHangingDepthOf } from './interior-values';
 import { doorStandoff, frontThicknessFallback, frontThicknessOf } from './front-values';
 import { furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
@@ -92,3 +93,6 @@ export const partitionInside = (studioCtx: StudioContext, design: Pick<EditorDes
 /** The depth shelves and fittings may use in a design: behind the carcass front, and behind inset doors. */
 export const fittingDepthOf = (studioCtx: StudioContext, design: Pick<EditorDesign, 'd' | 'materials' | 'doors' | 'fronts' | 'product' | 'construction'> & { w?: number | undefined }) =>
   fittingDepth(design.d, frontInside(studioCtx, design), backFaceOf(studioCtx, design), fittingSetbackOf(design));
+/** How deep a piece has to be for its hangers to clear its closed doors. Whole centimetres. */
+export const depthForHangers = (studioCtx: StudioContext, design: EditorDesign) =>
+  Math.ceil(depthForFitting(studioCtx, minHangingDepthOf(design), design) + frontInside(studioCtx, design));

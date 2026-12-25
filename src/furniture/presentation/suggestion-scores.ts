@@ -96,7 +96,6 @@ export const sizeNeeded = (cm: number, what: string): string => 'Needs ' + measu
 /** What a fitting that does not fit needs: what its shortfall names (`fitShortfall`, wardrobe-rules/sizes.js), else its
  * least height. */
 export function whyItDoesNotFit(short: { readonly what: string; readonly need: number } | null, least: number): string {
-    if (short?.what === 'off') return 'Pull-down is off';
     if (short?.what === 'width' || short?.what === 'depth') return sizeNeeded(short.need, short.what);
     if (short?.what === 'wide') return 'Up to ' + measureNumber(short.need) + unitSuffix() + ' wide';
     return sizeNeeded(least, short?.what === 'limits' ? 'height, above this piece\'s highest' : 'height');

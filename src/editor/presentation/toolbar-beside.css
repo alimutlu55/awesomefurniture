@@ -31,7 +31,7 @@
   box-sizing:border-box;display:grid!important;place-content:center;min-width:40px;max-width:100%;min-height:26px;padding:0 2px;font:500 12px/13px system-ui;text-align:center;white-space:normal
  }
  #app #toolbar :is(.contextual-actions .tb,#undo2,#redo2) .ic{flex:none;width:21px!important;height:21px!important}
- #app #toolbar :is(.contextual-actions .tb,#undo2,#redo2):enabled:hover{background-color:var(--seg)!important}
+ #app #toolbar :is(.contextual-actions .tb,#undo2,#redo2):enabled:hover:not([aria-expanded="true"],[aria-pressed="true"]){background-color:var(--seg)!important}
  #app #toolbar .contextual-actions .tb:is([aria-expanded="true"],[aria-pressed="true"]){background-color:var(--ink)!important;color:var(--panel)}
  #app #toolbar .contextual-actions .tb.removes{color:var(--bad)}
  #app #toolbar :is(.contextual-actions .tb,#undo2,#redo2):disabled{opacity:.35}

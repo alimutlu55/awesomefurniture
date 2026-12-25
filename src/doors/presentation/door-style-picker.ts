@@ -8,6 +8,7 @@ import { madeFrontLeaf } from '../../furniture/domain/wardrobe/made-fronts';
 import { itemFrontTools } from '../../furniture/domain/drawings/fronts';
 import { styleFits } from '../../furniture/domain/wardrobe/front-geometries';
 import { foldCards } from '../../kit/presentation/folded-cards';
+import { madeIn } from '../../catalogue/domain/wardrobe/front-style-items';
 import { esc } from '../../furniture/presentation/leaf-popover-cards';
 import { frontRevealSteps } from '../../furniture/domain/wardrobe/front-values';
 import { frontRevealChoices } from '../../catalogue/domain/construction/front-reveal-choices';
@@ -19,6 +20,15 @@ import type { DoorCommands } from '../application/commands/door-commands';
 import type { ParameterLimits } from '../../catalogue/domain/parameter-limits-port';
 
 type Commands = Pick<DoorCommands, 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'>;
+
+/** How the doors sit on the frame, in a line and drawn from above. A business's own way of seating them says nothing here. */
+const SEATS: Readonly<Record<string, { readonly text: string; readonly door: readonly [x: number, y: number, width: number] }>> = {
+  full: { text: 'The doors cover the front edges of the frame.', door: [6, 21, 52] },
+  half: { text: 'The doors cover half of the frame’s front edges.', door: [9, 21, 46] },
+  inset: { text: 'The doors stand inside the frame, level with its front edges.', door: [13, 14, 38] },
+};
+const seatArt = ([x, y, width]: readonly [number, number, number]) => '<svg viewBox="0 0 64 30" aria-hidden="true"><path d="M6 2h6v18H6zM52 2h6v18h-6z"/>'
+  + `<rect class="door" x="${x}" y="${y}" width="${width}" height="6" rx="1"/></svg>`;
 
 /** The gap's choices: one button for each reveal the piece's range offers. Mm. */
 const revealChoices = (reveals: readonly number[]) => reveals.map(mm => ({ value: String(mm), text: mm + ' mm', title: 'The gap round each front' }));
@@ -34,20 +44,23 @@ export function doorStyleHtml(catalog: Pick<StudioContext, 'offered'>): string {
     + `<div class="door-grid door-styles bar-cards" role="group" aria-label="Style">${catalog.offered('front-styles').map(s => styleCard(s.item, s.label, 'front-style')).join('')}</div>`
     + '<p class="door-style-note" hidden></p>'
     + seg('Gap', 'front-reveal', revealChoices(frontRevealSteps()))
+    + '<p class="door-style-note" data-gap-note>The space left round each closed door.</p>'
     // An overlay's button reads the first word of its name (Full, Half, Inset).
-    + seg('Overlay', 'front-overlay', catalog.offered('front-overlays').map(o => ({ value: o.id, text: o.label.split(' ')[0]!, title: o.label })));
+    + seg('Overlay', 'front-overlay', catalog.offered('front-overlays').map(o => ({ value: o.id, text: o.label.split(' ')[0]!, title: o.label })))
+    + '<p class="door-style-note front-seat" data-seat-note hidden></p>';
 }
 
 /**
  * The cabinet's door style in the Fronts panel: a card for each style the business offers (`catalog`, each drawn
  * from its geometry and numbers), then the gap round each door and how the doors sit on the carcass (the offered overlays
- * the style can hang), as the panel's own segmented controls. Each choice is one undo step. A style made only in some decors says so when the fronts' decor is not one of them.
+ * the style can hang), as the panel's own segmented controls. Each choice is one undo step. A style made only in some decors says so when the fronts' decor is not one of them,
+ * and its card then shows those (`finishesFor`).
  */
-export function appendDoorStyle(root: HTMLElement, commands: Commands, catalog: Pick<StudioContext, 'offered'>) {
+export function appendDoorStyle(root: HTMLElement, commands: Commands, catalog: Pick<StudioContext, 'offered'>, finishesFor: (style: string) => void) {
   const document = root.ownerDocument, section = document.createElement('div');
   section.className = 'door-style bar-group'; section.dataset.doorStyle = '';
   section.innerHTML = doorStyleHtml(catalog);
-  for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-style]')) b.onclick = () => commands.setFrontStyle(b.dataset.frontStyle!);
+  for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-style]')) b.onclick = () => (b.dataset.needsFinish === undefined ? commands.setFrontStyle : finishesFor)(b.dataset.frontStyle!);
   // The gap's buttons are redrawn by syncDoorStyle when the piece's range differs, so one click handler serves them all.
   const gap = section.querySelector<HTMLElement>('[data-front-reveal]')!.parentElement!;
   gap.onclick = e => {
@@ -81,6 +94,7 @@ export function createDoorStylePicker({ studioCtx }: { readonly studioCtx: Studi
     // Inset drawer fronts with no doors stand in their own room: no gap or overlay to set.
     const seated = frontsMeetCarcass(design), gapRow = section.querySelector<HTMLElement>('[data-front-row="front-reveal"]');
     if (gapRow) gapRow.hidden = !seated;
+    section.querySelector<HTMLElement>('[data-gap-note]')!.hidden = !seated;
     const fronts = resolveFronts(studioCtx, design), style = frontStyle(studioCtx, fronts.style) ?? madeStyle(studioCtx, design);
     const reveals = gapChoices(design, limits);
     const gap = section.querySelector<HTMLElement>('[data-front-reveal]')?.parentElement;
@@ -96,6 +110,9 @@ export function createDoorStylePicker({ studioCtx }: { readonly studioCtx: Studi
     }
     const overlays = section.querySelector<HTMLElement>('[data-front-row="front-overlay"]');
     if (overlays) overlays.hidden = ![...overlays.querySelectorAll<HTMLElement>('[data-front-overlay]')].some(b => !b.hidden);
+    const seat = section.querySelector<HTMLElement>('[data-seat-note]')!, how = overlays?.hidden === false ? SEATS[fronts.overlay] : undefined;
+    seat.hidden = !how;
+    if (how && seat.dataset.seat !== fronts.overlay) { seat.dataset.seat = fronts.overlay; seat.innerHTML = `${seatArt(how.door)}<span>${how.text}</span>`; }
     const current = getDecor(studioCtx, resolveMaterials(design).frontDecorId), note = section.querySelector<HTMLElement>('.door-style-note')!;
     const grid = section.querySelector<HTMLElement>('.door-styles')!;
     grid.hidden = design.doors === 'glass' || current.category === 'glass_mirror';
@@ -108,7 +125,10 @@ export function createDoorStylePicker({ studioCtx }: { readonly studioCtx: Studi
       const def = frontStyle(studioCtx, b.dataset.frontStyle);
       if (!def) continue;
       const reason = styleBlockReason(def, context);
-      b.disabled = !!reason;
+      // It fits, and only the finish is another: the card stays to press, and shows the finishes it is made in.
+      const finish = !!reason && !madeIn(def, current) && !(shapes.length && !shapes.some(leaf => styleFits(def, leaf)));
+      b.disabled = !!reason && !finish;
+      b.toggleAttribute('data-needs-finish', finish);
       const hint = b.querySelector('small')!;
       if (hint.textContent !== (reason ?? '')) hint.textContent = reason ?? '';
       mark(b, b.dataset.frontStyle === fronts.style && !reason);

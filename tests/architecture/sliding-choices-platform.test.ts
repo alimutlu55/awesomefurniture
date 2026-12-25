@@ -42,3 +42,13 @@ test('Sliding is offered only when the starting gear fits and the drawers can pa
   assert.equal(canStartSliding({ ...open, w: 55 }), false);
   assert.equal(canStartSliding({ ...open, secs: [[{ k: 'drawer', h: 22 }]] }), false);
 });
+
+test('a wardrobe too shallow for sliding doors says the depth that takes them, and takes them at that depth', () => {
+  const { slidingStartOf } = createSlidingDoorsChoices({ studioCtx: PLATFORM_STUDIO });
+  const shallow = { ...piece(), d: 60, fronts: {}, secs: [[{ k: 'short', h: 105, y: 0 }], [], [], []] } as unknown as ReturnType<typeof piece>;
+  const { offered, depth } = slidingStartOf(shallow);
+  assert.equal(offered, true, 'the choice stays to see');
+  assert.ok(depth && depth > 60, String(depth));
+  assert.deepEqual(slidingStartOf({ ...shallow, d: depth }), { offered: true });
+  assert.equal(canStartSliding(shallow), false);
+});

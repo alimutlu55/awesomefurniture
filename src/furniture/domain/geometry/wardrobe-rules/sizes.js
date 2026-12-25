@@ -38,13 +38,12 @@ export function createSizesRules(ctx, deps) {
         // An appliance or mechanism made in set widths (an oven, a corner pull-out) fits only bays up to its widest,
         // one bought in fixed sizes (waste bins) only those a set is made for.
         const made = !setShortfall(studioCtx, getDesign(), k, w);
-        return made && getDesign().d >= fittingDepthNeed(studioCtx, getDesign(), k, m.d, front) && w >= (front ? needs.width : m.w) && w <= m.mw + .01 && !(k === 'lift' && !getDesign().profile.allowLift) && !heightsClash(k);
+        return made && getDesign().d >= fittingDepthNeed(studioCtx, getDesign(), k, m.d, front) && w >= (front ? needs.width : m.w) && w <= m.mw + .01 && !heightsClash(k);
     }
-    /** What stops fitting `k` going in a space `w` wide and `h` tall (cm), or null when nothing does: switched off, or
+    /** What stops fitting `k` going in a space `w` wide and `h` tall (cm), or null when nothing does:
      * too narrow, too wide, too shallow or too low, with what it needs. The same checks as itemFeasible and effectiveMin. */
     function fitShortfall(k, w, h) {
         const m = MODS[k], front = railFacesFront(studioCtx, getDesign(), k), needW = front ? frontRailNeeds().width : m.w, needD = fittingDepthNeed(studioCtx, getDesign(), k, m.d, front), mn = effectiveMin(k);
-        if (k === 'lift' && !getDesign().profile.allowLift) return { what: 'off', need: 0, have: 0 };
         if (heightsClash(k)) return { what: 'limits', need: mn, have: effectiveMax(k) };
         if (w < needW - .01) return { what: 'width', need: needW, have: w };
         if (w > m.mw + .01) return { what: 'wide', need: m.mw, have: w };
@@ -94,7 +93,7 @@ export function createSizesRules(ctx, deps) {
     const okItem = (it, bw) => {
         // A rail kept through a resize faces as railFacing says: never removed for facing alone.
         const w = itemWidthIn(it, bw), front = railFacing(studioCtx, getDesign(), it.k, w), m = MODS[it.k], needs = frontRailNeeds();
-        return getDesign().d >= fittingDepthNeed(studioCtx, getDesign(), it.k, m.d, front) && w >= (front ? needs.width : m.w) - .01 && !(it.k === 'lift' && !getDesign().profile.allowLift);
+        return getDesign().d >= fittingDepthNeed(studioCtx, getDesign(), it.k, m.d, front) && w >= (front ? needs.width : m.w) - .01;
     };
     return { itemMinW, effectiveMin, effectiveMax, holdsMin, usualHeight, itemFeasible, fitShortfall, newItem, splitFor, okItem, bayMinW, minTotal, maxN };
 }

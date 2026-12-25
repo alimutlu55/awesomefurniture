@@ -70,13 +70,13 @@ export function bindCabinetDimensions(ports) {
 /** @param {import('./cabinet.ports').BindFinishSwatchesPorts} ports */
 export function bindFinishSwatches(ports) {
     // Select in the panels: the pieces a person taps take the finish together.
-    const { dom, commands, sceneCommands, model, scope, picking, followers, lifetime, studioCtx } = ports;
+    const { dom, commands, sceneCommands, model, scope, picking, followers, lifetime, studioCtx, openFinish } = ports;
     const { bindDecorPicker } = createDecorPicker({ studioCtx });
     const picker = createPiecePicker({ view: dom.$('#view'), keys: dom.window, lifetime, pieceAt: e => picking.pieceAt(e), pieceScreen: id => picking.pieceScreen(id), followers,
         activeId: () => model.scene.wardrobes.length ? model.scene.activeWardrobe : undefined, paint: (ids, change) => sceneCommands.paintSomePieces(ids, change),
         closePanel: () => dom.$('#left-close')?.click() });
     lifetime.cleanup(() => picker.dispose());
-    const all = { pick: load => picker.start(load), pieces: () => model.scene.wardrobes.length,
+    const all = { openFinish, pick: load => picker.start(load), pieces: () => model.scene.wardrobes.length,
         several: () => { const ids = scope(); return ids && model.scene.wardrobes.filter(({ id }) => ids.includes(id)).map(({ state }) => state); } };
     // Fronts: its own section of the settings panel, after the doors (opened by the toolbar's `handles` tool).
     const body = dom.$('#left-body'), heading = dom.document.createElement('h2'), handles = dom.document.createElement('div');

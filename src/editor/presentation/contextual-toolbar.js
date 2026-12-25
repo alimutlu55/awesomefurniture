@@ -16,12 +16,13 @@ const LABEL_ROOM = 4;
  * (part-capabilities.ts, piece-model.ts): its tools are built from it, and a tool it can do but not now is shown disabled with the reason. `describe` names the
  * selection for the bar's name line (toolbar-head.ts) and `up` goes back to what it is part of;
  * `tools` are More's tools (Measure...); `used` hears every tool run, from the bar, More or a
- * suggestion; `suggest` lists what a phone offers next (next-steps.ts). On a phone (`compactLayout`) the bar holds a selection's first
+ * suggestion; `say` shows a short notice; `suggest` lists what a phone offers next (next-steps.ts). On a phone (`compactLayout`) the bar holds a selection's first
  * tools and offers a next step over itself; on a wider screen it stands beside the left bar and holds only what is done to
  * the selection at once (contextual-actions.js besideTools). */
 export function createContextualToolbar({ document, root, app, undo, redo, getSelection, getCapabilities, execute, replacements, controls, lifetime, autoDesign, state, compactLayout, allowed = () => true,
     describe = /** @type {(selection: string) => import('../../kit/presentation/toolbar-head').ToolbarTitle | undefined} */ (() => undefined), up = () => {},
     tools = /** @type {() => string[][]} */ (() => []),
+    say = /** @type {(message: string) => void} */ (() => {}),
     used = /** @type {(key: string, from: 'bar' | 'more' | 'suggestion') => void} */ (() => {}),
     suggest = /** @type {(selection: string) => readonly import('../../kit/presentation/toolbar-suggestion').Suggestion[]} */ (() => []),
     suggested = /** @type {(step: string, outcome: 'taken' | 'closed') => void} */ (() => {}) }) {
@@ -90,12 +91,16 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     /** Front, a door's or drawer's, is another word than the front view in most languages (localized-ui.ts). The other tools
      * have the words of the left bar, which are short: the same thing is called the same on every screen. */
     const sense = (b, key) => { b.dataset.i18nSense = key === 'leaf-front' || key === 'drawer-front' ? 'door or drawer' : 'tool'; };
-    /** A tool the selected part can do but not now: disabled, saying why. */
+    /** A tool the selected part can do but not now: disabled, saying why under the mouse. A finger has no such hover: on a phone
+     * a tap on it says why (`refused`). */
     const block = (b, key) => {
         const reason = blockedReason(current.selection, current.can, key);
-        b.disabled = !!reason;
+        b.disabled = !!reason && beside();
+        if (reason && !beside()) b.setAttribute('aria-disabled', 'true');
         if (reason) { b.title = reason; b.setAttribute('aria-description', reason); b.dataset.blocked = reason; }
     };
+    /** Says why a tool cannot be used now; false when it can. */
+    const refused = b => { if (b.dataset.blocked) say(b.dataset.blocked); return !!b.dataset.blocked; };
     const opensMenu = key => key === 'replace' || key === 'make-view';
     function positionMenu(trigger) {
         menuTrigger = trigger;
@@ -169,7 +174,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
             block(b, key);
             const checked = state?.checked?.(key);
             if (checked !== undefined) { b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', String(checked)); }
-            b.onclick = () => fieldActions.includes(key) ? (used(key, 'more'), showControls(key, textLabel, trigger)) : key === 'auto' && autoDesign ? (close(), used(key, 'more'), autoDesign.click())
+            b.onclick = () => refused(b) ? undefined : fieldActions.includes(key) ? (used(key, 'more'), showControls(key, textLabel, trigger)) : key === 'auto' && autoDesign ? (close(), used(key, 'more'), autoDesign.click())
                 : opensMenu(key) ? showMenu(menuOf(key), trigger, { force: true }) : (close(), run(key, trigger, drawer ? 'more' : 'bar'));
             return b;
         }));
@@ -290,7 +295,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
             block(b, key);
             if (opensMenu(key)) {b.setAttribute('aria-haspopup','menu'); b.setAttribute('aria-expanded','false');}
             if (fieldActions.includes(key)) {b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-expanded','false');}
-            b.onclick = () => key === 'auto' && autoDesign ? (close(), used(key, 'bar'), autoDesign.click()) : opensMenu(key) ? showMenu(menuOf(key),b)
+            b.onclick = () => refused(b) ? undefined : key === 'auto' && autoDesign ? (close(), used(key, 'bar'), autoDesign.click()) : opensMenu(key) ? showMenu(menuOf(key),b)
                 : fieldActions.includes(key) ? (menu.hidden || menuTrigger !== b ? (used(key, 'bar'), showControls(key,label,b)) : close()) : (close(),run(key,b,'bar'),refresh());
             return b;
         })), ...(current.more.length && (wide || selection !== 'none') ? [moreButton()] : []));

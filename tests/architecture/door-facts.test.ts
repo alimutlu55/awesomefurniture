@@ -7,6 +7,7 @@ import { placePieces } from '../../src/layout/domain/room-pieces';
 import { cabinetDoorLeaves } from '../../src/furniture/domain/wardrobe/door-layout';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { leafKey } from '../../src/furniture/domain/wardrobe/front-styles';
+import { doorFace } from '../../src/furniture/domain/drawings/fronts';
 import { doorFacts } from '../../src/checks/domain/drawings/door-facts';
 import { doorFactsHtml } from '../../src/checks/presentation/door-facts';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
@@ -35,6 +36,8 @@ for (const [name, design] of [
   for (const f of all) {
     assert.equal(f.hinges.at.length, f.hinges.count, 'a mark at each hinge');
     assert.ok(f.hinges.at.every(y => y > 0 && y < f.height), 'within the leaf');
+    const face = doorFace(PLATFORM_STUDIO, design as EditorDesign, f.key)!;
+    assert.deepEqual([face.x1 - face.x0, face.y1 - face.y0].map(cm => Math.round(cm * 10)), [f.width, f.height], 'as wide and high in the room as in its Details');
     assert.ok(f.width > 0 && f.thickness > 0 && f.decor.length > 0);
     assert.ok(f.handle!.x > 0 && f.handle!.x < f.width && f.handle!.y > 0 && f.handle!.y < f.height, 'the handle on the leaf');
     assert.ok((f.hinges.side === 'left') === (f.handle!.x > f.width / 2), 'the handle on the edge away from the hinges');

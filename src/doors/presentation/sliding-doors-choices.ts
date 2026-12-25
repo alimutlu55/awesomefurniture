@@ -1,6 +1,9 @@
 import { doorBuildProblem } from '../domain/door-build';
 import { findDecor } from '../../catalogue/domain/materials/decor-catalog';
-import { SLIDING_CARRIAGES, offeredSlidingGear, panelLayoutOf, slides, slidingLeafCounts, slidingSetup, slidingProblem, slidingStart } from '../../furniture/domain/wardrobe/sliding-doors';
+import { SLIDING_CARRIAGES, SLIDING_LIMITS, offeredSlidingGear, panelLayoutOf, slides, slidingLeafCounts, slidingSetup, slidingProblem, slidingStart } from '../../furniture/domain/wardrobe/sliding-doors';
+import { pulloutNotice, slidingAccess } from '../../furniture/domain/geometry/wardrobe-rules/sliding-access';
+import { depthForHangers } from '../../furniture/domain/wardrobe/door-fit';
+import { hasTrait } from '../../design/domain/wardrobe/fittings';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { keptFirst } from '../../kit/presentation/kept-choice';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
@@ -23,6 +26,10 @@ export interface SlidingChoices {
   /** The swatches after "Front": the offered glasses and mirrors, after any the piece's leaves keep. */
   readonly glasses: readonly SlidingChoice[];
 }
+
+/** What stands between a piece and sliding doors: nothing, a depth it would need (cm), or a `problem` no depth mends. */
+export interface SlidingStart { readonly offered: boolean; readonly depth?: number; readonly problem?: string }
+const hangsSideways = (design: EditorDesign) => design.secs.slice(0, design.n).some(items => items.some(it => hasTrait(it.k, 'hanging') && !it.front));
 
 /** The offered choices, the piece's own first and marked where the business no longer offers it (`keptFirst`). */
 const withKept = (offered: readonly SlidingChoice[], current: string | undefined, lookUp: (id: string) => Omit<SlidingChoice, 'kept'>): readonly SlidingChoice[] =>
@@ -59,14 +66,24 @@ export function createSlidingDoorsChoices({ studioCtx }: { readonly studioCtx: S
     };
   }
 
-  /** Check the same starting gear and saved settings the Sliding button will apply. */
-  function canStartSliding(design: EditorDesign): boolean {
+  /** Whether the Sliding button's starting gear and the saved settings go on this piece; else why not, and the depth that is
+   * all it takes, where it is. `offered` false: the business has no sliding doors to start with. */
+  function slidingStartOf(design: EditorDesign): SlidingStart {
     const systems = studioCtx.offered('sliding-systems').map(e => e.item);
     const start = slidingStart(studioCtx.offered('sliding-leaf-builds').map(e => e.id), systems);
-    if (!start) return false;
+    if (!start) return { offered: false };
     const sliding = { ...design.fronts?.sliding, ...start };
     const candidate: EditorDesign = { ...design, doors: design.doors === 'none' ? 'hinged' : design.doors, fronts: { ...design.fronts, sliding } };
-    return systems.some(s => s.key === slidingSetup(studioCtx, candidate).system.key) && !slidingProblem(studioCtx, candidate) && !doorBuildProblem(studioCtx, candidate);
+    if (!systems.some(s => s.key === slidingSetup(studioCtx, candidate).system.key)) return { offered: false };
+    const problemOf = (piece: EditorDesign) => slidingProblem(studioCtx, piece) ?? doorBuildProblem(studioCtx, piece);
+    const problem = problemOf(candidate);
+    if (!problem) return { offered: true };
+    const depth = Math.max(SLIDING_LIMITS.depth, hangsSideways(candidate) ? depthForHangers(studioCtx, candidate) : 0);
+    if (depth > candidate.d && !problemOf({ ...candidate, d: depth })) return { offered: true, depth };
+    // What the doors would keep shut is said as the doors themselves say it (syncAccess).
+    const shut = slidingProblem(studioCtx, candidate) ? undefined : slidingAccess(studioCtx, candidate)?.pullouts.find(p => !p.opens);
+    return { offered: true, problem: shut ? pulloutNotice(shut) : problem };
   }
-  return { slidingChoices, canStartSliding };
+  const canStartSliding = (design: EditorDesign): boolean => { const { offered, problem, depth } = slidingStartOf(design); return offered && !problem && !depth; };
+  return { slidingChoices, slidingStartOf, canStartSliding };
 }

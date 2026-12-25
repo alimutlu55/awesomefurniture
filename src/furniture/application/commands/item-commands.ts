@@ -111,10 +111,15 @@ export function createItemCommands({ getDesign, chosen, choose, effects, rules, 
         }
         effects.changed(true);
     }
+    /** The person who puts in a rail that pulls down wants one: the piece takes them from now on (lowered-fitting.ts pullDownRail). */
+    function wanting(k: ItemKind) {
+        const design = getDesign();
+        if (hasTrait(k, 'hanging') && !hasTrait(k, 'fixedRail')) design.profile = { ...design.profile, allowLift: true };
+    }
     function addMod0(k: ItemKind) {
         const drawerStock = resolveDrawerStockForFitting(getDesign(), k, limits, materials());
         if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return; }
-        const commit = (fn: () => void) => run(() => { if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction }); fn(); });
+        const commit = (fn: () => void) => run(() => { if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction }); wanting(k); fn(); });
         if (chosen().item < 0 && (chosen().space?.i === chosen().bay || rules.sectionDividers(chosen().bay).length)) {
             const space = rules.sectionSpaceMeasurements(chosen().bay, chosen().space), m = MODS[k], mn = rules.effectiveMin(k);
             if (!rules.itemFeasible(k, space.w) || space.h < mn) {
@@ -186,6 +191,7 @@ export function createItemCommands({ getDesign, chosen, choose, effects, rules, 
             if (!rules.itemFit(i, { x0: 0, x1: bw, relY0: y, relY1: y + h }, rules.newItem(k, h))) continue;
             run(() => {
                 if (drawerState && drawerState !== getDesign()) Object.assign(getDesign(), { materials: drawerState.materials, construction: drawerState.construction });
+                wanting(k);
                 getDesign().secs[i]!.push({ ...rules.newItem(k, h), y });
                 choose({ item: getDesign().secs[i]!.length - 1 });
             });
@@ -274,6 +280,7 @@ export function createItemCommands({ getDesign, chosen, choose, effects, rules, 
             }
             run(() => {
                 if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction });
+                wanting(edit.kind!);
                 Object.assign(it, rules.newItem(edit.kind, nh));
                 if (it.w && it.w < rules.itemMinW(it)) delete it.w;
                 it.front = !!rules.newItem(edit.kind, nh).front;

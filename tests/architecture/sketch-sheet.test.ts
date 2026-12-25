@@ -235,6 +235,24 @@ test('Escape gives up one thing at a time: the field, the row that is open, what
   assert.equal(on.sheet.drawing, before, 'a line given up is not drawn');
 });
 
+test('a drawing that is not built is never lost unasked: Cancel and Escape ask first, and go at once where nothing was drawn', async t => {
+  const start = piece(OPEN), on = await openSheet(t, start), asked = () => on.find<HTMLDialogElement>('.sk-ask').open;
+  await on.key('Escape');
+  assert.deepEqual([on.sheet.active, asked()], [false, false], 'nothing drawn, nothing to ask');
+  on.sheet.open(start, 'Update piece');
+  await page.pause();
+  await on.draw([50, 12], [50, 100], [50, 196]);
+  const drawn = on.sheet.drawing;
+  assert.equal(await on.key('Escape'), 'taken', 'the browser does not close the question with the same key');
+  assert.deepEqual([on.sheet.active, asked()], [true, true]);
+  await page.press('Keep drawing');
+  assert.deepEqual([on.sheet.active, asked(), on.sheet.drawing === drawn], [true, false, true]);
+  await page.press('Cancel');
+  assert.deepEqual([on.sheet.active, asked()], [true, true]);
+  await page.press('Discard drawing');
+  assert.deepEqual([on.sheet.active, asked(), on.sheet.drawing === start], [false, false, true]);
+});
+
 test('the keys are not the sheet\'s while its introduction is shown, nor once it is closed', async t => {
   const on = await openSheet(t, piece(OPEN)), card = page.window.document.createElement('div'), tool = () => on.find('[data-tool][aria-pressed="true"]').dataset.tool;
   card.className = 'intro-card';
@@ -242,7 +260,7 @@ test('the keys are not the sheet\'s while its introduction is shown, nor once it
   assert.deepEqual([await on.key('v'), await on.key('Escape'), tool()], ['left', 'left', 'draw']);
   card.hidden = true;
   assert.deepEqual([await on.key('v'), tool()], ['taken', 'move']);
-  await page.press('Done');
+  await page.press('Cancel');
   assert.equal(await on.key('p'), 'left');
 });
 

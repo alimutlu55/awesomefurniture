@@ -75,6 +75,10 @@ export function getDecor(studioCtx: StudioContext, id: string): BoardDecorSKU {
 }
 export const decorBadge = (sku: BoardDecorSKU) =>
   `${sku.manufacturer} · ${sku.code}${sku.surfaceStructure ? ` ${sku.surfaceStructure}` : ''} · ${sku.thicknessMm}mm`;
+/** How a plain colour's surface looks, in a word: what tells apart one colour made in two finishes, whose codes say it only to
+ * the trade (Egger PerfectSense and Fenix are the super-matte ones). */
+export const finishWord = (sku: Pick<BoardDecorSKU, 'category' | 'surfaceStructure'>): string | undefined =>
+  sku.category === 'high_gloss' ? 'High gloss' : sku.category !== 'unicolor_matte' ? undefined : /^(PM|NTM)$/.test(sku.surfaceStructure) ? 'Super-matte' : 'Matte';
 /** The picture of a board's sample, where it has one. */
 export const swatchPicture = (sku: Pick<BoardDecorSKU, 'pbr'>) => sku.pbr.swatchUrl ?? sku.pbr.textureUrl;
 export const decorCode = (sku: BoardDecorSKU) =>

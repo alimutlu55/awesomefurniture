@@ -11,11 +11,13 @@ import { remedyButton } from '../../furniture/application/commands/sliding-comma
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { PieceDesignCommands } from '../../furniture/application/commands/piece-design-commands';
 import { type StudioContext, requireStudioCtx } from '../../catalogue/domain/studio-context';
-import { createSlidingDoorsChoices, type SlidingChoice } from './sliding-doors-choices';
+import { createSlidingDoorsChoices, type SlidingChoice, type SlidingStart } from './sliding-doors-choices';
+import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
+import { sizeNeeded } from '../../furniture/presentation/suggestion-scores';
 import { sayDoors, typeCard } from '../../furniture/presentation/front-style-cards';
 
 export type SlidingPanelCommands = Pick<PieceDesignCommands,
-  'setSlidingDoors' | 'setSlidingLeafDecor' | 'setSlidingPanels' | 'setSlidingPanelDecor' | 'applyRemedy'>;
+  'setSlidingDoors' | 'setSlidingLeafDecor' | 'setSlidingPanels' | 'setSlidingPanelDecor' | 'applyRemedy' | 'deepenForSliding'>;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const mm = (cm: number) => Math.round(cm * 10);
@@ -44,7 +46,7 @@ function paint(mine: Pick<Mounted, 'studioCtx'>, pic: HTMLElement, id: string) {
 }
 
 type Picked = { leaf: number; panel: number | null } | null;
-interface Mounted { section: HTMLElement; commands: SlidingPanelCommands; studioCtx: StudioContext; pick: Picked; design: EditorDesign | null }
+interface Mounted { section: HTMLElement; why: HTMLElement; commands: SlidingPanelCommands; studioCtx: StudioContext; pick: Picked; design: EditorDesign | null }
 const sections = new WeakMap<HTMLElement, Mounted>();
 
 /** The sliding doors panel, offering the studio's systems. */
@@ -80,11 +82,14 @@ export function createSlidingDoorsPanel({ studioCtx }: { readonly studioCtx: Stu
       + seg('Soft close', 'sd-soft', [{ value: 'on', text: 'On', title: 'A damper at each end of every leaf\'s run' }, { value: 'off', text: 'Off' }])
       + '<p class="sd-note" data-sd-depth></p></details>'
       + '<div class="sd-access" data-sd-access aria-live="polite"></div>';
-    const mounted: Mounted = { section, commands, studioCtx, pick: null, design: null };
+    // Why the piece takes none as it is, and what makes it take them, one tap.
+    const why = document.createElement('div');
+    why.className = 'hp-note hp-why sd-why'; why.hidden = true;
+    const mounted: Mounted = { section, why, commands, studioCtx, pick: null, design: null };
     const set = (change: SlidingFronts) => commands.setSlidingDoors(change);
     for (const b of section.querySelectorAll<HTMLButtonElement>('[data-sd-tracks]')) b.onclick = () => set(b.dataset.sdTracks === '3' ? { tracks: 3, leaves: 3 } : { tracks: 2 });
     for (const b of section.querySelectorAll<HTMLButtonElement>('[data-sd-soft]')) b.onclick = () => set({ softClose: b.dataset.sdSoft === 'on' });
-    root.appendChild(section);
+    root.append(why, section);
     sections.set(root, mounted);
   }
   return { appendSlidingDoors };
@@ -140,19 +145,38 @@ function applyDecor(mine: Mounted, id: string | null) {
 
 /** The Sliding choice among the doors' type cards, right after Hinged and Glass and a card as they are: put
  * there once the row is found in the editor's own root (a shadow root when mounted in one). */
-function slidingCard(root: HTMLElement, commands: SlidingPanelCommands): HTMLElement | null {
+function slidingCard(root: HTMLElement, { commands, why }: Mounted): HTMLButtonElement | null {
   const scope = root.getRootNode() as ParentNode, grid = scope.querySelector<HTMLElement>('[data-d]')?.parentElement;
   if (!grid) return null;
-  const had = grid.querySelector<HTMLElement>('[data-d-sliding]');
+  const had = grid.querySelector<HTMLButtonElement>('[data-d-sliding]');
   if (had) return had;
   const card = root.ownerDocument.createElement('button');
   card.type = 'button'; card.className = 'bar-card'; card.dataset.dSliding = ''; card.setAttribute('aria-label', 'Sliding doors');
   card.innerHTML = typeCard('sliding');
   card.onclick = () => commands.setSlidingDoors({});
   [...grid.querySelectorAll('[data-d]')].at(-1)?.after(card);
+  grid.parentElement!.after(why);
   return card;
 }
 const mark = (b: HTMLElement, on: boolean) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
+
+/** Under the door types, while Sliding cannot be taken: why, and the depth that makes room for it, one tap. Written again only
+ * when it changes, so the button pressed is still there when its click lands. */
+function sayWhy({ why, commands }: Mounted, start: SlidingStart | undefined) {
+  const { depth, problem } = start ?? {}, said = depth ? lengthWithUnit(depth) : problem ?? '';
+  why.hidden = !start?.offered || !said;
+  if (why.hidden || why.dataset.said === said) return;
+  why.dataset.said = said;
+  const { ownerDocument: document } = why, name = document.createElement('b'), text = document.createElement('span');
+  name.textContent = 'Sliding';
+  text.textContent = depth ? 'The doors run on tracks inside the piece, and it is not deep enough for them yet.' : problem!;
+  why.replaceChildren(name, ' ', text);
+  if (!depth) return;
+  const deepen = document.createElement('button');
+  deepen.type = 'button'; deepen.className = 'mp-chip'; deepen.dataset.slidingDeepen = ''; deepen.textContent = `Make it ${lengthWithUnit(depth)} deep`;
+  deepen.onclick = () => commands.deepenForSliding(depth);
+  why.append(deepen);
+}
 
 /** Shows the sliding settings as chosen and what the doors leave reachable; hidden unless the doors slide. The Sliding card
  * is on while they do, and offered only on a piece that can take them. */
@@ -161,12 +185,17 @@ export function syncSlidingDoors(root: HTMLElement, design: EditorDesign) {
   if (!mine) return;
   const { section, commands } = mine, on = slides(design);
   mine.design = design;
-  const card = slidingCard(root, commands);
+  const card = slidingCard(root, mine);
+  // On a piece that could have them the card stays: what stands in the way is said, never left to be guessed.
+  const start = on || !takesSlidingDoors(design) ? undefined : createSlidingDoorsChoices({ studioCtx: mine.studioCtx }).slidingStartOf(design);
   if (card) {
     mark(card, on);
-    card.hidden = !takesSlidingDoors(design) || (!on && !createSlidingDoorsChoices({ studioCtx: mine.studioCtx }).canStartSliding(design));
+    card.hidden = !on && !start?.offered;
+    card.disabled = !!start?.offered && !!(start.depth || start.problem);
   }
-  if (card) sayDoors(card, 'sliding', on ? slidingLeaves(mine.studioCtx, design).map(leaf => leaf.x1 - leaf.x0) : undefined);
+  sayWhy(mine, start);
+  if (card) sayDoors(card, 'sliding', on ? slidingLeaves(mine.studioCtx, design).map(leaf => leaf.x1 - leaf.x0) : undefined,
+    start?.depth ? sizeNeeded(start.depth, 'depth') : undefined);
   section.hidden = !on;
   if (!on) { mine.pick = null; return; }
   const setup = slidingSetup(mine.studioCtx, design), { x0, x1 } = slidingSpan(mine.studioCtx, design), counts = slidingLeafCounts(mine.studioCtx, design);

@@ -21,11 +21,13 @@ interface SketchKeyPorts {
   readonly bar: Pick<ReturnType<typeof createSketchBar>, 'shut'>;
   readonly hands: Pick<ReturnType<typeof createSketchHands>, 'giveUp' | 'pasteAt'>;
   readonly kit: Pick<ReturnType<typeof createSketchKit>, 'inHand' | 'pulling' | 'putBack'>;
-  readonly corners: Pick<ReturnType<typeof createSketchCorners>, 'unpick'>;
+  readonly corners: Pick<ReturnType<typeof createSketchCorners>, 'unpick' | 'picked'>;
   readonly chosen: Pick<ReturnType<typeof createSketchPicked>, 'copied' | 'duplicate' | 'nudge' | 'remove'>;
   /** What a button of the rail does (undo, redo), by its name. */
   action(act: string): void;
   take(tool: SketchTool): void;
+  /** Escape with nothing left to give up: the sheet closes as its Cancel does. */
+  leave(): void;
 }
 /** What was copied last. */
 interface Clipboard { item?: SketchItem }
@@ -37,12 +39,16 @@ export function createSketchKeys(ports: SketchKeyPorts) {
   const { root, lifetime } = ports, clipboard: Clipboard = {};
   lifetime.listen(root.ownerDocument, 'keydown', (e: Event) => {
     const ev = e as KeyboardEvent, at = ev.composedPath()[0] as HTMLElement | undefined;
-    if (root.hidden || root.querySelector('.intro-card:not([hidden])')) return;
+    if (root.hidden || root.querySelector('.intro-card:not([hidden]),.sk-ask[open]')) return;
     const typing = !!at && ['INPUT', 'SELECT', 'TEXTAREA'].includes(at.tagName), key = ev.key.toLowerCase();
     if (ev.key === 'Escape') {
       ev.stopPropagation();
       if (typing) at!.blur();
-      giveUp(ports);
+      // Leaving a box is a step of its own.
+      if (giveUp(ports) || typing) return;
+      // The browser would close with the same key the question it opens.
+      ev.preventDefault();
+      ports.leave();
       return;
     }
     if (typing) return;
@@ -53,10 +59,14 @@ export function createSketchKeys(ports: SketchKeyPorts) {
   }, { capture: true });
 }
 
-/** Escape gives up one thing: the row that is open, else what is held, else what is in hand, else what is picked. */
-function giveUp({ bar, hands, kit, corners, desk }: SketchKeyPorts) {
-  if (bar.shut() || hands.giveUp()) return;
-  if (kit.inHand || kit.pulling) kit.putBack(); else { corners.unpick(); desk.pick({}); }
+/** Escape gives up one thing: the row that is open, else what is held, else what is in hand, else what is picked.
+ * False when there was nothing to give up. */
+function giveUp({ bar, hands, kit, corners, desk }: SketchKeyPorts): boolean {
+  if (bar.shut() || hands.giveUp()) return true;
+  if (kit.inHand || kit.pulling) { kit.putBack(); return true; }
+  const { panel, item, cell } = desk.picked(), picked = !!panel || !!item || cell !== undefined || !!corners.picked;
+  corners.unpick(); desk.pick({});
+  return picked;
 }
 
 /** What a key does with Command or Ctrl. Copy is the sheet's only with a fitting picked, paste only once one was copied. */
