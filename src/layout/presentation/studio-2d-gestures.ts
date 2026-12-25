@@ -105,11 +105,11 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
     const near = studio.corners.map(c => ({ c, d: Math.hypot(c.x - at.x, c.z - at.z) })).filter(h => h.d <= reach).sort((a, b) => a.d - b.d)[0]?.c;
     return near ? { x: near.x, z: near.z } : snapCorner(studio, 'temp', at, { x: null, z: null, ray: null, join: null }, reach, true).at;
   }
-  /** The press is let go: with both its ends the wall is drawn, and the next one starts where it ends. */
+  /** The press is let go: with both its ends the wall is drawn, and the next press starts another. */
   function placeWallEnd() {
     const from = wallDrawStart, to = wallDrawCurrent, { zoom } = ports.getTransform();
     if (!from || !to || Math.hypot(to.x - from.x, to.z - from.z) <= 15 || !ports.getStudio()) return;
-    if (editRoom(s => drawWall(s, from, to, 14 / zoom))) wallDrawStart = to;
+    if (editRoom(s => drawWall(s, from, to, 14 / zoom))) wallDrawStart = wallDrawCurrent = null;
   }
 
   function onPointerDown(e: PointerEvent, target: Element): boolean {

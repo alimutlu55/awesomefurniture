@@ -282,7 +282,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     return createTransform(transform).toScene(x - left, y - top);
   });
   const drawBar = createDrawWallBar(document, $('#view'), () => { stopDrawing(); });
-  /** Draw wall: each tap is an end of a wall, and the next wall goes on from there, until Done or Escape. */
+  /** Draw wall: one tap starts a wall and the next ends it, wall after wall, until Done or Escape. */
   function drawWalls() {
     if (selectionState.room) selectionState.change({ room: null });
     gestures.setTool('wall'); svg.classList.add('drawing-wall'); drawBar.show(false);
