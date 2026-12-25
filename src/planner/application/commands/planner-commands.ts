@@ -14,7 +14,7 @@ export function createPlannerCommands({ studioCtx, getDesign, chosen, choose, ef
     /** Only furniture that Auto design plans can have a bay filled for it. */
     const planned = () => {
         if (furnitureTraits(getDesign()).autoDesign) return true;
-        effects.report('Select a cabinet, then choose Add fitting.');
+        effects.report('Select a cabinet, then choose Fittings.');
         return false;
     };
     /** Auto design plans under the wardrobe's top (see planner/bay-ceilings.ts) and keeps bays that

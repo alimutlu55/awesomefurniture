@@ -23,17 +23,17 @@ export function createAccordionGestures({ studioCtx }: { readonly studioCtx: Stu
           interactions, resources, camera, room, edits } = ports;
       const cv = resources.cv, app = dom.$('#app'), feedback = createTactileFeedback(dom);
       const pointers = new Map<number, { start: PointerEvent; current: PointerEvent; bay: Bay | null }>();
-      let gesture: { span: number; requested: number } | null = null, draining = false, queued = false, suppressClickUntil = 0;
+      let gesture: { span: number; requested: number } | null = null, draining = false, queued = false;
       /** Two fingers resting in one bay, waiting to become a shelf edit. */
       let hold: unknown = null;
       const cancelHold = () => { if (hold !== null) lifetime.cancelTimeout(hold as never); hold = null; };
-      /** While a finger rests on the model, the bays' Add labels let further fingers through to it, so a pinch over one zooms. */
+      /** While a finger rests on the model, the measurements let further fingers through to it, so a pinch over one zooms. */
       const lifted = () => { if (!pointers.size) delete app.dataset.fingerDown; };
       const stop = (e: Event) => { e.preventDefault(); e.stopImmediatePropagation(); };
       function bayAt(e: PointerEvent): Bay | null {
           const control = (e.target as HTMLElement).closest('button,input,[role="slider"],.shape-handle,.mobile-bottom-sheet');
-          // Add labels and measurements let a second finger through to the model (the first one decides what it does).
-          if (control && !control.matches('.lbl.add,.measurement-badge')) return null;
+          // Measurements let a second finger through to the model (the first one decides what it does).
+          if (control && !control.matches('.measurement-badge')) return null;
           if (selectionState.viewMode !== 'furniture' || selectionState.shapeEditing || selectionState.editingSize
               || panelOverRoom(app) || app.classList.contains('auto-design-open') || room?.surface.dragging() || !model.scene.wardrobes.length) return null;
           const hit = picking.cast(e, renderState.allHits), data = hit?.object.userData;
@@ -63,7 +63,7 @@ export function createAccordionGestures({ studioCtx }: { readonly studioCtx: Stu
       function finish(cancel = false) {
           if (!gesture) return;
           if (!cancel) flush();
-          gesture = null; delete app.dataset.accordion; suppressClickUntil = performance.now() + 350;
+          gesture = null; delete app.dataset.accordion;
           interactionState.moved = 99; edits.finish(cancel);
       }
       const reset = () => {
@@ -74,7 +74,7 @@ export function createAccordionGestures({ studioCtx }: { readonly studioCtx: Stu
       lifetime.listen(app, 'pointerdown', (raw: Event) => {
           const e = raw as PointerEvent;
           if (e.pointerType !== 'touch') return;
-          if (!(e.target as HTMLElement).closest('.lbl.add,.measurement-badge')) app.dataset.fingerDown = '';
+          if (!(e.target as HTMLElement).closest('.measurement-badge')) app.dataset.fingerDown = '';
           if (gesture || draining) {
               stop(e); pointers.set(e.pointerId, { start: e, current: e, bay: null });
               finish(true); draining = true; cv.setPointerCapture(e.pointerId); return;
@@ -119,9 +119,6 @@ export function createAccordionGestures({ studioCtx }: { readonly studioCtx: Stu
       };
       lifetime.listen(app, 'pointerup', (e: Event) => end(e, false), true);
       lifetime.listen(app, 'pointercancel', (e: Event) => end(e, true), true);
-      lifetime.listen(app, 'click', (e: Event) => {
-          if ((e.target as HTMLElement).closest('.lbl.add') && (draining || performance.now() < suppressClickUntil)) stop(e);
-      }, true);
       lifetime.listen(app, 'lostpointercapture', (raw: Event) => {
           const e = raw as PointerEvent;
           if (gesture && pointers.has(e.pointerId)) { stop(e); reset(); }

@@ -8,6 +8,8 @@ import { openRooms } from '../open-rooms';
 /** @typedef {ReturnType<typeof import('./ceiling.js').createCeilingRules>} CeilingRules */
 /** @typedef {ReturnType<typeof import('./layout.js').createLayoutRules>} LayoutRules */
 /** @typedef {ReturnType<typeof import('./dividers.js').createDividersRules>} DividersRules */
+/** The least height of an open space that is taken for a fitting without being tapped. Centimetres. */
+const USABLE_HEIGHT = 15;
 /** Open spaces in a section: finding them, their centre and size, fitting into them.
  * Part of the wardrobe rules (see ../wardrobe-geometry.js). Centimetres; only the design is read.
  * @param {import('./context.js').GeometryContext} ctx
@@ -98,12 +100,14 @@ export function createSpacesRules(ctx, deps) {
     function spaceAt(i, point) {
         return (point?.i === i && sectionSpaces(i).find(q => point.x >= q.x0 - .01 && point.x <= q.x1 + .01 && point.y >= q.y0 - q.foot - .01 && point.y <= q.y1 + .01)) || null;
     }
-    /** The open space of section i that `point` lies in, or without one there its highest; of no height where all is taken.
+    /** The open space of section i that `point` lies in, or without one there its highest that something can stand in (a strip
+     * left under a sloped top is none, while there is another); of no height where all is taken.
      * @param {number} i @param {{ i: number, x: number, y: number } | null} point */
     function sectionSpaceMeasurements(i, point) {
         const spaces = sectionSpaces(i), selected = spaceAt(i, point);
         const top = floor() + ih(i), none = { x0: 0, x1: widths()[i] || 0, w: widths()[i] || 0, h: 0, hMin: 0, sloped: false, dep: fittingDepthOf(studioCtx, getDesign()).depth, y0: top, y1: top, foot: 0 };
-        return selected || spaces.sort((a, b) => b.y1 - a.y1 || b.w * b.h - a.w * a.h)[0] || none;
+        spaces.sort((a, b) => b.y1 - a.y1 || b.w * b.h - a.w * a.h);
+        return selected || spaces.find(q => q.h >= USABLE_HEIGHT) || spaces[0] || none;
     }
     /** The room beside the fittings of section i, on its wider side, where a fitting of kind `k` can stand. */
     function edgeGap(i, k) {
