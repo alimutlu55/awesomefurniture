@@ -9,7 +9,7 @@ import type { SketchRect } from '../../../design/domain/sketch/sketch';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { cornerCurve } from '../../../basics/domain/geometry/corners';
 import { CARCASS_CORNERS, cornerCurveOf, type CarcassCorner, type PieceCorners } from '../../../design/domain/wardrobe/shape/piece-corners';
-import { measureNumber } from '../../../kit/presentation/editor-format.js';
+import { measureNumber, unitSuffix } from '../../../kit/presentation/editor-format.js';
 
 /**
  * Curved corners in Sketch. A corner is curved by drawing it curved (ink-read.ts: a
@@ -49,7 +49,7 @@ export function createSketchCorners({ offer, drawing, designOf, seen, commit, li
     // Caught on the round sizes (every 5 cm, the limit's ends) within a centimetre, as a drawn corner is.
     sliding = catchLeg(Number(input.value), 1)?.r ?? Number(input.value);
     const out = input.closest('label')?.querySelector('[data-corner-out]');
-    if (out) out.textContent = `${measureNumber(sliding)} cm`;
+    if (out) out.textContent = `${measureNumber(sliding)}${unitSuffix()}`;
     redraw();
   });
   /** The frame the corners stand on: the drawing's own, or that of the one shown (a board being dragged moves it). */
@@ -194,7 +194,7 @@ export function createSketchCorners({ offer, drawing, designOf, seen, commit, li
       const on = isOn(picked), r = legNow(), size = offered.size(curveNow(), r);
       // How curved the corner is: its size, on a slider within what the business allows (or its list of sizes).
       const field = size.kind === 'range'
-        ? `<label class="skp-curved"><span>How curved <output data-corner-out>${measureNumber(r)} cm</output></span>`
+        ? `<label class="skp-curved"><span>How curved <output data-corner-out>${measureNumber(r)}${unitSuffix()}</output></span>`
           + `<input type="range" min="${size.min}" max="${size.max}" step="1" value="${r}" data-corner-size aria-label="How curved, in centimetres"></label>`
         : `<p class="skp-label">How curved</p><div class="skp-chips">${size.values.map(v => `<button type="button" data-corner-leg="${v}" aria-pressed="${v === r}">${measureNumber(v)} cm</button>`).join('')}</div>`;
       return `<header class="skp-head"><b>${NAMES[picked]} corner</b><button type="button" class="skp-x" data-corner-close aria-label="Close">×</button></header>`

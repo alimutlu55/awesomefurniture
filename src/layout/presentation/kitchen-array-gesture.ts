@@ -8,6 +8,7 @@ const arrayable = (state: Parameters<typeof isKitchen>[0] & Parameters<typeof is
 import type { DesignHistory } from '../../editing/application/history/design-edits';
 import type { OpenEdit } from '../../editing/application/history/open-edit';
 import type { Redraws } from '../../editing/application/redraws';
+import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 type Side = 1 | -1;
@@ -100,9 +101,9 @@ export function createKitchenArrayGesture({ dom, model, sceneCommands, history, 
     }
     const last = model.scene.wardrobes[model.scene.wardrobes.length - 1];
     if (g.count === 1 && last && isCoverUnit(last.state)) {
-      callbacks.toast('Corner cover (' + Math.round(last.state.w * 10) / 10 + ' cm) fitted to close the corner');
+      callbacks.toast('Corner cover (' + lengthWithUnit(last.state.w) + ') fitted to close the corner');
     } else if (g.count === 1 && last && last.state.w < g.width - .5) {
-      callbacks.toast(Math.round(last.state.w * 10) / 10 + ' cm cabinet fitted into the remaining space');
+      callbacks.toast(lengthWithUnit(last.state.w) + ' cabinet fitted into the remaining space');
     }
     g.edit.keep();
     callbacks.added(g.count);

@@ -68,7 +68,7 @@ export function bindDrawingsViewer(ports: Ports) {
   credits?.badge(item, FEATURE);
 
   const panel = document.createElement('div');
-  panel.className = 'drawings'; panel.hidden = true;
+  panel.className = 'drawings'; panel.dataset.fixedUnit = ''; panel.hidden = true;
   panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', 'Technical drawings');
   panel.innerHTML = '<header class="drawings-bar"><div class="drawings-title"><h2>Technical drawings</h2><span class="drawings-count"></span></div>'
     + '<div class="drawings-tools"><div class="drawings-zoom" role="group" aria-label="Zoom"><button type="button" data-zoom="-1" aria-label="Zoom out">−</button>'

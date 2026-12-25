@@ -14,7 +14,8 @@ function fixture(readOnly = false) {
             el.childNodes = children; for (const c of children) c.parentNode = el;
             if (children[0]?.select) input = children[0];
         },
-        ownerDocument: { createElement: () => ({ setAttribute() {}, focus() {}, select() {}, get valueAsNumber() { return Number(this.value); }, value: '' }) } };
+        // A field without a browser: it stays a text field, so its number is written as it is (number-inputs.ts).
+        ownerDocument: { createElement: () => ({ get type() { return 'text'; }, set type(_: string) {}, setAttribute() {}, focus() {}, select() {}, get valueAsNumber() { return Number(this.value); }, value: '' }) } };
     const layer: any = { querySelector: () => el, setPointerCapture: () => { capture = true; },
         hasPointerCapture: () => capture, releasePointerCapture: () => { capture = false; } };
     const boundary = {} as HTMLElement, windowEvents = {} as EventTarget;

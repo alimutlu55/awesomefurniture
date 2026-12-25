@@ -1,6 +1,6 @@
 import type { Space } from './spaces';
 import type { WardrobeReport } from '../../../spec/application/describe-scene';
-import { adoptLengthInput } from '../../../kit/presentation/length-inputs';
+import { adoptNumberInput } from '../../../kit/presentation/number-inputs';
 
 type Size = Pick<WardrobeReport, 'width' | 'height' | 'depth'>;
 const axes = ['width', 'height', 'depth'] as const;
@@ -14,7 +14,7 @@ export function welcomeSize(root: HTMLElement) {
     root.innerHTML = sizes.map((size, i) => `<fieldset><legend><b>Wardrobe</b>${sizes.length > 1 ? ' ' + (i + 1) : ''} · <span>Sample size</span></legend>
       ${axes.map(axis => `<label>${axis[0]!.toUpperCase()+axis.slice(1)}
         <span><input type="number" step="0.1" inputmode="decimal" data-axis="${axis}" value="${size[axis]}"><small>cm</small></span></label>`).join('')}</fieldset>`).join('');
-    root.querySelectorAll('input').forEach(adoptLengthInput);
+    root.querySelectorAll('input').forEach(adoptNumberInput);
   }
   function read(space: Space) {
     const groups = root.querySelectorAll('fieldset');

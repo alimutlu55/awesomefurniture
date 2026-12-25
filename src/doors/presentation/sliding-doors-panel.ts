@@ -116,7 +116,7 @@ function syncChoices(mine: Mounted, design: EditorDesign) {
   rowOf(section, 'data-sd-layouts', choices.layouts, c => choiceButton(document, 'dm-layout bar-card', 'sdPanels', c,
     `${framed(panelsArt(choices.layouts.find(l => l.key === c.key)!.shares))}<span>${esc(c.name)}</span>`, () => { mine.pick = null; commands.setSlidingPanels(0, c.key, true); }));
   rowOf(section, 'data-sd-carriages', choices.carriages, c => choiceButton(document, '', 'sdCarriage', c, esc(c.name), () => set({ carriage: c.key as 'bottom' | 'top' })));
-  const front = choiceButton(document, 'hp-dot bar-card', 'sdDecor', { key: '', name: 'Front', title: '', kept: false }, '<i class="bar-pic"></i><span>Front</span>', () => applyDecor(mine, null));
+  const front = choiceButton(document, 'hp-dot bar-card', 'sdDecor', { key: '', name: 'Front', title: '', kept: false }, '<i class="bar-pic"></i><span data-i18n-sense="door or drawer">Front</span>', () => applyDecor(mine, null));
   rowOf(section, 'data-sd-swatches', choices.glasses, c => {
     const b = choiceButton(document, 'hp-dot bar-card', 'sdDecor', c, `<i class="bar-pic"></i><span>${esc(c.name)}</span>`, () => applyDecor(mine, c.key));
     paint(mine, b.querySelector('i')!, c.key);
@@ -147,7 +147,7 @@ function slidingCard(root: HTMLElement, commands: SlidingPanelCommands): HTMLEle
   if (had) return had;
   const card = root.ownerDocument.createElement('button');
   card.type = 'button'; card.className = 'bar-card'; card.dataset.dSliding = ''; card.setAttribute('aria-label', 'Sliding doors');
-  card.innerHTML = typeCard('sliding', 'Sliding');
+  card.innerHTML = typeCard('sliding');
   card.onclick = () => commands.setSlidingDoors({});
   [...grid.querySelectorAll('[data-d]')].at(-1)?.after(card);
   return card;

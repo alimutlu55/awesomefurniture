@@ -9,7 +9,7 @@ import { fromCm, lengthUnit, stepIn, toCm, type LengthUnit } from '../../basics/
  * value in its own unit (cm or mm); only what a person reads and types changes.
  * - A `stock` field (a board stock thickness, D4) is whole millimetres in every unit, as the editor's board rows are.
  * - A `length` field follows the unit: a cm parameter through `fromCm`, an mm one through centimetres first.
- * The editor's own fields keep `length-inputs.ts`, which does the same for plain cm fields.
+ * The editor's own fields keep `number-inputs.ts`, which does the same for plain cm fields.
  */
 
 export interface ParameterDisplay {

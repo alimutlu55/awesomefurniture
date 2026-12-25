@@ -67,7 +67,7 @@
   #app #plan-panel,#app #help-panel,#app #menu{position:absolute;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));top:calc(68px + var(--safe-top));bottom:auto;width:auto;min-width:0;max-height:calc(100% - 150px - var(--safe-top) - var(--safe-bottom));overflow:auto;overscroll-behavior:contain}
  }
  .mi,#item-type-menu button,#ctx-menu button{min-height:44px}
- input[type=number],select,.pop input[type=number],.item-size-field input,#wardrobe-reach{font-size:16px!important;min-height:44px}
+ input:is([type=number],[data-number]),select,.pop input:is([type=number],[data-number]),.item-size-field input,#wardrobe-reach{font-size:16px!important;min-height:44px}
  input[type=range]{min-height:36px;touch-action:pan-y}
  #left .size-field{max-width:55%;min-width:0}
  #wardrobe-select{font-size:18px!important}
@@ -89,7 +89,7 @@
  .wizard-body{display:block;overflow:auto;overscroll-behavior:contain}
  .preferences{overflow:visible;border-right:0;border-bottom:1px solid var(--line)}
  .preferences .inventory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .preferences label.num{display:block;font-size:13px;min-width:0}.preferences input[type=number]{display:block;width:100%;margin-top:4px}
+ .preferences label.num{display:block;font-size:13px;min-width:0}.preferences input:is([type=number],[data-number]){display:block;width:100%;margin-top:4px}
  .preferences label.sub-row{margin-left:0;padding-left:8px}
  .ideas-panel{overflow:visible;min-width:0}.ideas-grid{grid-template-columns:minmax(0,1fr)}
  .ideas-heading{flex-wrap:wrap}.idea button.apply{min-height:48px}.wizard-foot{display:none}

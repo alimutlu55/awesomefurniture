@@ -256,7 +256,6 @@ export function mountEditorBindings(ports) {
     leftHeader.className = 'ph left-ph';
     const leftTitle = document.createElement('b');
     leftTitle.id = 'left-title';
-    leftTitle.dataset.i18nSense = 'door or drawer';
     leftTitle.textContent = 'Size';
     const leftBtns = document.createElement('span');
     leftBtns.className = 'pbtns';
@@ -296,6 +295,8 @@ export function mountEditorBindings(ports) {
         delete $('#left').dataset.roomResize;
         $('#left').dataset.contextSection = key;
         $('#left').toggleAttribute('data-shaped', traits.shaped);
+        // Called as the tool that opened it.
+        leftTitle.dataset.i18nSense = sectionTitles[key] === 'Front' ? 'door or drawer' : 'tool';
         leftTitle.textContent = sectionTitles[key] || ($('#left').dataset.studioResize ? 'Wall Size' : 'Settings');
         elements.app.classList.add('props-open');
         elements.app.classList.remove('props-hidden', 'inspecting', 'adding');

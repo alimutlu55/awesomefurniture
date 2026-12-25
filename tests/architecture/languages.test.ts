@@ -66,3 +66,16 @@ test('nothing in the interface is looked up by its words: in another language it
   assert.ok(files.length > 100);
   assert.deepEqual(files.filter(file => /\[(aria-label|title|placeholder)[*^$~|]?=/.test(readFileSync(file, 'utf8'))), []);
 });
+
+test('no markup is built from words that are shown already: they are translated by then, and would be translated twice', () => {
+  const files = sourceFiles('src').filter(file => layerOf(file) === 'presentation');
+  assert.deepEqual(files.filter(file => /innerHTML = [^;]*\.(?:textContent|innerText)\b/.test(readFileSync(file, 'utf8'))), []);
+});
+
+test('a panel is headed by the very word on its button', () => {
+  for (const { code } of APP_LANGUAGES.filter(language => language.code !== 'en')) {
+    const messages = JSON.parse(readFileSync(`src/kit/presentation/i18n/locales/${code}.json`, 'utf8')) as Record<string, string>;
+    for (const word of ['Size', 'Fittings', 'Fronts', 'Finish'])
+      assert.equal(messages[`${word} (tool)`], undefined, `${code}: "${word}" has no second word for its button`);
+  }
+});

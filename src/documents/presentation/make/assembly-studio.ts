@@ -90,7 +90,7 @@ export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, ac
   const { notesHtml } = createAssemblyNotes({ studioCtx });
   const writers: GuideWriters = { hardwareDisplay, notesHtml, stepMarkup };
   const root = doc.createElement('section');
-  root.className = 'assembly-studio'; root.hidden = true;
+  root.className = 'assembly-studio'; root.dataset.fixedUnit = ''; root.hidden = true;
   root.setAttribute('aria-label', 'Assembly Studio');
   root.innerHTML = `<header class="as-header">${button('exit', 'Return to Furniture', 'back')}<div><b class="as-title">Assembly Studio</b><span class="as-mode-label">Playback</span></div>${button('fit', 'Frame assembly', 'fit')}</header>
     <div class="as-explore-hint" hidden>Drag to orbit · Pinch to zoom and pan · Tap a part</div>
@@ -200,7 +200,7 @@ export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, ac
       const key = `${n}:${length(part.cut.length)}`; if (selection === key) return; selection = key;
       const connections = piece.fittings.filter(f => f.boards.some(b => part.ids.includes(b))).length;
       box.innerHTML = `<div class="as-section-title"><b data-i18n-sense="board">${part.n} · ${esc(part.name)}</b>${button('deselect', 'Clear selection', 'close')}</div>
-        <p translate="no">${length(part.cut.length)} × ${length(part.cut.width)} × ${length(part.cut.thickness)}${unitSuffix()}</p>
+        <p>${length(part.cut.length)} × ${length(part.cut.width)} × ${length(part.cut.thickness)}${unitSuffix()}</p>
         <small>${esc(material(part.decorId))} · ${connections} connections</small>
         <button type="button" class="as-part-stage" data-studio="part-stage" data-value="${part.n}">View assembly stage →</button>`;
     },

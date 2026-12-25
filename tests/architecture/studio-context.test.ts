@@ -78,7 +78,7 @@ test('a piece moved keeps its studio context and its data apart', async () => {
 
 /** Every presentation factory that takes the studio context, gathered from the source as the guard reads it. */
 async function presentationFactories(): Promise<[string, (ports: object) => unknown][]> {
-  // Loaded, never run: a module that reads a DOM class when it loads (length-inputs.ts) finds one.
+  // Loaded, never run: a module that reads a DOM class when it loads (number-inputs.ts) finds one.
   (globalThis as { HTMLInputElement?: unknown }).HTMLInputElement ??= class {};
   const files = sourceFiles('src').filter(f => layerOf(f) === 'presentation' && !f.endsWith('.d.ts'));
   const found: [string, (ports: object) => unknown][] = [];

@@ -4,6 +4,7 @@ import type { Selection } from '../../editing/application/selection';
 import { wardrobePanelThickness } from '../domain/wardrobe/carcass';
 import { addStep, MIN_SEGMENT, removePoint, resolveShape, setPanelAngle, setStepRise, shapePanels, splitPanel } from '../domain/wardrobe/shape/wardrobe-shape';
 import { measureNumber, esc, unitSuffix } from '../../kit/presentation/editor-format.js';
+import { NUMBER_INPUT } from '../../kit/presentation/number-inputs';
 import { createShapeHandleEditing, type ShapeHandlePorts } from './shape-handle-editing';
 import { editProfilePoint, profileAt } from '../domain/wardrobe/shape/shape-handle-edit';
 import { createShapeSplitCursor } from './shape-split-cursor';
@@ -131,7 +132,7 @@ export function createShapeInspector({ dom, model, sceneCommands, picking, selec
         const panels = dom.$('#shape-panels');
         listen(panels, 'change', e => {
             const input = e.target as HTMLInputElement;
-            if (input.matches('input[type="number"]')) onChange(input);
+            if (input.matches(NUMBER_INPUT)) onChange(input);
         });
         listen(panels, 'keydown', e => {
             const input = e.target as HTMLInputElement;

@@ -6,6 +6,7 @@ import { getDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import { pieceCutLayout, type CutLayout } from '../../../build/domain/make-cut-layout';
 import { makePiece, type MakePiece } from '../../../build/domain/make-parts';
 import { findingHoles } from '../../../build/domain/make-assembly';
+import { withDecimalSign } from '../../../kit/presentation/figures';
 import { lengthText, onLengthUnitChange } from '../../../kit/presentation/length-unit-state';
 import { onLanguageChange } from '../../../kit/presentation/i18n/language';
 import { animateMobileSheetClose } from '../../../kit/presentation/mobile-sheet-motion.js';
@@ -85,7 +86,7 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
       return Number.isFinite(parsed) ? parsed : 'catalog';
     } catch { return 'catalog'; }
   })();
-  const length = (cm: number) => lengthText(cm);
+  const length = (cm: number) => withDecimalSign(lengthText(cm));
   const raycaster = new THREE.Raycaster(), local = new THREE.Vector3();
 
   /** A point of the piece (centimetres from its left face, floor and back) where the editor's camera shows it. */
@@ -122,7 +123,7 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
     const w = view.clientWidth, h = view.clientHeight;
     make3d.setResolution(w, h);
     const key = camera.matrixWorld.elements.map(v => v.toFixed(2)).join() + camera.projectionMatrix.elements.slice(8, 10).map(v => v.toFixed(4)).join()
-      + [w, h, st.apart.toFixed(3), st.open.toFixed(3), st.selected, st.measures, st.numbers, st.solidFronts, lengthText(100), [...st.building ?? []].join(':'), st.filming ? player.time.toFixed(2) : ''].join();
+      + [w, h, st.apart.toFixed(3), st.open.toFixed(3), st.selected, st.measures, st.numbers, st.solidFronts, length(100.5), [...st.building ?? []].join(':'), st.filming ? player.time.toFixed(2) : ''].join();
     if (key === st.marks) return false;
     st.marks = key;
     overlay.setAttribute('viewBox', `0 0 ${w} ${h}`);
