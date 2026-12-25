@@ -20,7 +20,7 @@
   display:flex;flex:none;gap:7px;overflow-x:auto;padding:2px;scroll-padding:2px;scrollbar-width:thin;scrollbar-color:#91887660 transparent
  }
  #app .fc-rooms button{
-  flex:none;min-height:38px;height:auto;padding:0 13px;border:0;border-radius:22px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);
+  order:var(--at,0);flex:none;min-height:38px;height:auto;padding:0 13px;border:0;border-radius:22px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);
   color:inherit;font:inherit;font-size:13px;font-weight:550;cursor:pointer
  }
  #app .fc-rooms button[aria-pressed="true"]{background:var(--ink);box-shadow:none;color:var(--panel)}

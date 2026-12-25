@@ -22,8 +22,8 @@ test('every category that has pieces to show, with how many, and the groups of t
     'Kitchen cabinets 25 (Base cabinets 10, Wall cabinets 5, Tall cabinets 5, Strips and panels 2, Empty carcasses 3)', 'Laundry 8', 'Dressings 5']);
 });
 
-test('the rooms to filter by are those a category is made for, the one with the most pieces first', () => {
-  assert.deepEqual(catalog.rooms.map(room => room.label), ['Kitchen', 'Bedroom', 'Living room', 'Hallway', 'Laundry', 'Dressing room']);
+test('the rooms to filter by are those a category is made for, by itself', () => {
+  assert.deepEqual(catalog.rooms.map(room => room.label), ['Bedroom', 'Living room', 'Hallway', 'Kitchen', 'Laundry', 'Dressing room']);
 });
 
 test('a category is shown by the piece that says most about it', () => {

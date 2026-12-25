@@ -40,11 +40,17 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
   /** What a person chose here: the room stays while the editor is open, the category is picked each time. */
   let room = 'all', open: string | null = null, allCategories = false;
 
+  /** How much there is that is made for a room. */
+  const held = (id: string) => catalog.pages.reduce((sum, page) => sum + (page.rooms[0] === id ? page.pieces.length : 0), 0);
+  /** The row of rooms begins with the one that has the most; `at` is the business's own place for it, which a phone keeps. */
+  const most = Math.max(...catalog.rooms.map(({ id }) => held(id)));
+  const roomRow = catalog.rooms.map((entry, i) => ({ ...entry, at: i + 1 })).sort((a, b) => Number(held(b.id) === most) - Number(held(a.id) === most));
+
   const host = document.createElement('div');
   host.className = 'furniture-catalog';
   host.innerHTML = `<header class="fc-top"><nav class="fc-way bar-only" aria-label="Where you are"></nav><div class="fc-rooms" role="group" aria-label="Room">
-    <button type="button" data-fc-room="all"><span class="bar-only">All</span><span class="sheet-only">All rooms</span></button>${catalog.rooms.map(({ id, label }) =>
-      `<button type="button" data-fc-room="${esc(id)}">${esc(label)}</button>`).join('')}</div></header><div class="fc-body"></div>`;
+    <button type="button" data-fc-room="all"><span class="bar-only">All</span><span class="sheet-only">All rooms</span></button>${roomRow.map(({ id, label, at }) =>
+      `<button type="button" data-fc-room="${esc(id)}" style="--at:${at}">${esc(label)}</button>`).join('')}</div></header><div class="fc-body"></div>`;
   const $ = <T extends HTMLElement>(selector: string) => host.querySelector<T>(selector)!;
   const way = $('.fc-way'), rooms = $('.fc-rooms'), body = $('.fc-body'), find = createFindBar({ document, typed: () => { draw(); } });
   rooms.before(find.host);

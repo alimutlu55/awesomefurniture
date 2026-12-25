@@ -47,8 +47,7 @@ interface FilledElsewhere { readonly category: string; readonly title: string }
 
 export interface FurnitureCatalog {
   readonly pages: readonly CatalogPage[];
-  /** The offered rooms that a category here is made for, which the pages can be filtered by: the one with the most pieces
-   * first, then the business's order. */
+  /** The offered rooms that a category here is made for: what the pages can be filtered by. */
   readonly rooms: readonly { readonly id: string; readonly label: string }[];
 }
 
@@ -110,7 +109,5 @@ export function furnitureCatalog(studioCtx: StudioContext, offer: FurnitureOffer
     return first ? [{ id, label, rooms: known.get(id)?.rooms ?? [], pieces: inside, groups, face: inside.find(piece => FACES.includes(piece.key)) ?? first, ...(FILLED[id] ? { filled: FILLED[id] } : {}) }] : [];
   };
   const pages = offer.categories.filter(entry => isTile(entry.id)).flatMap(entry => page(entry.id, entry.label));
-  const held = (room: string) => pages.reduce((sum, { rooms, pieces: { length } }) => sum + (rooms[0] === room ? length : 0), 0);
-  const rooms = offer.rooms.filter(({ id }) => held(id) > 0).map(({ id, label }) => ({ id, label })), most = Math.max(...rooms.map(({ id }) => held(id)));
-  return { pages, rooms: rooms.sort((a, b) => Number(held(b.id) === most) - Number(held(a.id) === most)) };
+  return { pages, rooms: offer.rooms.filter(room => pages.some(({ rooms }) => rooms[0] === room.id)).map(({ id, label }) => ({ id, label })) };
 }
