@@ -137,7 +137,8 @@ export function cuttingTab(layout: CutLayout, stock: StockSheetSize, material: (
     for (const p of sheet.parts) {
       const x = p.x * s, y = p.y * s, w = p.l * s, h = p.w * s;
       g += `<rect class="make-stock-part" data-n="${p.n}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`;
-      if (w > 14 && h > 10) g += `<text class="make-stock-n" x="${(x + w / 2).toFixed(1)}" y="${(y + h / 2 + 3.5).toFixed(1)}">${p.n}</text>`;
+      // Written where it stands inside its part: 9 px high, about 6 px a digit.
+      if (w >= String(p.n).length * 6 + 4 && h >= 11) g += `<text class="make-stock-n" x="${(x + w / 2).toFixed(1)}" y="${(y + h / 2 + 3.5).toFixed(1)}">${p.n}</text>`;
     }
     return `<div class="make-line"><span>${esc(material(sheet.decorId))} · ${sheet.thickness} mm</span><span>${k}/${of} · ${Math.round(sheet.used * 100)}%</span></div>${g}</svg>`;
   }).join('');

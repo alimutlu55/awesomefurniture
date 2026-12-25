@@ -22,8 +22,8 @@ export type RulePackKey = 'manufacturing' | 'drilling' | 'buildability' | 'engin
 export type FixAction =
   /** Select the piece and frame it. */
   | { readonly kind: 'select-piece'; readonly piece: number }
-  /** Split bay `bay` (from 0 on the left) in two with a partition under its middle, keeping its layout on both sides. */
-  | { readonly kind: 'split-bay'; readonly piece: number; readonly bay: number }
+  /** Split bay `bay` (from 0 on the left) in two with a partition under its middle, or in `parts` equal bays, each with its layout. */
+  | { readonly kind: 'split-bay'; readonly piece: number; readonly bay: number; readonly parts?: number }
   /** Cut the shelves of bay `bay` from the thinnest board that holds what stands on them (physics/thicker-shelves.ts). */
   | { readonly kind: 'thicker-shelves'; readonly piece: number; readonly bay: number }
   /** Cut the piece's top `thicknessMm` thick: the thinnest that holds what stands or sits on it (physics/thicker-top.ts). */

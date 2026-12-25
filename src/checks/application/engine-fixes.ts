@@ -12,8 +12,8 @@ export interface FixPorts {
   readonly scene: () => EditorScene;
   /** Makes the piece the active one and selects it, as tapping it does. */
   readonly select: (piece: number) => void;
-  /** Splits the active piece's selected bay in two, keeping its layout on both sides (bay-split-commands.ts). */
-  readonly splitSelectedBay: () => void;
+  /** Splits the active piece's selected bay in two, or in `parts` equal bays, each with its layout (bay-split-commands.ts). */
+  readonly splitSelectedBay: (parts?: number) => void;
   /** Cuts the shelves of a bay from a thicker board (make-commands.ts); false, with the reason said, where none does. */
   readonly thickerShelves: (piece: number, bay: number) => boolean;
   /** Cuts the active piece's top this thick, as Legs & top does (top-commands.ts); false, with the reason said, where it cannot be. */
@@ -55,7 +55,7 @@ export function applyFix(action: FixAction, ports: FixPorts): boolean {
       if (action.bay < 0 || action.bay >= piece.state.n) return false;
       ports.select(piece.id);
       piece.chosen = bayAlone(action);
-      ports.splitSelectedBay();
+      ports.splitSelectedBay(action.parts);
       return true;
     case 'thicker-shelves':
       if (action.bay < 0 || action.bay >= piece.state.n) return false;

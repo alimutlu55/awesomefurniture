@@ -123,9 +123,9 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
       refused: (design, offer, bay): Record<string, string> => { const why = floorKept(design, offer, bay); return why ? { open: `Not here: ${why}` } : {}; } } }, tools: ['piece:add-item'],
     sample: (design, at, offer) => ({ floor: openFloorsOf(design).has(at.bay) || floorKept(design, offer, at.bay) ? 'board' : 'open' }),
     run: ({ commands, at, value }) => { commands.setBayFloor(at.bay, value.floor === 'open'); } },
-  { key: 'split-bay', does: 'Splits a bay in two with a partition under its middle, as Design check\'s "Split the bay" does: what is across the bay is on both sides, and a pair of doors is one on each.',
-    fields: { bay: { is: 'bay' } }, tools: ['piece:resize'], hand: 'Split the bay, tapped in Design check.',
-    run: ({ commands }) => { commands.splitBay(); } },
+  { key: 'split-bay', does: 'Splits a bay in two with a partition under its middle, or in `parts` equal bays, as Design check\'s "Split the bay" does: what is across the bay is in each, and a pair of doors is one on each.',
+    fields: { bay: { is: 'bay' }, parts: { is: 'number', what: 'In how many equal bays; 2 when left out', min: 2, max: MAX_BAYS, whole: true, optional: true } }, tools: ['piece:resize'], hand: 'Split the bay, tapped in Design check.',
+    run: ({ commands, value }) => { commands.splitBay(value.parts === undefined ? undefined : Number(value.parts)); } },
   { key: 'add-fitting', does: 'Adds a fitting to a bay\'s free space, as Fittings does: it goes in at its usual height where it fits.',
     fields: { bay: { is: 'bay' }, kind: { is: 'choice', what: 'The fitting', of: addedKinds, refused: addedKindsRefused, topic: 'fittings' } }, tools: ['piece:add-item'], fits: takesFitting,
     run: ({ design, choose, commands, offer, at, value }) => {

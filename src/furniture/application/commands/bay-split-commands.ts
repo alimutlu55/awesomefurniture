@@ -1,7 +1,7 @@
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import type { ChosenInside } from '../../../editing/application/projects/editor-scene';
 import type { CommandEffects } from '../../../editing/application/commands/command-effects';
-import { planBaySplit } from '../../domain/geometry/wardrobe-rules/bay-split';
+import { planBayParts } from '../../domain/geometry/wardrobe-rules/bay-split';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 
 type BaySplitEffects = Required<Pick<CommandEffects, 'checkpoint' | 'changed' | 'report' | 'requestUndo'>>;
@@ -10,9 +10,9 @@ type BaySplitEffects = Required<Pick<CommandEffects, 'checkpoint' | 'changed' | 
 export function createBaySplitCommands({ studioCtx, getDesign, chosen, choose, effects }: { readonly studioCtx: StudioContext; getDesign(): EditorDesign;
   chosen(): ChosenInside; choose(change: Partial<ChosenInside>): void; effects: BaySplitEffects }) {
   requireStudioCtx(studioCtx, 'createBaySplitCommands');
-  /** Splits the selected bay, keeping its layout on both sides; reports why when it cannot. */
-  function splitBay(): boolean {
-    const design = getDesign(), plan = planBaySplit(studioCtx, design, chosen().bay);
+  /** Splits the selected bay in `parts` equal ones, each with its layout; reports why when it cannot. */
+  function splitBay(parts = 2): boolean {
+    const design = getDesign(), plan = planBayParts(studioCtx, design, chosen().bay, parts);
     if ('reason' in plan) { effects.report(plan.reason); return false; }
     effects.checkpoint();
     Object.assign(design, plan.design);
