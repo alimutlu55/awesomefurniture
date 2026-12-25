@@ -8,7 +8,13 @@ const titles = ['Where will it go?', 'What goes inside?', 'Your wardrobe'];
 const copy = ['Choose a space and check the wardrobe measurements.', 'Start with an example, then adjust the counts to match what you own.', ''];
 const next = ['Next', 'Preview in 3D', 'Open in studio'];
 
-export function wardrobeSteps(root: HTMLElement, brand: string, turn: (angle: number) => void) {
+/**
+ * Plan my wardrobe: the welcome (`root`) in steps, beside the room as it will be. Until they are closed they have the whole
+ * view of the editor (`app`): they stand over it and not in the left bar, which would cut them to its width and makes way
+ * for them (left-bar.ts).
+ */
+export function wardrobeSteps(root: HTMLElement, app: HTMLElement, brand: string, turn: (angle: number) => void) {
+  const panels = root.parentElement!;
   const panel = root.ownerDocument.createElement('div');
   panel.className = 'wp-panel';
   panel.innerHTML = `<div class="wp-top"><strong>${esc(brand)}</strong><span>Plan my wardrobe</span>
@@ -38,6 +44,8 @@ export function wardrobeSteps(root: HTMLElement, brand: string, turn: (angle: nu
   root.setAttribute('aria-label','Plan my wardrobe');
   root.setAttribute('aria-modal','true');
   root.append(panel, surface);
+  app.append(root);
+  app.classList.add('wardrobe-steps-on');
   return {
     panel,
     render(step: string) {
@@ -72,6 +80,8 @@ export function wardrobeSteps(root: HTMLElement, brand: string, turn: (angle: nu
       root.className = oldClass;
       root.setAttribute('aria-label','New design');
       root.removeAttribute('aria-modal');
+      panels.append(root);
+      app.classList.remove('wardrobe-steps-on');
     },
   };
 }
