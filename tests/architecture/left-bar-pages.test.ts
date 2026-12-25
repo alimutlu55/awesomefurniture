@@ -100,11 +100,32 @@ test('Size: between the walls, up to the ceiling, and another shape', { timeout 
   assert.deepEqual(open.errors, []);
 });
 
+test('Fronts: all of it first, and a tab shows its own alone', { timeout }, async t => {
+  const open = await wardrobes(t, 2), panel = '[data-editor-id="left"] .hp';
+  const pages = () => [...root(open).querySelectorAll<HTMLElement>(`${panel} [role="tabpanel"]:not([hidden])`)].map(({ className }) => className);
+  const tab = () => root(open).querySelector(`${panel} [role="tab"][aria-selected="true"]`)!.textContent, all = ['hp-doors', 'hp-drawers', 'hp-style', 'hp-handles'];
+  /** Goes from one piece to the other, with the panel open. */
+  const over = async (index: number) => { const { x, z } = open.design().wardrobes[index]!; await open.tap(open.editor!, x, 150, z + 30); };
+  await choose(open, 1);
+  await page.press('Fronts');
+  assert.deepEqual([tab(), pages()], ['All', all]);
+  await page.press('Sliding doors');
+  await over(0);
+  await pressIn(`${panel} .hp-tabs`, 'Style');
+  assert.deepEqual([tab(), pages()], ['Style', ['hp-style']]);
+  root(open).querySelector<HTMLElement>(`${panel} [data-front-reveal]:not([aria-pressed="true"])`)!.click();
+  await page.pause();
+  assert.deepEqual([tab(), pages()], ['Style', ['hp-style']], 'a choice leaves it open');
+  await over(1);
+  assert.deepEqual([tab(), pages()], ['All', all], 'sliding doors have no style');
+  assert.deepEqual(open.errors, []);
+});
+
 test('Finish: a colour goes on the whole piece unless one part is chosen, and a palette brings its metal too', { timeout }, async t => {
   const open = await wardrobes(t), its = () => { const { carcassDecorId, frontDecorId, handleFinish } = states(open)[0]!.materials!; return { carcassDecorId, frontDecorId, handleFinish }; };
   await choose(open, 0);
   await page.press('Finish');
-  assert.deepEqual(chosen(open, '.mp .bar-tabs'), ['Whole piece']);
+  assert.deepEqual(chosen(open, '.mp .bar-tabs'), ['All']);
   const metal = its().handleFinish;
   await page.press(/Alpine White$/);
   const white = its();
@@ -114,7 +135,7 @@ test('Finish: a colour goes on the whole piece unless one part is chosen, and a 
   await page.press(/Vicenza Oak$/);
   assert.equal(its().frontDecorId, white.frontDecorId, 'the fronts keep their colour');
   assert.notEqual(its().carcassDecorId, white.carcassDecorId);
-  await page.press('Whole piece');
+  await page.press('All');
   await page.press(/^Classic Parisian/);
   assert.equal(its().handleFinish, 'brushed_brass');
   assert.deepEqual(chosen(open, '.palette-rail'), ['Classic Parisian']);

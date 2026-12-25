@@ -49,7 +49,7 @@ export function createLegsTopPanel({ studioCtx, dom, model, sceneCommands, lifet
     + TABS.map(([key, label], i) => `<button type="button" role="tab" id="lt-tab-${key}" aria-controls="lt-${key}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ''}>${label}</button>`).join('') + '</div></div>'
     + TABS.map(([key], i) => `<div class="bar-group" id="lt-${key}" role="tabpanel" aria-labelledby="lt-tab-${key}"${i ? ' hidden' : ''}></div>`).join('');
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')], pages = [...root.querySelectorAll<HTMLElement>('[role="tabpanel"]')], [legs, top, sides] = pages as [HTMLElement, HTMLElement, HTMLElement];
-  const showTab = bindPanelTabs(tabs, pages);
+  const tabLine = bindPanelTabs(tabs, pages);
   legs.innerHTML = groupHeading('Stands on') + '<div class="bar-only" data-stand-cards></div>' + choiceRow('stand', 'Stands', 'stand-row sheet-only') + legRows();
   top.innerHTML = groupHeading('Its top') + topRows();
   const cards = legs.querySelector<HTMLElement>('[data-stand-cards]')!, headings = [legs, top].map(page => page.querySelector<HTMLElement>('.bar-head')!);
@@ -87,8 +87,7 @@ export function createLegsTopPanel({ studioCtx, dom, model, sceneCommands, lifet
     if (has[2]) strips.sync(design);
     tabs.forEach((tab, i) => { tab.hidden = !has[i]; });
     [...headings, strips.root].forEach((part, i) => { part.hidden = !has[i]; });
-    const shown = tabs.findIndex(tab => tab.getAttribute('aria-selected') === 'true'), first = has.indexOf(true);
-    if (!has[shown] && first >= 0) showTab(first);
+    tabLine.settle();
   }
   return { render };
 }

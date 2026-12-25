@@ -38,7 +38,6 @@
  .paint-picker .mp-head{margin:0 0 10px}
 
  /* Fronts and one front's own: what stands apart, and the way back to the piece's own. */
- #app[data-left-bar] #left .hp .hp-handles{min-height:calc(100vh - 300px)}
  /* A chosen card at the top keeps its ring under the tabs. */
  .front-panel [role="tabpanel"]{padding-top:6px}
  /* The reason a style cannot be taken stands where its note stood. */
