@@ -3,7 +3,7 @@ import type { ShapeField } from './surface-shape-fields';
 
 const input = (f: ShapeField) => `<label class="surface-shape-field bar-setting"><span>${esc(f.label)}</span><span class="size-field">`
   + `<input type="number" inputmode="decimal" step="0.1" data-shape-field="${esc(f.key)}"><small>${esc(f.unit ?? 'cm')}</small></span></label>`;
-const folded = (f: ShapeField) => f.fold ? `<details class="surface-shape-fold bar-fold"><summary><b>${esc(f.fold.title)}</b><small>${esc(f.fold.note)}</small></summary>${input(f)}</details>` : '';
+const folded = (f: ShapeField) => f.fold ? `<details class="size-fold bar-fold"><summary><b>${esc(f.fold.title)}</b><small>${esc(f.fold.note)}</small></summary>${input(f)}</details>` : '';
 
 /** Keep focused inputs intact across geometry updates. Only furniture has a separate placement row.
  * `of`: whose sizes they are. A fold opens by itself for another part, or when its size comes into use; else a person's own

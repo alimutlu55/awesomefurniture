@@ -5734,5 +5734,13 @@
   "Size (left bar)": "Wymiary",
   "Drawings (left bar)": "Rysunki",
   "Raised wall": "Ściana uniesiona",
-  "Lifts the wall and leaves open space under it": "Podnosi ścianę i zostawia pod nią wolną przestrzeń"
+  "Lifts the wall and leaves open space under it": "Podnosi ścianę i zostawia pod nią wolną przestrzeń",
+  "Draw wall": "Rysuj ścianę",
+  "Draw walls from point to point": "Rysuj ściany od punktu do punktu",
+  "Tap where the wall starts": "Dotknij miejsca, gdzie ściana się zaczyna",
+  "Tap where it ends": "Dotknij miejsca, gdzie się kończy",
+  "Plinth, panels and thicknesses": "Cokół, panele i grubości",
+  "Length {0}": "Długość {0}",
+  "Width {0}": "Szerokość {0}",
+  "Ceiling height {0}": "Wysokość pomieszczenia {0}"
 }

@@ -81,7 +81,7 @@ export function drawKitchenFixture(ports: Ports): boolean {
     };
     if (slab && !kind) ruler(new V(-w / 2, 0, d / 2), new V(-w / 2, design.h, d / 2), 'height-left', 'h', design.h);
     ruler(new V(-w / 2, 0, d / 2), new V(w / 2, 0, d / 2), 'under', 'w', w);
-    ruler(new V(w / 2, 0, -d / 2), new V(w / 2, 0, d / 2), 'depth', 'd', d);
+    ruler(new V(w / 2, 0, -d / 2), new V(w / 2, 0, d / 2), 'depth-right', 'd', d);
   }
   return true;
 }

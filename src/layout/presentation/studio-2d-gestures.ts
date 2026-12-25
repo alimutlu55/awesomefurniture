@@ -63,6 +63,8 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
   let drag: DragState | null = null;
   let wallDrawStart: Point2D | null = null;
   let wallDrawCurrent: Point2D | null = null;
+  /** A press that places an end of a wall: 'start' if it is the wall's first. It counts when it is let go, so two fingers can move the plan. */
+  let wallPress: 'start' | 'end' | null = null;
 
   const activePointers = new Map<number, { x: number; y: number }>();
   let framePending = false;
@@ -96,6 +98,20 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
     return added;
   }
 
+  /** Where an end of a drawn wall goes: on the corner that is near, else in line with the corners there are. */
+  function wallEnd(at: Point2D, zoom: number): Point2D {
+    const studio = ports.getStudio(), reach = 14 / zoom;
+    if (!studio) return at;
+    const near = studio.corners.map(c => ({ c, d: Math.hypot(c.x - at.x, c.z - at.z) })).filter(h => h.d <= reach).sort((a, b) => a.d - b.d)[0]?.c;
+    return near ? { x: near.x, z: near.z } : snapCorner(studio, 'temp', at, { x: null, z: null, ray: null, join: null }, reach, true).at;
+  }
+  /** The press is let go: with both its ends the wall is drawn, and the next one starts where it ends. */
+  function placeWallEnd() {
+    const from = wallDrawStart, to = wallDrawCurrent, { zoom } = ports.getTransform();
+    if (!from || !to || Math.hypot(to.x - from.x, to.z - from.z) <= 15 || !ports.getStudio()) return;
+    if (editRoom(s => drawWall(s, from, to, 14 / zoom))) wallDrawStart = to;
+  }
+
   function onPointerDown(e: PointerEvent, target: Element): boolean {
     wallActionTarget = null;
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -106,6 +122,8 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
       const dist = Math.hypot(pts[1]!.x - pts[0]!.x, pts[1]!.y - pts[0]!.y);
       const mid = { x: (pts[0]!.x + pts[1]!.x) / 2, y: (pts[0]!.y + pts[1]!.y) / 2 };
       finishDrag();
+      if (wallPress === 'start') wallDrawStart = wallDrawCurrent = null;
+      wallPress = null;
       drag = {
         kind: 'pinch',
         startScreen: mid,
@@ -133,24 +151,9 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
     }
 
     if (activeTool === 'wall') {
-      const studio = ports.getStudio();
-      let snappedPt = scenePt;
-      if (studio) {
-        const nearby = studio.corners.map(c => ({ c, d: Math.hypot(c.x - scenePt.x, c.z - scenePt.z) }))
-          .filter(h => h.d <= 14 / t.zoom).sort((a, b) => a.d - b.d)[0]?.c;
-        const snap = snapCorner(studio, 'temp', scenePt, { x: null, z: null, ray: null, join: null }, 14 / t.zoom, true);
-        snappedPt = nearby ? { x: nearby.x, z: nearby.z } : snap.at;
-      }
-      if (!wallDrawStart) {
-        wallDrawStart = snappedPt;
-        wallDrawCurrent = snappedPt;
-        scheduleRefresh();
-        return true;
-      }
-      const p1 = wallDrawStart, p2 = snappedPt;
-      if (Math.hypot(p2.x - p1.x, p2.z - p1.z) > 15 && studio) {
-        if (editRoom(s => drawWall(s, p1, p2, 14 / t.zoom))) { wallDrawStart = p2; wallDrawCurrent = p2; }
-      }
+      wallPress = wallDrawStart ? 'end' : 'start';
+      wallDrawCurrent = wallEnd(scenePt, t.zoom);
+      wallDrawStart ??= wallDrawCurrent;
       scheduleRefresh();
       return true;
     }
@@ -257,8 +260,8 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
     const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
     const currentScene = toScene(sx, sy);
 
-    if (activeTool === 'wall' && wallDrawStart) {
-      wallDrawCurrent = currentScene;
+    if (activeTool === 'wall' && wallDrawStart && drag?.kind !== 'pinch') {
+      wallDrawCurrent = wallEnd(currentScene, t.zoom);
       scheduleRefresh();
       return;
     }
@@ -349,6 +352,8 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
     else activePointers.clear();
     if (cancel) activePointers.clear();
     if (activePointers.size > 0) return;
+    if (wallPress && !cancel) placeWallEnd();
+    wallPress = null;
     finishDrag(cancel);
     scheduleRefresh();
   }
@@ -374,6 +379,7 @@ export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2D
     wallActionTarget = null;
     wallDrawStart = null;
     wallDrawCurrent = null;
+    wallPress = null;
     scheduleRefresh();
   }
 

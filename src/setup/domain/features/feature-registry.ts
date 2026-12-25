@@ -268,7 +268,7 @@ export const {
     defaultFor: { clients: true, staff: true },
     surfaces: {
       actions: [
-        'wall-size', 'wall-paint', 'split', 'opening-size', 'ceiling-size', 'flip', 'room-size', 'room-paint', 'door-opens', 'slope-wall',
+        'wall-size', 'wall-paint', 'split', 'opening-size', 'ceiling-size', 'flip', 'room-size', 'room-paint', 'draw-wall', 'door-opens', 'slope-wall',
         'fixture-type', 'furnishing-type', 'fixture-size', 'fixture-finish', 'turn',
       ],
       panels: ['studio'],

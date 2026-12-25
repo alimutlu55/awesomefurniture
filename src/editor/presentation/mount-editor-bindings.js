@@ -93,6 +93,8 @@ export function mountEditorBindings(ports) {
     // The Fronts panel. The inspector draws it for one piece; then each of these hears, in this order: the doors' row, what
     // several pieces share (it corrects both before it), equal doors, and the columns on the piece itself.
     const settings = createSettingsPanel({ app: elements.app, panel: $('#left'), lifetime }), fronts = { settings, edits: editsAndPreviews(changes, redraws), lifetime };
+    // The room's own sizes stand in it while its Size is open (studio-editor.ts).
+    settings.listen(() => { if (selectionState.viewMode === 'studio') redraws.tell('room'); });
     createDoorPanel(studioCtx, { ...fronts, piece, widths, several: () => !!tools.scope(), panel: () => $('#hnds')?.querySelector('.hp-doors'), offerDoors: takes => offerDoors($('#fins'), takes), commands,
         column: () => selectionState.doorColumn, chooseColumn: key => { selectionState.change({ doorColumn: key }); } });
     const inFronts = { ...fronts, studioCtx, panel: () => /** @type {HTMLElement | null} */ ($('#hnds')?.querySelector('.hp') ?? null) };
@@ -332,10 +334,11 @@ export function mountEditorBindings(ports) {
         observe: lifetime.observe,
     }) : null;
     /** Ends a tool whose bar stands in the toolbar's place, where a tap in the room is its own. */
-    const endTools = () => { measure.stop(); finishPicker.stop(); doors.stop(); };
+    const endTools = () => { measure.stop(); finishPicker.stop(); doors.stop(); planner2D?.stopDrawing(); };
     const frontMotion = renderState.frontMotion;
     const title = createSelectionTitle({ studioCtx, model, selectionState, inspector, geometry, tools, doors });
-    const allowed = key => features.action(key, model.scene.wardrobes.length ? model.activeCabinet().state : undefined);
+    // Walls are drawn on the plan of a room.
+    const allowed = key => (key !== 'draw-wall' || selectionState.studioView === '2d' && !!model.scene.studio) && features.action(key, model.scene.wardrobes.length ? model.activeCabinet().state : undefined);
     const capabilities = selection => partCapabilitiesFor(selection, { selectionState, model });
     /** What is chosen, by its name among the tools (contextual-actions.js). */
     const selectionNow = () => {
@@ -361,6 +364,7 @@ export function mountEditorBindings(ports) {
         if (needsModel(key)) viewModes.setStudioFormat('3d');
         // The room as a whole, whatever is chosen in it: Measure, Add, Share and every front in it.
         if (tools.act(key)) return;
+        if (key === 'draw-wall') { planner2D?.drawWalls(); return; }
         if (key === WORKSHOP) { drawingsPage.open(); return; }
         // Make beside the room has its tools in a panel; on a phone they are in the toolbar.
         if (key === 'make') { if (!make?.active) workshop.make?.open(trigger); if (!panelsOverRoom(elements.app)) makeTools.open(); return; }
