@@ -104,7 +104,7 @@ export function createMakePanelTabs({ studioCtx }: { readonly studioCtx: StudioC
 
 export const TABS = [['parts', 'Parts'], ['hardware', 'Hardware'], ['cutting', 'Cutting']] as const;
 export type PanelTab = typeof TABS[number][0];
-export const tabsHtml = (tab: PanelTab) => `<div class="unit-seg make-tabs" role="group" aria-label="Show">${TABS
+export const tabsHtml = (tab: PanelTab) => `<div class="unit-seg make-tabs bar-tabs" role="group" aria-label="Show">${TABS
   .map(([key, label]) => `<button type="button" data-tab="${key}" aria-pressed="${tab === key}">${label}</button>`).join('')}</div>`;
 
 /** The methods a business offers in a family, as Make's switches show them (the catalog's `offeredMethods`). */

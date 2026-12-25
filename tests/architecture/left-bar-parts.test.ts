@@ -6,7 +6,10 @@ import { createDrawingsPage, type Workshop } from '../../src/editor/presentation
 import { createMakeToolsPage } from '../../src/editor/presentation/make-tools-page';
 import { createProductPage, type Product } from '../../src/kit/presentation/product-page';
 import { createCardGroup, foldCards } from '../../src/kit/presentation/folded-cards';
+import { leavePages } from '../../src/kit/presentation/inner-page';
 import { keepFocus } from '../../src/kit/presentation/keep-focus';
+import { createListPage } from '../../src/kit/presentation/list-page';
+import { goBack } from '../../src/kit/presentation/page-head';
 import { card, row } from '../../src/kit/presentation/section-parts';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
 import { roomSizes, setRoomSize } from '../../src/room/domain/room-size';
@@ -92,26 +95,64 @@ test('a page of products that is shown again as it is keeps its cards, and the p
   assert.equal(shown.host.querySelector('.bar-card'), first);
 });
 
-/** The cards of a folded group that stay out of sight until it is opened out, but for the chosen one (section-parts.css). */
+/** The cards of a folded group that stay out of sight before See all, but for the chosen one (section-parts.css). */
 const folded = (cards: Element) => cards.classList.contains('bar-folded') ? [...cards.children].filter(card => card.classList.contains('bar-rest') && card.getAttribute('aria-pressed') !== 'true').length : 0;
 
-test('a long group starts with its first cards and a link to them all; a short one has no link', () => {
+/** A panel of the left bar called Finish, with `inside` in it. */
+function panelWith(...inside: HTMLElement[]) {
+  const app = document.createElement('div');
+  app.innerHTML = '<div data-left-bar><div data-panel-name="Finish"><div class="pop show"><p>Another part</p><section></section></div></div></div>';
+  app.querySelector('section')!.append(...inside);
+  document.body.replaceChildren(app);
+  return { app, panel: app.querySelector<HTMLElement>('.pop')!, frame: app.querySelector<HTMLElement>('[data-panel-name]')!,
+    /** The page that is open: what one came from, and its own name. */
+    head: () => texts(app as HTMLElement, '.page-back,.page-title') };
+}
+
+test('a long group starts with its first cards and a link to the page of them all; a short one has no link', () => {
   const heading = document.createElement('h4'), cards = document.createElement('div'), link = () => heading.querySelector('button')!;
   cards.innerHTML = '<button></button>'.repeat(9);
-  const again = foldCards(heading, cards), now = () => [link().hidden, link().textContent, link().getAttribute('aria-expanded'), folded(cards)];
-  assert.deepEqual(now(), [false, 'See all', 'false', 5]);
+  const again = foldCards(heading, cards, 'Handle'), { app, panel, frame, head } = panelWith(heading, cards), now = () => [link().hidden, link().textContent, folded(cards), head()];
+  assert.deepEqual(now(), [false, 'See all', 5, []]);
+  panel.scrollTop = 90;
   link().click();
-  assert.deepEqual(now(), [false, 'Show less', 'true', 0]);
+  assert.deepEqual(now(), [false, 'See all', 0, ['Finish', 'Handle']]);
+  assert.deepEqual([panel.scrollTop, panel.classList.contains('page-on'), cards.className], [0, true, 'page-shown'], 'the page begins at its top, and shows only the cards');
+  assert.ok(goBack(app));
+  assert.deepEqual([now(), panel.scrollTop, panel.classList.contains('page-on'), document.activeElement === link()], [[false, 'See all', 5, []], 90, false, true], 'back one is where one was');
   link().click();
+  leavePages(frame, true);
+  assert.equal(head().length, 2, 'a page whose content is there stays');
+  leavePages(frame);
+  assert.deepEqual([head(), folded(cards)], [[], 5], 'another section leaves it');
   for (const card of [...cards.children].slice(4)) (card as HTMLElement).hidden = true;
   again();
   assert.equal(link().hidden, true, 'what is taken away does not count');
 });
 
-test('a group of cards that is drawn again stays as open as it was, the keyboard on its card, and the chosen card in sight', () => {
+test('the page of a list has a search in that list alone, and shows a page of cards at a time', () => {
+  const link = document.createElement('button'), words = ['oak', 'ash', 'oak 2', 'elm', 'oak 3'];
+  const list = createListPage({ document, classes: 'bar-cards', search: 'Search', none: 'No finishes match.', page: 2 }), { host } = list;
+  const { app, head } = panelWith(link, host), names = () => texts(host, '.bar-cards b'), more = host.querySelector<HTMLElement>('.bar-wide')!;
+  list.open('Light wood', question => words.filter(word => word.includes(question)).map(word => () => `<button><b>${word}</b></button>`), () => link);
+  assert.deepEqual([head(), names(), more.hidden], [['Finish', 'Light wood'], ['oak', 'ash'], false]);
+  more.click();
+  assert.deepEqual([names().length, more.hidden], [4, false]);
+  const field = app.querySelector<HTMLInputElement>('.page-top input')!, type = (text: string) => { field.value = text; field.dispatchEvent(new page.window.Event('input') as unknown as Event); };
+  type('oak');
+  assert.deepEqual([names(), more.hidden], [['oak', 'oak 2'], false]);
+  type('pine');
+  assert.deepEqual([names(), texts(host, '.bar-about:not([hidden])')], [[], ['No finishes match.']]);
+  goBack(app);
+  assert.deepEqual([host.hidden, head(), document.activeElement === link], [true, [], true]);
+  list.open('Dark wood', () => [], () => link);
+  assert.equal(field.value, '', 'another page starts with an empty search');
+});
+
+test('a group of cards that is drawn again keeps its page, the keyboard on its card, and the chosen card in sight', () => {
   const { host, show } = createCardGroup(document, { title: 'Shape', first: 2 }), names = ['a', 'b', 'c', 'd'];
   const draw = (on: string) => { show(names.map(name => card({ attributes: `data-shape="${name}"`, art: '', name, on: name === on }))); };
-  document.body.append(host);
+  panelWith(host);
   draw('a');
   const cards = () => host.querySelector('.bar-cards')!, one = (name: string) => host.querySelector<HTMLElement>(`[data-shape="${name}"]`)!;
   assert.deepEqual([texts(host, '.bar-head b'), folded(cards())], [['Shape'], 2]);

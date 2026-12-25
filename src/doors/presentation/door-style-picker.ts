@@ -55,7 +55,7 @@ export function appendDoorStyle(root: HTMLElement, commands: Commands, catalog: 
     if (b) commands.setFrontReveal(Number(b.dataset.frontReveal));
   };
   for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-overlay]')) b.onclick = () => commands.setFrontOverlay(b.dataset.frontOverlay as FrontOverlay);
-  foldCards(section.querySelector('.door-style-title')!, section.querySelector('.door-styles')!);
+  foldCards(section.querySelector('.door-style-title')!, section.querySelector('.door-styles')!, 'Style');
   root.appendChild(section);
 }
 

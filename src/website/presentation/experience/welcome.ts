@@ -9,6 +9,7 @@ import { POSSESSIONS, possessionIcon } from '../../../design/domain/wardrobe/pos
 import { PERSONAS, SPACES, countBelongings, personaBelongings, space as spaceById, type Belongings, type Space } from './spaces';
 import { spaceArt } from './space-art';
 import { mountMobileSheet } from '../../../kit/presentation/mobile-sheet.js';
+import { createPageHead, pageTop } from '../../../kit/presentation/page-head';
 import { animateMobileSheetClose } from '../../../kit/presentation/mobile-sheet-motion.js';
 import type { ExperienceDocument, ExperienceLifetime } from './lifetime.ports';
 import { createLoadingPlaceholder, paintLoading } from '../../../kit/presentation/components/loading-state';
@@ -97,6 +98,8 @@ export function createWelcome(ports: WelcomePorts) {
   const $$ = <T extends Element = HTMLElement>(s: string) => [...root.querySelectorAll(s)] as T[];
   $('.xp-loom').replaceWith(createLoadingPlaceholder(doc, 'Planning your wardrobe…', 'canvas'));
   // The editor's own sheet: a handle to drag it up or down (down closes it), the same heights as every panel.
+  const page = createPageHead(doc, () => { if ($('.xp-back').hidden) dismiss(); else back(); });
+  root.prepend(pageTop(doc, page.host));
   mountMobileSheet({ document: doc, lifetime, panel: root, name: 'New design', close: () => { dismiss(); }, bottom: true, scene: ports.container, docked: ports.docked });
 
   const size = welcomeSize($('.xp-size'));
@@ -133,6 +136,8 @@ export function createWelcome(ports: WelcomePorts) {
 
   function render() {
     $('.xp-title').textContent = TITLES[step];
+    page.show(TITLES[step], step === 'things' ? TITLES.space : undefined);
+    page.button.hidden = step === 'building';
     for (const el of $$('.xp-step')) el.hidden = el.dataset.step !== step;
     for (const b of $$('.xp-space')) b.setAttribute('aria-checked', String(b.dataset.space === chosen.id));
     for (const b of $$('[data-persona]')) b.setAttribute('aria-checked', String(b.dataset.persona === persona));
@@ -144,6 +149,8 @@ export function createWelcome(ports: WelcomePorts) {
     const total = countBelongings(belongings);
     $('.xp-total').textContent = step === 'things' ? `${total} ${total === 1 ? 'item' : 'items'}` : '';
     $('.xp-back').hidden = step !== 'things' && !guided;
+    // Beside the room the way back is at the top.
+    $('.xp-back').classList.toggle('sheet-only', !guided);
     $('.xp-manual').hidden = step !== 'space' || !!guided;
     $('.xp-next').textContent = step === 'space' ? 'Plan storage' : 'Build';
     $('.xp-foot').hidden = step === 'building';
@@ -158,6 +165,12 @@ export function createWelcome(ports: WelcomePorts) {
     guided?.reset();
     if (next === 'things') warm(0);
     queueLayout();
+  }
+  /** One step back. */
+  function back() {
+    if (step === 'space' && journey) { const { back: leave } = journey; dismiss(); leave(); }
+    else if (step === 'review') { accept = undefined; ports.preview(chosen); go('things'); }
+    else go('space');
   }
   /** Builds the current choice ahead, a moment after the counting stops. */
   function warm(delay = 450) {
@@ -220,12 +233,7 @@ export function createWelcome(ports: WelcomePorts) {
       } else void build();
       return;
     }
-    if (target.closest('.xp-back')) {
-      if (step === 'space' && journey) { const { back } = journey; dismiss(); back(); }
-      else if (step === 'review') { accept = undefined; ports.preview(chosen); go('things'); }
-      else go('space');
-      return;
-    }
+    if (target.closest('.xp-back')) { back(); return; }
     if (target.closest('.xp-manual') && measure()) {
       track('welcome_skipped', { abandoned_at_step: 'space', space_id: chosen.id, time_spent_ms: Date.now() - openedAt, manual: true });
       close(); ports.manual(chosen);
@@ -257,7 +265,8 @@ export function createWelcome(ports: WelcomePorts) {
         if (!k.shiftKey && k.target === last) { k.preventDefault(); first?.focus(); }
       }
     }
-    if (k.key === 'Escape' && step !== 'building') { dismiss(); }
+    // Beside the room Escape is the way back (page-head.ts).
+    if (k.key === 'Escape' && step !== 'building' && (guided || !root.closest('[data-left-bar]'))) { dismiss(); }
   });
   listen(root, 'input', e => {
     const input = e.target as HTMLInputElement, row = input.closest<HTMLElement>('.xp-thing');

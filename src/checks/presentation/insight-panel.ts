@@ -3,12 +3,14 @@ import type { InsightPanelPorts } from './insight-panel.ports';
 import { CREDIT_CURRENCIES, type CreditCurrency } from '../../catalogue/domain/credits/credit-catalog';
 import { mountMobileSheet } from '../../kit/presentation/mobile-sheet.js';
 import { animateMobileSheetClose } from '../../kit/presentation/mobile-sheet-motion.js';
+import { createPageHead, pageTop } from '../../kit/presentation/page-head';
 import { changesMarkup, findingsMarkup, passportMarkup, priceMarkup, statusMarkup } from './insight-markup';
 
 /**
  * Insight: what the engine knows about the design, in one of the editor's panels. Check (every finding with its fix),
  * Price (the design built three ways), Passport (the numbers a workshop quotes by) and Changes (what changed, newest
- * first). Opened from the menu, where its item shows how many things stand in the way of building.
+ * first). Opened from the menu, where its item shows how many things stand in the way of building; beside the room it is a page
+ * of the panel it lies over, and the way back leads there (page-head.ts).
  *
  * The engine runs only while someone looks: when the menu opens (for its count) and, while the panel is open, after the
  * design has stayed the same for a moment (so a drag is never interrupted by a re-check).
@@ -45,6 +47,8 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
     + '<div class="in-head" role="status" aria-live="polite"></div>'
     + `<div class="in-tabs" role="tablist">${visibleTabs.map(t => `<button type="button" role="tab" data-tab="${t}">${TAB_LABEL[t]}</button>`).join('')}</div>`
     + '<div class="in-body" role="tabpanel"></div>';
+  const page = createPageHead(doc, () => { hide(); });
+  panel.prepend(pageTop(doc, page.host));
   dom.$('#left-panel').append(panel);
   const docked = doc.defaultView?.matchMedia('(min-width:901px)') ?? { matches: true };
   mountMobileSheet({ document: doc, lifetime, panel, name: 'Design check', close: () => hide(), bottom: true, scene: dom.$('#app'), docked });
@@ -109,10 +113,12 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
   }
   function show() {
     ports.closeMenu();
+    ports.bringPanel?.();
     refresh();
     seen = engine.keyOf(ports.scene()); since = 0;
     draw();
     panel.dataset.sheetPosition = 'compact';
+    page.show('Design check');
     panel.classList.add('show');
     item.setAttribute('aria-expanded', 'true');
     if (!timer) timer = lifetime.timeout(poll, POLL_MS);

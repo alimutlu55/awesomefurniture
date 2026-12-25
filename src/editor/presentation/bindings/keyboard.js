@@ -1,5 +1,6 @@
 import { optionalControl } from '../../../kit/presentation/editor-dom.js';
 import { roomOpen } from '../../../editing/application/layer';
+import { goBack } from '../../../kit/presentation/page-head';
 import { panelsOverRoom } from '../../../kit/presentation/panel-over-room';
 import { deleteKey, letterKey, moveKey, turnKey, walkKey } from './cabinet-keys.js';
 /** Escape and other global keys.
@@ -16,9 +17,9 @@ export function bindEscapeKey(ports) {
     });
 }
 
-/** Escape lets go of one thing, the outermost first: a move under way, Auto design, the panel, Fronts, then what is chosen,
- * a step at a time from the part to the piece. Answers whether the key ends there: a cancelled move and a closed panel end
- * it, and every other release goes on to the keys below.
+/** Escape lets go of one thing, the outermost first: a move under way, Auto design, the panel, Fronts, a page inside the panel,
+ * then what is chosen, a step at a time from the part to the piece. Answers whether the key ends there: a cancelled move, a
+ * closed panel and a page one goes back from end it, and every other release goes on to the keys below.
  * @param {import('./keyboard.ports').BindEscapeKeyPorts} ports */
 function releaseOne({ dom, interactions, inspector, planner, shell, interactionState, selectionState, model, doors }) {
     const { $ } = dom;
@@ -39,6 +40,7 @@ function releaseOne({ dom, interactions, inspector, planner, shell, interactionS
     }
     // In Fronts: a board being placed is dropped, a chosen door let go, then Fronts ends.
     else if (doors?.back()) { /* done */ }
+    else if (goBack($('#app'))) return true;
     else if (selectionState.leaf) {
         // A chosen door leaf lets go first, back to the bay it closes.
         selectionState.toFurniture({ leaf: null });

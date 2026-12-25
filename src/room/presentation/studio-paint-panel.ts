@@ -4,6 +4,7 @@ import { WALL_FINISHES, WALL_PAINTS, paintWalls, wallAppearance, type WallPaint 
 import type { Studio, StudioWall, WallFinish } from '../../design/domain/studio/studio';
 import type { RoomSelection } from '../../editing/application/room-selection';
 import { createFindBar } from '../../kit/presentation/find-bar';
+import { createListPage } from '../../kit/presentation/list-page';
 import { ROW_PREVIEW, keepRowInPlace, rowHead, samplesClass } from '../../kit/presentation/panel-rows';
 
 interface PaintPanelPorts {
@@ -24,7 +25,7 @@ const MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11"
  * Wall paint, laid out as the furniture's Finish panel: in a sheet the title row with search (a maker, a code or a name), the wall's
  * paint as it is (its colour and sheen; it gives way to the results while searching); beside the room the search of every
  * panel there, and the same paint in one line; then large samples grouped by colour
- * family with Popular first, and More last (the sheen, and this colour on every wall). A tap paints the selected wall at
+ * family with Popular first (a family has a page of its own beside the room, list-page.ts), and More last (the sheen, and this colour on every wall). A tap paints the selected wall at
  * once, one undo step. The makers' colours load the first time the panel opens.
  */
 export function createStudioPaintPanel({ document, getStudio, getSelection, editStudio, listen, whole = () => false }: PaintPanelPorts) {
@@ -37,7 +38,7 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         Object.assign(b.dataset, data); return b;
     };
     const $ = <T extends Element>(s: string) => root.querySelector<T>(s)!;
-    let current: HTMLElement, body: HTMLElement, search: HTMLInputElement, find: ReturnType<typeof createFindBar>, looking = false;
+    let current: HTMLElement, body: HTMLElement, search: HTMLInputElement, find: ReturnType<typeof createFindBar>, page: ReturnType<typeof createListPage>, looking = false;
     /** Beside the room the search is the bar's (find-bar.ts); in a sheet it is the magnifier's. */
     const beside = () => !!root.closest('[data-left-bar]'), question = () => beside() ? find.question() : search.value.trim();
     /** Other words are searched for: what is found starts with its first page. */
@@ -59,6 +60,8 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         find = createFindBar({ document, typed: asked });
         $<HTMLElement>('.bar-top').append(find.host);
         find.show('Search by name or code…');
+        page = createListPage({ document, classes: 'mp-cards bar-cards three open', search: 'Search by name or code…', none: 'No colours match.', page: PAGE, drawn: () => mark() });
+        body.after(page.host);
         wire();
     }
 
@@ -128,10 +131,23 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         // Opening rows replaces them in place (replaceRow); only the search or the colours arriving list anew.
         const key = [question(), paints ? paints.length : 0].join('|');
         if (rebuild || key !== built) { built = key; body.replaceChildren(...rows()); }
-        for (const b of body.querySelectorAll<HTMLElement>('.mp-card')) {
+        mark();
+    }
+    /** Marks the colour the wall has. */
+    function mark() {
+        const wall = selected();
+        if (!wall) return;
+        const look = wallAppearance(wall);
+        for (const b of root.querySelectorAll<HTMLElement>('.mp-card')) {
             const on = look.paint ? b.dataset.paintId === look.paint : b.dataset.paintColor === look.color;
             b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
         }
+    }
+    /** See all of a row: its page beside the room, and in a sheet the row itself, opened out or closed. */
+    function openRow(key: string) {
+        const group = sections().find(r => r.key === key);
+        if (beside() && group) page.open(group.title, question => (question ? searchPaints(group.items, question) : group.items).map(p => () => card(p)), () => body.querySelector<HTMLElement>(`[data-paint-row="${key}"]`));
+        else keepRowInPlace(body, key, () => { if (open.delete(key)) shown.delete(key); else open.add(key); replaceRow(key); });
     }
     /** A change to the selected wall, or with `all` to every wall. */
     const paint = (change: WallPaint, all = false) => {
@@ -153,7 +169,7 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
             if (d.paintId && d.paintColor) paint({ color: d.paintColor, paint: d.paintId });
             else if (d.wallFinish) paint({ finish: d.wallFinish as WallFinish });
             else if (d.paintAll !== undefined) everyWall();
-            else if (d.paintRow) { const k = d.paintRow; keepRowInPlace(body, k, () => { if (open.delete(k)) shown.delete(k); else open.add(k); replaceRow(k); }); }
+            else if (d.paintRow) openRow(d.paintRow);
             else if (d.paintMore) { const k = d.paintMore; keepRowInPlace(body, k, () => { shown.set(k, (shown.get(k) ?? PAGE) + PAGE); replaceRow(k); }); }
         });
         // The magnifier only opens search; Cancel closes it (as in Finish).

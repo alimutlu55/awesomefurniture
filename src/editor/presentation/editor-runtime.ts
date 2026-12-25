@@ -69,6 +69,7 @@ import { createRedraws } from '../../editing/application/redraws';
 import { createSelection } from '../../editing/application/selection';
 import { shelfBoardBuilt } from '../../furniture/domain/interior/shelf-boards';
 import { inRoom } from '../../layout/domain/pieces/pieces';
+import { WORKSHOP } from '../../layout/domain/pieces/left-bar-sections';
 import { createPlannerState } from '../../editing/presentation/planner-state.js';
 import { createShellState } from '../../editing/presentation/shell-state.js';
 import { createLegsTopPanel } from './legs-top-panel';
@@ -276,7 +277,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             ...(features.on('moods') ? { pictures: { open: () => experience.pictures?.open() } } : {}),
             ...(share ? { share } : {}),
         };
-        mountEditorBindings({
+        const { leftBar } = mountEditorBindings({
             dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState,
             plannerState, shellState, geometry, resources, model, commands, commandsOf, sceneCommands, history, changes, redraws, itemMenus, lifetime, elements,
             ...(room ? { room } : {}), kitchenArray, ...(make ? { make } : {}), ...(sketch ? { sketch } : {}),
@@ -294,7 +295,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const drawings = drawingsOn ? bindDrawingsViewer({ studioCtx: specOffered.studioCtx, dom, lifetime, scene: () => model.scene, closeMenu: () => shell.closeDD(), credits, track, producer: studio.name }) : null;
         // Insight: the engine's design check, prices, passport and change history; fixes go through the editor's commands.
         const insight = designCheckOn ? bindInsightPanel({ dom, lifetime, scene: () => model.scene, engine, closeMenu: () => shell.closeDD(), toast: message => shell.toast(message),
-            currency, setCurrency: next => { currency = next; }, priceEstimates: priceEstimatesOn,
+            currency, setCurrency: next => { currency = next; }, priceEstimates: priceEstimatesOn, bringPanel: () => { leftBar.under(WORKSHOP); },
             fix: createInsightFixes({ model, studioCtx: catalog, commands, sceneCommands, makeCommands, selectionState, history, shell }) }) : null;
         const { imageDesignSpecification } = createImageSpecifications({ studioCtx: specOffered.studioCtx });
         if (images) bindDesignImages({ studioCtx: specOffered.studioCtx, dom, lifetime, images, credits, track,

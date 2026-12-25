@@ -4,6 +4,7 @@ import type { SceneReport } from '../../../spec/application/describe-scene';
 import type { ExperienceDocument, ExperienceLifetime } from './lifetime.ports';
 import { mountMobileSheet } from '../../../kit/presentation/mobile-sheet.js';
 import { animateMobileSheetClose } from '../../../kit/presentation/mobile-sheet-motion.js';
+import { createPageHead, pageTop } from '../../../kit/presentation/page-head';
 
 /** What a design holds of what was asked, summed over its wardrobes, possession by possession. Pure. */
 export function fitSummary(report: Pick<SceneReport, 'wardrobes'>) {
@@ -46,6 +47,8 @@ export function createReveal(ports: RevealPorts) {
   card.setAttribute('aria-label', 'Your plan');
   card.innerHTML = '<div class="ph"><b class="xp-title"></b><span class="pbtns"><button type="button" class="xp-reveal-close" aria-label="Close" title="Close">×</button></span></div>'
     + '<div class="xp-reveal-body" role="status" aria-live="polite"></div>';
+  const page = createPageHead(doc, () => { hide(); });
+  card.prepend(pageTop(doc, page.host));
   ports.panels.append(card);
   mountMobileSheet({ document: doc, lifetime, panel: card, name: 'Your plan', close: () => hide(), bottom: true, scene: ports.container, docked: ports.docked });
 
@@ -67,6 +70,7 @@ export function createReveal(ports: RevealPorts) {
         ${!s.all && ports.autoDesign ? `<button type="button" class="xp-primary" data-go="auto">${svg(SPARK)}Other layouts</button>`
           : '<button type="button" class="xp-primary" data-go="size">Check size</button>'}</div>`;
     card.classList.toggle('all', s.all);
+    page.show('Your plan');
     card.dataset.sheetPosition = 'expanded';
     card.classList.add('show');
   }
@@ -88,6 +92,6 @@ export function createReveal(ports: RevealPorts) {
   });
   /** Gives keyboard focus to the primary action after the welcome closes. */
   const focus = () => card.querySelector<HTMLElement>('.xp-primary')?.focus({ preventScroll: true });
-  lifetime.listen(card, 'keydown', e => { if ((e as KeyboardEvent).key === 'Escape') hide(); });
+  lifetime.listen(card, 'keydown', e => { if ((e as KeyboardEvent).key === 'Escape' && !card.closest('[data-left-bar]')) hide(); });
   return { show, hide, focus, isOpen: () => card.classList.contains('show'), dispose() { card.remove(); } };
 }

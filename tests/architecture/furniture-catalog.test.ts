@@ -6,6 +6,7 @@ import { createFurnitureCatalog, type FurnitureCatalogPorts } from '../../src/ed
 import { furnitureCatalog, type CatalogPage } from '../../src/furniture/domain/catalog-pieces';
 import { furnitureOffer } from '../../src/furniture/domain/furniture-offer';
 import { setLanguage } from '../../src/kit/presentation/i18n/language';
+import { goBack } from '../../src/kit/presentation/page-head';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 
 const { document, Event, KeyboardEvent } = page.window as unknown as typeof globalThis & { document: Document };
@@ -20,17 +21,20 @@ function opened(change: Partial<FurnitureCatalogPorts> = {}) {
     ready: { rooms: [room('k1', 'One-wall kitchen', 'kitchen'), room('k2', 'Corner kitchen', 'kitchen'), room('b1', 'Bedroom with a wardrobe wall', 'bedroom')],
       note: (id: string, action: string) => { noted.push(`${action} ${id}`); }, place: async (id: string) => { noted.push(`placed ${id}`); } } as never, ...change,
   });
-  // The editor's root, with the left bar as on a wider screen.
+  // The editor's root with the left bar, as on a wider screen, and the panel of Add furniture in it.
   const app = document.createElement('div');
   app.dataset.leftBar = 'open'; document.body.replaceChildren(app);
-  const open = () => { catalogue.open(host => { app.append(host); }); };
+  app.innerHTML = '<div data-panel-name="Add furniture"><div class="pop show" data-add-context="furniture"></div></div>';
+  const panel = app.querySelector<HTMLElement>('.pop')!;
+  const open = () => { catalogue.open(host => { panel.append(host); }); };
   open();
   const { host } = catalogue, all = (selector: string) => [...host.querySelectorAll<HTMLElement>(selector)], texts = (selector: string) => all(selector).map(node => node.textContent!.trim());
+  const head = () => [...app.querySelectorAll<HTMLElement>('.page-head')].find(shown => !shown.hidden);
   const type = (field: string, value: string) => { const input = host.querySelector<HTMLInputElement>(field)!; input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); };
-  return { app, host, open, added, noted, all, texts, type,
+  return { app, panel, host, open, added, noted, all, texts, type,
     press: (selector: string) => { const [button] = all(selector); assert.ok(button, selector); button.click(); },
     /** The page that is open; on the first one there is nothing to go back to. */
-    title: () => texts('.fc-way [aria-current="page"]')[0] ?? 'Add furniture', names: () => texts('.fc-tiles [data-fc-category] b'), pieces: () => texts('.fc-pieces .fc-product > span'), heads: () => texts('.fc-body .bar-head').map(text => text.replace(/\s+/g, ' ')) };
+    title: () => head() ? texts('.page-title')[0]! : 'Add furniture', from: () => head()?.querySelector('.page-back')!.textContent, names: () => texts('.fc-tiles [data-fc-category] b'), pieces: () => texts('.fc-pieces .fc-product > span'), heads: () => texts('.fc-body .bar-head').map(text => text.replace(/\s+/g, ' ')) };
 }
 
 test('it opens on the categories, each with its count', () => {
@@ -41,23 +45,29 @@ test('it opens on the categories, each with its count', () => {
   assert.equal(all('h2').length, 0, 'the lit button of the left bar says what the panel is');
 });
 
-test('a category shows its pieces under its groups; a tab shows one group, and the way back leads to both', () => {
-  const { host, press, title, heads, pieces, texts, added } = opened();
+test('a category is a page under its name: its pieces under their groups, a tab for each group, and the way back', () => {
+  const { app, panel, host, press, type, title, from, names, heads, pieces, added } = opened();
+  type('.bar-find input', 'cabinets');
+  panel.scrollTop = 140;
+  const found = names();
   press('.fc-tile[data-fc-category="kitchen"]');
-  assert.equal(title(), 'Kitchen cabinets');
+  assert.deepEqual([from(), title(), panel.scrollTop], ['Add furniture', 'Kitchen cabinets', 0]);
   assert.deepEqual(heads(), ['Base cabinets', 'Wall cabinets', 'Tall cabinets', 'Strips and panels', 'Empty carcasses']);
   assert.equal(pieces().length, 25);
   press('.fc-groups [data-fc-category="kitchen-tall"]');
-  assert.equal(title(), 'Tall cabinets');
+  assert.deepEqual([from(), title()], ['Add furniture', 'Kitchen cabinets'], 'another tab is the same page');
   assert.equal(pieces().length, 5);
   assert.equal(host.querySelector('.fc-groups [aria-pressed="true"]')!.textContent, 'Tall cabinets');
-  assert.deepEqual(texts('.fc-way button'), ['Add furniture', 'Kitchen cabinets']);
   press('.fc-pieces [data-fc-add="kitchen-larder"]');
   assert.deepEqual(added, ['kitchen-larder']);
-  press('.fc-way [data-fc-category="kitchen"]');
+  press('.fc-groups [data-fc-category="kitchen"]');
   assert.equal(pieces().length, 25);
-  press('.fc-way [data-fc-category=""]');
-  assert.equal(title(), 'Add furniture');
+  type('.bar-find input', 'sink');
+  assert.deepEqual([title(), names()], ['Kitchen cabinets', []], 'the search is in the category');
+  assert.ok(pieces().length > 0 && pieces().length < 25);
+  assert.ok(goBack(app));
+  assert.deepEqual([title(), names(), host.querySelector<HTMLInputElement>('.bar-find input')!.value, panel.scrollTop], ['Add furniture', found, 'cabinets', 140], 'where one was');
+  assert.ok(!goBack(app), 'there is nothing more to go back to');
 });
 
 test('search finds categories, pieces and ready-made rooms by any word or size, and says when there is nothing', () => {
@@ -94,15 +104,9 @@ test('one room, for the categories, the search and the ready-made rooms; an open
   assert.deepEqual([names(), pieces(), rooms.hidden], [[], [], false], 'what is searched is the room that is marked');
   type('.bar-find input', '');
   press('.fc-tile[data-fc-category="kitchen"]');
-  type('.bar-find input', 'sink');
-  press('[data-fc-room="bedroom"]');
-  type('.bar-find input', '');
-  press('[data-fc-room="kitchen"]');
-  assert.deepEqual(names(), ['Kitchen cabinets'], 'another room is another page: the category that was open is closed');
-  press('.fc-tile[data-fc-category="kitchen"]');
   assert.ok(rooms.hidden);
-  press('.fc-way [data-fc-category=""]');
-  assert.ok(!rooms.hidden);
+  press('.page-back');
+  assert.deepEqual([rooms.hidden, chosen(), names()], [false, ['Kitchen'], ['Kitchen cabinets']], 'back it is the same room');
   press('[data-fc-room="all"]');
   assert.equal(names().length, platform.pages.length);
 });
@@ -110,7 +114,7 @@ test('one room, for the categories, the search and the ready-made rooms; an open
 test('what is ready made for a category is there whatever the room', () => {
   const { press, texts } = opened(), rail = () => { press('.fc-tile[data-fc-category="wardrobe"]'); return texts('.card-rail > b'); }, all = rail();
   assert.equal(all.length, 1);
-  press('.fc-way [data-fc-category=""]');
+  press('.page-back');
   press('[data-fc-room="hallway"]');
   assert.deepEqual(rail(), all);
 });

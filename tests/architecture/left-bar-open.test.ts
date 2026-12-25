@@ -258,7 +258,7 @@ test('no section opens by itself while a divider is placed, or in place of a sli
   assert.deepEqual(open.errors, []);
 });
 
-test('no section opens by itself over the design check: it stays until it is closed', { timeout }, async t => {
+test('the design check is a page of Drawings, whatever opened it: it stays until one goes back, and that is to Drawings', { timeout }, async t => {
   const open = await wardrobes(t, 1), check = () => root(open).querySelector('.insight.show');
   await tapPiece(open, 0);
   await page.press('Size');
@@ -270,9 +270,10 @@ test('no section opens by itself over the design check: it stays until it is clo
   root(open).querySelector<HTMLElement>('.insight [data-fix]')!.click();
   await page.pause();
   assert.ok(check(), 'and stays for what else is to be fixed');
-  root(open).querySelector<HTMLElement>('.insight-close')!.click();
+  assert.equal(root(open).querySelector('.insight .page-back')!.textContent, 'Drawings');
+  await page.key('Escape');
   await page.pause();
-  assert.equal(bar(open), 'open fittings', 'then the first section is back');
+  assert.deepEqual([check(), bar(open), path(open).length], [null, 'open drawings', 2], 'the piece stays chosen');
   assert.deepEqual(open.errors, []);
 });
 

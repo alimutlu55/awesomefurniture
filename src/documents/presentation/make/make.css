@@ -79,6 +79,7 @@
 /* The panel's tabs (the editor's segmented control, full width), hardware rows with line icons, checks and steps. */
 .make-tabs{display:flex;width:100%;margin:0 0 10px}
 .make-tabs button{flex:1;min-width:0;padding-inline:4px}
+@media (min-width:901px){#left-panel .make-tabs{margin-bottom:14px}}
 .make-ico,.make-row svg.make-ico{width:22px;height:22px;flex:none;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .make-ico circle.through{fill:var(--ink)}
 .make-row.make-buy,.make-row.make-check{grid-template-columns:22px minmax(0,1fr) auto;cursor:default}

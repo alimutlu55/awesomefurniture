@@ -1,5 +1,6 @@
 import type { AssemblyExit, MakeExit } from '../../../usage/domain/analytics-events';
 import type { FilmFacts, MakeNote } from '../../../usage/application/make-usage';
+import { goBack } from '../../../kit/presentation/page-head';
 import type { MakePlayer } from './make-player';
 import type { MakeViewPorts } from './make-view.ports';
 
@@ -73,7 +74,7 @@ export function bindMakeInput(host: Host) {
       player.step(k.key === 'ArrowRight' ? 1 : -1); host.showFilm();
     }
     else if (k.key === 'Tab' || k.key === 'Enter' || k.key === ' ') return;
-    else if (k.key === 'Escape') { if (st.selected !== null) host.select(null); else if (st.studio) host.leaveStudio(true, 'escape'); else host.close('escape'); }
+    else if (k.key === 'Escape') { if (goBack(app)) { /* the page over Make, or over all parts */ } else if (st.selected !== null) host.select(null); else if (st.studio) host.leaveStudio(true, 'escape'); else host.close('escape'); }
     else if ((k.key === 'ArrowRight' || k.key === 'ArrowLeft') && st.selected !== null) host.step(k.key === 'ArrowRight' ? 1 : -1);
     k.preventDefault();
     k.stopImmediatePropagation();

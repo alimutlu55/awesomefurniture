@@ -51,11 +51,12 @@ export const decorCardHtml = (sku: BoardDecorSKU, currentId: string, dataAttr: s
     + `<i class="bar-pic" style="background:${sku.pbr.baseHex}">${media}</i><small class="sheet-only">${esc(sku.manufacturer ?? '')}</small><small class="bar-only" translate="no">${esc(`${sku.code} ${sku.surfaceStructure}`)}</small><b>${esc(sku.name)}</b></button>`;
 };
 
-/** The families of samples of a front, one row each. `opened`: those opened out; `attribute` names the family a row's link
- * opens. */
-export const familyRows = (decors: readonly BoardDecorSKU[], zone: 'fronts' | 'drawers', opened: ReadonlySet<MaterialFilter>, attribute: string, cardHtml: (sku: BoardDecorSKU) => string) =>
+export const familyName = (filter: MaterialFilter) => ROW_TITLES[filter] ?? filter;
+/** The families of samples of a front, one row each; a row's link names its own (`data-family`). `opened`: those opened out in
+ * a sheet. */
+export const familyRows = (decors: readonly BoardDecorSKU[], zone: 'fronts' | 'drawers', opened: ReadonlySet<MaterialFilter>, cardHtml: (sku: BoardDecorSKU) => string) =>
   SOLID_ROW_ORDER.map(filter => {
     const all = browseMaterials(decors, zone, '', filter), open = opened.has(filter);
-    return all.length ? `<section class="mp-row">${familyHead(ROW_TITLES[filter] ?? filter, rowLink(all.length, open, `${attribute}="${filter}"`, open ? 'Show less' : `All ${all.length}`))}`
+    return all.length ? `<section class="mp-row">${familyHead(familyName(filter), rowLink(all.length, `data-family="${filter}"`, open ? 'Show less' : `All ${all.length}`))}`
       + `<div class="${samplesClass(open)}">${(open ? all : all.slice(0, ROW_PREVIEW)).map(cardHtml).join('')}</div></section>` : '';
   }).join('');

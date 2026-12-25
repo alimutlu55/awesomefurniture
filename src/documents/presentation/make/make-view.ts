@@ -27,6 +27,8 @@ import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/
 import { picturesFor } from './make-pictures'; // the saved drawings' step pictures, photographed from the film
 
 const GLIDE = .9, BAND_KEY = 'furnidraw.make.band';
+/** What the page of all parts is called beside the room, as the line in Make that opens it. */
+const ALL_PARTS = 'Parts and cutting list';
 /** How far round from the front the camera turns to face a hole in a side face: most of a quarter turn (radians). */
 const FACE_TURN = 1.2;
 /** How much of the part shows round a finding's holes when it is framed: centimetres either way. */
@@ -48,13 +50,16 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
   const app = dom.$('#app'), view = dom.$('#view');
   const desktop = dom.matchMedia('(min-width:901px)'), reducedMotion = dom.matchMedia('(prefers-reduced-motion: reduce)');
   const make3d = createMake3d(studioCtx, resources, resources.scene);
-  const { overlay, panel } = mountMakeChrome({ doc, lifetime, app, panels: dom.$('#left-panel'), view, desktop, close: () => hidePanel() });
+  const { overlay, panel, page } = mountMakeChrome({ doc, lifetime, app, panels: dom.$('#left-panel'), view, desktop, back: () => back(), close: () => hidePanel() });
 
   const st = { piece: null as MakePiece | null, pose: { x: 0, y: 0, z: 0, angle: 0 }, look: 'lines' as MakeLook, apartOn: false, apart: 0, openOn: false, open: 0,
     solidFronts: false, measures: true, numbers: false, from: 'iso' as View, selected: null as number | null, panel: 'closed' as 'closed' | 'list' | 'part', marks: '',
     id: -1, tab: 'parts' as PanelTab, cut: null as CutLayout | null, building: null as ReadonlySet<number> | null, filming: false, studio: false, explore: false,
     // The film's camera: following the director's shots, and gliding back to them after the person has looked around.
     follow: true, shots: null as ((t: number) => Pose) | null, shotsFor: '', glide: null as { from: Pose; left: number } | null };
+  /** What the panel shows: all parts, or a page of one part or of what to fix. `list`: how far all parts were scrolled where such
+   * a page came over them; null: it came over Make itself. */
+  let showing: 'list' | 'page' | null = null, list: number | null = null;
   const player = createMakePlayer();
   let makeTime = 0;
   function useReference(kit?: number) {
@@ -129,13 +134,19 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
   function renderPanel() {
     if (!st.piece || st.panel === 'closed') return;
     const part = st.piece.parts.find(p => p.n === st.selected), showPart = st.panel === 'part' && !!part, gated = !showPart && !!gate.shut;
-    panel.querySelector('.make-title')!.textContent = showPart ? `${part!.n} · ${part!.name}` : gated ? 'Fix first' : 'Parts';
-    panel.querySelector<HTMLElement>('.make-back')!.hidden = !showPart && !gated;
-    if (gated) { panel.querySelector('.make-body')!.innerHTML = gate.markup(st.piece, allowDesignCheck); filming(); return; }
+    const title = showPart ? `${part!.n} · ${part!.name}` : gated ? 'Fix first' : null, body = panel.querySelector('.make-body')!;
+    panel.querySelector('.make-title')!.textContent = title ?? 'Parts';
+    panel.querySelector<HTMLElement>('.make-back')!.hidden = title === null;
+    const next = title === null ? 'list' : 'page', turned = desktop.matches && next !== showing;
+    if (turned && next === 'page') list = showing === 'list' ? panel.scrollTop : null;
+    showing = next;
+    page.show(title ?? ALL_PARTS, title !== null && list !== null ? ALL_PARTS : undefined);
+    const fill = (markup: string) => { body.innerHTML = markup; if (turned) panel.scrollTop = next === 'list' ? list ?? 0 : 0; };
+    if (gated) { fill(gate.markup(st.piece, allowDesignCheck)); filming(); return; }
     const piece = st.piece, shown = { piece, studioCtx, selected: st.selected, band, length, material: (id: string) => material(id), tab: st.tab, player,
       cut: () => st.cut ??= pieceCutLayout(studioCtx, piece, band), estimate: () => ports.estimate?.(st.id) ?? [],
       assembly: allowAssembly, drawings: allowDrawings, designCheck: allowDesignCheck, ...(ports.offeredMethods ? { methods: ports.offeredMethods } : {}) };
-    panel.querySelector('.make-body')!.innerHTML = showPart ? partDetail(shown) : pieceTabs(shown);
+    fill(showPart ? partDetail(shown) : pieceTabs(shown));
     filming();
   }
   /** Studio presents the existing assembly film; leaving it restores the technical view. */
@@ -185,6 +196,7 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
   }
   function followFrom(from: Pose) { st.follow = true; st.glide = { from: { ...from }, left: GLIDE }; }
   function showPanel(mode: 'list' | 'part') {
+    if (st.panel === 'closed') { showing = null; list = null; }
     st.panel = mode; ports.note?.({ kind: 'panel', mode, tab: st.tab });
     renderPanel();
     panel.dataset.sheetPosition = 'expanded';
@@ -195,6 +207,14 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
     st.panel = 'closed'; gate.clear();
     filming();
     pressed();
+  }
+  /** From a part or from what to fix to the list of all parts. */
+  function toList() { st.selected = null; gate.clear(); make3d.ring(null); make3d.setSelected(null); showPanel('list'); }
+  /** One step back, beside the room: to all parts where one came from there, else to Make. */
+  function back() {
+    const part = st.selected;
+    if (showing === 'page' && list !== null) { toList(); panel.querySelector<HTMLElement>(`[data-n="${part}"]`)?.focus({ preventScroll: true }); }
+    else select(null);
   }
   function select(n: number | null, via?: 'canvas' | 'list' | 'step' | 'finding') {
     if (n !== null && via) ports.note?.(st.studio ? { kind: 'studio', action: 'part', value: n } : { kind: 'pick', part: n, via });
@@ -331,7 +351,7 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
       ports.note?.({ kind: 'hardware' }); if (index >= 0) enterStudio(stages.find(({ k }) => k >= player.head.step)?.k ?? stages[0]?.k, true, 'hardware');
     } else if (t.closest('.make-close')) hidePanel();
     else if (gate.click(t)) { /* the closed gate's own buttons */ }
-    else if (t.closest('.make-back')) { st.selected = null; gate.clear(); make3d.setSelected(null); showPanel('list'); }
+    else if (t.closest('.make-back')) toList();
     else if (t.closest<HTMLElement>('[data-finding]')) showFinding(Number(t.closest<HTMLElement>('[data-finding]')!.dataset.finding));
     else if (row) select(Number(row.dataset.n), 'list');
     else if (bandButton) {

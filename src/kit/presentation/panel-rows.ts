@@ -22,16 +22,16 @@ export const ROW_PREVIEW = 6;
 const LINE = 3;
 /** The classes of a row's samples. */
 export const samplesClass = (open: boolean) => `mp-cards bar-cards three${open ? ' open' : ' one-line'}`;
-/** Opens a row of `count` samples out, at the end of its heading, and closes it; nothing for a row that is seen whole.
- * `sheet` is what it says in a sheet. */
-export const rowLink = (count: number, open: boolean, attributes: string, sheet: string) => count <= LINE ? ''
-  : `<button type="button" class="mp-more bar-link${count > ROW_PREVIEW ? '' : ' bar-only'}" ${attributes}><span class="sheet-only">${sheet}</span><span class="bar-only">${open ? 'Show less' : 'See all'}</span></button>`;
+/** At the end of a row's heading: beside the room it opens the page of all its `count` samples (list-page.ts); in a sheet, where
+ * it says `sheet`, it opens the row out and closes it. Nothing for a row that is seen whole. */
+export const rowLink = (count: number, attributes: string, sheet: string) => count <= LINE ? ''
+  : `<button type="button" class="mp-more bar-link${count > ROW_PREVIEW ? '' : ' bar-only'}" ${attributes}><span class="sheet-only">${sheet}</span><span class="bar-only">See all</span></button>`;
 /** The heading of a row of samples. A sheet says how many there are; `attributes` are the link's, for a row that opens. */
 export function rowHead(document: Pick<Document, 'createElement'>, title: string, count: number, open = false, attributes = '') {
   const head = document.createElement('h4');
   head.className = 'bar-head';
   head.textContent = title;
-  head.insertAdjacentHTML('beforeend', (attributes && rowLink(count, open, attributes, open ? 'Less' : `${count} ›`))
+  head.insertAdjacentHTML('beforeend', (attributes && rowLink(count, attributes, open ? 'Less' : `${count} ›`))
     + (attributes && count > ROW_PREVIEW ? '' : `<span class="sheet-only">${count}</span>`));
   return head;
 }

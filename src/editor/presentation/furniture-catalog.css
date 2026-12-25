@@ -57,10 +57,4 @@
 @media (min-width:901px){
  #pop2[data-add-context="furniture"] :is(.mobile-add-categories,.mobile-add-products){display:none!important}
  #app .furniture-catalog .fc-product{touch-action:pan-y pinch-zoom}
- .fc-way{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:-4px 0 6px -8px;font-size:13px;color:var(--bar-mute)}
- .fc-way:empty{display:none}
- #app .fc-way button{min-height:28px;padding:4px 8px;gap:4px;border:0;border-radius:8px;outline-offset:0;background:none;color:inherit;font:inherit}
- .fc-way b{padding:0 4px;color:var(--ink);font-weight:600}
- .fc-way .ic{width:14px;height:14px}
- #app .fc-way button:hover{background:var(--bar-round)}
 }

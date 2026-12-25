@@ -12,6 +12,8 @@ export interface InsightPanelPorts {
   /** Applies a finding's fix with the editor's commands; false when it no longer applies. */
   readonly fix: (action: FixAction) => boolean;
   readonly closeMenu: () => void;
+  /** Beside the room the check is a page of one of the panels: brings that under it, so there is a way back to it. */
+  readonly bringPanel?: () => void;
   readonly toast: (message: string) => void;
   /** The currency prices start in, before the person picks one. */
   readonly currency: CreditCurrency;
