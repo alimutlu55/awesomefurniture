@@ -189,3 +189,25 @@ test('a door taken off is let go before the bar is drawn again: it never speaks 
   assert.ok(leafAction('leaf-remove', ports));
   assert.deepEqual([state.doors, heldWhenDrawn, selectionState.leaf], ['none', [null], null]);
 });
+
+test('Open doors becomes Close doors when all that can open is open, also with a front held shut by what stands before it', () => {
+  const model = { scene: { wardrobes: [{ id: 1 }, { id: 2 }], activeWardrobe: 1 } } as never;
+  const frontMotion = createFrontMotionState(), free = doorFrontKey(1, '0.0.0'), held = doorFrontKey(1, '1.0.0'), other = doorFrontKey(2, '0.0.0');
+  const door = { geometry: 'door', shutTravel: .001 };
+  frontMotion.bind(new Map([[free, door], [held, door], [other, door]]));
+  const tool = leafToolState({ selectionState: { leaf: null } as never, model, frontMotion });
+  const press = () => { assert.ok(openAction('open-all', { studioCtx: PLATFORM_STUDIO, model, frontMotion })); return [...new Set(frontMotion.request()!.values())]; };
+  const settle = (to: number) => { for (const key of [free, other]) frontMotion.update(key, to); frontMotion.finish(frontMotion.request()!); };
+
+  assert.equal(tool.label('open-all'), 'Open doors');
+  assert.deepEqual(press(), [1]);
+  settle(1);
+  assert.equal(tool.label('open-all'), 'Close doors');
+  assert.deepEqual(press(), [0], 'pressed again, it closes them');
+  settle(0);
+  assert.equal(tool.label('open-all'), 'Open doors');
+  assert.deepEqual(press(), [1], 'and opens them once more');
+  settle(1);
+  frontMotion.start([other], 0); frontMotion.update(other, 0);
+  assert.equal(tool.label('open-all'), 'Open doors', 'one closed by hand is left to open');
+});

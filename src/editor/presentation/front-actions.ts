@@ -167,11 +167,11 @@ function selectedFronts(model: Model, frontMotion: FrontMotionState) {
     return item ? frontMotion.itemFronts(model.scene.activeWardrobe, item) : [];
 }
 
-/** Opens every front of the active piece, or closes them all when none is shut (More › Open / close, and the button in
+/** Opens every front of the active piece, or closes them all once they are open (More › Open / close, and the button in
  * Fronts): a preview in the view, never an undo step and never saved. False when nothing of it opens. */
 export function openPiece(ports: Pick<LeafActionPorts, 'model' | 'frontMotion'> & { readonly studioCtx: StudioContext }): boolean {
     const { studioCtx, model, frontMotion } = ports;
-    return model.scene.wardrobes.length > 0 && opensAFront(studioCtx, model.activeCabinet().state) && frontMotion.toggleCabinet(model.scene.activeWardrobe);
+    return model.scene.wardrobes.length > 0 && opensAFront(studioCtx, model.activeCabinet().state) && frontMotion.toggleCabinets([model.scene.activeWardrobe]);
 }
 
 /** Opens or closes the chosen fitting's front: its drawer, or its door's leaves together; or the whole piece (`open-fronts`);
@@ -181,9 +181,7 @@ export function openAction(key: string, ports: Pick<LeafActionPorts, 'model' | '
     if (key === 'open-fronts') return openPiece(ports);
     if (key === 'open-all') return frontMotion.toggleCabinets(model.scene.wardrobes.map(piece => piece.id));
     if (key !== 'open-drawer') return false;
-    const keys = selectedFronts(model, frontMotion);
-    // Leaves move together: open when any is shut, else close them all.
-    return keys.length > 0 && frontMotion.start(keys, keys.some(k => frontMotion.label(k) === 'Open') ? 1 : 0);
+    return frontMotion.toggle(selectedFronts(model, frontMotion));
 }
 
 /** What a chosen front can do and its controls, under the studio's items. */
@@ -234,20 +232,16 @@ export function createFrontActions({ studioCtx }: { readonly studioCtx: StudioCo
           const key = chosen(ports), front = key ? hungFrontAt(studioCtx, ports.model.activeCabinet().state, key) : undefined;
           return front && key ? frontLeafCount(front, key) : undefined;
       };
-      /** 'Open' while any front in the room is shut, else 'Close'; undefined when nothing in it opens. */
-      const allPieces = () => {
-          const labels = ports.model.scene.wardrobes.flatMap(piece => ports.frontMotion.cabinetLabel(piece.id) ?? []);
-          return labels.find(label => label === 'Open') ?? labels[0];
-      };
+      /** What `open-all` does now; undefined when nothing in the room opens. */
+      const allPieces = () => ports.frontMotion.cabinetsLabel(ports.model.scene.wardrobes.map(piece => piece.id));
       return {
           label(key: string | undefined) {
               const cabinet = ports.model.scene.activeWardrobe;
-              if (key === 'open-fronts') return ports.model.scene.wardrobes.length ? ports.frontMotion.cabinetLabel(cabinet) : undefined;
+              if (key === 'open-fronts') return ports.model.scene.wardrobes.length ? ports.frontMotion.cabinetsLabel([cabinet]) : undefined;
               if (key === 'open-all') return allPieces() === 'Close' ? 'Close doors' : 'Open doors';
               if (key === 'shelf-held') { const held = chosenShelfHold(ports); return held ? (held === 'pins' ? 'On pins' : 'Fixed') : undefined; }
               if (key === 'open-drawer') {
-                  const keys = selectedFronts(ports.model, ports.frontMotion);
-                  return keys.length ? keys.some(k => ports.frontMotion.label(k) === 'Open') ? 'Open' : 'Close' : undefined;
+                  return ports.frontMotion.labelOf(selectedFronts(ports.model, ports.frontMotion));
               }
               if (key === 'item-hinge') {
                   const item = selectedItem(ports.model), side = item ? itemFrontTools(ports.model.activeCabinet().state, item).side : undefined;

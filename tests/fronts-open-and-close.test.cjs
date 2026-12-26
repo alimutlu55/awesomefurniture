@@ -96,7 +96,7 @@ function openAndShut(f, name, scene) {
   const which = p => { const u = p.userData; return u.leaf ?? (u.sliding !== undefined ? 'sliding ' + u.sliding : u.item?.k ?? 'front'); };
   const travel = () => rs.pivots.map(p => p.userData.frontMotion.travel);
   for (const w of scene.wardrobes) {
-    if (!rs.frontMotion.toggleCabinet(w.id)) continue;
+    if (!rs.frontMotion.toggleCabinets([w.id])) continue;
     step();
     const opened = travel(), still = [];
     rs.frontMotion.closeCabinet(w.id);
