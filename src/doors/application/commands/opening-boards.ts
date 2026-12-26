@@ -5,10 +5,11 @@ import { planBaySplit } from '../../../furniture/domain/geometry/wardrobe-rules/
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry.js';
 import { fittingsShowFronts } from '../../../design/domain/furniture/furniture-traits';
 import { dividerBoardRect, horizontalDividerCenterOffset, horizontalDividerOrdinate, interiorFloorOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../../furniture/domain/wardrobe/carcass';
-import { cabinetDoors, type DoorOpening } from '../../../furniture/domain/wardrobe/door-layout';
+import { cabinetDoors, doorSpaces, type DoorOpening } from '../../../furniture/domain/wardrobe/door-layout';
 import { autoLeafCount, type DoorArea } from '../../../furniture/domain/wardrobe/door-leaf';
 import { doorFit } from '../../../furniture/domain/wardrobe/door-fit';
-import { doorOffers, tooTallForDoors, tooWideForDoors } from '../../domain/door-offers';
+import { doorOffers, tooWideForDoors } from '../../domain/door-offers';
+import { tooTallForDoors } from '../../domain/door-shelves';
 import { hang, keptDoor, type TopEdge } from '../../domain/door-plans';
 import { fitting } from '../../../design/domain/wardrobe/fittings';
 import { leafKey, resolveFronts } from '../../../furniture/domain/wardrobe/front-styles';
@@ -57,9 +58,12 @@ export function createOpeningBoardCommands({ studioCtx, getDesign, choose, effec
 
   /** The opening named `key` when doors do not fit it, with no doors or with ones that have become too large. */
   function target(state: EditorDesign, key: string): Target | undefined {
-    const { misfits, faults } = doorOffers(studioCtx, state, rulesOf(state).widths());
+    const widths = rulesOf(state).widths(), { misfits, faults } = doorOffers(studioCtx, state, widths);
     const found = [...misfits, ...faults].find(o => o.key === key);
-    return found && found.openings.every(o => o.bay === found.openings[0]!.bay) ? found : undefined;
+    if (!found) return undefined;
+    // Its spaces as the piece has them now: another space of the bay may be parted at a shelf in what Fronts offers.
+    const { x0, x1, y0, y1 } = found.area, openings = doorSpaces(studioCtx, state, widths).filter(o => o.x0 > x0 - .05 && o.x1 < x1 + .05 && o.y0 > y0 - .05 && o.y0 < y1);
+    return openings.length && openings.every(o => o.bay === openings[0]!.bay) ? { ...found, openings } : undefined;
   }
   const bayLeft = (state: EditorDesign, bay: number, widths: readonly number[]) => {
     const stock = wardrobePanelThickness(studioCtx, state);

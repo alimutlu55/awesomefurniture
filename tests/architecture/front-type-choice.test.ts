@@ -100,7 +100,7 @@ test('a 60 cm wall cabinet door made lift-up: one undo step, it tilts up, the li
   const state = shortWall() as EditorDesign;
   const key = piecefronts(PLATFORM_STUDIO, state).fronts.find(f => f.leaf && !f.item)!.leaf!;
   let steps = 0;
-  const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => widths(state), run: (fn: () => void) => { steps++; fn(); }, report: (m: string) => assert.fail(m), items: platform, limits: platform.limits } as never);
+  const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => widths(state), run: (fn: () => void) => { steps++; fn(); }, step: (fn: () => void) => { steps++; fn(); }, report: (m: string) => assert.fail(m), items: platform, limits: platform.limits } as never);
   assert.equal(commands.setFrontType(key, 'lift-up'), leafKey(+key.split('.')[0]!, +key.split('.')[1]!, 0));
   assert.equal(steps, 1);
   const front = piecefronts(PLATFORM_STUDIO, state).fronts.find(f => f.leaf === key)!;
@@ -138,7 +138,7 @@ test('a kitchen wall cabinet\'s door made glass with the tool a wardrobe door us
   const state = closedKitchen('upper', PLATFORM_STUDIO, 'upper') as EditorDesign;
   const key = piecefronts(PLATFORM_STUDIO, state).fronts.find(f => f.leaf && !f.item)!.leaf!, glass = 'agc-glass-planibel-grey-float';
   let steps = 0;
-  const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => widths(state), run: (fn: () => void) => { steps++; fn(); }, report: (m: string) => assert.fail(m), items: platform, limits: platform.limits } as never);
+  const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => widths(state), run: (fn: () => void) => { steps++; fn(); }, step: (fn: () => void) => { steps++; fn(); }, report: (m: string) => assert.fail(m), items: platform, limits: platform.limits } as never);
   const before = make(state).fittings.filter(f => f.kind === 'hinge').map(f => f.item);
   assert.ok(commands.setLeafDecor(key, glass), 'the door takes a glass material');
   assert.equal(steps, 1, 'one undo step');

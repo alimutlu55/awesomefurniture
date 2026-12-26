@@ -58,6 +58,14 @@ export function doorTop(studioCtx: StudioContext, design: EditorDesign, x0: numb
 export const doorHigh = (studioCtx: StudioContext, design: EditorDesign, { x0, x1, y1 }: Pick<DoorArea, 'x0' | 'x1' | 'y1'>): number =>
     Number.isFinite(y1) ? y1 : Math.max(...doorTop(studioCtx, design, x0, x1).map(p => p.y));
 
+/** How far up each side of a door over `area` goes, as it is cut: under a slope one side is lower than the other, and hinges
+ * go on a side. */
+export function doorSides(studioCtx: StudioContext, design: EditorDesign, { x0, x1, y1 }: Pick<DoorArea, 'x0' | 'x1' | 'y1'>): { readonly left: number; readonly right: number } {
+    if (Number.isFinite(y1)) return { left: y1, right: y1 };
+    const top = doorTop(studioCtx, design, x0, x1);
+    return { left: top[0]!.y, right: top.at(-1)!.y };
+}
+
 /** A door leaf's lower edge between its sides, left to right: flat at its foot, or, on a door at the piece's foot, the
  * bottom profile's rounded corners (bottom-profile.ts) as far above the underside (overlay) or the floor (inset) as its
  * foot is. */

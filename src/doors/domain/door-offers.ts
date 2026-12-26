@@ -12,9 +12,10 @@ import { cabinetDoors, doorJoinAcross, doorSpaces, type DoorOpening } from '../.
 import { DOOR_LIMITS, autoLeafCount, type DoorArea } from '../../furniture/domain/wardrobe/door-leaf';
 import { doorFit } from '../../furniture/domain/wardrobe/door-fit';
 import { doorBuildProblem } from './door-build';
+import { partedAtShelves, partsAtShelf, planOnShelves, tooTallForDoors } from './door-shelves';
 import { coverProblem } from '../../furniture/domain/wardrobe/door-contents';
 import { areaOf, chunks, columns, hang, keptDoor, topOver, type TopEdge } from './door-plans';
-import { doorAt, type DoorShapeResult } from '../../furniture/domain/wardrobe/door-shaping';
+import { addDoor, doorAt, type DoorShapeResult } from '../../furniture/domain/wardrobe/door-shaping';
 import { leafKey, resolveFronts } from '../../furniture/domain/wardrobe/front-styles';
 import { slides, slidingProblem } from '../../furniture/domain/wardrobe/sliding-doors';
 import { standsInRuns } from '../../design/domain/furniture/furniture-traits';
@@ -36,7 +37,6 @@ const OVER = 1e-9;
 const each = (width: number, leaves: number, reveal: number) => (width - (leaves - 1) * reveal) / leaves;
 /** Whether an opening this wide is more than its widest pair closes. */
 export const tooWideForDoors = (width: number, reveal: number): boolean => each(width, MAX_LEAVES, reveal) > DOOR_LIMITS.width + OVER;
-export const tooTallForDoors = (height: number): boolean => height > DOOR_LIMITS.height + OVER;
 
 /** Whether one leaf over an opening a pair closes is left to the design check: on a cabinet of a run, the row round the corner
  * may stand in front of part of it, and only the room says how wide its door is then (corner-widths.ts). */
@@ -55,8 +55,10 @@ const opening = (studioCtx: StudioContext, design: Design, openings: readonly Do
   return { key: leafKey(lead.bay, lead.row), openings, area, top: topOver(studioCtx, design, area) };
 };
 
-export function doorOffers(studioCtx: StudioContext, design: Design, widths: readonly number[]): DoorOffers {
-  if (slides(design)) return { offers: [], misfits: [], faults: [] };
+/** What the piece's front offers. A space too tall for one door with a shelf in it that two can meet at is two (door-shelves.ts). */
+export function doorOffers(studioCtx: StudioContext, piece: Design, widths: readonly number[]): DoorOffers {
+  if (slides(piece)) return { offers: [], misfits: [], faults: [] };
+  const { design } = partedAtShelves(studioCtx, piece, widths);
   const doors = cabinetDoors(studioCtx, design, widths), { reveal } = doorFit(studioCtx, design), built = interiorOf(studioCtx, design), across = doorJoinAcross(studioCtx, design);
   const { leaves: settings } = resolveFronts(studioCtx, design);
   const open = doors.filter(d => design.doors === 'none' || d.of === 0).flatMap(d => d.openings).filter(o => !coverProblem(studioCtx, design, widths, [o], built));
@@ -86,6 +88,9 @@ export function doorOffers(studioCtx: StudioContext, design: Design, widths: rea
 /** The doors the openings named `keys` offer hung on them (every opening's without `keys`), every door there is kept as it
  * was hung and every other opening left open; or why they cannot be. `kind`: hinged or glass, on a piece without doors. */
 export function putDoors(studioCtx: StudioContext, design: Design, widths: readonly number[], keys?: readonly string[], kind?: 'hinged' | 'glass'): DoorShapeResult {
+  return planOnShelves(studioCtx, design, widths, piece => putOn(studioCtx, piece, widths, keys, kind));
+}
+function putOn(studioCtx: StudioContext, design: Design, widths: readonly number[], keys?: readonly string[], kind?: 'hinged' | 'glass'): DoorShapeResult {
   const chosen = doorOffers(studioCtx, design, widths).offers.filter(o => !keys || keys.includes(o.key));
   if (!chosen.length) return { reason: keys ? 'There is no space here for a door.' : 'Every space that takes a door has one.' };
   const { leaves } = resolveFronts(studioCtx, design), hung = design.doors === 'none' ? [] : cabinetDoors(studioCtx, design, widths).filter(d => d.of > 0);
@@ -94,6 +99,14 @@ export function putDoors(studioCtx: StudioContext, design: Design, widths: reado
   const made = design.doors === 'none' && kind ? { ...shaped, doors: kind } : shaped;
   const problem = doorBuildProblem(studioCtx, { ...design, doors: made.doors, fronts: made.fronts });
   return problem ? { reason: problem } : made;
+}
+
+/** A door on the open space `key` names, or the two that meet at a shelf in it where it is too tall for one. */
+export function doorOn(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string): DoorShapeResult {
+  const space = doorSpaces(studioCtx, design, widths).find(o => leafKey(o.bay, o.row) === key);
+  if (!space || !partsAtShelf(studioCtx, design, widths, space)) return addDoor(studioCtx, design, widths, key);
+  const parts = doorOffers(studioCtx, design, widths).offers.filter(o => o.openings.some(q => q.bay === space.bay && q.x0 >= space.x0 - .05 && q.x1 <= space.x1 + .05 && q.y0 >= space.y0 - .05 && q.y0 < space.y1));
+  return parts.length ? putDoors(studioCtx, design, widths, parts.map(o => o.key)) : addDoor(studioCtx, design, widths, key);
 }
 
 /** Why `count` leaves do not close an opening this wide (cm): each would be wider than a door hangs true. */

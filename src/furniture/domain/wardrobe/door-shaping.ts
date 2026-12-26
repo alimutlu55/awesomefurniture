@@ -9,7 +9,7 @@ import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design
 import { getDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import { doorSpaces, cabinetDoors, doorJoinAcross, type CabinetDoor, type DoorOpening } from './door-layout';
-import { DOOR_LIMITS, autoLeafCount, doorHigh, type DoorArea } from './door-leaf';
+import { DOOR_LIMITS, autoLeafCount, doorHigh, doorSides, type DoorArea } from './door-leaf';
 import { doorFit } from './door-fit';
 import { groupOf, openingsBeside, type DoorSide } from './door-groups';
 
@@ -23,7 +23,9 @@ import { interiorOf, type InteriorBay } from '../interior/interior';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 type Design = EditorDesign;
 type Leaves = Record<string, LeafSettings>;
-export type DoorShapeResult = { readonly fronts: DesignFronts; readonly doors: Design['doors']; readonly key: string } | { readonly reason: string };
+/** The fronts as they become, or why they cannot. `inside`: the piece's fittings and loose boards, where a shelf in it was made
+ * a fixed one for the doors to meet at (doors/domain/door-shelves.ts). */
+export type DoorShapeResult = { readonly fronts: DesignFronts; readonly doors: Design['doors']; readonly key: string; readonly inside?: Pick<Design, 'secs' | 'dividers'> } | { readonly reason: string };
 
 /** The door a key (bay.row or bay.row.leaf) names, among a cabinet's doors, open ones included. */
 export function doorAt(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string): CabinetDoor | undefined {
@@ -68,7 +70,10 @@ export function sagProblem(studioCtx: StudioContext, design: Design, areas: read
 /** Why one door over these areas is too short to hang: its hinge edge has no room for two hinges (hinge-rules.ts
  * HINGE_LEAST_EDGE), or nothing. */
 export function shortProblem(studioCtx: StudioContext, design: Design, areas: readonly DoorArea[]): string | undefined {
-    const h = heightOver(studioCtx, design, areas);
+    const x0 = Math.min(...areas.map(a => a.x0)), x1 = Math.max(...areas.map(a => a.x1)), foot = Math.min(...areas.map(a => a.y0));
+    // A pair hangs on both its sides, a single door on the higher one (door-layout.ts).
+    const { left, right } = doorSides(studioCtx, design, { x0, x1, y1: Math.max(...areas.map(a => a.y1)) }), pair = autoLeafCount(x1 - x0, doorFit(studioCtx, design).reveal) > 1;
+    const h = (pair ? Math.min(left, right) : Math.max(left, right)) - foot;
     return h < HINGE_LEAST_EDGE - 1e-9 ? `A door ${Math.round(h * 10) / 10} cm tall is too short for its two hinges: the least is ${HINGE_LEAST_EDGE} cm.` : undefined;
 }
 /** Why one door over these areas cannot be hung for its size, or nothing. */

@@ -13,6 +13,7 @@ import { coverProblem } from '../../furniture/domain/wardrobe/door-contents';
 import { doorsHung, look, noDoorProblem, sagProblem, shortProblem, sizeProblem, type DoorShapeResult } from '../../furniture/domain/wardrobe/door-shaping';
 import { leafKey, parseLeafKey, resolveFronts } from '../../furniture/domain/wardrobe/front-styles';
 import { doorBuildProblem } from './door-build';
+import { partedAtShelves, planOnShelves, withDoors } from './door-shelves';
 import { outerPolyline, resolveShape } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
 import { interiorOf } from '../../furniture/domain/interior/interior';
@@ -174,10 +175,12 @@ export function doorsOfKind(studioCtx: StudioContext, design: Design, widths: re
  */
 export function doorsEverywhere(studioCtx: StudioContext, design: Design, widths: readonly number[], kind: 'glass' | 'hinged'): DoorShapeResult {
     const { sliding: _tracks, ...settings } = design.fronts ?? {}, base: Design = { ...design, doors: 'none', fronts: settings };
-    const blocks = planned(studioCtx, base, widths, LAYOUTS.find(l => l.id === 'bay')!);
-    if (!blocks.length) return { reason: noDoorProblem(studioCtx, base, widths, doorSpaces(studioCtx, base, widths)) ?? 'No space here takes a door.' };
-    const made = hang(studioCtx, base, widths, blocks.map(openings => ({ openings })));
-    return 'reason' in made ? made : { ...made, doors: kind };
+    return planOnShelves(studioCtx, base, widths, piece => {
+        const blocks = planned(studioCtx, piece, widths, LAYOUTS.find(l => l.id === 'bay')!);
+        if (!blocks.length) return { reason: noDoorProblem(studioCtx, piece, widths, doorSpaces(studioCtx, piece, widths)) ?? 'No space here takes a door.' };
+        const made = hang(studioCtx, piece, widths, blocks.map(openings => ({ openings })));
+        return 'reason' in made ? made : { ...made, doors: kind };
+    });
 }
 
 /**
@@ -191,7 +194,7 @@ export function hangDoorsProblem(studioCtx: StudioContext, design: Design, width
     const { sliding: _tracks, ...settings } = design.fronts ?? {};
     const base = { ...design, fronts: settings }, made = doorsOfKind(studioCtx, design, widths, doors);
     if ('reason' in made) return made.reason;
-    const candidate = { ...base, doors, fronts: made.fronts };
+    const candidate = { ...withDoors(base, made), doors };
     if (!cabinetDoors(studioCtx, candidate, widths).some(d => d.of > 0)) return noDoorProblem(studioCtx, base, widths, doorSpaces(studioCtx, base, widths)) ?? 'No space here takes a door.';
     // What the build check finds is a workshop's word for it: said after the plain one.
     const built = doorBuildProblem(studioCtx, candidate);
@@ -205,8 +208,8 @@ const option = (studioCtx: StudioContext, design: Design, layout: typeof LAYOUTS
     ({ id: layout.id, name: layout.name, doors: blocks.map(b => areaOf(studioCtx, design, b)), current });
 
 /** The layouts that give this cabinet different doors, in order, each listed once (the first of any that match). */
-export function doorLayouts(studioCtx: StudioContext, design: Design, widths: readonly number[]): DoorLayoutOption[] {
-    const seen = new Set<string>(), now = doorsNow(studioCtx, design, widths);
+export function doorLayouts(studioCtx: StudioContext, piece: Design, widths: readonly number[]): DoorLayoutOption[] {
+    const { design } = partedAtShelves(studioCtx, piece, widths), seen = new Set<string>(), now = doorsNow(studioCtx, design, widths);
     return LAYOUTS.flatMap(layout => {
         const blocks = planned(studioCtx, design, widths, layout), sig = signature(blocks);
         if (seen.has(sig)) return [];
@@ -217,9 +220,10 @@ export function doorLayouts(studioCtx: StudioContext, design: Design, widths: re
 }
 /** The one of `doorLayouts` with this id, if it is among them. Only it is proved, and those before it that give the same
  * doors: a proof takes the whole of Make, and whoever asks for one layout has no use for the others'. */
-export function doorLayout(studioCtx: StudioContext, design: Design, widths: readonly number[], id: string): DoorLayoutOption | undefined {
+export function doorLayout(studioCtx: StudioContext, piece: Design, widths: readonly number[], id: string): DoorLayoutOption | undefined {
     const at = LAYOUTS.findIndex(l => l.id === id);
     if (at < 0) return undefined;
+    const { design } = partedAtShelves(studioCtx, piece, widths);
     const plans = LAYOUTS.slice(0, at + 1).map(layout => planned(studioCtx, design, widths, layout)), blocks = plans[at]!, sig = signature(blocks);
     const offered = plans.find(plan => signature(plan) === sig && !('reason' in trial(studioCtx, design, widths, plan)));
     return offered === blocks ? option(studioCtx, design, LAYOUTS[at]!, blocks, sig === doorsNow(studioCtx, design, widths)) : undefined;
@@ -227,7 +231,8 @@ export function doorLayout(studioCtx: StudioContext, design: Design, widths: rea
 
 /** Why each layout `doorLayouts` does not offer is not offered: what stops its doors (the first space's own reason where
  * no space takes one), or the layout that gives the same doors here. */
-export function doorLayoutRefusals(studioCtx: StudioContext, design: Design, widths: readonly number[]): Partial<Record<DoorLayoutId, string>> {
+export function doorLayoutRefusals(studioCtx: StudioContext, piece: Design, widths: readonly number[]): Partial<Record<DoorLayoutId, string>> {
+    const { design } = partedAtShelves(studioCtx, piece, widths);
     const seen = new Map<string, DoorLayoutId>(), out: Partial<Record<DoorLayoutId, string>> = {};
     const spaces = doorSpaces(studioCtx, design, widths);
     for (const layout of LAYOUTS) {
@@ -249,9 +254,10 @@ export function doorLayoutRefusals(studioCtx: StudioContext, design: Design, wid
 export function layDoors(studioCtx: StudioContext, design: Design, widths: readonly number[], id: DoorLayoutId): DoorShapeResult {
     const layout = LAYOUTS.find(l => l.id === id);
     if (!layout) return { reason: 'There is no such door layout.' };
-    const blocks = planned(studioCtx, design, widths, layout);
-    if (id !== 'none' && !blocks.length) return { reason: 'No space fits this door layout.' };
-    return trial(studioCtx, design, widths, blocks);
+    return planOnShelves(studioCtx, design, widths, piece => {
+        const blocks = planned(studioCtx, piece, widths, layout);
+        return id !== 'none' && !blocks.length ? { reason: 'No space fits this door layout.' } : trial(studioCtx, piece, widths, blocks);
+    });
 }
 
 /** The spaces of the rectangle from one space to another (bay.row keys), when they tile it edge to edge. */

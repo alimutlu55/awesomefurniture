@@ -2,6 +2,7 @@ import { frontTypeRefusal, HUNG_FRONT_TYPES } from '../../furniture/domain/wardr
 import { doorHigh } from '../../furniture/domain/wardrobe/door-leaf';
 import { doorFit } from '../../furniture/domain/wardrobe/door-fit';
 import { doorFault, leafCountProblem, tooWideForDoors } from './door-offers';
+import { partsAtShelf } from './door-shelves';
 import { stayShutProblem } from '../../furniture/domain/wardrobe/door-contents';
 import { doorAt, joinableSides } from '../../furniture/domain/wardrobe/door-shaping';
 import { fitting } from '../../design/domain/wardrobe/fittings';
@@ -53,6 +54,8 @@ export function frontCapabilities(studioCtx: StudioContext, design: EditorDesign
   const shutIn = door ? stayShutProblem(studioCtx, design, widths, door.openings) : undefined;
   const over = (door?.openings.length ?? 0) > 1;
   const fault = door && tools.leaves ? doorFault(studioCtx, design, door) : undefined, oneBay = !!door && door.openings.every(o => o.bay === door.bay);
+  // Too tall, with a shelf in it that an upper and a lower door can meet at.
+  const parts = fault?.problem === 'tall' && door!.openings.some(o => partsAtShelf(studioCtx, design, widths, o));
   // Too wide even for a pair: no count hangs true, only a divider does.
   const divide = fault?.problem === 'wide' && tooWideForDoors(door!.x1 - door!.x0, doorFit(studioCtx, design).reveal);
   const count = (n: number): Can => { const why = door && leafCountProblem(studioCtx, design, widths, key, n); return carried ?? (why ? blocked(why) : true); };
@@ -68,13 +71,13 @@ export function frontCapabilities(studioCtx: StudioContext, design: EditorDesign
     ...(types ? { type: true, ...types } : {}),
     // A pair hangs one leaf each side: a leaf of it has no side to choose (as on every kind).
     ...(tools.hingeSide ? { hingeSide: pair ? blocked('A pair hangs one door on each side.') : true } : {}),
-    ...(divide && oneBay ? { divide: true } : {}), ...(fault?.problem === 'tall' && oneBay ? { shelve: true } : {}),
+    ...(divide && oneBay ? { divide: true } : {}), ...(fault?.problem === 'tall' && oneBay && !parts ? { shelve: true } : {}),
     ...(tools.leaves && !divide ? { leaves1: count(1), leaves2: count(2) } : {}),
     ...(joins.includes('up') ? { joinUp: true } : {}), ...(joins.includes('down') ? { joinDown: true } : {}),
     ...(joins.includes('left') ? { joinLeft: true } : {}), ...(joins.includes('right') ? { joinRight: true } : {}),
     ...lookOf(front.type), ...(type.cut ? { material: true } : {}),
     ...(tools.leaves ? { leaves: carried ?? true } : {}),
-    ...(over ? { separate: true } : {}),
+    ...(over || parts ? { separate: true } : {}),
     ...(tools.takeOff ? { takeOff: carried ?? true } : {}),
     ...(type.motion === FRONT_TYPES.hinged.motion ? { details: true } : {}),
   };

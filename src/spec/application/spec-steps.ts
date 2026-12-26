@@ -32,7 +32,7 @@ import { addedKinds, addedKindsRefused, kinds, kindsRefused, spaceFor, takesFitt
 import { hasDoor, hasNeighbour, joinedSides, notJoined } from './door-here';
 import { COMFORT_STEPS } from './comfort-steps';
 import { FILL_STEP } from './fill-step';
-import { doorTooTall, hangInRows, hasDoors, tallerThanADoor } from './door-rows';
+import { doorTooTall, hangInRows, hasDoors, higherThanADoor } from './door-rows';
 import { allowedRange, createStepValues } from './step-values';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';
@@ -256,7 +256,7 @@ function columnOf(design: EditorDesign, offer: StepOffer, door: string): string 
   const space = doorSpaces(offer.studioCtx, design, ws).find(o => leafKey(o.bay, o.row) === door);
   throw new Error((space && noDoorProblem(offer.studioCtx, design, ws, [space])) ?? 'No door closes that space.');
 }
-const inRows = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>) => tallerThanADoor(design) && !shutByFittings(design, offer);
+const inRows = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>) => higherThanADoor(design) && !shutByFittings(design, offer);
 /** The fronts of its drawers, pull-outs and appliances close all of it: doors asked of it are there as they can be. */
 const shutByFittings = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>) => design.secs.slice(0, design.n).some(bay => bay.length) && takesNoDoors(offer.studioCtx, design, widths(offer, design));
 /** Doors asked for with a piece too tall for one door hang in two rows, or else bay by bay, where its inside lets them;

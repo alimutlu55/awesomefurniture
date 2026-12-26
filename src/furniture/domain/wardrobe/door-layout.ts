@@ -2,7 +2,7 @@ import type { FrontStyle, FrontTypeKey, LeafHandleOverride } from '../../../desi
 import { leafRect, type FrontEdge, type FrontEdges } from './front-rect';
 import { HINGE_LEAST_EDGE } from './hinge-rules';
 import { doorFit } from './door-fit';
-import { autoLeafCount, type DoorArea } from './door-leaf';
+import { autoLeafCount, doorSides, type DoorArea } from './door-leaf';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { dividerBoardRect, interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness, type PanelStockDesign } from './carcass';
@@ -189,13 +189,19 @@ export function cabinetDoors(studioCtx: StudioContext, design: EditorDesign, wid
 export function cabinetDoorLeaves(studioCtx: StudioContext, design: EditorDesign, widths: readonly number[]): DoorLeaf[] {
     const fit = doorFit(studioCtx, design), { leaves: settings } = resolveFronts(studioCtx, design), materials = resolveMaterials(design);
     const auto = design.doorHang !== 'left' && design.doorHang !== 'right';
+    /** Whether that side of a door is long enough for its hinges: under a slope the lower one may not be. */
+    const holds = (area: DoorArea, side: 'left' | 'right') => doorSides(studioCtx, design, area)[side] - area.y0 >= HINGE_LEAST_EDGE - 1e-9;
+    const sideOf = (opening: DoorOpening) => {
+        const side = doorHingeSide(opening, design, widths.length), other = side === 'left' ? 'right' : 'left';
+        return !holds(opening, side) && holds(opening, other) ? other : side;
+    };
     const leaves = cabinetDoors(studioCtx, design, widths).flatMap(({ openings: _covered, of, ...opening }) => {
         const key = leafKey(opening.bay, opening.row), width = opening.x1 - opening.x0, each = (width - (of - 1) * fit.reveal) / of;
         return Array.from({ length: of }, (_, leaf): DoorLeaf => {
             const x0 = opening.x0 + leaf * (each + fit.reveal), x1 = leaf === of - 1 ? opening.x1 : x0 + each;
             // Only a single-leaf opening has uprights on both edges; in a 2-door pair each leaf can only hinge on its outer upright.
             const set = of === 1 ? (settings[leafKey(opening.bay, opening.row, leaf)]?.hinge ?? settings[key]?.hinge) : undefined;
-            const hinge = set ?? (of === 1 ? doorHingeSide(opening, design, widths.length) : leaf < of / 2 ? 'left' : 'right');
+            const hinge = set ?? (of === 1 ? sideOf(opening) : leaf < of / 2 ? 'left' : 'right');
             const own = settings[leafKey(opening.bay, opening.row, leaf)], hingeKind = own?.hingeKind ?? settings[key]?.hingeKind, decorId = own?.decor ?? settings[key]?.decor;
             const style = own?.style ?? settings[key]?.style, handle = own?.handle ?? settings[key]?.handle, type = settings[key]?.type;
             return { ...opening, x0, x1, leaf, of, hinge, ...(type && type !== 'hinged' ? { type } : {}), ...(hingeKind ? { hingeKind } : {}), ...(decorId ? { decorId } : {}), ...(style ? { style } : {}), ...(handle ? { handle } : {}) };
@@ -211,6 +217,6 @@ export function cabinetDoorLeaves(studioCtx: StudioContext, design: EditorDesign
         if (h.none || !handleOnEdge(h.kind)) return l;
         const handleX = l.hinge === 'left' ? l.x1 : l.x0, otherX = l.hinge === 'left' ? l.x0 : l.x1;
         const hitsHinge = (x: number) => leaves.some(o => o !== l && o.y0 < l.y1 && o.y1 > l.y0 && Math.abs((o.hinge === 'left' ? o.x0 : o.x1) - x) < 1.5);
-        return hitsHinge(handleX) && !hitsHinge(otherX) ? { ...l, hinge: l.hinge === 'left' ? 'right' : 'left' } : l;
+        return hitsHinge(handleX) && !hitsHinge(otherX) && holds(l, l.hinge === 'left' ? 'right' : 'left') ? { ...l, hinge: l.hinge === 'left' ? 'right' : 'left' } : l;
     });
 }
