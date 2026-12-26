@@ -206,18 +206,18 @@
 @media (min-width:901px){
  #left-panel .make-panel{--seg:var(--bar-soft);--mute:var(--bar-mute)}
  #app #left-panel .make-tabs{margin-bottom:14px}
- #left-panel .make-panel .make-title-line{min-height:30px;margin:0 0 4px;color:var(--ink);font-size:15px;font-weight:650;letter-spacing:-.01em}
- #left-panel .make-title-line>span+span{flex:none;color:var(--mute);font-size:13px;font-weight:400;letter-spacing:0}
+ #left-panel .make-panel .make-title-line{min-height:30px;margin:0 0 4px;color:var(--ink);font-size:15px;font-weight:600;letter-spacing:-.01em}
+ #left-panel .make-title-line>span+span{flex:none;color:var(--mute);font-size:var(--bar-text);font-weight:400;letter-spacing:0}
  #left-panel .make-title-line b{font-weight:500}
- #app #left-panel .make-estimate-more{min-height:30px;padding:0 4px 0 6px;border-radius:8px;font-size:13px;font-weight:500;letter-spacing:0}
- #app #left-panel .make-estimate-more:hover{background:var(--bar-round)}
+ #app #left-panel .make-estimate-more{min-height:30px;margin-right:-10px;padding:0 10px;border-radius:var(--bar-round);font-size:var(--bar-text);font-weight:500;letter-spacing:0}
+ #app #left-panel .make-estimate-more:hover{background:var(--bar-soft)}
  #left-panel :is(.make-estimate,.make-rows){margin:0 0 24px}
  #left-panel :is(.make-estimate-ways,.make-rows){gap:0}
  #left-panel .make-estimate-way{padding:9px 0;border-radius:0;background:none}
  #left-panel .make-estimate-way+.make-estimate-way{border-top:1px solid var(--bar-rule)}
- #left-panel .make-estimate-way span{font-size:13px;font-weight:500}
+ #left-panel .make-estimate-way span{font-size:var(--bar-text);font-weight:500}
  #left-panel .make-estimate-way small{font-size:12px}
- #left-panel .make-estimate-way b{font-size:13px;font-weight:600;letter-spacing:0}
+ #left-panel .make-estimate-way b{font-size:var(--bar-text);font-weight:600;letter-spacing:0}
  #app #left-panel .make-row{padding:7px 0;border-radius:0;background:none}
  #app #left-panel .make-row+.make-row{border-top:1px solid var(--bar-rule)}
  #left-panel .make-row:not(.make-buy,.make-check){grid-template-columns:36px 22px minmax(0,1fr) auto}
@@ -228,7 +228,7 @@
  #left-panel .make-gate{margin:0 0 12px;padding:0;border-radius:0;background:none}
  #left-panel .make-steps button{flex:1 0 auto}
  #left-panel .make-steps{flex-wrap:wrap;gap:6px;margin:0 0 24px}
- #app #left-panel .make-steps button{min-height:36px;padding:0 11px;border:0;border-radius:8px;background:var(--bar-soft);box-shadow:none;color:var(--ink);font-size:13px;font-weight:500;white-space:nowrap}
- #app #left-panel .make-steps button:hover{background:var(--bar-round)}
+ #app #left-panel .make-steps button{min-height:var(--bar-press);padding:0 13px;border:0;border-radius:var(--bar-round);background:var(--bar-soft);box-shadow:none;color:var(--ink);font-size:var(--bar-text);font-weight:500;white-space:nowrap}
+ #app #left-panel .make-steps button:hover{background:var(--bar-seen)}
  #left-panel .make-panel :is(.bar-setting,.mk-ps,.make-chips)+.make-steps{margin-top:14px}
 }

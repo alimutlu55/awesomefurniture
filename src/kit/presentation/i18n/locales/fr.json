@@ -296,6 +296,7 @@
   "Carcass": "Caisson",
   "Fronts": "Façades",
   "Construction": "Construction",
+  "Advanced settings": "Réglages avancés",
   "Board thickness": "Épaisseur du panneau",
   "Back panel": "Fond",
   "Handle": "Poignée",
@@ -5685,5 +5686,6 @@
   "Needs another number of doors": "Autre nombre de portes requis",
   "Needs 3 doors": "3 portes requises",
   "A drawer would stay shut": "Un tiroir resterait fermé",
-  "Does not fit this piece": "Ne va pas sur ce meuble"
+  "Does not fit this piece": "Ne va pas sur ce meuble",
+  "Sign in to see your images.": "Connectez-vous pour voir vos images."
 }

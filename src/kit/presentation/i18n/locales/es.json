@@ -296,6 +296,7 @@
   "Carcass": "Casco",
   "Fronts": "Frentes",
   "Construction": "Construcción",
+  "Advanced settings": "Ajustes avanzados",
   "Board thickness": "Grosor del tablero",
   "Back panel": "Trasera",
   "Handle": "Tirador",
@@ -5685,5 +5686,6 @@
   "Needs another number of doors": "Requiere otro número de puertas",
   "Needs 3 doors": "Requiere 3 puertas",
   "A drawer would stay shut": "Un cajón quedaría cerrado",
-  "Does not fit this piece": "No cabe en este mueble"
+  "Does not fit this piece": "No cabe en este mueble",
+  "Sign in to see your images.": "Inicia sesión para ver tus imágenes."
 }

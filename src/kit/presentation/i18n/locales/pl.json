@@ -296,6 +296,7 @@
   "Carcass": "Korpus",
   "Fronts": "Fronty",
   "Construction": "Konstrukcja",
+  "Advanced settings": "Ustawienia zaawansowane",
   "Board thickness": "Grubość płyty",
   "Back panel": "Plecy",
   "Handle": "Uchwyt",
@@ -5685,5 +5686,6 @@
   "Needs another number of doors": "Wymaga innej liczby drzwi",
   "Needs 3 doors": "Wymaga 3 drzwi",
   "A drawer would stay shut": "Szuflada by się nie otworzyła",
-  "Does not fit this piece": "Nie pasuje do tego mebla"
+  "Does not fit this piece": "Nie pasuje do tego mebla",
+  "Sign in to see your images.": "Zaloguj się, aby zobaczyć swoje obrazy."
 }

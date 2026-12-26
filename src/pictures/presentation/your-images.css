@@ -1,7 +1,9 @@
 /* "Your images", on the page beside the person's designs: its colours are that page's (design-library.css). */
 .ai-images h2, .ai-images p { margin: 0; }
 .ai-kept { min-height: 56px; display: flex; align-items: center; color: var(--mute); font-size: 12px; }
-.ai-kept:focus { outline: none; }
+.ai-none h2:focus { outline: none; }
+.ai-signed-out .primary { min-width: 160px; margin-top: 12px; }
+.ai-kept[hidden] + .ai-trouble { margin-top: 14px; }
 .ai-trouble { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; color: #b04f40; font-size: 13px; }
 .ai-trouble button { flex: none; font-size: 13px; text-decoration: underline; }
 .ai-none { padding: 56px 0; text-align: center; }

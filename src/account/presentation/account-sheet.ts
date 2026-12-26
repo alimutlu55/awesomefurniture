@@ -7,28 +7,33 @@ import type { TrackEvent } from '../../usage/application/analytics-port';
 
 export type AccountView = 'sign-up' | 'sign-in' | 'confirm' | 'forgot' | 'reset' | 'adopt';
 export interface AccountOpenOptions {
-  /** Why the sheet opened: buying or using credits needs an account; a guest's work lives only in this browser. */
-  readonly reason?: 'credits' | 'keep-work';
+  /** Why the sheet opened: buying or using credits needs an account, AI images are kept in one; a guest's work lives only in this browser. */
+  readonly reason?: 'credits' | 'keep-work' | 'images';
   readonly view?: AccountView;
 }
 
-interface Ports {
-  dom: { $(selector: string): HTMLElement };
+interface SheetPorts {
+  /** Where it is drawn: over the editor, or over another page of the app (account-window.ts). */
+  place: HTMLElement | ShadowRoot;
   lifetime: { listen(target: EventTarget, event: string, handler: (e: Event) => void): void; cleanup(callback: () => void): void };
   platform: AccountPlatform;
+  /** Product analytics: which step of signing in is reached, and how it ended (never the email or the code). */
+  track?: TrackEvent | undefined;
+  /** Whether this address serves the terms and the privacy policy, to link to them. */
+  legalPages?: boolean | undefined;
+}
+interface Ports extends Omit<SheetPorts, 'place'> {
+  dom: { $(selector: string): HTMLElement };
   /** Closes the editor menu the account item sits in. */
   closeMenu(): void;
   /** The editor's short notice: used only when signing out is refused. */
   toast(message: string): void;
-  /** Product analytics: which step of signing in is reached, and how it ended (never the email or the code). */
-  track?: TrackEvent | undefined;
-  /** Whether this address serves the terms and the privacy policy, to link to them. */
-  legalPages?: boolean;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const LEADS = {
   credits: 'Credits belong to your account, so they are safe on every device. It is free and takes a minute.',
+  images: '',
   'keep-work': 'Your designs open only from this browser. An account keeps them safe and opens them on any device. It is free.',
 } as const;
 const COPY: Record<AccountView, readonly [string, string]> = {
@@ -48,21 +53,14 @@ export function offerCopy(offer: GuestOffer, email: string) {
 }
 
 /**
- * "Sign in / Create account" last in the ⋮ menu, and the sheet it opens: Google, or an email and a password with a
- * code to confirm the email. Designing never needs an account; credits do (the wallet opens this sheet).
+ * The sheet a person signs in or creates an account in: Google, or an email and a password with a code to confirm the
+ * email. Designing never needs an account; credits and AI images do.
  */
-export function bindAccount({ dom, lifetime, platform, closeMenu, toast, track = () => {}, legalPages = false }: Ports) {
-  const page = dom.$('#app').ownerDocument;
-  const item = page.createElement('button');
-  item.type = 'button'; item.className = 'mi ac-menu'; item.setAttribute('role', 'menuitem');
-  item.innerHTML = accountMenuItem(platform.email());
-  const group = dom.$('#menu').querySelector('[data-menu-group="account"]') ?? dom.$('#menu');
-  // Last in the group: Credits (the wallet) sits above it, right after the group's title.
-  group.append(item);
-
+export function createAccountSheet({ place, lifetime, platform, track = () => {}, legalPages = false }: SheetPorts) {
+  const page = place.ownerDocument!;
   const overlay = page.createElement('div');
   overlay.className = 'cr-overlay ac-overlay'; overlay.hidden = true; overlay.innerHTML = accountSheet(legalPages);
-  dom.$('#app').append(overlay);
+  place.append(overlay);
   const $ = <T extends HTMLElement = HTMLElement>(selector: string, within: ParentNode = overlay) => within.querySelector<T>(selector)!;
   const sheet = $('.cr-sheet'), heading = $('.ac-head h2'), lead = $('.ac-lead'), error = $('.cr-error'), start = $('.ac-start');
   const root = sheet.getRootNode() as Document | ShadowRoot;
@@ -142,16 +140,6 @@ export function bindAccount({ dom, lifetime, platform, closeMenu, toast, track =
     previousFocus?.focus();
   }
 
-  let leaving = false;
-  lifetime.listen(item, 'click', () => {
-    closeMenu();
-    if (platform.email() === null) { open(); return; }
-    // Signed in, the item is Sign out: it saves the open design, erases this browser's copy and starts again as a guest.
-    // The only thing said is a refusal (the design could not be saved yet).
-    if (leaving) return;
-    leaving = true; item.disabled = true;
-    void platform.signOut().catch(e => { toast(accountErrorMessage(e)); leaving = false; item.disabled = false; });
-  });
   lifetime.listen(switchAction, 'click', () => {
     if (!busy) show(view === 'sign-in' ? 'sign-up' : 'sign-in');
   });
@@ -237,7 +225,7 @@ export function bindAccount({ dom, lifetime, platform, closeMenu, toast, track =
     if (e.shiftKey && active === focusable[0]) { e.preventDefault(); focusable.at(-1)?.focus(); }
     else if (!e.shiftKey && active === focusable.at(-1)) { e.preventDefault(); focusable[0]?.focus(); }
   });
-  lifetime.cleanup(() => { loading.forEach(state => state.stop()); overlay.remove(); item.remove(); });
+  lifetime.cleanup(() => { loading.forEach(state => state.stop()); overlay.remove(); });
 
   // Google is offered once Auth says it is turned on.
   void platform.providers().then(list => { const on = list.includes('google'); google.hidden = !on; $('.ac-or').hidden = !on; });
@@ -257,4 +245,29 @@ export function bindAccount({ dom, lifetime, platform, closeMenu, toast, track =
     get guest() { return platform.email() === null; },
   };
 }
-export type AccountApi = ReturnType<typeof bindAccount>;
+export type AccountApi = ReturnType<typeof createAccountSheet>;
+
+/** "Sign in / Create account" last in the editor's ⋮ menu, and its sheet. Signed in, the item is Sign out. */
+export function bindAccount({ dom, closeMenu, toast, ...ports }: Ports): AccountApi {
+  const { lifetime, platform } = ports, page = dom.$('#app').ownerDocument;
+  const item = page.createElement('button');
+  item.type = 'button'; item.className = 'mi ac-menu'; item.setAttribute('role', 'menuitem');
+  item.innerHTML = accountMenuItem(platform.email());
+  const group = dom.$('#menu').querySelector('[data-menu-group="account"]') ?? dom.$('#menu');
+  // Last in the group: Credits (the wallet) sits above it, right after the group's title.
+  group.append(item);
+  const sheet = createAccountSheet({ ...ports, place: dom.$('#app') });
+
+  let leaving = false;
+  lifetime.listen(item, 'click', () => {
+    closeMenu();
+    if (platform.email() === null) { sheet.open(); return; }
+    // It saves the open design, erases this browser's copy and starts again as a guest. The only thing said is a refusal
+    // (the design could not be saved yet).
+    if (leaving) return;
+    leaving = true; item.disabled = true;
+    void platform.signOut().catch(e => { toast(accountErrorMessage(e)); leaving = false; item.disabled = false; });
+  });
+  lifetime.cleanup(() => { item.remove(); });
+  return sheet;
+}

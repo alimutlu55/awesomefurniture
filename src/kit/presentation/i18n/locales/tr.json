@@ -296,6 +296,7 @@
   "Carcass": "Gövde",
   "Fronts": "Kapaklar",
   "Construction": "Konstrüksiyon",
+  "Advanced settings": "Gelişmiş ayarlar",
   "Board thickness": "Levha kalınlığı",
   "Back panel": "Arkalık",
   "Handle": "Kulp",
@@ -5685,5 +5686,6 @@
   "Needs another number of doors": "Farklı sayıda kapak gerekir",
   "Needs 3 doors": "3 kapak gerekir",
   "A drawer would stay shut": "Bir çekmece açılmaz",
-  "Does not fit this piece": "Bu mobilyaya uymuyor"
+  "Does not fit this piece": "Bu mobilyaya uymuyor",
+  "Sign in to see your images.": "Görsellerinizi görmek için giriş yapın."
 }

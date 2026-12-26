@@ -45,6 +45,8 @@ const words = (element: Node | null): string => !element || (element as Element)
 async function visit(t: TestContext, images: DesignImageView[] = [], { guest = false, credits: balance = 30, design = (): DesignImageRequest => WARDROBE } = {}) {
   page.open('/editor/', '<div id="app"></div><div id="page"></div>');
   const server = { images, asked: [] as string[], answer: null as null | ((asked: string) => Response | Promise<Response> | undefined), texture: texture as () => Response | Promise<Response>,
+    /** Whether the account's session can be renewed. */
+    renews: (): boolean => !guest,
     get orders() { return this.asked.filter(asked => asked === 'POST /').length; },
     /** Takes the order that was just sent; the same one sent again is still one image. */
     take() {
@@ -75,8 +77,8 @@ async function visit(t: TestContext, images: DesignImageView[] = [], { guest = f
   /** What the credits' own windows were asked, and what became of the balance. */
   const wallet: string[] = [], tracked: string[] = [], track = ((event: string) => { tracked.push(event); }) as never;
   const lifetime = createEditorLifetime(), left = new AbortController();
-  const yours = createYourImages({ requests: createDesignImageRequests(async more => ({ ...more, Authorization: 'Bearer token' }), left.signal), lifetime: lifetime as never, track });
-  const view = createYourImagesView({ page: document, lifetime: lifetime as never, images: yours, track });
+  const yours = createYourImages({ requests: createDesignImageRequests(async more => ({ ...more, Authorization: 'Bearer token' }), left.signal), renewAccount: async () => server.renews(), lifetime: lifetime as never, track });
+  const view = createYourImagesView({ page: document, lifetime: lifetime as never, images: yours, signIn: () => { wallet.push('sign in'); }, track });
   $('#page').append(view.element);
   let editor: ReturnType<typeof createEditorLifetime> | null = null;
   const credits = { needsAccount: () => { if (guest) wallet.push('sign in'); return guest; }, resume() {}, open: () => { wallet.push('buy credits'); }, client: {
@@ -398,15 +400,18 @@ test('one press orders one image: none for a press before the design is ready, a
   assert.deepEqual([on.window, on.server.orders], [false, 1]);
 });
 
-test('a session that has ended ends the waiting, and says why', async t => {
-  const on = await visit(t);
-  await on.start();
-  on.server.answer = () => refusal(401, 'SIGN_IN_REQUIRED');
-  await page.pause(4000);
-  assert.deepEqual([on.button, on.bar], ['AI image', 'Your session has ended. Reload the page and try again.']);
-  const { length } = on.server.asked;
-  await page.pause(60_000);
-  assert.equal(on.server.asked.length, length);
+test('a session that has ended, or that the server will not take, ends the waiting, and it is said', async t => {
+  for (const [renews, said] of [[false, 'Sign in to see your images.'], [true, 'Your images could not be loaded.']] as const) await t.test(said, async t => {
+    const on = await visit(t);
+    await on.start();
+    on.server.answer = () => refusal(401, 'SIGN_IN_REQUIRED');
+    on.server.renews = () => renews;
+    await page.pause(4000);
+    assert.deepEqual([on.button, on.bar], ['AI image', said]);
+    const { length } = on.server.asked;
+    await page.pause(60_000);
+    assert.equal(on.server.asked.length, length);
+  });
 });
 
 test('"Your images" shows what is there, until when, what is being made, and what could not be', async t => {
@@ -587,4 +592,45 @@ test('an order says which design it is of', async t => {
   t.mock.method(page.window, 'fetch', async (path: string, init: RequestInit = {}) => { if (init.method === 'POST') sent.push(JSON.parse(String(init.body)).designId); return real(path, init); });
   await on.start();
   assert.deepEqual(sent, [DESIGN]);
+});
+
+test('someone who is not signed in is asked to sign in on their images, and hears of no fault', async t => {
+  for (const [status, code] of [[403, 'ACCOUNT_REQUIRED'], [401, 'SIGN_IN_REQUIRED']] as const) await t.test(code, async t => {
+    const on = await visit(t, [], { guest: true });
+    on.server.answer = () => refusal(status, code);
+    on.toImages(); await page.pause(50);
+    const says = () => [...on.$('#page .ai-images').children].filter(part => !(part as HTMLElement).hidden && part.localName !== 'dialog').map(words).filter(Boolean);
+    assert.deepEqual(says(), ['Sign in to see your images. Sign in']);
+    await page.press('Sign in');
+    assert.deepEqual(on.wallet, ['sign in']);
+  });
+});
+
+test('a session the server does not take is renewed, and the person is asked to sign in only when it is over', async t => {
+  const said = (on: Awaited<ReturnType<typeof visit>>) => [on.cards.length, words(on.$('.ai-trouble')), on.$('.ai-trouble').hidden, on.$('.ai-signed-out').hidden];
+  const LOST = 'Your images could not be loaded. Try again';
+  await t.test('renewed: the images are there, and nothing is said', async t => {
+    const on = await visit(t, [image(1)]);
+    on.server.answer = () => refusal(401, 'SIGN_IN_REQUIRED');
+    on.server.renews = () => { on.server.answer = null; return true; };
+    on.toImages(); await page.pause(50);
+    assert.deepEqual([on.cards.length, on.$('.ai-trouble').hidden, on.$('.ai-signed-out').hidden], [1, true, true]);
+  });
+  await t.test('over: sign in, though the page still knows the account', async t => {
+    const on = await visit(t, [image(1)]);
+    on.server.answer = () => refusal(401, 'SIGN_IN_REQUIRED');
+    on.server.renews = () => false;
+    on.toImages(); await page.pause(50);
+    assert.deepEqual([on.cards.length, on.$('.ai-trouble').hidden, on.$('.ai-signed-out').hidden], [0, true, false]);
+  });
+  for (const [name, renews] of [['renewed, and refused again', () => true], ['not to be found out now', () => { throw new Error('offline'); }]] as const) await t.test(name + ': a fault, and trying again helps', async t => {
+    const on = await visit(t, [image(1)]);
+    on.server.answer = () => refusal(401, 'SIGN_IN_REQUIRED');
+    on.server.renews = renews;
+    on.toImages(); await page.pause(50);
+    assert.deepEqual(said(on).slice(1), [LOST, false, true]);
+    on.server.answer = null;
+    await page.press('Try again');
+    assert.deepEqual([on.cards.length, on.$('.ai-trouble').hidden], [1, true]);
+  });
 });
