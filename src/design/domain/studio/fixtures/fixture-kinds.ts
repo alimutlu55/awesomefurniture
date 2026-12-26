@@ -15,7 +15,7 @@ type Range = readonly [number, number];
 export interface FixtureType {
   readonly id: string;
   readonly name: string;
-  readonly note: string;
+  readonly note?: string;
   readonly size: FixtureSize;
   readonly limits: { readonly width: Range; readonly depth: Range; readonly height: Range };
   /** Where its solid starts and stops above the floor, from its size: what it runs into, and what it stands in front of. */
@@ -37,7 +37,7 @@ export const BOXING = Object.freeze({ low: 85, half: 120, depth: 20, width: 90, 
 export interface FixtureSetup {
   readonly id: string;
   readonly name: string;
-  readonly note: string;
+  readonly note?: string;
   readonly type: string;
   readonly boxing: Boxing;
 }
@@ -70,8 +70,8 @@ export const FINISH_NAMES: Readonly<Record<FinishGroup, string>> = Object.freeze
 
 /** Where a basin's tap sits: on the basin (or its worktop), or on the wall above it. */
 export const TAPS = [
-  { id: 'deck', name: 'On the basin', note: 'Mixer on the basin' },
-  { id: 'wall', name: 'On the wall', note: 'Valve hidden in the wall' },
+  { id: 'deck', name: 'On the basin' },
+  { id: 'wall', name: 'On the wall' },
 ] as const;
 export type TapPlace = typeof TAPS[number]['id'];
 
@@ -87,7 +87,7 @@ export interface FixtureKind {
   /** The setup a new one starts with (else its first type). */
   readonly start?: string;
   /** What its height field sets, and the field's hint. */
-  readonly height: { readonly label: string; readonly hint: string };
+  readonly height: { readonly label: string };
   /** Free floor in front of it to use it, and from its side to a wall: advice, never enforced. Centimetres. */
   readonly use: number;
   readonly side: number;
@@ -106,38 +106,38 @@ export const FIXTURES = [
     key: 'toilet', name: 'Toilet', description: 'A toilet, wall-hung or floor-standing, with its cistern hidden or on show',
     icon: 'M7 3h6v7H7zM5 12h12a5 5 0 0 1-5 5h-1l1 4H8l1-4a5 5 0 0 1-4-5zM10 6h.01',
     types: [
-      { id: 'wall-hung', name: 'Wall-hung', note: 'Hung on a frame in the wall or a boxing', size: { width: 36, depth: 53, height: 42 },
+      { id: 'wall-hung', name: 'Wall-hung', size: { width: 36, depth: 53, height: 42 },
         limits: TOILET_LIMITS, extent: s => ({ bottom: s.height - 33, top: s.height + 2 }), hardware: ['bracket'] },
-      { id: 'back-to-wall', name: 'Back to wall', note: 'Stands on the floor, cistern hidden behind it', size: { width: 36, depth: 54, height: 42 },
+      { id: 'back-to-wall', name: 'Back to wall', size: { width: 36, depth: 54, height: 42 },
         limits: TOILET_LIMITS, extent: s => ({ bottom: 0, top: s.height + 2 }), hardware: ['bracket'] },
-      { id: 'close-coupled', name: 'Visible cistern', note: 'Stands on the floor, its cistern on the bowl', size: { width: 37, depth: 66, height: 42 },
+      { id: 'close-coupled', name: 'Visible cistern', size: { width: 37, depth: 66, height: 42 },
         limits: TOILET_LIMITS, extent: s => ({ bottom: 0, top: s.height + 38 }), hardware: ['bracket'] },
     ],
     setups: [
-      { id: 'visible', name: 'Visible cistern', note: 'On the floor, no boxing', type: 'close-coupled', boxing: 'none' },
-      { id: 'back-to-wall', name: 'Back to wall', note: 'Cistern in a low box', type: 'back-to-wall', boxing: 'low' },
+      { id: 'visible', name: 'Visible cistern', type: 'close-coupled', boxing: 'none' },
+      { id: 'back-to-wall', name: 'Back to wall', type: 'back-to-wall', boxing: 'low' },
       { id: 'wall-hung', name: 'Wall-hung', note: 'Half-height boxing', type: 'wall-hung', boxing: 'half' },
       { id: 'wall-hung-full', name: 'Wall-hung', note: 'Full-height wall', type: 'wall-hung', boxing: 'full' },
       { id: 'wall-hung-in-wall', name: 'Wall-hung', note: 'Frame in the wall', type: 'wall-hung', boxing: 'none' },
     ],
     start: 'wall-hung',
-    height: { label: 'Seat height', hint: 'Top of the seat' },
+    height: { label: 'Seat height' },
     use: 60, side: 20, finishes: ['ceramic', 'metal'],
   },
   {
     key: 'basin', name: 'Basin', description: 'A washbasin with its tap: on the wall, on a pedestal or on a vanity unit',
     icon: 'M3 9h18l-2 5a4 4 0 0 1-4 3H9a4 4 0 0 1-4-3zM12 9V5h4M12 17v4',
     types: [
-      { id: 'wall-hung', name: 'Wall-hung', note: 'Fixed to the wall', size: { width: 60, depth: 46, height: 85 },
+      { id: 'wall-hung', name: 'Wall-hung', size: { width: 60, depth: 46, height: 85 },
         limits: { width: [35, 120], depth: [25, 60], height: [70, 100] }, extent: s => ({ bottom: s.height - 18, top: s.height }), hardware: ['bracket'] },
-      { id: 'pedestal', name: 'Pedestal', note: 'On a column to the floor', size: { width: 56, depth: 45, height: 85 },
+      { id: 'pedestal', name: 'Pedestal', size: { width: 56, depth: 45, height: 85 },
         limits: { width: [40, 80], depth: [30, 60], height: [75, 95] }, extent: s => ({ bottom: 0, top: s.height }), hardware: ['bracket'] },
-      { id: 'vanity', name: 'Vanity unit', note: 'Basin set into a floating cabinet', size: { width: 80, depth: 46, height: 85 },
+      { id: 'vanity', name: 'Vanity unit', size: { width: 80, depth: 46, height: 85 },
         limits: { width: [45, 180], depth: [35, 60], height: [75, 100] }, extent: s => ({ bottom: s.height - 52, top: s.height }), cabinet: true, hardware: ['hanger'] },
-      { id: 'countertop', name: 'Countertop', note: 'A bowl on a floating worktop', size: { width: 90, depth: 46, height: 92 },
+      { id: 'countertop', name: 'Countertop', size: { width: 90, depth: 46, height: 92 },
         limits: { width: [50, 180], depth: [35, 60], height: [80, 105] }, extent: s => ({ bottom: s.height - 62, top: s.height }), cabinet: true, hardware: ['hanger'] },
     ],
-    height: { label: 'Rim height', hint: 'Top of the basin' },
+    height: { label: 'Rim height' },
     use: 70, side: 20, finishes: ['ceramic', 'metal', 'front'], tap: true,
   },
   {
@@ -151,7 +151,7 @@ export const FIXTURES = [
       { id: 'wall', name: 'Wall mirror', note: '200 × 180, top at 210 cm', size: { width: 200, depth: 1, height: 210 },
         limits: { width: [60, 400], depth: [1, 6], height: [190, 250] }, extent: s => ({ bottom: s.height - 180, top: s.height }), hardware: ['bracket'] },
     ],
-    height: { label: 'Top edge', hint: 'Top of the mirror above the floor' },
+    height: { label: 'Top edge' },
     use: 0, side: 0, finishes: ['metal'], hangs: true,
   },
   {
@@ -163,7 +163,7 @@ export const FIXTURES = [
       { id: 'low', name: 'Children\'s rail', note: 'Top at 122 cm', size: { width: 90, depth: 8, height: 122 },
         limits: { width: [30, 300], depth: [5, 15], height: [100, 200] }, extent: s => ({ bottom: s.height - 12, top: s.height }), hardware: ['bracket'] },
     ],
-    height: { label: 'Top edge', hint: 'Top of the hook board above the floor' },
+    height: { label: 'Top edge' },
     use: 40, side: 0, finishes: ['front', 'metal'], hangs: true,
   },
 ] as const satisfies readonly FixtureKind[];

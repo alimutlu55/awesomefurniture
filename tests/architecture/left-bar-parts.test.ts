@@ -35,8 +35,8 @@ test('Drawings has a line for what the business offers, and in an empty room onl
   assert.deepEqual(lines(all, true), ['Design check', 'Storage and fit', 'Technical drawings', 'Export images & 3D', 'Share']);
   assert.deepEqual(lines(all, false), ['Share'], 'a set of drawings of no furniture would use up the free one');
   assert.deepEqual(texts(frame, '.bar-nothing p'), ['There is no furniture in the room yet. Add a piece first.']);
-  lines({ check: { ...tool, note: 'Weights, safety and price' } }, true);
-  assert.deepEqual(texts(frame, '.bar-row small'), ['Weights, safety and price'], 'a tool says of itself what it does here');
+  lines(all, true);
+  assert.deepEqual(texts(frame, '.bar-row small'), ['A link anyone can open'], 'a line says only what its name does not');
   assert.deepEqual(lines({ share: tool }, true), ['Share']);
   assert.deepEqual(texts(frame, '.bar-head b'), ['Show it'], 'a heading with nothing under it is not there');
 });

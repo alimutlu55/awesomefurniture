@@ -6,7 +6,7 @@ import type { ShapeField } from '../../src/room/presentation/surface-shape-field
 
 /** A wall's sizes: how far it is off the floor stands folded under its own heading. */
 const sizes = (floor: number): ShapeField[] => [{ key: 'height', label: 'Height', value: 60 },
-  { key: 'floor', label: 'From the floor', value: floor, fold: { title: 'Raised wall', note: 'What it does', open: floor > 0 } },
+  { key: 'floor', label: 'From the floor', value: floor, fold: { title: 'Raised wall', open: floor > 0 } },
   { key: 'thickness', label: 'Thickness', value: 12 }];
 
 test('a raised wall opens its own row, a standing one keeps it closed, and a person\'s own choice stands', () => {

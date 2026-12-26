@@ -25,7 +25,7 @@ export interface WallStripRowsPorts {
 }
 
 const cm = (mm: number) => mm / 10;
-const NONE_NEAR = 'A strip closes the gap to a wall or the ceiling. Move the piece close to one to add it.';
+const NONE_NEAR = 'To add a strip, move the piece close to a wall or the ceiling.';
 
 /** Beside the room the strips stand under two rows, which say what there is and open out. */
 interface Group { readonly id: string; readonly icon: string; readonly title: string; readonly sides: readonly StripSide[]; on(widths: Partial<Record<StripSide, string>>): string; away(length: string): string; readonly none: string }
@@ -51,8 +51,8 @@ export function createWallStripRows({ studioCtx, document, lifetime, offers, aro
   const root = document.createElement('div');
   root.className = 'wall-strips';
   root.setAttribute('role', 'group'); root.setAttribute('aria-label', 'Filler strips');
-  root.innerHTML = '<b class="sheet-only">Filler strips</b><p class="sheet-only" data-strips-none hidden></p>' + groupHeading('Closes the gaps')
-    + GROUPS.map(({ id, icon, title, none, sides }) => `<div class="strip-group" data-strips="${id}"><div class="bar-only">${row({ attributes: 'data-strips-open aria-expanded="false"', icon, title, note: none })}<p hidden></p></div>${sides.map(line).join('')}</div>`).join('');
+  root.innerHTML = '<b class="sheet-only">Filler strips</b><p class="small-note sheet-only" data-strips-none hidden></p>' + groupHeading('Closes the gaps')
+    + GROUPS.map(({ id, icon, title, none, sides }) => `<div class="strip-group" data-strips="${id}"><div class="bar-only">${row({ attributes: 'data-strips-open aria-expanded="false"', icon, title, note: none })}<p class="small-note" hidden></p></div>${sides.map(line).join('')}</div>`).join('');
   const groups = GROUPS.map(group => {
     const host = root.querySelector<HTMLElement>(`[data-strips="${group.id}"]`)!, open = host.querySelector<HTMLElement>('[data-strips-open]')!;
     lifetime.listen(open, 'click', () => { open.setAttribute('aria-expanded', String(host.toggleAttribute('data-open'))); });

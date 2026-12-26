@@ -7,7 +7,7 @@ import { bindTabLine } from './tab-line';
 import { about, card, cardGrid, groupHeading, nothingHere, tab, type Card } from './section-parts';
 
 /** One thing to put in or to choose: a card. Its `attributes` say what a press does, and who shows the page hears it. */
-export type Product = Card;
+export type Product = Card & { /** What it is for, which the search finds it by; its card does not say it. */ readonly words?: string | undefined };
 export interface ProductGroup { readonly id: string; readonly label: string; readonly products: readonly Product[] }
 
 export interface ProductPagePorts {
@@ -46,7 +46,7 @@ export function createProductPage({ document, id, search, over = [], under = [] 
     const question = find?.question() ?? '', finds = searchFor(question), said = (...texts: (string | undefined)[]) => texts.flatMap(text => text ? [translate(text), text] : []);
     const there = groups.map(group => ({ ...group, products: group.products.filter(({ off }) => !fitting || !off) })).filter(group => group.products.length);
     const only = question ? undefined : there.find(group => group.id === chosen);
-    const shown = question ? there.map(group => ({ ...group, products: group.products.filter(({ name, note }) => finds(said(group.label, name, note))) })).filter(group => group.products.length) : only ? [only] : there;
+    const shown = question ? there.map(group => ({ ...group, products: group.products.filter(({ name, note, words }) => finds(said(group.label, name, note, words))) })).filter(group => group.products.length) : only ? [only] : there;
     find?.show(search!, fitting);
     for (const part of over) part.classList.toggle('bar-away', !!question);
     for (const part of under) part.classList.toggle('bar-away', !!question || !!only);

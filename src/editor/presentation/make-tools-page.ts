@@ -10,12 +10,12 @@ export interface MakeToolsPagePorts {
   allowed(tool: string): boolean;
 }
 
-interface Line { readonly tool: string; readonly icon: string; readonly title: string; readonly note: string; /** What a switch says while it is on, and off. */ readonly says?: readonly [on: string, off: string] }
+interface Line { readonly tool: string; readonly icon: string; readonly title: string; /** What a switch says while it is on, and off. */ readonly says?: readonly [on: string, off: string] }
 const LINES: readonly Line[] = [
-  { tool: 'make-assembly', icon: 'apart', title: 'Assembly', note: 'Step by step' },
-  { tool: 'make-parts', icon: 'parts', title: 'Parts and cutting list', note: 'Boards, edges, hardware' },
-  { tool: 'make-measures', icon: 'dims', title: 'Sizes', note: 'Measurements on or off', says: ['On', 'Off'] },
-  { tool: 'make-fronts', icon: 'doors', title: 'Fronts', note: 'Solid or as outlines', says: ['Solid', 'Outlines'] },
+  { tool: 'make-assembly', icon: 'apart', title: 'Assembly' },
+  { tool: 'make-parts', icon: 'parts', title: 'Parts and cutting list' },
+  { tool: 'make-measures', icon: 'dims', title: 'Sizes', says: ['On', 'Off'] },
+  { tool: 'make-fronts', icon: 'doors', title: 'Fronts', says: ['Solid', 'Outlines'] },
 ];
 /** Where the piece is seen from, how it is drawn, and what is shown of it, a line each: the tools a phone has in its View menu. */
 const VIEWS = ['view-', 'look-', 'make-'].map(kind => makeViewActions.filter(([tool]) => tool!.startsWith(kind)));
@@ -25,7 +25,7 @@ const VIEWS = ['view-', 'look-', 'make-'].map(kind => makeViewActions.filter(([t
  * Each button names its tool in `data-tool`; Make itself says with `aria-pressed` which are on.
  */
 export function createMakeToolsPage({ document, frame, allowed }: MakeToolsPagePorts) {
-  const line = ({ tool, icon: sign, title, note, says }: Line) => `<button type="button" class="bar-row" data-tool="${tool}"><i aria-hidden="true">${icon(sign)}</i><span><b>${esc(title)}</b><small>${esc(note)}</small></span>`
+  const line = ({ tool, icon: sign, title, says }: Line) => `<button type="button" class="bar-row" data-tool="${tool}"><i aria-hidden="true">${icon(sign)}</i><span><b>${esc(title)}</b></span>`
     + (says ? `<em class="bar-on">${esc(says[0])}</em><em class="bar-off">${esc(says[1])}</em>` : icon('next')) + '</button>';
   const choice = ([tool, label]: readonly string[]) => `<button type="button" data-tool="${tool}" data-i18n-sense="tool"><span>${esc(label!)}</span></button>`;
   // There from the start, so that Make finds its tools to mark when it opens.

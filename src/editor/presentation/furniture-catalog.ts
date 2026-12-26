@@ -77,8 +77,8 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
   const levelOf = (trail: readonly CatalogPage[]) => trail.at(-1)?.groups.length ? trail.at(-1) : trail.at(-2) ?? trail.at(-1);
   const inRoom = (page: { readonly rooms: readonly string[] }) => room === 'all' || page.rooms.includes(room);
 
-  const pieceCard = (piece: CatalogPiece) => `<button type="button" class="bar-card fc-product" data-fc-add="${esc(piece.key)}" title="${esc(piece.name + ' · ' + piece.description)}">${pictureOf(piece)}`
-    + `<span>${esc(piece.name)}</span><small class="bar-only">${esc(piece.size ? sizeText(piece.size) : piece.description)}</small></button>`;
+  const pieceCard = (piece: CatalogPiece) => `<button type="button" class="bar-card fc-product" data-fc-add="${esc(piece.key)}" title="${esc(piece.name)}">${pictureOf(piece)}`
+    + `<span>${esc(piece.name)}</span>${piece.size ? `<small class="bar-only">${esc(sizeText(piece.size))}</small>` : ''}</button>`;
   const categoryCard = ({ id, label, face }: CatalogPage) => `<button type="button" class="bar-card fc-tile" data-fc-category="${esc(id)}" title="${esc(label)}">${pictureOf(face)}`
     + `<b>${esc(label)}</b></button>`;
   const roomCard = (layout: StarterLayout) => {
@@ -87,7 +87,7 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
       + `<b>${esc(layout.label)}</b>${width && depth ? `<small class="bar-only">${measureNumber(width)} × ${measureNumber(depth)}${unitSuffix()}</small>` : ''}</button>`;
   };
   const SKETCH_TILE = `<button type="button" class="bar-card fc-tile fc-sketch sheet-only" data-sketch-new title="Draw your own piece from the front">${sketchIcon()}<b>Draw your own</b></button>`;
-  const SKETCH_CARD = lowCard({ attributes: 'data-sketch-new', art: sketchIcon(true), title: 'Sketch your own', text: 'Draw your furniture and see it in 3D.' });
+  const SKETCH_CARD = lowCard({ attributes: 'data-sketch-new', art: sketchIcon(true), title: 'Sketch your own' });
   const tiles = (pages: readonly CatalogPage[], before = '') => `<div class="bar-cards fc-tiles">${before}${pages.map(categoryCard).join('')}</div>`;
   const grid = (inside: string) => `<div class="bar-cards fc-pieces">${inside}</div>`;
   const nothing = (said: string) => nothingHere(said, allowSketch ? `<button type="button" class="bar-do" data-sketch-new>${icon('plus')}<span>Sketch your own</span></button>` : '');

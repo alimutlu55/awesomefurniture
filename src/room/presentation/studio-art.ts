@@ -32,13 +32,13 @@ export const studioChoices = (className?: string) =>
   STUDIO_TEMPLATES.map(t => ({ id: t.id, name: t.name, description: t.description, art: studioPlanSvg(createStudio(t.id), className) }));
 
 /** The parts a person adds to a room, drawn in the Add item style: a wall seen from the front, and one
- * with a door, a window, an archway or a wall utility on it. A card without a `note` says the size it starts at. */
+ * with a door, a window, an archway or a wall utility on it. `words`: what the search finds it by too. */
 export const ROOM_PARTS = [
-  { kind: 'wall', name: 'Wall', description: 'Adds a wall from a free wall end, or one standing in the room', note: 'Splits the room' },
-  { kind: 'door', name: 'Door', description: 'Adds a door to the wall you choose', note: null },
-  { kind: 'window', name: 'Window', description: 'Adds a window to the wall you choose', note: null },
-  { kind: 'archway', name: 'Archway', description: 'Adds an archway to the wall you choose', note: 'No door' },
-  ...WALL_UTILITIES.map(u => ({ kind: u.kind, name: u.name, description: u.description, note: u.note })),
+  { kind: 'wall', name: 'Wall', description: 'Adds a wall from a free wall end, or one standing in the room' },
+  { kind: 'door', name: 'Door', description: 'Adds a door to the wall you choose' },
+  { kind: 'window', name: 'Window', description: 'Adds a window to the wall you choose' },
+  { kind: 'archway', name: 'Archway', description: 'Adds an archway to the wall you choose' },
+  ...WALL_UTILITIES.map(u => ({ kind: u.kind, name: u.name, description: u.description, ...(u.finds ? { words: u.finds } : {}) })),
 ] as const;
 export function roomPartArt(kind: typeof ROOM_PARTS[number]['kind']): string {
   const wall = '<path d="M14 26 104 14 132 30 42 44Z" fill="#efe9df"/><path d="M42 44v56l90-14V30Z" fill="#e2d9cb"/><path d="M14 26v56l28 18V44Z" fill="#d3c8b7"/>';

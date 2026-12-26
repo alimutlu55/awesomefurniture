@@ -27,10 +27,9 @@ export interface LegsTopPanelPorts {
 /** The section of the settings panel it is shown as (furniture.css). */
 export const LEGS_TOP = 'legs-top';
 const STANDS: Readonly<Record<StandChoice, string>> = { plinth: 'Plinth', legs: 'Legs', floor: 'Floor', wall: 'Wall' };
-/** Beside the room each way is a card: its picture, and what it means. */
-const STAND_CARDS: Readonly<Record<StandChoice, { readonly picture: string; readonly note: string }>> = {
-  plinth: { picture: 'shape-regular', note: 'A closed base' }, legs: { picture: 'kitchen-base-empty', note: 'The floor in sight' },
-  floor: { picture: 'piece-dressing-hanging-empty', note: 'Nothing under it' }, wall: { picture: 'kitchen-shelf', note: 'Hangs free' },
+/** The picture of each way's card beside the room. */
+const STAND_PICTURES: Readonly<Record<StandChoice, string>> = {
+  plinth: 'shape-regular', legs: 'kitchen-base-empty', floor: 'piece-dressing-hanging-empty', wall: 'kitchen-shelf',
 };
 const TABS = [['legs', 'Legs'], ['top', 'Top'], ['sides', 'Sides']] as const;
 
@@ -68,8 +67,8 @@ export function createLegsTopPanel({ studioCtx, dom, model, sceneCommands, lifet
   let drawn = '';
   function syncStandCards(design: EditorDesign, stands: readonly StandChoice[]) {
     const now = standChoiceOf(design), raised = plinthOf(design);
-    const markup = stands.length < 2 ? '' : cardGrid(stands.map(stand => card({ attributes: `data-stand="${stand}"`, art: catalogPhoto(STAND_CARDS[stand].picture), name: STANDS[stand],
-      note: stand === now && raised ? `${lengthWithUnit(raised)} high` : STAND_CARDS[stand].note, on: stand === now })));
+    const markup = stands.length < 2 ? '' : cardGrid(stands.map(stand => card({ attributes: `data-stand="${stand}"`, art: catalogPhoto(STAND_PICTURES[stand]), name: STANDS[stand],
+      note: stand === now && raised ? `${lengthWithUnit(raised)} high` : undefined, on: stand === now })));
     if (markup === drawn) return;
     keepFocus(cards, () => { cards.innerHTML = drawn = markup; });
   }

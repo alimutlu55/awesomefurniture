@@ -39,7 +39,7 @@ export function createFrontHandlePanel({ studioCtx }: { readonly studioCtx: Stud
     const render = () => {
       const own = on.own(), h = resolveLeafHandle(studioCtx, resolveMaterials(design), own);
       if (on.grips()) {
-        wrap.innerHTML = '<p class="door-style-note">Fronts with a built-in grip don’t use a separate handle.</p>';
+        wrap.innerHTML = '<p class="door-style-note small-note">Fronts with a built-in grip don’t use a separate handle.</p>';
         return;
       }
       // The handle on this front stays shown and chosen when the business no longer offers it (D3).
@@ -71,7 +71,7 @@ export function createFrontHandlePanel({ studioCtx }: { readonly studioCtx: Stud
       const said = h.none ? '' : on.note?.(h.kind) ?? '';
 
       wrap.innerHTML = scopeBar(!!own, on.noun) + `<section class="mp-row" data-row="style"><h4 class="bar-head">Handle</h4><div class="mp-cards bar-cards">${cards}</div></section>`
-        + (said ? `<p class="door-style-note">${esc(said)}</p>` : '') + dots + sizes;
+        + (said ? `<p class="door-style-note small-note">${esc(said)}</p>` : '') + dots + sizes;
 
       const choose = (handle: LeafHandleOverride | null) => { on.set(handle); render(); };
       wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => choose(null));

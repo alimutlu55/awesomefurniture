@@ -38,12 +38,12 @@ export function createFixturePanel({ document, getStudio, getSelection, sceneCom
     if (k.setups) {
       const now = currentSetup(studio, f)?.id;
       return '<p class="fixture-lead bar-head">How is it fitted?</p>'
-        + typeChoices('How it is fitted', k.setups.map(s => ({ attributes: `data-fixture-setup="${s.id}"`, on: s.id === now, art: setupArt(s.type, s.boxing, s.name + ', ' + s.note), name: s.name, note: s.note })))
-        + '<p class="fixture-note">A boxing is part of the room: select it to size, shape or paint it.</p>';
+        + typeChoices('How it is fitted', k.setups.map(s => ({ attributes: `data-fixture-setup="${s.id}"`, on: s.id === now, art: setupArt(s.type, s.boxing, s.note ? s.name + ', ' + s.note : s.name), name: s.name, note: s.note })))
+        + '<p class="fixture-note small-note">To size or paint the boxing, select it in the room.</p>';
     }
     const tap = f.tap ?? 'deck';
     return typeChoices('Type', fixturePiece(studioCtx, f).types().map(t => ({ attributes: `data-fixture-type="${t.id}"`, on: t.id === f.type, art: fixtureTypeArt(f.kind, t.id, tap, t.name), name: t.name, note: t.note })))
-      + (k.tap ? choicesHeading('Tap') + typeChoices('Tap', TAPS.map(t => ({ attributes: `data-fixture-tap="${t.id}"`, on: t.id === tap, art: basinArt(f.type, t.id, t.name), name: t.name, note: t.note })), ' two') : '');
+      + (k.tap ? choicesHeading('Tap') + typeChoices('Tap', TAPS.map(t => ({ attributes: `data-fixture-tap="${t.id}"`, on: t.id === tap, art: basinArt(f.type, t.id, t.name), name: t.name })), ' two') : '');
   }
   const finishMarkup = (f: StudioFixture) => fixturePiece(studioCtx, f).finishGroups().map(({ id: group, choices }) => {
     const chosen = f[group] ?? choices[0]!.id;

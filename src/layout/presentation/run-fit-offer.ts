@@ -37,7 +37,7 @@ export function withRunFitOffer<P extends { render(): void }>(panel: P, ports: R
   width.innerHTML = '<label for="run-width">Width</label><div class="run-size-row"><span class="run-size-field"><input type="number" inputmode="decimal" step="0.1" min="1" id="run-width"><small>cm</small></span>'
     + '<button type="button" data-run-step="-1" aria-label="Narrower">−</button><button type="button" data-run-step="1" aria-label="Wider">+</button></div>';
   const note = doc.createElement('p');
-  note.className = 'run-size-note'; note.textContent = 'The cabinets share the width. You do not set them one by one.';
+  note.className = 'run-size-note small-note'; note.textContent = 'The cabinets share the width.';
   const field = width.querySelector<HTMLInputElement>('#run-width')!;
 
   /** Puts a fitted kitchen in as one undo step; false with the reason said where it cannot be. */

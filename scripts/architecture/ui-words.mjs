@@ -19,7 +19,7 @@ const TO_OTHERS = new RegExp('(?:-parameters|-collections|-geometry-fields|-sche
 /** Fields that explain an item to who adds one, not to who uses the app. */
 const EXPLAINS = new Set(['help', 'source']);
 /** Fields that hold what an item is called or what is said of it, whoever shows it. */
-const NAMES = new Set(['label', 'title', 'name', 'says', 'short', 'note', 'hint', 'description', 'detail', 'heading']);
+const NAMES = new Set(['label', 'title', 'name', 'says', 'short', 'note', 'hint', 'description', 'detail', 'heading', 'finds']);
 
 /** A string as it is written, with a slot for each value put into it; null for anything else. @returns {string | null} */
 function written(node) {

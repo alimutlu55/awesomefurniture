@@ -15,7 +15,7 @@ type Range = readonly [number, number];
 export interface FurnishingType {
   readonly id: string;
   readonly name: string;
-  readonly note: string;
+  readonly note?: string;
   readonly size: FurnishingSize;
   readonly limits: { readonly width: Range; readonly depth: Range; readonly height: Range };
 }
@@ -82,7 +82,7 @@ export const FURNISHINGS = [
   {
     key: 'bedside', name: 'Bedside table', description: 'A small table with a drawer beside a bed',
     icon: 'M5 7h14v12H5zM5 12h14M11 9.5h2',
-    types: [{ id: 'bedside', name: 'Bedside table', note: 'With a drawer', size: { width: 45, depth: 40, height: 52 },
+    types: [{ id: 'bedside', name: 'Bedside table', size: { width: 45, depth: 40, height: 52 },
       limits: { width: [30, 80], depth: [25, 60], height: [35, 80] } }],
     labels: { width: 'Width', depth: 'Depth', height: 'Height' },
     use: { front: 0, sides: 0 }, finishes: ['wood'], placing: 'bedside',
@@ -90,7 +90,7 @@ export const FURNISHINGS = [
   {
     key: 'desk', name: 'Desk and chair', description: 'A desk against a wall with its chair tucked under it',
     icon: 'M3 8h18M5 8v11M19 8v11M10 13h4v3h-4zM12 16v3',
-    types: [{ id: 'desk', name: 'Desk', note: 'With a chair', size: { width: 120, depth: 60, height: 75 },
+    types: [{ id: 'desk', name: 'Desk', size: { width: 120, depth: 60, height: 75 },
       limits: { width: [70, 200], depth: [45, 90], height: [65, 90] } }],
     labels: { width: 'Width', depth: 'Depth', height: 'Height' },
     use: { front: 80, sides: 0 }, finishes: ['wood', 'fabric'], placing: 'wall',
@@ -98,7 +98,7 @@ export const FURNISHINGS = [
   {
     key: 'armchair', name: 'Armchair', description: 'An upholstered armchair',
     icon: 'M6 11V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4M4 11h3v4h10v-4h3v7H4zM6 18v2M18 18v2',
-    types: [{ id: 'armchair', name: 'Armchair', note: 'Upholstered', size: { width: 80, depth: 85, height: 85 },
+    types: [{ id: 'armchair', name: 'Armchair', size: { width: 80, depth: 85, height: 85 },
       limits: { width: [60, 120], depth: [60, 110], height: [65, 110] } }],
     labels: { width: 'Width', depth: 'Depth', height: 'Height' },
     use: { front: 50, sides: 0 }, finishes: ['fabric', 'wood'], placing: 'wall',

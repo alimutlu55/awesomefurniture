@@ -1,6 +1,6 @@
 import { createInnerPage } from './inner-page';
 import { keepFocus } from './keep-focus';
-import { about as aboutLine, cardGrid, groupHeading } from './section-parts';
+import { cardGrid, groupHeading } from './section-parts';
 
 const FIRST = 4;
 
@@ -27,16 +27,15 @@ export function foldCards(heading: HTMLElement, cards: HTMLElement, title: strin
 
 export interface CardGroup {
   readonly title: string;
-  readonly about?: string;
   /** How many show before See all. */
   readonly first?: number;
 }
 /** A folded group of cards under its heading. `show` draws its cards, from their markup, when they are others: its page stays
  * open, and the keyboard on its card. */
-export function createCardGroup(document: Pick<Document, 'createElement'>, { title, about, first }: CardGroup) {
+export function createCardGroup(document: Pick<Document, 'createElement'>, { title, first }: CardGroup) {
   const host = document.createElement('section');
   host.className = 'bar-only';
-  host.innerHTML = groupHeading(title) + (about ? aboutLine(about) : '') + cardGrid([]);
+  host.innerHTML = groupHeading(title) + cardGrid([]);
   const cards = host.querySelector<HTMLElement>('.bar-cards')!, fold = foldCards(host.querySelector<HTMLElement>('.bar-head')!, cards, title, first);
   let drawn = '';
   return {
