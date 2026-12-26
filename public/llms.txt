@@ -137,7 +137,7 @@ worktop, backsplash and fronts with `finish`. The worktop and plinth run along u
 the end of a run (against a wall, in the open, or where a tall unit meets the worktop). It stands outside the unit's width, so
 start a unit with a left panel against a wall that far from it; units beside it stand past it. Never an installation strip
 or an End/Separator pane for this.
-- `unit`: `filler` (Installation strip), `end-panel` (End/Separator pane), `base` (Base cabinet), `drawers` (Drawer unit), `oven-under` (Oven unit), `sink-top` (Sink), `hob-top` (Hob), `dishwasher` (Dishwasher), `fridge-under` (Under-counter fridge), `wine-cooler` (Wine cooler), `bar-counter` (Bar-height cabinet), `upper` (Wall cabinet), `shelf` (Wall shelf), `lift` (Lift-up wall cabinet), `microwave` (Microwave wall unit), `hood` (Cooker hood), `cargo` (Cargo pull-out), `bins` (Waste bins), `corner` (Corner pull-out), `tall` (Tall cabinet), `cargo-tall` (Tall cargo), `fridge` (Fridge housing), `fridge-tall` (Tall fridge-freezer), `oven-tower` (Oven tower), `larder` (Pantry), `laundry-washer` (Washer under the worktop), `laundry-dryer` (Dryer under the worktop), `laundry-tower` (Washer and dryer tower), `laundry-cleaning` (Cleaning cupboard), `laundry-baskets` (Laundry baskets), `laundry-sink` (Laundry sink), `laundry-wall` (Laundry wall cupboard).
+- `unit`: `filler` (Installation strip), `end-panel` (End/Separator pane), `base` (Base cabinet), `drawers` (Drawer unit), `oven-under` (Oven unit), `sink-top` (Sink), `hob-top` (Hob), `dishwasher` (Dishwasher), `fridge-under` (Under-counter fridge), `upper` (Wall cabinet), `shelf` (Wall shelf), `lift` (Lift-up wall cabinet), `microwave` (Microwave wall unit), `hood` (Cooker hood), `cargo` (Cargo pull-out), `bins` (Waste bins), `corner` (Corner pull-out), `tall` (Tall cabinet), `cargo-tall` (Tall cargo), `fridge` (Fridge housing), `fridge-tall` (Tall fridge-freezer), `oven-tower` (Oven tower), `larder` (Pantry), `laundry-washer` (Washer under the worktop), `laundry-dryer` (Dryer under the worktop), `laundry-tower` (Washer and dryer tower), `laundry-cleaning` (Cleaning cupboard), `laundry-baskets` (Laundry baskets), `laundry-sink` (Laundry sink), `laundry-wall` (Laundry wall cupboard).
 
 ## A plan drawn by its measurements (`room.outline`, `room.walls`)
 Instead of `width` and `depth`: `{ "height": 260, "thickness": 20, "outline": [[0, 0], [900, 0], [900, 600], [0, 600]],
@@ -245,12 +245,12 @@ builds it the other way round (an L turning at the right end instead of the left
   - `garage-lockers` (Garage lockers): Lockers for coats and kit beside a tall cupboard for tools
   - `garage-drop` (Garage drop zone): Lockers, a bench to sit on and a tall cupboard, by the door into the house
   - `garage-sports` (Garage sports wall): Open shelves for boxes, balls and boots between two tall cupboards
-  - `home-bar` (Home bar): A bar sink, a wine cooler and drawers, an open shelf and cupboards above
+  - `home-bar` (Home bar): A bar sink, an under-counter fridge and drawers, an open shelf and cupboards above
   - `coffee-station` (Coffee station): A pantry, a drawer unit and a cupboard under a wall cupboard and an open shelf
   - `dining-drinks` (Sideboard and drinks cabinet): A drinks cabinet with glass doors beside a sideboard
   - `sideboard-hutch` (Sideboard between display cabinets): A long sideboard for plates and linen between two glass display cabinets
-  - `bar-alcove` (Bar for an alcove): A wine cooler and a drawer unit under a worktop, open shelves for glasses over them
-  - `bar-corner` (Corner bar): A bar round a corner: a wine cooler, a sink and drawers, a bar-height counter to stand at round the corner
+  - `bar-alcove` (Bar for an alcove): An under-counter fridge and a drawer unit under a worktop, open shelves for glasses over them
+  - `bar-corner` (Corner bar): A bar round a corner: an under-counter fridge, a sink and drawers, a cupboard round the corner
   - `drinks-wall` (Drinks wall): A drinks cabinet between two glass display cabinets, for bottles and glasses
   - `bathroom-storage` (Bathroom cabinets): A tall cabinet beside the basin, a mirror cabinet over it
   - `bathroom-towers` (Bathroom tall pair): Two slim tall cabinets, one each side of a basin or a double vanity

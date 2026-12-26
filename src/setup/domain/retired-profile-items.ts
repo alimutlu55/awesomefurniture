@@ -1,8 +1,9 @@
 /** What a profile written before an item left the platform still states, read as if it never had: the Shelves fitting
- * (`cupboard`, taken out in 8c05c25e) and its two generated height parameters. A saved design's Shelves are read away by
+ * (`cupboard`, taken out in 8c05c25e) with its two generated height parameters, and the Wine cooler and Bar-height cabinet
+ * kitchen presets with their starting sizes (a link that names one: `spec/infrastructure/serialization/retired-units.ts`). A saved design's Shelves are read away by
  * `retired-shelves.ts`; a profile's by these. */
-const RETIRED_PARAMETERS: readonly string[] = ['cupboardMinHeight', 'cupboardMaxHeight'];
-const RETIRED_ITEMS: Readonly<Record<string, readonly string[]>> = { fittings: ['cupboard'] };
+const RETIRED_PARAMETERS: readonly string[] = ['cupboardMinHeight', 'cupboardMaxHeight', 'wineCoolerPresetWidth', 'barCounterPresetHeight'];
+const RETIRED_ITEMS: Readonly<Record<string, readonly string[]>> = { fittings: ['cupboard'], 'kitchen-presets': ['wine-cooler', 'bar-counter'] };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 

@@ -167,7 +167,7 @@ test('a cabinet is added and filled in one action', async () => {
 });
 test('whatever is kept wherever: it can be built and nothing is found wrong with it, or it is refused with a reason', async () => {
   let built = 0;
-  for (const [kind, widths] of [['base', [30, 45, 60, 90, 120]], ['upper', [30, 60, 90]], ['tall', [40, 60, 90]], ['bar-counter', [60]]] as const) for (const width of widths) {
+  for (const [kind, widths] of [['base', [30, 45, 60, 90, 120]], ['upper', [30, 60, 90]], ['tall', [40, 60, 90]]] as const) for (const width of widths) {
     for (const purpose of ['dishes', 'utensils', 'cookware', 'food', 'cleaning']) {
       const { said, view, review, check } = await filled([unit(kind, 100, width)], 1, purpose), what = `${purpose} in ${kind} ${width}`;
       if (!said.ok) { assert.ok(said.problems[0].message.length > 30, what + ': ' + JSON.stringify(said)); continue; }

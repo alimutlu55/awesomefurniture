@@ -129,5 +129,5 @@ test('every kitchen preset: Make and 3D agree on every front hung on the carcass
     });
   }
   assert.ok(fittings >= 5, `${fittings} fittings' hung fronts checked`);
-  assert.ok(doors >= 9, `${doors} kitchen doors checked`);
+  assert.ok(doors >= 8, `${doors} kitchen doors checked`);
 });

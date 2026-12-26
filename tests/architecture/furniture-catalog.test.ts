@@ -53,15 +53,15 @@ test('a category is a page under its name: its pieces under their groups, a tab 
   press('.fc-tile[data-fc-category="kitchen"]');
   assert.deepEqual([from(), title(), panel.scrollTop], ['Add furniture', 'Kitchen cabinets', 0]);
   assert.deepEqual(heads(), ['Base cabinets', 'Wall cabinets', 'Tall cabinets', 'Strips and panels', 'Empty carcasses']);
-  assert.equal(pieces().length, 25);
+  assert.equal(pieces().length, 26);
   press('.fc-groups [data-fc-category="kitchen-tall"]');
   assert.deepEqual([from(), title()], ['Add furniture', 'Kitchen cabinets'], 'another tab is the same page');
-  assert.equal(pieces().length, 5);
+  assert.equal(pieces().length, 6);
   assert.equal(host.querySelector('.fc-groups [aria-pressed="true"]')!.textContent, 'Tall cabinets');
   press('.fc-pieces [data-fc-add="kitchen-larder"]');
   assert.deepEqual(added, ['kitchen-larder']);
   press('.fc-groups [data-fc-category="kitchen"]');
-  assert.equal(pieces().length, 25);
+  assert.equal(pieces().length, 26);
   type('.bar-find input', 'sink');
   assert.deepEqual([title(), names()], ['Kitchen cabinets', []], 'the search is in the category');
   assert.ok(pieces().length > 0 && pieces().length < 25);

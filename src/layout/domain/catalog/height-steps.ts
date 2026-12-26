@@ -7,7 +7,7 @@ import { piecePreset } from '../../../furniture/domain/piece-presets';
 import { standsInRuns } from '../../../design/domain/furniture/furniture-traits';
 import { createCabinetGeometry } from '../geometry/cabinet-geometry.js';
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry.js';
-import { atPresetHeight } from '../../../furniture/domain/kitchen/kitchen-design';
+import { atBarHeight } from '../../../furniture/domain/kitchen/kitchen-design';
 import { isWorktopFixture, kitchenUnit } from '../../../design/domain/kitchen/kitchen-units';
 import { worktopThickness } from '../../../catalogue/domain/materials/configured-materials';
 import { planRooms, roomHolding } from '../../../room/domain/room-polygons';
@@ -63,7 +63,7 @@ export function kitchensOf({ studio, pieces }: DrawingInput): DrawingPiece[][] {
  * stand nearer to it was made higher or lower for a reason (a bar) and is not among them. Null with no worktop. */
 export function worktopOf(studioCtx: StudioContext, kitchen: readonly DrawingPiece[]): { readonly top: number; readonly units: readonly DrawingPiece[] } | null {
   const floor = kitchen.filter(piece => onFloor(piece) && kitchenUnit(piece.design.unit).heightFor);
-  const usual = floor.filter(({ design }) => !atPresetHeight(design));
+  const usual = floor.filter(({ design }) => !atBarHeight(design));
   if (!usual.length) return null;
   const top = commonest(usual.map(({ design }) => topOf(studioCtx, design)));
   return { top, units: floor.filter(({ design }) => Math.abs(nearestStand(studioCtx, design, heightUnder(studioCtx, design, top)) - design.h) < .05) };
