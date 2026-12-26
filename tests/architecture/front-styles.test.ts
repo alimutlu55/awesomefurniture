@@ -85,7 +85,7 @@ test('front styles · the default is slab, full overlay, 2 mm on a wardrobe: equ
   assert.equal(overlay.inset, false);
   // Today's leaves: half a reveal inside the left outer face, one reveal apart where they meet, one reveal above the plinth.
   const state = createEditorState(platformPort);
-  Object.assign(state, { n: 2, wt: [60, 60], dividers: [] });
+  Object.assign(state, { w: 125.4, n: 2, wt: [60, 60], dividers: [] });
   const half = frontRevealMmOf(state) / 20, [a, b] = cabinetOpenings(PLATFORM_STUDIO, state as never, [60, 60]);
   assert.ok(Math.abs(a!.x0 - half) < 1e-9, 'left edge sits half a reveal inside the outer face');
   assert.ok(Math.abs(b!.x0 - a!.x1 - 2 * half) < 1e-9, 'leaves meet one reveal apart');

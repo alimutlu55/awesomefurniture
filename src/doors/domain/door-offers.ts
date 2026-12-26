@@ -11,7 +11,7 @@ import { cabinetDoors, doorJoinAcross, doorSpaces, type DoorOpening } from '../.
 import { DOOR_LIMITS, autoLeafCount, leafTooTall, leafTooWide, leafWidth, tooWideForDoors, type DoorArea } from '../../furniture/domain/wardrobe/door-leaf';
 import { doorFit } from '../../furniture/domain/wardrobe/door-fit';
 import { doorBuildProblem } from './door-build';
-import { partedAtShelves, partsAtShelf, planOnShelves, standsIn } from './door-shelves';
+import { partedAtShelves, partsAtShelf, planOnShelves, spaceStandsIn } from './door-shelves';
 import { coverProblem } from '../../furniture/domain/wardrobe/door-contents';
 import { areaOf, chunks, columns, hang, keptDoor, topOver, type TopEdge } from './door-plans';
 import { addDoor, doorAt, type DoorShapeResult } from '../../furniture/domain/wardrobe/door-shaping';
@@ -98,7 +98,7 @@ function putOn(studioCtx: StudioContext, design: Design, widths: readonly number
 export function doorOn(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string): DoorShapeResult {
   const space = doorSpaces(studioCtx, design, widths).find(o => leafKey(o.bay, o.row) === key);
   if (!space || !partsAtShelf(studioCtx, design, widths, space)) return addDoor(studioCtx, design, widths, key);
-  const parts = doorOffers(studioCtx, design, widths).offers.filter(o => o.openings.some(q => q.bay === space.bay && standsIn(q, space)));
+  const parts = doorOffers(studioCtx, design, widths).offers.filter(o => o.openings.some(q => q.bay === space.bay && spaceStandsIn(q, space)));
   return parts.length ? putDoors(studioCtx, design, widths, parts.map(o => o.key)) : addDoor(studioCtx, design, widths, key);
 }
 
@@ -107,7 +107,7 @@ export function leafWidthProblem(studioCtx: StudioContext, design: Design, width
   const { reveal } = doorFit(studioCtx, design), wide = leafWidth(width, count, reveal);
   if (!leafTooWide(wide) || mayTurnCorner(design, width, count, reveal)) return undefined;
   // Whole centimetres, unless they would read as no wider than a door may be.
-  const told = Math.round(wide) > DOOR_LIMITS.width ? Math.round(wide) : Math.round(wide * 10) / 10;
+  const told = leafTooWide(Math.round(wide)) ? Math.round(wide) : Math.round(wide * 10) / 10;
   return `${count === 1 ? 'One door here would be' : count + ' doors here would each be'} ${told} cm wide. ${DOOR_LIMITS.width} at most.`;
 }
 /** Why the door under `key` cannot hang `count` leaves, in words for the person; nothing when it can. */

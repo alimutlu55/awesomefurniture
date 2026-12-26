@@ -12,6 +12,8 @@ import { overPartitions, partitionLines } from '../../src/furniture/domain/board
 import type { MountedBoard } from '../../src/furniture/domain/boards/cabinet-boards';
 import { stockSheetOf } from '../../src/furniture/domain/make/stock-sheet';
 import { backFixing, connectorStations } from '../../src/build/domain/make-joints';
+import { designToSketch } from '../../src/furniture/domain/sketch/sketch-read';
+import { isSplit, mm, type SketchNode } from '../../src/design/domain/sketch/sketch';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
 /** Where a section starts and when a door leaf is too large are each said once; the rest of the app asks. */
@@ -33,9 +35,21 @@ test('the insides of a piece\'s sections fill its width with one board before, b
   }
 });
 
-test('nothing else adds section widths and boards up, or measures a leaf against the door limits', () => {
-  const board = '(?:stock|panel|thickness|t|board)\\b(?!\\.)', section = '(?:w|sw|b|y|width|\\w+\\.width|widths\\[\\w+\\]!?)';
-  const sum = new RegExp(`(?:=>[^;]*\\+ ?|\\+= ?)${section} ?\\+ ?${board}`), limit = /DOOR_LIMITS\.(?:width|height) ?\+/;
+/** One statement that adds a width and a board to a running sum (`x += w + stock`, `x = x + stock + w`, a `reduce` over widths). */
+const board = '(?<![.\\w])(?:(?:stock|panel|thickness|t|board)\\b(?![.(])|wardrobePanelThickness\\()', width = '[A-Za-z][\\w.]*(?:\\[\\w+\\])?!?', plus = ' ?\\+ ?';
+const both = `(?:${width}${plus}${board}|${board}[^;]*?${plus}${width})`;
+const sum = new RegExp(`\\+= ?${both}|\\b(\\w+) = \\1${plus}${both}|\\.reduce\\([^;]*(?:\\w${plus}${width}|\\w\\))${plus}${board}`);
+/** A size held against the limits of a door leaf. */
+const limit = /[<>]=? ?[\d* ]*DOOR_LIMITS\./;
+
+test('the scan knows the usual ways to write such a sum or comparison, and leaves others alone', () => {
+  for (const line of ['x += sw + stock;', 'x += ws[i]! + stock;', 'left += bay.width + t;', 'x = x + w + stock;', 'x += stock + w;', 'x += w + wardrobePanelThickness(S, d);',
+    'widths.slice(0, i).reduce((a, b) => a + b + stock, 0)', 'ws.reduce((sum, v) => sum + v, 0) + stock * (i + 1)']) assert.match(line, sum);
+  for (const line of ['wide > DOOR_LIMITS.width + 1e-9', 'over <= 2 * DOOR_LIMITS.width']) assert.match(line, limit);
+  for (const line of ['shelves.map(y => floor + y + thickness)', 'height += thickness + .009;', 'area += a.t * b.y;', 'cells.reduce((m, c) => Math.min(m, c.y0), box.y0 + t)']) assert.doesNotMatch(line, sum);
+  assert.doesNotMatch('const room = DOOR_LIMITS.width + 2 * reveal;', limit);
+});
+test('nothing else adds section widths and boards up, or holds a leaf against the door limits', () => {
   const home: Record<string, RegExp> = { 'src/furniture/domain/wardrobe/shape/wardrobe-shape.ts': sum, 'src/furniture/domain/wardrobe/door-leaf.ts': limit };
   const found: string[] = [];
   for (const file of sourceFiles('src')) {
@@ -73,5 +87,15 @@ test('a stretch that is a whole number of steps takes that many, whatever its la
   for (const noise of [0, 1e-12, -1e-12]) {
     const boards = [{ ...upright, y0: 10, y1: 70 + noise }, { ...back, y0: 0, y1: 100 }] as unknown as MountedBoard[];
     assert.equal(backFixing(boards, { joints: 'confirmat', back: 'nailed' } as Parameters<typeof backFixing>[1]).fittings.length, 4, 'four nails, 15 cm apart');
+  }
+});
+
+test('a wardrobe drawn as a sketch has its uprights where its partitions stand, whatever its width and board', () => {
+  const uprights = (node: SketchNode): number[] => isSplit(node) && node.axis === 'v' ? [node.at, ...uprights(node.b)] : [];
+  for (const [w, panelThicknessMm] of [[305.25, 18], [124.85, 18], [67.5, 19], [78, 19], [300, 18]] as const) {
+    const design = piece({ w, n: 3, wt: [1, 1.3, 1.1], secs: [[], [], []], construction: { joints: 'confirmat', back: 'nailed', panelThicknessMm } });
+    const read = designToSketch(S, design, () => true), stock = panelThicknessMm / 10;
+    assert.ok(read.ok);
+    assert.deepEqual(uprights(read.sketch.root), partitionPositions(S, design).map(x => mm(x - stock + mm(stock / 2))), `${w} cm wide, ${panelThicknessMm} mm boards`);
   }
 });

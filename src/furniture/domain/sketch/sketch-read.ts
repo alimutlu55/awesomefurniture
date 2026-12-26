@@ -7,7 +7,7 @@ import { groupOpenings } from '../wardrobe/door-groups';
 import { leafKey, resolveFronts } from '../wardrobe/front-styles';
 import { hasTrait } from '../../../design/domain/wardrobe/fittings';
 import { openFloorsOf } from '../wardrobe/open-floor';
-import { isRegularShape, sectionWidths } from '../wardrobe/shape/wardrobe-shape';
+import { isRegularShape, sectionInsides, sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import type { EditorDesign, EditorDivider, EditorItem } from '../../../design/domain/wardrobe/editor-design';
 import { FILL_KIND } from './sketch-rules';
 import { glassKind } from './sketch-design';
@@ -31,21 +31,19 @@ export function designToSketch(studioCtx: StudioContext, design: EditorDesign, o
   if (design.product || design.unit) return { ok: false, message: 'Only wardrobes and storage pieces can be redrawn as a sketch.' };
   if (!isRegularShape(design.shape)) return { ok: false, message: 'A shaped wardrobe cannot be redrawn as a sketch yet.' };
   const panel = wardrobePanelThickness(studioCtx, design), shelf = wardrobeShelfThickness(studioCtx, design);
-  const rules = sketchGeometry(studioCtx, design), widths = sectionWidths(studioCtx, design), { H } = sketchInterior(design, panel, plinthOf(design));
+  const rules = sketchGeometry(studioCtx, design), widths = sectionWidths(studioCtx, design), insides = sectionInsides(studioCtx, design), { H } = sketchInterior(design, panel, plinthOf(design));
   const bays: SketchNode[] = [];
   const open = openFloorsOf(design);
-  let origin = 0;
-  for (let i = 0; i < design.n; i++) {
-    const bay = readBay(studioCtx, design, rules, { i, width: widths[i]!, origin, H }, offersFitting);
+  // A sketch counts from the first section's inner face.
+  insides.forEach(({ x0 }, i) => {
+    const bay = readBay(studioCtx, design, rules, { i, width: widths[i]!, origin: mm(x0 - panel), H }, offersFitting);
     bays.push(open.has(i) ? withOpenFoot(bay) : bay);
-    origin = mm(origin + widths[i]! + panel);
-  }
-  // The bays as a run of full-height uprights, left to right.
-  let root = bays.at(-1)!, edge = mm(origin - panel / 2);
-  for (let i = design.n - 2; i >= 0; i--) {
-    edge = mm(edge - widths[i + 1]! - panel);
-    root = { axis: 'v', at: edge, a: bays[i]!, b: root };
-  }
+  });
+  // The bays as a run of full-height uprights, left to right, each at its middle: half a board of odd thickness is rounded once,
+  // the same for all, so the bays between them keep their widths.
+  const half = mm(panel / 2);
+  let root = bays.at(-1)!;
+  for (let i = design.n - 2; i >= 0; i--) root = { axis: 'v', at: mm(insides[i]!.x1 - panel + half), a: bays[i]!, b: root };
   // Its rounded corners, by frame corner, as the piece has them (D13).
   const sketch: Sketch = { version: SKETCH_VERSION, w: design.w, h: design.h, d: design.d, root, ...(design.corners ? { corners: design.corners } : {}) };
   return { ok: true, sketch: readFronts(studioCtx, design, sketch, widths, panel, shelf) };

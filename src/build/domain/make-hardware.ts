@@ -21,7 +21,6 @@ import {
 } from '../../catalogue/domain/hardware/hardware-registry';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import { hasPlinth } from '../../furniture/domain/wardrobe/carcass';
-import { sectionInsides } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { hasTrait } from '../../design/domain/wardrobe/fittings';
 import { setIn } from '../../furniture/domain/wardrobe/fitting-sets';
 import { uprightsAround } from '../../furniture/domain/boards/door-hinges';
@@ -320,8 +319,8 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
   // A wall shelf stands on its brackets (below); only a cabinet hangs on hangers.
   // A pair of hangers over each bay, the weight of what it holds shared between them, as a maker hangs a wide piece (one
   // bay: one pair, in the middle).
-  if (piece.hung && piece.fixture !== 'shelf') for (const { x0, x1 } of sectionInsides(studioCtx, design))
-    fittings.push({ kind: 'hanger', at: [(x0 + x1) / 2, design.h - hangerDrop, 0], axis: 2, boards: [], size: CABINET_HANGER_ENTRY.display.listLine.defaultSpec });
+  if (piece.hung && piece.fixture !== 'shelf') geometry.widths().forEach((width, i) =>
+    fittings.push({ kind: 'hanger', at: [geometry.origins()[i]! + width / 2, design.h - hangerDrop, 0], axis: 2, boards: [], size: CABINET_HANGER_ENTRY.display.listLine.defaultSpec }));
   const bracketInset = WALL_BRACKET_ENTRY.rules.edgeInsetMm / 10;
   if ((!kitchen && !hangsOnWall(design)) || (unit && !unit.worktop && hasPlinth(design))) for (const x of [bracketInset, design.w - bracketInset]) {
     const roof = boards.findIndex(b => b.name === 'Top' && b.x0 <= x && b.x1 >= x);

@@ -24,7 +24,7 @@ const refuse = (message: string): never => { throw new Error(message); };
 const rulesOf = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorDesign) => createWardrobeGeometry(offer.studioCtx, () => design);
 
 /** A piece higher than a door hangs: the two rows are a layout to choose on it, needed or not (doorTooTall says that). */
-export const higherThanADoor = (design: EditorDesign): boolean => design.h > DOOR_LIMITS.height;
+export const higherThanADoor = (design: EditorDesign): boolean => leafTooTall(design.h);
 /** Whether doors hang on it now. */
 export const hasDoors = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>): boolean => cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).some(d => d.of > 0);
 

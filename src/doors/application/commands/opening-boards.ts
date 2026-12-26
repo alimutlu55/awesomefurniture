@@ -9,7 +9,7 @@ import { cabinetDoors, doorSpaces, type DoorOpening } from '../../../furniture/d
 import { autoLeafCount, leafTooTall, tooWideForDoors, type DoorArea } from '../../../furniture/domain/wardrobe/door-leaf';
 import { doorFit } from '../../../furniture/domain/wardrobe/door-fit';
 import { doorOffers } from '../../domain/door-offers';
-import { standsIn } from '../../domain/door-shelves';
+import { spaceStandsIn } from '../../domain/door-shelves';
 import { hang, keptDoor, type TopEdge } from '../../domain/door-plans';
 import { fitting } from '../../../design/domain/wardrobe/fittings';
 import { leafKey, resolveFronts } from '../../../furniture/domain/wardrobe/front-styles';
@@ -62,7 +62,7 @@ export function createOpeningBoardCommands({ studioCtx, getDesign, choose, effec
     const found = [...misfits, ...faults].find(o => o.key === key);
     if (!found) return undefined;
     // Its spaces as the piece has them now: another space of the bay may be parted at a shelf in what Fronts offers.
-    const openings = doorSpaces(studioCtx, state, widths).filter(o => standsIn(o, found.area));
+    const openings = doorSpaces(studioCtx, state, widths).filter(o => spaceStandsIn(o, found.area));
     return openings.length && openings.every(o => o.bay === openings[0]!.bay) ? { ...found, openings } : undefined;
   }
 
