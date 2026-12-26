@@ -13,10 +13,11 @@ import { cabinetDoorLeaves, cabinetDoors, doorJoinAcross, doorSpaces, type Cabin
 import { autoLeafCount, type DoorArea } from '../../furniture/domain/wardrobe/door-leaf';
 import { doorFit } from '../../furniture/domain/wardrobe/door-fit';
 import { doorBuildProblem } from './door-build';
+import { partedAtShelves, partedKey, partsAtShelf, planOnShelves } from './door-shelves';
 import { coverProblem } from '../../furniture/domain/wardrobe/door-contents';
 import { leafWidthProblem, tooWideForDoors } from './door-offers';
 import { areaOf, chunks, columns, halves, hang, keptDoor, topOver, type Block, type TopEdge } from './door-plans';
-import type { DoorShapeResult } from '../../furniture/domain/wardrobe/door-shaping';
+import { doorAt, separateDoor, type DoorShapeResult } from '../../furniture/domain/wardrobe/door-shaping';
 import { leafKey, resolveFronts } from '../../furniture/domain/wardrobe/front-styles';
 import { slides } from '../../furniture/domain/wardrobe/sliding-doors';
 
@@ -28,7 +29,7 @@ export interface DoorColumn {
 }
 export type ColumnDoors = 'none' | 'left' | 'right' | 'pair' | 'split';
 /** A way to close a column: the fronts it makes of the piece, and whether the piece has them now. */
-export interface ColumnChoice { readonly id: ColumnDoors; readonly name: string; readonly doors: Design['doors']; readonly fronts: DesignFronts; readonly current: boolean }
+export interface ColumnChoice { readonly id: ColumnDoors; readonly name: string; readonly doors: Design['doors']; readonly fronts: DesignFronts; readonly inside?: Pick<Design, 'secs' | 'dividers'>; readonly current: boolean }
 
 const NAMES: Readonly<Record<ColumnDoors, string>> = { none: 'No door', left: 'Opens left', right: 'Opens right', pair: '2 doors', split: 'Upper + lower' };
 /** What each way to close a column hangs, in words. */
@@ -51,8 +52,9 @@ export function topAt({ top }: Pick<DoorColumn, 'top'>, x: number): number {
 }
 
 /** The columns of the piece's front that take doors, left to right; none on sliding ones, which run across it all. */
-export function doorColumns(studioCtx: StudioContext, design: Design, widths: readonly number[]): DoorColumn[] {
-  if (slides(design)) return [];
+export function doorColumns(studioCtx: StudioContext, piece: Design, widths: readonly number[]): DoorColumn[] {
+  if (slides(piece)) return [];
+  const { design } = partedAtShelves(studioCtx, piece, widths);
   const built = interiorOf(studioCtx, design), across = doorJoinAcross(studioCtx, design), { reveal } = doorFit(studioCtx, design), hung = hungOn(studioCtx, design, widths);
   const runs = columns(doorSpaces(studioCtx, design, widths).filter(o => !coverProblem(studioCtx, design, widths, [o], built)), across);
   // A door joined over more than one column is chosen as what it covers.
@@ -79,6 +81,9 @@ function blocksOf(studioCtx: StudioContext, design: Design, { openings }: DoorCo
 
 /** What `id` makes of the column `key`: the piece's fronts as they become, or why they cannot. */
 export function columnDoors(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string, id: ColumnDoors): DoorShapeResult {
+  return planOnShelves(studioCtx, design, widths, piece => doorsOn(studioCtx, piece, widths, key, id));
+}
+function doorsOn(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string, id: ColumnDoors): DoorShapeResult {
   const column = doorColumns(studioCtx, design, widths).find(c => c.key === key), blocks = column && blocksOf(studioCtx, design, column, id);
   if (column && !blocks) return { reason: 'There is no board here for an upper and a lower door to meet at.' };
   if (!column || !blocks || (id !== 'none' && !blocks.length)) return { reason: 'There is no space here for a door.' };
@@ -106,8 +111,17 @@ export function columnDoors(studioCtx: StudioContext, design: Design, widths: re
   return problem && problem !== doorBuildProblem(studioCtx, design) ? { reason: problem } : { ...shaped, fronts };
 }
 
+/** The door under `key` as one door on each space it covers; one too tall over a shelf as an upper and a lower door, each as it was. */
+export function separateAt(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string): DoorShapeResult {
+  if (!doorAt(studioCtx, design, widths, key)?.openings.some(o => partsAtShelf(studioCtx, design, widths, o))) return separateDoor(studioCtx, design, widths, key);
+  const at = partedKey(studioCtx, design, widths, key), space = at.split('.').slice(0, 2).join('.'), column = doorColumns(studioCtx, design, widths).find(c => c.openings.some(o => keyOf(o) === space));
+  const split = column && columnDoors(studioCtx, design, widths, column.key, 'split');
+  return split && !('reason' in split) ? split : planOnShelves(studioCtx, design, widths, piece => separateDoor(studioCtx, piece, widths, at));
+}
+
 /** The ways to close the column `key` that fit it, in one order; one door or a pair by its width, and what hangs there now. */
-export function columnChoices(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string): ColumnChoice[] {
+export function columnChoices(studioCtx: StudioContext, piece: Design, widths: readonly number[], key: string): ColumnChoice[] {
+  const { design } = partedAtShelves(studioCtx, piece, widths);
   const column = doorColumns(studioCtx, design, widths).find(c => c.key === key);
   if (!column) return [];
   const there = hungOn(studioCtx, design, widths).filter(d => d.openings.some(o => covers(column.openings, o))), now = signature(there.map(d => d.openings));
@@ -117,9 +131,9 @@ export function columnChoices(studioCtx: StudioContext, design: Design, widths: 
     const blocks = blocksOf(studioCtx, design, column, id), same = !!blocks && signature(blocks) === now;
     const current = same && (id === 'none' || id === 'split' || ((leaf?.type ?? 'hinged') === 'hinged' && (id === 'pair' ? leaf?.of === MAX_LEAVES : leaf?.of === 1 && leaf.hinge === id)));
     // What hangs there is shown as it is, wider than a door may be now or not.
-    if (current) return [{ id, name: NAMES[id], doors: design.doors, fronts: design.fronts ?? {}, current }];
+    if (current) return [{ id, name: NAMES[id], doors: piece.doors, fronts: piece.fronts ?? {}, current }];
     if (id !== 'none' && (!fits || (id === 'pair' ? one : id !== 'split' && !one))) return [];
-    const made = columnDoors(studioCtx, design, widths, key, id);
-    return 'reason' in made ? [] : [{ id, name: NAMES[id], doors: made.doors, fronts: made.fronts, current }];
+    const made = columnDoors(studioCtx, piece, widths, key, id);
+    return 'reason' in made ? [] : [{ id, name: NAMES[id], doors: made.doors, fronts: made.fronts, ...(made.inside ? { inside: made.inside } : {}), current }];
   });
 }

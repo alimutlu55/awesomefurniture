@@ -92,7 +92,7 @@ test('doors made too wide get the divider asked for on them, and close both part
 });
 
 test('where something stands in the way it says what, and nothing is changed', () => {
-  const s = piece({ w: 90, h: 270, secs: [[{ k: 'long', h: 150, y: 0 }], [], [], [], [], []] }), c = commands(s), before = JSON.stringify(s);
+  const s = piece({ w: 90, h: 270, secs: [[{ k: 'long', h: 245, y: 0 }], [], [], [], [], []] }), c = commands(s), before = JSON.stringify(s);
   assert.match(c.boardPreview('0.0', 'shelf', 100)!.reason ?? '', /in the way/);
   assert.equal(c.placeBoard('0.0', 'shelf', 100), false);
   assert.equal(c.said.length, 1);

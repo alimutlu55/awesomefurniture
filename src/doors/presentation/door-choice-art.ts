@@ -34,8 +34,8 @@ export function createDoorChoiceArt({ studioCtx }: { readonly studioCtx: StudioC
 
   const surface = (id: string, decorId: string, scale: number) => boardFill(getDecor(studioCtx, decorId), id, scale);
 
-  return function doorChoiceArt(piece: EditorDesign, widths: readonly number[], { area: column, top: over }: Pick<DoorColumn, 'area' | 'top'>, choice: Pick<ColumnChoice, 'doors' | 'fronts'>): string {
-    const design = { ...piece, doors: choice.doors, fronts: choice.fronts }, scale = Math.min((W - 2 * PAD) / piece.w, (H - 2 * PAD) / piece.h), id = 'dca' + ++cards;
+  return function doorChoiceArt(piece: EditorDesign, widths: readonly number[], { area: column, top: over }: Pick<DoorColumn, 'area' | 'top'>, choice: Pick<ColumnChoice, 'doors' | 'fronts' | 'inside'>): string {
+    const design = { ...piece, ...choice.inside, doors: choice.doors, fronts: choice.fronts }, scale = Math.min((W - 2 * PAD) / piece.w, (H - 2 * PAD) / piece.h), id = 'dca' + ++cards;
     const X = (cm: number) => (W - piece.w * scale) / 2 + cm * scale, Y = (cm: number) => H - PAD - cm * scale;
     const at = (points: readonly { x: number; y: number }[]) => points.map(p => n(X(p.x)) + ' ' + n(Y(p.y))).join('L');
     const box = (a: { x0: number; x1: number; y0: number; y1: number }, look: string) =>

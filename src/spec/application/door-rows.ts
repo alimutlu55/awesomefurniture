@@ -1,14 +1,16 @@
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
-import type { EditorDesign, EditorDivider, EditorItem } from '../../design/domain/wardrobe/editor-design';
+import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { POSSESSION_KEYS } from '../../design/domain/wardrobe/possessions';
 import { doorLayoutRefusals } from '../../doors/domain/door-plans';
 import { cabinetDoors } from '../../furniture/domain/wardrobe/door-layout';
-import { DOOR_LIMITS } from '../../furniture/domain/wardrobe/door-leaf';
+import { tooTallForDoors } from '../../doors/domain/door-shelves';
+import { DOOR_LIMITS, doorHigh } from '../../furniture/domain/wardrobe/door-leaf';
 import { leafKey } from '../../furniture/domain/wardrobe/front-styles';
 import { HINGE_LEAST_EDGE } from '../../furniture/domain/wardrobe/hinge-rules';
 import { fitting } from '../../design/domain/wardrobe/fittings';
+import { boardsOnLine, withShelfAcross, type NoShelf } from '../../furniture/domain/interior/shelf-across';
 import { interiorFloorOf } from '../../furniture/domain/wardrobe/carcass';
-import { wardrobePanelThickness } from '../../catalogue/domain/make/board-values';
+import { wardrobeShelfThickness } from '../../catalogue/domain/make/board-values';
 import { createRoomCounter } from './room-for';
 import type { StepOffer, StepRun } from './spec-step-types';
 
@@ -22,23 +24,14 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 const refuse = (message: string): never => { throw new Error(message); };
 const rulesOf = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorDesign) => createWardrobeGeometry(offer.studioCtx, () => design);
 
-/** A piece whose one door from top to bottom would be too tall to hang. */
-export const tallerThanADoor = (design: EditorDesign): boolean => design.h > DOOR_LIMITS.height;
+/** A piece higher than a door hangs: the two rows are a layout to choose on it, needed or not (doorTooTall says that). */
+export const higherThanADoor = (design: EditorDesign): boolean => design.h > DOOR_LIMITS.height;
 /** Whether doors hang on it now. */
 export const hasDoors = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>): boolean => cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).some(d => d.of > 0);
 
 /** Whether a door hangs on it that is too tall to hang. */
 export const doorTooTall = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>): boolean =>
-  cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).some(d => d.of > 0 && Math.min(d.y1, design.h) - d.y0 > DOOR_LIMITS.height + .01);
-
-/** The loose boards of a bay a shelf board with its underside at `under` meets: one already there, those that are part of
- * it (across one side of an upright), the uprights it cuts, one too near it to build. */
-function boardsAt(design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>, bay: number, under: number, board: number) {
-  const width = rulesOf(offer, design).widths()[bay]!, off = (d: EditorDivider) => Math.abs((d.y ?? 0) - under - board / 2), boards = design.dividers.filter(d => d.i === bay);
-  const there = boards.some(d => d.orientation === 'horizontal' && off(d) < SAME && (d.x0 ?? 0) < SAME && (d.x1 ?? width) > width - SAME);
-  return { there, near: boards.some(d => d.orientation === 'horizontal' && off(d) >= SAME && off(d) < CLEAR), part: there ? [] : boards.filter(d => d.orientation === 'horizontal' && off(d) < SAME),
-    uprights: boards.filter(d => d.orientation === 'vertical' && (d.y0 ?? 0) < under + board && (d.want ?? d.y1 ?? 0) > under + SAME) };
-}
+  cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).some(d => d.of > 0 && tooTallForDoors(doorHigh(offer.studioCtx, design, d) - d.y0));
 
 interface Line { readonly under: number; readonly blocked: readonly string[] }
 /** The heights the line could stand at, its underside above the inside floor, the highest first, each with what is in its way. */
@@ -49,36 +42,13 @@ function lines(design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>, board:
   const to = r1(Math.min(DOOR_LIMITS.height - floor - board, inside - board - Math.max(CLEAR, HINGE_LEAST_EDGE))), from = r1(Math.max(inside * LOWEST, design.h - DOOR_LIMITS.height));
   const heights = [...new Set([to, ...layouts.flat().flatMap(q => [r1(q.relY0), r1(q.relY1), r1(q.relY1 - board)]), ...boards.filter(d => d.orientation === 'horizontal').map(d => r1((d.y ?? 0) - board / 2))])];
   const found = heights.filter(v => v >= from && v <= to).sort((a, b) => b - a).map(under => ({ under, blocked: bays.flatMap(i => {
-    const at = boardsAt(design, offer, i, under, board);
+    const at = boardsOnLine(offer.studioCtx, design, { bay: i, under });
     if (at.there) return [];
     const through = layouts[i]!.findIndex(q => q.relY0 < under - SAME && q.relY1 > under + board + SAME), stands = layouts[i]![through];
     if (stands) return [`In bay ${i + 1} the ${fitting(design.secs[i]![through]!.k)?.name.toLowerCase() ?? 'fitting'} (fitting ${through + 1}) stands from ${r1(stands.relY0)} to ${r1(stands.relY1)}, through the line.`];
     return !at.near ? [] : [`In bay ${i + 1} a loose board is in the line's way.`];
   }) }));
   return { found, from, to };
-}
-
-/** A shelf board across a bay with its underside at `under`: what starts or ends at the line gives up the board's thickness
- * and stays where it is otherwise, and an upright that goes through is cut there, one part under it and one over it. */
-function boardAcross({ design, offer }: StepRun, bay: number, under: number, board: number): void {
-  const rules = rulesOf(offer, design), over = r1(under + board), width = rules.widths()[bay]!, items = design.secs[bay]!, name = (item: EditorItem) => fitting(item.k)?.name.toLowerCase() ?? 'fitting';
-  for (const [j, q] of rules.computeLayout(bay).map(q => ({ ...q })).entries()) {
-    const item = items[j]!, h = q.relY0 >= over - .01 ? q.h : q.relY0 >= under - SAME ? q.relY1 - over : Math.min(q.h, under - q.relY0);
-    if (h < q.h - SAME && h < rules.effectiveMin(item.k) - .01) {
-      refuse(`The ${name(item)} in bay ${bay + 1}, from ${r1(q.relY0)} to ${r1(q.relY1)}, is as low as it goes: it has no ${r1(q.h - h)} cm to give a shelf board at ${r1(under + board / 2)}.`);
-    }
-    item.h = h;
-    // What stands on the line and higher is kept at its height, whatever gives way under it.
-    if (q.relY0 >= under - SAME) Object.assign(item, { x: q.x0, y: Math.max(q.relY0, over) });
-  }
-  const { uprights, part } = boardsAt(design, offer, bay, under, board);
-  design.dividers = [...design.dividers.filter(d => !uprights.includes(d) && !part.includes(d)),
-    { i: bay, orientation: 'horizontal', x0: 0, x1: width, y: r1(under + board / 2), area: { x0: 0, x1: width, y0: 0, y1: rules.ih(bay) } },
-    ...uprights.flatMap(({ want, ...d }) => {
-      const { id: _id, ...upper } = d;
-      return [...((d.y0 ?? 0) < under - SAME ? [{ ...d, y1: under }] : []), { ...upper, y0: over, ...(want === undefined ? {} : { want }) }];
-    })];
-  if (!rules.sectionLayoutValid(bay) || !design.dividers.every((d, k) => d.i !== bay || rules.dividerValid(d, k))) refuse(`What stands in bay ${bay + 1} leaves no room for a shelf board at ${r1(under + board / 2)}.`);
 }
 
 /** One door over all a bay has under the line, and one over all it has above it, whatever other boards or uprights part them. */
@@ -108,12 +78,22 @@ function takenAt(design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>, from
   return bays.every(Boolean) ? `Bay ${bays.map((at, i) => i ? `bay ${i + 1} at ${at}` : `1 takes it at ${at}`).join(', ')}.` : undefined;
 }
 
+/** Why a bay takes no shelf board at `at`, in words. */
+function noShelf(design: EditorDesign, bay: number, at: number, { lacks }: NoShelf): string {
+  if (!lacks) return `What stands in bay ${bay + 1} leaves no room for a shelf board at ${at}.`;
+  const name = fitting(design.secs[bay]?.[lacks.item]?.k)?.name.toLowerCase() ?? 'fitting';
+  return `The ${name} in bay ${bay + 1}, from ${r1(lacks.y0)} to ${r1(lacks.y1)}, is as low as it goes: it has no ${r1(lacks.cm)} cm to give a shelf board at ${at}.`;
+}
+
 /** The piece with the line at one height: its boards, then its two rows of doors; or why not. */
 function hungAt(step: StepRun, under: number, board: number): string | undefined {
   const { design, commands, offer } = step;
-  try {
-    for (let bay = 0; bay < design.n; bay++) if (!boardsAt(design, offer, bay, under, board).there) boardAcross(step, bay, under, board);
-  } catch (error) { return (error as Error).message; }
+  for (let bay = 0; bay < design.n; bay++) {
+    if (boardsOnLine(offer.studioCtx, design, { bay, under }).there) continue;
+    const made = withShelfAcross(offer.studioCtx, design, { bay, under });
+    if ('lacks' in made) return noShelf(design, bay, r1(under + board / 2), made);
+    Object.assign(design, { secs: made.secs, dividers: made.dividers });
+  }
   commands.layOutDoors('bay');
   if (!hasDoors(design, offer)) return doorLayoutRefusals(offer.studioCtx, design, rulesOf(offer, design).widths()).bay ?? 'No doors hang on it.';
   doorPerHalf(step, interiorFloorOf(offer.studioCtx, design) + under);
@@ -123,7 +103,7 @@ function hungAt(step: StepRun, under: number, board: number): string | undefined
 /** A shelf board at one height in every bay and two rows of doors, or refused with what is in the way: the highest line
  * that closes every bay and loses nothing the piece holds, else the one that comes nearest to it. */
 export function hangInRows(step: StepRun): void {
-  const { design, offer } = step, { studioCtx } = offer, board = wardrobePanelThickness(studioCtx, design), { found, from, to } = lines(design, offer, board);
+  const { design, offer } = step, { studioCtx } = offer, board = wardrobeShelfThickness(studioCtx, design), { found, from, to } = lines(design, offer, board);
   const { countRoom } = createRoomCounter({ studioCtx }), before = structuredClone(design), held = countRoom(before).roomFor ?? {};
   const put = (state: EditorDesign) => { for (const key of Object.keys(design)) delete (design as unknown as Record<string, unknown>)[key]; Object.assign(design, structuredClone(state)); };
   let best: { state: EditorDesign; short: number } | undefined, why: string | undefined;

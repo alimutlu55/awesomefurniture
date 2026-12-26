@@ -42,7 +42,7 @@ test('hinged doors asked for with the wardrobe hang in two rows where one would 
 });
 
 test('one layout of tall doors refused names the one that hangs, and rows names the fitting in its way', async () => {
-  const one = (await start({ for: want, steps: [{ do: 'doors', layout: 'bay' }] })).made;
+  const one = (await start({ width: 130, steps: [{ do: 'bays', count: 2 }, { do: 'doors', layout: 'bay' }] })).made;
   assert.equal(one.ok, false); assert.match(one.problems[0].message, /"rows"/);
   // A bay whose clothes hang through every height the line could stand at.
   const blocked = (await start({ width: 130, steps: [{ do: 'bays', count: 2 }, { do: 'place-fitting', bay: 1, kind: 'seasonal', from: 0, height: 40 },
@@ -52,6 +52,13 @@ test('one layout of tall doors refused names the one that hangs, and rows names 
   const apart = (await start({ width: 160, steps: [{ do: 'bays', count: 2 }, { do: 'place-fitting', bay: 1, kind: 'short', from: 0, height: 90 }, { do: 'place-fitting', bay: 1, kind: 'short', from: 90, height: 90 },
     { do: 'place-fitting', bay: 1, kind: 'seasonal', from: 180, height: 60 }, { do: 'place-fitting', bay: 2, kind: 'long', from: 0, height: 170 }, { do: 'place-fitting', bay: 2, kind: 'seasonal', from: 170, height: 50 }, rows] })).made;
   assert.equal(apart.ok, false); assert.match(apart.problems[0].message, /Bay 1 takes it at 180, bay 2 at 170 or 220 to 226\.\d/, JSON.stringify(apart.problems));
+});
+
+test('one door per bay on what Auto design planned parts at the shelves it has', async () => {
+  const { agent, made, view } = await start({ for: want, steps: [{ do: 'doors', layout: 'bay' }] }), piece = await view();
+  assert.equal(made.ok, true, JSON.stringify(made.problems)); assert.equal(piece.noDoor, undefined, 'no space is left open');
+  assert.ok(Math.max(...piece.fronts.map((f: any) => f.up[1] - f.up[0])) <= DOOR_LIMITS.height);
+  assert.equal((await agent.call('check', { design: made.design })).ready, true);
 });
 
 test('a fitting asked to stand where the one beside it has put it already, or to be as high as it is, stops nothing', async () => {
