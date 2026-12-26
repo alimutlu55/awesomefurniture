@@ -76,7 +76,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     };
     /** TRIAL: every piece that has stood still for a moment is drawn in batches; one a hand is on is drawn part by part. */
     let builtAt = 0, stampSeen = -1;
-    const trial = globalThis.__trial ??= { batch: true, hits: true };
+    const trial = globalThis.__trial ??= { batch: true, hits: true, step: true };
     const batchPieces = () => {
         resources.HM.visible = !trial.hits;
         if (stampSeen !== renderState.buildStamp) { stampSeen = renderState.buildStamp; builtAt = performance.now(); }

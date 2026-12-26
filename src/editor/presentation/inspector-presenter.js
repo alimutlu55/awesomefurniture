@@ -139,7 +139,8 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         if (!fill.hidden) fill.textContent = 'Fill the ' + measureNumber(room) + unitSuffix() + ' gap beside it';
         for (const panel of [shapeInspector, studioPanel, kitchenPanel, roomPanels]) panel?.render();
         sectionsUI();
-        syncDecorPicker($('#fins'), model.activeCabinet().state);
+        // TRIAL: the Fronts panel is not on show while a size slides.
+        if (!(globalThis.__sliding && globalThis.__trial?.step !== false)) syncDecorPicker($('#fins'), model.activeCabinet().state);
         const sliding = slides(model.activeCabinet().state), doors = model.activeCabinet().state.doors; // Sliding doors: their own card (sliding-doors-panel.ts).
         /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-d]')).forEach(b => { const on = !sliding && b.dataset.d === doors; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
         const hang = /** @type {HTMLElement | null} */ (document.querySelector('#door-hang')), cornerSide = /** @type {HTMLElement | null} */ (document.querySelector('#corner-side')), cabState = model.activeCabinet().state;

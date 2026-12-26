@@ -41,9 +41,12 @@ export function createNextSteps({ model, studioCtx }: NextStepsPorts) {
     if (state.secs.every(items => !items.length) && !state.dividers.some(board => board.orientation === 'horizontal')) return { step: 'auto-design', tool: 'auto', key: 'auto:' + id, action: 'Auto design', text: 'Empty inside. Plan it from what you own.' };
     return { step: 'make', tool: 'make', key: 'make:' + id, action: 'Make', text: !isFilled(state) ? 'See how it is built.' : state.doors && state.doors !== 'none' ? 'Filled and closed. See how it is built.' : 'Filled. See how it is built.' };
   }
-  return function nextSteps(selection: string): readonly Suggestion[] {
+  let last: readonly Suggestion[] = [];
+  /** TRIAL: what is offered next waits until the hand lets go of a slider. */
+  return (selection: string) => { const t = globalThis as unknown as { __trial?: { step?: boolean }; __sliding?: boolean }; return last = t.__sliding && t.__trial?.step !== false ? last : nextSteps(selection); };
+  function nextSteps(selection: string): readonly Suggestion[] {
     const { wardrobes, activeWardrobe } = model.scene, piece = wardrobes.find(w => w.id === activeWardrobe), chosen = isPiece(selection);
     if (!piece || !chosen && selection !== 'run') return [];
     return [...(standsInRuns(piece.state) ? toTheWall() : []), ...(chosen ? [ofPiece(piece)] : [])];
-  };
+  }
 }

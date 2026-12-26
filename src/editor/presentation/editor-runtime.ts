@@ -100,6 +100,7 @@ import type { SpecOffer } from '../../spec/application/spec-offer';
 import type { BackgroundWork } from './background-work.ports';
 import { storagePieceSize } from '../../furniture/domain/catalog/stamp';
 import type { FeaturesPort } from '../../setup/domain/features/feature-on';
+import { runBench } from './trial-bench';
 /** Composition root: construct services, connect explicit ports, then mount the UI. */
 export function startEditor(initialScene: EditorScene | undefined, dom: ReturnType<typeof createEditorDom>, shareLink: ((scene: EditorScene) => Promise<string>) | undefined,
     creditsPlatform: CreditsPlatform | undefined, images: ImagesPage | undefined, accountPlatform: AccountPlatform | undefined, cameraPerspective: 'front' | 'scene' | undefined, track: TrackEvent = () => {},
@@ -401,6 +402,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             else camera.frameScene({ instant: true });
         }
         (globalThis as Record<string, unknown>).__fd = { resources, model, renderState, rendering, redraws, changes, selectionState, camera, cameraState, history, sceneCommands, inspector, lifetime, catalog, picking };
+        if (new URLSearchParams(location.search).has('bench')) setTimeout(() => { void runBench({ resources, model, rendering, root: resources.cv.getRootNode() as ShadowRoot }); }, 1500);
         return {
             // While the welcome previews a space, the design saved and reported is still the one it opened over.
             snapshot: model.snapshot, viewport, replaceDesign, playAssembly: experience.playAssembly, scene: () => experience.persisted() ?? model.scene,

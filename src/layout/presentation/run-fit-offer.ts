@@ -73,7 +73,9 @@ export function withRunFitOffer<P extends { render(): void }>(panel: P, ports: R
     const furniture = selectionState.viewMode !== 'studio' && !selectionState.room, run = furniture ? runLength(model.scene) : null;
     // The panel is the kitchen's while no unit is selected; a unit selected, it is that unit's Size again.
     if (left.dataset.runSize !== undefined && (!run || selectionState.focusOn || left.dataset.contextSection !== 'resize')) delete left.dataset.runSize;
-    const gap = furniture ? fittableGap(model.scene) : null;
+    const trial = globalThis as unknown as { __trial?: { step?: boolean }; __sliding?: boolean };
+    // TRIAL: what the run could take waits until the hand lets go of a slider.
+    const gap = furniture && !(trial.__sliding && trial.__trial?.step !== false) ? fittableGap(model.scene) : null;
     button.hidden = !gap;
     if (gap && run?.wall) button.textContent = 'Fit to wall · ' + lengthWithUnit(run.wall);
     // The app decides: where the whole kitchen can be fitted, that is the one thing offered, not widening this one unit.

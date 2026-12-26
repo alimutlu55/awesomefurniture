@@ -38,13 +38,14 @@ export function bindSizeSlider<Edit extends SliderEdit>({ range, lifetime, histo
   let edit: Edit | null = null;
   const start = () => {
     if (edit) return edit;
-    edit = history.begin(); sliding.add(range); range.toggleAttribute?.('data-smart-guide-active', true); started(edit);
+    edit = history.begin(); sliding.add(range); (globalThis as Record<string, unknown>).__sliding = true; range.toggleAttribute?.('data-smart-guide-active', true); started(edit);
     return edit;
   };
   const finish = (cancel = false) => {
     const ending = edit;
     if (!ending) return;
     edit = null;
+    (globalThis as Record<string, unknown>).__sliding = false;
     changes.together(() => {
       if (cancel) ending.cancel(); else commit();
       sliding.delete(range); range.toggleAttribute?.('data-smart-guide-active', false); finished();

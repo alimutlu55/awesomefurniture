@@ -117,11 +117,15 @@ export function createLabelLayout({
         let bar = null;
         const around = { r, sizes: standing(r), handles: [], bottomOf: l => scrubberBottom(l.el, r, () => bar ??= toolbarBox(r)), view: {
             left, right, height: r.height, holds: (x, w) => x - w / 2 >= left && x + w / 2 <= right, within: (x, w) => Math.max(left + w / 2, Math.min(right - w / 2, x)) } };
-        renderState.labs.sort((a, b) => rank(b) - rank(a)).forEach(l => {
+        // TRIAL: every label is shown or hidden, then all are measured, then all are moved: the page is laid out once, not once for each.
+        const placing = renderState.labs.sort((a, b) => rank(b) - rank(a)).map(l => {
             const at = onPage(l.p, l.owner, r), seen = visible(l, at);
             show(l, !seen ? 'none' : has(l, 'wardrobe-actions') ? 'flex' : 'block');
+            return { l, at, seen };
+        }), sizes = globalThis.__trial?.step === false ? null : new Map(placing.filter(({ seen }) => seen).map(({ l }) => [l, labelSize(l)]));
+        placing.forEach(({ l, at, seen }) => {
             if (!seen) { if (l.rulerNode) l.rulerNode.style.display = 'none'; return; }
-            const spot = spotOf(l, at, labelSize(l), around);
+            const spot = spotOf(l, at, sizes?.get(l) ?? labelSize(l), around);
             if (!spot) { l.el.style.display = 'none'; return; }
             if (l.rulerLayout) { l.rulerLayout.x = spot.x; l.rulerLayout.y = spot.y; }
             move(l, spot, l.canvasScale === undefined ? '' : ` scale(${l.canvasScale})`);

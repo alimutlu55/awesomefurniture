@@ -169,7 +169,17 @@ export function legacyPartStock(studioCtx: StudioContext, carcassDecorId: string
  * out past are cut (top-board.ts). The ends seen from outside are banded last, once every board is in its place (outer-ends.ts). Its filler strips
  * at walls and ceiling stand outside it (strip-boards.ts).
  */
+const asked = new Map<string, MountedBoard[]>();
+/** TRIAL: the boards of a design are worked out once for the same design. */
 export function cabinetBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: readonly FaceWidth[] = []): MountedBoard[] {
+  if ((globalThis as unknown as { __trial?: { step?: boolean } }).__trial?.step === false) return boardsOf(studioCtx, design, faceWidths);
+  const key = JSON.stringify([design, faceWidths]), known = asked.get(key);
+  if (known) return [...known];
+  const made = boardsOf(studioCtx, design, faceWidths);
+  asked.set(key, made); if (asked.size > 64) asked.delete(asked.keys().next().value!);
+  return [...made];
+}
+function boardsOf(studioCtx: StudioContext, design: EditorDesign, faceWidths: readonly FaceWidth[] = []): MountedBoard[] {
   const plain = cutBoards(studioCtx, design, faceWidths, []), doors = overlaysFronts(design) ? [] : hingesInTheWay(studioCtx, design, plain, piecefronts(studioCtx, design, faceWidths).fronts);
   const cut = doors.length ? cutBoards(studioCtx, design, faceWidths, doors) : plain;
   const topped = withOwnTop(studioCtx, design, cut, mm => legacyPartStock(studioCtx, resolveMaterials(design).carcassDecorId, mm));
