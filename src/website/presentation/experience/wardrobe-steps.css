@@ -1,31 +1,31 @@
-/* Guided wardrobe planning uses the same warm surfaces as the start options. */
-.wp-planner{--ink:#262521;--mute:#68655d;--panel:#faf9f5;--line:#ded9ce;--bg:#fffefa;
+/* Guided wardrobe planning has the look of the start question. */
+.wp-planner{--bg:var(--bar-ground);
  position:absolute;inset:0;z-index:90;display:flex;align-items:center;justify-content:flex-start;padding:24px;
  font:14px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:transparent;touch-action:none}
 .wp-planner> :is(.ph,.page-top,.mobile-sheet-handle),.wp-planner [hidden],.wp-planner :empty.wp-copy{display:none!important}
 .wp-panel{position:relative;display:flex;flex-direction:column;max-height:100%;width:420px;flex:none;background:var(--panel);
- border:1px solid var(--line);border-radius:28px;box-shadow:0 16px 54px #45392312;overflow:hidden}
+ border:1px solid var(--line);border-radius:var(--bar-corner);box-shadow:var(--bar-shadow);overflow:hidden}
 .wp-panel button{cursor:pointer;touch-action:manipulation}
-.wp-panel button:focus-visible,.wp-surface button:focus-visible{outline:3px solid #67785c;outline-offset:-3px}
+.wp-panel button:focus-visible,.wp-surface button:focus-visible{outline:2px solid var(--bar-on);outline-offset:-3px}
 .wp-top{display:flex;align-items:center;gap:14px;padding:12px 24px 12px 32px;border-bottom:1px solid var(--line)}
 .wp-top strong{letter-spacing:-.03em;font-size:17px}
 .wp-top span{padding-left:14px;border-left:1px solid var(--line);color:var(--mute)}
-.wp-top .xp-close{margin-left:auto;background:#edeae3;border:0;border-radius:50%;width:44px;height:44px;font-size:21px}
+.wp-top .xp-close{margin-left:auto;background:var(--bar-soft);border:0;border-radius:50%;width:44px;height:44px;font-size:21px}
 .wp-progress{display:flex;list-style:none;padding:0;margin:18px 22px 0;gap:6px}
 .wp-progress li{display:flex;align-items:center;gap:8px;flex:auto;color:var(--mute);font-size:12px;font-weight:550}
 .wp-progress li:not(:last-child):after{content:"";flex:1;height:1px;background:var(--line);margin-left:6px}
 .wp-progress li:last-child{flex:none}
-.wp-progress i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;background:#ebe8e1}
+.wp-progress i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;background:var(--bar-soft)}
 .wp-progress [aria-current]{color:var(--ink);font-weight:650}
-.wp-progress [aria-current] i{background:var(--ink);color:white}
-.wp-progress [data-done] i{background:#67785c;color:white}
+.wp-progress [aria-current] i{background:var(--ink);color:var(--bar-on-ink)}
+.wp-progress [data-done] i{background:#67785c;color:var(--bar-on-ink)}
 .wp-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px 22px 22px;scrollbar-width:thin}
 .wp-body h1{font-size:30px;line-height:1.16;letter-spacing:-.03em;margin:0}
 .wp-copy,.wp-result p{font-size:15px;margin:6px 0 20px;color:var(--mute)}
 .wp-panel .xp-spaces{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.wp-panel .xp-space{background:#fffefa;position:relative;gap:8px;padding:5px 5px 12px;border:1px solid var(--line);border-radius:16px}
+.wp-panel .xp-space{background:var(--bar-ground);position:relative;gap:8px;padding:5px 5px 12px;border:1px solid var(--line);border-radius:16px}
 .wp-panel .xp-space[aria-checked=true]{box-shadow:0 0 0 2px var(--ink)}
-.wp-panel .xp-space[aria-checked=true]:after{content:"✓";position:absolute;top:10px;right:10px;width:24px;height:24px;display:grid;place-items:center;background:var(--ink);color:white;border-radius:50%}
+.wp-panel .xp-space[aria-checked=true]:after{content:"✓";position:absolute;top:10px;right:10px;width:24px;height:24px;display:grid;place-items:center;background:var(--ink);color:var(--bar-on-ink);border-radius:50%}
 .wp-panel .xp-art{max-height:78px}
 .wp-panel .xp-space b{font-size:14px;font-weight:600}
 .wp-panel .xp-size fieldset{margin-top:20px;gap:12px}
@@ -38,15 +38,15 @@
 .wp-panel .xp-thing{background:var(--bg);border:1px solid var(--line);padding:6px;gap:8px;opacity:1}
 .wp-panel .xp-thing>svg{background:#f0ebe1;color:#725939;border-radius:50%}
 .wp-panel .xp-thing span{font-size:14px}
-.wp-panel .xp-count{background:#f2efe9}
+.wp-panel .xp-count{background:var(--bar-soft)}
 .wp-panel .xp-count button{width:44px;height:44px}
-.wp-panel .xp-count button:hover,.wp-panel .xp-back:hover,.wp-top .xp-close:hover{background:#e8e3da}
+.wp-panel .xp-count button:hover,.wp-panel .xp-back:hover,.wp-top .xp-close:hover{background:var(--bar-seen)}
 .wp-panel .xp-foot{position:static;flex:none;margin:0;gap:14px;padding:16px 32px;border-top:1px solid var(--line)}
 .wp-panel .xp-total{order:1;text-align:right;font-size:13px}
 .wp-panel .xp-foot button{min-height:46px;border-radius:28px;padding:0 22px}
 .wp-panel .xp-back{border:1px solid var(--line)}
 .wp-panel .xp-foot .xp-next{order:2;min-width:132px}
-.wp-panel .xp-foot .xp-next:hover:not(:disabled){background:#45433e}
+.wp-panel .xp-foot .xp-next:hover:not(:disabled){background:var(--bar-on)}
 .wp-panel .xp-problem{scroll-margin-bottom:0}
 .wp-surface{display:none}
 .wp-planner[data-step=review] .wp-panel{width:378px;flex:none}

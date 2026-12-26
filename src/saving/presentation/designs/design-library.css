@@ -1,39 +1,38 @@
-:host{--panel:#faf8f3;--ink:#302d26;--mute:#777268;--line:#dfd9ce;--soft:#ece8df;--green:#52684b;--paper:#f5f2eb;--glass:rgba(255,254,251,.94);
- --rim:0 0 0 .5px rgba(60,48,28,.09),0 1px 2px rgba(60,48,28,.04),0 6px 20px rgba(60,48,28,.09);
+/* In the look of the app (look.css), which stands before this sheet. */
+:host{--panel:var(--bar-ground);--ink:var(--bar-on);--mute:var(--bar-mute);--soft:var(--bar-soft);--paper:var(--bar-paper);--rim:inset 0 0 0 1px var(--bar-edge),var(--bar-shadow);
  position:fixed;inset:0;z-index:90;display:block;color:var(--ink);background:var(--paper);
  font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:light}
 :host([hidden]){display:none!important}*{box-sizing:border-box}[hidden]{display:none!important}
-:host([data-theme="dark"]){--panel:#201e1a;--ink:#f1ece2;--mute:#b4ac9d;--line:#494439;--soft:#363127;--green:#b7c9a6;--paper:#16140f;--glass:rgba(48,44,36,.94);
- --rim:0 0 0 .5px rgba(255,246,226,.14),0 6px 20px rgba(0,0,0,.4);color-scheme:dark}
+:host([data-theme="dark"]){color-scheme:dark}
 button,input{font:inherit;color:inherit}button{min-height:44px;border:0;border-radius:10px;background:transparent;padding:10px 12px;cursor:pointer}
-button:hover{background:var(--soft)}button:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+button:hover{background:var(--soft)}button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 button:disabled{opacity:.4;cursor:default}.page{height:100%;overflow:auto;overscroll-behavior:contain}
 .content{max-width:720px;margin:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 26px calc(130px + env(safe-area-inset-bottom,0px))}
 svg{display:block;width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.glass,.glass:hover{background:var(--glass);box-shadow:var(--rim)}
+.glass,.glass:hover{background:var(--panel);box-shadow:var(--rim)}
 
-/* The way back to the current design, and the two tabs: the top edge of the list they switch. */
+/* The way back to the current design, and the two tabs: one bar, as the editor's switch. */
 header{display:flex;align-items:center;gap:12px;margin-bottom:14px}h1{flex:1;margin:0;font-weight:580;font-size:27px;letter-spacing:-.9px}h1:focus{outline:none}
 .back{display:grid;place-items:center;width:46px;height:46px;flex:none;padding:0;border-radius:50%}
-.tabs{position:relative;flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
-.tabs::after{content:"";position:absolute;left:0;bottom:-1.5px;width:50%;height:2px;border-radius:1px;background:var(--ink);transition:transform .28s cubic-bezier(.3,.7,.2,1)}
-.tabs:has(>:last-child[aria-selected="true"])::after{transform:translateX(100%)}
-.tabs button{min-height:50px;padding:0;border-radius:12px 12px 0 0;color:var(--mute);font-size:16px;font-weight:500;line-height:1.1;letter-spacing:-.3px}
-.tabs button:hover{background:none;color:var(--ink)}.tabs button:active{background:var(--soft)}.tabs button:focus-visible{outline-offset:-4px}
-.tabs [aria-selected="true"]{color:var(--ink);font-weight:600}
+.tabs{box-sizing:border-box;min-width:0;height:var(--bar-high);display:flex;align-items:center;gap:2px;margin:auto;padding:0 5px;border-radius:var(--bar-round);background:var(--panel);box-shadow:var(--rim)}
+/* As the way back at the left, so the tabs stand in the middle. */
+header:has(>.tabs):has(>.back:not([hidden]))::after{content:"";width:46px;flex:0 1 auto}
+.tabs button{min-height:0;height:var(--bar-press);padding:0 16px;border-radius:var(--bar-round);color:var(--mute);font:var(--bar-font);white-space:nowrap}
+.tabs button:hover{background:none;color:var(--ink)}
+.tabs [aria-selected="true"],.tabs [aria-selected="true"]:hover{background:var(--bar-on);color:var(--bar-on-ink)}
 .tabs i{display:inline-block;width:8px;height:8px;margin-left:3px;border-radius:50%;background:#c4623a;overflow:hidden;text-indent:20px;vertical-align:middle}
 
 /* The designs. The current one, or the chosen one, stands on a ground of its own. */
 .list{display:grid;gap:4px;margin:0 -10px}
-.design{display:flex;align-items:center;gap:14px;width:100%;min-width:0;min-height:88px;padding:10px;border-radius:20px;text-align:left}
+.design{display:flex;align-items:center;gap:14px;width:100%;min-width:0;min-height:88px;padding:10px;border-radius:var(--bar-corner);text-align:left}
 .design:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
-.design:is([aria-current="true"],[aria-pressed="true"]){background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.design:is([aria-current="true"],[aria-pressed="true"]){background:var(--panel);box-shadow:var(--rim)}
 .design:disabled{opacity:1;cursor:wait}.design:disabled .copy{opacity:.7}
 /* What can be done with one design stands behind its ⋮, on the end of its card. */
 .design-card{position:relative;min-width:0}.design:not(.selecting){padding-right:58px}
 .more{position:absolute;right:7px;top:50%;display:grid;place-items:center;width:44px;height:44px;margin-top:-22px;padding:0;border-radius:50%;color:var(--mute)}
 .more:is(:hover,[aria-expanded="true"]){background:var(--soft);color:var(--ink)}.more svg{stroke-width:2.6}
-.design-menu{position:absolute;right:7px;top:calc(50% + 26px);z-index:2;display:grid;min-width:172px;padding:6px;border-radius:18px;background:var(--panel);box-shadow:var(--rim),0 12px 36px rgba(60,48,28,.16)}
+.design-menu{position:absolute;right:7px;top:calc(50% + 26px);z-index:2;display:grid;min-width:172px;padding:6px;border-radius:18px;background:var(--panel);box-shadow:var(--rim),var(--bar-lift)}
 .design-menu.up{top:auto;bottom:calc(50% + 26px)}.design-menu button{padding:0 14px;border-radius:13px;font-size:15px;text-align:left}
 .preview-frame{position:relative;display:grid;place-items:center;width:72px;height:68px;flex:none;border-radius:12px;background:var(--soft);overflow:hidden}
 .preview-frame:not(:has(img[src])):not(.ui-loading-surface)::before{content:"";width:26px;height:32px;border:1px solid var(--mute);border-radius:3px;opacity:.3}
@@ -49,18 +48,17 @@ header{display:flex;align-items:center;gap:12px;margin-bottom:14px}h1{flex:1;mar
 .tools>*{height:50px;pointer-events:auto}.tools>button{display:grid;place-items:center;width:50px;flex:none;padding:0;border-radius:50%}
 .select[aria-pressed="true"],.new,.new:hover{background:var(--ink);color:var(--paper)}.new{margin-left:auto}
 .find{flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding-left:17px;border-radius:25px;color:var(--mute);cursor:text}
-.find:focus-within{outline:2px solid var(--green);outline-offset:2px}
+.find:focus-within{outline:2px solid var(--ink);outline-offset:2px}
 .search{flex:1;min-width:0;height:100%;padding:0 16px 0 0;border:0;border-radius:25px;background:none;color:var(--ink);font-size:16px;letter-spacing:-.2px;text-overflow:ellipsis;-webkit-appearance:none;appearance:none}
 .search:focus-visible{outline:none}.search::placeholder{color:var(--mute);opacity:1}
 .managebar{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-around;padding:0 6px;border-radius:25px}
-.managebar button{min-width:0;padding:0 8px;font-size:14px;font-weight:500;border-radius:22px}.danger{color:#b04f40}
+.managebar button{min-width:0;padding:0 8px;font-size:14px;font-weight:500;border-radius:22px}.danger{color:var(--bar-bad)}
 
 .note{font-size:12px;color:var(--mute);margin-top:24px;max-width:390px}
 .empty{padding:56px 0;text-align:center}.empty h2{font-size:22px;margin-bottom:10px}.empty p{font-size:13px;color:var(--mute);margin-bottom:22px}
-.primary{background:var(--ink);color:var(--panel)}.primary:hover{background:var(--ink);filter:brightness(1.15)}
-.message{font-size:13px;color:var(--mute);margin:0;padding:10px 0;overflow-wrap:anywhere}.error{color:#b04f40}.retry{font-size:12px;text-decoration:underline}
+.primary{padding:0 18px;border-radius:var(--bar-round);background:var(--ink);color:var(--bar-on-ink);font:var(--bar-font)}.primary:hover{background:var(--ink);filter:brightness(1.15)}
+.message{font-size:13px;color:var(--mute);margin:0;padding:10px 0;overflow-wrap:anywhere}.error{color:var(--bar-bad)}.retry{font-size:12px;text-decoration:underline}
 .list>.message{padding-inline:10px}.status{font-size:12px;min-height:20px;color:var(--mute)}.message:empty,.status:empty{display:none}
 @media(max-width:700px){.content{padding-inline:20px}.tools{padding-inline:20px}}
-@media(max-width:370px){.content{padding-inline:16px}.tools{padding-inline:16px;gap:8px}header{gap:8px}.tabs button{font-size:15px}
+@media(max-width:370px){.content{padding-inline:16px}.tools{padding-inline:16px;gap:8px}header{gap:8px}.tabs button{padding:0 11px}
  .copy strong{font-size:15px}.managebar button{padding:0 5px;font-size:12.5px}}
-@media(prefers-reduced-motion:reduce){.tabs::after{transition:none}}
