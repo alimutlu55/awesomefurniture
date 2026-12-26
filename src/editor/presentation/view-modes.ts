@@ -18,18 +18,41 @@ interface ViewModePorts {
     backTo?: (names: number) => void;
 }
 
+/** The mark behind the pressed button of a track (`.seg-mark`) goes to it: over the screen when another is pressed, at once
+ *  when the words or the window have another size. */
+function bindMark(track: HTMLElement): () => void {
+    const mark = track.querySelector<HTMLElement>('.seg-mark'), Resize = track.ownerDocument.defaultView?.ResizeObserver;
+    const place = () => {
+        const pressed = track.querySelector<HTMLElement>('[aria-pressed="true"]');
+        if (!mark || !pressed) return;
+        mark.style.width = `${pressed.offsetWidth}px`;
+        mark.style.transform = `translateX(${pressed.offsetLeft}px)`;
+    };
+    if (mark && Resize) {
+        const sized = new Resize(() => {
+            mark.style.transition = 'none';
+            place();
+            void mark.offsetWidth;
+            mark.style.transition = '';
+        });
+        track.querySelectorAll('button').forEach(button => sized.observe(button));
+    }
+    return place;
+}
+
 /**
- * The switch at the top: the layer that is worked on, the room or the furniture, after the two a trail of what is chosen in it, and
- * under them how it is seen, as a plan or as the model. A layer owns what can be selected; how it is seen says nothing of
+ * The switch at the top: the layer that is worked on, the room or the furniture, how it is seen, as a plan or as the model, and
+ * under them a trail of what is chosen in the layer. A layer owns what can be selected; how it is seen says nothing of
  * that, and neither changes the design, its history or where the camera stands.
  */
 export function createViewModes({ dom, selectionState, changes, inspector, shell, planner, lifetime, onStudioFormatChange, allowStudio = true, endTools, path = () => [], backTo = () => {} }: ViewModePorts) {
     const { $ } = dom;
     const switcher = $('#view-modes');
-    let named = '';
+    const marks: (() => void)[] = [];
+    let named = '', trail: HTMLElement | undefined;
 
     if (!allowStudio) {
-        switcher?.querySelectorAll?.('button[data-view-mode]').forEach(button => button.remove());
+        switcher?.querySelectorAll?.('button[data-view-mode],.seg-mark').forEach(part => part.remove());
     } else if (switcher?.querySelector && switcher?.appendChild && dom.document?.createElement) {
         let formatSeg = switcher.querySelector<HTMLSpanElement>('.studio-format-seg');
         if (!formatSeg) {
@@ -38,21 +61,25 @@ export function createViewModes({ dom, selectionState, changes, inspector, shell
             formatSeg.setAttribute('role', 'group');
             formatSeg.setAttribute('aria-label', 'View');
             formatSeg.innerHTML = `
-                <button type="button" data-studio-format="2d" aria-pressed="false">2D</button>
-                <button type="button" data-studio-format="3d" aria-pressed="true">3D</button>
+                <i class="seg-mark" aria-hidden="true"></i>
+                <button type="button" data-studio-format="2d" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M2.5 8h11M8 2.5v11"/></svg><span>2D</span></button>
+                <button type="button" data-studio-format="3d" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 13.5 5v6L8 14.2 2.5 11V5L8 1.8Z"/><path d="M8 8.2 13.5 5M8 8.2 2.5 5M8 8.2v6"/></svg><span>3D</span></button>
             `;
             switcher.appendChild(formatSeg);
         }
+        trail = dom.document.createElement('span');
+        trail.className = 'chosen-trail';
+        switcher.appendChild(trail);
+        for (const track of [switcher.querySelector<HTMLElement>('.layer-seg'), formatSeg]) if (track) marks.push(bindMark(track));
     }
 
-    /** What is chosen, as a trail after the layers: these stay where they are, and the one that is worked on stays lit. */
+    /** What is chosen, as a trail under the switch, which stays as it is. */
     function showPath() {
         const names = path(), now = JSON.stringify([selectionState.viewMode, names]);
         if (now === named) return;
         named = now;
         const focus = (switcher.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement | null, step = switcher.contains(focus) ? focus?.dataset.chosen : undefined;
-        switcher.querySelectorAll('[data-chosen]').forEach(step => step.remove());
-        [...switcher.querySelectorAll('[data-view-mode]')].at(-1)?.after(...names.map((name, i) => {
+        trail?.replaceChildren(...names.map((name, i) => {
             const step = dom.document.createElement('button');
             step.type = 'button';
             step.className = 'tb';
@@ -81,6 +108,7 @@ export function createViewModes({ dom, selectionState, changes, inspector, shell
                 button.setAttribute('aria-pressed', String(button.dataset.studioFormat === selectionState.studioView));
             }
         });
+        marks.forEach(place => place());
         if (allowStudio) showPath();
     };
 
