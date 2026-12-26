@@ -5,6 +5,7 @@ import type { ExperienceDocument, ExperienceLifetime } from './lifetime.ports';
 import { mountMobileSheet } from '../../../kit/presentation/mobile-sheet.js';
 import { animateMobileSheetClose } from '../../../kit/presentation/mobile-sheet-motion.js';
 import { createPageHead, pageTop } from '../../../kit/presentation/page-head';
+import { besideRoom } from '../../../kit/presentation/panel-over-room';
 
 /** What a design holds of what was asked, summed over its wardrobes, possession by possession. Pure. */
 export function fitSummary(report: Pick<SceneReport, 'wardrobes'>) {
@@ -92,6 +93,6 @@ export function createReveal(ports: RevealPorts) {
   });
   /** Gives keyboard focus to the primary action after the welcome closes. */
   const focus = () => card.querySelector<HTMLElement>('.xp-primary')?.focus({ preventScroll: true });
-  lifetime.listen(card, 'keydown', e => { if ((e as KeyboardEvent).key === 'Escape' && !card.closest('[data-left-bar]')) hide(); });
+  lifetime.listen(card, 'keydown', e => { if ((e as KeyboardEvent).key === 'Escape' && !besideRoom(card)) hide(); });
   return { show, hide, focus, isOpen: () => card.classList.contains('show'), dispose() { card.remove(); } };
 }

@@ -25,7 +25,7 @@ export function fixtureProblems(studio: Studio, f: StudioFixture): string[] {
   const out = [
     ...range('width', type.limits.width, f.width, name),
     ...range('depth', type.limits.depth, f.depth, name),
-    ...range(kind.height.label.toLowerCase(), type.limits.height, f.height, name),
+    ...range(kind.heightLabel.toLowerCase(), type.limits.height, f.height, name),
   ];
   for (const group of ['ceramic', 'metal', 'front'] as const satisfies readonly FinishGroup[]) {
     const id = f[group];

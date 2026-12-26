@@ -86,8 +86,8 @@ export interface FixtureKind {
   readonly setups?: readonly FixtureSetup[];
   /** The setup a new one starts with (else its first type). */
   readonly start?: string;
-  /** What its height field sets, and the field's hint. */
-  readonly height: { readonly label: string };
+  /** What its height is called: where it is measured to. */
+  readonly heightLabel: string;
   /** Free floor in front of it to use it, and from its side to a wall: advice, never enforced. Centimetres. */
   readonly use: number;
   readonly side: number;
@@ -121,7 +121,7 @@ export const FIXTURES = [
       { id: 'wall-hung-in-wall', name: 'Wall-hung', note: 'Frame in the wall', type: 'wall-hung', boxing: 'none' },
     ],
     start: 'wall-hung',
-    height: { label: 'Seat height' },
+    heightLabel: 'Seat height',
     use: 60, side: 20, finishes: ['ceramic', 'metal'],
   },
   {
@@ -137,7 +137,7 @@ export const FIXTURES = [
       { id: 'countertop', name: 'Countertop', size: { width: 90, depth: 46, height: 92 },
         limits: { width: [50, 180], depth: [35, 60], height: [80, 105] }, extent: s => ({ bottom: s.height - 62, top: s.height }), cabinet: true, hardware: ['hanger'] },
     ],
-    height: { label: 'Rim height' },
+    heightLabel: 'Rim height',
     use: 70, side: 20, finishes: ['ceramic', 'metal', 'front'], tap: true,
   },
   {
@@ -151,7 +151,7 @@ export const FIXTURES = [
       { id: 'wall', name: 'Wall mirror', note: '200 × 180, top at 210 cm', size: { width: 200, depth: 1, height: 210 },
         limits: { width: [60, 400], depth: [1, 6], height: [190, 250] }, extent: s => ({ bottom: s.height - 180, top: s.height }), hardware: ['bracket'] },
     ],
-    height: { label: 'Top edge' },
+    heightLabel: 'Top edge',
     use: 0, side: 0, finishes: ['metal'], hangs: true,
   },
   {
@@ -163,7 +163,7 @@ export const FIXTURES = [
       { id: 'low', name: 'Children\'s rail', note: 'Top at 122 cm', size: { width: 90, depth: 8, height: 122 },
         limits: { width: [30, 300], depth: [5, 15], height: [100, 200] }, extent: s => ({ bottom: s.height - 12, top: s.height }), hardware: ['bracket'] },
     ],
-    height: { label: 'Top edge' },
+    heightLabel: 'Top edge',
     use: 40, side: 0, finishes: ['front', 'metal'], hangs: true,
   },
 ] as const satisfies readonly FixtureKind[];

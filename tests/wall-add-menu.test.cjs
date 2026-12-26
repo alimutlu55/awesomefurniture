@@ -87,7 +87,7 @@ test('Add to wall does not include the All tab or force wardrobe items', () => {
 });
 
 test('a phone\'s Add for the room has a tab for all that goes in it, doors and windows first', () => {
-    const { roomTabs } = require('../src/editor/presentation/add-menu-presenter.js');
+    const { roomTabs } = require('../src/layout/presentation/room-groups.ts');
     assert.deepEqual(roomTabs('studio', true), ['openings', 'room', 'ceilings', 'utilities', 'fixtures', 'furnishings']);
     assert.deepEqual(roomTabs('studio', false).slice(0, 2), ['room', 'openings'], 'with no room yet the rooms come first');
     assert.deepEqual(roomTabs('wall', true), ['utilities', 'openings', 'ceilings', 'fixtures']);

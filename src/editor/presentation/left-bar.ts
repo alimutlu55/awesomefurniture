@@ -2,6 +2,7 @@ import { leftBarSection, sectionLabel, sectionOf, sectionsFor, sectionTool, stay
 import { icon } from '../../kit/presentation/editor-format.js';
 import type { Choice, createLeftBarChoice } from './left-bar-choice';
 import type { createLeftBarPanels } from './left-bar-panels';
+import { panelsOverRoom } from '../../kit/presentation/panel-over-room';
 
 export interface LeftBarPorts {
   readonly document: Pick<Document, 'createElement'>;
@@ -144,9 +145,9 @@ export function createLeftBar({ document, app, rail, foot, wide, panels, choice,
   /** After anything: an open panel is about what is chosen, or it closes. */
   function settle() {
     if (opening) return;
-    if (!stands()) { if (app.hasAttribute('data-left-bar')) panels.close(); draw(); return; }
+    if (!stands()) { if (!panelsOverRoom(app)) panels.close(); draw(); return; }
     // The bar has just come, the window being wide enough now: what is open was a sheet, and opens again as a panel.
-    const came = !app.hasAttribute('data-left-bar');
+    const came = panelsOverRoom(app);
     if (came) draw();
     const picking = app.classList.contains('picking');
     if (picking && !busy) panels.close();

@@ -1,4 +1,5 @@
 import { esc } from './editor-format.js';
+import { besideRoom } from './panel-over-room';
 
 const PREVIEW = 6, PAGE = 12;
 
@@ -34,7 +35,7 @@ export function createCardRail(document: Document, { title, cards, drawn, all }:
     (rail.children[next] as HTMLElement | undefined)?.focus();
   };
   if (toggle) toggle.onclick = () => {
-    if (section.closest('[data-left-bar]')) { all(toggle); return; }
+    if (besideRoom(section)) { all(toggle); return; }
     const expand = rail.classList.toggle('expanded');
     if (expand) offset = rail.scrollLeft;
     toggle.textContent = expand ? 'Show less' : 'See all';

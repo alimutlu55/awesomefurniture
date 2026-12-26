@@ -1,4 +1,4 @@
-import { currentLanguage } from '../../kit/presentation/i18n/language';
+import { money } from '../../kit/presentation/figures';
 import type { ChangeEntry } from '../application/engine-service';
 import type { Quote, QuoteGroup } from '../../build/domain/cost/quote';
 import type { Passport } from '../../build/domain/passport';
@@ -9,9 +9,8 @@ import type { CreditCurrency } from '../../catalogue/domain/credits/credit-catal
 
 export const escape = (value: string) => value.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
-/** An amount the way its buyers write it: zloty the Polish way, any other currency in the chosen language's format. */
-export const money = (amount: number, currency: string, digits = 0) => new Intl.NumberFormat(currency === 'pln' ? 'pl-PL' : currentLanguage(),
-  { style: 'currency', currency: currency.toUpperCase(), maximumFractionDigits: digits, minimumFractionDigits: digits }).format(amount);
+/** What something costs to build: an estimate, so without decimals. */
+export const estimate = (amount: number, currency: string) => money(amount, currency, 0);
 
 export const hours = (minutes: number) => minutes < 90 ? Math.round(minutes) + ' min' : Math.round(minutes / 6) / 10 + ' h';
 
@@ -67,11 +66,11 @@ export function priceMarkup(quotes: readonly Quote[], chosen: number, currency: 
   const q = quotes[Math.min(chosen, quotes.length - 1)]!;
   const symbols: Readonly<Record<CreditCurrency, string>> = { pln: 'zł', eur: '€', usd: '$' };
   const lines = (Object.keys(GROUP_LABEL) as QuoteGroup[]).filter(g => q.groups[g] > 0).map(g => `<details class="in-group"><summary><span>${GROUP_LABEL[g]}</span>`
-    + `<b>${money(q.groups[g], currency)}</b></summary><table>${q.lines.filter(l => l.group === g).map(l => `<tr><td>${escape(l.label)}${l.size ? ` <span>${escape(l.size)}</span>` : ''}</td>`
-    + `<td>${escape(l.qty + ' ' + l.unit)}</td><td>${money(l.total, currency)}</td></tr>`).join('')}</table></details>`).join('');
+    + `<b>${estimate(q.groups[g], currency)}</b></summary><table>${q.lines.filter(l => l.group === g).map(l => `<tr><td>${escape(l.label)}${l.size ? ` <span>${escape(l.size)}</span>` : ''}</td>`
+    + `<td>${escape(l.qty + ' ' + l.unit)}</td><td>${estimate(l.total, currency)}</td></tr>`).join('')}</table></details>`).join('');
   return `<div class="in-currency bar-options" role="radiogroup" aria-label="Currency">${currencies.map(c => `<button type="button" role="radio" data-currency="${c}" aria-checked="${c === currency}">${symbols[c]}</button>`).join('')}</div>
     <div class="in-ways" role="radiogroup" aria-label="Who builds it">${quotes.map((x, i) => `<button type="button" role="radio" class="in-way" data-way="${i}" aria-checked="${i === chosen}">
-      <span>${escape(x.profile.label)}</span><b>${money(x.total, currency)}</b><small>${x.ownMinutes ? 'about ' + hours(x.ownMinutes) + ' of your time' : 'no time of yours'}</small></button>`).join('')}</div>
+      <span>${escape(x.profile.label)}</span><b>${estimate(x.total, currency)}</b><small>${x.ownMinutes ? 'about ' + hours(x.ownMinutes) + ' of your time' : 'no time of yours'}</small></button>`).join('')}</div>
     <p class="in-sub small-note">${escape(q.profile.summary)}</p>${lines}
     <p class="in-note small-note">Estimate before VAT, prices of ${escape(q.asOf)}.</p>`;
 }

@@ -13,6 +13,7 @@ import { createPageHead, pageTop } from '../../../kit/presentation/page-head';
 import { animateMobileSheetClose } from '../../../kit/presentation/mobile-sheet-motion.js';
 import type { ExperienceDocument, ExperienceLifetime } from './lifetime.ports';
 import { createLoadingPlaceholder, paintLoading } from '../../../kit/presentation/components/loading-state';
+import { besideRoom } from '../../../kit/presentation/panel-over-room';
 import type { TrackEvent } from '../../../usage/application/analytics-port';
 
 export interface WelcomePorts {
@@ -266,7 +267,7 @@ export function createWelcome(ports: WelcomePorts) {
       }
     }
     // Beside the room Escape is the way back (page-head.ts).
-    if (k.key === 'Escape' && step !== 'building' && (guided || !root.closest('[data-left-bar]'))) { dismiss(); }
+    if (k.key === 'Escape' && step !== 'building' && (guided || !besideRoom(root))) { dismiss(); }
   });
   listen(root, 'input', e => {
     const input = e.target as HTMLInputElement, row = input.closest<HTMLElement>('.xp-thing');

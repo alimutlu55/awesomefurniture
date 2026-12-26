@@ -22,7 +22,7 @@ export function fixtureDescriptions(fixtures: readonly FixtureForImage[] = []): 
     const finishes = kind.finishes.map((group: FinishGroup) => `${FINISH_NAMES[group].toLowerCase()} ${finish(group, item[group]).name.toLowerCase()}`);
     const tap = kind.tap ? `, tap ${(TAPS.find(t => t.id === item.tap) ?? TAPS[0]).name.toLowerCase()}` : '';
     return [`${kind.name}${type ? ` (${type.name})` : ''} on wall ${label(item.wall)}, centred ${cm(item.offset)}cm from its corner, `
-      + `${cm(item.width)}×${cm(item.depth)}cm, ${kind.height.label.toLowerCase()} ${cm(item.height)}cm: ${finishes.join(', ')}${tap}`];
+      + `${cm(item.width)}×${cm(item.depth)}cm, ${kind.heightLabel.toLowerCase()} ${cm(item.height)}cm: ${finishes.join(', ')}${tap}`];
   });
 }
 

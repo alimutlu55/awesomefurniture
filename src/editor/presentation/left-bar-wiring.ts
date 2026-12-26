@@ -5,6 +5,7 @@ import { createLeftBar, type LeftBarPorts } from './left-bar';
 import { createLeftBarChoice, type LeftBarChoicePorts } from './left-bar-choice';
 import { createLeftBarPanels } from './left-bar-panels';
 import { openAddSheet } from './shell-bindings.js';
+import { WIDE_VIEW } from '../../kit/presentation/panel-over-room';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 
 export interface LeftBarWiringPorts extends Pick<MountEditorBindingsPorts, 'studioCtx' | 'dom' | 'model' | 'selectionState' | 'history' | 'changes' | 'lifetime' | 'inspector' | 'make'>,
@@ -20,7 +21,7 @@ export function createEditorLeftBar({ studioCtx, dom, model, selectionState, his
   requireStudioCtx(studioCtx, 'createEditorLeftBar');
   const { $ } = dom, choice = createLeftBarChoice({ model, selectionState, ...ofChoice });
   const bar = createLeftBar({
-    document: dom.document, app: $('#app'), rail: $('#left-sections'), foot: $('#left-panel-turn'), wide: dom.matchMedia('(min-width:901px)'),
+    document: dom.document, app: $('#app'), rail: $('#left-sections'), foot: $('#left-panel-turn'), wide: dom.matchMedia(WIDE_VIEW),
     panels: createLeftBarPanels({ app: $('#app'), frame: $('#left-panel'), settings: $('#left'), add: $('#pop2'), lifetime }),
     choice, toFix, changes, edits: () => history.edits, lifetime, endTools, endMake: () => { make?.act('make-done'); },
     run(tool, asked) {

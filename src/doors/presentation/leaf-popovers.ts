@@ -14,12 +14,14 @@ import { isMirror, type BoardDecorSKU } from '../../catalogue/domain/materials/d
 import { forBoxesAlone } from '../../catalogue/domain/materials/material-stocks';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
-import { createLeafPopoverCards, decorCardHtml, esc, familyHead, familyName, familyRows, scopeBar } from '../../furniture/presentation/leaf-popover-cards';
+import { createLeafPopoverCards, decorCardHtml, esc, familyHead, familyRows, scopeBar } from '../../furniture/presentation/leaf-popover-cards';
+import { familyName, type FinishFamily } from '../../furniture/presentation/finish-families';
 import { createFrontHandlePanel } from '../../furniture/presentation/front-handle-panel';
 import { translate } from '../../kit/presentation/i18n/language';
 import { findField } from '../../kit/presentation/find-bar';
 import { createListPage } from '../../kit/presentation/list-page';
 import { samplesClass } from '../../kit/presentation/panel-rows';
+import { besideRoom } from '../../kit/presentation/panel-over-room';
 
 const TYPE_ART = {
   solid: '<rect x="11" y="3" width="24" height="38" fill="#c7b9a4" stroke="#77736c"/><path d="M30 19v6" stroke="#5d5850" stroke-width="1.4"/>',
@@ -201,7 +203,7 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
   /** The finishes of one front, a door's or a drawer's: every family of the Finish library with a search over them, beside the
    * room each with a page of its own (list-page.ts). `glazing`: the finishes of a glass or a mirror door instead. */
   function frontFinishPanel(doc: Pick<Document, 'createElement'>, { zone, decors, noun, search, none, own, current, set, glazing = () => null }: FrontFinish): HTMLElement {
-    const wrap = doc.createElement('div'), panel = doc.createElement('div'), opened = new Set<MaterialFilter>();
+    const wrap = doc.createElement('div'), panel = doc.createElement('div'), opened = new Set<FinishFamily>();
     wrap.className = 'mp'; panel.className = 'leaf-panel';
     let query = '';
     const find = (question: string, family: MaterialFilter = 'all') => browseMaterials(decors, zone, question, family, translate).filter(s => s.category !== 'glass_mirror');
@@ -230,10 +232,10 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
       }
     }
     wrap.onclick = event => {
-      const pressed = (event.target as HTMLElement).closest<HTMLElement>('button'), { frontDecor, leafReset } = pressed?.dataset ?? {}, family = pressed?.dataset.family as MaterialFilter | undefined;
+      const pressed = (event.target as HTMLElement).closest<HTMLElement>('button'), { frontDecor, leafReset } = pressed?.dataset ?? {}, family = pressed?.dataset.family as FinishFamily | undefined;
       if (frontDecor !== undefined) { set(frontDecor); draw(); }
       else if (leafReset !== undefined) { set(null); draw(); }
-      else if (family && wrap.closest('[data-left-bar]')) {
+      else if (family && besideRoom(wrap)) {
         page.open(familyName(family), question => find(question, family).map(sku => () => cardHtml(sku)), () => panel.querySelector<HTMLElement>(`[data-family="${family}"]`));
       } else if (family) { if (!opened.delete(family)) opened.add(family); drawRows(); }
     };

@@ -1,5 +1,6 @@
 import { createProductPage, type ProductGroup } from '../../kit/presentation/product-page';
 import { framed, lowCard } from '../../kit/presentation/section-parts';
+import { besideRoom } from '../../kit/presentation/panel-over-room';
 import { panelPhoto } from '../../furniture/presentation/front-style-cards';
 import type { createRoomPage } from '../../layout/presentation/room-page';
 
@@ -37,7 +38,7 @@ export function createAddPages({ document, sheet, fittings, plans, plan, room }:
   return {
     /** Shows the page for `context`, from its beginning; none where it has no page, or the sheet lies over the room. */
     open(context: string | undefined) {
-      const page = sheet.closest('[data-left-bar]') ? pageOf(context) : undefined;
+      const page = besideRoom(sheet) ? pageOf(context) : undefined;
       if (shown !== page) { shown?.host.remove(); if (page) sheet.append(page.host); shown = page; }
       sheet.toggleAttribute('data-page', !!page);
       page?.render();

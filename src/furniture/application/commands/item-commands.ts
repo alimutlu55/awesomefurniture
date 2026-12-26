@@ -111,15 +111,22 @@ export function createItemCommands({ getDesign, chosen, choose, effects, rules, 
         }
         effects.changed(true);
     }
-    /** The person who puts in a rail that pulls down wants one: the piece takes them from now on (lowered-fitting.ts pullDownRail). */
-    function wanting(k: ItemKind) {
-        const design = getDesign();
-        if (hasTrait(k, 'hanging') && !hasTrait(k, 'fixedRail')) design.profile = { ...design.profile, allowLift: true };
+    /** What every way to put a fitting of this kind in has in common: the piece takes the boards its drawers are made of, and
+     * whoever puts in a rail that pulls down wants one, so the piece takes them from now on (lowered-fitting.ts pullDownRail).
+     * Gives what runs the change itself, in the same undo step; null: no boards for it, and that is told. */
+    function puttingIn(k: ItemKind): ((change: () => void) => void) | null {
+        const stock = resolveDrawerStockForFitting(getDesign(), k, limits, materials());
+        if (stock.ok === false) { if (stock.message) effects.report(stock.message); return null; }
+        return change => run(() => {
+            const design = getDesign();
+            if (stock.state !== design) Object.assign(design, { materials: stock.state.materials, construction: stock.state.construction });
+            if (hasTrait(k, 'hanging') && !hasTrait(k, 'fixedRail')) design.profile = { ...design.profile, allowLift: true };
+            change();
+        });
     }
     function addMod0(k: ItemKind) {
-        const drawerStock = resolveDrawerStockForFitting(getDesign(), k, limits, materials());
-        if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return; }
-        const commit = (fn: () => void) => run(() => { if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction }); wanting(k); fn(); });
+        const commit = puttingIn(k);
+        if (!commit) return;
         if (chosen().item < 0 && (chosen().space?.i === chosen().bay || rules.sectionDividers(chosen().bay).length)) {
             const space = rules.sectionSpaceMeasurements(chosen().bay, chosen().space), m = MODS[k], mn = rules.effectiveMin(k);
             if (!rules.itemFeasible(k, space.w) || space.h < mn) {
@@ -161,7 +168,7 @@ export function createItemCommands({ getDesign, chosen, choose, effects, rules, 
             return;
         }
         const f = rules.free(chosen().bay);
-        if (f < mn && addUnderSlope(k, drawerStock.state)) return;
+        if (f < mn && addUnderSlope(k, commit)) return;
         if (f < mn) {
             const g = rules.edgeGap(chosen().bay, k);
             if (g) {
@@ -185,13 +192,11 @@ export function createItemCommands({ getDesign, chosen, choose, effects, rules, 
     }
     /** On top of the stack under a sloped top: the fitting spans the bay and is
      * cut to the angle, keeping the tallest working core that fits. */
-    function addUnderSlope(k: ItemKind, drawerState?: EditorDesign) {
+    function addUnderSlope(k: ItemKind, commit: (change: () => void) => void) {
         const i = chosen().bay, m = MODS[k], mn = rules.effectiveMin(k), y = rules.used(i), bw = rules.widths()[i]!;
         for (let h = rules.usualHeight(k); h >= mn - .01; h = Math.round((h - .5) * 10) / 10) {
             if (!rules.itemFit(i, { x0: 0, x1: bw, relY0: y, relY1: y + h }, rules.newItem(k, h))) continue;
-            run(() => {
-                if (drawerState && drawerState !== getDesign()) Object.assign(getDesign(), { materials: drawerState.materials, construction: drawerState.construction });
-                wanting(k);
+            commit(() => {
                 getDesign().secs[i]!.push({ ...rules.newItem(k, h), y });
                 choose({ item: getDesign().secs[i]!.length - 1 });
             });
@@ -269,21 +274,19 @@ export function createItemCommands({ getDesign, chosen, choose, effects, rules, 
         const it = getDesign().secs[i]!?.[j]!;
         if (!it) return false;
         if (edit.kind) {
-            const drawerStock = resolveDrawerStockForFitting(getDesign(), edit.kind, limits, materials());
-            if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return false; }
-            const m = MODS[edit.kind], f = it.h + rules.itemFreeAbove(i, j), mn = rules.effectiveMin(edit.kind), nh = Math.min(rules.usualHeight(edit.kind), f);
-            if (nh < mn || !rules.itemFeasible(edit.kind, rules.itemGeom(i, j)!.w)) {
-                if (nh < mn && rules.itemFeasible(edit.kind, rules.widths()[i]!) && rules.splitFor(edit.kind)) return false;
-                const why = rules.fitShortfall(edit.kind, rules.itemGeom(i, j)!.w, f) as FitShortfall;
-                effects.report(why?.what === 'limits' ? fitRefusal(edit.kind, why) : m.n + ' does not fit the space or clearance, around the current items');
+            const kind = edit.kind, commit = puttingIn(kind);
+            if (!commit) return false;
+            const m = MODS[kind], f = it.h + rules.itemFreeAbove(i, j), mn = rules.effectiveMin(kind), nh = Math.min(rules.usualHeight(kind), f);
+            if (nh < mn || !rules.itemFeasible(kind, rules.itemGeom(i, j)!.w)) {
+                if (nh < mn && rules.itemFeasible(kind, rules.widths()[i]!) && rules.splitFor(kind)) return false;
+                const why = rules.fitShortfall(kind, rules.itemGeom(i, j)!.w, f) as FitShortfall;
+                effects.report(why?.what === 'limits' ? fitRefusal(kind, why) : m.n + ' does not fit the space or clearance, around the current items');
                 return false;
             }
-            run(() => {
-                if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction });
-                wanting(edit.kind!);
-                Object.assign(it, rules.newItem(edit.kind, nh));
+            commit(() => {
+                Object.assign(it, rules.newItem(kind, nh));
                 if (it.w && it.w < rules.itemMinW(it)) delete it.w;
-                it.front = !!rules.newItem(edit.kind, nh).front;
+                it.front = !!rules.newItem(kind, nh).front;
                 keepFrontSettings(getDesign(), it);
             });
             return true;

@@ -11,10 +11,11 @@ interface StyleContext {
   shapes: readonly FrontLeaf[];
 }
 
-/** A style changes only geometry. The Finish picker owns the choice of board. */
-export function styleBlockReason(style: FrontStyleDef, { current, shapes }: StyleContext) {
-  if (shapes.length && !shapes.some(leaf => styleFits(style, leaf))) return 'Doesn’t fit';
-  if (!madeIn(style, current)) return finishNeeded(style);
+/** Why the fronts cannot have a style: none of them has its shape, or it is made in other finishes. A style changes only
+ * geometry; the Finish picker owns the choice of board. */
+export function styleBlock(style: FrontStyleDef, { current, shapes }: StyleContext): { readonly by: 'shape' | 'finish'; readonly reason: string } | undefined {
+  if (shapes.length && !shapes.some(leaf => styleFits(style, leaf))) return { by: 'shape', reason: 'Doesn’t fit' };
+  return madeIn(style, current) ? undefined : { by: 'finish', reason: finishNeeded(style) };
 }
 /** What a style is made in, in a few words, where the fronts' finish is another: a board that can be routed or framed. */
 function finishNeeded({ decors }: Pick<FrontStyleDef, 'decors'>) {
@@ -54,7 +55,7 @@ export function styleRow(offered: readonly FrontStyleDef[], own: FrontStyleDef, 
 }
 
 export function styleCard(style: FrontStyleDef, label: string, key: 'front-style' | 'style-key', active?: string, context?: StyleContext) {
-  const blocked = context && styleBlockReason(style, context);
+  const blocked = context && styleBlock(style, context)?.reason;
   const on = active === style.key && !blocked;
   const image = FRONT_STYLES.some(s => s.key === style.key) ? photo('door-' + style.key) : '';
   return `<button type="button" class="bar-card${on ? ' on' : ''}" data-${key}="${esc(style.key)}" aria-pressed="${on}"`

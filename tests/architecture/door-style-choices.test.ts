@@ -9,7 +9,7 @@ import { defaultMaterials, resolveMaterials } from '../../src/catalogue/domain/m
 import { frontStyle, frontsProblems, madeStyle } from '../../src/furniture/domain/wardrobe/front-styles';
 import { getDecor } from '../../src/catalogue/domain/materials/decor-catalog';
 import { resolveHandle } from '../../src/catalogue/domain/wardrobe/handles';
-import { styleBlockReason, styleCard } from '../../src/furniture/presentation/front-style-cards';
+import { styleBlock, styleCard } from '../../src/furniture/presentation/front-style-cards';
 import { worked } from '../helpers/worked';
 
 function wardrobe() {
@@ -99,10 +99,11 @@ test('the card for every solid finish offers only styles made in that finish', (
       assert.doesNotMatch(card, /data-style-finish/);
       assert.equal(card.includes(' disabled'), !madeIn(style, current), current.name + ' ' + style.name);
       assert.equal(card.includes('aria-pressed="true"'), madeIn(style, current));
+      assert.equal(styleBlock(style, { current, shapes: [] })?.by, madeIn(style, current) ? undefined : 'finish');
     }
   }
-  assert.equal(styleBlockReason(frontStyle(PLATFORM_STUDIO, 'arched')!, { current: getDecor(PLATFORM_STUDIO, 'egger-u963-st9'),
-    shapes: [{ width: 21, height: 100, rectangular: true }] }), 'Doesn’t fit');
+  assert.deepEqual(styleBlock(frontStyle(PLATFORM_STUDIO, 'arched')!, { current: getDecor(PLATFORM_STUDIO, 'egger-u963-st9'),
+    shapes: [{ width: 21, height: 100, rectangular: true }] }), { by: 'shape', reason: 'Doesn’t fit' });
 });
 
 test('glass and mirror stay valid when changed before or after a routed cabinet style', () => {

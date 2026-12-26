@@ -8,8 +8,9 @@ export interface WorkshopTool {
    * date, where it does not do so itself. */
   tag?(line: HTMLElement): (() => void) | void;
 }
-/** Those there are, by their tool: a business that has one switched off has no line for it. */
-export type Workshop = Readonly<Partial<Record<string, WorkshopTool>>>;
+/** Those there are, by their tool, and Make, which has a section of its own: a business that has one switched off has no line
+ * for it. */
+export type Workshop = Readonly<Partial<Record<WorkshopToolId | 'make', WorkshopTool>>>;
 
 export interface DrawingsPagePorts {
   readonly document: Pick<Document, 'createElement'>;
@@ -59,7 +60,7 @@ export function createDrawingsPage({ document, frame, workshop, furnished }: Dra
       + groups.map(({ heading, lines }) => `<div${only(!lines.some(({ bare }) => bare))}>${groupHeading(heading)}<div class="bar-rows">`
         + lines.map(({ tool, icon, title, note, bare }) => row({ attributes: `data-tool="${tool}"${only(!bare)}`, icon, title, note })).join('') + '</div></div>').join('');
     frame.append(panel);
-    return { panel, refresh: [...panel.querySelectorAll<HTMLElement>('.bar-row')].flatMap(line => workshop[line.dataset.tool!]!.tag?.(line) ?? []) };
+    return { panel, refresh: lines.flatMap(({ tool }) => workshop[tool]!.tag?.(panel.querySelector<HTMLElement>(`.bar-row[data-tool="${tool}"]`)!) ?? []) };
   }
   let page: ReturnType<typeof build> | undefined;
   /** Shows the design as it is now. */

@@ -4,7 +4,7 @@ import type { CreditWalletPorts } from './credit-wallet.ports';
 import { createCreditsClient } from './credits-client';
 import { creditErrorMessage, CreditUserError } from './credit-errors';
 import { bindCreditGate } from './credit-gate';
-import { activityList, coin, featureList, money, packCards, walletShell, worth } from './wallet-markup';
+import { activityList, coin, featureList, packCards, packPrice, walletShell, worth } from './wallet-markup';
 import { createLoadingState, createLoadingPlaceholder } from '../../../kit/presentation/components/loading-state';
 
 type View = 'shop' | 'activity' | 'wait' | 'done';
@@ -109,7 +109,7 @@ export function bindCreditWallet({ dom, lifetime, platform, toast, closeMenu = (
     if (buying) checkoutLoading.start(); else checkoutLoading.stop();
     const pack = wallet?.packs.find(p => p.id === selected);
     buy.disabled = !pack || buying;
-    buy.querySelector('span')!.textContent = buying ? 'Opening secure checkout…' : pack ? `Continue · ${money(pack.price, pack.currency)}` : 'Continue';
+    buy.querySelector('span')!.textContent = buying ? 'Opening secure checkout…' : pack ? `Continue · ${packPrice(pack)}` : 'Continue';
   }
   function select(id: string, focus = false) {
     selected = id;
