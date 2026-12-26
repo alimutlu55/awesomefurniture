@@ -142,6 +142,23 @@ export function createLeftBar({ document, app, rail, foot, wide, panels, choice,
     openedFor = was.kind;
   }
 
+  /** Another thing is chosen than `before`: the open panel stays as it is, is filled for that, or closes. */
+  function follow(at: SectionId | null, now: Choice, before: Choice | null, added: boolean) {
+    const { tools } = now, has = at !== null && sectionTool(at, tools) !== undefined;
+    // Fronts that came by itself with a door is not what a person wants of its cabinet too: that has its own first one.
+    const goesOn = at === pressed || !has || at === sectionsFor(tools)[0];
+    const stays = at !== null && (at === 'drawings' && panels.covered()
+      || goesOn && staysOpen({ showing: at, before: before?.tools ?? [], tools, chosen: now.key !== null, added }));
+    if (!stays) { pressed = null; panels.close(); } else if (has && now.kind !== openedFor) open(at, false);
+  }
+  /** With no panel open the first section opens, but not where the person closed it, and not while a tool has the room. `back`:
+   * that is done, or the bar has come: the section that was open then opens again. */
+  function openFirst({ opens, tools }: Choice, back: boolean) {
+    if (!opens || away || busy || panels.any()) return;
+    const next = back && pressed && sectionTool(pressed, tools) ? pressed : sectionsFor(tools)[0];
+    if (next) open(next, false);
+  }
+
   /** After anything: an open panel is about what is chosen, or it closes. */
   function settle() {
     if (opening) return;
@@ -152,26 +169,14 @@ export function createLeftBar({ document, app, rail, foot, wide, panels, choice,
     const picking = app.classList.contains('picking');
     if (picking && !busy) panels.close();
     const now = choice.now(), before = was, added = edits() !== seen, at = panels.section();
-    const other = !before || now.key !== before.key || now.kind !== before.kind;
-    const first = sectionsFor(now.tools)[0];
     if (pressed === 'make' && !now.making) pressed = null;
     was = now; seen = edits();
     if (now.making !== (at === 'make')) { if (now.making) open('make', false); else panels.close(); }
     else if (at && came) open(at, false);
-    else if (other) {
-      const { tools } = now, has = at !== null && sectionTool(at, tools) !== undefined;
-      // Fronts that came by itself with a door is not what a person wants of its cabinet too: that has its own first one.
-      const stays = at === 'drawings' && panels.covered() || at !== null && (at === pressed || !has || at === first) && staysOpen({ showing: at, before: before?.tools ?? [], tools, chosen: now.key !== null, added });
-      if (!stays) { pressed = null; panels.close(); } else if (has && now.kind !== openedFor) open(at, false);
-    }
-    // With no panel open the first section opens, but not where the person closed it, and not while a tool has the room.
-    // When that is done, or the bar is back, the one that was open is too.
+    else if (now.key !== before?.key || now.kind !== before.kind) follow(at, now, before, added);
     const back = busy || came;
     busy = picking;
-    if (now.opens && !away && !panels.any() && !busy) {
-      const next = back && pressed && sectionTool(pressed, now.tools) ? pressed : first;
-      if (next) open(next, false);
-    }
+    openFirst(now, back);
     draw();
   }
 

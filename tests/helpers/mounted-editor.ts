@@ -42,7 +42,7 @@ type Editor = ReturnType<typeof mountEditor>;
 type Expected = ReturnType<typeof withoutPage>;
 
 /** The page at `address`, before any of the app runs. Whatever is reported as an error from then on fails the next check. */
-function openPage(t: TestContext, address: string) {
+export function openPage(t: TestContext, address: string) {
   const errors: string[] = [];
   for (const kind of ['error', 'warn'] as const) t.mock.method(console, kind, (...said: unknown[]) => { errors.push(said.map(String).join(' ')); });
   t.mock.method(console, 'info', () => {});

@@ -1,4 +1,3 @@
-import { graphicsFallback } from '../website/presentation/experience/graphics-fallback';
 import { plannedRefused } from '../spec/domain/sets/set-requirements';
 import { initializeLanguage, setDocumentTitle, translate } from '../kit/presentation/i18n/language';
 import { useFirstVisitLengthUnit } from '../kit/presentation/length-unit-state';
@@ -8,7 +7,7 @@ import { bindLocalizedUi } from '../kit/presentation/i18n/localized-ui';
 import { browserStorage } from '../kit/infrastructure/browser-storage';
 import { preloadOakTextures } from '../view-3d/presentation/wood-textures';
 import type { mountEditor } from '../editor/presentation/mount-editor';
-import { checkSpec, createAgentApi, registerWebMcpTools, specFromLink } from '../assistants/app/agent-api';
+import { createAgentApi, registerWebMcpTools } from '../assistants/app/agent-api';
 import { specLinkMade } from '../assistants/app/agent-design';
 import { designFromLink, hasDesign } from '../assistants/app/design-link';
 import { prepareSession } from './session-bootstrap';
@@ -25,10 +24,10 @@ import { starterCategory, starterDesignFromUrl } from '../ideas/domain/project/s
 import { readyMadeOffer } from '../ideas/domain/ready-made-offer';
 import { buildStarterDesign } from '../ideas/application/projects/build-starter-design';
 import { startupFailureProperties } from './startup-failure';
+import { showStartupFailure } from './startup-failure-page';
+import { hasSpec, specOfLink } from './spec-link';
 import { appAgrees, appCatalog, appFeatures, appSpecOffer, appStudio } from './audience';
 import '../kit/presentation/components/loading-state.css';
-import lookStyles from '../kit/presentation/look.css?raw';
-import failureStyles from './startup-failure.css?raw';
 
 /** What a design link that opens nothing is told with. */
 const LINK_FAILED='This design link could not be opened';
@@ -97,9 +96,8 @@ async function main(): Promise<void> {
     analytics.track('shared_link_opened',{link_kind:'design_hash',status:'invalid'});});
    return;
   }
-  if(!new URLSearchParams(location.hash.slice(1)).has('spec')) return;
-  let built:ReturnType<typeof checkSpec>|null=null;
-  try { built=checkSpec(here.studioCtx, specFromLink(location.hash), { sketch: features.on('sketch'), opening: true, planned: true }); } catch { /* not a readable link */ }
+  if(!hasSpec(location.hash)) return;
+  const built=specOfLink(here,session,location.hash,true);
   analytics.track('shared_link_opened',{link_kind:'spec_hash',status:built?.project?'opened':'invalid',made:specLinkMade(url.search,location.hash)});
   if(built?.project) editor?.replaceDesign(built.project, url.searchParams.get('edit') === 'wardrobe');
   else if(built && !built.result.ok) editor?.tell({title:LINK_FAILED,text:'If an assistant made this link, give it these problems. It can then make a new one.',
@@ -131,47 +129,8 @@ async function main(): Promise<void> {
 }
 void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch(error=>{
  editor=null;
- const errorRoot=root.shadowRoot??root.attachShadow({mode:'open'});
- errorRoot.replaceChildren();
- const text=error instanceof Error?error.message:'';
- analytics.track('editor_startup_failed',startupFailureProperties(error,navigator));
+ const failure=startupFailureProperties(error,navigator);
+ analytics.track('editor_startup_failed',failure);
  analytics.flush();
- const style=document.createElement('style');
- style.textContent=lookStyles+failureStyles;
- const card=document.createElement('section'), asked=new URLSearchParams(location.search);
- errorRoot.append(style,card);
- const say=(tag:string,content:string)=>{const el=document.createElement(tag);el.textContent=translate(content);card.append(el);return el;};
- // The 3D editor starts after the page's catalog: a WebGL failure always has one.
- if(/webgl/i.test(text) && page) {
-  const here = page;
-  const params = new URLSearchParams(location.search);
-  const features = appFeatures(here, platform);
-  if (platform?.deferCreation && !location.hash && !params.has('project') && !params.has('session') &&
-      (!params.has('starter') || params.get('starter') === 'room') && features.on('welcome') && features.link('room') &&
-      graphicsFallback(errorRoot, readyMadeOffer(appCatalog(here)), appSpecOffer(here), features.on('auto-design'), appStudio(here).name, params.get('room') ?? undefined)) return;
-  say('h1','This browser cannot show the 3D editor').role='alert';
-  say('p','The browser could not start 3D graphics. Enable graphics acceleration in your browser settings, restart the browser, then try again.');
-  say('p','If it still fails, update your browser and graphics driver, or open this design in another browser or device.');
-  say('p', appAgrees(here, 'marketing-site')
-   ? 'AI assistants: window.furnidraw works in this browser. Call help(), check(spec) and link(spec), and give the person the link to open in their own browser. The guide is at /llms.txt.'
-   : 'AI assistants: window.furnidraw works in this browser. Call help(), check(spec) and link(spec), and give the person the link to open in their own browser.');
-  // A design link is still checked, so an assistant reading this page learns whether it builds.
-  if(new URLSearchParams(location.hash.slice(1)).has('spec')) {
-   let built:ReturnType<typeof checkSpec>|null=null;
-   try { built=checkSpec(here.studioCtx, specFromLink(location.hash), { sketch: features.on('sketch'), planned: true }); } catch { /* not a readable link */ }
-   say('p',built?.result.ok ? 'This design link builds: '+built.result.report.wardrobes.length+' wardrobe(s). It opens in a browser with 3D.'
-    : 'This design link cannot be built: '+(built && !built.result.ok ? built.result.problems.map(p=>p.path+': '+p.message).join(' ') : 'it is not a design spec.'));
-  }
- } else {
-  say('h1',asked.has('session') || asked.has('project') ? 'This design could not be opened' : 'The editor could not start');
-  say('p',text||'Could not start the editor.').role='alert';
- }
- const ways=document.createElement('nav');
- // One design that cannot be opened does not keep the person from the others.
- if(!/webgl/i.test(text) && (asked.has('session') || asked.has('project'))) {
-  const designs=document.createElement('a');designs.href='/editor/?view=designs';designs.textContent=translate('Open your designs');ways.append(designs);
- }
- const retry=document.createElement('button');retry.type='button';retry.textContent=translate('Try again');
- retry.addEventListener('click',()=>location.reload());ways.append(retry);card.append(ways);
- console.error(error);
+ showStartupFailure(root,{error,reason:failure.reason,page,platform},location);
 });
