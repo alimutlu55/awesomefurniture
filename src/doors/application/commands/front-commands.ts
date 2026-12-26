@@ -10,11 +10,11 @@ import { keepSizing } from '../../../furniture/domain/wardrobe/drawer-stacks';
 import { keepDoorsEqual } from '../../../furniture/domain/wardrobe/equal-doors';
 import { frontMotionKind, hungFrontAt } from '../../../furniture/domain/drawings/fronts';
 import { setFittingHinge } from '../../../furniture/domain/kitchen/fitting-fronts';
-import { joinDoors, removeDoor, separateDoor, type DoorShapeResult } from '../../../furniture/domain/wardrobe/door-shaping';
+import { joinDoors, removeDoor, type DoorShapeResult } from '../../../furniture/domain/wardrobe/door-shaping';
 import type { DoorSide } from '../../../furniture/domain/wardrobe/door-groups';
-import { columnDoors, type ColumnDoors } from '../../domain/door-choices';
+import { columnDoors, separateAt, type ColumnDoors } from '../../domain/door-choices';
 import { doorOn, leafCountProblem, putDoors } from '../../domain/door-offers';
-import { planOnShelves, withDoors } from '../../domain/door-shelves';
+import { withDoors } from '../../domain/door-shelves';
 import { doorOver, doorsOfKind, layDoors, type DoorLayoutId } from '../../domain/door-plans';
 import { frontRevealChoices } from '../../../catalogue/domain/construction/front-reveal-choices';
 import { DEFAULT_FRONT, frontStyle, leafKey, resolveFronts, parseLeafKey, withFrontOverlay, withFrontSettings, withFrontStyle } from '../../../furniture/domain/wardrobe/front-styles';
@@ -92,7 +92,7 @@ export function createFrontCommands({ getDesign, widths, run, step, report, item
     /** The chosen door and the one on its `side` (up, down, left, right) as one door over both. */
     const joinDoor = (key: string, side: DoorSide) => shaped(key, (d, ws, k) => joinDoors(studioCtx, d, ws, k, side));
     /** The chosen door, where it covers several spaces, back as one door on each; one too tall parts at a shelf in it. */
-    const separateDoors = (key: string) => shaped(key, (d, ws, k) => planOnShelves(studioCtx, d, ws, piece => separateDoor(studioCtx, piece, ws, k)));
+    const separateDoors = (key: string) => shaped(key, (d, ws, k) => separateAt(studioCtx, d, ws, k));
     /** No door on the chosen door's spaces. */
     const takeDoorOff = (key: string) => shaped(key, (d, ws, k) => removeDoor(studioCtx, d, ws, k));
     /** A door on an open space (bay.row), or two that meet at a shelf in it where it is too tall for one. */

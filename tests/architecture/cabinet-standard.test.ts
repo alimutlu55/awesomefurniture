@@ -108,7 +108,7 @@ test('cabinet standard · every catalogue piece walks through: added, opened, a 
       const key = leafKey(doors[0]!.bay, doors[0]!.row, 0), front = piecefronts(PLATFORM_STUDIO, state).fronts.find(f => f.leaf === key);
       const other = HUNG_FRONT_TYPES.find(t => t !== front?.type && frontCapabilities(PLATFORM_STUDIO, state, key)[`type-${t}`] === true);
       assert.ok(other, `${piece.name}: its door takes another type`);
-      const fronts = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => widths(state), run, report: (m: string) => said.push(m), items: platform, limits: platform.limits } as never);
+      const fronts = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => widths(state), run, step: run, report: (m: string) => said.push(m), items: platform, limits: platform.limits } as never);
       assert.ok(fronts.setFrontType(key, other), `${piece.name}: the door made ${other}`);
       assert.equal(piecefronts(PLATFORM_STUDIO, state).fronts.find(f => f.leaf === key || f.leaf?.startsWith(key.replace(/\.0$/, '')))?.type, other);
     }

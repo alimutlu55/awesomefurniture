@@ -183,17 +183,32 @@ export function cabinetDoors(studioCtx: StudioContext, design: EditorDesign, wid
     return groupOpenings(doorSpaces(studioCtx, design, widths, columns), resolveFronts(studioCtx, design).leaves, doorJoinAcross(studioCtx, design)).map(g => ({ ...g, of: doorLeafCount(studioCtx, design, g) }));
 }
 
+/** Whether each side of a door over `area` holds its hinges: long enough for them (under a slope the lower one may not be),
+ * and with a board standing at it up to near its top. An outer side and a partition always stand there; an upright inside a bay
+ * only over its own height, so a door over it has none on that side. */
+export function hingeSides(studioCtx: StudioContext, design: EditorDesign, widths: readonly number[], area: DoorArea): { readonly left: boolean; readonly right: boolean } {
+    const stock = wardrobePanelThickness(studioCtx, design), floor = interiorFloorOf(studioCtx, design), high = doorSides(studioCtx, design, area);
+    const origins = widths.map((_, bay) => widths.slice(0, bay).reduce((x, w) => x + w + stock, stock)), end = origins.at(-1)! + widths.at(-1)!;
+    const beside = (x: number, board: number) => Math.abs(x - board) < stock;
+    const holds = (x: number, y: number) => {
+        if (y - area.y0 < HINGE_LEAST_EDGE - 1e-9) return false;
+        if ([...origins.map(o => o - stock / 2), end + stock / 2].some(board => beside(x, board))) return true;
+        const line = design.dividers.filter(d => d.orientation !== 'horizontal' && origins[d.i] !== undefined && beside(x, origins[d.i]! + d.x!)).map(d => dividerBoardRect(studioCtx, design, d));
+        return line.some(r => Math.min(y, floor + r.y1) - Math.max(area.y0, floor + r.y0) >= HINGE_LEAST_EDGE) && y - Math.max(...line.map(r => floor + r.y1)) <= HINGE_LEAST_EDGE;
+    };
+    return { left: holds(area.x0, high.left), right: holds(area.x1, high.right) };
+}
+
 /** The leaves hung in a cabinet's doors: each door (one opening, or several joined) split into its leaf count, equal
  * leaves a reveal apart. A single leaf hinges as set, or as the cabinet hangs its doors (doorHingeSide); a pair hinges
  * outward and meets in the middle, so the handles meet there too. A leaf is named by its door's first opening. */
 export function cabinetDoorLeaves(studioCtx: StudioContext, design: EditorDesign, widths: readonly number[]): DoorLeaf[] {
     const fit = doorFit(studioCtx, design), { leaves: settings } = resolveFronts(studioCtx, design), materials = resolveMaterials(design);
     const auto = design.doorHang !== 'left' && design.doorHang !== 'right';
-    /** Whether that side of a door is long enough for its hinges: under a slope the lower one may not be. */
-    const holds = (area: DoorArea, side: 'left' | 'right') => doorSides(studioCtx, design, area)[side] - area.y0 >= HINGE_LEAST_EDGE - 1e-9;
     const sideOf = (opening: DoorOpening) => {
         const side = doorHingeSide(opening, design, widths.length), other = side === 'left' ? 'right' : 'left';
-        return !holds(opening, side) && holds(opening, other) ? other : side;
+        const holds = hingeSides(studioCtx, design, widths, opening);
+        return !holds[side] && holds[other] ? other : side;
     };
     const leaves = cabinetDoors(studioCtx, design, widths).flatMap(({ openings: _covered, of, ...opening }) => {
         const key = leafKey(opening.bay, opening.row), width = opening.x1 - opening.x0, each = (width - (of - 1) * fit.reveal) / of;
@@ -217,6 +232,6 @@ export function cabinetDoorLeaves(studioCtx: StudioContext, design: EditorDesign
         if (h.none || !handleOnEdge(h.kind)) return l;
         const handleX = l.hinge === 'left' ? l.x1 : l.x0, otherX = l.hinge === 'left' ? l.x0 : l.x1;
         const hitsHinge = (x: number) => leaves.some(o => o !== l && o.y0 < l.y1 && o.y1 > l.y0 && Math.abs((o.hinge === 'left' ? o.x0 : o.x1) - x) < 1.5);
-        return hitsHinge(handleX) && !hitsHinge(otherX) && holds(l, l.hinge === 'left' ? 'right' : 'left') ? { ...l, hinge: l.hinge === 'left' ? 'right' : 'left' } : l;
+        return hitsHinge(handleX) && !hitsHinge(otherX) && hingeSides(studioCtx, design, widths, l)[l.hinge === 'left' ? 'right' : 'left'] ? { ...l, hinge: l.hinge === 'left' ? 'right' : 'left' } : l;
     });
 }

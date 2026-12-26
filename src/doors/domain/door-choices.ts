@@ -13,11 +13,11 @@ import { cabinetDoorLeaves, cabinetDoors, doorJoinAcross, doorSpaces, type Cabin
 import { autoLeafCount, type DoorArea } from '../../furniture/domain/wardrobe/door-leaf';
 import { doorFit } from '../../furniture/domain/wardrobe/door-fit';
 import { doorBuildProblem } from './door-build';
-import { partedAtShelves, planOnShelves } from './door-shelves';
+import { partedAtShelves, partedKey, partsAtShelf, planOnShelves } from './door-shelves';
 import { coverProblem } from '../../furniture/domain/wardrobe/door-contents';
 import { leafWidthProblem, tooWideForDoors } from './door-offers';
 import { areaOf, chunks, columns, halves, hang, keptDoor, topOver, type Block, type TopEdge } from './door-plans';
-import type { DoorShapeResult } from '../../furniture/domain/wardrobe/door-shaping';
+import { doorAt, separateDoor, type DoorShapeResult } from '../../furniture/domain/wardrobe/door-shaping';
 import { leafKey, resolveFronts } from '../../furniture/domain/wardrobe/front-styles';
 import { slides } from '../../furniture/domain/wardrobe/sliding-doors';
 
@@ -109,6 +109,14 @@ function doorsOn(studioCtx: StudioContext, design: Design, widths: readonly numb
   // A fault the piece has already is not this door's.
   const problem = doorBuildProblem(studioCtx, { ...design, doors: shaped.doors, fronts });
   return problem && problem !== doorBuildProblem(studioCtx, design) ? { reason: problem } : { ...shaped, fronts };
+}
+
+/** The door under `key` as one door on each space it covers; one too tall over a shelf as an upper and a lower door, each as it was. */
+export function separateAt(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string): DoorShapeResult {
+  if (!doorAt(studioCtx, design, widths, key)?.openings.some(o => partsAtShelf(studioCtx, design, widths, o))) return separateDoor(studioCtx, design, widths, key);
+  const at = partedKey(studioCtx, design, widths, key), space = at.split('.').slice(0, 2).join('.'), column = doorColumns(studioCtx, design, widths).find(c => c.openings.some(o => keyOf(o) === space));
+  const split = column && columnDoors(studioCtx, design, widths, column.key, 'split');
+  return split && !('reason' in split) ? split : planOnShelves(studioCtx, design, widths, piece => separateDoor(studioCtx, piece, widths, at));
 }
 
 /** The ways to close the column `key` that fit it, in one order; one door or a pair by its width, and what hangs there now. */

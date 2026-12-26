@@ -6,14 +6,17 @@
  * plan on the piece as `partedAtShelves` gives it, and `planOnShelves` hands back the shelves their doors do meet at.
  */
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
+import { hasTrait } from '../../design/domain/wardrobe/fittings';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import { withShelfAcross, type ShelfLine } from '../../furniture/domain/interior/shelf-across';
 import { interiorOf, type InteriorBoard } from '../../furniture/domain/interior/interior';
 import { horizontalDividerUnderside } from '../../catalogue/domain/make/board-values';
 import { interiorFloorOf, wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
-import { cabinetDoors, doorSpaces, type DoorOpening } from '../../furniture/domain/wardrobe/door-layout';
-import { DOOR_LIMITS, doorHigh } from '../../furniture/domain/wardrobe/door-leaf';
-import { noDoorProblem, type DoorShapeResult } from '../../furniture/domain/wardrobe/door-shaping';
+import { doorFit } from '../../furniture/domain/wardrobe/door-fit';
+import { cabinetDoors, doorSpaces, hingeSides, type DoorOpening } from '../../furniture/domain/wardrobe/door-layout';
+import { autoLeafCount, DOOR_LIMITS, doorHigh } from '../../furniture/domain/wardrobe/door-leaf';
+import { doorsHung, noDoorProblem, type DoorShapeResult } from '../../furniture/domain/wardrobe/door-shaping';
+import { leafKey, parseLeafKey } from '../../furniture/domain/wardrobe/front-styles';
 import { frontsKept } from '../../furniture/domain/wardrobe/fronts-kept';
 
 type Design = EditorDesign;
@@ -27,10 +30,13 @@ export interface PartedDesign { readonly design: Design; readonly partings: read
 const within = (o: DoorOpening, { x0, x1, y0, y1, bay }: DoorOpening) => o.bay === bay && o.x0 > x0 - SAME && o.x1 < x1 + SAME && o.y0 > y0 - SAME && o.y0 < y1;
 
 /** Every space too tall for one door that has a shelf in it across the whole space, with a door that hangs true under it and
- * over it. Of several such shelves, the one at the height most bays part or can part at, so the doors meet in one line;
+ * over it. Of several such shelves, one that brings its room no change before a drawer's own (its front gives up the board's
+ * thickness), the one at the height most bays part or can part at, so the doors meet in one line;
  * then the highest. */
 function findPartings(studioCtx: StudioContext, design: Design, widths: readonly number[], tall: readonly DoorOpening[]): Parting[] {
   const built = interiorOf(studioCtx, design), stock = wardrobePanelThickness(studioCtx, design), floor = interiorFloorOf(studioCtx, design);
+  // Measured with the doors it gets: inset ones are smaller than the opening an open piece shows.
+  const closed = (piece: Design): Design => ({ ...piece, doors: doorsHung(studioCtx, piece) }), drawers = new Set<ShelfLine>();
   const usable = tall.map(space => {
     // A front reaches over half a partition or an outer side: the shelf ends at their inside faces.
     const { bay } = space, left = widths.slice(0, bay).reduce((x, w) => x + w + stock, stock), reach = stock + SAME;
@@ -40,14 +46,20 @@ function findPartings(studioCtx: StudioContext, design: Design, widths: readonly
       const { thicknessMm, decorId } = design.secs[bay]![b.owner.item]!, shelf = { bay, under: b.y0 - floor, x0: b.x0, x1: b.x1, thicknessMm, decorId };
       const made = withShelfAcross(studioCtx, design, shelf);
       if ('lacks' in made) return [];
-      const parts = doorSpaces(studioCtx, made, widths).filter(o => within(o, space));
-      return parts.length === 2 && !parts.some(o => noDoorProblem(studioCtx, made, widths, [o])) ? [shelf] : [];
+      const shut = closed(made), parts = doorSpaces(studioCtx, shut, widths).filter(o => within(o, space));
+      if (hasTrait(design.secs[bay]![b.owner.item]!.k, 'drawerBox')) drawers.add(shelf);
+      // A pair hangs on both its sides, a single door on the one that holds it.
+      const hangs = (o: DoorOpening) => {
+        const { left, right } = hingeSides(studioCtx, shut, widths, o);
+        return autoLeafCount(o.x1 - o.x0, doorFit(studioCtx, shut).reveal) > 1 ? left && right : left || right;
+      };
+      return parts.length === 2 && parts.every(o => hangs(o) && !noDoorProblem(studioCtx, shut, widths, [o])) ? [shelf] : [];
     });
   });
   const fixed = design.dividers.filter(d => d.orientation === 'horizontal').map(d => ({ bay: d.i, under: horizontalDividerUnderside(d.y ?? 0) }));
   const bays = ({ under }: ShelfLine) => new Set([...usable.flat(), ...fixed].filter(q => Math.abs(q.under - under) < SAME).map(q => q.bay)).size;
   return tall.flatMap((space, i) => {
-    const [shelf] = [...usable[i]!].sort((a, b) => bays(b) - bays(a) || b.under - a.under);
+    const [shelf] = [...usable[i]!].sort((a, b) => Number(drawers.has(a)) - Number(drawers.has(b)) || bays(b) - bays(a) || b.under - a.under);
     return shelf ? [{ space, shelf }] : [];
   });
 }
@@ -87,6 +99,14 @@ export const partedAtShelves = (studioCtx: StudioContext, design: Design, widths
 /** Whether the space `at` is in is too tall for one door and has a shelf in it two can meet at. */
 export const partsAtShelf = (studioCtx: StudioContext, design: Design, widths: readonly number[], at: Pick<DoorOpening, 'bay' | 'row'>): boolean =>
   partingsOf(studioCtx, design, widths).some(({ space }) => space.bay === at.bay && space.row === at.row);
+
+/** The key `key` (bay.row, or bay.row.leaf) of the piece as it is, on the piece as `partedAtShelves` gives it: a space parted in
+ * two counts the ones over it in its bay on. Its lowest part, where it is the one parted. */
+export function partedKey(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string): string {
+  const at = parseLeafKey(key), space = at && doorSpaces(studioCtx, design, widths).find(o => o.bay === at.bay && o.row === at.row);
+  const [part] = space ? doorSpaces(studioCtx, partedAtShelves(studioCtx, design, widths).design, widths).filter(o => within(o, space)).sort((a, b) => a.y0 - b.y0) : [];
+  return part ? leafKey(part.bay, part.row, at!.leaf) : key;
+}
 
 /** The piece as its doors make it: its fronts, and its inside where a shelf was made a fixed one for them to meet at. */
 export const withDoors = (design: Design, made: Exclude<DoorShapeResult, { readonly reason: string }>): Design =>

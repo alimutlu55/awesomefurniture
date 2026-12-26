@@ -32,6 +32,7 @@ import { addedKinds, addedKindsRefused, kinds, kindsRefused, spaceFor, takesFitt
 import { hasDoor, hasNeighbour, joinedSides, notJoined } from './door-here';
 import { COMFORT_STEPS } from './comfort-steps';
 import { FILL_STEP } from './fill-step';
+import { partedKey } from '../../doors/domain/door-shelves';
 import { doorTooTall, hangInRows, hasDoors, higherThanADoor } from './door-rows';
 import { allowedRange, createStepValues } from './step-values';
 
@@ -251,7 +252,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
 
 /** The column of the front the space is in, by the key Fronts names it by, or why no door closes that space. */
 function columnOf(design: EditorDesign, offer: StepOffer, door: string): string {
-  const ws = widths(offer, design), column = doorColumns(offer.studioCtx, design, ws).find(c => c.openings.some(o => leafKey(o.bay, o.row) === door));
+  const ws = widths(offer, design), key = partedKey(offer.studioCtx, design, ws, door), column = doorColumns(offer.studioCtx, design, ws).find(c => c.openings.some(o => leafKey(o.bay, o.row) === key));
   if (column) return column.key;
   const space = doorSpaces(offer.studioCtx, design, ws).find(o => leafKey(o.bay, o.row) === door);
   throw new Error((space && noDoorProblem(offer.studioCtx, design, ws, [space])) ?? 'No door closes that space.');

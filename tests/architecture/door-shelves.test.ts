@@ -11,10 +11,12 @@ import { frontCapabilities } from '../../src/doors/domain/front-capabilities';
 import { doorBuildProblem } from '../../src/doors/domain/door-build';
 import { columnChoices, columnDoors, doorColumns, type ColumnDoors } from '../../src/doors/domain/door-choices';
 import { doorOffers, putDoors } from '../../src/doors/domain/door-offers';
-import { doorLayouts, doorsOfKind, layDoors } from '../../src/doors/domain/door-plans';
-import { withDoors } from '../../src/doors/domain/door-shelves';
+import { doorLayouts, doorsOfKind, hangDoorsProblem, layDoors } from '../../src/doors/domain/door-plans';
+import { partedKey, withDoors } from '../../src/doors/domain/door-shelves';
 import { createDoorCommands } from '../../src/doors/application/commands/door-commands';
 import { createPieceWorkbench } from '../../src/furniture/application/commands/piece-design-commands';
+import { runSpecSteps } from '../../src/spec/application/spec-steps';
+import { PLATFORM_OFFER } from './platform-offer';
 import { worked } from '../helpers/worked';
 
 /**
@@ -131,4 +133,57 @@ test('Separate parts a door grown too tall at the shelf in it', () => {
   assert.equal(hung(s).filter(d => d.bay === 3).length, 1);
   assert.ok(commands.separateDoors('3.0.0'));
   assert.deepEqual(hung(s).map(d => d.bay), [0, 1, 2, 3, 3, 4]); assert.deepEqual(s.dividers.map(d => d.i), [3]);
+});
+
+/** A bay with an upright in its middle: loose shelves on its left, folded clothes on its right. */
+function halved(shelves: readonly number[]): EditorDesign {
+  const s = piece({ w: 120, h: 255, n: 1, secs: [[], [], [], [], [], []] }), rules = createWardrobeGeometry(S, () => s), wide = widths(s)[0]!, mid = wide / 2;
+  s.dividers = [rules.clampDivider({ i: 0, orientation: 'vertical', x: mid, y0: 0, y1: 300, want: 300 }), ...shelves.map(y => ({ i: 0, orientation: 'horizontal' as const, x0: 0, x1: mid - .9, y }))];
+  s.secs = [[0, 35, 70].map(y => ({ ...item('folded', 35, y), x: mid + .9, w: wide - mid - .9 }) as EditorItem), [], [], [], [], []];
+  return s;
+}
+const leftOf = (s: EditorDesign) => hung(s).map(d => d.x1 < 62 ? 'left' : 'right');
+
+test('a space is named as the piece has it, whatever another column of its bay parts at', () => {
+  for (const [shelves, door] of [[[60, 170], '0.3'], [[122, 172], '0.2']] as const) {
+    const s = halved(shelves), at = cabinetDoors(S, s, widths(s)).find(d => `${d.bay}.${d.row}` === door)!;
+    assert.ok(at.x1 < 62, 'a space of the left column'); assert.notEqual(partedKey(S, s, widths(s), door), door, 'the right one parts and counts it on');
+    assert.deepEqual(runSpecSteps(s, [{ do: 'door-column', door, doors: 'left' }] as never, PLATFORM_OFFER as never, ''), []);
+    assert.ok(hung(s).length); assert.deepEqual([...new Set(leftOf(s))], ['left']);
+  }
+});
+
+test('Separate parts the door that was chosen, not one of the column beside it', () => {
+  const s = halved([122, 172]), { commands, said } = editing(s);
+  commands.putDoorOn('0.2'); commands.joinDoor('0.2', 'up');
+  assert.deepEqual(leftOf(s), ['left']);
+  assert.ok(commands.separateDoors('0.2.0'), said.join());
+  assert.deepEqual(leftOf(s), ['left', 'left']); assert.equal(s.secs[0]![2]!.h, 35);
+});
+
+test('Separate keeps the look of the door on both', () => {
+  const s = piece({ h: 235 }), { commands } = editing(s);
+  commands.setDoors('hinged'); s.fronts = { ...s.fronts, leaves: { ...s.fronts!.leaves, '3.0': { ...s.fronts!.leaves!['3.0'], style: 'shaker' } } }; s.h = 250;
+  commands.separateDoors('3.0.0');
+  assert.deepEqual(['3.0', '3.1'].map(k => s.fronts!.leaves![k]?.style), ['shaker', 'shaker']);
+});
+
+test('inset doors part at a shelf where both are high enough as they are cut', () => {
+  const s = piece({ w: 60, h: 262, n: 1, fronts: { overlay: 'inset' }, secs: [[item('folded', 30, 0), item('long', 150, 30), item('drawer', 24, 180), item('seasonal', 25, 204)], [], [], [], [], []] });
+  assert.equal(doorBuildProblem(S, made(s, putDoors(S, s, widths(s)))), undefined);
+  assert.equal(hangDoorsProblem(S, s, widths(s), 'hinged'), undefined);
+});
+
+test('a drawer is not made lower where another shelf parts the doors', () => {
+  const s = piece({ w: 60, n: 1, secs: [[item('folded', 30, 0), item('short', 100, 30), item('drawer', 20, 130)], [], [], [], [], []] });
+  assert.equal(made(s, putDoors(S, s, widths(s))).secs[0]![2]!.h, 20);
+});
+
+test('the upper door over an upright that ends below it hangs on the side a board stands at', () => {
+  const s = halved([]); s.dividers = [{ ...s.dividers[0]!, y1: 181.2, want: 181.2 }];
+  const x = s.dividers[0]!.x!;
+  s.secs = [[{ ...item('long', 181.2, 0), x: 0, w: x - .9 } as EditorItem, { ...item('long', 181.2, 0), x: x + .9, w: widths(s)[0]! - x - .9 } as EditorItem], [], [], [], [], []];
+  const shut = made(s, putDoors(S, s, widths(s))), upper = cabinetDoorLeaves(S, shut, widths(shut)).filter(l => l.y0 > 180);
+  assert.deepEqual(upper.map(l => l.hinge), ['left', 'right']);
+  assert.equal(doorBuildProblem(S, shut), undefined);
 });
