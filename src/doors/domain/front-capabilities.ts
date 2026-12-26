@@ -1,4 +1,5 @@
 import { frontTypeRefusal, HUNG_FRONT_TYPES } from '../../furniture/domain/wardrobe/front-type-fit';
+import { doorHigh } from '../../furniture/domain/wardrobe/door-leaf';
 import { doorFit } from '../../furniture/domain/wardrobe/door-fit';
 import { doorFault, leafCountProblem, tooWideForDoors } from './door-offers';
 import { stayShutProblem } from '../../furniture/domain/wardrobe/door-contents';
@@ -59,7 +60,7 @@ export function frontCapabilities(studioCtx: StudioContext, design: EditorDesign
   // Type: a door of the piece takes any hung type its opening fits; a front a fitting hangs keeps its fitting's.
   const types = type.family === 'hung' && type.opens !== 'slide' ? Object.fromEntries(HUNG_FRONT_TYPES.map(k => {
     const behind = shutIn && !FRONT_TYPES[k].motion ? `${FRONT_TYPES[k].name}: ${shutIn}` : null;
-    const refusal = k === front.type ? null : carried && carried !== true ? carried.blocked : behind ?? frontTypeRefusal(k, { ...(door ?? front), y1: Math.min((door ?? front).y1, design.h) }, design.d, !!front.glass);
+    const refusal = k === front.type ? null : carried && carried !== true ? carried.blocked : behind ?? frontTypeRefusal(k, { ...(door ?? front), y1: doorHigh(studioCtx, design, door ?? front) }, design.d, !!front.glass);
     return ['type-' + k, refusal ? blocked(refusal) : true];
   })) : undefined;
   return {

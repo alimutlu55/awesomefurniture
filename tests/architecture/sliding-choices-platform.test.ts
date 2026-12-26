@@ -52,3 +52,9 @@ test('a wardrobe too shallow for sliding doors says the depth that takes them, a
   assert.deepEqual(slidingStartOf({ ...shallow, d: depth }), { offered: true });
   assert.equal(canStartSliding(shallow), false);
 });
+
+test('under a sloped top the Sliding card says in a few words what it needs', () => {
+  const { slidingStartOf } = createSlidingDoorsChoices({ studioCtx: PLATFORM_STUDIO });
+  const sloped = { ...createEditorState(PLATFORM_STUDIO), w: 200, h: 230, d: 70, shape: { template: 'sloped' as const, top: [{ x: 0, y: 150 }, { x: 200, y: 230 }] } };
+  assert.deepEqual(slidingStartOf(sloped), { offered: true, needs: 'Needs a flat top' });
+});

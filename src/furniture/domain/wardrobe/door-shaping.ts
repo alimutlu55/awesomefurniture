@@ -9,7 +9,7 @@ import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design
 import { getDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import { doorSpaces, cabinetDoors, doorJoinAcross, type CabinetDoor, type DoorOpening } from './door-layout';
-import { DOOR_LIMITS, autoLeafCount, type DoorArea } from './door-leaf';
+import { DOOR_LIMITS, autoLeafCount, doorHigh, type DoorArea } from './door-leaf';
 import { doorFit } from './door-fit';
 import { groupOf, openingsBeside, type DoorSide } from './door-groups';
 
@@ -54,14 +54,12 @@ export function joinProblem(studioCtx: StudioContext, design: Design, widths: re
     return sizeProblem(studioCtx, design, [door, other]);
 }
 
-/** How tall one door over these areas is. An area reaching the top (`y1` infinite) is taken to the cabinet's height. */
-const heightOver = (design: Design, areas: readonly DoorArea[]) => {
-    const top = Math.max(...areas.map(a => a.y1));
-    return (Number.isFinite(top) ? top : design.h) - Math.min(...areas.map(a => a.y0));
-};
+/** How tall one door over these areas is, as it is cut (door-leaf.ts doorHigh). */
+const heightOver = (studioCtx: StudioContext, design: Design, areas: readonly DoorArea[]) =>
+    Math.max(...areas.map(a => doorHigh(studioCtx, design, a))) - Math.min(...areas.map(a => a.y0));
 /** Why one door over these areas would not hang true (too tall to carry, or too wide for a pair), or nothing. */
 export function sagProblem(studioCtx: StudioContext, design: Design, areas: readonly DoorArea[]): string | undefined {
-    const reveal = doorFit(studioCtx, design).reveal, w = Math.max(...areas.map(a => a.x1)) - Math.min(...areas.map(a => a.x0)), h = heightOver(design, areas);
+    const reveal = doorFit(studioCtx, design).reveal, w = Math.max(...areas.map(a => a.x1)) - Math.min(...areas.map(a => a.x0)), h = heightOver(studioCtx, design, areas);
     if (h > DOOR_LIMITS.height + 1e-9) return `A door ${Math.round(h)} cm tall would sag: the most a hinged door hangs is ${DOOR_LIMITS.height} cm.`;
     if ((w - (MAX_LEAVES - 1) * reveal) / MAX_LEAVES > DOOR_LIMITS.width + 1e-9)
         return `A door ${Math.round(w)} cm wide needs more than ${MAX_LEAVES} leaves of at most ${DOOR_LIMITS.width} cm: put a partition in it.`;
@@ -69,12 +67,12 @@ export function sagProblem(studioCtx: StudioContext, design: Design, areas: read
 }
 /** Why one door over these areas is too short to hang: its hinge edge has no room for two hinges (hinge-rules.ts
  * HINGE_LEAST_EDGE), or nothing. */
-export function shortProblem(design: Design, areas: readonly DoorArea[]): string | undefined {
-    const h = heightOver(design, areas);
+export function shortProblem(studioCtx: StudioContext, design: Design, areas: readonly DoorArea[]): string | undefined {
+    const h = heightOver(studioCtx, design, areas);
     return h < HINGE_LEAST_EDGE - 1e-9 ? `A door ${Math.round(h * 10) / 10} cm tall is too short for its two hinges: the least is ${HINGE_LEAST_EDGE} cm.` : undefined;
 }
 /** Why one door over these areas cannot be hung for its size, or nothing. */
-export const sizeProblem = (studioCtx: StudioContext, design: Design, areas: readonly DoorArea[]): string | undefined => sagProblem(studioCtx, design, areas) ?? shortProblem(design, areas);
+export const sizeProblem = (studioCtx: StudioContext, design: Design, areas: readonly DoorArea[]): string | undefined => sagProblem(studioCtx, design, areas) ?? shortProblem(studioCtx, design, areas);
 /** Why these spaces take no door at all, whatever is hung elsewhere: a drawer's own front closes them already
  * (door-contents.ts), or a door there would be too short for its hinges. Nothing when they take one. */
 export const noDoorProblem = (studioCtx: StudioContext, design: Design, widths: readonly number[], spaces: readonly DoorOpening[], built?: readonly InteriorBay[]): string | undefined =>

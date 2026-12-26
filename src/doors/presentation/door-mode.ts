@@ -57,7 +57,7 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     if (selectionState.doorColumn !== null && !columns.some(c => c.key === selectionState.doorColumn)) selectionState.change({ doorColumn: null });
     view.dataset.doorSpaces = String(open.length);
     if (board) {
-      marks.show({ columns: [], misfits: [], faults: [], placing: { kind: board.kind, at: board.at, area: board.area, stopped: !!board.reason, sides: board.sides.map(s => ({ size: size(s.size), leaves: s.leaves, problem: s.problem })) } });
+      marks.show({ columns: [], misfits: [], faults: [], placing: { kind: board.kind, at: board.at, area: board.area, top: board.top, stopped: !!board.reason, sides: board.sides.map(s => ({ size: size(s.size), leaves: s.leaves, problem: s.problem })) } });
       bar.show(board);
       return;
     }
@@ -65,8 +65,8 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     const takes = (key: string, kind: OpeningBoard, area: DoorArea) => commands.boardPreview(key, kind, kind === 'divider' ? (area.x0 + area.x1) / 2 : (area.y0 + area.y1) / 2) ? kind : null;
     marks.show({
       columns: columns.map(({ key, area, top, openings }) => ({ key, area, top, open: openings.some(o => empty.has(o.bay + '.' + o.row)), chosen: key === selectionState.doorColumn })),
-      misfits: misfits.map(m => ({ key: m.key, area: m.area, size: size(m.size), problem: m.problem, board: takes(m.key, m.problem === 'wide' ? 'divider' : 'shelf', m.area), slide: slide && m.sliding })),
-      faults: faults.map(f => ({ key: f.key, area: f.area, leaves: f.leaves, size: size(f.size), problem: f.problem })), placing: null,
+      misfits: misfits.map(m => ({ key: m.key, area: m.area, top: m.top, size: size(m.size), problem: m.problem, board: takes(m.key, m.problem === 'wide' ? 'divider' : 'shelf', m.area), slide: slide && m.sliding })),
+      faults: faults.map(f => ({ key: f.key, area: f.area, top: f.top, leaves: f.leaves, size: size(f.size), problem: f.problem })), placing: null,
     });
     bar.show(null);
   }

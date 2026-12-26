@@ -6,6 +6,7 @@ import { createEditorState } from '../../src/furniture/application/projects/edit
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
 import { doorOffers, leafCountProblem, putDoors } from '../../src/doors/domain/door-offers';
+import { doorTop } from '../../src/furniture/domain/wardrobe/door-leaf';
 import { leafKey } from '../../src/furniture/domain/wardrobe/front-styles';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 
@@ -109,4 +110,18 @@ test('one door over a wide kitchen cabinet is not called too wide: the row round
   assert.equal(leafCountProblem(PLATFORM_STUDIO, { ...s, fronts: {} }, widths(s), '0.0.0', 1), undefined);
   const wide = { ...s, w: 140, fronts: {} } as EditorDesign;
   assert.deepEqual(offersOf(wide).faults.map(f => [f.problem, f.leaves]), [['wide', 2]], 'a pair too wide is too wide everywhere');
+});
+
+test('under a slope a bay is as tall as the slope over it, as its door is cut, never as the whole piece', () => {
+  const shape = { template: 'sloped' as const, top: [{ x: 0, y: 120 }, { x: 200, y: 250 }, { x: 300, y: 250 }] };
+  const s = piece({ w: 300, h: 250, n: 4, shape }), { offers, misfits } = offersOf(s);
+  assert.deepEqual([offers.map(o => o.key), misfits.map(m => [m.key, m.problem])], [['0.0', '1.0'], ['2.0', '3.0'].map(k => [k, 'tall'])]);
+  for (const { area, top } of offers.concat(misfits as never)) {
+    const cut = Math.max(...doorTop(PLATFORM_STUDIO, s, area.x0, area.x1).map(p => p.y));
+    assert.equal(area.y1, cut, 'as high as its door is cut');
+    assert.ok(top.every(p => p.y <= area.y1 + .01), 'its outline ends where it does');
+  }
+  const low = offers[0]!;
+  assert.ok(low.area.y1 < 170 && low.top[0]!.y < low.top.at(-1)!.y - 30, 'the outline runs up along the slope');
+  assert.deepEqual(hung(put(s)), ['0.0: 2', '1.0: 2']);
 });

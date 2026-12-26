@@ -9,7 +9,7 @@ import { cabinetDoors, type DoorOpening } from '../../../furniture/domain/wardro
 import { autoLeafCount, type DoorArea } from '../../../furniture/domain/wardrobe/door-leaf';
 import { doorFit } from '../../../furniture/domain/wardrobe/door-fit';
 import { doorOffers, tooTallForDoors, tooWideForDoors } from '../../domain/door-offers';
-import { hang, keptDoor } from '../../domain/door-plans';
+import { hang, keptDoor, type TopEdge } from '../../domain/door-plans';
 import { fitting } from '../../../design/domain/wardrobe/fittings';
 import { leafKey, resolveFronts } from '../../../furniture/domain/wardrobe/front-styles';
 import { frontsKept } from '../../../furniture/domain/wardrobe/fronts-kept';
@@ -35,6 +35,8 @@ export interface BoardPreview {
   readonly at: number; readonly min: number; readonly max: number;
   /** The opening it stands in, as its doors would cover it. */
   readonly area: DoorArea;
+  /** Its upper edge, along the piece's top. */
+  readonly top: TopEdge;
   /** Left and right of a divider; under and over a shelf. */
   readonly sides: readonly [BoardSide, BoardSide];
   /** Why it cannot stand here. */
@@ -45,7 +47,7 @@ export interface BoardPreview {
 const LEAST_SIDE = 25;
 /** The shortest divider (wardrobe-rules/dividers.js). */
 const LEAST_DIVIDER = 15;
-interface Target { readonly openings: readonly DoorOpening[]; readonly area: DoorArea }
+interface Target { readonly openings: readonly DoorOpening[]; readonly area: DoorArea; readonly top: TopEdge }
 type Plan = { readonly state: EditorDesign } | { readonly reason: string };
 type Effects = Required<Pick<CommandEffects, 'checkpoint' | 'changed' | 'report'>>;
 
@@ -140,7 +142,7 @@ export function createOpeningBoardCommands({ studioCtx, getDesign, choose, effec
     };
     const sides: [BoardSide, BoardSide] = kind === 'divider' ? [side(place - x0, y1 - y0), side(x1 - place, y1 - y0)] : [side(x1 - x0, place - y0), side(x1 - x0, y1 - place)];
     const plan = withBoard(state, from, kind, place);
-    return { at: place, min, max, area: from.area, sides, ...('reason' in plan ? { reason: plan.reason } : {}) };
+    return { at: place, min, max, area: from.area, top: from.top, sides, ...('reason' in plan ? { reason: plan.reason } : {}) };
   }
 
   /** Puts the board in at `at`, as one undo step; says why when it cannot stand there. */

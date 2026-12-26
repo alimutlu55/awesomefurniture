@@ -27,7 +27,7 @@ export const DOOR_LIMITS = {
  * leaf's `y1` is open: the piece's top closes it). One count for Make, the 3D view, the drawer spacers and the door's facts. */
 export const leafHingeCount = (studioCtx: StudioContext, design: EditorDesign,
   leaf: { readonly decorId?: string | undefined; readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }, hinge: Pick<HingeDef, 'loadKg'>, length: number) =>
-  hingesCarrying(Math.round(length * 10), leafKg(studioCtx, design, leaf, Math.min(leaf.y1, Math.max(...doorTop(studioCtx, design, leaf.x0, leaf.x1).map(p => p.y))) - leaf.y0), hinge.loadKg);
+  hingesCarrying(Math.round(length * 10), leafKg(studioCtx, design, leaf, Math.min(leaf.y1, doorHigh(studioCtx, design, { ...leaf, y1: Infinity })) - leaf.y0), hinge.loadKg);
 
 /** A leaf's top edge without what runs up over a riser beside its opening: a step in the top stands on the upright two bays
  * share, and the leaf laps half of that board's edge. Those few millimetres are no part of a door: it stops at the low side. */
@@ -51,6 +51,12 @@ export function doorTop(studioCtx: StudioContext, design: EditorDesign, x0: numb
     return fit.inset ? ceilingPolyline(ceilingPieces(shape, stock), x0, x1).map(p => ({ x: p.x, y: p.y - fit.reveal }))
         : besideRisers(outerPolyline(shape, x0, x1, stock), stock).map(p => ({ x: p.x, y: p.y - fit.showing - fit.ends }));
 }
+
+/** How far up a door over `area` goes, as it is cut: an opening that runs up to the piece's top has no top of its own (`y1`
+ * infinite), so the door's own top edge ends it, at its highest. Under a slope that is the slope over this door, never the
+ * piece's full height. */
+export const doorHigh = (studioCtx: StudioContext, design: EditorDesign, { x0, x1, y1 }: Pick<DoorArea, 'x0' | 'x1' | 'y1'>): number =>
+    Number.isFinite(y1) ? y1 : Math.max(...doorTop(studioCtx, design, x0, x1).map(p => p.y));
 
 /** A door leaf's lower edge between its sides, left to right: flat at its foot, or, on a door at the piece's foot, the
  * bottom profile's rounded corners (bottom-profile.ts) as far above the underside (overlay) or the floor (inset) as its

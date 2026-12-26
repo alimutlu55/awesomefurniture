@@ -247,7 +247,7 @@
 .sd-gear[open] summary::after { transform:rotate(90deg); }
 .sd-gear summary small { min-width:0; color:var(--mute,#7d725f); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .sd-gear .door-hang-seg { flex-wrap:wrap; }
-.sd-why .mp-chip { display:block; margin-top:8px; }
+.sd-deepen:not([hidden]) { display:block; margin:0 0 12px; }
 .sd-note { margin:4px 0 10px; font-size:12px; line-height:1.4; color:var(--mute,#7d725f); }
 .sd-access { display:grid; gap:6px; font-size:12px; }
 .sd-blocked { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 10px; border-radius:12px; background:#f6e7d8; color:var(--ink); }
