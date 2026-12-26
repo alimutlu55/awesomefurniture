@@ -106,9 +106,9 @@ test('open floor · what stands on the floor board, or closes on it, has to go f
 });
 
 test('open floor · no door is offered or hung over its foot', () => {
-  const d = piece({ openFloors: [1] }), widths = sectionWidths(S, d);
-  assert.deepEqual(openDoorSpaces(S, d, widths).map(s => s.bay), [0, 2]);
-  assert.deepEqual(openDoorSpaces(S, piece(), widths).map(s => s.bay), [0, 1, 2]);
+  const d = piece({ openFloors: [1] });
+  assert.deepEqual(openDoorSpaces(S, d).map(s => s.bay), [0, 2]);
+  assert.deepEqual(openDoorSpaces(S, piece()).map(s => s.bay), [0, 1, 2]);
 });
 
 /** The design commands on one piece, with what they said and how many undo steps they took. */

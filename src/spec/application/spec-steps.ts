@@ -194,16 +194,16 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'doors', does: 'Lays out the whole piece\'s doors one way, as Fronts offers; "rows" on a piece too tall for one door: a shelf board at one height in every bay, a door under it and one over it.',
     fields: { layout: { is: 'choice', what: 'The layout',
       means: { ...DOOR_LAYOUT_MEANS, [ROWS]: 'Two rows of doors: a shelf board at one height in every bay, a door under it and one over it.' },
-      of: (design, offer) => [...doorLayouts(offer.studioCtx, design, widths(offer, design)).map(layout => layout.id), ...(inRows(design, offer) ? [ROWS] : []),
-        ...(shutByFittings(design, offer) ? Object.keys(doorLayoutRefusals(offer.studioCtx, design, widths(offer, design))) : [])],
-      takes: (id, design, offer) => !!doorLayout(offer.studioCtx, design, widths(offer, design), id),
+      of: (design, offer) => [...doorLayouts(offer.studioCtx, design).map(layout => layout.id), ...(inRows(design, offer) ? [ROWS] : []),
+        ...(shutByFittings(design, offer) ? Object.keys(doorLayoutRefusals(offer.studioCtx, design)) : [])],
+      takes: (id, design, offer) => !!doorLayout(offer.studioCtx, design, id),
       refused: (design, offer) => {
         if (shutByFittings(design, offer)) return {};
-        const { bay, ...rest } = doorLayoutRefusals(offer.studioCtx, design, widths(offer, design));
+        const { bay, ...rest } = doorLayoutRefusals(offer.studioCtx, design);
         return { ...rest, ...(bay ? { bay: inRows(design, offer) ? `${bay} Use "${ROWS}": it puts a shelf board at one height in every bay and hangs two rows.` : bay } : {}) };
       } } }, tools: ['piece:handles'],
     already: ({ design, offer, value }) => shutByFittings(design, offer) || (value.layout === ROWS ? hasDoors(design, offer)
-      : !!doorLayout(offer.studioCtx, design, widths(offer, design), String(value.layout))?.current),
+      : !!doorLayout(offer.studioCtx, design, String(value.layout))?.current),
     run: step => { if (step.value.layout === ROWS) hangInRows(step); else step.commands.layOutDoors(step.value.layout as never); } },
   { key: 'door-hang', sets: true, does: 'Sets the side every door of the piece hangs on: \'left\' (its handle on the right), \'right\', or \'auto\' (each on the side nearer the piece\'s end), as Fronts offers.',
     fields: { side: oneOf('The side its doors hang on', DOOR_HANGS) }, tools: ['piece:handles'],
@@ -252,18 +252,18 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
 
 /** The column of the front the space is in, by the key Fronts names it by, or why no door closes that space. */
 function columnOf(design: EditorDesign, offer: StepOffer, door: string): string {
-  const ws = widths(offer, design), key = partedKey(offer.studioCtx, design, ws, door), column = doorColumns(offer.studioCtx, design, ws).find(c => c.openings.some(o => leafKey(o.bay, o.row) === key));
+  const key = partedKey(offer.studioCtx, design, door), column = doorColumns(offer.studioCtx, design).find(c => c.openings.some(o => leafKey(o.bay, o.row) === key));
   if (column) return column.key;
-  const space = doorSpaces(offer.studioCtx, design, ws).find(o => leafKey(o.bay, o.row) === door);
+  const space = doorSpaces(offer.studioCtx, design).find(o => leafKey(o.bay, o.row) === door);
   throw new Error((space && noDoorProblem(offer.studioCtx, design, [space])) ?? 'No door closes that space.');
 }
 const inRows = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>) => higherThanADoor(design) && !shutByFittings(design, offer);
 /** The fronts of its drawers, pull-outs and appliances close all of it: doors asked of it are there as they can be. */
-const shutByFittings = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>) => design.secs.slice(0, design.n).some(bay => bay.length) && takesNoDoors(offer.studioCtx, design, widths(offer, design));
+const shutByFittings = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>) => design.secs.slice(0, design.n).some(bay => bay.length) && takesNoDoors(offer.studioCtx, design);
 /** Doors asked for with a piece too tall for one door hang in two rows, or else bay by bay, where its inside lets them;
  * else it stays as asked. */
 export function hangWhereTooTall(design: EditorDesign, offer: StepOffer): void {
-  if (!inRows(design, offer) || !(doorTooTall(design, offer) || doorLayoutRefusals(offer.studioCtx, design, widths(offer, design)).bay)) return;
+  if (!inRows(design, offer) || !(doorTooTall(design, offer) || doorLayoutRefusals(offer.studioCtx, design).bay)) return;
   for (const layout of [ROWS, 'bay']) {
     const trial = structuredClone(design);
     if (!runSpecSteps(trial, [{ do: 'doors', layout }], offer, '').length && !doorTooTall(trial, offer)) return void Object.assign(design, trial);

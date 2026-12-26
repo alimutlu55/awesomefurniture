@@ -11,7 +11,7 @@ import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import { parseLeafKey } from '../../furniture/domain/wardrobe/front-styles';
 import { type Front, hungFrontAt } from '../../furniture/domain/drawings/fronts';
-import { blocked, type BoardCapabilities, type Can, type FittingCapabilities, lookOf, type PieceCapabilities, STAYS_SHUT, widthsOf } from '../../furniture/domain/part-capabilities';
+import { blocked, type BoardCapabilities, type Can, type FittingCapabilities, lookOf, type PieceCapabilities, STAYS_SHUT } from '../../furniture/domain/part-capabilities';
 
 export interface FrontCapabilities {
   /** Size: a door is as large as its opening, so it is its piece that is sized. */
@@ -49,17 +49,17 @@ export function frontCapabilities(studioCtx: StudioContext, design: EditorDesign
   const type = FRONT_TYPES[front.type], tools = type.tools, item = front.item ? design.secs[front.item[0]]?.[front.item[1]] : undefined;
   const carried = item ? blocked(`It comes with its ${(fitting(item.k)?.zone.label ?? fitting(item.k)?.name ?? 'fitting').toLowerCase()}`) : undefined;
   const pair = inPair(front, key);
-  const widths = item ? [] : widthsOf(studioCtx, design), door = item ? undefined : doorAt(studioCtx, design, widths, key);
+  const door = item ? undefined : doorAt(studioCtx, design, key);
   // A panel that does not open shuts in whatever pulls out behind it.
   const shutIn = door ? stayShutProblem(studioCtx, design, door.openings) : undefined;
   const over = (door?.openings.length ?? 0) > 1;
   const fault = door && tools.leaves ? doorFault(studioCtx, design, door) : undefined, oneBay = !!door && door.openings.every(o => o.bay === door.bay);
   // Too tall, with a shelf in it that an upper and a lower door can meet at.
-  const parts = fault?.problem === 'tall' && door!.openings.some(o => partsAtShelf(studioCtx, design, widths, o));
+  const parts = fault?.problem === 'tall' && door!.openings.some(o => partsAtShelf(studioCtx, design, o));
   // Too wide even for a pair: no count hangs true, only a divider does.
   const divide = fault?.problem === 'wide' && tooWideForDoors(door!.x1 - door!.x0, doorFit(studioCtx, design).reveal);
-  const count = (n: number): Can => { const why = door && leafCountProblem(studioCtx, design, widths, key, n); return carried ?? (why ? blocked(why) : true); };
-  const joins = door && tools.leaves ? joinableSides(studioCtx, design, widths, key) : [];
+  const count = (n: number): Can => { const why = door && leafCountProblem(studioCtx, design, key, n); return carried ?? (why ? blocked(why) : true); };
+  const joins = door && tools.leaves ? joinableSides(studioCtx, design, key) : [];
   // Type: a door of the piece takes any hung type its opening fits; a front a fitting hangs keeps its fitting's.
   const types = type.family === 'hung' && type.opens !== 'slide' ? Object.fromEntries(HUNG_FRONT_TYPES.map(k => {
     const behind = shutIn && !FRONT_TYPES[k].motion ? `${FRONT_TYPES[k].name}: ${shutIn}` : null;

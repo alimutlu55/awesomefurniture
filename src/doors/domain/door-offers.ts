@@ -49,13 +49,13 @@ const opening = (studioCtx: StudioContext, design: Design, openings: readonly Do
 };
 
 /** What the piece's front offers. A space too tall for one door with a shelf in it that two can meet at is two (door-shelves.ts). */
-export function doorOffers(studioCtx: StudioContext, piece: Design, widths: readonly number[]): DoorOffers {
+export function doorOffers(studioCtx: StudioContext, piece: Design): DoorOffers {
   if (slides(piece)) return { offers: [], misfits: [], faults: [] };
-  const { design } = partedAtShelves(studioCtx, piece, widths);
-  const doors = cabinetDoors(studioCtx, design, widths), { reveal } = doorFit(studioCtx, design), built = interiorOf(studioCtx, design), across = doorJoinAcross(studioCtx, design);
+  const { design } = partedAtShelves(studioCtx, piece);
+  const doors = cabinetDoors(studioCtx, design), { reveal } = doorFit(studioCtx, design), built = interiorOf(studioCtx, design), across = doorJoinAcross(studioCtx, design);
   const { leaves: settings } = resolveFronts(studioCtx, design);
   const open = doors.filter(d => design.doors === 'none' || d.of === 0).flatMap(d => d.openings).filter(o => !coverProblem(studioCtx, design, [o], built));
-  const offers: DoorOffer[] = [], misfits: DoorMisfit[] = [], faults: DoorFault[] = [], all = doorSpaces(studioCtx, design, widths).length;
+  const offers: DoorOffer[] = [], misfits: DoorMisfit[] = [], faults: DoorFault[] = [], all = doorSpaces(studioCtx, design).length;
   for (const run of columns(open, across)) {
     const whole = opening(studioCtx, design, run), width = whole.area.x1 - whole.area.x0;
     if (tooWideForDoors(width, reveal)) {
@@ -80,14 +80,14 @@ export function doorOffers(studioCtx: StudioContext, piece: Design, widths: read
 
 /** The doors the openings named `keys` offer hung on them (every opening's without `keys`), every door there is kept as it
  * was hung and every other opening left open; or why they cannot be. `kind`: hinged or glass, on a piece without doors. */
-export function putDoors(studioCtx: StudioContext, design: Design, widths: readonly number[], keys?: readonly string[], kind?: 'hinged' | 'glass'): DoorShapeResult {
-  return planOnShelves(studioCtx, design, widths, piece => putOn(studioCtx, piece, widths, keys, kind));
+export function putDoors(studioCtx: StudioContext, design: Design, keys?: readonly string[], kind?: 'hinged' | 'glass'): DoorShapeResult {
+  return planOnShelves(studioCtx, design, piece => putOn(studioCtx, piece, keys, kind));
 }
-function putOn(studioCtx: StudioContext, design: Design, widths: readonly number[], keys?: readonly string[], kind?: 'hinged' | 'glass'): DoorShapeResult {
-  const chosen = doorOffers(studioCtx, design, widths).offers.filter(o => !keys || keys.includes(o.key));
+function putOn(studioCtx: StudioContext, design: Design, keys?: readonly string[], kind?: 'hinged' | 'glass'): DoorShapeResult {
+  const chosen = doorOffers(studioCtx, design).offers.filter(o => !keys || keys.includes(o.key));
   if (!chosen.length) return { reason: keys ? 'There is no space here for a door.' : 'Every space that takes a door has one.' };
-  const { leaves } = resolveFronts(studioCtx, design), hung = design.doors === 'none' ? [] : cabinetDoors(studioCtx, design, widths).filter(d => d.of > 0);
-  const shaped = hang(studioCtx, design, widths, [...hung.map(d => keptDoor(leaves, d)), ...chosen.map(o => ({ openings: o.openings }))], chosen[0]!.key + '.0');
+  const { leaves } = resolveFronts(studioCtx, design), hung = design.doors === 'none' ? [] : cabinetDoors(studioCtx, design).filter(d => d.of > 0);
+  const shaped = hang(studioCtx, design, [...hung.map(d => keptDoor(leaves, d)), ...chosen.map(o => ({ openings: o.openings }))], chosen[0]!.key + '.0');
   if ('reason' in shaped) return shaped;
   const made = design.doors === 'none' && kind ? { ...shaped, doors: kind } : shaped;
   const problem = doorBuildProblem(studioCtx, { ...design, doors: made.doors, fronts: made.fronts });
@@ -95,11 +95,11 @@ function putOn(studioCtx: StudioContext, design: Design, widths: readonly number
 }
 
 /** A door on the open space `key` names, or the two that meet at a shelf in it where it is too tall for one. */
-export function doorOn(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string): DoorShapeResult {
-  const space = doorSpaces(studioCtx, design, widths).find(o => leafKey(o.bay, o.row) === key);
-  if (!space || !partsAtShelf(studioCtx, design, widths, space)) return addDoor(studioCtx, design, widths, key);
-  const parts = doorOffers(studioCtx, design, widths).offers.filter(o => o.openings.some(q => q.bay === space.bay && spaceStandsIn(q, space)));
-  return parts.length ? putDoors(studioCtx, design, widths, parts.map(o => o.key)) : addDoor(studioCtx, design, widths, key);
+export function doorOn(studioCtx: StudioContext, design: Design, key: string): DoorShapeResult {
+  const space = doorSpaces(studioCtx, design).find(o => leafKey(o.bay, o.row) === key);
+  if (!space || !partsAtShelf(studioCtx, design, space)) return addDoor(studioCtx, design, key);
+  const parts = doorOffers(studioCtx, design).offers.filter(o => o.openings.some(q => q.bay === space.bay && spaceStandsIn(q, space)));
+  return parts.length ? putDoors(studioCtx, design, parts.map(o => o.key)) : addDoor(studioCtx, design, key);
 }
 
 /** Why `count` leaves do not close an opening this wide (cm): each would be wider than a door hangs true. */
@@ -111,7 +111,7 @@ export function leafWidthProblem(studioCtx: StudioContext, design: Design, width
   return `${count === 1 ? 'One door here would be' : count + ' doors here would each be'} ${told} cm wide. ${DOOR_LIMITS.width} at most.`;
 }
 /** Why the door under `key` cannot hang `count` leaves, in words for the person; nothing when it can. */
-export function leafCountProblem(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string, count: number): string | undefined {
-  const door = doorAt(studioCtx, design, widths, key);
+export function leafCountProblem(studioCtx: StudioContext, design: Design, key: string, count: number): string | undefined {
+  const door = doorAt(studioCtx, design, key);
   return !door || count < 1 || count >= door.of ? undefined : leafWidthProblem(studioCtx, design, door.x1 - door.x0, count);
 }

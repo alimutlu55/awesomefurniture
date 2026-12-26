@@ -100,7 +100,7 @@ test('equal doors · leaves the piece counts itself are counted again, and the b
 });
 
 test('equal doors · three bays of 60 cm laid out as pair, door, pair come to three doors, as many leaves each', () => {
-  const blank = closed({ w: 180, n: 3, doors: 'none' }), laid = layDoors(S, blank, bays(blank), 'bay');
+  const blank = closed({ w: 180, n: 3, doors: 'none' }), laid = layDoors(S, blank, 'bay');
   assert.ok('fronts' in laid);
   const design = { ...blank, fronts: { ...laid.fronts, leaves: { ...laid.fronts!.leaves, '0.0.1': { hinge: 'right' as const } } }, doors: laid.doors };
   assert.equal(leavesAt(design).length, 5, 'the end doors are a little wider than a leaf may be');
@@ -203,7 +203,7 @@ test('equal doors · what the rule makes is built as well as what it was given',
 });
 
 test('equal doors · a layout of one door a bay keeps its doors', () => {
-  const blank = closed({ w: 220, n: 4, doors: 'none' }), laid = layDoors(S, blank, bays(blank), 'bay');
+  const blank = closed({ w: 220, n: 4, doors: 'none' }), laid = layDoors(S, blank, 'bay');
   assert.ok('fronts' in laid, JSON.stringify(laid));
   const after = made({ ...blank, fronts: laid.fronts, doors: laid.doors });
   assert.deepEqual(after.fronts, laid.fronts);

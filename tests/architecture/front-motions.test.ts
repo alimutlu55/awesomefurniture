@@ -159,7 +159,6 @@ import { createDoorRenderer } from '../../src/view-3d/presentation/door-renderer
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
-import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { NOTHING_BESIDE } from '../../src/furniture/domain/wardrobe/door-room';
 import { type SideRoom, TIGHT_SIDE } from '../../src/furniture/domain/wardrobe/hinge-rules';
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
@@ -173,7 +172,7 @@ test('a door beside another cabinet, or by a wall, opens to the same angle in th
     const mat = new THREE.MeshStandardMaterial(), box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, g?: THREE.Object3D) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); g?.add(mesh); return mesh;
     };
-    const pivots = renderCabinetDoors(design as never, createWardrobeGeometry(PLATFORM_STUDIO, () => design as never).widths(), new THREE.Group(),
+    const pivots = renderCabinetDoors(design as never, new THREE.Group(),
       box as never, (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat, undefined, [], [], room);
     const editor = pivots.map(p => (p.userData.frontMotion.motion as Motion)).flatMap(m => m.kind === 'swing' ? [m.angle] : []).sort();
     return { make, editor };

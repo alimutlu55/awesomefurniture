@@ -4,7 +4,8 @@ import { madeWidths } from '../wardrobe/fitting-sets';
 import { fittingHeightsOf, fittingUsualHeightOf, type FittingSizeDesign } from '../wardrobe/fitting-size-values';
 import type { KitchenUnitKey } from '../../../design/domain/kitchen/kitchen-units';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
-import { wardrobePanelThickness, type PanelStockDesign } from '../wardrobe/carcass';
+import { wardrobePanelThickness } from '../wardrobe/carcass';
+import { sectionWidths, type SectionDesign } from '../wardrobe/shape/wardrobe-shape';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /**
@@ -73,13 +74,13 @@ export function kitchenOffers(kind: string, unit: KitchenUnitKey | undefined, in
 /** Whether a bay `width` cm wide is within the widths a fitting is made for. */
 export const withinMadeWidth = (kind: string, width: number) => width <= (fitting(kind)?.fits.maxWidth ?? Infinity) + .01;
 
-type SizedUnit = Pick<EditorDesign, 'n' | 'secs'> & PanelStockDesign;
+type SizedUnit = SectionDesign & Pick<EditorDesign, 'secs'>;
 const acrossBay = (design: SizedUnit, i: number, w: number) => (design.secs[i] ?? []).filter(it => !it.w || it.w >= w - .01);
 
 /** The widest a kitchen unit can be while every fitting across a whole bay stays within the width it is made in (an
- * oven housing stays an oven housing), given its bays' inside `widths` now. Infinity when nothing limits it. */
-export function widestKitchenWidth(studioCtx: StudioContext, design: SizedUnit, widths: readonly number[]): number {
-  const ws = widths.slice(0, design.n), inner = ws.reduce((s, w) => s + w, 0);
+ * oven housing stays an oven housing), by its bays' widths now. Infinity when nothing limits it. */
+export function widestKitchenWidth(studioCtx: StudioContext, design: SizedUnit): number {
+  const ws = sectionWidths(studioCtx, design), inner = ws.reduce((s, w) => s + w, 0);
   let most = Infinity;
   ws.forEach((w, i) => {
     const limit = Math.min(...acrossBay(design, i, w).map(it => fitting(it.k)?.fits.maxWidth ?? Infinity));
@@ -89,10 +90,10 @@ export function widestKitchenWidth(studioCtx: StudioContext, design: SizedUnit, 
 }
 
 /** The outside widths a kitchen unit can have while a set made in fixed widths (waste bins) across a whole bay still goes in,
- * narrowest first, given its bays' inside `widths` now; null when it holds none. `usual` is the width of each a new one is
+ * narrowest first, by its bays' widths now; null when it holds none. `usual` is the width of each a new one is
  * given: the cabinet the set is sold for where that is one of them, else the narrowest. */
-export function setCabinetWidths(studioCtx: StudioContext, design: SizedUnit, widths: readonly number[]): readonly SetCabinetWidth[] | null {
-  const ws = widths.slice(0, design.n), inner = ws.reduce((s, w) => s + w, 0), boards = (design.n + 1) * wardrobePanelThickness(studioCtx, design);
+export function setCabinetWidths(studioCtx: StudioContext, design: SizedUnit): readonly SetCabinetWidth[] | null {
+  const ws = sectionWidths(studioCtx, design), inner = ws.reduce((s, w) => s + w, 0), boards = (design.n + 1) * wardrobePanelThickness(studioCtx, design);
   let found: SetCabinetWidth[] | null = null;
   ws.forEach((w, i) => {
     for (const it of acrossBay(design, i, w)) {

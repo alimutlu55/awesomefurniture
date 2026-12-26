@@ -6,7 +6,6 @@ import { hungFrontAt } from '../../furniture/domain/drawings/fronts';
 import { frontGrips, madeFrontLeaf, pieceFront } from '../../furniture/domain/wardrobe/made-fronts';
 import { handleOnEdge } from '../../catalogue/domain/wardrobe/handles';
 import { cabinetDoorLeaves } from '../../furniture/domain/wardrobe/door-layout';
-import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import { leafFrontTypeSection, createLeafFrontTypes } from './leaf-front-types';
 import { defaultMaterials, resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import { getDecor } from '../../catalogue/domain/materials/decor-catalog';
@@ -187,7 +186,7 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
       solid: () => leafDoorType(design, leafKey) === 'solid',
       note: handle => {
         if (!handleOnEdge(handle)) return '';
-        const leaves = cabinetDoorLeaves(studioCtx, design, createWardrobeGeometry(studioCtx, () => design).widths());
+        const leaves = cabinetDoorLeaves(studioCtx, design);
         const cur = leaves.find(l => makeLeafKey(l.bay, l.row, l.leaf) === leafKey);
         if (!cur) return '';
         const handleX = cur.hinge === 'left' ? cur.x1 : cur.x0;

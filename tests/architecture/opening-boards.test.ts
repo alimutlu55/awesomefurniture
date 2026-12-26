@@ -18,8 +18,8 @@ function commands(s: EditorDesign) {
   const effects = { checkpoint: () => { steps.push(JSON.stringify(s)); }, changed: () => { /* drawn by the editor */ }, report: (m: string) => { said.push(m); }, requestUndo: () => { /* unused */ } };
   return { said, steps, ...createOpeningBoardCommands({ studioCtx: PLATFORM_STUDIO, ...choosing(pieceOf(s)), effects }) };
 }
-const offers = (s: EditorDesign) => doorOffers(PLATFORM_STUDIO, s, widths(s));
-const hung = (s: EditorDesign) => cabinetDoors(PLATFORM_STUDIO, s, widths(s)).filter(d => d.of > 0).map(d => [Math.round(d.x1 - d.x0), d.of]);
+const offers = (s: EditorDesign) => doorOffers(PLATFORM_STUDIO, s);
+const hung = (s: EditorDesign) => cabinetDoors(PLATFORM_STUDIO, s).filter(d => d.of > 0).map(d => [Math.round(d.x1 - d.x0), d.of]);
 
 test('a divider goes where it was put and no door comes with it: both sides then offer theirs', () => {
   const s = piece(), c = commands(s);
@@ -78,7 +78,7 @@ test('a rail and a shelf across the bay carry on in both parts, at the same heig
 });
 
 test('doors made too wide get the divider asked for on them, and close both parts', () => {
-  const s = piece({ w: 120, n: 1 }), made = putDoors(PLATFORM_STUDIO, s, widths(s));
+  const s = piece({ w: 120, n: 1 }), made = putDoors(PLATFORM_STUDIO, s);
   assert.ok(!('reason' in made));
   Object.assign(s, { fronts: made.fronts, doors: made.doors, w: 150 });
   s.fronts = { ...s.fronts, leaves: { ...s.fronts!.leaves, '0.0': { ...s.fronts!.leaves!['0.0'], style: 'shaker' } } };
@@ -88,7 +88,7 @@ test('doors made too wide get the divider asked for on them, and close both part
   assert.equal(c.placeBoard('0.0', 'divider', 75), true);
   assert.deepEqual(hung(s), [[75, 2], [75, 2]]);
   assert.deepEqual(offers(s).faults, []);
-  for (const d of cabinetDoors(PLATFORM_STUDIO, s, widths(s))) assert.equal(s.fronts?.leaves?.[d.bay + '.' + d.row]?.style, 'shaker');
+  for (const d of cabinetDoors(PLATFORM_STUDIO, s)) assert.equal(s.fronts?.leaves?.[d.bay + '.' + d.row]?.style, 'shaker');
 });
 
 test('where something stands in the way it says what, and nothing is changed', () => {

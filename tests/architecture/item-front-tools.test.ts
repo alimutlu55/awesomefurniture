@@ -21,7 +21,6 @@ import { frontMotions } from '../../src/build/domain/front-motions';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import { alone } from './rule-fixtures';
 import { cabinetDoorLeaves } from '../../src/furniture/domain/wardrobe/door-layout';
-import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 
 const DECOR = 'kronospan-5981-bs';
 const platform = studioContext(platformCatalog());
@@ -93,6 +92,6 @@ test("a sink has no front tools: the unit's door over it is a leaf, one on a nar
   const narrow = holding('sink'), wide = { ...narrow, w: 100 }, tools = itemFrontTools(narrow, narrow.secs[0]![0]!);
   assert.deepEqual(tools, { ownDecor: false });
   assert.equal(itemDoorLeaves(PLATFORM_STUDIO, narrow, 0, 0), 0, 'no door of its own');
-  assert.equal(cabinetDoorLeaves(PLATFORM_STUDIO, narrow, sectionWidths(PLATFORM_STUDIO, narrow)).length, 1);
-  assert.equal(cabinetDoorLeaves(PLATFORM_STUDIO, wide, sectionWidths(PLATFORM_STUDIO, wide)).length, 2);
+  assert.equal(cabinetDoorLeaves(PLATFORM_STUDIO, narrow).length, 1);
+  assert.equal(cabinetDoorLeaves(PLATFORM_STUDIO, wide).length, 2);
 });

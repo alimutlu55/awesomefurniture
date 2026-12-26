@@ -20,7 +20,7 @@ export function seatsOnABoard(studioCtx: StudioContext, design: EditorDesign): n
   if (hangsOnWall(design)) return [];
   const geometry = createWardrobeGeometry(studioCtx, () => design), widths = geometry.widths() as number[];
   const floor = interiorFloorOf(studioCtx, design), open = openFloorsOf(design), top = design.h - wardrobePanelThickness(studioCtx, design);
-  const shut = new Set(cabinetDoors(studioCtx, design, widths).filter(d => d.of > 0).flatMap(d => d.openings.filter(o => o.y0 < TABLE.least).map(o => o.bay)));
+  const shut = new Set(cabinetDoors(studioCtx, design).filter(d => d.of > 0).flatMap(d => d.openings.filter(o => o.y0 < TABLE.least).map(o => o.bay)));
   return widths.flatMap((width, bay) => {
     if (open.has(bay) || shut.has(bay) || width < COMFORT.knees.width - .05) return [];
     const places = geometry.computeLayout(bay) as { y0: number }[], things = design.secs[bay]!.flatMap((item, j) => fitting(item.k)?.nature === 'space' ? [] : [places[j]!.y0]);

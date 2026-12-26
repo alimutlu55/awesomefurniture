@@ -34,7 +34,7 @@ export function createDoorChoiceArt({ studioCtx }: { readonly studioCtx: StudioC
 
   const surface = (id: string, decorId: string, scale: number) => boardFill(getDecor(studioCtx, decorId), id, scale);
 
-  return function doorChoiceArt(piece: EditorDesign, widths: readonly number[], { area: column, top: over }: Pick<DoorColumn, 'area' | 'top'>, choice: Pick<ColumnChoice, 'doors' | 'fronts' | 'inside'>): string {
+  return function doorChoiceArt(piece: EditorDesign, { area: column, top: over }: Pick<DoorColumn, 'area' | 'top'>, choice: Pick<ColumnChoice, 'doors' | 'fronts' | 'inside'>): string {
     const design = { ...piece, ...choice.inside, doors: choice.doors, fronts: choice.fronts }, scale = Math.min((W - 2 * PAD) / piece.w, (H - 2 * PAD) / piece.h), id = 'dca' + ++cards;
     const X = (cm: number) => (W - piece.w * scale) / 2 + cm * scale, Y = (cm: number) => H - PAD - cm * scale;
     const at = (points: readonly { x: number; y: number }[]) => points.map(p => n(X(p.x)) + ' ' + n(Y(p.y))).join('L');
@@ -57,7 +57,7 @@ export function createDoorChoiceArt({ studioCtx }: { readonly studioCtx: StudioC
     const shape = (by: number) => `M${at([{ x: column.x1 - by, y: column.y0 + by }, { x: column.x0 + by, y: column.y0 + by },
       ...over.map(p => ({ x: Math.min(column.x1 - by, Math.max(column.x0 + by, p.x)), y: p.y - by }))])}Z`;
     const inside = `<path d="${shape(0)}" fill="#2b1e10" fill-opacity=".34"/><path d="${shape(deep)}" fill="#fff" fill-opacity=".2"/>`;
-    const leaves = design.doors === 'none' ? [] : cabinetDoorLeaves(studioCtx, design, widths).map(l => ({ ...l, y1: Math.min(l.y1, piece.h) }));
+    const leaves = design.doors === 'none' ? [] : cabinetDoorLeaves(studioCtx, design).map(l => ({ ...l, y1: Math.min(l.y1, piece.h) }));
     const mine = (l: DoorArea) => (l.x0 + l.x1) / 2 > column.x0 && (l.x0 + l.x1) / 2 < column.x1 && l.y0 > column.y0 - 1 && l.y1 < column.y1 + 1;
     const bar = (x: number, y: number, look: string) => `<path d="M${n(x)} ${n(y - 5)}v10" stroke-linecap="round" ${look}/>`;
     const pull = (x: number, y: number) => metal

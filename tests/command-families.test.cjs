@@ -15,7 +15,7 @@ test('appearance and door commands change only their editor and publish one undo
  let checkpoints=0,changed=0;
  const editor={studioCtx:PLATFORM_STUDIO,getDesign:()=>state,run:fn=>{checkpoints++;fn();changed++},items:platform,limits:platform.limits};
  const commands=createAppearanceCommands({...editor,effects:{checkpoint(){checkpoints++},changed(){changed++}}});
- const doors=createFrontCommands({...editor,step:editor.run,widths:()=>sectionWidths(PLATFORM_STUDIO,state),report(){}});
+ const doors=createFrontCommands({...editor,step:editor.run,report(){}});
  commands.setFinish('White');doors.setDoors('hinged');commands.setReachLine(true);
  assert.equal(state.fin,'White');assert.equal(state.doors,'hinged');assert.equal(state.reachLine,true);
  assert.equal(checkpoints,3);assert.equal(changed,3);

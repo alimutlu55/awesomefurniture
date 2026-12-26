@@ -24,28 +24,28 @@ const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-5, `${a} 
 test('a full-height divider creates two leaves with a seam at the board centre', () => {
     const s = design(), width = sectionWidths(PLATFORM_STUDIO, s)[0]!;
     s.dividers = [{ i: 0, orientation: 'vertical', x: width / 2, y0: 0, y1: 230 - PLINTH - 2 * PANEL }];
-    const areas = cabinetOpenings(PLATFORM_STUDIO, s, [width]);
+    const areas = cabinetOpenings(PLATFORM_STUDIO, s);
     assert.equal(areas.length, 2);
     close(areas[0]!.x1, 100 - .1);
     close(areas[1]!.x0, 100 + .1);
     // Moving, removing and duplicating the board derive a fresh layout, without stored door state.
     s.dividers[0]!.x = 60;
-    close(cabinetOpenings(PLATFORM_STUDIO, s, [width])[0]!.x1, PANEL + 60 - .1);
+    close(cabinetOpenings(PLATFORM_STUDIO, s)[0]!.x1, PANEL + 60 - .1);
     s.dividers.push({ ...s.dividers[0]!, x: 130 });
-    assert.equal(cabinetOpenings(PLATFORM_STUDIO, s, [width]).length, 3);
+    assert.equal(cabinetOpenings(PLATFORM_STUDIO, s).length, 3);
     s.dividers = [];
-    assert.equal(cabinetOpenings(PLATFORM_STUDIO, s, [width]).length, 1);
+    assert.equal(cabinetOpenings(PLATFORM_STUDIO, s).length, 1);
 });
 
 test('section boundaries and unequal divider bays both determine doors; fittings do not', () => {
     const s = Object.assign(design(), { n: 2, wt: [1, 2], secs: [[{ k: 'shelf' as const, h: 60 }], []] });
     const widths = sectionWidths(PLATFORM_STUDIO, s);
     s.dividers = [{ i: 1, orientation: 'vertical', x: 40, y0: 0, y1: 300 }];
-    const areas = cabinetOpenings(PLATFORM_STUDIO, s, widths);
+    const areas = cabinetOpenings(PLATFORM_STUDIO, s);
     assert.equal(areas.length, 3);
     close(areas[1]!.x1, 2 * PANEL + widths[0]! + 40 - .1);
     s.dividers[0]!.y1 = 100;
-    assert.equal(cabinetOpenings(PLATFORM_STUDIO, s, widths).length, 3, 'one that stops under the top parts them still');
+    assert.equal(cabinetOpenings(PLATFORM_STUDIO, s).length, 3, 'one that stops under the top parts them still');
 });
 
 test('nested structural divisions split only the enclosed compartment, independent of board order', () => {
@@ -54,19 +54,19 @@ test('nested structural divisions split only the enclosed compartment, independe
         { i: 0, orientation: 'vertical', x: 60, y0: 0, y1: y - PANEL / 2 },
         { i: 0, orientation: 'horizontal', x0: 0, x1: width, y },
     ];
-    const areas = cabinetOpenings(PLATFORM_STUDIO, s, [width]);
+    const areas = cabinetOpenings(PLATFORM_STUDIO, s);
     assert.equal(areas.length, 3);
     close(areas[0]!.y1, PLINTH + PANEL + y - .1);
     close(areas[2]!.y0, PLINTH + PANEL + y + .1);
     s.dividers.reverse();
-    assert.deepEqual(cabinetOpenings(PLATFORM_STUDIO, s, [width]), areas);
+    assert.deepEqual(cabinetOpenings(PLATFORM_STUDIO, s), areas);
 });
 
 test('roof-clamped dividers still split doors under slopes and rear ceiling constraints', () => {
     const s = design(), width = sectionWidths(PLATFORM_STUDIO, s)[0]!;
     s.shape = { template: 'sloped', top: [{ x: 0, y: 140 }, { x: 200, y: 230 }], back: [130, 220] };
     s.dividers = [{ i: 0, orientation: 'vertical', x: width / 2, y0: 0, y1: 170, want: 230 }];
-    assert.equal(cabinetOpenings(PLATFORM_STUDIO, s, [width]).length, 2);
+    assert.equal(cabinetOpenings(PLATFORM_STUDIO, s).length, 2);
 });
 
 test('hinged and glass leaves render separately, with opposing hinges and working open state', () => {
@@ -79,7 +79,7 @@ test('hinged and glass leaves render separately, with opposing hinges and workin
     for (const doors of ['hinged', 'glass', 'none'] as const) {
         s.doors = doors;
         for (const open of [false, true]) {
-            const group = new Group(), pivots = renderCabinetDoors(s, widths, group, box as never, () => { throw Error('Flat doors should be boxes'); }, { M: () => material } as never, material, material);
+            const group = new Group(), pivots = renderCabinetDoors(s, group, box as never, () => { throw Error('Flat doors should be boxes'); }, { M: () => material } as never, material, material);
             assert.equal(pivots.length, doors === 'none' ? 0 : 2);
             if (doors === 'none') continue;
             assert.ok(pivots[0]!.position.x < 0 && pivots[1]!.position.x > 0);

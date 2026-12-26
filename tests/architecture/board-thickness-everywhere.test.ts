@@ -366,13 +366,12 @@ test('19 mm commands & interactions: section split/merge, accordion shelves, div
     ...make19mmWardrobe({ w: 80, n: 1, doors: 'hinged' }),
     dividers: [{ i: 0, orientation: 'horizontal' as const, x0: 0, x1: 76.2, y: 100, thicknessMm: 25 }],
   };
-  const doorWidths = createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...createEditorState(platformPort), ...door25 })).widths();
-  const beforeDoors = cabinetDoors(PLATFORM_STUDIO, door25, doorWidths);
+  const beforeDoors = cabinetDoors(PLATFORM_STUDIO, door25);
   assert.equal(beforeDoors.length, 2);
-  const joined = joinDoors(PLATFORM_STUDIO, door25, doorWidths, '0.0', 'up');
+  const joined = joinDoors(PLATFORM_STUDIO, door25, '0.0', 'up');
   assert.ok('fronts' in joined, 'joinDoors succeeds across a 25 mm divider');
   if ('fronts' in joined) {
-    const afterDoors = cabinetDoors(PLATFORM_STUDIO, { ...door25, fronts: joined.fronts }, doorWidths);
+    const afterDoors = cabinetDoors(PLATFORM_STUDIO, { ...door25, fronts: joined.fronts });
     assert.equal(afterDoors.length, 1, 'joined door spans both openings across the 25 mm divider');
   }
 

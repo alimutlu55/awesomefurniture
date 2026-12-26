@@ -29,8 +29,6 @@ export interface DoorModePorts {
   /** The chosen piece: its design, while there is one, and its id. */
   piece(): EditorDesign | undefined;
   pieceId(): number;
-  /** Its bays' widths. */
-  widths(): readonly number[];
   closeFronts(): void;
   /** Whether the Fronts panel is open for this piece: its columns are chosen on it for as long as it is. */
   panelOpen(): boolean;
@@ -57,7 +55,7 @@ export interface DoorModePorts {
 }
 
 /** What the row of doors in the Fronts panel needs. */
-export interface DoorPanelPorts extends Pick<DoorModePorts, 'lifetime' | 'settings' | 'edits' | 'piece' | 'widths'> {
+export interface DoorPanelPorts extends Pick<DoorModePorts, 'lifetime' | 'settings' | 'edits' | 'piece'> {
   /** Whether the panel speaks for several pieces now (doors-scope.ts), which then keeps the doors' type itself. */
   several(): boolean;
   /** The Doors section of Fronts, where the row stands. */

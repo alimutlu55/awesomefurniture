@@ -13,7 +13,6 @@ import { placePieces } from '../../src/layout/domain/room-pieces';
 import { makePlacedPiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
 import { cabinetDoorLeaves, cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
-import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { migrateKitchenDoors } from '../../src/furniture/domain/kitchen/kitchen-migration';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { horizontalDividerUnderside } from '../../src/furniture/domain/wardrobe/carcass';
@@ -71,11 +70,11 @@ const count = (list: readonly { name?: string; kind?: string; count?: number }[]
 const near = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]!) < 1e-3);
 
 for (const c of CASES) test(`main's kitchens · ${c.name}: its doors and shelves as main showed them, read again unchanged`, () => {
-  const doc = parseProject(savedProject(c.saved)), state = opened(doc).wardrobes[0]!.state, widths = sectionWidths(known, state);
+  const doc = parseProject(savedProject(c.saved)), state = opened(doc).wardrobes[0]!.state;
   assert.ok(!JSON.stringify(doc).includes('"cupboard"'), 'no cupboard is left');
-  const doors = cabinetDoors(known, state, widths).filter(d => d.of > 0);
+  const doors = cabinetDoors(known, state).filter(d => d.of > 0);
   assert.equal(doors.length, c.hung, 'a door where each cupboard was');
-  assert.deepEqual(cabinetDoorLeaves(known, state, widths).map(l => l.hinge), c.leaves, 'its leaves, hinged as the cupboard was');
+  assert.deepEqual(cabinetDoorLeaves(known, state).map(l => l.hinge), c.leaves, 'its leaves, hinged as the cupboard was');
   const boards = state.dividers.filter(d => d.orientation === 'horizontal');
   assert.ok(boards.every(d => d.held === 'pins'), 'each shelf a loose board on pins, as main\'s were adjustable');
   const make = made(opened(doc));
@@ -97,7 +96,7 @@ test('main\'s kitchens · a stored project (the account\'s saved session) reads 
 
 test('main\'s kitchens · several units in one project each keep their own doors and shelves', () => {
   const doc = parseProject(savedProject(CASES[0]!.saved, CASES[3]!.saved, CASES[6]!.saved)), scene = opened(doc);
-  assert.deepEqual(scene.wardrobes.map(w => cabinetDoorLeaves(known, w.state, sectionWidths(known, w.state)).map(l => l.hinge)), [CASES[0]!.leaves, CASES[3]!.leaves, CASES[6]!.leaves]);
+  assert.deepEqual(scene.wardrobes.map(w => cabinetDoorLeaves(known, w.state).map(l => l.hinge)), [CASES[0]!.leaves, CASES[3]!.leaves, CASES[6]!.leaves]);
   assert.deepEqual(scene.wardrobes.map(w => w.state.dividers.length), [1, 1, 2], 'its own shelf boards');
 });
 
@@ -109,12 +108,12 @@ const developSaved = (bays: SavedItem[][], fronts: object) => ({ ...createProjec
 test('develop\'s Shelves · saved shelves become boards where they were, a fixed one fixed; the door stays one door, hinged as it was', () => {
   const doc = parseProject(developSaved([[cupboard(74.4, { shelves: [20, { at: 45, held: 'fixed' }] })], [cupboard(74.4, { shelves: [] })]],
     { leaves: { '0.0': { hinge: 'right' }, '1.0': { leaves: 2 } } }));
-  const state = opened(doc).wardrobes[0]!.state, widths = sectionWidths(known, state), thick = 1.8;
+  const state = opened(doc).wardrobes[0]!.state, thick = 1.8;
   assert.deepEqual(state.dividers.map(d => ({ i: d.i, centre: Math.round((horizontalDividerUnderside(d.y!) + thick / 2) * 1e4) / 1e4, held: d.held ?? 'fixed' })),
     [{ i: 0, centre: 20, held: 'pins' }, { i: 0, centre: 45, held: 'fixed' }], 'the saved shelves, and none from the empty list');
-  const doors = cabinetDoors(known, state, widths).filter(d => d.of > 0);
+  const doors = cabinetDoors(known, state).filter(d => d.of > 0);
   assert.deepEqual(doors.map(d => [d.bay, d.openings.length, d.of]), [[0, 3, 1], [1, 1, 2]], 'one door over the boards; the other as it was');
-  assert.deepEqual(cabinetDoorLeaves(known, state, widths).map(l => l.hinge), ['right', 'left', 'right']);
+  assert.deepEqual(cabinetDoorLeaves(known, state).map(l => l.hinge), ['right', 'left', 'right']);
   assert.deepEqual(verifyPiece(known, made(opened(doc))), []);
   assert.deepEqual(parseProject(structuredClone(doc)), doc, 'read again: the same');
 });

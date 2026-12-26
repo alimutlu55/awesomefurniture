@@ -109,7 +109,7 @@ export function readPiece(studioCtx: StudioContext, piece: PlacedPiece, all: rea
       .sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0).map(q => ({ bay: i + 1, ...span({ ...q, x0: q.x0 + left, x1: q.x1 + left }), height: r2(q.y1 - q.y0) }));
   });
 
-  const hung = piecefronts(studioCtx, design, faces).fronts, doors = cabinet && !slides(design) ? cabinetDoors(studioCtx, design, widths) : [];
+  const hung = piecefronts(studioCtx, design, faces).fronts, doors = cabinet && !slides(design) ? cabinetDoors(studioCtx, design) : [];
   const readFront = (b: MountedBoard): FrontReading => {
     const { front, panel, item, behind } = b.cutFor ?? {}, f = front === undefined ? undefined : hung[front];
     const type = b.kind ? fittingFrontType(b.kind) : null, opens = f?.opens ?? (type && FRONT_TYPES[type].opens) ?? 'fixed';

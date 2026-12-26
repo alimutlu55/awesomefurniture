@@ -64,8 +64,7 @@ export function lookOf(key: FrontTypeKey, shown: Can = true): Pick<FittingCapabi
   return { ...(cut || tools.handle ? { front: shown } : {}), ...(cut ? { style: shown } : {}), ...(tools.handle ? { handle: shown } : {}) };
 }
 
-const behindDoor = (studioCtx: StudioContext, design: EditorDesign, bay: number, index: number) => design.doors !== 'none' && frontsBehindDoors(studioCtx, design,
-  createWardrobeGeometry(studioCtx, () => design).widths()).has(bay + '.' + index);
+const behindDoor = (studioCtx: StudioContext, design: EditorDesign, bay: number, index: number) => design.doors !== 'none' && frontsBehindDoors(studioCtx, design).has(bay + '.' + index);
 
 /** A chosen fitting: open its front when it carries one that moves (a drawer, a pull-out, a dishwasher's door; a front it
  * hangs on the carcass is chosen as a front), the side of a single door or upright handle it carries, its front's own

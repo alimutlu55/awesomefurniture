@@ -17,7 +17,6 @@ import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-desig
 import { handleExtent, handlePlacement, HANDLES } from '../../src/catalogue/domain/wardrobe/handles';
 import { HINGE_SPACER_CM } from '../../src/furniture/domain/boards/hinge-spacers';
 import { doorOver } from '../../src/doors/domain/door-plans';
-import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { FRAME, infillRects, slidingLeaves } from '../../src/furniture/domain/wardrobe/sliding-doors';
 import { handleless } from '../helpers/handleless';
 
@@ -127,7 +126,7 @@ test('a door\'s hinges keep clear of a top steeper than 45 degrees', () => {
 test('a hinge is never hung in a shelf board someone put behind the door', () => {
   for (let y = 12; y < 180; y += 4) {
     const shelved = wardrobe({ dividers: [{ i: 0, orientation: 'horizontal', x0: 0, x1: 56.4, y, held: 'pins' }] });
-    const one = doorOver(PLATFORM_STUDIO, shelved, sectionWidths(PLATFORM_STUDIO, shelved), '0.0', '0.1');
+    const one = doorOver(PLATFORM_STUDIO, shelved, '0.0', '0.1');
     assert.ok('fronts' in one, JSON.stringify(one));
     const mp = make({ ...shelved, fronts: one.fronts, doors: one.doors });
     assert.equal(mp.boards.filter(b => b.stock === 'door').length, 1, 'one door over it');

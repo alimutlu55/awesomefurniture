@@ -4,7 +4,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cabinetDoorLeaves } from '../../src/furniture/domain/wardrobe/door-layout';
 import { autoLeafCount } from '../../src/furniture/domain/wardrobe/door-leaf';
-import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
@@ -22,7 +21,7 @@ function wardrobe(change: Partial<EditorDesign>) {
   Object.assign(state, { n: 1, wt: [1, 1, 1, 1, 1, 1], dividers: [], doors: 'hinged', secs: [[], [], [], [], [], []] }, change);
   return state;
 }
-const leaves = (s: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, s, createWardrobeGeometry(PLATFORM_STUDIO, () => s).widths());
+const leaves = (s: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, s);
 const input = (s: EditorDesign) => ({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: s }] });
 
 test('a 100 cm bay gets two leaves of about 49 cm, hinged left and right, meeting in the middle', () => {

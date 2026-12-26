@@ -4,7 +4,6 @@ import { canHangDoors } from '../domain/door-plans';
 import { showsFronts } from '../../furniture/domain/drawings/drawer-fronts';
 import { resolveFronts } from '../../furniture/domain/wardrobe/front-styles';
 import { resolveHandle } from '../../catalogue/domain/wardrobe/handles';
-import { sectionWidths } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { slides } from '../../furniture/domain/wardrobe/sliding-doors';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 import type { Edits } from '../../editing/application/redraws';
@@ -32,7 +31,7 @@ export function createDoorKinds({ studioCtx }: { readonly studioCtx: StudioConte
   /** Whether a choice of the doors' kind goes to this piece among several: hinged and glass doors to each one that they can
    * hang on, with doors now or without; no doors to each one that has some. One with sliding doors keeps them. */
   const takesDoorKind = (design: EditorDesign, kind: unknown): boolean => !slides(design)
-    && (kind === 'glass' || kind === 'hinged' ? canHangDoors(studioCtx, design, sectionWidths(studioCtx, design), kind) : design.doors !== 'none');
+    && (kind === 'glass' || kind === 'hinged' ? canHangDoors(studioCtx, design, kind) : design.doors !== 'none');
   /** The kinds that any of these pieces can take. */
   const kindsTaken = (designs: readonly EditorDesign[]) => ({ hinged: designs.some(d => takesDoorKind(d, 'hinged')), glass: designs.some(d => takesDoorKind(d, 'glass')) });
   /** Those of these pieces whose doors are to choose. */

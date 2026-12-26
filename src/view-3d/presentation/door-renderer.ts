@@ -56,7 +56,7 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
   const { renderSlidingDoors } = createSlidingDoorRenderer({ studioCtx });
   const { runningFigure } = createRunningFigure({ studioCtx });
   /** Render door leaves and identify each moving front in its cabinet's closed frame. */
-  function renderCabinetDoors(design: EditorDesign, widths: readonly number[], group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Parameters<typeof createDecorMaterial>[0], panel: Material, hardware: Material,
+  function renderCabinetDoors(design: EditorDesign, group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Parameters<typeof createDecorMaterial>[0], panel: Material, hardware: Material,
       picked?: { selection: Selection; piece: Pick<EditorCabinet, 'id'> | null },
       items: readonly { readonly it: { readonly k: string }; readonly group: Object3D; readonly hit?: Object3D }[] = [],
       /** A kitchen unit's widths along its face as it stands in a corner (corner-widths.ts): a door a return covers is a fixed panel there. */
@@ -129,7 +129,7 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
       const hingePin = resources.M('#6f747b', { roughness: .42, metalness: .65 });
       ((group.userData.ownedMaterials ??= []) as Material[]).push(hingeSteel, hingePin);
       // The leaves as they hang, clipped where a corner's return covers them (owned-fronts.ts clipToFaceWidths, as the drawings clip them).
-      const stock = wardrobePanelThickness(studioCtx, design), leaves: HungLeaf[] = [...design.doors === 'none' ? [] : clipToFaceWidths(cabinetDoorLeaves(studioCtx, design, widths)
+      const stock = wardrobePanelThickness(studioCtx, design), leaves: HungLeaf[] = [...design.doors === 'none' ? [] : clipToFaceWidths(cabinetDoorLeaves(studioCtx, design)
           .map(l => ({ ...l, key: leafKey(l.bay, l.row, l.leaf), opening: leafKey(l.bay, l.row), opens: unitOpens(l.type), hangsOn: frontHangsOn(l.type ?? 'hinged', false), name: 'Door' })), faceWidths, fit.reveal), ...hung];
       // Upright inner faces in cabinet-local X (from left outer face): bay boundaries + vertical dividers.
       const bayBounds = sectionInsides(studioCtx, design);

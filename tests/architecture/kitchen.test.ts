@@ -260,7 +260,7 @@ test("door and handle side · wardrobe doorHang and a kitchen leaf's hinge contr
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: unknown, parent: { add(o: unknown): void } = group) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m as THREE.Material); mesh.position.set(x, y, z); parent.add(mesh); return mesh;
   };
-  const pivots = renderCabinetDoors(wardrobe, [56.4], group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat }, mat, mat);
+  const pivots = renderCabinetDoors(wardrobe, group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat }, mat, mat);
   assert.equal(pivots.length, 1);
   assert.ok(pivots[0]!.position.x > 0, 'right-hung wardrobe door pivots on its right edge');
   assert.deepEqual({ dir: pivots[0]!.userData.frontMotion.motion.dir, angle: pivots[0]!.userData.frontMotion.motion.angle },
@@ -284,7 +284,7 @@ test("door and handle side · wardrobe doorHang and a kitchen leaf's hinge contr
   const reopened = projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'Hinges'), scene))))!;
   assert.equal(reopened.wardrobes[0]!.state.doorHang, 'right');
   assert.equal(reopened.wardrobes[1]!.state.doorHang, 'right');
-  assert.equal(cabinetDoorLeaves(PLATFORM_STUDIO, reopened.wardrobes[1]!.state, [56.4])[0]!.hinge, 'left');
+  assert.equal(cabinetDoorLeaves(PLATFORM_STUDIO, reopened.wardrobes[1]!.state)[0]!.hinge, 'left');
 });
 
 test('corner pull-out and filler cover · blind panel + hinged door, kidney mechanism hardware, and 5 cm filler width', async () => {

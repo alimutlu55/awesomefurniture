@@ -76,7 +76,7 @@ function cornerBay(extents: readonly { readonly x0: number; readonly x1: number 
 
 /** The bays a door closes, from 0: every one behind sliding doors. */
 function closedBays(studioCtx: StudioContext, design: PlacedPiece['design'], extents: readonly { readonly x0: number; readonly x1: number }[]): ReadonlySet<number> {
-  return new Set(slides(design) ? extents.keys() : cabinetDoors(studioCtx, design, extents.map(b => b.x1 - b.x0)).filter(d => d.of > 0).flatMap(d => d.openings.map(o => o.bay)));
+  return new Set(slides(design) ? extents.keys() : cabinetDoors(studioCtx, design).filter(d => d.of > 0).flatMap(d => d.openings.map(o => o.bay)));
 }
 
 export function pieceFacts(studioCtx: StudioContext, p: PlacedPiece & { readonly n: number }, all: readonly PlacedPiece[], studio: Studio | undefined,

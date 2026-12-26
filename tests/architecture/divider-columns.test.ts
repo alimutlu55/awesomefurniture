@@ -34,12 +34,12 @@ function wardrobe(w: number, items: EditorDesign['secs'][number] = [], more: Par
   return { ...createEditorState(PLATFORM_STUDIO), w, h: 230, d: 60, n: 1, doors: 'none', secs: [items, [], [], [], [], []], dividers: [], ...more };
 }
 const place = (s: EditorDesign, ...boards: Board[]) => { s.dividers = boards.map(b => b.orientation === 'vertical' ? rules(s).clampDivider(b) as Board : b); return s; };
-const spaces = (s: EditorDesign) => doorSpaces(PLATFORM_STUDIO, s, widths(s)).map(o => [r(o.x0), r(o.x1), r(o.y0), r(o.y1)]);
-const offered = (s: EditorDesign) => doorOffers(PLATFORM_STUDIO, s, widths(s));
+const spaces = (s: EditorDesign) => doorSpaces(PLATFORM_STUDIO, s).map(o => [r(o.x0), r(o.x1), r(o.y0), r(o.y1)]);
+const offered = (s: EditorDesign) => doorOffers(PLATFORM_STUDIO, s);
 const drawer = { k: 'drawer' as const, h: 25 };
 /** Every door offered, hung. */
 function closed(s: EditorDesign): EditorDesign {
-  const made = putDoors(PLATFORM_STUDIO, s, widths(s));
+  const made = putDoors(PLATFORM_STUDIO, s);
   assert.ok(!('reason' in made), 'reason' in made ? made.reason : '');
   return { ...s, fronts: made.fronts, doors: made.doors };
 }
@@ -50,12 +50,12 @@ test('a divider standing on a drawer makes two columns over it, and each takes i
   const { offers, misfits } = offered(s);
   assert.deepEqual(offers.map(o => [r(o.area.x0), r(o.area.x1), o.leaves]), [[.1, 46.7, 1], [46.9, 149.9, 2]]);
   assert.deepEqual(misfits, []);
-  assert.equal(hangDoorsProblem(PLATFORM_STUDIO, s, widths(s), 'hinged'), undefined);
+  assert.equal(hangDoorsProblem(PLATFORM_STUDIO, s, 'hinged'), undefined);
 });
 
 test('the doors over the drawer hang on the divider and the sides, and the piece can be built', () => {
   const s = closed(place(wardrobe(150, [drawer]), upright(45, 25)));
-  const leaves = cabinetDoorLeaves(PLATFORM_STUDIO, s, widths(s));
+  const leaves = cabinetDoorLeaves(PLATFORM_STUDIO, s);
   assert.deepEqual(leaves.map(l => l.hinge), ['left', 'left', 'right']);
   assert.deepEqual(verifyPiece(PLATFORM_STUDIO, makePiece(PLATFORM_STUDIO, alone(s), 1)!).map(d => d.what), []);
 });
@@ -127,8 +127,8 @@ test('a kitchen cabinet with a divider over its drawer has two columns over the 
   const got = spaces(s);
   assert.equal(got.length, 2);
   assert.deepEqual([got[0]![2], got[0]![3]], [got[1]![2], got[1]![3]], 'both start over the drawer front');
-  assert.deepEqual(cabinetOpenings(PLATFORM_STUDIO, s, widths(s)).length, 3);
-  assert.deepEqual(cabinetDoors(PLATFORM_STUDIO, closed(s), widths(s)).map(d => d.of), [1, 1]);
+  assert.deepEqual(cabinetOpenings(PLATFORM_STUDIO, s).length, 3);
+  assert.deepEqual(cabinetDoors(PLATFORM_STUDIO, closed(s)).map(d => d.of), [1, 1]);
 });
 
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
@@ -137,7 +137,7 @@ const saved = (s: EditorDesign) => sceneToProject(createProject('p', 'P'), { war
 /** As it was saved before dividers that stop short parted the doors. */
 const savedBefore = (s: EditorDesign) => { const doc = structuredClone(saved(s)); for (const w of doc.wardrobes) delete w.dividersPartDoors; return doc; };
 const opened = (doc: ReturnType<typeof saved>): EditorDesign => projectToScene(doc)!.wardrobes[0]!.state;
-const seen = (s: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, s, widths(s)).map(l => ({ at: [r(l.x0), r(l.x1), r(l.y0), r(l.y1)], hinge: l.hinge, of: l.of, style: l.style, handle: l.handle }));
+const seen = (s: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, s).map(l => ({ at: [r(l.x0), r(l.x1), r(l.y0), r(l.y1)], hinge: l.hinge, of: l.of, style: l.style, handle: l.handle }));
 
 test('doors saved over a drawer and the divider on it open as they were hung, and saving them again changes nothing', () => {
   for (const fronts of [undefined, { openByDefault: true, leaves: { '0.0': { leaves: 2, style: 'shaker' as const } } }]) {

@@ -18,7 +18,6 @@ import { withDoors } from '../../domain/door-shelves';
 import { doorOver, doorsOfKind, layDoors, type DoorLayoutId } from '../../domain/door-plans';
 import { frontRevealChoices } from '../../../catalogue/domain/construction/front-reveal-choices';
 import { DEFAULT_FRONT, frontStyle, leafKey, resolveFronts, parseLeafKey, withFrontOverlay, withFrontSettings, withFrontStyle } from '../../../furniture/domain/wardrobe/front-styles';
-import { sectionWidths } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { offeredItem, type ItemOffer } from '../../../catalogue/domain/offered-item';
 import type { ParameterLimits } from '../../../catalogue/domain/parameter-limits-port';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
@@ -27,8 +26,6 @@ type Ports = {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
     getDesign(): EditorDesign;
-    /** The cabinet's bay widths, as the doors are laid out on them. */
-    widths(): readonly number[];
     run(fn: () => void): void;
     /** One undo step that leaves the doors as the command hung them: a shelf made a fixed one for them comes with them. */
     step(fn: () => void): void;
@@ -44,7 +41,7 @@ type Ports = {
  * into. Leaves are named by their front-styles key (bay.row.leaf). Each change is one undo step, written in the design's
  * fronts (`fronts.leaves`) as a saved design reads them.
  */
-export function createFrontCommands({ getDesign, widths, run, step, report, items, limits, studioCtx }: Ports) {
+export function createFrontCommands({ getDesign, run, step, report, items, limits, studioCtx }: Ports) {
     /** False, with the reason said, when the business does not offer `id` (offeredItem). */
     const offers = (collection: CollectionKey, id: string) => {
         const offer = offeredItem(items, collection, id);
@@ -54,7 +51,7 @@ export function createFrontCommands({ getDesign, widths, run, step, report, item
     /** The leaf under `key`: a unit door's, or a front a fitting hangs on the carcass (a fridge's door, a flap, a blind
      * corner's door), which keeps its settings under its opening's key as a door does (kitchen/fitting-fronts.ts). */
     const leafOf = (key: string): { readonly of: number; readonly hinge: 'left' | 'right'; readonly bay: number; readonly row: number; readonly item?: readonly [number, number] } | undefined => {
-        const design = getDesign(), door = design.doors === 'none' ? undefined : cabinetDoorLeaves(studioCtx, design, widths()).find(l => leafKey(l.bay, l.row, l.leaf) === key);
+        const design = getDesign(), door = design.doors === 'none' ? undefined : cabinetDoorLeaves(studioCtx, design).find(l => leafKey(l.bay, l.row, l.leaf) === key);
         if (door) return door;
         const front = hungFrontAt(studioCtx, design, key), at = parseLeafKey(key);
         return front?.item && at && frontMotionKind(front) ? { of: frontLeafCount(front, key), hinge: front.hinge ?? 'left', bay: at.bay, row: at.row, item: front.item } : undefined;
@@ -81,32 +78,32 @@ export function createFrontCommands({ getDesign, widths, run, step, report, item
         step(() => { const design = getDesign(); Object.assign(design, withDoors(design, made)); });
         return made.key;
     };
-    const shaped = (key: string, make: (design: EditorDesign, ws: readonly number[], key: string) => DoorShapeResult) => {
+    const shaped = (key: string, make: (design: EditorDesign, key: string) => DoorShapeResult) => {
         // A fitting's door is shaped with its fitting, not here (front-capabilities.ts says why).
         const carried = leafOf(key)?.item ? frontCapabilities(studioCtx, getDesign(), key).takeOff : undefined;
         if (carried && carried !== true) { report?.(carried.blocked); return null; }
-        return shape(make(getDesign(), widths(), key));
+        return shape(make(getDesign(), key));
     };
     /** Whether the front under `key` hangs on hinges (its type's hinge side: a lift-up flap has none). */
     const hingedFront = (key: string) => frontCapabilities(studioCtx, getDesign(), key).hingeSide === true;
     /** The chosen door and the one on its `side` (up, down, left, right) as one door over both. */
-    const joinDoor = (key: string, side: DoorSide) => shaped(key, (d, ws, k) => joinDoors(studioCtx, d, ws, k, side));
+    const joinDoor = (key: string, side: DoorSide) => shaped(key, (d, k) => joinDoors(studioCtx, d, k, side));
     /** The chosen door, where it covers several spaces, back as one door on each; one too tall parts at a shelf in it. */
-    const separateDoors = (key: string) => shaped(key, (d, ws, k) => separateAt(studioCtx, d, ws, k));
+    const separateDoors = (key: string) => shaped(key, (d, k) => separateAt(studioCtx, d, k));
     /** No door on the chosen door's spaces. */
-    const takeDoorOff = (key: string) => shaped(key, (d, ws, k) => removeDoor(studioCtx, d, ws, k));
+    const takeDoorOff = (key: string) => shaped(key, (d, k) => removeDoor(studioCtx, d, k));
     /** A door on an open space (bay.row), or two that meet at a shelf in it where it is too tall for one. */
-    const putDoorOn = (key: string) => shaped(key, (d, ws, k) => doorOn(studioCtx, d, ws, k));
+    const putDoorOn = (key: string) => shaped(key, (d, k) => doorOn(studioCtx, d, k));
     /** The whole piece's doors laid out one way (door-plans.ts): no doors, one per bay, top and bottom, lower only, one
      * per space. */
-    const layOutDoors = (id: DoorLayoutId) => shape(layDoors(studioCtx, getDesign(), widths(), id));
+    const layOutDoors = (id: DoorLayoutId) => shape(layDoors(studioCtx, getDesign(), id));
     /** The column `key` (bay.row) of the front closed one way (none, opens left or right, a pair, upper and lower), every
      * other door left as it is hung (door-choices.ts). */
-    const setColumnDoors = (key: string, id: ColumnDoors) => shape(columnDoors(studioCtx, getDesign(), widths(), key, id));
+    const setColumnDoors = (key: string, id: ColumnDoors) => shape(columnDoors(studioCtx, getDesign(), key, id));
     /** The doors every open opening offers, the doors there are staying as they were hung; hinged or glass on a piece that had none. */
-    const putAllDoors = (kind?: 'hinged' | 'glass') => shape(putDoors(studioCtx, getDesign(), widths(), undefined, kind));
+    const putAllDoors = (kind?: 'hinged' | 'glass') => shape(putDoors(studioCtx, getDesign(), undefined, kind));
     /** One door over the rectangle of spaces dragged from one (bay.row) to another. */
-    const doorAcross = (from: string, to: string) => shape(doorOver(studioCtx, getDesign(), widths(), from, to));
+    const doorAcross = (from: string, to: string) => shape(doorOver(studioCtx, getDesign(), from, to));
     /** Splits the leaf's opening into `count` leaves (1 to MAX_LEAVES), or takes its door off (0). The settings of leaves
      * that are gone go with them. False when nothing changes or the count is not allowed. */
     function setOpeningLeaves(key: string, count: number) {
@@ -116,7 +113,7 @@ export function createFrontCommands({ getDesign, widths, run, step, report, item
         if (carried && carried !== true) { if (count !== leaf!.of) report?.(carried.blocked); return false; }
         if (leaf && count === 0) return takeDoorOff(key) !== null;
         if (!leaf || !Number.isInteger(count) || count < 1 || count > MAX_LEAVES || count === leaf.of) return false;
-        const tooWide = leafCountProblem(studioCtx, getDesign(), widths(), key, count);
+        const tooWide = leafCountProblem(studioCtx, getDesign(), key, count);
         if (tooWide) { report?.(tooWide); return false; }
         const opening = leafKey(leaf.bay, leaf.row);
         write(leaves => {
@@ -245,7 +242,7 @@ export function createFrontCommands({ getDesign, widths, run, step, report, item
         const before = getDesign();
         // None keeps the doors' settings, sliding ones too, for when they come back.
         if (doors === 'none') { run(() => { getDesign().doors = doors; }); return; }
-        const made = doorsOfKind(studioCtx, before, sectionWidths(studioCtx, before), doors);
+        const made = doorsOfKind(studioCtx, before, doors);
         if ('reason' in made) { report?.(made.reason); return; }
         const fronts = Object.keys(made.fronts).length ? { fronts: made.fronts } : {};
         step(() => { Object.assign(getDesign(), { ...made.inside, ...fronts, doors }); });

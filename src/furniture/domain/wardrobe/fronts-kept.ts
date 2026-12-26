@@ -58,8 +58,8 @@ export function frontsKept<T extends EditorDesign>(studioCtx: StudioContext, bef
   const widths = sectionWidths(studioCtx, before), now = sectionWidths(studioCtx, after);
   // Other bays are other doors: the command that changes them says what they get.
   if (widths.length !== now.length) return after;
-  const moved = movedWith(studioCtx, before, after), spaces = doorSpaces(studioCtx, after, now);
-  const hungAs = cabinetDoors(studioCtx, before, widths, columns).map(d => ({ ...moved(d), openings: d.openings.map(moved) })), pairs = pairedOver(studioCtx, after, hungAs, spaces);
+  const moved = movedWith(studioCtx, before, after), spaces = doorSpaces(studioCtx, after);
+  const hungAs = cabinetDoors(studioCtx, before, columns).map(d => ({ ...moved(d), openings: d.openings.map(moved) })), pairs = pairedOver(studioCtx, after, hungAs, spaces);
   const doors = hungAs.flatMap(d => { const pair = pairs.find(p => p.includes(d)); return !pair ? [d] : pair[0] === d ? [asPair(pair)] : []; }), was = doors.flatMap(d => d.openings);
   const { leaves: settings, openByDefault } = resolveFronts(studioCtx, before), leaves: Record<string, LeafSettings> = {};
   const doorOf = new Map<DoorOpening, CabinetDoor>(doors.flatMap(d => d.openings.map(o => [o, d] as const)));
@@ -105,7 +105,7 @@ export function frontsKept<T extends EditorDesign>(studioCtx: StudioContext, bef
       }
     }
   }
-  const own = fittingFrontSpaces(studioCtx, before, widths, columns).map(moved), fronts = fittingFrontSpaces(studioCtx, after, now);
+  const own = fittingFrontSpaces(studioCtx, before, columns).map(moved), fronts = fittingFrontSpaces(studioCtx, after);
   for (const o of own) { const to = fronts.find(n => n.part === o.part && overlap(o, n)); if (to) carry(o, to); }
   return { ...after, fronts: { ...after.fronts, leaves } };
 }
@@ -128,8 +128,7 @@ const asPair = ([a, b]: readonly [CabinetDoor, CabinetDoor]): CabinetDoor => ({ 
  * saved saying so (`dividersPartDoors`), since a design saved before they did reads its doors another way (door-columns.ts). */
 export function dividersPartDoors(studioCtx: StudioContext, design: EditorDesign): boolean {
   if (design.doors === 'none' && !Object.keys(design.fronts?.leaves ?? {}).length || !design.dividers.some(d => d.orientation === 'vertical')) return false;
-  const widths = sectionWidths(studioCtx, design);
-  return doorSpaces(studioCtx, design, widths).length !== doorSpaces(studioCtx, design, widths, 'full height').length;
+  return doorSpaces(studioCtx, design).length !== doorSpaces(studioCtx, design, 'full height').length;
 }
 
 /** A piece saved before such uprights parted its doors, its doors as they were hung then. */
@@ -143,7 +142,7 @@ export const columnsKept = <T extends EditorDesign>(studioCtx: StudioContext, de
  */
 export function leavesOfSplitBay(studioCtx: StudioContext, before: EditorDesign, after: EditorDesign, bay: number): Record<string, LeafSettings> {
   const { leaves: settings } = resolveFronts(studioCtx, before), leaves: Record<string, LeafSettings> = {};
-  const { reveal } = doorFit(studioCtx, before), widths = sectionWidths(studioCtx, after), doors = cabinetDoors(studioCtx, before, sectionWidths(studioCtx, before));
+  const { reveal } = doorFit(studioCtx, before), widths = sectionWidths(studioCtx, after), doors = cabinetDoors(studioCtx, before);
   const wider = (door: CabinetDoor | undefined) => !!door?.openings.some(o => o.bay !== bay);
   for (const [key, set] of Object.entries(settings)) {
     const at = parseLeafKey(key);
@@ -171,10 +170,9 @@ export function leavesOfSplitBay(studioCtx: StudioContext, before: EditorDesign,
  * out, a drawer a divider stood on taken away, a lower top): their numbers stand for other spaces, or the spaces one is
  * joined over no longer make a door. Its fronts are then kept (frontsKept). Other bays are the command's. */
 export function doorsReadAnew(studioCtx: StudioContext, before: EditorDesign, after: EditorDesign): boolean {
-  const widths = sectionWidths(studioCtx, before), now = sectionWidths(studioCtx, after);
-  if (widths.length !== now.length) return false;
-  const was = cabinetOpenings(studioCtx, before, widths).map(movedWith(studioCtx, before, after)), are = cabinetOpenings(studioCtx, after, now).map(underTop(studioCtx, after));
-  const doors = (d: EditorDesign, w: readonly number[]) => cabinetDoors(studioCtx, d, w).map(q => q.openings.map(o => leafKey(o.bay, o.row)).join()).join(';');
+  if (sectionWidths(studioCtx, before).length !== sectionWidths(studioCtx, after).length) return false;
+  const was = cabinetOpenings(studioCtx, before).map(movedWith(studioCtx, before, after)), are = cabinetOpenings(studioCtx, after).map(underTop(studioCtx, after));
+  const doors = (d: EditorDesign) => cabinetDoors(studioCtx, d).map(q => q.openings.map(o => leafKey(o.bay, o.row)).join()).join(';');
   // Read with the settings they were hung with: a command that sets doors is not one that disturbs them.
-  return was.length !== are.length || was.some((o, i) => !overlap(o, are[i]!)) || doors(before, widths) !== doors({ ...after, fronts: before.fronts }, now);
+  return was.length !== are.length || was.some((o, i) => !overlap(o, are[i]!)) || doors(before) !== doors({ ...after, fronts: before.fronts });
 }

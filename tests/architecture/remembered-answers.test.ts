@@ -81,7 +81,7 @@ function shelved(): EditorDesign {
 }
 
 test('a piece\'s doors are proved again when the piece changes', () => {
-  const state = shelved(), hung = layDoors(PLATFORM_STUDIO, state, widthsOf(state), 'bay');
+  const state = shelved(), hung = layDoors(PLATFORM_STUDIO, state, 'bay');
   assert.ok(!('reason' in hung));
   Object.assign(state, { fronts: hung.fronts, doors: hung.doors });
   // A studio of its own has proved nothing yet.
@@ -99,15 +99,15 @@ test('a piece\'s doors are proved again when the piece changes', () => {
 
 test('one door layout asked for by itself is the one the whole list has, or neither has it', () => {
   const plain = shelved(), wide: EditorDesign = { ...shelved(), w: 250 }, tall: EditorDesign = { ...shelved(), h: 250, dividers: [] }, bays: EditorDesign = { ...shelved(), dividers: [] };
-  const hung = layDoors(PLATFORM_STUDIO, plain, widthsOf(plain), 'split');
+  const hung = layDoors(PLATFORM_STUDIO, plain, 'split');
   assert.ok(!('reason' in hung));
   let missing = 0;
   for (const state of [plain, wide, tall, bays, { ...plain, fronts: hung.fronts, doors: hung.doors }] as EditorDesign[]) {
-    const widths = widthsOf(state), all = doorLayouts(PLATFORM_STUDIO, state, widths);
+    const all = doorLayouts(PLATFORM_STUDIO, state);
     for (const id of ['none', 'bay', 'split', 'lower', 'space', 'no such layout']) {
       const listed = all.find(layout => layout.id === id);
       if (!listed) missing++;
-      assert.deepEqual(doorLayout(PLATFORM_STUDIO, state, widths, id), listed, `${state.w} x ${state.h}: ${id}`);
+      assert.deepEqual(doorLayout(PLATFORM_STUDIO, state, id), listed, `${state.w} x ${state.h}: ${id}`);
     }
   }
   assert.ok(missing > 5, 'some layouts are left out on some pieces');

@@ -53,10 +53,10 @@ export function createKitchenFitCommands({ studioCtx, getDesign, chosen, choose,
   }
 
   /** The widest the kitchen unit can be for what it holds (furniture/domain/kitchen/kitchen-fit.ts). Infinity when nothing limits it. */
-  const widestWidth = () => kitchen() ? widestKitchenWidth(studioCtx, getDesign(), rules.widths()) : Infinity;
+  const widestWidth = () => kitchen() ? widestKitchenWidth(studioCtx, getDesign()) : Infinity;
 
   /** The outside widths the kitchen unit can have for the fixed-size set it holds (waste bins); null when it holds none. */
-  const setWidths = () => kitchen() ? setCabinetWidths(studioCtx, getDesign(), rules.widths()) : null;
+  const setWidths = () => kitchen() ? setCabinetWidths(studioCtx, getDesign()) : null;
 
   /** `requested` width, no less than `least`, or the widest the unit can be for what it holds (never narrower than it is
    * now); with a set made in fixed widths in it, the nearest width a set goes in at from `least` to `most`. */

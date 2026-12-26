@@ -11,7 +11,6 @@ import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformStudio } from '../../src/setup/domain/platform-catalog';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 import { resolveCatalog } from '../../src/setup/domain/resolve-catalog';
-import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { defaultMaterials } from '../../src/catalogue/domain/materials/configured-materials';
 import { frontsProblems, madeStyle, resolveFronts } from '../../src/furniture/domain/wardrobe/front-styles';
 import { deserializeBusinessProfile } from '../../src/setup/infrastructure/serialization/business-profile-codec';
@@ -64,7 +63,7 @@ test('joinery · its leaves are drawn from its numbers: 80 mm stiles', () => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent?.add(mesh); return mesh;
   };
   const materials = createCabinetMaterials(testStudio, { M }, state);
-  const pivots = renderCabinetDoors(state, createWardrobeGeometry(testStudio, () => state).widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
+  const pivots = renderCabinetDoors(state, new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
   assert.ok(pivots.length > 0);
   for (const pivot of pivots) {
     const mesh = pivot.children.find(c => c instanceof THREE.Mesh) as THREE.Mesh;
@@ -96,7 +95,7 @@ test('joinery · its Glazed frame holds the platform glass: each leaf a frame an
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent?.add(mesh); return mesh;
   };
   const materials = createCabinetMaterials(testStudio, { M }, state);
-  const pivots = renderCabinetDoors(state, createWardrobeGeometry(testStudio, () => state).widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
+  const pivots = renderCabinetDoors(state, new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
   assert.ok(pivots.length > 0);
   for (const pivot of pivots) {
     const meshes = pivot.children.filter(c => c instanceof THREE.Mesh) as THREE.Mesh[];
@@ -134,7 +133,6 @@ test('joinery · a kitchen unit\'s two doors in Slatted oak keep one rhythm acro
   // The unit's doors are the door system's: drawn by the door renderer, as a wardrobe's (front-style-probe.ts).
   const { renderDoorHandles } = await import('./front-style-probe');
   const { cabinetDoorLeaves } = await import('../../src/furniture/domain/wardrobe/door-layout');
-  const { sectionWidths } = await import('../../src/furniture/domain/wardrobe/shape/wardrobe-shape');
   const { frontStyle } = await import('../../src/furniture/domain/wardrobe/front-styles');
   const style = frontStyle(testStudio, 'b:joinery:slatted-oak')!, unit = closedKitchen('base', testStudio);
   unit.w = 80;
@@ -144,7 +142,7 @@ test('joinery · a kitchen unit\'s two doors in Slatted oak keep one rhythm acro
   FRONT_BUILDERS.slatted.parts = (outline, t, n, at) => { calls.push({ outline, offsetCm: at.offsetCm }); return parts(outline, t, n, at); };
   try { renderDoorHandles(unit, testStudio); } finally { FRONT_BUILDERS.slatted.parts = parts; }
   assert.equal(calls.length, 2, 'two doors drawn in it');
-  const lefts = cabinetDoorLeaves(testStudio, unit, sectionWidths(testStudio, unit)).map(l => l.x0);
+  const lefts = cabinetDoorLeaves(testStudio, unit).map(l => l.x0);
   const gaps = calls.flatMap(({ outline, offsetCm }, n) => {
     const x0 = Math.min(...outline.map(p => p.x));
     assert.ok(Math.abs(offsetCm - lefts[n]!) < 1e-9, 'each measured from the unit\'s left face');

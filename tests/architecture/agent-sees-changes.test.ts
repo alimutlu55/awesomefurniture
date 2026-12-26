@@ -11,7 +11,6 @@ import { createSpecOffer } from '../../src/spec/application/spec-offer';
 import { createPieceView } from '../../src/spec/application/piece-view';
 import { createDesignReader, wholeDesign } from '../../src/spec/application/read-design';
 import { placedOnce } from '../../src/layout/domain/room-pieces';
-import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { doorSpaces } from '../../src/furniture/domain/wardrobe/door-layout';
 import { leafKey } from '../../src/furniture/domain/wardrobe/front-styles';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
@@ -45,7 +44,7 @@ function partsOf(scene: EditorScene, pieces: readonly number[]): PartRef[] {
   const inside = pieces.flatMap((piece): PartRef[] => {
     const { state } = scene.wardrobes[piece - 1]!, bays = Array.from({ length: state.n }, (_, i) => i + 1);
     return [{ piece }, ...bays.map(bay => ({ piece, bay })), ...bays.flatMap(bay => state.secs[bay - 1]!.map((_, j) => ({ piece, bay, fitting: j + 1 }))), ...state.dividers.map((_, i) => ({ piece, board: i + 1 })),
-      ...doorSpaces(S, state, createWardrobeGeometry(S, () => state).widths()).map(d => ({ piece, door: leafKey(d.bay, d.row) }))];
+      ...doorSpaces(S, state).map(d => ({ piece, door: leafKey(d.bay, d.row) }))];
   });
   const studio = scene.studio!, number = ({ id }: { id: string }) => Number(id.slice(1));
   return [...inside, {}, { wall: number(studio.walls[0]!) }, ...studio.openings.map(o => ({ opening: number(o) }))];

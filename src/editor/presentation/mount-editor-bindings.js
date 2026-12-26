@@ -89,19 +89,19 @@ export function mountEditorBindings(ports) {
     const panelCommands = tools.scoped(commands), picker = tools.picker, measure = tools.measuring;
     const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, scope: tools.scope, picking, followers: resources.followers, lifetime, studioCtx, openFinish: () => openControls('fronts') });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
-    const piece = () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined, widths = () => geometry.widths();
+    const piece = () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined;
     // The Fronts panel. The inspector draws it for one piece; then each of these hears, in this order: the doors' row, what
     // several pieces share (it corrects both before it), equal doors, and the columns on the piece itself.
     const settings = createSettingsPanel({ app: elements.app, panel: $('#left'), lifetime }), fronts = { settings, edits: editsAndPreviews(changes, redraws), lifetime };
     // The room's own sizes stand in it while its Size is open (studio-editor.ts).
     settings.listen(() => { if (selectionState.viewMode === 'studio') redraws.tell('room'); });
-    createDoorPanel(studioCtx, { ...fronts, piece, widths, several: () => !!tools.scope(), panel: () => $('#hnds')?.querySelector('.hp-doors'), offerDoors: takes => offerDoors($('#fins'), takes), commands,
+    createDoorPanel(studioCtx, { ...fronts, piece, several: () => !!tools.scope(), panel: () => $('#hnds')?.querySelector('.hp-doors'), offerDoors: takes => offerDoors($('#fins'), takes), commands,
         column: () => selectionState.doorColumn, chooseColumn: key => { selectionState.change({ doorColumn: key }); } });
     const inFronts = { ...fronts, studioCtx, panel: () => /** @type {HTMLElement | null} */ ($('#hnds')?.querySelector('.hp') ?? null) };
     const designOf = id => model.scene.wardrobes.find(one => one.id === id)?.state;
     createDoorsScope({ ...inFronts, scope: tools.scope, design: designOf });
     createEqualDoorsOffer({ ...inFronts, designs: () => (tools.scope() ?? [model.scene.activeWardrobe]).flatMap(id => designOf(id) ?? []) });
-    const doors = createDoorMode(studioCtx, { ...fronts, view: $('#view'), toolbar: $('#toolbar'), selectionState, piece, pieceId: () => model.scene.activeWardrobe, widths, boardMoved: () => refreshContextualToolbar($('#toolbar')),
+    const doors = createDoorMode(studioCtx, { ...fronts, view: $('#view'), toolbar: $('#toolbar'), selectionState, piece, pieceId: () => model.scene.activeWardrobe, boardMoved: () => refreshContextualToolbar($('#toolbar')),
         closeFronts: () => renderState.frontMotion.closeCabinet(model.scene.activeWardrobe), frontPoint: picking.frontPoint, frontScreen: picking.frontScreen, followers: resources.followers, leafAt: picking.leafAt,
         panelOpen: () => settings.shows('handles') && !tools.several(), panelBox: () => $('#left')?.getBoundingClientRect(),
         openPanel: () => openControls('handles'), closePanel: () => { if (elements.app.classList.contains('props-open')) $('#left-close').click(); },

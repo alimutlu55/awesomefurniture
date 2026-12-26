@@ -18,7 +18,6 @@ import { FURNIDRAW_KNOWN } from './furnidraw-business';
 import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';
 import { createDoorRenderer } from '../../src/view-3d/presentation/door-renderer';
 import { createFrontParts } from '../../src/view-3d/presentation/furniture-parts';
-import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-design';
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
 import { kitchenSpans } from '../../src/furniture/domain/kitchen/kitchen-runs';
@@ -98,8 +97,8 @@ test('two-tone viewport uses separate SKU colors and roughness, and removes ward
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material, parent?: THREE.Object3D) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); mesh.position.set(x, y, z); parent?.add(mesh); return mesh;
   };
-  const group = new THREE.Group(), geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => design);
-  const pivots = renderCabinetDoors(design, geometry.widths(), group, box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
+  const group = new THREE.Group();
+  const pivots = renderCabinetDoors(design, group, box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
   assert.ok(pivots.length);
   for (const pivot of pivots) {
     assert.equal(pivot.children.length, 1, 'only the door panel: no line round it, no bar pull');

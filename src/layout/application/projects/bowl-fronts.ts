@@ -28,7 +28,7 @@ export function createBowlFronts({ studioCtx }: { readonly studioCtx: StudioCont
   const closes = (state: EditorCabinet['state'], door: CabinetDoor) => door.of > 0
     && (Math.min(door.y1, state.h) - door.y0 >= HINGE_LEAST_EDGE || (state.fronts?.leaves?.[leafKey(door.bay, door.row)]?.type ?? 'hinged') !== 'hinged');
   /** Whether one sees this bowl from the front: some of the bay before it is closed by no door and no fitting. */
-  const shows = (state: EditorCabinet['state'], bowl: LetInBody) => cabinetDoors(studioCtx, state, sectionWidths(studioCtx, state))
+  const shows = (state: EditorCabinet['state'], bowl: LetInBody) => cabinetDoors(studioCtx, state)
     .some(door => !closes(state, door) && door.openings.some(o => o.y1 > bowl.y0 && o.x1 > bowl.x0 && o.x0 < bowl.x1));
 
   /** Puts a fixed front over every bowl in the scene that shows, and takes off those with no bowl behind them. Returns

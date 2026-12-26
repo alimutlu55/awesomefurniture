@@ -28,15 +28,15 @@ type Leaves = Record<string, LeafSettings>;
 export type DoorShapeResult = { readonly fronts: DesignFronts; readonly doors: Design['doors']; readonly key: string; readonly inside?: Pick<Design, 'secs' | 'dividers'> } | { readonly reason: string };
 
 /** The door a key (bay.row or bay.row.leaf) names, among a cabinet's doors, open ones included. */
-export function doorAt(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string): CabinetDoor | undefined {
+export function doorAt(studioCtx: StudioContext, design: Design, key: string): CabinetDoor | undefined {
     const at = parseLeafKey(key);
-    return at ? groupOf(cabinetDoors(studioCtx, design, widths), at.bay, at.row) : undefined;
+    return at ? groupOf(cabinetDoors(studioCtx, design), at.bay, at.row) : undefined;
 }
 
 /** The door on `side` of `door` that it can be joined with: every opening along that edge has its neighbour in the same
  * door, and that door is exactly as wide (above, below) or as tall (beside), so the two make one rectangle. */
-function besideDoor(studioCtx: StudioContext, design: Design, widths: readonly number[], door: CabinetDoor, side: DoorSide): CabinetDoor | undefined {
-    const openings = doorSpaces(studioCtx, design, widths), doors = cabinetDoors(studioCtx, design, widths), across = doorJoinAcross(studioCtx, design);
+function besideDoor(studioCtx: StudioContext, design: Design, door: CabinetDoor, side: DoorSide): CabinetDoor | undefined {
+    const openings = doorSpaces(studioCtx, design), doors = cabinetDoors(studioCtx, design), across = doorJoinAcross(studioCtx, design);
     const edge = door.openings.filter(o => !openingsBeside(door.openings, o, side, across).length);
     const others = edge.map(o => openingsBeside(openings, o, side, across));
     if (!others.length || others.some(o => !o.length)) return undefined;
@@ -49,8 +49,8 @@ function besideDoor(studioCtx: StudioContext, design: Design, widths: readonly n
 }
 
 /** Why `door` cannot be joined on `side`, or nothing when it can. */
-export function joinProblem(studioCtx: StudioContext, design: Design, widths: readonly number[], door: CabinetDoor, side: DoorSide): string | undefined {
-    const other = besideDoor(studioCtx, design, widths, door, side);
+export function joinProblem(studioCtx: StudioContext, design: Design, door: CabinetDoor, side: DoorSide): string | undefined {
+    const other = besideDoor(studioCtx, design, door, side);
     if (!other) return side === 'up' || side === 'down' ? `No door of the same width ${side === 'up' ? 'above' : 'below'} to join.`
         : `No door of the same height to the ${side} to join.`;
     return sizeProblem(studioCtx, design, [door, other]);
@@ -83,9 +83,9 @@ export const noDoorProblem = (studioCtx: StudioContext, design: Design, spaces: 
     coverProblem(studioCtx, design, spaces, built) ?? sizeProblem(studioCtx, design, spaces);
 
 /** The sides `key`'s door can be joined on now. */
-export const joinableSides = (studioCtx: StudioContext, design: Design, widths: readonly number[], key: string): DoorSide[] => {
-    const door = doorAt(studioCtx, design, widths, key);
-    return door && door.of > 0 ? (['up', 'down', 'left', 'right'] as const).filter(side => !joinProblem(studioCtx, design, widths, door, side)) : [];
+export const joinableSides = (studioCtx: StudioContext, design: Design, key: string): DoorSide[] => {
+    const door = doorAt(studioCtx, design, key);
+    return door && door.of > 0 ? (['up', 'down', 'left', 'right'] as const).filter(side => !joinProblem(studioCtx, design, door, side)) : [];
 };
 
 /** The settings a door's look keeps when its openings change: hinge kind and decor, never its leaf count or joins. */
@@ -104,12 +104,12 @@ const result = (design: Design, leaves: Leaves, key: string, extra: Partial<Desi
 
 /** `key`'s door and the one on its `side` as one door over all their openings. It keeps the chosen door's look; its
  * leaves are counted anew for its width when it had a count of its own (or spaces start open). */
-export function joinDoors(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string, side: DoorSide): DoorShapeResult {
-    const door = doorAt(studioCtx, design, widths, key);
+export function joinDoors(studioCtx: StudioContext, design: Design, key: string, side: DoorSide): DoorShapeResult {
+    const door = doorAt(studioCtx, design, key);
     if (!door || door.of === 0) return { reason: 'There is no door here to join.' };
-    const problem = joinProblem(studioCtx, design, widths, door, side);
+    const problem = joinProblem(studioCtx, design, door, side);
     if (problem) return { reason: problem };
-    const other = besideDoor(studioCtx, design, widths, door, side)!, fronts = resolveFronts(studioCtx, design), leaves: Leaves = { ...fronts.leaves };
+    const other = besideDoor(studioCtx, design, door, side)!, fronts = resolveFronts(studioCtx, design), leaves: Leaves = { ...fronts.leaves };
     const [low, high] = side === 'up' || side === 'right' ? [door, other] : [other, door], saved: DoorJoin = side === 'up' || side === 'down' ? 'up' : 'right';
     const dir: DoorSide = saved === 'up' ? 'up' : 'right', across = doorJoinAcross(studioCtx, design);
     for (const o of low.openings) {
@@ -131,8 +131,8 @@ export function joinDoors(studioCtx: StudioContext, design: Design, widths: read
 }
 
 /** `key`'s door back as one door per opening it covered, each in its look and hung with the leaves its width needs. */
-export function separateDoor(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string): DoorShapeResult {
-    const door = doorAt(studioCtx, design, widths, key);
+export function separateDoor(studioCtx: StudioContext, design: Design, key: string): DoorShapeResult {
+    const door = doorAt(studioCtx, design, key);
     if (!door || door.of === 0) return { reason: 'There is no door here.' };
     if (door.openings.length < 2) return { reason: 'This door covers one space only.' };
     const fronts = resolveFronts(studioCtx, design), leaves: Leaves = { ...fronts.leaves }, mine = settingsOf(leaves, door);
@@ -148,8 +148,8 @@ export function separateDoor(studioCtx: StudioContext, design: Design, widths: r
 }
 
 /** No door on `key`'s door's openings: each left open. When no door is left anywhere the cabinet has none. */
-export function removeDoor(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string): DoorShapeResult {
-    const door = doorAt(studioCtx, design, widths, key);
+export function removeDoor(studioCtx: StudioContext, design: Design, key: string): DoorShapeResult {
+    const door = doorAt(studioCtx, design, key);
     if (!door || door.of === 0) return { reason: 'There is no door here.' };
     const leaves: Leaves = { ...resolveFronts(studioCtx, design).leaves };
     dropLeaves(leaves, [door]);
@@ -157,7 +157,7 @@ export function removeDoor(studioCtx: StudioContext, design: Design, widths: rea
         const k = leafKey(o.bay, o.row), { join: _join, ...own } = leaves[k] ?? {};
         leaves[k] = { ...own, leaves: 0 };
     }
-    const next = { ...design, fronts: { ...design.fronts, leaves } }, left = cabinetDoors(studioCtx, next, widths).some(d => d.of > 0);
+    const next = { ...design, fronts: { ...design.fronts, leaves } }, left = cabinetDoors(studioCtx, next).some(d => d.of > 0);
     return result(design, leaves, leafKey(door.bay, door.row), {}, left ? design.doors : 'none');
 }
 
@@ -167,9 +167,9 @@ export const doorsHung = (studioCtx: StudioContext, design: Design): Design['doo
 
 /** A door on the open space `key` names (bay.row), with the leaves its width needs. A cabinet without doors gets them
  * here, glass when its front decor is, and from then on only where they are put. */
-export function addDoor(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string): DoorShapeResult {
+export function addDoor(studioCtx: StudioContext, design: Design, key: string): DoorShapeResult {
     const doors = doorsHung(studioCtx, design);
-    const opening = design.doors === 'none' ? doorAt(studioCtx, { ...design, doors }, widths, key) : doorAt(studioCtx, design, widths, key);
+    const opening = design.doors === 'none' ? doorAt(studioCtx, { ...design, doors }, key) : doorAt(studioCtx, design, key);
     if (!opening) return { reason: 'There is no space here for a door.' };
     if (design.doors !== 'none' && opening.of > 0) return { reason: 'This space has a door already.' };
     const problem = noDoorProblem(studioCtx, design, opening.openings);
@@ -181,7 +181,7 @@ export function addDoor(studioCtx: StudioContext, design: Design, widths: readon
         for (const [dk, set] of Object.entries(leaves)) { const { leaves: _count, ...own } = set; leaves[dk] = own; }
     } else if (extra.openByDefault) {
         // Spaces that had doors only by default keep them: they are written down before spaces start open.
-        for (const d of cabinetDoors(studioCtx, design, widths)) {
+        for (const d of cabinetDoors(studioCtx, design)) {
             const dk = leafKey(d.bay, d.row);
             if (leaves[dk]?.leaves === undefined) leaves[dk] = { ...leaves[dk], leaves: d.of };
         }
@@ -208,7 +208,7 @@ export function ownedFrontProblem(studioCtx: StudioContext, design: Design, x: n
 
 /** The open spaces a door can be put on: those without one that take one (noDoorProblem). A space a drawer's own front
  * closes is not among them: it is closed, not open. */
-export function openDoorSpaces(studioCtx: StudioContext, design: Design, widths: readonly number[]): CabinetDoor[] {
+export function openDoorSpaces(studioCtx: StudioContext, design: Design): CabinetDoor[] {
     const built = interiorOf(studioCtx, design);
-    return cabinetDoors(studioCtx, design, widths).filter(d => (design.doors === 'none' || d.of === 0) && !noDoorProblem(studioCtx, design, d.openings, built));
+    return cabinetDoors(studioCtx, design).filter(d => (design.doors === 'none' || d.of === 0) && !noDoorProblem(studioCtx, design, d.openings, built));
 }

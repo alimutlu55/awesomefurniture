@@ -97,7 +97,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         if (!size) return false;
         const { requested } = size;
         // A width between two sets of waste bins, and the one it has is the nearer: it is where that width takes it.
-        if (state[size.key] === requested) return size.key === 'w' && requested !== size.asked && !!setCabinetWidths(studioCtx, state, geometry.widths());
+        if (state[size.key] === requested) return size.key === 'w' && requested !== size.asked && !!setCabinetWidths(studioCtx, state);
         // The sinks and hobs on its worktop go with it (projects/worktop-settling.ts): they are not in its way.
         const scene = getScene(), around = carriesWorktop(state) ? scene.wardrobes.filter(one => !isWorktopFixture(one.state)) : scene.wardrobes;
         const inTheWay = createCabinetGeometry(studioCtx, () => around, () => studioObstacles(scene.studio)).cabinetCollides;

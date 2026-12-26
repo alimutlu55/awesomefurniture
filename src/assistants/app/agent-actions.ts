@@ -18,7 +18,6 @@ import { ADDS, createAddPlaces } from './agent-adds';
 import { cabinetDoors } from '../../furniture/domain/wardrobe/door-layout';
 import { leafKey } from '../../furniture/domain/wardrobe/front-styles';
 import { isWorktopFixture } from '../../design/domain/kitchen/kitchen-units';
-import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 
 /**
@@ -194,7 +193,7 @@ function keptOffer(def: SpecStepDef, stands: { readonly scene: EditorScene; read
 /** What a piece has inside it, for naming its parts: its bays, how many fittings each bay has (left to right), its loose
  * boards, every space a door can go on (the `door` an action names) and those a door hangs on now. */
 function inside(studioCtx: StudioContext, state: EditorDesign) {
-  const doors = cabinetDoors(studioCtx, state, createWardrobeGeometry(studioCtx, () => state).widths());
+  const doors = cabinetDoors(studioCtx, state);
   return {
     bays: state.n, fittings: state.secs.slice(0, state.n).map(s => s.length), boards: state.dividers?.length ?? 0,
     doorSpaces: doors.map(d => leafKey(d.bay, d.row)), doors: doors.filter(d => d.of > 0).map(d => leafKey(d.bay, d.row)),

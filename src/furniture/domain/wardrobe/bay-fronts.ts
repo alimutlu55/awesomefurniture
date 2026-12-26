@@ -8,7 +8,7 @@ import { doorFit } from './door-fit';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { leafKey, parseLeafKey, resolveFronts } from './front-styles';
 import { frontsKept, leavesOfSplitBay } from './fronts-kept';
-import { sectionInsides, sectionWidths, type Span } from './shape/wardrobe-shape';
+import { sectionInsides, type Span } from './shape/wardrobe-shape';
 
 /** The section `x` is in, by its place from the left, or the nearest one: the left one where `x` is on a partition. */
 function sectionAt(sections: readonly Span[], x: number): number {
@@ -46,7 +46,7 @@ const setJoin = (leaves: Leaves, { bay, row }: Space, join: readonly DoorJoin[])
  */
 function leavesOfJoinedBays(studioCtx: StudioContext, before: EditorDesign, after: EditorDesign, bay: number): Leaves {
   const { leaves: settings } = resolveFronts(studioCtx, before), { reveal } = doorFit(studioCtx, before), leaves: Leaves = {}, now = sectionInsides(studioCtx, after);
-  const doors = cabinetDoors(studioCtx, before, sectionWidths(studioCtx, before)), numbered = (b: number) => b > bay ? b - 1 : b;
+  const doors = cabinetDoors(studioCtx, before), numbered = (b: number) => b > bay ? b - 1 : b;
   const doorAt = (b: number, row: number) => groupOf(doors, b, row);
   const source = (row: number) => { const [l, r] = [doorAt(bay, row), doorAt(bay + 1, row)]; return !l || (l.of === 0 && !!r && r.of > 0) ? bay + 1 : bay; };
   /** How wide a door over these spaces is between the uprights beside it now. */
@@ -72,7 +72,7 @@ function leavesOfJoinedBays(studioCtx: StudioContext, before: EditorDesign, afte
  * each has what closed the bay now where its middle is, from the floor. A door over two bays is a door on each. */
 function leavesByPlace(studioCtx: StudioContext, before: EditorDesign, after: EditorDesign): Leaves {
   const { leaves: settings } = resolveFronts(studioCtx, before), { reveal } = doorFit(studioCtx, before), leaves: Leaves = {};
-  const doors = cabinetDoors(studioCtx, before, sectionWidths(studioCtx, before)), spaces = doors.flatMap(d => d.openings).sort(first), was = sectionInsides(studioCtx, before);
+  const doors = cabinetDoors(studioCtx, before), spaces = doors.flatMap(d => d.openings).sort(first), was = sectionInsides(studioCtx, before);
   sectionInsides(studioCtx, after).forEach(({ x0, x1 }, bay) => {
     const at = sectionAt(was, (x0 + x1) / 2), space = spaces.find(o => o.bay === at), door = space && groupOf(doors, at, space.row);
     if (door) setDoor(leaves, { bay, row: 0 }, settings, door, door.of, x1 - x0, reveal);
@@ -85,8 +85,8 @@ function leavesByPlace(studioCtx: StudioContext, before: EditorDesign, after: Ed
  * a pair is a door on each of them, made as it was. The door is measured, which is wider than its bay by the uprights it
  * stands on. */
 function hangTrue(studioCtx: StudioContext, design: EditorDesign): void {
-  const { reveal } = doorFit(studioCtx, design), widths = sectionWidths(studioCtx, design), leaves: Leaves = { ...design.fronts?.leaves };
-  for (const door of cabinetDoors(studioCtx, design, widths)) {
+  const { reveal } = doorFit(studioCtx, design), leaves: Leaves = { ...design.fronts?.leaves };
+  for (const door of cabinetDoors(studioCtx, design)) {
     const was = { ...leaves }, wide = door.x1 - door.x0, bays = [...new Set(door.openings.map(o => o.bay))];
     if (!door.of || !leafTooWide(leafWidth(wide, door.of, reveal)) || (was[leafKey(door.bay, door.row)]?.type ?? 'hinged') !== 'hinged') continue;
     if (bays.length === 1 || !tooWideForDoors(wide, reveal)) { setDoor(leaves, door, was, door, door.of, wide, reveal); continue; }

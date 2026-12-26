@@ -24,7 +24,7 @@ import { chooseInside, type ChosenInside } from '../../src/editing/application/p
 const widths = (s: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => s).widths();
 const r = (v: number) => Math.round(v * 100) / 100;
 /** Every leaf as it is seen and hung: where it is, its hinge, handle, style and colour. */
-const seen = (s: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, s, widths(s)).map(l => ({ at: [r(l.x0), r(l.x1), r(l.y0), Number.isFinite(l.y1) ? r(l.y1) : 'top'], hinge: l.hinge, of: l.of, handle: l.handle, style: l.style, decor: l.decorId }));
+const seen = (s: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, s).map(l => ({ at: [r(l.x0), r(l.x1), r(l.y0), Number.isFinite(l.y1) ? r(l.y1) : 'top'], hinge: l.hinge, of: l.of, handle: l.handle, style: l.style, decor: l.decorId }));
 const commands = (s: EditorDesign, said: string[] = []) => {
   const piece = pieceOf(s), choose = (change: Partial<ChosenInside>) => chooseInside(piece, change);
   return { ...createDesignCommands(PLATFORM_STUDIO, () => piece, { report: m => { said.push(m); } }, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits }), choose };
@@ -108,10 +108,10 @@ test('a shelf taken out from between two doors leaves one door that hangs', () =
 test('the door over the shelf is one door everywhere: separated by choice, made and hung', () => {
   const s = wardrobe(55), c = commands(s);
   c.addShelfBoard();
-  assert.deepEqual(cabinetDoors(PLATFORM_STUDIO, s, widths(s)).map(d => [d.openings.length, d.of]), [[2, 1]]);
+  assert.deepEqual(cabinetDoors(PLATFORM_STUDIO, s).map(d => [d.openings.length, d.of]), [[2, 1]]);
   assert.deepEqual(builds(s), []);
   const t = wardrobe(100), k = commands(t); k.addShelfBoard(); inRoom(k, 0, 40, 150).addSpaceDivider();
-  assert.deepEqual(cabinetDoors(PLATFORM_STUDIO, t, widths(t)).map(d => [d.openings.length, d.of]), [[3, 2]]);
+  assert.deepEqual(cabinetDoors(PLATFORM_STUDIO, t).map(d => [d.openings.length, d.of]), [[3, 2]]);
   assert.deepEqual(builds(t), []);
 });
 
@@ -127,7 +127,7 @@ test('a bay split in two keeps the front closed as it was, and every other bay i
   const s = wardrobe(160, { n: 2, wt: [100, 55, 100, 100, 100, 100], fronts: { openByDefault: true, leaves: { '0.0': { leaves: 2 }, '1.0': { leaves: 1, hinge: 'left', style: 'shaker' } } } }), last = seen(s).at(-1);
   assert.equal(seen(s).length, 3);
   assert.ok(commands(s).splitBay()); assert.equal(s.n, 3);
-  assert.deepEqual(cabinetDoors(PLATFORM_STUDIO, s, widths(s)).map(d => [d.bay, d.of]), [[0, 1], [1, 1], [2, 1]]);
+  assert.deepEqual(cabinetDoors(PLATFORM_STUDIO, s).map(d => [d.bay, d.of]), [[0, 1], [1, 1], [2, 1]]);
   assert.deepEqual({ ...seen(s).at(-1), at: 0 }, { ...last, at: 0 }, 'the door of the bay beside it');
   const open = wardrobe(100, { fronts: { leaves: { '0.0': { leaves: 0 } } } });
   assert.ok(commands(open).splitBay()); assert.deepEqual(seen(open), [], 'an open bay stays open in both halves');
@@ -154,7 +154,7 @@ test('Hinged and Glass hang one door over the shelves, however many there are an
       const s = make(), boards = s.dividers.length;
       for (let k = 0; k < shelves; k++) commands(s).addShelfBoard();
       if (s.dividers.length < boards + shelves) break;
-      assert.equal(hangDoorsProblem(PLATFORM_STUDIO, s, widths(s), kind), undefined, `${name}, ${shelves} shelves: ${kind} is offered`);
+      assert.equal(hangDoorsProblem(PLATFORM_STUDIO, s, kind), undefined, `${name}, ${shelves} shelves: ${kind} is offered`);
       commands(s).setDoors(kind);
       assert.deepEqual([s.doors, seen(s).map(l => l.at)], [kind, whole], `${name}, ${shelves} shelves, ${kind}`);
       assert.deepEqual(builds(s), [], `${name}, ${shelves} shelves, ${kind} can be built`);
@@ -173,7 +173,7 @@ test('Hinged in place of sliding doors hangs whole doors over the shelves too, a
   const s = wardrobe(118, { doors: 'none' });
   for (let k = 0; k < 3; k++) commands(s).addShelfBoard();
   assert.ok(commands(s).setSlidingDoors({ leaves: 2 }));
-  assert.equal(hangDoorsProblem(PLATFORM_STUDIO, s, widths(s), 'hinged'), undefined);
+  assert.equal(hangDoorsProblem(PLATFORM_STUDIO, s, 'hinged'), undefined);
   commands(s).setDoors('hinged');
   assert.equal(s.fronts?.sliding, undefined);
   assert.equal(seen(s).length, 2, 'a pair over the whole bay');

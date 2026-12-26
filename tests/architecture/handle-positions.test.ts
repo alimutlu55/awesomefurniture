@@ -5,7 +5,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { HANDLE_KINDS, handleKind, handlePlacement, resolveHandle } from '../../src/catalogue/domain/wardrobe/handles';
 import { handleHeightOf } from '../../src/furniture/domain/wardrobe/front-values';
@@ -45,7 +44,7 @@ function drawn(s: EditorDesign) {
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, parent: THREE.Object3D = group) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent.add(mesh); return mesh;
   };
-  const pivots = renderCabinetDoors(s, createWardrobeGeometry(PLATFORM_STUDIO, () => s).widths(), group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat);
+  const pivots = renderCabinetDoors(s, group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat);
   return pivots.flatMap(p => p.children.filter(c => c instanceof THREE.Group).map(pull => [p.position.x + pull.position.x + s.w / 2, pull.position.y]));
 }
 
@@ -94,7 +93,7 @@ test('edge and profile pulls stay flush within their door leaf and never block t
     const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, parent: THREE.Object3D = group) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent.add(mesh); return mesh;
     };
-    const pivots = renderCabinetDoors(s, createWardrobeGeometry(PLATFORM_STUDIO, () => s).widths(), group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat);
+    const pivots = renderCabinetDoors(s, group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat);
     const leaf0 = pivots.find(p => p.userData.leaf === '0.0.0')!;
     const leaf1 = pivots.find(p => p.userData.leaf === '0.0.1')!;
     const b0 = leaf0.userData.frontMotion.boxes as { x0: number; x1: number }[];

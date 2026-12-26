@@ -1,6 +1,5 @@
 import type { DrawingInput, PlacedPiece } from '../../../furniture/domain/placed-piece';
 import { pieceBoards } from '../../../furniture/domain/boards/piece-boards';
-import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry.js';
 import { cabinetDoorLeaves } from '../../../furniture/domain/wardrobe/door-layout';
 import { leafHingeCount } from '../../../furniture/domain/wardrobe/door-leaf';
 import { leafClamped } from '../../../furniture/domain/wardrobe/door-fit';
@@ -61,7 +60,7 @@ function doorFactsIn(studioCtx: StudioContext, input: DrawingInput, wardrobe: nu
   const d = p.design;
   // The doors under their keys in the fronts model: a unit door's leaf, or a door a fitting hangs (a fridge's).
   const hung = piecefronts(studioCtx, d, cornerFaceWidths(studioCtx, p, pieces)).fronts.filter(f => f.opens === 'side' && f.leaf !== undefined);
-  const leaves = d.doors === 'none' ? [] : cabinetDoorLeaves(studioCtx, d, createWardrobeGeometry(studioCtx, () => d).widths());
+  const leaves = d.doors === 'none' ? [] : cabinetDoorLeaves(studioCtx, d);
   const shared = lazy(() => {
     const made = makePlacedPiece(studioCtx, p, pieces);
     return { boards: pieceBoards(studioCtx, p, pieces), findings: derivedOf('rule findings', pieces, () => RULES.flatMap(rule => rule(studioCtx, input, pieces))), made, blocked: made ? analyzeFrontClearance(made).blocked : [] };

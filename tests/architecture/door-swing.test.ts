@@ -5,7 +5,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { frontSolids, type MovingFront, solveFrontTravel } from '../../src/build/domain/wardrobe/front-travel';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { createMake3d } from '../../src/documents/presentation/make/make-3d';
@@ -30,10 +29,9 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number, m
 function renderDoors(change: Partial<ReturnType<typeof createEditorState>>) {
   const design = createEditorState(platform);
   Object.assign(design, { doors: 'hinged', dividers: [], secs: [[], [], [], [], [], []] }, change);
-  const widths = createWardrobeGeometry(PLATFORM_STUDIO, () => design).widths();
   const group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial();
-  const pivots = renderCabinetDoors(design, widths, group, box as never, (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat);
+  const pivots = renderCabinetDoors(design, group, box as never, (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat);
   const scene = { poseKey: '', pieces: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, design }] };
   pivots.forEach(pivot => Object.assign(pivot.userData, { state: design, wardrobe: 1 }));
   const fronts = createFrontMotionState(), animate = createFrontAnimation(PLATFORM_STUDIO, fronts);

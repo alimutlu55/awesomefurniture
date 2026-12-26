@@ -34,7 +34,6 @@ import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-desig
 import { pieceOf } from '../helpers/worked';
 
 const platform = studioContext(platformCatalog());
-const widths = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => d).widths() as number[];
 
 /** One of each kind of piece in Add furniture: a kitchen preset for each kind of kitchen fitting, each empty kitchen carcass,
  * a storage preset as it comes and empty. */
@@ -66,7 +65,7 @@ function shutFronts(design: EditorDesign): string[] {
 /** The spaces a door closes with nothing in them: every opening has an interior or is open on purpose. */
 function emptyBehindDoors(design: EditorDesign): string[] {
   const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => design);
-  return cabinetDoorLeaves(PLATFORM_STUDIO, design, widths(design)).filter(leaf => {
+  return cabinetDoorLeaves(PLATFORM_STUDIO, design).filter(leaf => {
     const lay = geometry.computeLayout(leaf.bay) as { y0: number; y1: number }[], floor = geometry.interiorFloor() as number;
     const items = lay.some(pos => floor + pos.y1 > leaf.y0 + .5 && floor + pos.y0 < leaf.y1 - .5);
     const boards = design.dividers.some(d => d.i === leaf.bay);
@@ -85,7 +84,7 @@ test('cabinet standard · every catalogue piece walks through: added, opened, a 
     assert.deepEqual(shutFronts(state), [], `${piece.name}: every front opens`);
     if (!piece.name.startsWith('empty')) assert.deepEqual(emptyBehindDoors(state), [], `${piece.name}: no door closes an empty space`);
     // A shelf behind a door: a board in a bay a door closes.
-    const doors = cabinetDoorLeaves(PLATFORM_STUDIO, state, widths(state));
+    const doors = cabinetDoorLeaves(PLATFORM_STUDIO, state);
     const run = (fn: () => void) => fn();
     if (doors.length) {
       const bay = doors[0]!.bay;
@@ -108,7 +107,7 @@ test('cabinet standard · every catalogue piece walks through: added, opened, a 
       const key = leafKey(doors[0]!.bay, doors[0]!.row, 0), front = piecefronts(PLATFORM_STUDIO, state).fronts.find(f => f.leaf === key);
       const other = HUNG_FRONT_TYPES.find(t => t !== front?.type && frontCapabilities(PLATFORM_STUDIO, state, key)[`type-${t}`] === true);
       assert.ok(other, `${piece.name}: its door takes another type`);
-      const fronts = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => widths(state), run, step: run, report: (m: string) => said.push(m), items: platform, limits: platform.limits } as never);
+      const fronts = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, run, step: run, report: (m: string) => said.push(m), items: platform, limits: platform.limits } as never);
       assert.ok(fronts.setFrontType(key, other), `${piece.name}: the door made ${other}`);
       assert.equal(piecefronts(PLATFORM_STUDIO, state).fronts.find(f => f.leaf === key || f.leaf?.startsWith(key.replace(/\.0$/, '')))?.type, other);
     }

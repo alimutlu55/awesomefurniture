@@ -7,11 +7,8 @@ import { cabinetOpenings, doorSpaces } from '../../src/furniture/domain/wardrobe
 import { doorFit } from '../../src/furniture/domain/wardrobe/door-fit';
 import { FITTINGS, ownsFront } from '../../src/design/domain/wardrobe/fittings';
 import { kitchenItemFrontRects } from '../../src/furniture/domain/kitchen/owned-fronts';
-import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { isKitchen } from '../../src/design/domain/furniture/furniture-traits';
-import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
-const ws = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => d).widths() as number[];
 
 test('no wardrobe fitting owns a front', () => {
   for (const f of FITTINGS) if (!('kitchen' in f)) assert.equal(ownsFront(f.key), false, f.key);
@@ -22,8 +19,8 @@ test("every wardrobe's and storage piece's door spaces are its door openings", (
   for (const [name, design] of constructionCases) {
     if (isKitchen(design)) continue;
     for (const doors of ['none', 'hinged'] as const) {
-      const d = { ...design, doors }, widths = ws(d);
-      assert.deepEqual(doorSpaces(PLATFORM_STUDIO, d, widths), cabinetOpenings(PLATFORM_STUDIO, d, widths), name);
+      const d = { ...design, doors };
+      assert.deepEqual(doorSpaces(PLATFORM_STUDIO, d), cabinetOpenings(PLATFORM_STUDIO, d), name);
       n++;
     }
   }
@@ -32,10 +29,10 @@ test("every wardrobe's and storage piece's door spaces are its door openings", (
 
 test("a kitchen unit's door spaces leave out the fronts its fittings show", () => {
   const drawers = createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers');
-  assert.deepEqual(doorSpaces(PLATFORM_STUDIO, drawers, ws(drawers)), [], 'drawers close the whole unit');
+  assert.deepEqual(doorSpaces(PLATFORM_STUDIO, drawers), [], 'drawers close the whole unit');
   const empty = createKitchenDesign(PLATFORM_STUDIO, 'base', 'base');
-  assert.deepEqual(doorSpaces(PLATFORM_STUDIO, empty, ws(empty)), cabinetOpenings(PLATFORM_STUDIO, empty, ws(empty)), 'nothing owns a front in an empty unit');
-  const tower = { ...empty, secs: [[{ k: 'drawer' as const, h: 15, purpose: 'utensils' as const }], ...empty.secs.slice(1)] }, spaces = doorSpaces(PLATFORM_STUDIO, tower, ws(tower));
+  assert.deepEqual(doorSpaces(PLATFORM_STUDIO, empty), cabinetOpenings(PLATFORM_STUDIO, empty), 'nothing owns a front in an empty unit');
+  const tower = { ...empty, secs: [[{ k: 'drawer' as const, h: 15, purpose: 'utensils' as const }], ...empty.secs.slice(1)] }, spaces = doorSpaces(PLATFORM_STUDIO, tower);
   assert.equal(spaces.length, 1, 'one space over the drawer');
   assert.deepEqual(spaces.map(s => s.row), [0]);
   // Each space stands half a reveal off the owned fronts round it, as a seam between two fronts does.

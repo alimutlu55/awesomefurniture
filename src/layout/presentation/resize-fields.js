@@ -2,7 +2,6 @@ import { createKitchenConstructionFields } from './kitchen-construction-fields';
 import { syncFitToRoomFields } from './fit-to-room-fields';
 import { furnitureModule } from '../../furniture/domain/furniture';
 import { setCabinetWidths } from '../../furniture/domain/kitchen/kitchen-fit';
-import { sectionWidths } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { measureNumber, unitSuffix } from '../../kit/presentation/editor-format.js';
 import { syncSizeRange } from '../../kit/presentation/size-control';
 import { createCabinetSizeRange } from '../application/commands/cabinet-size-range';
@@ -58,7 +57,7 @@ export function createResizeFields({ studioCtx }) {
 
   /** Under the width, the ones a cabinet can have for what is made in set widths in it (waste bins); nothing for any other. */
   function syncMadeWidths(dom, design, least, most) {
-      const made = (setCabinetWidths(studioCtx, design, sectionWidths(studioCtx, design)) ?? []).map(s => s.usual).filter(w => w >= least && w <= most);
+      const made = (setCabinetWidths(studioCtx, design) ?? []).map(s => s.usual).filter(w => w >= least && w <= most);
       const note = dom.$('#made-widths');
       if (!note) return;
       note.hidden = !made.length;
