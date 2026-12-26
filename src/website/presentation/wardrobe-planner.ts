@@ -5,7 +5,7 @@ import type { SketchDrawing } from '../../ideas/domain/sketch/sketch-panels';
 import { readInk } from '../../ideas/domain/sketch/ink/ink-read';
 import { drawingFromSketch, recognize, tidyFrame } from '../../ideas/domain/sketch/sketch-recognize';
 import { mm } from '../../design/domain/sketch/sketch';
-import { lengthUnit, toCm } from '../../basics/domain/geometry/length-units';
+import { lengthUnit } from '../../basics/domain/geometry/length-units';
 import { sketchCanvasMarkup } from '../../ideas/presentation/sketch/sketch-canvas';
 import { createSketchView } from '../../ideas/presentation/sketch/sketch-view';
 import type { DrawnLine } from './early-lines';
@@ -45,7 +45,7 @@ export function createWardrobePlanner({ studioCtx }: { readonly studioCtx: Studi
     const view = createSketchView(svg, fn => requestAnimationFrame(() => fn()));
     let unit: 'cm' | 'in' = 'cm';
     /** A field holds one decimal, in either unit. */
-    const read = (value: number) => mm(toCm(value, unit)), shown = (cm: number) => mm(cm * lengthUnit(unit).perCm);
+    const read = (value: number) => mm(value / lengthUnit(unit).perCm), shown = (cm: number) => mm(cm * lengthUnit(unit).perCm);
     const typed = (): Size => Object.fromEntries(inputs.map(input => [input.name, read(input.valueAsNumber)])) as Size;
     let drawing: SketchDrawing = drawingFromSketch(emptyWardrobe(WARDROBE_START));
     let past: SketchDrawing[] = [], said = HINT, pending = 0;

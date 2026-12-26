@@ -1,6 +1,6 @@
 import { lengthUnit } from '../../basics/domain/geometry/length-units';
+import type { StarterWardrobeShape } from '../../ideas/domain/project/starter-design';
 
-export type StudyShape = 'regular' | 'alcove' | 'under-stairs';
 const palettes = {
   oak: { face: '#c8a678', side: '#a17c51', top: '#dfc69f', back: '#b59670' },
   smoked: { face: '#77604d', side: '#4c3c30', top: '#a38b71', back: '#6d5744' },
@@ -9,7 +9,7 @@ const palettes = {
 export type StudyFinish = keyof typeof palettes;
 /** The finishes to choose from, in their order. */
 export const STUDY_FINISHES = Object.keys(palettes) as readonly StudyFinish[];
-export interface StudyState { width: number; shape: StudyShape; finish: StudyFinish; inches: boolean }
+export interface StudyState { width: number; shape: StarterWardrobeShape; finish: StudyFinish; inches: boolean }
 
 export function studyMeasure(cm: number, inches: boolean, lang = 'en') {
   const { perCm, short } = lengthUnit(inches ? 'in' : 'cm');

@@ -34,7 +34,7 @@ export function wardrobeDrawing(sketch: Sketch, screen = { w: 1130, h: 540 }): s
     + ` aria-label="Front drawing of an empty ${sketch.w} by ${sketch.h} cm wardrobe">${sketchCanvasMarkup({ drawing, seen, px, view: paper })}</svg>`;
 }
 
-export interface HookLabels { readonly width: string; readonly height: string; readonly depth: string; readonly undo: string }
+type HookLabels = HomeCopy['studio'];
 
 /** The size fields of the drawing: width, height and depth in centimetres (or inches via toggle), within Sketch bounds. `units`: what the
  * choice between the two is called. */
@@ -55,8 +55,12 @@ export function hookFields(labels: HookLabels, units: string): string {
     + `</div></div>`;
 }
 
+/** The line that says what to do, and what is wrong: the script finds both texts here, in the page's language. */
+export const hookStatus = ({ hint, invalid }: HookLabels) =>
+  `<p class="wardrobe-planner-status" role="status" data-nosnippet data-hint="${e(hint)}" data-invalid="${e(invalid)}">${e(hint)}</p>`;
+
 /** The drawing itself, written into the page so it shows before any script runs, with its Undo. */
-export function hookSketch(labels: Pick<HookLabels, 'undo'>): string {
+export function hookSketch(labels: HookLabels): string {
   return `<div class="wardrobe-sketch" data-wardrobe-sketch data-nosnippet>${wardrobeDrawing(emptyWardrobe(WARDROBE_START))}`
     + `<button type="button" class="wardrobe-undo" data-wardrobe-undo aria-label="${e(labels.undo)}" title="${e(labels.undo)}" hidden>`
     + `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button></div>`;
@@ -78,6 +82,6 @@ export function wardrobeHero(c: MarketingCopy, h: HomeCopy, guide: Guide, breadc
       <a class="btn wardrobe-build" data-wardrobe-open rel="nofollow" href="${e(wardrobeStartHref(c.lang))}">${e(s.build)} <span aria-hidden="true">→</span></a>
     </div>
     ${hookSketch(s)}
-    <p class="wardrobe-planner-status" role="status" data-nosnippet data-hint="${e(s.hint)}" data-invalid="${e(s.invalid)}">${e(s.hint)}</p>
+    ${hookStatus(s)}
   </section>`;
 }

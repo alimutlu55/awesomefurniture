@@ -54,3 +54,11 @@ for (const { lang } of languages) {
     assert.equal(on.field('h').value, '240');
   });
 }
+
+test('a size typed finer than a field shows is rounded once', async t => {
+  const on = visit('en', t);
+  on.unit('in');
+  await on.type('h', '71.24');
+  on.unit('cm');
+  assert.equal(on.field('h').value, '180.9', '180.9496 cm');
+});

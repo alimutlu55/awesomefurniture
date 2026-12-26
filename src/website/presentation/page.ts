@@ -3,8 +3,8 @@ import { guides, type Guide } from './guides';
 import { informationPages } from './information-pages';
 import { homePath, languages } from './translations';
 import { escapeHtml as e } from './seo';
-import { STUDY_FINISHES, studyMeasure, studySvg, type StudyShape } from './study';
-import { STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH, starterDesignHref } from '../../ideas/domain/project/starter-design';
+import { STUDY_FINISHES, studyMeasure, studySvg } from './study';
+import { STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH, starterDesignHref, type StarterWardrobeShape } from '../../ideas/domain/project/starter-design';
 import { stageSvg } from './stage-art';
 import { homeCopy } from './home-copy';
 import { assistantsPath } from './assistants-copy';
@@ -94,7 +94,7 @@ export const FEATURES: readonly FeaturePillar[] = [
   },
 ];
 
-function fittingRoom(c: MarketingCopy, shape: StudyShape = 'regular'): string {
+function fittingRoom(c: MarketingCopy, shape: StarterWardrobeShape = 'regular'): string {
   const { initial, min, max, step } = STARTER_WARDROBE_WIDTH;
   const measure = studyMeasure(initial, false, c.lang);
   const href = starterDesignHref(c.lang, { kind: 'wardrobe', width: initial, shape });

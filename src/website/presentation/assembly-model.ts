@@ -1,4 +1,4 @@
-import type { StudyShape } from './study';
+import type { StarterWardrobeShape } from '../../ideas/domain/project/starter-design';
 
 type Triple = readonly [number, number, number];
 export interface AssemblyPart {
@@ -66,7 +66,7 @@ export function assemblyTimeline(parts: readonly AssemblyPart[]): (progress: num
 }
 
 /** This is a visual construction study; manufacturing geometry remains owned by the editor. Units: metres. */
-export function assemblyParts(width: number, shape: StudyShape): AssemblyPart[] {
+export function assemblyParts(width: number, shape: StarterWardrobeShape): AssemblyPart[] {
   const w = width / 100, d = .58, t = .018, base = .09;
   const top = (x: number) => shape === 'under-stairs' ? Math.min(2.4, .88 + x / (w * .72) * 1.52)
     : shape === 'alcove' && x > w * .72 + .001 ? 2.05 : 2.4;
