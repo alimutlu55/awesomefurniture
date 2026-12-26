@@ -20,6 +20,14 @@ test('a link that names one opens as the base cabinet it was, at its size, with 
     [[30, 86, ['wine']], [60, 86, ['wine']], [120, 100, []]]);
 });
 
+test('one in the middle of a row closes the row, and one too small for a cooler opens at the least it goes in', () => {
+  const { project } = opened([{ unit: 'base', against: 1, from: 0 }, { unit: 'wine-cooler' }, { unit: 'drawers' }]);
+  const at = project!.wardrobes.map(({ position, dimensions }) => [position.x - dimensions.width / 2, position.x + dimensions.width / 2]);
+  assert.deepEqual(at.slice(1).map(([left], k) => Math.round((left! - at[k]![1]!) * 10) / 10), [0, 0]);
+  const small = opened([{ unit: 'wine-cooler', against: 1, from: 20, height: 75, depth: 50 }]);
+  assert.ok(small.result.ok, JSON.stringify(small.result));
+});
+
 test('they are offered to no one, and a new spec that names one is refused', () => {
   const { offersKitchenPreset } = furnitureOffer(PLATFORM_STUDIO);
   for (const unit of ['wine-cooler', 'bar-counter']) {

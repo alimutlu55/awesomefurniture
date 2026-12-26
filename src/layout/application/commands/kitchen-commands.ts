@@ -32,8 +32,8 @@ import { createWorktopCommands } from './worktop-commands';
  * joins the kitchen's row in the room in view, else goes on a free wall there; false goes straight into the middle of the
  * room, where whatever finds no other place goes too. */
 /** `empty`: the preset's unit as an empty carcass (C5). */
-/** For a sink, hob or hood in a design spec: `size`, how wide and deep it is before its place is looked for, and `at`,
- * exactly where it is put (the spec says whether that is on a worktop once its whole kitchen stands). `ownPlace`: it is given
+/** For a design spec: `size`, how wide a unit is before its place is looked for (a sink or hob: how deep too), and for a
+ * sink or hob `at`, exactly where it is put (the spec says whether that is on a worktop once its whole kitchen stands). `ownPlace`: it is given
  * its place once it is added, so a hood is not looked a place for over a hob. */
 export interface KitchenPlacement { readonly placementWall?: string; readonly placementAlong?: number; readonly beside?: boolean | 'row'; readonly empty?: boolean;
   readonly size?: { readonly w?: number | undefined; readonly d?: number | undefined }; readonly at?: Pose; readonly ownPlace?: boolean }
@@ -191,6 +191,10 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
         const over = hoods.addOverHob(fresh, besideOnWorktop(), usual, size);
         if (over !== undefined) return over;
       }
+      // The width asked for is the width its place beside a neighbour is worked out for; one it is not made at is left to
+      // who asked, as it is sized.
+      const range = pieceOf(studioCtx, fresh).limits().width;
+      if (size?.w !== undefined && range && size.w >= range[0] && size.w <= range[1]) fresh.state.w = size.w;
       const installation = installationKind(fresh.state);
       const addNear = (source: EditorCabinet) => {
         if (installation !== 'filler' || !isKitchenUnit(source)) return placeNear(source, structuredClone(fresh));

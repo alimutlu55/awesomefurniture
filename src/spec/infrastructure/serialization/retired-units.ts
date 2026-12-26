@@ -7,9 +7,14 @@
 type Raw = Record<string, unknown>;
 const object = (value: unknown): value is Raw => value !== null && typeof value === 'object' && !Array.isArray(value);
 
+/** The least height and depth (cm) of a base cabinet a wine cooler goes in: one asked for smaller, which was drawn though
+ * it could not be made, opens at these. */
+const COOLER_FITS = { height: 82, depth: 55 };
+const atLeast = (unit: Raw, axis: keyof typeof COOLER_FITS) => typeof unit[axis] === 'number' ? { [axis]: Math.max(unit[axis], COOLER_FITS[axis]) } : {};
+
 const BASE_FOR: Readonly<Record<string, (unit: Raw) => Raw>> = {
   'wine-cooler': unit => ({ ...unit, unit: 'base', width: unit['width'] ?? 30,
-    ...(unit['empty'] ? {} : { steps: [{ do: 'add-fitting', bay: 1, kind: 'wine' }, ...(Array.isArray(unit['steps']) ? unit['steps'] : [])] }) }),
+    ...(unit['empty'] ? {} : { ...atLeast(unit, 'height'), ...atLeast(unit, 'depth'), steps: [{ do: 'add-fitting', bay: 1, kind: 'wine' }, ...(Array.isArray(unit['steps']) ? unit['steps'] : [])] }) }),
   'bar-counter': unit => ({ ...unit, unit: 'base', height: unit['height'] ?? 100 }),
 };
 
