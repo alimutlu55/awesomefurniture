@@ -8,6 +8,8 @@ interface FrontGeometry {
 }
 interface FrontState extends FrontGeometry {
     travel: number;
+    /** Where it was last sent. Something in its way can keep it from getting there (solveFrontTravel). */
+    sent: Target;
 }
 
 export const doorFrontKey = (cabinet: number, leaf: string) => `${cabinet}:door:${leaf}`;
@@ -35,7 +37,9 @@ export function createFrontMotionState() {
         for (const key of keys) {
             const front = fronts.get(key);
             if (!front) continue;
-            commands.set(key, target ?? (isShut(front) ? 1 : 0));
+            const to = target ?? (isShut(front) ? 1 : 0);
+            front.sent = to;
+            commands.set(key, to);
         }
         if (!commands.size) return false;
         if (request?.size !== commands.size || [...commands].some(([key, value]) => request?.get(key) !== value)) {
@@ -62,8 +66,18 @@ export function createFrontMotionState() {
         return part ? `${base}#${part}` : base;
     }
 
-    /** Opens these fronts when any of them is shut, else closes them all. */
-    const toggle = (keys: readonly string[]) => byHand(keys, keys.some(key => isShut(fronts.get(key))) ? 1 : 0);
+    /**
+     * What there is to do with several fronts together, undefined when none of them moves: 'Close' once one of them stands open
+     * and no shut one is left to try, else 'Open'. A front that was sent open and is held shut by what stands before it is not
+     * left to try: waiting for it, the others could never be closed.
+     */
+    function together(keys: readonly string[]): 'Open' | 'Close' | undefined {
+        const all = keys.flatMap(key => fronts.get(key) ?? []);
+        if (!all.length) return undefined;
+        return all.some(front => !isShut(front)) && all.every(front => !isShut(front) || front.sent === 1) ? 'Close' : 'Open';
+    }
+    /** Does with these fronts what `together` says. */
+    const toggle = (keys: readonly string[]) => byHand(keys, together(keys) === 'Close' ? 0 : 1);
 
     return {
         itemKey,
@@ -81,7 +95,7 @@ export function createFrontMotionState() {
             }
             for (const [key, front] of keys) {
                 if (fronts.get(key)?.geometry === front.geometry) continue;
-                fronts.set(key, { ...front, travel: open.has(key) ? travel(key) : 0 });
+                fronts.set(key, { ...front, travel: open.has(key) ? travel(key) : 0, sent: 0 });
                 changed = true;
             }
             if (changed) {
@@ -114,22 +128,21 @@ export function createFrontMotionState() {
             left.forEach(key => lent.delete(key));
             start(left, 0, request);
         },
-        /** Opens every moving front of a piece when any is shut, else closes them all. False when it has none. */
-        toggleCabinet: (cabinet: number) => toggle(frontsOf(cabinet)),
-        /** The same for several pieces together. */
+        /** Opens or closes these fronts together, as `labelOf` says. False when none of them moves. */
+        toggle,
+        /** The same for every moving front of these pieces. */
         toggleCabinets: (cabinets: readonly number[]) => toggle(cabinets.flatMap(frontsOf)),
         /** Whether a door, a flap or a drop-down front of a piece is not fully open, so what is behind it may be out of
          * reach: the one rule the gestures that refuse behind shut fronts read. A drawer is no front over anything. */
         hasShutFronts(cabinet: number) {
             return [...fronts].some(([key, front]) => key.startsWith(`${cabinet}:`) && front.shutTravel !== undefined && front.travel < OPEN_TRAVEL);
         },
-        /** 'Open' while any front of the piece is shut, else 'Close'; undefined when it has none that moves. */
-        cabinetLabel(cabinet: number) {
-            const keys = [...fronts.keys()].filter(key => key.startsWith(`${cabinet}:`));
-            return keys.length ? keys.some(key => isShut(fronts.get(key))) ? 'Open' : 'Close' : undefined;
-        },
+        /** What `toggle` does with these fronts now: 'Open' or 'Close'; undefined when none of them moves. */
+        labelOf: together,
+        /** The same for every moving front of these pieces. */
+        cabinetsLabel: (cabinets: readonly number[]) => together(cabinets.flatMap(frontsOf)),
         reset() {
-            for (const front of fronts.values()) front.travel = 0;
+            for (const front of fronts.values()) { front.travel = 0; front.sent = 0; }
             request = kept = null;
             lent.clear();
             resetVersion++;
