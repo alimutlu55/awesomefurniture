@@ -31,14 +31,14 @@ const browser = { kept: new Map<string, string>(), storage: 'open' as 'open' | '
 const segment = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
 const tokensOf = (id: string, anonymous: boolean, use = 1) => ({
   access_token: `${segment({ alg: 'HS256', typ: 'JWT' })}.${segment({ sub: id, use, exp: 4102444800 })}.c2ln`, token_type: 'bearer', expires_in: 3600,
-  expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: `refresh-${id}-${use}`, user: { id, aud: 'authenticated', is_anonymous: anonymous, app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' },
+  expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: `refresh-${id}-${use}`, user: { id, aud: 'authenticated', is_anonymous: anonymous, ...(anonymous ? {} : { email: 'account@studio.test' }), app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' },
 });
 const signedInAs = (id: string, anonymous = false) => { browser.kept.set(TOKENS, JSON.stringify(tokensOf(id, anonymous))); };
 
 function answer(url: URL, body: Record<string, unknown>): unknown {
   const path = url.pathname, column = (name: string) => url.searchParams.get(name)?.slice(3);
   if (path === '/auth/v1/signup') return tokensOf(GUEST, true);
-  if (path === '/auth/v1/token') return tokensOf(GUEST, true, 2);
+  if (path === '/auth/v1/token') { const id = String(body.refresh_token).replace(/^refresh-|-\d+$/g, ''); return tokensOf(id, id === GUEST, 2); }
   if (path === '/auth/v1/logout') return {};
   if (path === '/rest/v1/rpc/open_shared_session') return server.rows.filter(row => row.shared && row.id === body.p_id).map(row => ({ ...row, owner_id: row.owner }));
   if (path === '/rest/v1/rpc/shared_session_elsewhere') return server.elsewhere;
@@ -71,7 +71,7 @@ for (const [name, value] of Object.entries({
 })) Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => { refuseBlocked(); return browser.storage === 'none' ? null : storage; } });
 
-const { prepareSession } = await import('../../src/app/session-bootstrap');
+const { prepareSession, renewAccount } = await import('../../src/app/session-bootstrap');
 type Session = Awaited<ReturnType<typeof prepareSession>>;
 const open = (query = '', { starter = null, designLink = true, cloud = true }: { starter?: ProjectDocument | null; designLink?: boolean; cloud?: boolean } = {}) =>
   prepareSession(UNDER, new URL('https://studio.test/editor/' + query), starter, designLink, cloud);
@@ -357,4 +357,25 @@ test('another tab that signs in or out is noticed, and a guest\'s newer tokens a
   assert.equal((JSON.parse(browser.kept.get('wardrobe:account:guest')!) as { refreshToken: string }).refreshToken, `refresh-${GUEST}-2`);
   await session.client!.auth.signOut();
   assert.equal(session.switched(), true);
+});
+
+test('an account the server does not take is renewed; only a session that is over counts as nobody signed in', async () => {
+  const renew = async (id: string | null) => {
+    browser.kept.clear(); server.asked = [];
+    if (id) signedInAs(id, id === GUEST);
+    const { client } = await open();
+    server.asked = [];
+    return renewAccount(client);
+  };
+  assert.equal(await renewAccount(null), false);
+  assert.equal(await renew(GUEST), false);
+  assert.deepEqual(server.asked, [], 'a guest has no account to renew');
+  assert.equal(await renew(ACCOUNT), true);
+  assert.deepEqual(server.asked, ['token']);
+  server.refuses = { 'auth/v1/token': 400 };
+  assert.equal(await renew(ACCOUNT), false, 'the session is over');
+  for (const passing of [429, 500]) {
+    server.refuses = { 'auth/v1/token': passing };
+    await assert.rejects(renew(ACCOUNT), 'it may work in a moment');
+  }
 });

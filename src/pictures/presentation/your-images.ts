@@ -15,7 +15,8 @@ const UNDECIDED = new Set<string | null>(['RATE_LIMITED', 'CREDITS_UNAVAILABLE',
 
 /** The server knows no account: the request came from a guest, or without a session. */
 const NO_ACCOUNT = new Set<string | null>(['ACCOUNT_REQUIRED', 'SIGN_IN_REQUIRED']);
-const SESSION_ENDED = designImageErrorMessage(new DesignImageUserError('SIGN_IN_REQUIRED'));
+
+const NOT_LOADED = 'Your images could not be loaded.';
 
 /** A fetched picture: an address the page can show and save it from, and what kind it is. */
 export interface Picture { readonly url: string; readonly type: string }
@@ -28,8 +29,8 @@ export interface ImageNews { readonly text: string; readonly image: DesignImageV
 
 interface Ports {
   readonly requests: DesignImageRequests;
-  /** Whether the person has an account open here; yes too while that cannot be found out. */
-  readonly signedIn: () => Promise<boolean>;
+  /** Renews the session of the person's account. False when nobody is signed in, or not any more; throws when that cannot be found out. */
+  readonly renewAccount: () => Promise<boolean>;
   /** The page's: an image is made, and waited for, whatever becomes of the editor it was ordered in. */
   readonly lifetime: Pick<ReturnType<typeof createEditorLifetime>, 'timeout' | 'cancelTimeout' | 'cleanup' | 'disposed'>;
   readonly track?: TrackEvent;
@@ -40,7 +41,7 @@ interface Ports {
  * asked now and then; what comes of it is kept as news, and as new, until the person has seen it. Each picture is fetched
  * once, when it is first shown.
  */
-export function createYourImages({ requests, signedIn, lifetime, track = noopAnalytics.track }: Ports) {
+export function createYourImages({ requests, renewAccount, lifetime, track = noopAnalytics.track }: Ports) {
   let images: readonly DesignImageView[] = [], known = false, signedOut = false, problem: string | null = null, asked = 0;
   let timer: ReturnType<typeof lifetime.timeout> = 0;
   /** The orders the server has not answered yet. */
@@ -86,22 +87,30 @@ export function createYourImages({ requests, signedIn, lifetime, track = noopAna
     for (const image of next) if (waited.has(image.id) && image.status !== 'making') end(image);
   }
 
+  /** The person's images; null when nobody is signed in. A session the server does not take is renewed once: the person is
+   * asked to sign in only when it is over, and a server that still refuses is at fault. */
+  async function ask(): Promise<readonly DesignImageView[] | null> {
+    try { return await requests.list(); }
+    catch (error) {
+      if (!(error instanceof DesignImageUserError && NO_ACCOUNT.has(error.code))) throw error;
+      if (!await renewAccount()) return null;
+      return await requests.list();
+    }
+  }
+
   /** Asks the server for the images. While one is being made a lost connection or a busy server only delays it. */
   async function refresh() {
     const mine = ++asked;
-    let next = images, trouble: string | null = null, out = false;
-    try { next = await requests.list(); }
+    let next: readonly DesignImageView[] | null = images, trouble: string | null = null;
+    try { next = await ask(); }
     catch (error) {
-      // Nobody is signed in: not a fault, there are no images to show then. Someone who is signed in is never told so.
-      if (error instanceof DesignImageUserError && NO_ACCOUNT.has(error.code)) {
-        if (await signedIn()) trouble = SESSION_ENDED; else { out = true; next = []; }
-      } else if (error instanceof DesignImageUserError) trouble = designImageErrorMessage(error);
-      else if (!making().length) trouble = 'Your images could not be loaded.';
+      if (error instanceof DesignImageUserError) trouble = NO_ACCOUNT.has(error.code) ? NOT_LOADED : designImageErrorMessage(error);
+      else if (!making().length) trouble = NOT_LOADED;
     }
     // Something was ordered or deleted since, or asked again: this answer is out of date.
     if (lifetime.disposed || mine !== asked) return;
-    if (trouble && making().length) tell(trouble);
-    take(next, trouble, out);
+    if (making().length && (trouble || !next)) tell(trouble ?? 'Sign in to see your images.');
+    take(next ?? [], trouble, !next);
   }
 
   /** Sends an order. One whose answer is lost may have been taken, and is being paid for: it is sent again as the same order
