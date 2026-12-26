@@ -6,7 +6,7 @@
 /* Kitchen cabinets in the Add sheet: cards with the unit's front drawn from its preset. */
 .pop .addgrid.kitchen-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .pop .addgrid .kitchen-product{flex-direction:column;align-items:stretch;gap:4px;padding:6px;min-height:0}
-.pop .addgrid .kitchen-product .product-art{width:100%;height:auto;aspect-ratio:146/110;border-radius:12px;background:#eae5de}
+.pop .addgrid .kitchen-product .product-art{width:100%;height:auto;aspect-ratio:146/110;border-radius:12px;background:var(--bar-tile)}
 .pop .addgrid .kitchen-product span{font-size:12px;text-align:center}
 svg.kitchen-art{filter:none}
 
@@ -16,9 +16,9 @@ svg.kitchen-art{filter:none}
  display:grid;place-items:center;pointer-events:auto;z-index:6;transition:background-color .15s,color .15s,box-shadow .15s}
 /* A small mark, a generous target: the touch area reaches 14 px beyond the circle on every side. */
 .lbl.array-grip svg{width:14px;height:14px}
-.lbl.array-grip:hover,.lbl.array-grip:focus-visible,.lbl.array-grip.pulling{background:var(--ink);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.lbl.array-grip:hover,.lbl.array-grip:focus-visible,.lbl.array-grip.pulling{background:var(--ink);color:var(--bar-on-ink);box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .lbl.array-grip[data-count]:not([data-count=""])::after{content:attr(data-count);position:absolute;top:-24px;left:50%;transform:translateX(-50%);
- padding:2px 8px;border-radius:12px;background:var(--ink);color:#fff;font-size:12px;font-weight:600;white-space:nowrap}
+ padding:2px 8px;border-radius:12px;background:var(--ink);color:var(--bar-on-ink);font-size:12px;font-weight:600;white-space:nowrap}
 #app[data-view-mode="studio"] .lbl.array-grip{display:none!important}
 /* The grips belong to a selected cabinet alone: a sheet open over it (Size, Fronts, Add item...) hides them. */
 #app:not([data-left-bar]):is(.props-open:not(.props-hidden),:has(.pop.show)) .lbl.array-grip,#app.auto-design-open .lbl.array-grip{display:none!important}
@@ -83,10 +83,10 @@ svg.kitchen-art{filter:none}
 /* Units in the menu: a labelled segmented choice that does not close the menu. */
 #menu .mi.unit-row{display:flex;align-items:center;gap:10px;cursor:default}
 #menu .unit-row span:first-of-type{flex:1;min-width:0}
-#app #menu .unit-seg{display:inline-flex;flex:none;box-sizing:border-box;height:28px;padding:2px;gap:0;border:1px solid var(--line,#d9cfbd);border-radius:8px;overflow:visible}
-#app #menu .unit-seg button{box-sizing:border-box;min-width:34px;min-height:0;height:100%;padding:0 7px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:600;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+#app #menu .unit-seg{display:inline-flex;flex:none;box-sizing:border-box;gap:2px}
+#app #menu .unit-seg button{box-sizing:border-box;min-width:34px;min-height:0;height:30px;padding:0 11px;border:0;border-radius:var(--bar-round);background:transparent;color:var(--bar-mute);font:var(--bar-font);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 #app #menu .unit-seg button+button{border:0}
-#app #menu .unit-seg button[aria-pressed="true"]{background:var(--ink,#3d3528);color:var(--panel,#fff)}
+#app #menu .unit-seg button[aria-pressed="true"]{background:var(--bar-seen);color:var(--bar-seen-ink)}
 #app #menu .unit-seg button:focus-visible{outline:2px solid var(--ink,#3d3528);outline-offset:1px}
 /* Fill the gap beside a kitchen unit: a quiet text button under Width. */
 .fill-gap{display:block;margin:2px 0 10px;padding:7px 12px;border:1px dashed #a8987c;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
@@ -111,7 +111,6 @@ svg.kitchen-art{filter:none}
 #app #menu .reach-field small{font-size:12px;line-height:1;color:var(--mute,#8a8172)}
 #app #menu .reach-menu-row.is-off .reach-field{opacity:.4}
 #app #menu .reach-menu-row .reach-switch{flex:none;box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;width:38px;height:22px;min-width:0;min-height:0;padding:2px;border:0;border-radius:12px;background:var(--line,#d9cfbd);cursor:pointer;transition:background .18s}
-@media (min-width:769px){#app #menu:has(.reach-menu-row){width:284px!important;min-width:284px!important}}
 #app #menu .reach-switch i{flex:none;width:18px;height:18px;margin:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s}
 #app #menu .reach-menu-row .reach-switch[aria-checked="true"]{background:var(--ink,#3d3528)}
 #app #menu .reach-switch[aria-checked="true"] i{transform:translateX(16px)}
@@ -124,11 +123,9 @@ svg.kitchen-art{filter:none}
 .door-hang[hidden]{display:none!important}
 @media (max-width:900px){
 .door-hang>span{font-size:12px;font-weight:600;color:var(--mute,#7d725f)}
-.door-hang-seg{display:inline-flex;gap:3px;padding:3px;border-radius:12px;background:rgba(0,0,0,.05)}
-.door-hang-seg button{min-width:48px;height:28px;min-height:28px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--ink,#3d3528);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
-#app .door-hang-seg button:is(.on,[aria-pressed="true"]):not(:disabled){background:var(--acc);color:var(--panel,#fff)}
-:host([data-theme="dark"]) .door-hang-seg{background:rgba(255,255,255,.08)}
-:host([data-theme="dark"]) .door-hang-seg button.on,:host([data-theme="dark"]) .door-hang-seg button[aria-pressed="true"]{background:rgba(255,255,255,.16);color:#fff}
+.door-hang-seg{display:inline-flex;gap:2px}
+.door-hang-seg button{min-width:48px;height:28px;min-height:28px;padding:0 10px;border:0;border-radius:var(--bar-round);background:transparent;color:var(--bar-mute);font:inherit;font-size:12px;font-weight:500;cursor:pointer}
+#app .door-hang-seg button:is(.on,[aria-pressed="true"]):not(:disabled){background:var(--bar-seen);color:var(--bar-seen-ink)}
 }
 
 #kitchen-construction .room-field-hint{display:block;margin-top:4px}
@@ -159,7 +156,7 @@ svg.kitchen-art{filter:none}
 .door-grid.door-styles button:disabled{order:1;opacity:1;cursor:not-allowed;color:#675e53;background:#ffffffa8}
 .door-styles button:disabled .door-art{opacity:.55}
 .door-grid.door-styles button.on::before{content:'';position:absolute;inset:0;border:2px solid var(--acc);border-radius:inherit;pointer-events:none;z-index:1}
-.door-grid.door-styles button.on::after{content:'✓';position:absolute;top:5px;right:5px;width:16px;height:16px;border-radius:50%;background:var(--acc);color:#fff;font:700 11px/16px system-ui}
+.door-grid.door-styles button.on::after{content:'✓';position:absolute;top:5px;right:5px;width:16px;height:16px;border-radius:50%;background:var(--acc);color:var(--bar-on-ink);font:700 11px/16px system-ui}
 .door-styles button:focus-visible,.handles-picker button:focus-visible{outline:2px solid var(--acc)!important;outline-offset:1px!important}
 @media (hover:hover){.door-styles button:not(:disabled):hover .door-art{background:#e5ded2}}
 .leaf-panel .lp-bar{min-height:32px}
@@ -184,7 +181,7 @@ svg.kitchen-art{filter:none}
 .leaf-panel .lp-reset{padding:5px 11px;border-radius:999px;border:1px solid #0002;background:#fff;color:var(--ink,#2a2722);font-size:12px;font-weight:600;cursor:pointer}
 .leaf-panel .lp-chips{display:flex;flex-wrap:wrap;gap:6px}
 .leaf-panel .lp-chip{padding:7px 13px;border-radius:999px;border:1px solid #0002;background:#fff;color:#2a2722;font-size:12px;font-weight:600;cursor:pointer}
-.leaf-panel .lp-chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.leaf-panel .lp-chip.on{background:var(--acc);border-color:var(--acc);color:var(--bar-on-ink)}
 .leaf-panel .lp-label{margin:4px 0 0;font-size:12px;font-weight:700;color:var(--mute,#7d725f)}
 .leaf-panel .lp-search{display:block;width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid #0002;background:#fff;font-size:13px;color:var(--ink,#2a2722)}
 }
@@ -240,8 +237,8 @@ svg.kitchen-art{filter:none}
 .run-size-field{flex:1;display:flex;align-items:baseline;justify-content:space-between;height:46px;padding:0 12px;border-radius:12px;background:#e9e6e0;box-sizing:border-box}
 .run-size-field input{flex:1;min-width:0;height:46px;padding:0;border:0;outline:0;background:none;color:inherit;font:400 16px system-ui;-moz-appearance:textfield;appearance:textfield}
 .run-size-field input::-webkit-inner-spin-button{-webkit-appearance:none}.run-size-field small{font-size:12px;color:#66625b}
-.fill-gap.run-fit{width:100%;height:50px;margin:10px 0;border:0;border-radius:12px;background:#35352f;color:#f6f3ee;font-size:15px;font-weight:600}
+.fill-gap.run-fit{width:100%;height:50px;margin:10px 0;border:0;border-radius:var(--bar-round);background:var(--bar-on);color:var(--bar-on-ink);font:var(--bar-font)}
 .run-size-note{margin:0}
 /* Fittings' Knee space card (knee-space-card.ts): ticked while the section is open to the floor. */
 #app #pop2 .mobile-add-products [data-knee-space]{position:relative}
-#app #pop2 .mobile-add-products [data-knee-space].on::after{content:'✓';position:absolute;top:6px;right:6px;width:18px;height:18px;border-radius:50%;background:var(--acc);color:#fff;font:700 11px/18px system-ui;text-align:center}
+#app #pop2 .mobile-add-products [data-knee-space].on::after{content:'✓';position:absolute;top:6px;right:6px;width:18px;height:18px;border-radius:50%;background:var(--acc);color:var(--bar-on-ink);font:700 11px/18px system-ui;text-align:center}

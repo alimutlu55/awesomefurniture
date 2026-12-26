@@ -3,14 +3,14 @@ export function createDesignDialog(document: Document, parent: ShadowRoot) {
   style.textContent = `
     dialog{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;border:0;
       width:min(420px,calc(100% - 40px));max-height:calc(100dvh - 40px);overflow:auto;
-      padding:25px;border-radius:22px;background:var(--panel);color:var(--ink)}
-    dialog::backdrop{background:#30291f66}dialog h2{font-size:22px;font-weight:600;margin:0 0 18px;letter-spacing:-.5px}
+      padding:25px;border-radius:var(--bar-corner);background:var(--panel);color:var(--ink)}
+    dialog::backdrop{background:var(--bar-veil,#1a19186b)}dialog h2{font-size:22px;font-weight:600;margin:0 0 18px;letter-spacing:-.5px}
     dialog p{font-size:13px;color:var(--mute);margin:0 0 20px;overflow-wrap:anywhere}
     dialog label{display:block;font-size:12px;margin-bottom:8px}dialog input{width:100%;font-size:16px;min-height:48px;
-      border:1px solid var(--mute);border-radius:10px;padding:10px;background:var(--panel)}
+      border:0;border-radius:var(--bar-round);padding:10px 16px;background:var(--bar-soft)}
     .validation{font-size:11px;color:var(--mute);margin-top:8px;min-height:18px}
     .dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
-    dialog .destructive{background:#9c4034;color:#fff}
+    dialog .dialog-actions button{min-height:var(--bar-high);padding:0 18px;border-radius:var(--bar-round);font:var(--bar-font)}dialog .destructive{background:var(--bar-bad);color:var(--bar-on-ink)}
   `;
   const dialog = document.createElement('dialog');
   dialog.setAttribute('aria-labelledby', 'design-dialog-title');

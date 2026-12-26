@@ -40,7 +40,7 @@
    tap: as #fins does for Finish, these white tiles keep their colour and label. */
 #app .paint-picker :is(.mp-part,.mp-card,.pp-show-more):is(:hover,:active,:focus),#app .paint-picker .mp-card.on,
 #app .paint-picker .mp-part{background:#fff;color:#2a2722}
-#app .paint-picker .mp-chip.on:is(:hover,:active,:focus){background:var(--acc);color:#fff}
+#app .paint-picker .mp-chip.on:is(:hover,:active,:focus){background:var(--acc);color:var(--bar-on-ink)}
 #app .paint-picker .mp-search:is(:focus,:focus-visible){outline:none!important;box-shadow:none!important}
 }
 @media (max-width:900px){

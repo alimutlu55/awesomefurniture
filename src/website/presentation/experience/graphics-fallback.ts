@@ -2,6 +2,7 @@ import type { FurnitureOffer } from '../../../furniture/domain/furniture-offer';
 import type { SpecOffer } from '../../../spec/application/spec-offer';
 import { starterLayouts } from '../../../ideas/application/projects/starter-layouts';
 import { gallery, type Layout } from './gallery';
+import look from '../../../kit/presentation/look.css?raw';
 import css from './first-visit.css?raw';
 import { esc } from '../../../kit/presentation/editor-format.js';
 
@@ -10,7 +11,7 @@ export function graphicsFallback(root: ShadowRoot | HTMLElement, offer: Furnitur
   const rooms = starterLayouts(spec, auto);
   if (!rooms.length) return false;
   const style = document.createElement('style');
-  style.textContent = css;
+  style.textContent = look + css;
   const panel = document.createElement('div');
   root.replaceChildren(style, panel);
   function show(layout: Layout) {
