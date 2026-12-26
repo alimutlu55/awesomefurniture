@@ -133,7 +133,7 @@ export interface AnalyticsEventMap {
   // Accounts and credits
   credit_gate_triggered: { feature: string; gate_outcome: 'free_or_pass' | 'paid_confirm_prompt' | 'insufficient_credits' | 'account_required';
     balance: number; cost: number };
-  account_sheet_opened: { trigger: 'menu' | 'credits' | 'keep_work'; initial_view: string };
+  account_sheet_opened: { trigger: 'menu' | 'credits' | 'keep_work' | 'images'; initial_view: string };
   account_auth_submitted: { method: string; outcome: 'success' | 'otp_sent' | 'error'; error_code: string | null };
   guest_work_handover_decided: { decision: 'adopted' | 'declined'; outcome: 'success' | 'failed' };
   wallet_opened: { trigger: 'menu' | 'insufficient_credits' | 'checkout_return'; needed_feature: string | null; balance: number };

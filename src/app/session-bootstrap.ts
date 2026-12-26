@@ -37,6 +37,16 @@ export async function accountToken(client: Client | null): Promise<string | null
   return (await client?.auth.getSession())?.data.session?.access_token ?? null;
 }
 
+/** Whether someone is signed in to an account here, and no guest. When that cannot be found out (the session could not be
+ * renewed, say) the answer is yes: nobody who is signed in is taken for a guest. */
+export async function hasAccount(client: Client | null): Promise<boolean> {
+  if (!client) return false;
+  try {
+    const { data, error } = await client.auth.getSession();
+    return !!error || !!data.session?.user.email && !data.session.user.is_anonymous;
+  } catch { return true; }
+}
+
 /** The person this browser knows already, or a new guest: no account is required to design. */
 async function identity(client: Client | null) {
   if (!client) return null;

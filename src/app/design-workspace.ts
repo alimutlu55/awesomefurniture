@@ -13,6 +13,8 @@ import type { SessionPlatform } from './session-bootstrap';
 import { createCreditPlatform, type CheckoutReturn } from './credit-platform';
 import { createImagePlatform } from './image-platform';
 import { libraryPage, libraryView } from './library-address';
+import { createAccountWindow } from '../account/presentation/account-window';
+import type { AccountApi } from '../account/presentation/account-sheet';
 import { createAccountPlatform } from './account-platform';
 import { createLoadingState, paintLoading } from '../kit/presentation/components/loading-state';
 import { translateInSense } from '../kit/presentation/i18n/language';
@@ -86,7 +88,14 @@ export function createDesignWorkspace({
   const account = features.panel('account') ? createAccountPlatform(platform, { save: () => ordered(async () => sessions ? sessions.save() : true), 
     // A start link that nobody touched builds its design again after signing in, in the account.
     keep: () => initialStarterUrl && !sessions?.persisted && location.href === initialStarterUrl ? Promise.resolve(true) : keepToLeave() }) : undefined;
-  const imaging = features.on('ai-images') ? createImagePlatform(platform, root.ownerDocument, analytics.track) : null;
+  /** Signing in on the pages of the library, where no editor is open: made when it is first needed. */
+  let accountWindow: ReturnType<typeof createAccountWindow> | null = null;
+  const openAccount = (options?: Parameters<AccountApi['open']>[0]) => {
+    if (!account) return;
+    accountWindow ??= createAccountWindow({ page: root.ownerDocument, platform: account, track: analytics.track, legalPages });
+    if (options) accountWindow.open(options);
+  };
+  const imaging = features.on('ai-images') ? createImagePlatform(platform, root.ownerDocument, analytics.track, account ? openAccount : null) : null;
   const transition = createLoadingState(root);
   const libraryAction = (action: AnalyticsEventMap['design_library_action']['action']) =>
     analytics.track('design_library_action', { action, local_only: !platform.repository });
@@ -320,6 +329,8 @@ export function createDesignWorkspace({
       const page = libraryPage(new URL(location.href));
       if (page) {
         root.hidden = true; library.show(page); await refresh();
+        // Signed in on this page with work from before: the sheet asks what becomes of it as it is made.
+        if (account?.offer()) openAccount();
       } else {
         await attach(current, true);
         route('editor', true);
@@ -331,7 +342,7 @@ export function createDesignWorkspace({
       window.removeEventListener('popstate', popstate); window.removeEventListener('storage', storage);
       // Keep the mounted scene alive until pending captures settle.
       void pending.catch(() => undefined).then(async () => {
-        await sessions?.dispose(); mounted?.dispose(); unbindViewport(); changed(null); library.dispose(); imaging?.dispose();
+        await sessions?.dispose(); mounted?.dispose(); unbindViewport(); changed(null); library.dispose(); imaging?.dispose(); accountWindow?.dispose();
       });
     },
   };
