@@ -17,6 +17,7 @@ import { cabinetDoorLeaves } from '../../furniture/domain/wardrobe/door-layout';
 import { doorBottom, doorTop } from '../../furniture/domain/wardrobe/door-leaf';
 import { doorFit, leafClamped, leafThickness } from '../../furniture/domain/wardrobe/door-fit';
 import { dividerBoardRect, wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
+import { sectionInsides } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import type { SideRoom } from '../../furniture/domain/wardrobe/hinge-rules';
 import { solveDoorHinges } from '../../furniture/domain/boards/door-hinges';
 import { pieceHinges } from '../../furniture/domain/boards/piece-hinges';
@@ -131,9 +132,7 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
       const stock = wardrobePanelThickness(studioCtx, design), leaves: HungLeaf[] = [...design.doors === 'none' ? [] : clipToFaceWidths(cabinetDoorLeaves(studioCtx, design, widths)
           .map(l => ({ ...l, key: leafKey(l.bay, l.row, l.leaf), opening: leafKey(l.bay, l.row), opens: unitOpens(l.type), hangsOn: frontHangsOn(l.type ?? 'hinged', false), name: 'Door' })), faceWidths, fit.reveal), ...hung];
       // Upright inner faces in cabinet-local X (from left outer face): bay boundaries + vertical dividers.
-      const bayBounds: { x0: number; x1: number }[] = [];
-      let bayX = stock;
-      for (const sw of widths) { bayBounds.push({ x0: bayX, x1: bayX + sw }); bayX += sw + stock; }
+      const bayBounds = sectionInsides(studioCtx, design);
       const uprightFaces = (bay: number, left: boolean, edgeXFromLeft: number): number => {
           const b = bayBounds[bay] ?? { x0: stock, x1: design.w - stock };
           const candidates = [left ? b.x0 : b.x1, ...boards.filter(q => q.name === 'Hinge post').map(q => left ? q.x1 : q.x0)];

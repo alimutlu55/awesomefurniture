@@ -19,7 +19,7 @@ function fixture(){
  const geometry=createWardrobeGeometry(PLATFORM_STUDIO, ()=>state);
  const commands=createDesignCommands(PLATFORM_STUDIO, ()=>piece, {}, { fittings: undefined, items: platform, limits: platform.limits });
  const {history,changes}=editsOf(model),shellState={G:{}};
- const resize=createItemResize({studioCtx: PLATFORM_STUDIO, model,geometry,commands,history,changes,shellState,inspector:{itemUI(){}}});
+ const resize=createItemResize({model,geometry,commands,history,changes,shellState,inspector:{itemUI(){}}});
  return {model,geometry,commands,history,changes,shellState,resize,item:()=>state.secs[0][0]};
 }
 

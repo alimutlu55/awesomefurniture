@@ -16,9 +16,10 @@ import { generateDesignedLayouts } from '../../src/planner/domain/wardrobe-compo
 import { furnitureModule } from '../../src/furniture/domain/furniture';
 import { withPresetLayout } from '../../src/furniture/domain/new-storage-piece';
 import { sketchCatalog } from '../../src/ideas/domain/sketch/sketch-catalog';
-import { bayExtents, piecesContents } from '../../src/furniture/domain/strength/contents';
+import { piecesContents } from '../../src/furniture/domain/strength/contents';
 import { shelfLoads } from '../../src/furniture/domain/strength/shelf-loads';
 import { shelfSpanFor } from '../../src/furniture/domain/wardrobe/carcass';
+import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { PIECE_PRESETS, platformPreset, type PiecePreset } from '../../src/furniture/domain/piece-presets';
 import type { Purpose } from '../../src/design/domain/wardrobe/purposes';
 import { FURNITURE_SETS } from '../../src/spec/domain/sets/furniture-sets';
@@ -105,7 +106,7 @@ test('a shelf between an open space and a closed one is on show; so is a kitchen
 });
 
 /** The bays of a piece, clear widths in whole millimetres. */
-const bays = (design: EditorDesign) => bayExtents(PLATFORM_STUDIO, design).map(b => Math.round((b.x1 - b.x0) * 10));
+const bays = (design: EditorDesign) => sectionWidths(PLATFORM_STUDIO, design).map(w => Math.round(w * 10));
 const shelfBoards = (design: EditorDesign) => cabinetBoards(PLATFORM_STUDIO, design).filter(b => b.name === 'Shelf');
 const thicknesses = (design: EditorDesign) => [...new Set(shelfBoards(design).map(b => Math.round(b.cut.thickness * 10)))];
 /** The shelves of a piece that bend past their limit or span further than their board may. */

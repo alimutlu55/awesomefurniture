@@ -8,7 +8,7 @@ import { hangsOnWall } from '../../../design/domain/furniture/piece-stand';
 import { fittingsShowFronts } from '../../../design/domain/furniture/furniture-traits';
 import { ownsFront } from '../../../design/domain/wardrobe/fittings';
 import { HINGE_LEAST_EDGE } from '../wardrobe/hinge-rules';
-import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
+import { sectionInsides } from '../wardrobe/shape/wardrobe-shape';
 import type { FaceWidth } from './corner-widths';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
@@ -42,12 +42,9 @@ export function kitchenItemFrontRect(studioCtx: StudioContext, design: EditorDes
 
 /** Every fitting's front rectangle in a kitchen unit, with its bay and its index there. */
 export function kitchenItemFrontRects(studioCtx: StudioContext, design: EditorDesign): (Rect & { readonly bay: number; readonly index: number })[] {
-  const geometry = createWardrobeGeometry(studioCtx, () => design), stock = wardrobePanelThickness(studioCtx, design);
-  const out: (Rect & { bay: number; index: number })[] = [];
-  let bayL = stock;
-  (geometry.widths() as number[]).forEach((sw, bay) => {
+  const geometry = createWardrobeGeometry(studioCtx, () => design), out: (Rect & { bay: number; index: number })[] = [];
+  geometry.origins().forEach((bayL, bay) => {
     for (const [index, pos] of (geometry.computeLayout(bay) as Laid[]).entries()) out.push({ ...kitchenItemFrontRect(studioCtx, design, bayL, pos, design.secs[bay]![index]!.h), bay, index });
-    bayL += sw + stock;
   });
   return out;
 }
@@ -66,12 +63,10 @@ export function fixedTopFronts(studioCtx: StudioContext, design: EditorDesign): 
   if (!downs || !fittingsShowFronts(design)) return [];
   const stock = wardrobePanelThickness(studioCtx, design), top = design.h - stock, least = HINGE_LEAST_EDGE + doorFit(studioCtx, design).reveal;
   const owned = ownedFrontRects(studioCtx, design), out: (Rect & { bay: number })[] = [];
-  let bayL = stock;
-  sectionWidths(studioCtx, design).forEach((w, bay) => {
+  sectionInsides(studioCtx, design).forEach(({ x0, x1 }, bay) => {
     const down = downs[bay], seam = Math.max(interiorFloorOf(studioCtx, design), design.h - (down ?? 0)), under = Math.max(0, ...owned.filter(r => r.bay === bay).map(r => r.y1));
     const y0 = under > 0 && seam - under < least ? under : seam;
-    if (down !== undefined && y0 < top - .01) out.push({ ...kitchenItemFrontRect(studioCtx, design, bayL, { off: 0, w, y0 }, top - y0), bay });
-    bayL += w + stock;
+    if (down !== undefined && y0 < top - .01) out.push({ ...kitchenItemFrontRect(studioCtx, design, x0, { off: 0, w: x1 - x0, y0 }, top - y0), bay });
   });
   return out;
 }

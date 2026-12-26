@@ -2,7 +2,7 @@ import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { cornerFaceWidths } from '../../../furniture/domain/boards/corner-widths';
 import { piecefronts } from '../../../furniture/domain/drawings/fronts';
-import { bayExtents } from '../../../furniture/domain/strength/contents';
+import { sectionInsides } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { furnitureTraits } from '../../../design/domain/furniture/furniture-traits';
 import { pieceKind } from '../../../furniture/domain/piece-kind';
 import { holdsHood } from '../../../design/domain/kitchen/hob-kinds';
@@ -64,7 +64,7 @@ function comesOutOf(studioCtx: StudioContext, design: PlacedPiece['design'], fac
 /** The bays whose drawers and pull-outs come out where `behind` says something stands. A bay's drawer is as wide as the bay. */
 function blockedBays(studioCtx: StudioContext, design: PlacedPiece['design'], behind: readonly (readonly [number, number])[]): number[] {
   if (!behind.length) return [];
-  return bayExtents(studioCtx, design).flatMap((bay, i) => behind.some(([a, b]) => Math.min(b, bay.x1) - Math.max(a, bay.x0) > .1) && design.secs[i]?.some(q => hasTrait(q.k, 'pullout')) ? [i + 1] : []);
+  return sectionInsides(studioCtx, design).flatMap((bay, i) => behind.some(([a, b]) => Math.min(b, bay.x1) - Math.max(a, bay.x0) > .1) && design.secs[i]?.some(q => hasTrait(q.k, 'pullout')) ? [i + 1] : []);
 }
 
 /** The bays the row that turns at the corner stands in front of: the one with the least way in. */
@@ -85,7 +85,7 @@ export function pieceFacts(studioCtx: StudioContext, p: PlacedPiece & { readonly
   const at = placeOf(studioCtx, p, all, studio), wide = (list: typeof faces) => list.reduce((sum, s) => sum + s.to - s.from, 0);
   const cabinet = !p.fixture && !installationKind(design), from = at.from ?? 0;
   const things = bays.map((bay, i) => bay.filter(q => fitting(q.k)?.nature !== 'space').length + (design.dividers ?? []).filter(b => b.i === i).length);
-  const extents = cabinet ? bayExtents(studioCtx, design) : [], corner = cornerBay(extents, faces);
+  const extents = cabinet ? sectionInsides(studioCtx, design) : [], corner = cornerBay(extents, faces);
   const out = asked && cabinet ? frontsOut(studioCtx, design, faces) : [], stopped = stoppedFront(out, ahead);
   const empty = cabinet && (design.h > NICHE || things.every(n => !n)) ? things.flatMap((n, i) => n ? [] : [i]) : [], shut = empty.length ? closedBays(studioCtx, design, extents) : new Set<number>();
   return {

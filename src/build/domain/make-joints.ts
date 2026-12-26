@@ -60,11 +60,15 @@ const NAIL_SIZE = NAIL_ENTRY.display.listLine.defaultSpec;
 /** A connector stays at least this far from the end of its joint when it steps aside, centimetres. */
 const CONNECTOR_END_CM = 1.6;
 
+/** How many spaces of at most `most` a stretch `length` long takes, at least one: a stretch that is a whole number of them takes
+ * that number, whatever the last digits of its sum are. */
+const spacesIn = (length: number, most: number): number => Math.max(1, Math.ceil(length / most - 1e-9));
+
 /** Where connectors go along a joint `length` long: 5 cm in from each end (a quarter of a short joint), and between
  * them no more than 30 cm apart; a joint under 64 mm takes one in its middle. Centimetres from the joint's start. */
 export function connectorStations(length: number): number[] {
   if (length < CONNECTOR_MIN_DUAL_CM) return [length / 2];
-  const margin = Math.min(CONNECTOR_INSET_CM, length / 4), span = length - 2 * margin, gaps = Math.max(1, Math.ceil(span / CONNECTOR_SPACING_CM));
+  const margin = Math.min(CONNECTOR_INSET_CM, length / 4), span = length - 2 * margin, gaps = spacesIn(span, CONNECTOR_SPACING_CM);
   return Array.from({ length: gaps + 1 }, (_, k) => margin + span * k / gaps);
 }
 
@@ -248,50 +252,29 @@ function endScrews(boards: readonly Board[], holes: Hole[], fittings: Fitting[],
 export function backFixing(boards: readonly Board[], construction: Construction) {
   const fittings: Fitting[] = [], grooves: Groove[] = [];
   boards.forEach((back, k) => {
-    if (back.stock !== 'back') return;
-    if (back.note !== 'drawer box') {
-      boards.forEach((b,i) => {
-        if (b.stock !== 'carcass' || b.note === 'drawer box' || i === k) return;
-        const polygon = clipPolygon(boardPolygon(back), boardPolygon(b));
-        const area = Math.abs(polygon.reduce((s,p,j) => { const q=polygon[(j+1)%polygon.length]!; return s+p.x*q.y-q.x*p.y; },0))/2;
-        if (area < 1e-9) return;
-        const x0=Math.min(...polygon.map(p=>p.x)),x1=Math.max(...polygon.map(p=>p.x));
-        const y0=Math.min(...polygon.map(p=>p.y)),y1=Math.max(...polygon.map(p=>p.y));
-        const z0=Math.max(back.z0,b.z0),z1=Math.min(back.z1,b.z1);
-        if (z1-z0>1e-9) grooves.push({board:i,lo:[x0,y0,z0],hi:[x1,y1,z1],outline:polygon,kind:backMaking(construction.back).grooved?'groove':'rebate'});
-        // A shelf made shorter is held at its open end by the back, nailed into its edge, whichever way the back is fixed.
-        if (backMaking(construction.back).grooved && !b.openEnds?.length || Math.abs(b.z0-back.z1)>1e-9 && z1-z0<=0 || b.z1-back.z1<NAIL_MIN_REACH_CM) return;
-        const run = x1-x0 > y1-y0 ? 'x' : 'y', other=run==='x'?'y':'x', low=run==='x'?x0:y0, high=run==='x'?x1:y1;
-        const count=Math.max(1,Math.ceil((high-low)/NAIL_SPACING_CM));
-        for(let n=0;n<count;n++) {
-          const atRun=low+(high-low)*(n+.5)/count, values:number[]=[];
-          polygon.forEach((p,j)=>{const q=polygon[(j+1)%polygon.length]!;
-            if(p[run]!==q[run] && atRun>=Math.min(p[run],q[run]) && atRun<=Math.max(p[run],q[run]))
-              values.push(p[other]+(q[other]-p[other])*(atRun-p[run])/(q[run]-p[run]));
-          });
-          const mid=(Math.min(...values)+Math.max(...values))/2;
-          fittings.push({kind:'nail',at:[run==='x'?atRun:mid,run==='y'?atRun:mid,back.z0],axis:2,boards:[k,i],size:NAIL_SIZE});
-        }
-      });
-      return;
-    }
     // A drawer bottom is not fixed: it is captured in the grooves of its box (drawer-box.ts).
-    if (back.note === 'drawer box') return;
-    boards.forEach((b, i) => {
-      if (i === k || !isPanel(b) || b.stock === 'plinth') return;
-      // A board the back stands against, beside or on: their boxes touch.
-      const touching = ([0, 1, 2] as Axis[]).every(a => Math.min(hi(back)[a], hi(b)[a]) - Math.max(lo(back)[a], lo(b)[a]) > -EPS);
-      if (!touching) return;
-      const pick = (f: (p: number, q: number) => number, a: Axis) => f(f === Math.max ? lo(back)[a] : hi(back)[a], f === Math.max ? lo(b)[a] : hi(b)[a]);
-      const glo: Vec3 = [pick(Math.max, 0), pick(Math.max, 1), pick(Math.max, 2)], ghi: Vec3 = [pick(Math.min, 0), pick(Math.min, 1), pick(Math.min, 2)];
-      if (backMaking(construction.back).grooved && back.note !== 'drawer box') { grooves.push({ board: i, lo: glo, hi: ghi }); return; }
-      const axis: Axis = back.note === 'drawer box' ? 1 : 2;
-      const run = ([0, 1, 2] as Axis[]).filter(a => a !== axis).reduce((m, a) => ghi[a] - glo[a] > ghi[m] - glo[m] ? a : m, 0 as Axis);
-      const length = ghi[run] - glo[run];
-      for (let s = NAIL_SPACING_CM / 2; s < length; s += NAIL_SPACING_CM) {
-        const at = [(glo[0] + ghi[0]) / 2, (glo[1] + ghi[1]) / 2, (glo[2] + ghi[2]) / 2] as [number, number, number];
-        at[axis] = lo(back)[axis]; at[run] = glo[run] + s;
-        fittings.push({ kind: 'nail', at, axis, boards: [k, i], size: NAIL_SIZE });
+    if (back.stock !== 'back' || back.note === 'drawer box') return;
+    boards.forEach((b,i) => {
+      if (b.stock !== 'carcass' || b.note === 'drawer box' || i === k) return;
+      const polygon = clipPolygon(boardPolygon(back), boardPolygon(b));
+      const area = Math.abs(polygon.reduce((s,p,j) => { const q=polygon[(j+1)%polygon.length]!; return s+p.x*q.y-q.x*p.y; },0))/2;
+      if (area < 1e-9) return;
+      const x0=Math.min(...polygon.map(p=>p.x)),x1=Math.max(...polygon.map(p=>p.x));
+      const y0=Math.min(...polygon.map(p=>p.y)),y1=Math.max(...polygon.map(p=>p.y));
+      const z0=Math.max(back.z0,b.z0),z1=Math.min(back.z1,b.z1);
+      if (z1-z0>1e-9) grooves.push({board:i,lo:[x0,y0,z0],hi:[x1,y1,z1],outline:polygon,kind:backMaking(construction.back).grooved?'groove':'rebate'});
+      // A shelf made shorter is held at its open end by the back, nailed into its edge, whichever way the back is fixed.
+      if (backMaking(construction.back).grooved && !b.openEnds?.length || Math.abs(b.z0-back.z1)>1e-9 && z1-z0<=0 || b.z1-back.z1<NAIL_MIN_REACH_CM) return;
+      const run = x1-x0 > y1-y0 ? 'x' : 'y', other=run==='x'?'y':'x', low=run==='x'?x0:y0, high=run==='x'?x1:y1;
+      const count=spacesIn(high-low,NAIL_SPACING_CM);
+      for(let n=0;n<count;n++) {
+        const atRun=low+(high-low)*(n+.5)/count, values:number[]=[];
+        polygon.forEach((p,j)=>{const q=polygon[(j+1)%polygon.length]!;
+          if(p[run]!==q[run] && atRun>=Math.min(p[run],q[run]) && atRun<=Math.max(p[run],q[run]))
+            values.push(p[other]+(q[other]-p[other])*(atRun-p[run])/(q[run]-p[run]));
+        });
+        const mid=(Math.min(...values)+Math.max(...values))/2;
+        fittings.push({kind:'nail',at:[run==='x'?atRun:mid,run==='y'?atRun:mid,back.z0],axis:2,boards:[k,i],size:NAIL_SIZE});
       }
     });
   });

@@ -223,7 +223,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 viewChanged: () => { const c = model.activeCabinet(); camera.frameBox({ x: c.x, z: c.z, w: c.state.w, d: c.state.d, h: c.state.h },
                     c.angle * Math.PI / 180 + (sizeDrawing.view() === 'side' ? Math.PI / 2 : 0), .16, 1.12); },
             } });
-        cameraPort.connect(createCameraController({ studioCtx: specOffered.studioCtx, dom, inspector, picking, cameraState, interactionState, renderState, geometry, cabinetGeometry, resources, model, viewport }));
+        cameraPort.connect(createCameraController({ dom, inspector, picking, cameraState, interactionState, renderState, geometry, cabinetGeometry, resources, model, viewport }));
         const known = specOffered.studioCtx;
         renderingPort.connect(createCabinetRenderer({ studioCtx: known, dom, camera, interactions, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState,
             resources, model, commands, settings, lifetime, shapeInspector, ...(room ? { studioEditor: room.editor } : {}), kitchenArray,

@@ -24,7 +24,7 @@ export const doorCover: Rule = (studioCtx: StudioContext, _input, pieces) => {
     if (!doors.length) continue;
     const built = interiorOf(studioCtx, p.design), leaves = cabinetDoorLeaves(studioCtx, p.design, widths), boards = pieceBoards(studioCtx, p, pieces);
     for (const door of doors) {
-      const contents = doorContents(studioCtx, p.design, widths, door.openings, built), [at] = contents.ownFronts;
+      const contents = doorContents(studioCtx, p.design, door.openings, built), [at] = contents.ownFronts;
       if (!closedByOwnFront(contents) || !at) continue;
       const leaf = leaves.find(l => l.bay === door.bay && l.row === door.row);
       const board = leaf ? boards.findIndex(b => b.stock === 'door' && isFrontBoard(leaf, b)) : -1;

@@ -10,12 +10,12 @@ import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import { interiorOf } from '../../furniture/domain/interior/interior';
 import { cabinetDoorLeaves, cabinetDoors, doorJoinAcross, doorSpaces, type CabinetDoor, type DoorOpening } from '../../furniture/domain/wardrobe/door-layout';
-import { autoLeafCount, type DoorArea } from '../../furniture/domain/wardrobe/door-leaf';
+import { autoLeafCount, tooWideForDoors, type DoorArea } from '../../furniture/domain/wardrobe/door-leaf';
 import { doorFit } from '../../furniture/domain/wardrobe/door-fit';
 import { doorBuildProblem } from './door-build';
 import { partedAtShelves, partedKey, partsAtShelf, planOnShelves } from './door-shelves';
 import { coverProblem } from '../../furniture/domain/wardrobe/door-contents';
-import { leafWidthProblem, tooWideForDoors } from './door-offers';
+import { leafWidthProblem } from './door-offers';
 import { areaOf, chunks, columns, halves, hang, keptDoor, topOver, type Block, type TopEdge } from './door-plans';
 import { doorAt, separateDoor, type DoorShapeResult } from '../../furniture/domain/wardrobe/door-shaping';
 import { leafKey, resolveFronts } from '../../furniture/domain/wardrobe/front-styles';
@@ -56,7 +56,7 @@ export function doorColumns(studioCtx: StudioContext, piece: Design, widths: rea
   if (slides(piece)) return [];
   const { design } = partedAtShelves(studioCtx, piece, widths);
   const built = interiorOf(studioCtx, design), across = doorJoinAcross(studioCtx, design), { reveal } = doorFit(studioCtx, design), hung = hungOn(studioCtx, design, widths);
-  const runs = columns(doorSpaces(studioCtx, design, widths).filter(o => !coverProblem(studioCtx, design, widths, [o], built)), across);
+  const runs = columns(doorSpaces(studioCtx, design, widths).filter(o => !coverProblem(studioCtx, design, [o], built)), across);
   // A door joined over more than one column is chosen as what it covers.
   const joined = hung.filter(d => !runs.some(run => d.openings.every(o => covers(run, o)))).map(d => d.openings);
   const rest = runs.flatMap(run => columns(run.filter(o => !joined.some(d => covers(d, o))), across));

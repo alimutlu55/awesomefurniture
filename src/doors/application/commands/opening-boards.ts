@@ -6,10 +6,10 @@ import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardr
 import { fittingsShowFronts } from '../../../design/domain/furniture/furniture-traits';
 import { dividerBoardRect, horizontalDividerCenterOffset, horizontalDividerOrdinate, interiorFloorOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../../furniture/domain/wardrobe/carcass';
 import { cabinetDoors, doorSpaces, type DoorOpening } from '../../../furniture/domain/wardrobe/door-layout';
-import { autoLeafCount, type DoorArea } from '../../../furniture/domain/wardrobe/door-leaf';
+import { autoLeafCount, leafTooTall, tooWideForDoors, type DoorArea } from '../../../furniture/domain/wardrobe/door-leaf';
 import { doorFit } from '../../../furniture/domain/wardrobe/door-fit';
-import { doorOffers, tooWideForDoors } from '../../domain/door-offers';
-import { tooTallForDoors } from '../../domain/door-shelves';
+import { doorOffers } from '../../domain/door-offers';
+import { standsIn } from '../../domain/door-shelves';
 import { hang, keptDoor, type TopEdge } from '../../domain/door-plans';
 import { fitting } from '../../../design/domain/wardrobe/fittings';
 import { leafKey, resolveFronts } from '../../../furniture/domain/wardrobe/front-styles';
@@ -62,31 +62,27 @@ export function createOpeningBoardCommands({ studioCtx, getDesign, choose, effec
     const found = [...misfits, ...faults].find(o => o.key === key);
     if (!found) return undefined;
     // Its spaces as the piece has them now: another space of the bay may be parted at a shelf in what Fronts offers.
-    const { x0, x1, y0, y1 } = found.area, openings = doorSpaces(studioCtx, state, widths).filter(o => o.x0 > x0 - .05 && o.x1 < x1 + .05 && o.y0 > y0 - .05 && o.y0 < y1);
+    const openings = doorSpaces(studioCtx, state, widths).filter(o => standsIn(o, found.area));
     return openings.length && openings.every(o => o.bay === openings[0]!.bay) ? { ...found, openings } : undefined;
   }
-  const bayLeft = (state: EditorDesign, bay: number, widths: readonly number[]) => {
-    const stock = wardrobePanelThickness(studioCtx, state);
-    return widths.slice(0, bay).reduce((x, w) => x + w + stock, stock);
-  };
 
   /** `state` with the board in, its doors left as they are, or why it cannot stand there. */
   function withBoard(state: EditorDesign, { openings, area }: Target, kind: OpeningBoard, at: number): Plan {
-    const rules = rulesOf(state), widths = rules.widths(), i = openings[0]!.bay, bw = widths[i]!, floor = interiorFloorOf(studioCtx, state);
+    const rules = rulesOf(state), i = openings[0]!.bay, bw = rules.widths()[i]!, left = rules.origins()[i]!, floor = interiorFloorOf(studioCtx, state);
     const items = rules.computeLayout(i).map((q, j) => ({ x0: q.x0, x1: q.x1, y0: q.relY0, y1: q.relY1, name: fitting(state.secs[i]?.[j]?.k)?.name ?? 'Fitting', item: true, upright: false }));
     const boards = state.dividers.filter(d => d.i === i).map(d => ({ ...dividerBoardRect(studioCtx, state, d), name: d.orientation === 'vertical' ? 'Divider' : 'Shelf', item: false, upright: d.orientation === 'vertical' }));
     const all = [...items, ...boards], low = area.y0 - floor, high = area.y1 - floor;
     const stopped = (q: { readonly name: string }) => ({ reason: `The ${q.name.toLowerCase()} is in the way here.` });
     const added: EditorDivider[] = [];
     if (kind !== 'divider') {
-      const thickness = wardrobeShelfThickness(studioCtx, state), y0 = at - floor - thickness / 2, y1 = y0 + thickness, mid = (area.x0 + area.x1) / 2 - bayLeft(state, i, widths);
+      const thickness = wardrobeShelfThickness(studioCtx, state), y0 = at - floor - thickness / 2, y1 = y0 + thickness, mid = (area.x0 + area.x1) / 2 - left;
       const sides = boards.filter(q => q.upright && q.y0 < y1 && q.y1 > y0);
       const x0 = Math.max(0, ...sides.filter(q => q.x1 <= mid).map(q => q.x1)), x1 = Math.min(bw, ...sides.filter(q => q.x0 >= mid).map(q => q.x0));
       const block = all.find(q => q.x0 < x1 - .01 && q.x1 > x0 + .01 && q.y0 < y1 - .01 && q.y1 > y0 + .01);
       if (block) return stopped(block);
       added.push({ i, orientation: 'horizontal', x0, x1, y: horizontalDividerOrdinate(y0), area: { x0, x1, y0: Math.max(0, low), y1: high } });
     } else {
-      const x = at - bayLeft(state, i, widths), half = wardrobePanelThickness(studioCtx, state) / 2, band = all.filter(q => q.x0 < x + half - .01 && q.x1 > x - half + .01);
+      const x = at - left, half = wardrobePanelThickness(studioCtx, state) / 2, band = all.filter(q => q.x0 < x + half - .01 && q.x1 > x - half + .01);
       const inside = band.filter(q => q.y0 < high - .01 && q.y1 > low + .01), upright = inside.find(q => q.upright), block = inside.find(q => q.item);
       if (upright) return stopped(upright);
       // The free heights at `x`, between the shelves and the fittings that cross it.
@@ -141,7 +137,7 @@ export function createOpeningBoardCommands({ studioCtx, getDesign, choose, effec
     if (min > max) return null;
     const { reveal } = doorFit(studioCtx, state), { x0, x1, y0, y1 } = from.area, place = Math.round(Math.max(min, Math.min(max, at)) * 10) / 10;
     const side = (width: number, height: number): BoardSide => {
-      const problem = tooWideForDoors(width, reveal) ? 'wide' as const : tooTallForDoors(height) ? 'tall' as const : undefined;
+      const problem = tooWideForDoors(width, reveal) ? 'wide' as const : leafTooTall(height) ? 'tall' as const : undefined;
       return { size: Math.round(kind === 'divider' ? width : height), leaves: problem ? 0 : autoLeafCount(width, reveal), problem };
     };
     const sides: [BoardSide, BoardSide] = kind === 'divider' ? [side(place - x0, y1 - y0), side(x1 - place, y1 - y0)] : [side(x1 - x0, place - y0), side(x1 - x0, y1 - place)];

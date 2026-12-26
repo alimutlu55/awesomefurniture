@@ -93,13 +93,12 @@ export function slidingAccess(studioCtx: StudioContext, design: EditorDesign): S
   if (!slides(design)) return null;
   const stock = wardrobePanelThickness(studioCtx, design);
   const leaves = slidingLeaves(studioCtx, design), span = slidingSpan(studioCtx, design), inner = { x0: stock, x1: design.w - stock }, gaps = clearGaps(leaves, span, inner);
-  const geometry = createWardrobeGeometry(studioCtx, () => design), widths = geometry.widths(), setup = slidingSetup(studioCtx, design);
+  const geometry = createWardrobeGeometry(studioCtx, () => design), origins = geometry.origins(), setup = slidingSetup(studioCtx, design);
   // A track let in flush (floor 0) has nothing a front could catch on; one standing on the base does.
   const trackTop = setup.system.floor > 0 ? interiorFloorOf(studioCtx, design) + setup.system.floor : -Infinity;
   const bays: BayAccess[] = [], pullouts: PulloutAccess[] = [], fit = innerFrontFit(design);
-  let bayL = stock;
-  widths.forEach((sw, i) => {
-    const reach = sw - blockedBy(gaps, bayL, bayL + sw).blocked;
+  geometry.widths().forEach((sw, i) => {
+    const bayL = origins[i]!, reach = sw - blockedBy(gaps, bayL, bayL + sw).blocked;
     bays.push({ bay: i, x0: bayL, x1: bayL + sw, reach, full: reach >= sw - .1 });
     geometry.computeLayout(i).forEach((pos, j) => {
       const it = design.secs[i]![j]!;
@@ -111,7 +110,6 @@ export function slidingAccess(studioCtx: StudioContext, design: EditorDesign): S
       pullouts.push({ bay: i, item: j, kind: it.k, name: fitting(it.k)?.name ?? it.k, x0: fx0, x1: fx1, y0: pos.y0, y1: pos.y1,
         blocked: b.blocked, left: b.left, right: b.right, overTrack, opens: b.blocked < .05 && overTrack < .05 });
     });
-    bayL += sw + stock;
   });
   const widest = gaps[0] ? gaps[0].x1 - gaps[0].x0 : 0;
   return { leaves, gaps, bays, pullouts, trackDepth: slidingDepth(studioCtx, design), fittingDepth: fittingDepthOf(studioCtx, design).depth, widest };

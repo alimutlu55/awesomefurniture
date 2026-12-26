@@ -2,17 +2,14 @@ import { takeMobilePanel } from '../../kit/presentation/mobile-panel-owner.js';
 import { animateMobileSheetClose } from '../../kit/presentation/mobile-sheet-motion.js';
 import * as THREE from "three";
 import { itemName } from '../../furniture/domain/wardrobe/catalog.js';
-import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
 import { measureNumber, esc, unitSuffix } from '../../kit/presentation/editor-format.js';
-import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** Add sheets that add to the scene (the room's parts, fixtures, new furniture) rather than into the selected space. */
 const SCENE_ADD = ['ceilings', 'fixtures', 'furnishings', 'room', 'studio', 'wall', 'wardrobe', 'kitchen', 'furniture'];
-/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'studioCtx' | 'dom' | 'geometry' | 'model' | 'resources' | 'cameraState' | 'camera'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'hidePop' | 'renderAddChoices' | 'itemUI' | 'dividerUI'> & { syncAddChoices: () => void, openDoors: (still: () => boolean) => void } }} ports */
-export function createInspectorPanels({ studioCtx, dom, geometry, model, resources, cameraState, camera, callbacks }) {
-    requireStudioCtx(studioCtx, 'createInspectorPanels');
+/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'dom' | 'geometry' | 'model' | 'resources' | 'cameraState' | 'camera'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'hidePop' | 'renderAddChoices' | 'itemUI' | 'dividerUI'> & { syncAddChoices: () => void, openDoors: (still: () => boolean) => void } }} ports */
+export function createInspectorPanels({ dom, geometry, model, resources, cameraState, camera, callbacks }) {
     const { $ } = dom;
     function sideFor() {
-        const ws = geometry.widths(), i = model.activeCabinet().chosen.bay;
+        const i = model.activeCabinet().chosen.bay;
         let x, y;
         const g = model.activeCabinet().chosen.item >= 0 ? geometry.itemGeom(i, model.activeCabinet().chosen.item) : null;
         if (g) {
@@ -20,8 +17,7 @@ export function createInspectorPanels({ studioCtx, dom, geometry, model, resourc
             y = (g.y0 + g.y1) / 2;
         }
         else {
-            const stock = wardrobePanelThickness(studioCtx, model.activeCabinet().state);
-            x = stock + ws.slice(0, i).reduce((a, b) => a + b + stock, 0) + ws[i] / 2;
+            x = geometry.origins()[i] + geometry.widths()[i] / 2;
             y = model.activeCabinet().state.h / 2;
         }
         const q = new THREE.Vector3(-model.activeCabinet().state.w / 2 + x, y, model.activeCabinet().state.d / 2), r = $('#view').getBoundingClientRect();

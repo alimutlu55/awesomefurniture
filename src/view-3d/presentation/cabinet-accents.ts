@@ -8,7 +8,6 @@ import { resolveMaterials } from '../../catalogue/domain/materials/configured-ma
 import { partitionLines } from '../../furniture/domain/boards/split-boards';
 import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
 import { floorRuns } from '../../furniture/domain/wardrobe/open-floor';
-import { sectionWidths } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 /** A piece's own lighting, under the studio's items. */
@@ -34,7 +33,7 @@ export function createCabinetAccents({ studioCtx }: { readonly studioCtx: Studio
    * it is lit as the room's is. `placeDrawn` lays it on the floor. */
   function addFloorShadow(design: EditorDesign, group: THREE.Group, material: THREE.Material) {
     const stock = wardrobePanelThickness(studioCtx, design);
-    for (const run of floorRuns(design, partitionLines(sectionWidths(studioCtx, design), stock), stock)) {
+    for (const run of floorRuns(design, partitionLines(studioCtx, design), stock)) {
       const x0 = run.x0 - stock, x1 = run.x1 + stock, shadow = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) * 1.45, design.d * 2.7), material);
       shadow.rotation.x = -Math.PI / 2;
       shadow.position.x = (x0 + x1 - design.w) / 2;

@@ -6,7 +6,7 @@ import type { cornerFaceWidths } from '../../../furniture/domain/boards/corner-w
 import { type Front, piecefronts } from '../../../furniture/domain/drawings/fronts';
 import { swungHere } from '../drawings/manufacturing-rules/swing';
 import { nearestAhead } from '../drawings/walking-space';
-import { bayExtents } from '../../../furniture/domain/strength/contents';
+import { sectionInsides } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry.js';
 import { gapsAround, type PlacedBox } from '../../../room/domain/scene-gaps';
 import type { Studio } from '../../../design/domain/studio/studio';
@@ -75,7 +75,7 @@ export function frontsOut(studioCtx: StudioContext, design: PlacedPiece['design'
   if (!design.secs.slice(0, design.n).some(bay => bay.some(q => hasTrait(q.k, 'pullout')))) return out;
   const geometry = createWardrobeGeometry(studioCtx, () => design);
   const extension = r1(pullOutReach(studioCtx, design, true));
-  const inner = bayExtents(studioCtx, design).flatMap((bay, i) => (geometry.computeLayout(i) as readonly { readonly y0: number; readonly y1: number }[]).flatMap((q, j): FrontOut[] => {
+  const inner = sectionInsides(studioCtx, design).flatMap((bay, i) => (geometry.computeLayout(i) as readonly { readonly y0: number; readonly y1: number }[]).flatMap((q, j): FrontOut[] => {
     if (!hasTrait(design.secs[i]![j]!.k, 'pullout') || out.some(f => f.across[0] < bay.x1 - LINE && f.across[1] > bay.x0 + LINE && f.up[0] < q.y1 - LINE && f.up[1] > q.y0 + LINE)) return [];
     // Behind the row that turns at the corner it does not come out at all: the corner's own fault.
     if (open && !open.some(s => s.from <= bay.x0 + LINE && s.to >= bay.x1 - LINE)) return [];

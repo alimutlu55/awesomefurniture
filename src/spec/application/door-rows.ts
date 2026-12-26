@@ -3,8 +3,7 @@ import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { POSSESSION_KEYS } from '../../design/domain/wardrobe/possessions';
 import { doorLayoutRefusals } from '../../doors/domain/door-plans';
 import { cabinetDoors } from '../../furniture/domain/wardrobe/door-layout';
-import { tooTallForDoors } from '../../doors/domain/door-shelves';
-import { DOOR_LIMITS, doorHigh } from '../../furniture/domain/wardrobe/door-leaf';
+import { DOOR_LIMITS, doorHigh, leafTooTall } from '../../furniture/domain/wardrobe/door-leaf';
 import { leafKey } from '../../furniture/domain/wardrobe/front-styles';
 import { HINGE_LEAST_EDGE } from '../../furniture/domain/wardrobe/hinge-rules';
 import { fitting } from '../../design/domain/wardrobe/fittings';
@@ -31,7 +30,7 @@ export const hasDoors = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx
 
 /** Whether a door hangs on it that is too tall to hang. */
 export const doorTooTall = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>): boolean =>
-  cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).some(d => d.of > 0 && tooTallForDoors(doorHigh(offer.studioCtx, design, d) - d.y0));
+  cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).some(d => d.of > 0 && leafTooTall(doorHigh(offer.studioCtx, design, d) - d.y0));
 
 interface Line { readonly under: number; readonly blocked: readonly string[] }
 /** The heights the line could stand at, its underside above the inside floor, the highest first, each with what is in its way. */

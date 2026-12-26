@@ -1,7 +1,7 @@
 import type { WardrobeShape } from '../../design/domain/wardrobe/shape/outline';
 import type { PlannerConfig } from '../../furniture/domain/planner/planner-types';
 import { carcassOf } from '../../furniture/domain/planner/planner-carcass';
-import { ceilingMin, ceilingPieces } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
+import { ceilingMin, ceilingPieces, insidesOf } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 
 /** Clear height of each bay of a shaped wardrobe, in millimetres above the base board (the configuration's
  * interior floor, planner-carcass.ts): the lowest point of the top over the bay, so everything planned in the bay fits
@@ -12,10 +12,5 @@ export function bayClearHeights(cfg: PlannerConfig, widths: readonly number[]): 
   const shape = cfg.shape as WardrobeShape | undefined;
   if (!shape) return undefined;
   const { panel, floor } = carcassOf(cfg), pieces = ceilingPieces(shape, panel);
-  let x = panel;
-  return widths.map(width => {
-    const top = ceilingMin(pieces, x, x + width);
-    x += width + panel;
-    return Math.max(0, Math.floor((top - floor) * 1000 + 1e-6) / 100);
-  });
+  return insidesOf(widths, panel).map(({ x0, x1 }) => Math.max(0, Math.floor((ceilingMin(pieces, x0, x1) - floor) * 1000 + 1e-6) / 100));
 }

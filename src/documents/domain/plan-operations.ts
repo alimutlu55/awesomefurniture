@@ -4,7 +4,6 @@ import { leafSwing, pullOutReach } from '../../furniture/domain/drawings/leaf-sw
 import { local } from '../../basics/domain/drawings/plan-point';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import { hasTrait } from '../../design/domain/wardrobe/fittings';
-import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
 import { isDrawerBoxFitting } from '../../catalogue/domain/make/board-values';
 import { isKitchen } from '../../design/domain/furniture/furniture-traits';
 import { line } from '../../basics/domain/drawings/drawing';
@@ -42,9 +41,7 @@ export function pieceOperations(studioCtx: StudioContext, p: PlacedPiece, pieces
   // Wardrobe pull-outs have no external kitchen front; their bay layout supplies their real width.
   if (!isKitchen(d)) {
     const geometry = createWardrobeGeometry(studioCtx, () => d);
-    const stock = wardrobePanelThickness(studioCtx, d);
-    let left = stock;
-    geometry.widths().forEach((width, i) => {
+    geometry.origins().forEach((left, i) => {
       geometry.computeLayout(i).forEach((pos, j) => {
         if (!hasTrait(d.secs[i]![j]!.k, 'pullout')) return;
         const x0 = left + pos.off, x1 = x0 + pos.w, key = x0 + ':' + x1;
@@ -53,7 +50,6 @@ export function pieceOperations(studioCtx: StudioContext, p: PlacedPiece, pieces
         visible = true; bottom = p.y + pos.y0; top = p.y + pos.y1;
         extend(x0, x1, pullsOut(isDrawerBoxFitting(d.secs[i]![j]!.k)));
       });
-      left += width + stock;
     });
   }
   return out;

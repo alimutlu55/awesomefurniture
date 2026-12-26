@@ -4,7 +4,6 @@ import { drawerStacks, type BoardRect } from '../geometry/shared-board-spans';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { bayPanels, overlayFrontAt, type LaidFitting } from '../interior/bay-panels';
 import { kitchenItemFrontRects } from '../kitchen/owned-fronts';
-import { wardrobePanelThickness } from './carcass';
 import { frontsBehindDoors } from './door-contents';
 import { drawerFrontForm, overlaysDrawers, type DrawerFrontForm } from './drawer-fronts';
 import type { EditorDesign, EditorItem } from '../../../design/domain/wardrobe/editor-design';
@@ -71,11 +70,9 @@ export function frontStacks(studioCtx: StudioContext, design: EditorDesign, form
     });
   }
   if (!design.secs.some(items => items.filter(it => fitting(it.k)?.innerFront).length > 1)) return [];
-  const behind = frontsBehindDoors(studioCtx, design, widths), stock = wardrobePanelThickness(studioCtx, design);
-  let left = stock;
-  return widths.flatMap((width, bay) => {
-    const items = design.secs[bay] ?? [], { lay, panels } = bayPanels(studioCtx, design, geometry, bay), at = left;
-    left += width + stock;
+  const behind = frontsBehindDoors(studioCtx, design, widths);
+  return geometry.origins().flatMap((at, bay) => {
+    const items = design.secs[bay] ?? [], { lay, panels } = bayPanels(studioCtx, design, geometry, bay);
     const shows = (j: number) => drawerFrontForm(design, bay, j, behind) === form && !behind.has(bay + '.' + j);
     const front = (j: number) => {
       const r = form === 'overlay' ? overlayFrontAt(studioCtx, design, geometry, bay, at, lay[j]!, panels[j]!, 0) : panels[j]!.front;

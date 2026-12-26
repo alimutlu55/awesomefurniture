@@ -41,7 +41,7 @@ function fixture(t, width, studio = true) {
         inside: () => selectionState.deep, hidePop() {}, selectCabinet() { selectionState.change({ focusOn: true }); }, showPop() {},
         clearFocus() { selectionState.change({ focusOn: false, deep: false, inside: nothingChosen() }); height = 812; }
     };
-    const camera = createCameraController({ studioCtx: PLATFORM_STUDIO, dom, inspector, picking, cameraState, interactionState, renderState,
+    const camera = createCameraController({ dom, inspector, picking, cameraState, interactionState, renderState,
         geometry: createWardrobeGeometry(PLATFORM_STUDIO, () => state), cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => wardrobes), resources, model,
         viewport: { resize() {} }, clock: { now: () => 0 } });
     const frameScene = camera.frameScene;

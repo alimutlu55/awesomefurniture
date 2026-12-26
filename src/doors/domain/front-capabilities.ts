@@ -1,7 +1,7 @@
 import { frontTypeRefusal, HUNG_FRONT_TYPES } from '../../furniture/domain/wardrobe/front-type-fit';
-import { doorHigh } from '../../furniture/domain/wardrobe/door-leaf';
+import { doorHigh, tooWideForDoors } from '../../furniture/domain/wardrobe/door-leaf';
 import { doorFit } from '../../furniture/domain/wardrobe/door-fit';
-import { doorFault, leafCountProblem, tooWideForDoors } from './door-offers';
+import { doorFault, leafCountProblem } from './door-offers';
 import { partsAtShelf } from './door-shelves';
 import { stayShutProblem } from '../../furniture/domain/wardrobe/door-contents';
 import { doorAt, joinableSides } from '../../furniture/domain/wardrobe/door-shaping';
@@ -51,7 +51,7 @@ export function frontCapabilities(studioCtx: StudioContext, design: EditorDesign
   const pair = inPair(front, key);
   const widths = item ? [] : widthsOf(studioCtx, design), door = item ? undefined : doorAt(studioCtx, design, widths, key);
   // A panel that does not open shuts in whatever pulls out behind it.
-  const shutIn = door ? stayShutProblem(studioCtx, design, widths, door.openings) : undefined;
+  const shutIn = door ? stayShutProblem(studioCtx, design, door.openings) : undefined;
   const over = (door?.openings.length ?? 0) > 1;
   const fault = door && tools.leaves ? doorFault(studioCtx, design, door) : undefined, oneBay = !!door && door.openings.every(o => o.bay === door.bay);
   // Too tall, with a shelf in it that an upper and a lower door can meet at.

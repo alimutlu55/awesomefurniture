@@ -1,6 +1,4 @@
 import type { ChosenInside, EditorCabinet } from '../../editing/application/projects/editor-scene';
-import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
-import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 export interface FocusBox {
   x: number;
@@ -10,39 +8,33 @@ export interface FocusBox {
   d: number;
 }
 
-/** The box the camera frames for a selection, under the studio's items. */
-export function createCameraFocus({ studioCtx }: { readonly studioCtx: StudioContext }) {
-  requireStudioCtx(studioCtx, 'createCameraFocus');
-
-  function selectionFocusBox(ports: {
-    model: { activeCabinet(): EditorCabinet };
-    inspector: { inside(): boolean };
-    geometry: {
-      itemGeom(bay: number, item: number): any;
-      dividerRect(d: any): any;
-      widths(): number[];
-      interiorFloor(): number;
-      sectionSpaceMeasurements(bay: number, point: ChosenInside['space']): any;
-    };
-  }): { w: EditorCabinet; angle: number; box: FocusBox } {
-    const w = ports.model.activeCabinet(), { bay, item, divider, space } = w.chosen, angle = (w.angle || 0) * Math.PI / 180;
-    let box: FocusBox = { x: 0, y: w.state.h / 2, w: w.state.w, h: w.state.h, d: w.state.d };
-    const g = item >= 0 ? ports.geometry.itemGeom(bay, item) : null;
-    if (g) {
-      box = { x: (g.x0 + g.x1) / 2 - w.state.w / 2, y: (g.y0 + g.y1) / 2, w: g.w + 18, h: g.h + 18, d: w.state.d };
-    } else if (divider >= 0) {
-      const d = w.state.dividers[divider]!, stock = wardrobePanelThickness(studioCtx, w.state);
-      const r = ports.geometry.dividerRect(d);
-      const base = -w.state.w / 2 + stock + ports.geometry.widths().slice(0, d.i).reduce((a: number, b: number) => a + b + stock, 0);
-      box = { x: base + (r.x0 + r.x1) / 2, y: ports.geometry.interiorFloor() + (r.y0 + r.y1) / 2, w: Math.max(50, r.x1 - r.x0 + 24), h: Math.max(50, r.y1 - r.y0 + 24), d: w.state.d };
-    } else if (ports.inspector.inside()) {
-      const r = ports.geometry.sectionSpaceMeasurements(bay, space), stock = wardrobePanelThickness(studioCtx, w.state);
-      const base = -w.state.w / 2 + stock + ports.geometry.widths().slice(0, bay).reduce((a: number, b: number) => a + b + stock, 0);
-      box = { x: base + (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2, w: r.w + 18, h: r.h + 18, d: w.state.d };
-    }
-    return { w, angle, box };
+/** The box the camera frames for a selection. */
+export function selectionFocusBox(ports: {
+  model: { activeCabinet(): EditorCabinet };
+  inspector: { inside(): boolean };
+  geometry: {
+    itemGeom(bay: number, item: number): any;
+    dividerRect(d: any): any;
+    origins(): number[];
+    interiorFloor(): number;
+    sectionSpaceMeasurements(bay: number, point: ChosenInside['space']): any;
+  };
+}): { w: EditorCabinet; angle: number; box: FocusBox } {
+  const w = ports.model.activeCabinet(), { bay, item, divider, space } = w.chosen, angle = (w.angle || 0) * Math.PI / 180;
+  let box: FocusBox = { x: 0, y: w.state.h / 2, w: w.state.w, h: w.state.h, d: w.state.d };
+  const g = item >= 0 ? ports.geometry.itemGeom(bay, item) : null;
+  if (g) {
+    box = { x: (g.x0 + g.x1) / 2 - w.state.w / 2, y: (g.y0 + g.y1) / 2, w: g.w + 18, h: g.h + 18, d: w.state.d };
+  } else if (divider >= 0) {
+    const d = w.state.dividers[divider]!;
+    const r = ports.geometry.dividerRect(d);
+    const base = ports.geometry.origins()[d.i]! - w.state.w / 2;
+    box = { x: base + (r.x0 + r.x1) / 2, y: ports.geometry.interiorFloor() + (r.y0 + r.y1) / 2, w: Math.max(50, r.x1 - r.x0 + 24), h: Math.max(50, r.y1 - r.y0 + 24), d: w.state.d };
+  } else if (ports.inspector.inside()) {
+    const r = ports.geometry.sectionSpaceMeasurements(bay, space), base = ports.geometry.origins()[bay]! - w.state.w / 2;
+    box = { x: base + (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2, w: r.w + 18, h: r.h + 18, d: w.state.d };
   }
-  return { selectionFocusBox };
+  return { w, angle, box };
 }
 
 /** Stands the camera where its state says: round its target at its angles and distance, looking at it. */

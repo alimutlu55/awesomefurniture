@@ -1,13 +1,10 @@
 import * as THREE from "three";
-import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
 import { INTERIOR_SNAP_CM, resolveAlignment, snapArmed, snapToleranceCm } from '../../basics/domain/geometry/alignment';
 import { edgeStopMessage } from '../../furniture/application/commands/item-edge-resize';
-import { requireStudioCtx } from '../../catalogue/domain/studio-context';
-/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'geometry' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'history' | 'changes' | 'shellState' | 'inspector' | 'renderState'> & Partial<Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'shell'>> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> }} ports */
-export function createItemResize({ studioCtx, dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, changes, shellState, inspector, renderState, shell, callbacks }) {
+/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'dom' | 'geometry' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'history' | 'changes' | 'shellState' | 'inspector' | 'renderState'> & Partial<Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'shell'>> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> }} ports */
+export function createItemResize({ dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, changes, shellState, inspector, renderState, shell, callbacks }) {
     /** Say why an edge went no further. A drag keeps the reason and says it on release, where it is still true, and only for a limit that cannot be seen (a fitting's own least or most height, or the fitting beside it
      * at its least) once the pointer is a centimetre past it; a typed size or a key (`always`) says any stop at once. */
-    requireStudioCtx(studioCtx, 'createItemResize');
     function sayStop(a, target, asked, always = false) {
         const stop = target.stop, vertical = a.edge === 'top' || a.edge === 'bottom';
         const said = stop && (always || (vertical && !['top', 'base', 'board'].includes(stop.why) && Math.abs(asked - target.h) > 1));
@@ -100,9 +97,9 @@ export function createItemResize({ studioCtx, dom, geometry, model, picking, cam
         return changed;
     });
     function buildSnapContext(a) {
-        const state = model.activeCabinet().state, stock = wardrobePanelThickness(studioCtx, state), ws = geometry.widths(), others = [];
-        for (let i = 0; i < state.n; i++) {
-            const bayL = stock + ws.slice(0, i).reduce((x, y) => x + y + stock, 0);
+        const origins = geometry.origins(), others = [];
+        for (let i = 0; i < model.activeCabinet().state.n; i++) {
+            const bayL = origins[i];
             // Every bay offers its fittings and then its boards, so an edge also lines up with a board in the bay beside it.
             const lay = i === a.section ? a.layout : geometry.resizeObstacles(i), count = i === a.section ? a.original.length : geometry.computeLayout(i).length;
             lay.forEach((q, j) => {

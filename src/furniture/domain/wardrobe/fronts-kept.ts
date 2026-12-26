@@ -1,7 +1,6 @@
 import { type LeafSettings, MAX_LEAVES } from '../../../design/domain/wardrobe/front-settings';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import { fittingFrontSpaces } from '../kitchen/fitting-fronts';
-import { wardrobePanelThickness } from './carcass';
 import type { DoorColumns } from './door-columns';
 import { joinsWithin, rectangular } from './door-groups';
 import { cabinetDoors, cabinetOpenings, doorJoinAcross, doorSpaces, type CabinetDoor, type DoorOpening } from './door-layout';
@@ -11,7 +10,7 @@ import { sizeProblem } from './door-shaping';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { leafKey, parseLeafKey, resolveFronts } from './front-styles';
 import { HINGE_LEAST_EDGE } from './hinge-rules';
-import { sectionWidths } from './shape/wardrobe-shape';
+import { sectionInsides, sectionWidths } from './shape/wardrobe-shape';
 import { slides } from './sliding-doors';
 
 /** Under this two edges meet, cm. */
@@ -23,11 +22,10 @@ const across = (list: readonly DoorOpening[]) => Math.max(...list.map(o => o.x1)
 /** Where what stood in a bay of `before` stands in `after`, the same bays made wider or narrower: a side stays a side, and
  * the rest keeps its distance from the left, as the boards do (sizing-commands.ts). */
 function movedWith(studioCtx: StudioContext, before: EditorDesign, after: EditorDesign): <T extends Pick<DoorOpening, 'bay' | 'x0' | 'x1'>>(o: T) => T {
-  const sides = (d: EditorDesign) => { const stock = wardrobePanelThickness(studioCtx, d); let x = stock; return sectionWidths(studioCtx, d).map(w => { const left = x; x += w + stock; return { left, right: left + w }; }); };
-  const was = sides(before), now = sides(after);
+  const was = sectionInsides(studioCtx, before), now = sectionInsides(studioCtx, after);
   const at = (bay: number, x: number) => {
-    const from = was[bay]!, to = now[bay]!, off = x - from.left;
-    return x >= from.right - TOUCH ? to.right + x - from.right : off <= TOUCH ? to.left + off : Math.min(to.left + off, to.right);
+    const from = was[bay]!, to = now[bay]!, off = x - from.x0;
+    return x >= from.x1 - TOUCH ? to.x1 + x - from.x1 : off <= TOUCH ? to.x0 + off : Math.min(to.x0 + off, to.x1);
   };
   return o => ({ ...o, x0: at(o.bay, o.x0), x1: at(o.bay, o.x1) });
 }

@@ -9,7 +9,7 @@ import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-
 import { columnChoices, columnDoors, doorColumns, topAt, type ColumnDoors } from '../../src/doors/domain/door-choices';
 import { cabinetDoorLeaves, cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
 import { doorFit } from '../../src/furniture/domain/wardrobe/door-fit';
-import { tooWideForDoors } from '../../src/doors/domain/door-offers';
+import { tooWideForDoors } from '../../src/furniture/domain/wardrobe/door-leaf';
 import { constructionCases } from './construction-cases';
 import { worked } from '../helpers/worked';
 

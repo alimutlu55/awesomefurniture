@@ -5,7 +5,7 @@ import { createItemResize } from './item-resize.js';
 import { createCabinetDrag } from './cabinet-drag.js';
 import { createDividerDrag } from './divider-drag.js';
 import { WardrobePlanner } from '../../furniture/domain/planner/wardrobe-planner.js';
-import { interiorFloorOf, wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
+import { interiorFloorOf } from '../../furniture/domain/wardrobe/carcass';
 import { topThickness } from '../../furniture/domain/wardrobe/top-values';
 import { createInteriorSmartGuides } from '../../furniture/presentation/interior-smart-guides';
 import { freeMove, linedUpMove, pointerPlace, swapMove } from './item-carry';
@@ -18,7 +18,7 @@ export function createEditorGestures({ studioCtx, dom, camera, rendering, inspec
     const { fittingSmartGuides } = createInteriorSmartGuides({ studioCtx });
     const { $, matchMedia } = dom;
     const { pick, hover } = createSceneSelection({ studioCtx, dom, picking, renderState, inspector, selectionState, model, resources, camera, room, changes });
-    const { beginItemEdgeResize, moveItemEdgeResize, finishItemEdgeResize, buildSnapContext, snapPxPerCm, snapItemEdge, setManualItemSize } = createItemResize({ studioCtx, dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, changes, shellState, inspector, renderState, shell, callbacks: { get cancelMovement() {
+    const { beginItemEdgeResize, moveItemEdgeResize, finishItemEdgeResize, buildSnapContext, snapPxPerCm, snapItemEdge, setManualItemSize } = createItemResize({ dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, changes, shellState, inspector, renderState, shell, callbacks: { get cancelMovement() {
                 return cancelMovement;
             } } });
     const { beginRotation, rotateFromPointer, finishRotation, beginWardrobeDrag, moveWardrobeFromPointer, finishWardrobeDrag } = createCabinetDrag({ studioCtx, dom, camera, inspector, model, picking, interactionState, cameraState, resources, sceneCommands, renderState, history, cabinetGeometry, callbacks: { get cancelMovement() {
@@ -76,14 +76,14 @@ export function createEditorGestures({ studioCtx, dom, camera, rendering, inspec
         }
         interactionState.lastMoveEvent = e;
         const { drag } = interactionState, { state, chosen } = model.activeCabinet();
-        const from = drag?.from || { i: chosen.bay, j: chosen.item }, it = state.secs[from.i]?.[from.j], p = picking.frontPoint(e), ws = geometry.widths();
+        const from = drag?.from || { i: chosen.bay, j: chosen.item }, it = state.secs[from.i]?.[from.j], p = picking.frontPoint(e), ws = geometry.widths(), half = state.w / 2;
         if (!it) {
             return;
         }
         rendering.holdOverlay(true);
-        const swap = interactionState.moveMode === 'swap' || e.shiftKey, stock = wardrobePanelThickness(studioCtx, state);
-        const inside = { xL: -state.w / 2 + stock, xR: state.w / 2 - stock, yB: interiorFloorOf(studioCtx, state), yT: state.h - topThickness(studioCtx, state) };
-        const at = pointerPlace(p, inside, ws, state.n, stock), { px, py, to } = at;
+        const swap = interactionState.moveMode === 'swap' || e.shiftKey, sections = geometry.origins().map((x, i) => ({ x0: x - half, x1: x + ws[i] - half }));
+        const inside = { xL: sections[0].x0, xR: sections[sections.length - 1].x1, yB: interiorFloorOf(studioCtx, state), yT: state.h - topThickness(studioCtx, state) };
+        const at = pointerPlace(p, inside, sections), { px, py, to } = at;
         const item = { from, width: WardrobePlanner.itemWidth(it, ws[from.i]), height: it.h, offsetX: drag?.offsetX || 0, offsetY: drag?.offsetY || 0 };
         /** @type {import('./item-carry').MovePlan} */
         let plan = { valid: false, reason: 'Outside the wardrobe: releasing here cancels the move.' };
@@ -98,7 +98,7 @@ export function createEditorGestures({ studioCtx, dom, camera, rendering, inspec
         interactionState.previewPlan = plan;
         tellMove($('#move-status'), plan, drag?.started);
         resources.cv.style.cursor = plan.valid ? 'grabbing' : 'not-allowed';
-        rendering.updatePreviewOutlines({ plan, it, to, px, py, ws, ...inside, offsetX: item.offsetX, offsetY: item.offsetY, itemWidth: item.width });
+        rendering.updatePreviewOutlines({ plan, it, to, px, py, ...inside, offsetX: item.offsetX, offsetY: item.offsetY, itemWidth: item.width });
         const keep = new Set();
         if (plan.valid) {
             rendering.drawClearances(plan, it, keep);
