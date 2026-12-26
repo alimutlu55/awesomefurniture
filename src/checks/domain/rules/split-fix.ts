@@ -4,27 +4,30 @@ import { type BuildModel, type BuiltPiece, buildPiece } from '../../../build/dom
 import type { LoadCheckKind } from '../../../build/domain/physics/structure';
 import { MAX_BAYS } from '../../../design/domain/wardrobe/bays';
 import { bayAt } from '../../../furniture/domain/strength/contents';
-import { clearSpan } from '../../../furniture/domain/strength/clear-span';
-import { shelfSpanFor } from '../../../furniture/domain/wardrobe/carcass';
+import type { PartitionClears } from '../drawings/manufacturing-validation';
+import { leafSizeOf } from '../drawings/manufacturing-rules/leaf-size';
+import { shelfSpanOf } from '../drawings/manufacturing-rules/shelf-span';
 import type { Fix } from './engine-rules';
 
 /** The bay a board of the piece spans; -1 where it is over none. */
 export const bayUnder = (studioCtx: StudioContext, { piece }: BuiltPiece, board: { readonly x0: number; readonly x1: number } | undefined): number =>
   board ? bayAt(studioCtx, piece.design, (board.x0 + board.x1) / 2) : -1;
 
-/** What an upright under its middle helps: a load that is over its limit, or a shelf longer than its board may span. */
-type Problem = LoadCheckKind | 'shelf-span';
+/** What an upright in a bay helps: a load that is over its limit, or what a manufacturing rule says a partition clears. */
+type Problem = LoadCheckKind | PartitionClears;
 /** Of a piece's top: it lies over every bay, so splitting one lightens it without always being enough. */
 const OF_TOP: ReadonlySet<Problem> = new Set(['top-sag', 'top-strength']);
-const HELPED: ReadonlySet<Problem> = new Set(['shelf-span', 'shelf-sag', ...OF_TOP, 'rail-span', 'rail-load', 'hinge-load']);
+const HELPED: ReadonlySet<Problem> = new Set(['shelf-sag', ...OF_TOP, 'rail-span', 'rail-load', 'hinge-load']);
 export const splitHelps = (kind: LoadCheckKind) => HELPED.has(kind);
 
-/** What more partitions would help in these bays of a piece as it is built. */
-function problemsIn(studioCtx: StudioContext, built: BuiltPiece, from: number, to: number): ReadonlySet<Problem> {
+/** What more partitions would help in these bays of a piece as it is built, among the others placed with it. */
+function problemsIn(studioCtx: StudioContext, built: BuiltPiece, placed: BuildModel['placed'], from: number, to: number): ReadonlySet<Problem> {
   const { boards } = built.make, inside = (bay: number) => bay >= from && bay <= to, found = new Set<Problem>();
   for (const l of built.loads) if (l.utilisation > 1 && HELPED.has(l.kind)
     && (OF_TOP.has(l.kind) || inside(l.bay ?? bayUnder(studioCtx, built, l.board === undefined ? undefined : boards[l.board])))) found.add(l.kind);
-  if (boards.some(b => b.name === 'Shelf' && inside(bayUnder(studioCtx, built, b)) && clearSpan(b, boards) > shelfSpanFor(b.cut.thickness) + .05)) found.add('shelf-span');
+  // Make's board list starts with the piece's cut boards in `pieceBoards` order, the order the rules name boards by.
+  for (const rule of [shelfSpanOf, leafSizeOf]) for (const f of rule(studioCtx, built.piece, placed))
+    if (f.partition && inside(bayUnder(studioCtx, built, boards[f.at!.board!]))) found.add(f.partition.clears);
   return found;
 }
 
@@ -45,7 +48,7 @@ export function splitOnce(studioCtx: StudioContext, model: BuildModel): SplitFor
     for (let parts = 2; parts <= MAX_BAYS + 1; parts++) {
       const plan = planBayParts(studioCtx, piece.design, bay, parts);
       if (plan.ok === false) return { splits, refused: plan.reason };
-      const built = buildPiece(studioCtx, { ...piece, design: plan.design }, model.placed), left = built ? problemsIn(studioCtx, built, bay, bay + parts - 1) : new Set<Problem>();
+      const built = buildPiece(studioCtx, { ...piece, design: plan.design }, model.placed), left = built ? problemsIn(studioCtx, built, model.placed, bay, bay + parts - 1) : new Set<Problem>();
       splits.push({ parts, left });
       if (!left.size) break;
     }

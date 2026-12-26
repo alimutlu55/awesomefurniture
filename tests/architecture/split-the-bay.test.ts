@@ -62,3 +62,14 @@ test('where no split solves it, it says why in place of a button', () => {
   const narrow = planBayParts(PLATFORM_STUDIO, scene(124, [{ k: 'short', h: 106 }]).wardrobes[0]!.state, 0, 3);
   assert.deepEqual(narrow, { ok: false, reason: 'Short hang needs 45 cm; each of the 3 bays would be 38.9 cm' });
 });
+
+test('doors too wide for one opening are all right after one tap, however wide the bay is', () => {
+  for (const [w, bays] of [[200, 2], [280, 3], [400, 4]] as const) {
+    const wide = scene(w, []), design = wide.wardrobes[0]!.state;
+    Object.assign(design, { doors: 'hinged' });
+    const leaves = (s: EditorScene) => findings(s).filter(f => f.id.includes('leaf-width')), split = leaves(wide)[0]!.fixes.find(f => f.action.kind === 'split-bay');
+    const after = tap(wide, split!.action).scene;
+    assert.equal(after.wardrobes[0]!.state.n, bays, `${w} cm`);
+    assert.deepEqual(leaves(after), [], `${w} cm: no door is too wide after it`);
+  }
+});
