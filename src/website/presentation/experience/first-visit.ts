@@ -33,7 +33,11 @@ export function firstVisit(p: Ports) {
   const panel = page.createElement('div');
   lifetime.cleanup(() => panel.remove());
   let plan: (flow: WardrobeJourney) => void;
-  function close() { panel.remove(); }
+  /** The question stands over a view that holds nothing yet, which is hidden for as long (first-visit.css). It says so itself, on the
+   * root: a style that looks for the question in the page (`:has`) is looked at again late in Safari 26, and the room that
+   * was picked stayed hidden for 25 seconds. */
+  const asking = (now: boolean) => { app.classList.toggle('asking-start', now); };
+  function close() { asking(false); panel.remove(); }
   const starts = {
     ...(p.signIn && { signIn: p.signIn }),
     skip: close,
@@ -41,7 +45,7 @@ export function firstVisit(p: Ports) {
   };
   // The card never intercepts an action on the studio behind it.
   lifetime.listen(app, 'pointerdown', (event: PointerEvent) => {
-    if (panel.isConnected && panel.classList.contains('fv-start') && !panel.contains(event.target as Node)) close();
+    if (app.classList.contains('asking-start') && !panel.contains(event.target as Node)) close();
   }, true);
   function choose() {
     startOptions(panel, { ...starts, layouts: browse, plan: () => {
@@ -49,6 +53,7 @@ export function firstVisit(p: Ports) {
       plan({ brand: p.brand, back: choose });
     } });
     app.append(panel);
+    asking(true);
     panel.setAttribute('role','dialog');
     panel.setAttribute('aria-label',panel.querySelector('h1')!.textContent!);
     panel.tabIndex = -1;
@@ -58,6 +63,7 @@ export function firstVisit(p: Ports) {
     panel.focus({preventScroll:true});
   }
   function browse() {
+    asking(false);
     gallery(panel, rooms, offer.rooms, p.brand, pick, { ...starts, choices: choose });
     showPanel(choose);
   }

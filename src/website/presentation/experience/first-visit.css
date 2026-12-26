@@ -82,7 +82,7 @@
 }
 
 /* Keep the room mounted and the drafting paper visible until the start card closes. */
-#app:has(.fv-start) :is(#c,#labels,#item-resize-handles,#hint,#empty-scene){visibility:hidden}
+#app.asking-start :is(#c,#labels,#item-resize-handles,#hint,#empty-scene){visibility:hidden}
 /* In the middle of the room, which begins beside the left bar (`--left-bar`, left-bar.css). */
 .fv-gallery.fv-start{inset:50% auto auto calc(50% + var(--left-bar,0px)/2);transform:translate(-50%,-50%);width:min(780px,calc(100% - var(--left-bar,0px) - 32px));max-height:calc(100% - 164px);z-index:5;background:var(--bar-ground);border:1px solid var(--bar-rule);border-radius:26px;box-shadow:0 12px 48px #30261526,0 2px 6px #3026150a}
 .fv-choice{padding:20px 22px 24px}
