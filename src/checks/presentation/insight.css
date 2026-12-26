@@ -71,7 +71,7 @@
 @media (min-width:901px){
  #left-panel .insight{--seg:var(--bar-soft);--mute:var(--bar-mute);--line:var(--bar-rule)}
  #left-panel .in-status{margin:12px 0;padding:0;border-radius:0;background:none}
- #left-panel .in-status span{font-size:13px}
+ #left-panel .in-status span{font-size:var(--bar-text)}
  #left-panel .in-status span span{font-size:inherit}
  #app #left-panel .in-tabs{margin-bottom:12px;border-radius:0;background:none}
  #app #left-panel .in-tabs button{box-shadow:none}
@@ -79,28 +79,27 @@
  #left-panel :is(.in-findings,.in-changes){gap:0}
  #left-panel .in-finding{padding:12px 0;border:0;border-radius:0}
  #left-panel :is(.in-finding+.in-finding,.in-changes li+li,.in-stat+.in-stat){border-top:1px solid var(--bar-rule)}
- #left-panel .in-finding small{font-size:13px}
+ #left-panel .in-finding small{font-size:var(--bar-text)}
  #left-panel .in-tag{font-size:12px;font-weight:600;line-height:16px;letter-spacing:0;text-transform:none}
- #app #left-panel .in-fix{min-height:34px;padding:0 11px;border:0;border-radius:8px;background:var(--bar-soft);color:var(--ink);font-size:13px;font-weight:500}
- #app #left-panel .in-fix:hover{background:var(--bar-round)}
- #app #left-panel .in-fix.primary{background:var(--bar-tan);color:#1f1e1b;font-weight:600}
- #app #left-panel .in-fix.primary:hover{background:var(--bar-tan-hover)}
+ #app #left-panel .in-fix{min-height:var(--bar-press);padding:0 13px;border:0;border-radius:var(--bar-round);background:var(--bar-soft);color:var(--ink);font-size:var(--bar-text);font-weight:500}
+ #app #left-panel .in-fix:hover{background:var(--bar-seen)}
+ #app #left-panel .in-fix.primary{background:var(--bar-on);color:var(--bar-on-ink);font-weight:600}
+ #app #left-panel .in-fix.primary:hover{opacity:.86}
  #app #left-panel .in-currency.bar-options{margin:0 0 12px}
- #app[data-left-bar] #left-panel .in-currency.bar-options button[aria-checked="true"]:not([hidden]){background:none;box-shadow:inset 0 0 0 2px var(--bar-on)}
  #left-panel .in-ways{grid-template-columns:minmax(0,1fr);gap:8px}
- #app #left-panel .in-way{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 12px;padding:9px 11px;border-color:var(--bar-line)}
+ #app #left-panel .in-way{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 12px;padding:9px 11px;border-color:var(--bar-edge)}
  #app #left-panel .in-way[aria-checked="true"]{border-color:var(--bar-on);box-shadow:0 0 0 1px var(--bar-on)}
  #left-panel .in-way :is(span,small){grid-column:1}
- #left-panel .in-way span{color:var(--ink);font-size:13px;font-weight:500}
+ #left-panel .in-way span{color:var(--ink);font-size:var(--bar-text);font-weight:500}
  #left-panel .in-way small{font-size:12px}
- #left-panel .in-way b{grid-area:1/2/span 2;font-size:13px;font-weight:600;letter-spacing:0}
+ #left-panel .in-way b{grid-area:1/2/span 2;font-size:var(--bar-text);font-weight:600;letter-spacing:0}
  #left-panel .in-group{padding:0}
  #left-panel .in-group summary{font-weight:500}
  #left-panel .in-group table{margin:0 0 9px;font-size:12px}
  #left-panel .in-stats{grid-template-columns:minmax(0,1fr);gap:0}
  #left-panel .in-stat{flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:0;border-radius:0;background:none}
- #left-panel .in-stat b{font-size:13px;font-weight:600;letter-spacing:0}
- #left-panel .in-stat span{color:var(--ink);font-size:13px}
- #left-panel .in-changes li{padding:9px 0;border-radius:0;background:none;font-size:13px}
+ #left-panel .in-stat b{font-size:var(--bar-text);font-weight:600;letter-spacing:0}
+ #left-panel .in-stat span{color:var(--ink);font-size:var(--bar-text)}
+ #left-panel .in-changes li{padding:9px 0;border-radius:0;background:none;font-size:var(--bar-text)}
  #left-panel .in-changes time{font-size:12px}
 }
