@@ -1,39 +1,49 @@
-/* The toolbar beside the left bar (contextual-toolbar.js): one line of equal buttons over the room with what is done to the
-   chosen thing at once, and Undo and Redo at its end. What it is called, and its size, stand in the switch at the top and in
-   the left bar. A phone's bar is toolbar-layout.css's. */
+/* The toolbar beside the left bar (contextual-toolbar.js), in the look of the bars over the room (over-bars.css): one line with
+   what is done to the chosen thing at once, each its picture and its word, and Undo and Redo, pictures only, at its end. What is
+   chosen is called by the switch at the top and the left bar. While it has less room than its words need it closes up, then lets
+   its pictures go (`data-tight`), and only then puts tools into More. A phone's bar is toolbar-layout.css's. */
 @media (min-width:901px){
  #app #toolbar[data-context]{
-  --head:0px;--tool:76px;position:absolute;z-index:40;left:calc(50% + var(--left-bar,0px)/2);right:auto;top:auto;bottom:16px;transform:translateX(-50%);
-  box-sizing:border-box;width:max-content;height:64px;max-width:calc(100% - var(--left-bar,0px) - 24px);margin:0;padding:0 6px;align-items:stretch;gap:0
+  --head:0px;--tool-pad:16px;position:absolute;z-index:40;left:calc(50% + var(--left-bar,0px)/2);right:auto;top:auto;bottom:16px;transform:translateX(-50%);
+  box-sizing:border-box;width:max-content;height:var(--over-high);max-width:calc(100% - var(--left-bar,0px) - 24px);margin:0;padding:4px;align-items:center;gap:0
  }
- #app #toolbar[data-context]::before{inset:0;border-radius:22px}
+ #app #toolbar[data-tight="closer"]{--tool-pad:10px}
+ #app #toolbar[data-tight="words"]{--tool-pad:9px}
+ #app #toolbar[data-context]::before{
+  inset:-1px;border:1px solid var(--over-edge);border-radius:999px;background:var(--over-ground);box-shadow:var(--over-shadow);-webkit-backdrop-filter:none;backdrop-filter:none
+ }
  #toolbar :is(.contextual-defaults,.contextual-suggestion,.th-title){display:none!important}
  #toolbar .contextual-head{display:contents}
  #app #toolbar .contextual-head :is(.th-up,.th-remove){display:none!important}
  #app #toolbar .contextual-actions{order:1;display:flex;flex:0 1 auto;min-width:0;gap:0;padding:0}
  #toolbar .contextual-actions:empty{display:none!important}
- #app #toolbar .contextual-head .contextual-history{order:2;position:relative;display:flex!important;flex:0 1 auto!important;min-width:0}
+ #app #toolbar .contextual-head .contextual-history{order:2;position:relative;display:flex!important;flex:none!important}
  /* The line between what is done to the chosen thing and what takes it back. */
- #app #toolbar .contextual-actions:not(:empty)~.contextual-history,#app #toolbar:has(.contextual-actions:not(:empty)) .contextual-history{margin-left:6px!important;padding-left:6px!important;border-left:1px solid var(--line)}
- #toolbar .door-row{order:3;align-self:center}
+ #app #toolbar:has(.contextual-actions:not(:empty)) .contextual-history{margin-left:13px!important}
+ #app #toolbar:has(.contextual-actions:not(:empty)) .contextual-head .contextual-history::before{
+  content:"";display:block!important;position:absolute;left:-7px;top:50%;width:1px;height:20px;margin-top:-10px;background:var(--over-rule)
+ }
  #app .contextual-control-popover{max-width:460px}
 
- /* The room a button keeps to its neighbour is its own border, so that it can be pressed there too. */
  #app #toolbar :is(.contextual-actions .tb,.contextual-head #undo2,.contextual-head #redo2){
-  flex:0 1 var(--tool)!important;box-sizing:border-box;width:var(--tool)!important;min-width:min-content!important;max-width:none!important;height:64px!important;min-height:0!important;margin:0!important;padding:0 2px!important;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  border:4px solid transparent!important;border-radius:16px!important;background:none padding-box!important;box-shadow:none!important;color:var(--ink);font:500 12px/14px system-ui
+  flex:none!important;box-sizing:border-box;width:auto!important;min-width:44px!important;max-width:none!important;height:34px!important;min-height:0!important;margin:0!important;padding:0 var(--tool-pad)!important;
+  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;border:0!important;border-radius:999px!important;background:none!important;box-shadow:none!important;color:var(--over-off);
+  font:var(--over-font);letter-spacing:-.01em;transition:color .2s ease,transform .14s var(--over-ease)
  }
+ #app #toolbar .contextual-head :is(#undo2,#redo2){width:38px!important;min-width:38px!important;padding:0!important}
  #app #toolbar :is(.contextual-actions .tb,#undo2,#redo2)[hidden]{display:none!important}
- /* A longer name takes a second line, between its words: a button is never narrower than its longest one. The pictures stand in
-    one line all the same. */
- #app #toolbar .contextual-actions .tb>span,#app #toolbar .contextual-head .contextual-history-label{
-  box-sizing:border-box;display:grid!important;place-content:center;min-width:40px;max-width:100%;min-height:26px;padding:0 2px;font:500 12px/13px system-ui;text-align:center;white-space:normal
- }
- #app #toolbar :is(.contextual-actions .tb,#undo2,#redo2) .ic{flex:none;width:21px!important;height:21px!important}
- #app #toolbar :is(.contextual-actions .tb,#undo2,#redo2):enabled:hover:not([aria-expanded="true"],[aria-pressed="true"]){background-color:var(--seg)!important}
- #app #toolbar .contextual-actions .tb:is([aria-expanded="true"],[aria-pressed="true"]){background-color:var(--ink)!important;color:var(--panel)}
- #app #toolbar .contextual-actions .tb.removes{color:var(--bad)}
- #app #toolbar :is(.contextual-actions .tb,#undo2,#redo2):disabled{opacity:.35}
- #toolbar :is(.contextual-actions .tb,#undo2,#redo2):focus-visible{outline:2px solid var(--acc);outline-offset:-4px}
+ #app #toolbar .contextual-actions .tb>span{display:block!important;max-width:none;padding:0;font:inherit;letter-spacing:inherit;white-space:nowrap}
+ #app #toolbar :is(.contextual-actions .tb,.contextual-head #undo2,.contextual-head #redo2) .ic{flex:none;width:16px!important;height:16px!important;stroke-width:2.3}
+ #app #toolbar[data-tight="words"] .contextual-actions .tb .ic{display:none}
+ #app #toolbar :is(.contextual-actions .tb,.contextual-head #undo2,.contextual-head #redo2):enabled:hover{color:var(--ink)}
+ #app #toolbar :is(.contextual-actions .tb,.contextual-head #undo2,.contextual-head #redo2):enabled:active{transform:scale(.96)}
+ #app #toolbar .contextual-actions .tb:is([aria-expanded="true"],[aria-pressed="true"]):not(:disabled){background:var(--over-on)!important;color:var(--over-on-ink)}
+ #app #toolbar .contextual-actions .tb.removes:enabled{color:var(--bad)}
+ #app #toolbar :is(.contextual-actions .tb,.contextual-head #undo2,.contextual-head #redo2):disabled{opacity:.35;color:var(--ink)}
+ #app #toolbar :is(.contextual-actions .tb,#undo2,#redo2):focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+
+ /* What ends placing a board stands in the same line. */
+ #app #toolbar[data-context]:has(.door-row:not([hidden])){flex-wrap:nowrap}
+ #app #toolbar .door-row{order:3;flex:none;gap:4px;padding:0 0 0 4px}
+ #app #toolbar .door-row .door-act{height:34px!important;min-height:0!important;padding:0 16px!important;font:var(--over-font)!important}
 }
