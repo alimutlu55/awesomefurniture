@@ -1,7 +1,7 @@
 import { partRoute } from '../../../build/domain/contour-parts';
 import type { AssemblyGate } from '../../../checks/domain/assembly-gate';
 import type { Quote } from '../../../build/domain/cost/quote';
-import { hours, money } from '../../../checks/presentation/insight-markup';
+import { estimate, hours } from '../../../checks/presentation/insight-markup';
 import type { CutLayout } from '../../../build/domain/make-cut-layout';
 import { cutOnSite, cutWithBand, type MakePiece } from '../../../build/domain/make-parts';
 import type { LengthText } from './make-marks';
@@ -96,7 +96,7 @@ function estimateCard(quotes: readonly Quote[], designCheck = true) {
   return '<section class="make-estimate" aria-label="What it costs to build"><div class="make-line make-title-line"><span>What it costs to build</span>'
     + (designCheck ? '<button type="button" class="make-estimate-more" data-price>Every line ›</button>' : '')
     + '</div><div class="make-estimate-ways">'
-    + quotes.map(q => `<div class="make-estimate-way"><span>${esc(q.profile.label)}</span><b>${money(q.total, currency)}</b>`
+    + quotes.map(q => `<div class="make-estimate-way"><span>${esc(q.profile.label)}</span><b>${estimate(q.total, currency)}</b>`
       + `<small>${q.ownMinutes ? 'about ' + hours(q.ownMinutes) + ' of your time' : 'no time of yours'}</small></div>`).join('')
     + `</div><p class="make-estimate-note small-note">Estimate before VAT, prices of ${esc(quotes[0]!.asOf)}.</p></section>`;
 }

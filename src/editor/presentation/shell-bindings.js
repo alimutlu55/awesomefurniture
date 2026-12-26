@@ -3,16 +3,16 @@ import { optionalControl } from '../../kit/presentation/editor-dom.js';
 import { animateMobileSheetClose } from '../../kit/presentation/mobile-sheet-motion.js';
 import { mountMobileSheet } from '../../kit/presentation/mobile-sheet.js';
 import { dropdowns } from '../../kit/presentation/editor-dom.js';
+import { WIDE_VIEW } from '../../kit/presentation/panel-over-room';
+import { ADD_CONTEXTS, isAddContext } from './add-contexts';
 /** DOM event bindings call application commands through the mounted view ports. */
-/** What each add context of the Add sheet opens on. 'furniture' is every kind of furniture, one tab each. */
-const ADD_FOLDS = { room: ['.room-add'], studio: ['.room-add'], wall: ['.room-add'], wardrobe: ['.shape-add'], kitchen: ['.kitchen-add'], furniture: ['.shape-add', '.kitchen-add'] };
 /** Opens the Add sheet on what can be added to the scene: the room's parts, a new wardrobe or kitchen cabinets, or
  * any furniture.
  * @param {Pick<import('./shell-bindings.ports').BindFurnitureButtonsPorts, 'dom' | 'inspector' | 'shell'>} ports
- * @param {'room' | 'studio' | 'wall' | 'ceilings' | 'fixtures' | 'furnishings' | 'wardrobe' | 'kitchen' | 'furniture'} context */
+ * @param {import('./add-contexts').AddContext} context */
 export function openSceneAdd({ dom, inspector, shell }, context) {
     shell.closeDD();
-    if (context !== 'studio' && context !== 'wall' && context !== 'ceilings' && context !== 'fixtures' && context !== 'furnishings') inspector.clearFocus();
+    if (!ADD_CONTEXTS[context].keepsChoice) inspector.clearFocus();
     openAddSheet({ dom, inspector }, context);
 }
 /** Opens the Add sheet on what `context` names and leaves what is chosen as it is.
@@ -20,7 +20,7 @@ export function openSceneAdd({ dom, inspector, shell }, context) {
  * @param {string} context */
 export function openAddSheet({ dom, inspector }, context) {
     inspector.showPop(null, '#pop2', context);
-    for (const fold of ADD_FOLDS[context] ?? []) /** @type {HTMLDetailsElement} */ (dom.$('#pop2').querySelector(fold)).open = true;
+    for (const fold of isAddContext(context) ? ADD_CONTEXTS[context].folds : []) /** @type {HTMLDetailsElement} */ (dom.$('#pop2').querySelector(fold)).open = true;
 }
 /** Walls adds to the room. Add opens what furniture can be added, a tab per kind; furniture already in the room is
  * chosen by tapping it. Keep the view: its facing wall decides where.
@@ -148,7 +148,7 @@ export function bindZoomOut({ dom, camera }) {
 /** @param {import('./shell-bindings.ports').BindPropertiesTogglePorts} ports */
 export function bindPropertiesToggle({ dom, inspector, shell, lifetime, elements }) {
     const { document, matchMedia } = dom;
-    const desktop = matchMedia?.('(min-width:901px)') ?? { matches: false };
+    const desktop = matchMedia?.(WIDE_VIEW) ?? { matches: false };
     const settingsLabel = document.createElement('span');
     settingsLabel.className = 'mobile-settings-label';
     settingsLabel.textContent = 'Settings';
@@ -204,7 +204,7 @@ export function observeInspectorPanels({ dom, shell, lifetime }) {
 /** @param {import('./shell-bindings.ports').BindResponsiveInspectorsPorts} ports */
 export function bindResponsiveInspectors({ dom, inspector, model, lifetime, elements }) {
     const { $, document, matchMedia } = dom;
-    const desktop = matchMedia?.('(min-width:901px)') ?? { matches: false };
+    const desktop = matchMedia?.(WIDE_VIEW) ?? { matches: false };
     const left = $('#left');
     const wizardEl = optionalControl(dom, '#wizard');
     const wizard = wizardEl?.querySelector('.wizard-shell');

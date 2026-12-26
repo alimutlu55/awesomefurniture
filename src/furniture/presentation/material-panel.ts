@@ -1,9 +1,10 @@
 import type { TargetZone } from '../../design/domain/wardrobe/material-choices';
 import { finishLibrary } from './finish-library';
+import { FINISH_FAMILIES, familyName } from './finish-families';
 import { overlaysFronts, piecefronts } from '../domain/drawings/fronts';
 import { hasDrawers } from '../../catalogue/domain/make/board-values';
 import { finishWord, getDecor, swatchPicture, type BoardDecorSKU } from '../../catalogue/domain/materials/decor-catalog';
-import { browseMaterials, materialFilters, type MaterialFilter } from '../../catalogue/domain/materials/material-browser';
+import { browseMaterials, type MaterialFilter } from '../../catalogue/domain/materials/material-browser';
 import { chosenBoard } from '../../catalogue/domain/materials/material-stocks';
 import { boardFinishZones, decorAllowedOnPiece, materialZoneFields, resolveMaterials } from '../../catalogue/domain/materials/configured-materials';
 import type { DesignerPalette } from '../../catalogue/domain/materials/designer-palettes';
@@ -18,6 +19,7 @@ import { bindTabLine } from '../../kit/presentation/tab-line';
 import { translate } from '../../kit/presentation/i18n/language';
 import { drawerBoards } from '../domain/make/drawer-stock';
 import { createPaletteRail } from './palette-rail';
+import { besideRoom } from '../../kit/presentation/panel-over-room';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 type PartId = 'whole' | 'fronts' | 'inside' | 'worktop' | 'drawers' | 'backing';
@@ -41,12 +43,6 @@ const PARTS: readonly Part[] = [
 ];
 const partOf = (id: PartId) => PARTS.find(part => part.id === id)!;
 const TILES = PARTS.filter(part => part.inSheet);
-/** Row titles, in the order a person looks: neutrals and woods first. */
-const ROW_TITLES: Partial<Record<MaterialFilter, string>> = {
-  neutral: 'White & grey', oak: 'Light wood', dark: 'Dark wood', color: 'Colours', stone: 'Stone & concrete', textile: 'Textile & linen',
-  veneer: 'Real wood veneer', gloss: 'High gloss', metal: 'Metal', glass: 'Glass & mirror',
-};
-const ROW_ORDER: readonly MaterialFilter[] = ['neutral', 'oak', 'dark', 'color', 'stone', 'textile', 'veneer', 'gloss', 'metal', 'glass'];
 const MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>';
 
 export interface MaterialPanelPorts {
@@ -97,7 +93,7 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
     <div data-mp-others hidden>${lowCard({ attributes: 'data-mp-give', art: icon('several'), title: 'Use it on other pieces' })}</div>`;
   const $ = <T extends Element>(s: string) => panel.querySelector<T>(s)!;
   /** It is a section of the left bar, not a sheet. */
-  const beside = () => !!panel.closest('[data-left-bar]');
+  const beside = () => besideRoom(panel);
   const parts = $<HTMLElement>('.mp-parts'), body = $<HTMLElement>('.mp-body'), search = $<HTMLInputElement>('.mp-search');
   const match = $<HTMLButtonElement>('[data-mp-match]'), follows = $<HTMLElement>('.bar-about');
   /** Only the finishes something can be made in, asked for from there (`only`); `fresh` until the panel has opened on them. */
@@ -258,9 +254,7 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
       return found.length ? [row('results', 'Results', found.map(s => card(s, zone)))]
         : [Object.assign(document.createElement('p'), { className: 'mp-empty', textContent: 'No finishes match.' })];
     }
-    // Every family the library has gets a row: those in ROW_ORDER first, any other after them, by the library's name.
-    const families = [...ROW_ORDER, ...materialFilters.map(f => f.id).filter(id => id !== 'all' && !ROW_ORDER.includes(id))];
-    const rows = families.flatMap(f => zoneRow(f, ROW_TITLES[f] ?? materialFilters.find(x => x.id === f)!.label, zone, f));
+    const rows = FINISH_FAMILIES.flatMap(f => zoneRow(f, familyName(f), zone, f));
     // The backsplash goes with the worktop.
     if (zone === 'worktop') rows.push(...zoneRow('backsplash', 'Backsplash', 'backsplash', 'all'));
     return rows;

@@ -27,6 +27,7 @@ import type { BuildInBackground } from '../../../spec/presentation/spec-worker-c
 import { countBelongings, spaceSpec, type Belongings, type Space } from './spaces';
 import { createStageFraming } from './stage-framing';
 import type { ExperienceDocument, ExperienceLifetime } from './lifetime.ports';
+import { WIDE_VIEW } from '../../../kit/presentation/panel-over-room';
 import type { TrackEvent } from '../../../usage/application/analytics-port';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 
@@ -107,7 +108,7 @@ export function createExperience({ studioCtx }: { readonly studioCtx: StudioCont
     const isDoor = (o: THREE.Object3D) => renderState.pivots.includes(o);
     const assembly = createAssemblyMotion({ isDoor });
     // Panels are docked beside the view from this width, as every editor panel is.
-    const docked = dom.matchMedia('(min-width:901px)');
+    const docked = dom.matchMedia(WIDE_VIEW);
     const framing = createStageFraming({ resources, cameraState, applyView: () => ports.camera.applyView() });
     lifetime.cleanup(() => { looks.dispose(); lamps.dispose(); lens.dispose(); sounds.dispose(); });
     sounds.setEnabled(mood.sounds);

@@ -5,6 +5,7 @@ import { mountMobileSheet } from '../../kit/presentation/mobile-sheet.js';
 import { animateMobileSheetClose } from '../../kit/presentation/mobile-sheet-motion.js';
 import { createPageHead, pageTop } from '../../kit/presentation/page-head';
 import { changesMarkup, findingsMarkup, passportMarkup, priceMarkup, statusMarkup } from './insight-markup';
+import { WIDE_VIEW } from '../../kit/presentation/panel-over-room';
 
 /**
  * Insight: what the engine knows about the design, in one of the editor's panels. Check (every finding with its fix),
@@ -50,7 +51,7 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
   const page = createPageHead(doc, () => { hide(); });
   panel.prepend(pageTop(doc, page.host));
   dom.$('#left-panel').append(panel);
-  const docked = doc.defaultView?.matchMedia('(min-width:901px)') ?? { matches: true };
+  const docked = doc.defaultView?.matchMedia(WIDE_VIEW) ?? { matches: true };
   mountMobileSheet({ document: doc, lifetime, panel, name: 'Design check', close: () => hide(), bottom: true, scene: dom.$('#app'), docked });
   const head = panel.querySelector<HTMLElement>('.in-head')!, body = panel.querySelector<HTMLElement>('.in-body')!;
 

@@ -95,7 +95,7 @@ test('returning from item editing opens fittings instead of a stale scene catalo
 
 test('Add fitting opens the doors of the piece; adding to the scene and item panels leave them',()=>{
  const f=fixture();
- for(const context of ['furniture','room','fixtures'])f.panels.showPop(null,'#pop2',context);
+ for(const context of ['furniture','kitchen','studio','wall'])f.panels.showPop(null,'#pop2',context);
  f.panels.showPop(null,'#pop3','resize');
  assert.equal(f.opened.length,0);
  f.panels.showPop(null,'#pop2');

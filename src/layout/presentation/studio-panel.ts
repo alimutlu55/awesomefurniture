@@ -8,6 +8,7 @@ import { FIXTURES } from '../../design/domain/studio/fixtures/fixture-kinds';
 import { fixtureCardArt } from './fixture-art';
 import { FURNISHINGS } from '../../design/domain/studio/furnishings/furnishing-kinds';
 import { furnishingCardArt } from './furnishing-art';
+import { roomGroups, type RoomCategory } from './room-groups';
 import { esc, measureNumber, unitSuffix } from '../../kit/presentation/editor-format.js';
 import type { ProductGroup } from '../../kit/presentation/product-page';
 import type { RoomSelection } from '../../editing/application/room-selection';
@@ -33,9 +34,9 @@ interface StudioPanelPorts {
 }
 
 type RoomShape = ReturnType<typeof studioChoices>[number];
-/** Something a person puts in a room, and the category of the phone's sheet it is in. */
+/** Something a person puts in a room. */
 interface RoomProduct {
-  readonly category: 'rooms' | 'room' | 'openings' | 'utilities' | 'ceilings' | 'fixtures' | 'furnishings';
+  readonly category: RoomCategory;
   /** What its press adds, as `bind` reads it. */
   readonly attributes: string;
   readonly name: string;
@@ -48,18 +49,6 @@ interface RoomProduct {
   /** Why it cannot be added now. */
   readonly blocked?: string | undefined;
 }
-
-/** The group of whole rooms: the last one, and the first while there is no room yet. */
-const ROOMS = 'rooms';
-/** The groups of the Room page, in the order they stand, and which of them go on a chosen wall. */
-const ROOM_GROUPS: readonly { readonly id: string; readonly label: string; readonly holds: readonly RoomProduct['category'][]; readonly onWall: readonly RoomProduct['category'][] }[] = [
-  { id: 'openings', label: 'Doors and windows', holds: ['openings'], onWall: ['openings'] },
-  { id: 'walls', label: 'Walls and ceiling', holds: ['room', 'ceilings'], onWall: ['ceilings'] },
-  { id: 'utilities', label: 'Pipes and power', holds: ['utilities'], onWall: ['utilities'] },
-  { id: 'fixtures', label: 'Bathroom', holds: ['fixtures'], onWall: ['fixtures'] },
-  { id: 'furnishings', label: 'Furnishings', holds: ['furnishings'], onWall: [] },
-  { id: ROOMS, label: 'Add room', holds: ['rooms'], onWall: [] },
-];
 
 const sizeNote = (width: number, other: number) => `${measureNumber(width)} × ${measureNumber(other)}${unitSuffix()}`;
 /** How large a kind is that there is only one of. */
@@ -112,9 +101,8 @@ export function createStudioPanel({ dom, model, sceneCommands, getSelection, cal
   };
   /** What can be added, group by group, for the page beside the room; with a wall chosen, what goes on it. */
   function groups(): ProductGroup[] {
-    const all = [...parts(), ...pieces(), ...wholeRooms()], onWall = getSelection()?.kind === 'wall';
-    const inOrder = room() ? ROOM_GROUPS : [...ROOM_GROUPS].sort((a, b) => Number(b.id === ROOMS) - Number(a.id === ROOMS));
-    return inOrder.map(({ id, label, holds, ...of }) => ({ id, label, products: all.filter(({ category }) => (onWall ? of.onWall : holds).includes(category))
+    const all = [...parts(), ...pieces(), ...wholeRooms()];
+    return roomGroups({ wall: getSelection()?.kind === 'wall', hasRoom: room() }).map(({ id, label, holds }) => ({ id, label, products: all.filter(({ category }) => holds.includes(category))
       .map(({ attributes, name, note, words, art, blocked }) => ({ attributes, name, words, note: blocked ?? note, art, off: !!blocked })) })).filter(group => group.products.length);
   }
 

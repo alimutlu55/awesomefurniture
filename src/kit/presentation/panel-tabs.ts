@@ -1,4 +1,5 @@
 import { bindTabLine } from './tab-line';
+import { besideRoom } from './panel-over-room';
 
 export interface PanelTabs {
   /** The tab before the others that shows all their pages, one below the other: for a panel beside the room, so it is
@@ -12,7 +13,7 @@ export interface PanelTabs {
  * top. Arrow keys, Home and End move between them. */
 export function bindPanelTabs(tabs: readonly HTMLButtonElement[], pages: readonly HTMLElement[], { all, shown = () => {} }: PanelTabs = {}) {
   /** The tabs a person has now. */
-  const line = () => [...(all?.closest('[data-left-bar]') ? [all] : []), ...tabs].filter(tab => !tab.hidden);
+  const line = () => [...(all && besideRoom(all) ? [all] : []), ...tabs].filter(tab => !tab.hidden);
   function show(chosen: HTMLButtonElement) {
     for (const tab of all ? [all, ...tabs] : tabs) {
       tab.tabIndex = tab === chosen ? 0 : -1;

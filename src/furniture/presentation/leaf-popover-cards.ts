@@ -1,6 +1,7 @@
 import { getDecor, swatchPicture } from '../../catalogue/domain/materials/decor-catalog';
-import { browseMaterials, type MaterialFilter } from '../../catalogue/domain/materials/material-browser';
+import { browseMaterials } from '../../catalogue/domain/materials/material-browser';
 import type { BoardDecorSKU } from '../../catalogue/domain/materials/decor-types';
+import { FINISH_FAMILIES, familyName, type FinishFamily } from './finish-families';
 import { keptFirst } from '../../kit/presentation/kept-choice';
 import { ROW_PREVIEW, rowLink, samplesClass } from '../../kit/presentation/panel-rows';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
@@ -29,12 +30,8 @@ export function createLeafPopoverCards({ studioCtx }: { readonly studioCtx: Stud
   return { offeredDecors, decorOf, withCurrent, currentRow };
 }
 
-const ROW_TITLES: Partial<Record<MaterialFilter, string>> = {
-  neutral: 'White & grey', oak: 'Light wood', dark: 'Dark wood', color: 'Colours',
-  stone: 'Stone & concrete', textile: 'Textile & linen', veneer: 'Real wood veneer',
-  gloss: 'High gloss', metal: 'Metal',
-};
-const SOLID_ROW_ORDER: readonly MaterialFilter[] = ['neutral', 'oak', 'dark', 'color', 'stone', 'textile', 'veneer', 'gloss', 'metal'];
+/** The families a solid front is made in. */
+const SOLID_FAMILIES = FINISH_FAMILIES.filter(family => family !== 'glass');
 /** What a family of samples is called, and `link`, what opens it out. */
 export const familyHead = (title: string, link = '') => `<div class="mp-rowhead bar-head"><h4>${esc(title)}</h4>${link}</div>`;
 
@@ -51,11 +48,10 @@ export const decorCardHtml = (sku: BoardDecorSKU, currentId: string, dataAttr: s
     + `<i class="bar-pic" style="background:${sku.pbr.baseHex}">${media}</i><small class="sheet-only">${esc(sku.manufacturer ?? '')}</small><small class="bar-only" translate="no">${esc(`${sku.code} ${sku.surfaceStructure}`)}</small><b>${esc(sku.name)}</b></button>`;
 };
 
-export const familyName = (filter: MaterialFilter) => ROW_TITLES[filter] ?? filter;
 /** The families of samples of a front, one row each; a row's link names its own (`data-family`). `opened`: those opened out in
  * a sheet. */
-export const familyRows = (decors: readonly BoardDecorSKU[], zone: 'fronts' | 'drawers', opened: ReadonlySet<MaterialFilter>, cardHtml: (sku: BoardDecorSKU) => string) =>
-  SOLID_ROW_ORDER.map(filter => {
+export const familyRows = (decors: readonly BoardDecorSKU[], zone: 'fronts' | 'drawers', opened: ReadonlySet<FinishFamily>, cardHtml: (sku: BoardDecorSKU) => string) =>
+  SOLID_FAMILIES.map(filter => {
     const all = browseMaterials(decors, zone, '', filter), open = opened.has(filter);
     return all.length ? `<section class="mp-row">${familyHead(familyName(filter), rowLink(all.length, `data-family="${filter}"`, open ? 'Show less' : `All ${all.length}`))}`
       + `<div class="${samplesClass(open)}">${(open ? all : all.slice(0, ROW_PREVIEW)).map(cardHtml).join('')}</div></section>` : '';

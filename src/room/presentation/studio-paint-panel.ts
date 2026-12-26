@@ -6,6 +6,7 @@ import type { RoomSelection } from '../../editing/application/room-selection';
 import { createFindBar } from '../../kit/presentation/find-bar';
 import { createListPage } from '../../kit/presentation/list-page';
 import { ROW_PREVIEW, keepRowInPlace, rowHead, samplesClass } from '../../kit/presentation/panel-rows';
+import { besideRoom } from '../../kit/presentation/panel-over-room';
 
 interface PaintPanelPorts {
     document: Pick<Document, 'createElement'>;
@@ -40,7 +41,7 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
     const $ = <T extends Element>(s: string) => root.querySelector<T>(s)!;
     let current: HTMLElement, body: HTMLElement, search: HTMLInputElement, find: ReturnType<typeof createFindBar>, page: ReturnType<typeof createListPage>, looking = false;
     /** Beside the room the search is the bar's (find-bar.ts); in a sheet it is the magnifier's. */
-    const beside = () => !!root.closest('[data-left-bar]'), question = () => beside() ? find.question() : search.value.trim();
+    const beside = () => besideRoom(root), question = () => beside() ? find.question() : search.value.trim();
     /** Other words are searched for: what is found starts with its first page. */
     const asked = () => { shown.delete('results'); render(); };
     /** The panel's controls, made the first time it opens (wiring them is wire(), below). */

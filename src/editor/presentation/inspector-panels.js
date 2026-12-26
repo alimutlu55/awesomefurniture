@@ -3,8 +3,7 @@ import { animateMobileSheetClose } from '../../kit/presentation/mobile-sheet-mot
 import * as THREE from "three";
 import { itemName } from '../../furniture/domain/wardrobe/catalog.js';
 import { measureNumber, esc, unitSuffix } from '../../kit/presentation/editor-format.js';
-/** Add sheets that add to the scene (the room's parts, fixtures, new furniture) rather than into the selected space. */
-const SCENE_ADD = ['ceilings', 'fixtures', 'furnishings', 'room', 'studio', 'wall', 'wardrobe', 'kitchen', 'furniture'];
+import { ADD_CONTEXTS, isAddContext } from './add-contexts';
 /** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'dom' | 'geometry' | 'model' | 'resources' | 'cameraState' | 'camera'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'hidePop' | 'renderAddChoices' | 'itemUI' | 'dividerUI'> & { syncAddChoices: () => void, openDoors: (still: () => boolean) => void } }} ports */
 export function createInspectorPanels({ dom, geometry, model, resources, cameraState, camera, callbacks }) {
     const { $ } = dom;
@@ -68,7 +67,7 @@ export function createInspectorPanels({ dom, geometry, model, resources, cameraS
             unfoldPanels();
             // Add item adds to the selected furniture; Walls, Wall items, Wardrobe and Cabinets add to the scene. `beside`:
             // the fittings of what was just chosen, there without being asked for (left-bar.ts).
-            if (SCENE_ADD.includes(mode)) p.dataset.addContext = mode;
+            if (isAddContext(mode)) p.dataset.addContext = mode;
             else {
                 delete p.dataset.addContext;
                 if (mode !== 'beside') showInside();
@@ -102,8 +101,8 @@ export function createInspectorPanels({ dom, geometry, model, resources, cameraS
             return;
         }
         const ws = geometry.widths(), { bay: i, space: at } = model.activeCabinet().chosen, iw = ws.reduce((a, b) => a + b), w = ws[i], one = model.activeCabinet().state.n < 2;
-        const titles = { ceilings: 'Ceiling', fixtures: 'Fixtures', furnishings: 'Furnishings', room: 'Walls', studio: 'Add', wall: 'Add', wardrobe: 'Add wardrobe', kitchen: 'Add cabinet', furniture: 'Add furniture' };
-        $('#ptitle').textContent = titles[p.dataset.addContext] ?? 'Add fitting';
+        const context = p.dataset.addContext;
+        $('#ptitle').textContent = isAddContext(context) ? ADD_CONTEXTS[context].title : 'Add fitting';
         const space = geometry.sectionSpaceMeasurements(i, at);
         $('#section-meta').textContent = 'Space · W ' + measureNumber(space.w) + ' × H ' + measureNumber(space.h + space.foot) + ' × D ' + measureNumber(space.dep) + unitSuffix() + ' free';
         $('#pfree').textContent = measureNumber(geometry.free(i)) + unitSuffix() + ' free';

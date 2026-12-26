@@ -26,6 +26,7 @@ import type { MakeViewPorts } from './make-view.ports';
 import type { MakeExit } from '../../../usage/domain/analytics-events';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
 import { picturesFor } from './make-pictures'; // the saved drawings' step pictures, photographed from the film
+import { WIDE_VIEW } from '../../../kit/presentation/panel-over-room';
 
 const GLIDE = .9, BAND_KEY = 'furnidraw.make.band';
 /** What the page of all parts is called beside the room, as the line in Make that opens it. */
@@ -49,7 +50,7 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
   type Target = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
   const listen = lifetime.listen as (target: Target, event: string, handler: (e: Event) => void, options?: boolean | AddEventListenerOptions) => void;
   const app = dom.$('#app'), view = dom.$('#view');
-  const desktop = dom.matchMedia('(min-width:901px)'), reducedMotion = dom.matchMedia('(prefers-reduced-motion: reduce)');
+  const desktop = dom.matchMedia(WIDE_VIEW), reducedMotion = dom.matchMedia('(prefers-reduced-motion: reduce)');
   const make3d = createMake3d(studioCtx, resources, resources.scene);
   const { overlay, panel, page } = mountMakeChrome({ doc, lifetime, app, panels: dom.$('#left-panel'), view, desktop, back: () => back(), close: () => hidePanel() });
 

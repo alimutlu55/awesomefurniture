@@ -3,12 +3,11 @@ import { furnitureTraits } from '../../design/domain/furniture/furniture-traits'
 import { frontsMeetCarcass, shownFronts } from '../../furniture/domain/drawings/drawer-fronts';
 import { frontStyle, madeStyle, resolveFronts, styleOverlays } from '../../furniture/domain/wardrobe/front-styles';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
-import { styleBlockReason, styleCard } from '../../furniture/presentation/front-style-cards';
+import { styleBlock, styleCard } from '../../furniture/presentation/front-style-cards';
 import { madeFrontLeaf } from '../../furniture/domain/wardrobe/made-fronts';
 import { itemFrontTools } from '../../furniture/domain/drawings/fronts';
 import { styleFits } from '../../furniture/domain/wardrobe/front-geometries';
 import { foldCards } from '../../kit/presentation/folded-cards';
-import { madeIn } from '../../catalogue/domain/wardrobe/front-style-items';
 import { esc } from '../../furniture/presentation/leaf-popover-cards';
 import { frontRevealSteps } from '../../furniture/domain/wardrobe/front-values';
 import { frontRevealChoices } from '../../catalogue/domain/construction/front-reveal-choices';
@@ -124,16 +123,15 @@ export function createDoorStylePicker({ studioCtx }: { readonly studioCtx: Studi
     for (const b of grid.querySelectorAll<HTMLButtonElement>('[data-front-style]')) {
       const def = frontStyle(studioCtx, b.dataset.frontStyle);
       if (!def) continue;
-      const reason = styleBlockReason(def, context);
-      // It fits, and only the finish is another: the card stays to press, and shows the finishes it is made in.
-      const finish = !!reason && !madeIn(def, current) && !(shapes.length && !shapes.some(leaf => styleFits(def, leaf)));
-      b.disabled = !!reason && !finish;
-      b.toggleAttribute('data-needs-finish', finish);
+      const block = styleBlock(def, context), reason = block?.reason ?? '';
+      // Where only the finish is another, the card stays to press, and shows the finishes the style is made in.
+      b.disabled = block?.by === 'shape';
+      b.toggleAttribute('data-needs-finish', block?.by === 'finish');
       const hint = b.querySelector('small')!;
-      if (hint.textContent !== (reason ?? '')) hint.textContent = reason ?? '';
-      mark(b, b.dataset.frontStyle === fronts.style && !reason);
+      if (hint.textContent !== reason) hint.textContent = reason;
+      mark(b, b.dataset.frontStyle === fronts.style && !block);
     }
-    note.textContent = styleBlockReason(style, context) ? 'Showing flat fronts. Choose a style and finish that fit.'
+    note.textContent = styleBlock(style, context) ? 'Showing flat fronts. Choose a style and finish that fit.'
       : shapes.some(leaf => !styleFits(style, leaf)) ? 'Fronts that are too small or shaped differently stay flat.'
       : [...Object.values(fronts.leaves), ...design.secs.flat().filter(it => itemFrontTools(design, it).ownDecor)].some(l => l.style || l.decor) ? 'Fronts with their own style or finish keep those settings.' : '';
     note.hidden = !note.textContent;

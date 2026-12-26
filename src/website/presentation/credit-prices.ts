@@ -1,11 +1,10 @@
 import { CREDIT_CURRENCIES, CREDIT_FEATURES, CREDIT_PACKS, type CreditCurrency, type CreditFeature } from '../../catalogue/domain/credits/credit-catalog';
+import { moneyIn } from '../../kit/presentation/figures';
 
 /** Pricing page lines, read from the credit catalog so the page always shows what the studio sells. */
 
 /** A price the way its buyers write it, fixed to one locale per currency so every build prints the same page. */
-const price = (minor: number, currency: CreditCurrency) =>
-  new Intl.NumberFormat(currency === 'pln' ? 'pl-PL' : 'en-GB', { style: 'currency', currency: currency.toUpperCase() })
-    .format(minor / 100);
+const price = (minor: number, currency: CreditCurrency) => moneyIn('en-GB', minor / 100, currency);
 
 export const creditPackList = (): string[] => CREDIT_PACKS.map(pack => {
   const credits = pack.bonus ? `${pack.credits} + ${pack.bonus} bonus credits` : `${pack.credits} credits`;

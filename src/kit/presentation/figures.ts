@@ -33,6 +33,14 @@ export function plainNumber(typed: string): string {
   return /\d/.test(text) && Number.isFinite(Number(text)) ? text : '';
 }
 
+/** An amount the way its buyers write it: zloty the Polish way ("39,99 zł"), any other currency as `language` does. `digits`:
+ * how many decimals it has; absent, as many as the currency. */
+export const moneyIn = (language: string, amount: number, currency: string, digits?: number): string =>
+  new Intl.NumberFormat(currency.toLowerCase() === 'pln' ? 'pl-PL' : language, { style: 'currency', currency: currency.toUpperCase(),
+    ...(digits === undefined ? {} : { minimumFractionDigits: digits, maximumFractionDigits: digits }) }).format(amount);
+/** An amount in the chosen language. */
+export const money = (amount: number, currency: string, digits?: number): string => moneyIn(currentLanguage(), amount, currency, digits);
+
 const NUMBER = String.raw`\d+(?:\.\d+)?`;
 /** "18 mm", "600 × 720 × 18 mm", "430–450 mm". */
 const MILLIMETRES = new RegExp(String.raw`(?<![\p{L}\d.,])(${NUMBER}(?: ?[×–/] ?${NUMBER})*) ?mm(?![\p{L}\d²])`, 'gu');

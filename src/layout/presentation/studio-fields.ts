@@ -96,7 +96,7 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
             return [
                 { key: 'width', label: 'Width', value: f.width, min: limits.width[0], max: limits.width[1] },
                 { key: 'depth', label: 'Depth', value: f.depth, min: limits.depth[0], max: limits.depth[1] },
-                { key: 'height', label: k.height.label, value: f.height, min: limits.height[0], max: limits.height[1] },
+                { key: 'height', label: k.heightLabel, value: f.height, min: limits.height[0], max: limits.height[1] },
                 { key: 'left', label: 'From left end', value: fixtureFromEnd(studio, f, 'left') ?? 0, min: 0, max: face.length },
                 { key: 'right', label: 'From right end', value: fixtureFromEnd(studio, f, 'right') ?? 0, min: 0, max: face.length },
             ];
