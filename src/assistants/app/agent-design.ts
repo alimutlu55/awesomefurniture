@@ -56,6 +56,8 @@ export const LINK_EXAMPLE: DesignSpec = { specVersion: 1, room: { template: 'bed
   steps: [{ do: 'bays', count: 2 }, ...stacked(1, ['short', 90], ['short', 90]), ...stacked(2, ['long', 180])] }] };
 export const LINK_EXAMPLE_PATH = '/#spec=' + encodeURIComponent(JSON.stringify(LINK_EXAMPLE));
 
+/** The link holds a design an assistant described (`#spec=`). */
+export const hasSpec = (hash: string): boolean => new URLSearchParams(hash.replace(/^#/, '')).has('spec');
 /** The spec in a design link: JSON as written (URL-encoded or not), or base64url JSON (what `link()` makes). */
 export function specFromLink(hash: string): unknown {
   const value = new URLSearchParams(hash.replace(/^#/, '')).get('spec');

@@ -35,8 +35,6 @@ export const card = ({ attributes, art, name, note, on, off, asWritten }: Card) 
 export const cardGrid = (cards: readonly string[], classes = '') => `<div class="bar-cards${classes ? ' ' + classes : ''}">${cards.join('')}</div>`;
 /** A picture that is not one image of its own, in the frame of a card's. */
 export const framed = (picture: string) => `<i class="bar-pic" aria-hidden="true">${picture}</i>`;
-/** The picture of a colour or a wood: its colour, and over it its sample where it has one. */
-export const swatch = (color: string, picture = '') => `<i class="bar-pic" aria-hidden="true" style="background:${esc(color)}">${picture}</i>`;
 
 export interface Row { readonly attributes: string; readonly icon: string; readonly title: string; readonly note?: string | undefined }
 /** One line that opens something: what it is, and what a person finds there. */
