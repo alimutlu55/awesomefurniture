@@ -183,9 +183,9 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
   /** Where the page's controls stand over the plan: no label is put there. */
   function coveredByControls(): LabelRect[] {
     const viewport = svg.getBoundingClientRect();
-    // The format selector is a child of the editing tabs, outside the planner root.
+    // These two stand under the switch, outside its box: on a phone the plan and the model, beside the left bar the trail.
     const controls = [$('#view-modes'), $('#topright'), $('#toolbar'), $('#left'), pillEl, rotationGroup,
-      ...svg.querySelectorAll('.sp2d-compass,.sp2d-scale-bar'), $('#view-modes').querySelector('.studio-format-seg')];
+      ...svg.querySelectorAll('.sp2d-compass,.sp2d-scale-bar'), ...$('#view-modes').querySelectorAll('.studio-format-seg,.chosen-trail')];
     return controls.flatMap(control => {
       if (!control) return [];
       const style = root.ownerDocument.defaultView?.getComputedStyle(control);

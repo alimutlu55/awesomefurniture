@@ -61,7 +61,7 @@ function modesOf(state, names = []) {
         lifetime: { listen(_target, _type, heard) { press = heard; } }, path: () => names, backTo: count => { back.push(count); names.length = count; },
         onStudioFormatChange: format => { formats.push(format); shown.push(app.dataset.studioView); },
     });
-    const steps = () => [...switcher.children].filter(step => step.dataset.viewMode || step.dataset.chosen).map(step => step.textContent);
+    const steps = () => [...switcher.querySelectorAll('[data-view-mode],[data-chosen]')].map(step => step.textContent);
     return { modes, app, selectionState, formats, shown, back, pressed, steps, press: selector => { press({ target: switcher.querySelector(selector) }); modes.sync(); } };
 }
 

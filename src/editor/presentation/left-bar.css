@@ -69,28 +69,51 @@
 /* The Add sheet has a page of its own there (add-pages.ts). */
 #app[data-left-bar] #pop2[data-page]>.mobile-add-browser{display:none}
 
-/* The switch over the middle of the room: the two layers, after them the trail of what is chosen, and under them how it is seen. On a
-   window with less room it stands in the middle of what the time and the AI image leave free. */
+/* The switch over the middle of the room, one bar: the two layers, a hairline, how the layer is seen, and under the bar the trail of
+   what is chosen. The mark behind the pressed button slides (view-modes.ts). On a window with less room it stands in the middle
+   of what the time and the AI image leave free, and gives up its icons first. */
 #app[data-left-bar] #view-modes{
+ --switch-ground:#fff;--switch-edge:#00000014;--switch-rule:#0000001a;--switch-on:#1a1918;--switch-on-ink:#fff;--switch-off:#5c5850;--switch-seen:#eae6dd;--switch-seen-ink:#1a1918;--switch-unseen:#7b776e;
+ --switch-shadow:0 2px 8px #0000000d,0 1px 2px #0000000a;--switch-pad:16px;--switch-view-pad:12px;--switch-ease:cubic-bezier(.22,1,.36,1);
  --top-right:var(--bar-gap);left:calc(var(--left-bar) + var(--bar-gap));right:var(--top-right);top:var(--bar-gap);width:fit-content;margin-inline:auto;
- box-sizing:border-box;height:44px;max-width:calc(100% - var(--left-bar) - 528px);padding:4px;gap:4px;border-radius:22px;justify-content:center
+ box-sizing:border-box;height:44px;padding:4px;gap:0;border:1px solid var(--switch-edge);border-radius:999px;background:var(--switch-ground);box-shadow:var(--switch-shadow)
 }
-@media (max-width:1439px){#app[data-left-bar] #view-modes{--top-right:264px;max-width:calc(100% - var(--left-bar) - var(--bar-gap) - var(--top-right))}}
-#app[data-left-bar] #view-modes>.tb{
- flex:none;min-width:110px;height:36px;min-height:0;padding:0 14px;border-radius:16px;color:var(--ink);font-size:15px;font-weight:600;white-space:nowrap
+:host([data-theme="dark"]) #app[data-left-bar] #view-modes{
+ --switch-ground:var(--bar-ground);--switch-edge:#ffffff1f;--switch-rule:#ffffff26;--switch-on:var(--bar-on);--switch-on-ink:var(--bar-on-ink);--switch-off:var(--bar-mute);--switch-seen:var(--bar-field);--switch-seen-ink:var(--ink);--switch-unseen:var(--bar-mute)
 }
-#app[data-left-bar] #view-modes>.tb:hover{background:var(--bar-round)}
-#app[data-left-bar] #view-modes>.tb:is([aria-pressed="true"],[aria-current="true"]){background:var(--bar-on);color:var(--bar-on-ink)}
-/* The trail: quieter than the layers and apart from them, a sign before each step. A step leads back to what it names. */
-#app[data-left-bar] #view-modes>[data-chosen]{flex:0 1 auto;min-width:52px;display:block;padding:0 8px;overflow:hidden;color:var(--bar-mute);font-size:13px;font-weight:500;text-overflow:ellipsis}
-#app[data-left-bar] #view-modes>[data-chosen]::before{content:"";display:inline-block;width:5px;height:5px;margin:0 9px 2px 0;border:solid var(--bar-quiet);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
-#app[data-left-bar] #view-modes>[data-chosen="1"]{margin-left:4px;border-left:1px solid var(--bar-line);border-radius:0 16px 16px 0;padding-left:12px}
-#app[data-left-bar] #view-modes>[data-chosen][aria-current="true"]{background:none;color:var(--ink);font-weight:600;cursor:default}
-#app[data-left-bar] #view-modes .studio-format-seg{top:calc(100% + 8px);left:50%;transform:translateX(-50%);height:32px;box-sizing:border-box;padding:2px;border-radius:16px}
-#app[data-left-bar] #view-modes .studio-format-seg button{height:26px;min-width:52px;padding:0 10px;border-radius:12px;font-size:13px;color:var(--ink)}
-#app[data-left-bar] #view-modes .studio-format-seg button[aria-pressed="true"]{background:var(--bar-on);color:var(--bar-on-ink)}
-@media (max-width:1199px){#app[data-left-bar] #view-modes>.tb{min-width:0;padding:0 11px;font-size:13px}}
-@media (max-width:1000px){#app[data-left-bar] #view-modes{gap:0}#app[data-left-bar] #view-modes>.tb{padding:0 7px}}
+@media (max-width:1439px){#app[data-left-bar] #view-modes{--top-right:264px}}
+#app[data-left-bar] #view-modes :is(.layer-seg,.studio-format-seg){
+ position:relative;inset:auto;display:inline-flex;align-items:center;height:100%;padding:0;border:0;border-radius:999px;background:none;box-shadow:none;user-select:none
+}
+#app[data-left-bar] #view-modes .studio-format-seg{margin-left:13px}
+#app[data-left-bar] #view-modes .studio-format-seg::before{content:"";position:absolute;left:-7px;top:50%;width:1px;height:20px;margin-top:-10px;background:var(--switch-rule)}
+#app[data-left-bar] #view-modes .seg-mark{
+ position:absolute;z-index:0;display:block;top:0;left:0;height:100%;border-radius:999px;background:var(--switch-on);box-shadow:0 1px 3px #00000038;pointer-events:none;
+ transition:transform .34s var(--switch-ease),width .34s var(--switch-ease)
+}
+#app[data-left-bar] #view-modes .studio-format-seg .seg-mark{background:var(--switch-seen);box-shadow:none}
+#app[data-left-bar] #view-modes :is(.layer-seg,.studio-format-seg)>button{
+ position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-width:0;height:100%;min-height:0;padding:0 var(--switch-pad);
+ border:0;border-radius:999px;background:none;color:var(--switch-off);font-family:inherit;font-size:13.5px;font-weight:500;letter-spacing:-.01em;white-space:nowrap;cursor:pointer;
+ transition:color .2s ease,transform .14s var(--switch-ease)
+}
+#app[data-left-bar] #view-modes .studio-format-seg>button{padding:0 var(--switch-view-pad);color:var(--switch-unseen);font-size:12.5px}
+#app[data-left-bar] #view-modes :is(.layer-seg,.studio-format-seg)>button:hover{color:var(--ink)}
+#app[data-left-bar] #view-modes :is(.layer-seg,.studio-format-seg)>button:active{transform:scale(.96)}
+#app[data-left-bar] #view-modes .layer-seg>button[aria-pressed="true"]{background:none;color:var(--switch-on-ink)}
+#app[data-left-bar] #view-modes .studio-format-seg>button[aria-pressed="true"]{background:none;color:var(--switch-seen-ink)}
+#app[data-left-bar] #view-modes :is(.layer-seg,.studio-format-seg) svg{display:block;flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#app[data-left-bar] #view-modes .studio-format-seg svg{width:14px;height:14px}
+/* The trail: quiet, a sign before each step. A step leads back to what it names. */
+#app[data-left-bar] #view-modes .chosen-trail:not(:empty){
+ position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);display:flex;box-sizing:border-box;width:max-content;max-width:420px;height:32px;padding:0 6px;border:1px solid var(--switch-edge);border-radius:16px;background:var(--switch-ground);box-shadow:var(--switch-shadow)
+}
+#app[data-left-bar] #view-modes .chosen-trail>button{flex:0 1 auto;min-width:52px;display:block;height:100%;min-height:0;padding:0 8px;overflow:hidden;background:none;color:var(--bar-mute);font-size:13px;font-weight:500;white-space:nowrap;text-overflow:ellipsis}
+#app[data-left-bar] #view-modes .chosen-trail>button::before{content:"";display:inline-block;width:5px;height:5px;margin:0 9px 2px 0;border:solid var(--bar-quiet);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+#app[data-left-bar] #view-modes .chosen-trail>button:hover{color:var(--ink)}
+#app[data-left-bar] #view-modes .chosen-trail>[aria-current="true"]{color:var(--ink);font-weight:600;cursor:default}
+@media (max-width:1199px){#app[data-left-bar] #view-modes{--switch-pad:12px;--switch-view-pad:9px}#app[data-left-bar] #view-modes :is(.layer-seg,.studio-format-seg) svg{display:none}#app[data-left-bar] #view-modes .chosen-trail:not(:empty){max-width:300px}}
+@media (max-width:1000px){#app[data-left-bar] #view-modes{--switch-pad:8px;--switch-view-pad:6px}#app[data-left-bar] #view-modes .chosen-trail:not(:empty){max-width:240px}}
 #app[data-left-bar] .edit-notice{top:calc(var(--bar-gap) + 96px)}
 
 /* What stands at the right of it: as high. */
