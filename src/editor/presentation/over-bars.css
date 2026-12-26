@@ -1,0 +1,49 @@
+/* The bars that stand over the room beside the left bar are one design: the switch in the middle of the top (left-bar.css), the
+   light, the AI image and the menu at its right, and the toolbar (toolbar-beside.css), with the dark bar of a tool in its place.
+   What they share is said here once: ground, edge, shadow, height and colours, and a button's words and picture. A phone has its
+   own. */
+@media (min-width:901px){
+ #app{
+  --over-ground:#fff;--over-edge:#00000014;--over-rule:#0000001a;--over-on:#1a1918;--over-on-ink:#fff;--over-off:#5c5850;--over-seen:#eae6dd;--over-seen-ink:#1a1918;--over-unseen:#7b776e;
+  --over-shadow:0 2px 8px #0000000d,0 1px 2px #0000000a;--over-ease:cubic-bezier(.22,1,.36,1);--over-high:44px;--over-font:500 13.5px/18px system-ui,sans-serif
+ }
+ :host([data-theme="dark"]) #app{
+  --over-ground:#1b1e25;--over-edge:#ffffff1f;--over-rule:#ffffff26;--over-on:#f3efe7;--over-on-ink:#1c1b19;--over-off:#a9a49a;--over-seen:#3a3f4b;--over-seen-ink:#f3efe7;--over-unseen:#a9a49a
+ }
+ #app[data-left-bar] :is(#view-modes,#topright){
+  box-sizing:border-box;height:var(--over-high);padding:4px;gap:0;border:1px solid var(--over-edge);border-radius:999px;background:var(--over-ground);box-shadow:var(--over-shadow)
+ }
+
+ /* At the right of the switch. An open one is black, as the open layer. */
+ #app[data-left-bar] #topright{top:var(--bar-gap);right:var(--bar-gap)}
+ #app[data-left-bar] #topright :is(.xp-day-button,.ai-image-button,#menu-btn){
+  box-sizing:border-box;height:34px;min-width:34px;min-height:0;padding:0 12px;gap:6px;border-radius:999px;background:none;color:var(--over-off);font:var(--over-font);letter-spacing:-.01em;
+  transition:color .2s ease,transform .14s var(--over-ease)
+ }
+ #app[data-left-bar] #topright #menu-btn{width:34px;padding:0}
+ #app[data-left-bar] #topright :is(.xp-day-button,.ai-image-button,#menu-btn):hover{color:var(--ink)}
+ #app[data-left-bar] #topright :is(.xp-day-button,.ai-image-button,#menu-btn):active{transform:scale(.96)}
+ #app[data-left-bar] #topright :is(.xp-day-button,.ai-image-button,#menu-btn)[aria-expanded="true"]{background:var(--over-on);color:var(--over-on-ink)}
+ /* A picture drawn on 24 has at 16 px the line the switch's have. */
+ #app[data-left-bar] #topright :is(.xp-day-button,.ai-image-button,#menu-btn) .ic{width:16px;height:16px;stroke-width:2.3}
+ #app[data-left-bar] #topright .ai-image-button--making .ic{width:14px;height:14px}
+
+ /* A tool in use (Measure, Draw wall) in the toolbar's place: as high and as round, and dark. */
+ #app .piece-picker.tool-mode{
+  bottom:16px;width:max-content;max-width:calc(100% - 24px);height:var(--over-high);padding:4px 5px 4px 16px;gap:8px;border-radius:999px;box-shadow:var(--over-shadow)
+ }
+ #app .piece-picker.tool-mode .tm-icon{width:16px;height:16px;border-radius:0;background:none}
+ #app .piece-picker.tool-mode .tm-icon .ic{width:16px;height:16px;stroke-width:2.3}
+ #app .piece-picker.tool-mode .pp-count{flex-direction:row;align-items:baseline;gap:8px;margin-right:8px;white-space:nowrap}
+ #app .piece-picker.tool-mode .pp-count b{font:var(--over-font);font-weight:600}
+ #app .piece-picker.tool-mode .pp-count small{min-width:0;overflow:hidden;font:400 13px/18px system-ui,sans-serif;text-overflow:ellipsis}
+ #app .piece-picker.tool-mode :is(.pp-apply,.tm-clear,.tm-undo){height:34px;min-height:0;border-radius:999px;font:var(--over-font)}
+ #app .piece-picker.tool-mode .pp-apply{padding:0 16px}
+ #app .piece-picker.tool-mode .tm-undo{width:34px}
+ #app .piece-picker.tool-mode .tm-undo .ic{width:16px;height:16px;stroke-width:2.3}
+}
+/* As the switch: on the narrowest windows it lets its pictures go. */
+@media (min-width:901px) and (max-width:1000px){
+ #app[data-left-bar] #topright :is(.xp-day-button,.ai-image-button){padding:0 8px}
+ #app[data-left-bar] #topright :is(.xp-day-button,.ai-image-button:not(.ai-image-button--making)) :is(.ic,i){display:none}
+}

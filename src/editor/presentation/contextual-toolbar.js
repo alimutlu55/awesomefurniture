@@ -227,7 +227,8 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         range.selectNodeContents(text);
         return b.getBoundingClientRect().width < 44 || text.scrollHeight > 30 || range.getBoundingClientRect().width > b.getBoundingClientRect().width - LABEL_ROOM;
     });
-    /** On a phone the tools share the bar equally; beside the left bar they stand in one line. While a label does not fit its
+    /** On a phone the tools share the bar equally; beside the left bar they stand in one line, which closes up first and then
+     * lets its pictures go (`data-tight`, toolbar-beside.css). While a label does not fit its
      * share, or the bar its place, the last tool before More moves into More (added where the selection has none), so the bar
      * never runs labels into each other. */
     function fit() {
@@ -236,8 +237,10 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         const added = row.querySelector('[data-overflow]');
         added?.remove();
         folded = [];
+        delete root.dataset.tight;
         sync();
         const measured = root.getClientRects().length > 0;
+        if (measured && beside()) for (const tight of ['closer', 'words']) if (crowded()) root.dataset.tight = tight;
         if (!measured || (!beside() && root.dataset.context === 'none') || !crowded()) {
             if (added && menuTrigger === added && !menu.hidden) close();
             return;

@@ -22,6 +22,7 @@ import studioStylesheet from '../../room/presentation/studio.css?raw';
 import fixturesStylesheet from '../../room/presentation/fixtures.css?raw';
 import surfaceShapeStylesheet from '../../room/presentation/surface-shape.css?raw';
 import toolbarLayoutStylesheet from './toolbar-layout.css?raw';
+import overBarsStylesheet from './over-bars.css?raw';
 import toolbarBesideStylesheet from './toolbar-beside.css?raw';
 import doorMarksStylesheet from '../../furniture/presentation/door-marks.css?raw';
 import furnitureStylesheet from '../../furniture/presentation/furniture.css?raw';
@@ -121,7 +122,7 @@ export function mountEditor({
         shapeStylesheet, studioStylesheet, studio2DStylesheet, fixturesStylesheet, surfaceShapeStylesheet, toolbarLayoutStylesheet, doorMarksStylesheet, furnitureStylesheet, legsTopStylesheet, focusedEditingStylesheet, tactileStylesheet,
         measurementStylesheet, smartGuideStylesheet, drawingsStylesheet, designImageStylesheet,
         creditsStylesheet, accountStylesheet, decorStylesheet, experienceStylesheet, welcomeStylesheet, firstVisitStyles, wardrobeStepsStyles, loadingStylesheet, languageStylesheet,
-        makeStylesheet, sketchStylesheet, sketchPhoneStylesheet, messageCardStylesheet, introCardStylesheet, backdropStylesheet, insightStylesheet, returnCardStylesheet, usageConsentStylesheet, leftBarStylesheet, toolbarBesideStylesheet, sectionPartsStylesheet, leftBarSectionsStylesheet, furnitureCatalogStylesheet].join('\n'), controlIds);
+        makeStylesheet, sketchStylesheet, sketchPhoneStylesheet, messageCardStylesheet, introCardStylesheet, backdropStylesheet, insightStylesheet, returnCardStylesheet, usageConsentStylesheet, leftBarStylesheet, overBarsStylesheet, toolbarBesideStylesheet, sectionPartsStylesheet, leftBarSectionsStylesheet, furnitureCatalogStylesheet].join('\n'), controlIds);
     style.textContent = ':host{display:block;position:relative;container-type:size;overflow:hidden;height:100%;width:100%}\n' + styles;
     shadow.innerHTML = markup;
     shadow.prepend(style);
