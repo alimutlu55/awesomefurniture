@@ -170,7 +170,7 @@
 #app :is(.contextual-popover[role="menu"],#toolbar .contextual-actions) button[aria-disabled="true"]{background:none!important;color:color-mix(in srgb,var(--ink) 62%,var(--panel))}
 #app :is(.contextual-popover[role="menu"],#toolbar .contextual-actions) button[aria-disabled="true"] .ic{opacity:.6}
 /* How many doors an opening has now: a dark tile, as a chosen thing is on the bar. */
-#app .contextual-drawer[role="menu"] button[aria-checked="true"],#app .contextual-drawer[role="menu"] button[aria-checked="true"]:is(:hover,:focus-visible,:active){background:var(--ink);color:#fff}
+#app .contextual-drawer[role="menu"] button[aria-checked="true"],#app .contextual-drawer[role="menu"] button[aria-checked="true"]:is(:hover,:focus-visible,:active){background:var(--ink);color:var(--bar-on-ink)}
 #app .contextual-drawer[role="menu"] button[aria-checked="true"]::after{display:none}
 #app .contextual-drawer[role="menu"] button[data-action="duplicate"]{border:0;margin:0}
 #app .contextual-drawer[role="menu"] button[data-action="duplicate"]::before{display:none}
@@ -192,8 +192,8 @@
 #app #toolbar .contextual-suggestion[hidden],#app:is(:not([data-left-bar]):is(.props-open,.inspecting,.adding),.auto-design-open) #toolbar .contextual-suggestion,
 #app #toolbar:has([data-action="more"][aria-expanded="true"]) .contextual-suggestion{display:none!important}
 #app #toolbar .contextual-suggestion button{flex:none!important;height:40px!important;min-height:40px!important;width:auto;max-width:none!important;margin:0!important;border:0!important}
-#app #toolbar .contextual-suggestion .pp-close{width:40px!important;min-width:40px!important;padding:0!important;border-radius:50%!important;background:#0000000d!important;color:#1d1d1f!important}
-#app #toolbar .contextual-suggestion .pp-apply{padding:0 16px!important;border-radius:22px!important;background:#1d1d1f!important;color:#fff!important;font:600 13px system-ui!important;white-space:nowrap}
+#app #toolbar .contextual-suggestion .pp-close{width:40px!important;min-width:40px!important;padding:0!important;border-radius:50%!important;background:var(--bar-soft)!important;color:var(--bar-on)!important}
+#app #toolbar .contextual-suggestion .pp-apply{padding:0 16px!important;border-radius:22px!important;background:var(--bar-on)!important;color:var(--bar-on-ink)!important;font:600 13px system-ui!important;white-space:nowrap}
 #app #toolbar .contextual-suggestion .pp-count{font-size:13px;line-height:17px;text-align:left}
 /* More as a place to find things (toolbar-more.ts): a search field, the selection's actions, then the tools. */
 #app .contextual-drawer .drawer-heading{padding:6px 12px;text-align:left;font:400 13px/17px system-ui;color:#57534c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -211,5 +211,5 @@
  flex:1 1 0;width:auto!important;max-width:none!important;height:46px!important;min-height:46px!important;margin:0!important;padding:0 12px!important;border:0!important;border-radius:999px!important;
  background:var(--seg)!important;color:var(--ink)!important;font:600 13px system-ui!important;white-space:nowrap;box-shadow:none!important;cursor:pointer
 }
-#app #toolbar .door-row .door-act.main{flex-grow:1.4;background:#1d1d1f!important;color:#fff!important}
+#app #toolbar .door-row .door-act.main{flex-grow:1.4;background:var(--bar-on)!important;color:var(--bar-on-ink)!important}
 #app #toolbar .door-row .door-act:disabled{opacity:.4;cursor:default}

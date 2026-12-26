@@ -27,6 +27,7 @@ import { buildStarterDesign } from '../ideas/application/projects/build-starter-
 import { startupFailureProperties } from './startup-failure';
 import { appAgrees, appCatalog, appFeatures, appSpecOffer, appStudio } from './audience';
 import '../kit/presentation/components/loading-state.css';
+import lookStyles from '../kit/presentation/look.css?raw';
 
 /** What a design link that opens nothing is told with. */
 const LINK_FAILED='This design link could not be opened';
@@ -129,16 +130,16 @@ async function main(): Promise<void> {
 }
 void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch(error=>{
  editor=null;
- const errorRoot=root.shadowRoot??root;
+ const errorRoot=root.shadowRoot??root.attachShadow({mode:'open'});
  errorRoot.replaceChildren();
  const text=error instanceof Error?error.message:'';
  analytics.track('editor_startup_failed',startupFailureProperties(error,navigator));
  analytics.flush();
  const style=document.createElement('style');
- style.textContent=':host,#editor-root{display:block;box-sizing:border-box;min-height:100%;padding:max(24px,12vh) 20px 24px;background:#f5f2eb;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#2b2a27}'
-  +'section{box-sizing:border-box;max-width:520px;margin:0 auto;padding:28px;border-radius:24px;background:#fffefb;box-shadow:0 16px 60px #45392324}h1{margin:0 0 12px;font-size:22px;line-height:1.3;letter-spacing:-.02em}p{margin:0 0 14px;overflow-wrap:anywhere}'
-  +'nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}nav>*{box-sizing:border-box;display:grid;place-items:center;min-height:48px;padding:10px 22px;border:1px solid #2b2a27;border-radius:28px;font:inherit;font-weight:600;cursor:pointer;background:transparent;color:inherit;text-decoration:none}'
-  +'nav>:first-child{background:#2b2a27;color:#fffdf8}nav>:focus-visible{outline:2px solid #2b2a27;outline-offset:3px}';
+ style.textContent=lookStyles+':host{display:block;box-sizing:border-box;min-height:100%;padding:max(24px,12vh) 20px 24px;background:var(--bar-paper);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--bar-on)}'
+  +'section{box-sizing:border-box;max-width:520px;margin:0 auto;padding:28px;border-radius:var(--bar-corner);background:var(--bar-ground);box-shadow:0 0 0 1px var(--bar-edge),var(--bar-lift)}h1{margin:0 0 12px;font-size:22px;line-height:1.3;letter-spacing:-.02em}p{margin:0 0 14px;overflow-wrap:anywhere}'
+  +'nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}nav>*{box-sizing:border-box;display:grid;place-items:center;min-height:var(--bar-high);padding:10px 22px;border:0;border-radius:var(--bar-round);font:var(--bar-font);cursor:pointer;background:var(--bar-soft);color:inherit;text-decoration:none}'
+  +'nav>:first-child{background:var(--bar-on);color:var(--bar-on-ink)}nav>:focus-visible{outline:2px solid var(--bar-on);outline-offset:3px}';
  const card=document.createElement('section'), asked=new URLSearchParams(location.search);
  errorRoot.append(style,card);
  const say=(tag:string,content:string)=>{const el=document.createElement(tag);el.textContent=translate(content);card.append(el);return el;};

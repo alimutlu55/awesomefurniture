@@ -5,6 +5,7 @@ import type { ProjectSummary } from '../../application/ports/project-repository'
 import { createDesignDialog } from './name-dialog';
 import { createDesignMenu, type DesignDeed } from './design-menu';
 import { createLibraryTabs, type LibraryPage, type PageBeside } from './library-tabs';
+import lookStyles from '../../../kit/presentation/look.css?raw';
 import styles from './design-library.css?raw';
 import loadingStyles from '../../../kit/presentation/components/loading-state.css?raw';
 import { createLoadingPlaceholder, createLoadingState } from '../../../kit/presentation/components/loading-state';
@@ -38,7 +39,7 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
   const host = document.createElement('div'); host.id = 'design-library'; host.hidden = true;
   host.dataset.theme = document.documentElement.dataset.theme ?? 'light';
   const shadow = host.attachShadow({ mode: 'open' });
-  const style = document.createElement('style'); style.textContent = styles + loadingStyles; shadow.append(style);
+  const style = document.createElement('style'); style.textContent = lookStyles + styles + loadingStyles; shadow.append(style);
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = '') => {
     const node = document.createElement(tag); node.className = className; node.textContent = text; return node;
   };

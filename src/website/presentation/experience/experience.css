@@ -73,7 +73,7 @@
 
 /* The day dial: a slim bar above the toolbar. Drag the sun through the day; the bulb is the room's lamp; the dot is now. */
 .xp-dial{position:absolute;z-index:6;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));box-sizing:border-box;display:flex;align-items:center;gap:10px;
-  padding:7px 7px 7px 14px;border-radius:30px;background:var(--glass,rgba(250,248,244,.94));box-shadow:0 8px 24px #0002;color:var(--ink)}
+  padding:7px 7px 7px 14px;border:1px solid var(--bar-edge);border-radius:30px;background:var(--bar-ground);box-shadow:var(--bar-lift);color:var(--ink)}
 .xp-dial[hidden]{display:none}
 .xp-dial-time{min-width:44px;font:700 15px system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .xp-dial-track{position:relative;flex:1;min-width:0;height:44px;display:flex;align-items:center}
@@ -89,23 +89,23 @@
 .xp-dial .xp-dial-now{position:absolute;bottom:0;width:14px;height:14px;min-width:0;min-height:0;max-height:14px;margin:0 0 0 -7px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;cursor:pointer}
 .xp-dial-now::after{content:'';position:absolute;inset:3px;border-radius:50%;background:#2f7de1;box-shadow:0 0 0 2px #fff}
 .xp-dial-now[hidden]{display:none}
-.xp-dial-bulb{position:relative;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1px #0001;display:grid;place-items:center;cursor:pointer}
+.xp-dial-bulb{position:relative;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--bar-soft);display:grid;place-items:center;cursor:pointer}
 .xp-dial-bulb i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 50% 42%,#fff 0 18%,var(--bulb) 62%);box-shadow:0 0 12px 2px var(--bulb)}
 .xp-dial-bulb.off i{background:none;box-shadow:inset 0 0 0 2px #8a857c}
-.xp-dial-bulb b{position:absolute;right:-3px;bottom:-3px;font:700 10px system-ui,sans-serif;background:#383c30;color:#fff;border-radius:8px;padding:2px 5px}
+.xp-dial-bulb b{position:absolute;right:-3px;bottom:-3px;font:700 10px system-ui,sans-serif;background:var(--bar-on);color:var(--bar-on-ink);border-radius:8px;padding:2px 5px}
 .xp-dial-bulb b:empty{display:none}
 .xp-options{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .xp-options button{display:inline-flex;align-items:center;gap:4px;color:var(--ink);background:none;border:0;font:500 12px system-ui;min-height:40px;padding:5px}
 .xp-options .xp-ic{width:16px;height:16px}
 
 #app[data-no-wardrobe] .product-open{display:none}
-.product-preview{padding:0;border:none;border-radius:22px;background:var(--panel);color:var(--ink);width:min(94vw,calc((94dvh - 180px)*.8),800px);min-width:min(94vw,330px);max-height:96dvh;box-shadow:0 12px 64px #20160a33}
-.product-preview::backdrop{background:#19171299;backdrop-filter:blur(8px)}
+.product-preview{padding:0;border:none;border-radius:var(--bar-corner);background:var(--panel);color:var(--ink);width:min(94vw,calc((94dvh - 180px)*.8),800px);min-width:min(94vw,330px);max-height:96dvh;box-shadow:var(--bar-lift)}
+.product-preview::backdrop{background:var(--bar-veil,#1a19186b)}
 .product-preview canvas{display:block;width:100%;max-height:calc(96dvh - 180px);object-fit:contain;aspect-ratio:4/5}
 .product-preview header,.product-preview footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:8px 12px;gap:4px}
-.product-preview header strong{padding-left:6px;font:600 16px system-ui}
-.product-preview button{background:transparent;border:none;border-radius:24px;padding:0 10px;min-height:44px;font:550 13px system-ui;color:inherit;cursor:pointer}
-.product-preview button[aria-pressed=true],.product-preview .product-close{background:var(--seg)}
+.product-preview header strong{padding-left:6px;font:var(--bar-title)}
+.product-preview button{background:transparent;border:none;border-radius:var(--bar-round);padding:0 14px;min-height:var(--bar-press);font:var(--bar-font);color:var(--bar-mute);cursor:pointer}
+.product-preview button[aria-pressed=true]{background:var(--bar-seen);color:var(--bar-seen-ink)}
 .product-preview .product-save{background:var(--ink);color:var(--panel)}
 .product-preview button:disabled{opacity:.5;cursor:default}
 .product-preview small{display:block;text-align:center;padding:0 8px 12px;font:12px system-ui;color:var(--mute)}
