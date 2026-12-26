@@ -99,6 +99,7 @@ test('the card for every solid finish offers only styles made in that finish', (
       assert.doesNotMatch(card, /data-style-finish/);
       assert.equal(card.includes(' disabled'), !madeIn(style, current), current.name + ' ' + style.name);
       assert.equal(card.includes('aria-pressed="true"'), madeIn(style, current));
+      assert.equal(styleBlock(style, { current, shapes: [] })?.by, madeIn(style, current) ? undefined : 'finish');
     }
   }
   assert.deepEqual(styleBlock(frontStyle(PLATFORM_STUDIO, 'arched')!, { current: getDecor(PLATFORM_STUDIO, 'egger-u963-st9'),
