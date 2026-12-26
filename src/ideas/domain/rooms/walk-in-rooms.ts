@@ -1,7 +1,6 @@
 import type { RoomListing } from './room-template';
 
-/** Ready-made walk-in wardrobes, one for each layout: part of ROOM_TEMPLATES (room-templates.ts). Each
- * keeps an aisle of a metre or more to dress in, and its door clear of every unit. */
+/** Ready-made walk-in wardrobes, one for each layout: part of ROOM_TEMPLATES (room-templates.ts). */
 export const WALK_IN_ROOMS = [
   {
     id: 'walk-in-one-wall', name: 'One-wall walk-in', layout: 'One wall', room: 'dressing',

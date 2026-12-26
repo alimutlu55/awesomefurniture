@@ -1,7 +1,6 @@
 import type { RoomListing } from './room-template';
 
-/** Ready-made kitchens, one for each layout: part of ROOM_TEMPLATES (room-templates.ts). Each has
- * the sink under the window where the layout has one, and the door clear of every unit and its fronts. */
+/** Ready-made kitchens, one for each layout: part of ROOM_TEMPLATES (room-templates.ts). */
 export const KITCHEN_ROOMS = [
   {
     id: 'kitchen-one-wall', name: 'One-wall kitchen', layout: 'One wall', room: 'kitchen',

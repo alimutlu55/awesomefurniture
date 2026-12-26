@@ -5,7 +5,7 @@ import type { SpecSet } from '../../../spec/domain/design-spec';
 import { ROOM_TEMPLATES, roomTemplate, type RoomTemplate } from './room-templates';
 
 /**
- * A business's own room (B84 own items): a platform room's walls, doors and windows, paint, fixtures and loose furniture
+ * A business's own room (B84 own items): a platform room's walls, doors and windows, fixtures and loose furniture
  * (`basedOn`), under its own name and layout, with the sets it places, its own included (`sets`), else its base's
  * furniture as drawn. It is shown only where its room type and everything in it are offered (`readyMadeOffer`), and its
  * sets are laid out when it is opened.
@@ -17,7 +17,7 @@ const OWN_ROOM_FIELDS: readonly FieldDescriptor[] = [
   { kind: 'text', key: 'name', label: 'Name', maxLength: 60 },
   { kind: 'text', key: 'description', label: 'Description', maxLength: 160, optional: true, help: 'Absent: the description of the room it is based on.' },
   // The platform's rooms, read from the registry: a room field cannot point at its own collection (a resolution cycle).
-  { kind: 'choice', key: 'basedOn', label: 'Based on', help: 'The platform room it starts from: its walls, doors and windows, paint, fixtures and loose furniture.',
+  { kind: 'choice', key: 'basedOn', label: 'Based on', help: 'The platform room it starts from: its walls, doors and windows, fixtures and loose furniture, as drawn.',
     from: { options: ROOM_TEMPLATES.map(room => ({ value: room.id, label: room.name })) } },
   { kind: 'choice', key: 'room', label: 'Room type', optional: true, from: { collection: 'rooms' }, help: 'Absent: its base\'s.' },
   { kind: 'text', key: 'layout', label: 'Layout', maxLength: 40, optional: true, help: 'How its card names its layout beside the other rooms of its type (One wall, L-shaped...). Absent: its base\'s.' },

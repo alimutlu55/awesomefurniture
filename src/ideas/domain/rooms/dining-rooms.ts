@@ -1,7 +1,6 @@
 import type { RoomListing } from './room-template';
 
-/** Ready-made dining rooms, one for each way the bar or the storage is fitted: part of ROOM_TEMPLATES (room-templates.ts).
- * The table stands with room to pull its chairs out and to walk past the furniture, clear of every door and drawer. */
+/** Ready-made dining rooms, one for each way the bar or the storage is fitted: part of ROOM_TEMPLATES (room-templates.ts). */
 export const DINING_ROOMS = [
   {
     id: 'dining-bar', name: 'Dining room with a bar', layout: 'Bar wall', room: 'dining',

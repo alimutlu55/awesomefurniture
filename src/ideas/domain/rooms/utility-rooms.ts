@@ -1,7 +1,6 @@
 import type { RoomListing } from './room-template';
 
-/** Ready-made laundries and garages, one for each layout: part of ROOM_TEMPLATES (room-templates.ts). Each keeps its
- * doors clear and a metre in front of the machines to load them; a garage keeps the car's space clear. */
+/** Ready-made laundries and garages, one for each layout: part of ROOM_TEMPLATES (room-templates.ts). */
 export const UTILITY_ROOMS = [
   {
     id: 'laundry-room', name: 'Laundry room', layout: 'Stacked', room: 'laundry',

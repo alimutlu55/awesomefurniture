@@ -1,7 +1,6 @@
 import type { RoomListing } from './room-template';
 
-/** Ready-made entrance halls, one for each layout: part of ROOM_TEMPLATES (room-templates.ts). The front
- * door and the door into the house stay clear, and the hall keeps a metre to walk through in front of the storage. */
+/** Ready-made entrance halls, one for each layout: part of ROOM_TEMPLATES (room-templates.ts). */
 export const HALLWAY_ROOMS = [
   {
     id: 'entrance-hall', name: 'Entrance hall with a bench', layout: 'Bench between cupboards', room: 'hallway',

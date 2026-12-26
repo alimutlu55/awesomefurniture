@@ -282,7 +282,8 @@ export const {
   }),
   defineFeature({
     key: 'room-templates', label: 'Ready-made rooms',
-    help: 'Offers furnished rooms (the room with its furniture sets placed in it) in the Room panel and by ?starter=room links.',
+    help: 'Offers furnished rooms (the room with its furniture in it) in the Room panel and by ?starter=room links.',
+    // A business's own room may place furniture sets.
     requires: ['furniture-sets', 'studio'],
     defaultFor: { clients: true, staff: true },
     surfaces: { panels: ['room-templates'], links: ['room'] },

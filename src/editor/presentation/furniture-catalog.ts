@@ -23,8 +23,6 @@ export interface FurnitureCatalogPorts {
   readonly add: (piece: CatalogPiece) => void;
   readonly allowSketch: boolean;
   readonly ready?: ReadyMadeCards | undefined;
-  /** A ready-made room's size from wall to wall, cm. */
-  readonly roomSize: (room: StarterLayout) => { readonly width?: number | undefined; readonly depth?: number | undefined };
 }
 
 /** So many categories show at first; the others follow when asked for. */
@@ -39,7 +37,7 @@ const sizeText = ({ w, h, d }: NonNullable<CatalogPiece['size']>) => [w, h, d].m
  * category is a page inside the panel (page-head.ts); as a phone's sheet it has the pieces in one row and a way back of its own
  * (`bar-only`, `sheet-only`).
  */
-export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf, add, allowSketch, ready, roomSize }: FurnitureCatalogPorts) {
+export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf, add, allowSketch, ready }: FurnitureCatalogPorts) {
   const pieces = new Map(catalog.pages.flatMap(page => page.pieces).map(piece => [piece.key, piece]));
   /** What a person chose here: the room stays while the editor is open, the category is picked each time. */
   let room = 'all', open: string | null = null, allCategories = false;
@@ -82,7 +80,7 @@ export function createFurnitureCatalog({ document, catalog, roomLabel, pictureOf
   const categoryCard = ({ id, label, face }: CatalogPage) => `<button type="button" class="bar-card fc-tile" data-fc-category="${esc(id)}" title="${esc(label)}">${pictureOf(face)}`
     + `<b>${esc(label)}</b></button>`;
   const roomCard = (layout: StarterLayout) => {
-    const { width, depth } = roomSize(layout);
+    const { width, depth } = layout.item.spec.room ?? {};
     return `<button type="button" class="bar-card fc-tile" data-design-card="${esc(layout.id)}" title="${esc(layout.label)}"><img alt="" loading="lazy" decoding="async" draggable="false" src="/onboarding/${encodeURIComponent(layout.id)}.jpg">`
       + `<b>${esc(layout.label)}</b>${width && depth ? `<small class="bar-only">${measureNumber(width)} × ${measureNumber(depth)}${unitSuffix()}</small>` : ''}</button>`;
   };

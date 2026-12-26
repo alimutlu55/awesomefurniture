@@ -1,7 +1,6 @@
 import type { RoomListing } from './room-template';
 
-/** Ready-made bedrooms, one for each way a bedroom is fitted: part of ROOM_TEMPLATES (room-templates.ts). The bed always
- * stands clear of every wardrobe door's swing, with room to walk past, and the door into the room clear of both. */
+/** Ready-made bedrooms, one for each way a bedroom is fitted: part of ROOM_TEMPLATES (room-templates.ts). */
 export const BEDROOM_ROOMS = [
   {
     id: 'bedroom-wardrobes', name: 'Bedroom with a wardrobe wall', layout: 'Wall to wall', room: 'bedroom',

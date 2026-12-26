@@ -1,4 +1,4 @@
-import { roomSize, starterLayouts } from '../../ideas/application/projects/starter-layouts';
+import { starterLayouts } from '../../ideas/application/projects/starter-layouts';
 import type { SpecOffer } from '../../spec/application/spec-offer';
 import { roomTemplate, type RoomTemplateId } from '../../ideas/domain/rooms/room-templates';
 import { homePath } from './translations';
@@ -38,7 +38,7 @@ export function roomGroups(offer: SpecOffer) {
     const id = roomTemplate(entry.id)?.id;
     if (!id) continue;
     const key = entry.item.room as Category;
-    const { width, depth } = roomSize(entry.item.spec.room ?? {});
+    const { width, depth } = entry.item.spec.room ?? {};
     if (!width || !depth || !Object.hasOwn(enPages.categories, key)) throw new Error('Missing room page data for ' + id);
     const group = groups.get(key) ?? [];
     group.push({ id, width, depth, area: width * depth / 10000 });

@@ -1,7 +1,7 @@
 import type { RoomListing } from './room-template';
 
 /** Ready-made bathrooms, spaces under the stairs and home gyms, one for each layout: part of ROOM_TEMPLATES
- * (room-templates.ts). A bathroom keeps 70 cm in front of the basin and 60 in front of the toilet, its door clear. */
+ * (room-templates.ts). */
 export const BATH_GYM_ROOMS = [
   {
     id: 'bathroom', name: 'Bathroom with a vanity', layout: 'Vanity', room: 'bathroom',

@@ -19,6 +19,7 @@ import { PERSON_HEIGHT, WORKING_HEIGHTS, workingHeight } from '../../design/doma
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import type { ProjectDocument } from '../../design/domain/project/project';
 import type { DesignSpec, SpecProblem } from '../../spec/domain/design-spec';
+import { starterLayouts } from '../../ideas/application/projects/starter-layouts';
 import { createDesignSpecCodec } from '../../spec/infrastructure/serialization/design-spec-codec';
 import { STUDIO_TEMPLATES } from '../../design/domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../../room/domain/studio-ceiling';
@@ -73,8 +74,8 @@ export function specLinkMade(search: string, hash: string): 'site' | 'tool' | 'w
 
 /** Ready-made furniture (\`sets[]\`) and ready-made rooms, as the business offers them with their features on (the
  * \`furniture-sets\` and \`room-templates\` collections). A room is named beside the link that opens it, never written out. */
-function readyGuide(studioCtx: StudioContext, sets: boolean, rooms: boolean, listed: boolean): string {
-  const offeredSets = sets ? studioCtx.offered('furniture-sets') : [], offeredRooms = sets && rooms ? studioCtx.offered('room-templates') : [];
+function readyGuide(studioCtx: StudioContext, sets: boolean, rooms: boolean, listed: boolean, autoDesign: boolean): string {
+  const offer = createSpecOffer(studioCtx), offeredSets = sets ? offer.furnitureSets : [], offeredRooms = sets && rooms ? starterLayouts(offer, autoDesign) : [];
   if (!offeredSets.length) return '';
   const setLines = offeredSets.map(entry => `  - \`${entry.id}\` (${entry.label}): ${entry.item.description}`).join('\n');
   const roomLines = offeredRooms.map(entry => `- \`${entry.id}\` (${entry.label}): ${entry.item.description}`).join('\n');
@@ -85,7 +86,7 @@ between bookcases), each piece built by the same commands as one written out. It
 row to the wall's free length, a filler strip closing it where a wardrobe or storage piece meets a wall; \`lengths\` sets each row's length in order (its pieces' widths share it); \`"mirrored": true\`
 builds it the other way round (an L turning at the right end instead of the left); without a wall,
 \`place\` (\`x\`, \`z\`, \`turn\`) stands it on the open floor. The report lists each piece it built, to change with \`edit\`.
-- \`set\`:${listed ? '\n' + setLines : ' catalog {"topic": "sets"} lists them'}${!listed && roomLines ? '\n- A ready-made room with its sets in it: catalog {"topic": "rooms"}.' : roomLines ? `
+- \`set\`:${listed ? '\n' + setLines : ' catalog {"topic": "sets"} lists them'}${!listed && roomLines ? '\n- A ready-made room with its furniture in it: catalog {"topic": "rooms"}.' : roomLines ? `
 
 ## Ready-made rooms
 Each opens as its picture shows it, furnished down to its shelves, at \`/editor/?starter=room&room=<id>\`. For a room of other
@@ -119,10 +120,12 @@ function frontNames(studioCtx: StudioContext) {
 
 /** The guide, with every allowed name read from the registries, every front item from what the studio context offers,
  * and the reveals from what its limits allow a new wardrobe (B69). */
-export function agentGuide({ priceEstimates = true, readySets = true, readyRooms = true, readyLists = true, studioCtx }: {
+export function agentGuide({ priceEstimates = true, readySets = true, readyRooms = true, readyLists = true, autoDesign = true, studioCtx }: {
   readonly priceEstimates?: boolean; readonly readySets?: boolean; readonly readyRooms?: boolean; readonly studioCtx: StudioContext;
   /** The ready-made sets and rooms listed one by one; where there is a catalog tool, that lists them. */
   readonly readyLists?: boolean;
+  /** Whether Auto design is on: a room it would plan opens only then. */
+  readonly autoDesign?: boolean;
 }): string {
   const fronts = frontNames(studioCtx);
   const reveals = limitValues(studioCtx.limits.limitFor(studioCtx, 'frontReveal', FURNITURE[0]!.newDesign(studioCtx)));
@@ -220,7 +223,7 @@ top of the base board); \`a\` is left of it or below, \`b\` right or above. A sp
 "drawers" | "rail", "count": n, "front": "open" | "door" | "pair", "hinge": "left" | "right" }\`. Full-height uprights from
 the top make the bays (at most ${MAX_BAYS}). \`"floor": "open"\` on the space at a bay's foot leaves its floor board out (a desk's knee space). Each space's door follows its \`front\`; \`fronts\` keeps the style, overlay and reveal.
 
-${piecesGuide(studioCtx)}${readyGuide(studioCtx, readySets, readyRooms, readyLists)}
+${piecesGuide(studioCtx)}${readyGuide(studioCtx, readySets, readyRooms, readyLists, autoDesign)}
 
 ## One change at a time (\`steps\` on a wardrobe, a storage piece, a kitchen unit or an \`edit\`): what a person does in the editor
 After a piece is set out (a wardrobe by a \`layout\`, or empty; a storage piece or kitchen unit by its preset), \`steps\` are run on it in order, each by the editor's own

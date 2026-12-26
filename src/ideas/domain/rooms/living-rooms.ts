@@ -1,7 +1,6 @@
 import type { RoomListing } from './room-template';
 
-/** Ready-made living rooms, one for each layout: part of ROOM_TEMPLATES (room-templates.ts). Seating faces
- * the furnished wall from across a rug, clear of every door and drawer. */
+/** Ready-made living rooms, one for each layout: part of ROOM_TEMPLATES (room-templates.ts). */
 export const LIVING_ROOMS = [
   {
     id: 'living-media-wall', name: 'Living room with a media wall', layout: 'Storage wall round the TV', room: 'living',

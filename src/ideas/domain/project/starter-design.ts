@@ -10,7 +10,7 @@ export type StarterDesign =
   | { kind: 'piece'; preset: string }
   /** A furniture set the business offers (a whole kitchen, a laundry wall...), placed in the starting room. */
   | { kind: 'set'; set: string }
-  /** A ready-made room the business offers: the room with its furniture sets in it. */
+  /** A ready-made room the business offers: the room with its furniture in it. */
   | { kind: 'room'; room: string };
 
 /** The starter a link asks for, or null. A kind, shape, storage preset (its own ones included, B63), furniture set or room

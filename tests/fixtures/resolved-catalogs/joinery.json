@@ -1747,7 +1747,6 @@
       ],
       "offered": [
         "kitchen-tall-wall",
-        "walk-in-slope-room",
         "living-display",
         "office-window",
         "laundry-cupboard-room",
@@ -1756,9 +1755,6 @@
         "dining-coffee",
         "bathroom-floating",
         "bathroom-laundry",
-        "under-stairs-drawers-room",
-        "under-stairs-shoes-room",
-        "under-stairs-coats-room",
         "under-stairs-desk-room",
         "b:joinery:oak-living"
       ],

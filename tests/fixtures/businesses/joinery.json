@@ -4060,7 +4060,6 @@
     "room-templates": {
       "allow": [
         "kitchen-tall-wall",
-        "walk-in-slope-room",
         "living-display",
         "office-window",
         "laundry-cupboard-room",
@@ -4069,9 +4068,6 @@
         "dining-coffee",
         "bathroom-floating",
         "bathroom-laundry",
-        "under-stairs-drawers-room",
-        "under-stairs-shoes-room",
-        "under-stairs-coats-room",
         "under-stairs-desk-room"
       ],
       "declined": [
@@ -4096,6 +4092,7 @@
         "walk-in-u",
         "walk-in-galley-room",
         "walk-in-dressing-room",
+        "walk-in-slope-room",
         "living-media-wall",
         "living-tv-unit",
         "living-alcoves",
@@ -4134,6 +4131,9 @@
         "bathroom-side",
         "bathroom-slim",
         "under-stairs-room",
+        "under-stairs-drawers-room",
+        "under-stairs-shoes-room",
+        "under-stairs-coats-room",
         "gym-mirror-room",
         "gym-low-room",
         "gym-corner-room",

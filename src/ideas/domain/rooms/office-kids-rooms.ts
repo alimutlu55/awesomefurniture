@@ -1,7 +1,6 @@
 import type { RoomListing } from './room-template';
 
-/** Ready-made home offices and kids' rooms, one for each layout: part of ROOM_TEMPLATES (room-templates.ts). A bed
- * or a chair never stands in front of a drawer or a door, and the door into the room stays clear. */
+/** Ready-made home offices and kids' rooms, one for each layout: part of ROOM_TEMPLATES (room-templates.ts). */
 export const OFFICE_KIDS_ROOMS = [
   {
     id: 'home-office', name: 'Home office with a desk wall', layout: 'Desk wall', room: 'office',

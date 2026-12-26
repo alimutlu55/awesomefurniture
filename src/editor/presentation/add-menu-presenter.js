@@ -11,7 +11,6 @@ import { esc, icon } from '../../kit/presentation/editor-format.js';
 import { createShapeArt } from '../../furniture/presentation/shape-art';
 import { createCatalogArt } from '../../furniture/presentation/catalog-art';
 import { furnitureCatalog } from '../../furniture/domain/catalog-pieces';
-import { roomSize } from '../../ideas/application/projects/starter-layouts';
 import { createFurnitureCatalog } from './furniture-catalog';
 import { tileCategories } from '../../design/domain/furniture/furniture-taxonomy';
 import { presetChoice } from '../../furniture/domain/piece-presets';
@@ -57,7 +56,7 @@ export function createAddMenuPresenter({ studioCtx, $, model, geometry, addCabin
     /** Add furniture, made when it is first opened. */
     const catalogue = () => made ??= createFurnitureCatalog({
         document: $('#pop2').ownerDocument, catalog: furnitureCatalog(studioCtx, offer), pictureOf: createCatalogArt({ studioCtx }),
-        roomLabel: id => offer.rooms.find(room => room.id === id)?.label, roomSize: ({ item }) => item.spec.room ? roomSize(item.spec.room) : {}, allowSketch, ready: readyMade,
+        roomLabel: id => offer.rooms.find(room => room.id === id)?.label, allowSketch, ready: readyMade,
         add({ start, empty }) {
             if ('unit' in start) addUnit(start.unit.key, empty);
             else if ('shape' in start) addCabinet(false, start.shape);
