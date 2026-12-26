@@ -7,7 +7,7 @@ import { interiorFloorOf } from '../wardrobe/carcass';
 import { railDropOf } from '../wardrobe/interior-values';
 import { cabinetDoorLeaves } from '../wardrobe/door-layout';
 import { doorFit, leafClamped } from '../wardrobe/door-fit';
-import { doorTop } from '../wardrobe/door-leaf';
+import { doorHigh } from '../wardrobe/door-leaf';
 import { leafKey } from '../wardrobe/front-styles';
 import { slidingLeaves, type SlidingLeaf } from '../wardrobe/sliding-doors';
 import { fitting, hasTrait, kitchenFrontOpening, ownsFront, type FrontOpening } from '../../../design/domain/wardrobe/fittings';
@@ -216,12 +216,12 @@ function readFronts(studioCtx: StudioContext, design: EditorDesign, faceWidths: 
 export const hungFrontAt = (studioCtx: StudioContext, design: EditorDesign, key: string, faceWidths: readonly FaceWidth[] = []) =>
   piecefronts(studioCtx, design, faceWidths).fronts.find(f => f.leaf === key);
 /** The face of the door chosen under `key`, hung (`bay.row.leaf`) or sliding (`sliding:N`), from the piece's left side and
- * the floor, as it is cut: one that runs up to the piece's top stops a gap under it (doorTop). Undefined: no such door. */
+ * the floor, as it is cut: one that runs up to the piece's top stops a gap under it (doorHigh). Undefined: no such door. */
 export function doorFace(studioCtx: StudioContext, design: EditorDesign, key: string): Box | undefined {
   const of = key.startsWith('sliding:') ? slidingLeaves(studioCtx, design)[Number(key.slice('sliding:'.length))] : hungFrontAt(studioCtx, design, key);
   if (!of) return undefined;
-  const { x0, x1, y0, y1 } = of;
-  return { x0, x1, y0, y1: Number.isFinite(y1) ? y1 : Math.max(...doorTop(studioCtx, design, x0, x1).map(p => p.y)) };
+  const { x0, x1, y0 } = of;
+  return { x0, x1, y0, y1: doorHigh(studioCtx, design, of) };
 }
 
 const isGlassDecor = (studioCtx: StudioContext, id: string) => { try { return getDecor(studioCtx, id).category === 'glass_mirror'; } catch { return false; } };

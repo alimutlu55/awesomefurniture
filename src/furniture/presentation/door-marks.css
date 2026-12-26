@@ -24,6 +24,10 @@
 .fd-misfit{display:flex;flex-direction:column;align-items:center;gap:8px}
 .fd-tag{padding:7px 12px;border-radius:12px;background:#2b2925ed;color:#fff;font:500 13px/17px system-ui;white-space:nowrap;box-shadow:0 3px 12px #21170d33}
 .fd-tag b{font-weight:700}
+/* On a narrow bay the words take lines of their own, and the button has no picture. */
+.fd-tag.narrow,.narrow>.fd-tag{box-sizing:border-box;max-width:100%;padding:6px 8px;font-size:12px;line-height:15px;white-space:normal;text-align:center}
+.narrow>.fd-pill{box-sizing:border-box;max-width:100%;padding:4px 12px;font-size:12px;line-height:15px;white-space:normal}
+.narrow>.fd-pill .ic{display:none}
 .fd-tag.bad{background:#d6383a}
 .fd-pill{pointer-events:auto;display:flex;align-items:center;gap:8px;height:46px;padding:0 18px 0 14px;border:1px solid #9b886880;border-radius:999px;background:rgba(252,250,245,.97);color:#302a20;font:600 13px system-ui;white-space:nowrap;box-shadow:0 3px 12px #49381e26;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .fd-pill .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}

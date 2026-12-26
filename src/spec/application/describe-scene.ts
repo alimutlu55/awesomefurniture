@@ -17,7 +17,7 @@ import { resolveShape, sectionOrigins } from '../../furniture/domain/wardrobe/sh
 import { fixturePlace } from '../../room/domain/fixtures/fixture-place';
 import { openFloorsOf } from '../../furniture/domain/wardrobe/open-floor';
 import { cabinetDoors } from '../../furniture/domain/wardrobe/door-layout';
-import { doorTop } from '../../furniture/domain/wardrobe/door-leaf';
+import { doorHigh } from '../../furniture/domain/wardrobe/door-leaf';
 import { leafKey } from '../../furniture/domain/wardrobe/front-styles';
 import { furnitureTraits } from '../../design/domain/furniture/furniture-traits';
 import { type KitchenSpan, worktopSteps } from '../../furniture/domain/kitchen/kitchen-runs';
@@ -271,7 +271,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       doors: doors.map(d => ({ door: leafKey(d.bay, d.row), leaves: d.of, type: d.of ? state.fronts?.leaves?.[leafKey(d.bay, d.row)]?.type ?? 'hinged' : null,
         // An opening that runs to the piece's top has no top of its own: the door's top edge binds, at its highest.
         from: r1(d.x0), bottom: r1(d.y0), width: r1(d.x1 - d.x0),
-        height: r1((Number.isFinite(d.y1) ? d.y1 : Math.max(...doorTop(studioCtx, state, d.x0, d.x1).map(p => p.y))) - d.y0) })),
+        height: r1(doorHigh(studioCtx, state, d) - d.y0) })),
       // Fitted under a ceiling that comes down, it meets the ceiling: no gap above.
       gaps: { left: gap('left'), right: gap('right'), back: gap('back'), front, top: state.shape?.template === 'room' ? 0 : gap('top') },
       holds, warnings, ...dress,

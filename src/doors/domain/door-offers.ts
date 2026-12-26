@@ -13,15 +13,16 @@ import { DOOR_LIMITS, autoLeafCount, type DoorArea } from '../../furniture/domai
 import { doorFit } from '../../furniture/domain/wardrobe/door-fit';
 import { doorBuildProblem } from './door-build';
 import { coverProblem } from '../../furniture/domain/wardrobe/door-contents';
-import { areaOf, chunks, columns, hang, keptDoor } from './door-plans';
+import { areaOf, chunks, columns, hang, keptDoor, topOver, type TopEdge } from './door-plans';
 import { doorAt, type DoorShapeResult } from '../../furniture/domain/wardrobe/door-shaping';
 import { leafKey, resolveFronts } from '../../furniture/domain/wardrobe/front-styles';
 import { slides, slidingProblem } from '../../furniture/domain/wardrobe/sliding-doors';
 import { standsInRuns } from '../../design/domain/furniture/furniture-traits';
 
 type Design = EditorDesign;
-/** An opening, by its first space (bay.row), with where it is on the front (from the left outer face and the floor, cm). */
-interface Opening { readonly key: string; readonly openings: readonly DoorOpening[]; readonly area: DoorArea }
+/** An opening, by its first space (bay.row), with where it is on the front (from the left outer face and the floor, cm) and
+ * its upper edge, which follows the piece's top. */
+interface Opening { readonly key: string; readonly openings: readonly DoorOpening[]; readonly area: DoorArea; readonly top: TopEdge }
 /** An open space and the leaves its doors would have. */
 export interface DoorOffer extends Opening { readonly leaves: number }
 /** An open space hinged doors do not fit: what it is too much of, its size, and whether sliding doors would close it. */
@@ -44,13 +45,14 @@ const mayTurnCorner = (design: Design, width: number, leaves: number, reveal: nu
 /** What a hinged door as hung is too much of to hang true: each leaf's width, or its height; nothing when it hangs true. */
 export function doorFault(studioCtx: StudioContext, design: Design, door: { readonly openings: readonly DoorOpening[]; readonly of: number }): Pick<DoorFault, 'problem' | 'size'> | undefined {
   if (door.of < 1) return undefined;
-  const area = areaOf(design, door.openings), { reveal } = doorFit(studioCtx, design), width = area.x1 - area.x0, wide = each(width, door.of, reveal), tall = area.y1 - area.y0;
+  const area = areaOf(studioCtx, design, door.openings), { reveal } = doorFit(studioCtx, design), width = area.x1 - area.x0, wide = each(width, door.of, reveal), tall = area.y1 - area.y0;
   return wide > DOOR_LIMITS.width + OVER && !mayTurnCorner(design, width, door.of, reveal) ? { problem: 'wide', size: wide } : tooTallForDoors(tall) ? { problem: 'tall', size: tall } : undefined;
 }
 
-const opening = (design: Design, openings: readonly DoorOpening[]): Opening => {
+const opening = (studioCtx: StudioContext, design: Design, openings: readonly DoorOpening[]): Opening => {
   const lead = [...openings].sort((a, b) => a.bay - b.bay || a.row - b.row)[0]!;
-  return { key: leafKey(lead.bay, lead.row), openings, area: areaOf(design, openings) };
+  const area = areaOf(studioCtx, design, openings);
+  return { key: leafKey(lead.bay, lead.row), openings, area, top: topOver(studioCtx, design, area) };
 };
 
 export function doorOffers(studioCtx: StudioContext, design: Design, widths: readonly number[]): DoorOffers {
@@ -60,15 +62,15 @@ export function doorOffers(studioCtx: StudioContext, design: Design, widths: rea
   const open = doors.filter(d => design.doors === 'none' || d.of === 0).flatMap(d => d.openings).filter(o => !coverProblem(studioCtx, design, widths, [o], built));
   const offers: DoorOffer[] = [], misfits: DoorMisfit[] = [], faults: DoorFault[] = [], all = doorSpaces(studioCtx, design, widths).length;
   for (const run of columns(open, across)) {
-    const whole = opening(design, run), width = whole.area.x1 - whole.area.x0;
+    const whole = opening(studioCtx, design, run), width = whole.area.x1 - whole.area.x0;
     if (tooWideForDoors(width, reveal)) {
       misfits.push({ ...whole, problem: 'wide', size: width, sliding: run.length === all && !slidingProblem(studioCtx, design) });
       continue;
     }
     const blocks = chunks(studioCtx, design, run);
-    offers.push(...blocks.map(b => ({ ...opening(design, b), leaves: autoLeafCount(width, reveal) })));
+    offers.push(...blocks.map(b => ({ ...opening(studioCtx, design, b), leaves: autoLeafCount(width, reveal) })));
     for (const o of run.filter(q => !blocks.some(b => b.includes(q)))) {
-      const one = opening(design, [o]), height = one.area.y1 - one.area.y0;
+      const one = opening(studioCtx, design, [o]), height = one.area.y1 - one.area.y0;
       if (tooTallForDoors(height)) misfits.push({ ...one, problem: 'tall', size: height, sliding: all === 1 && !slidingProblem(studioCtx, design) });
     }
   }
@@ -76,7 +78,7 @@ export function doorOffers(studioCtx: StudioContext, design: Design, widths: rea
     // A flap or a fixed panel is not hung by its side: its own fit rule speaks for it (front-type-fit.ts).
     if ((settings[leafKey(d.bay, d.row)]?.type ?? 'hinged') !== 'hinged') continue;
     const fault = doorFault(studioCtx, design, d);
-    if (fault) faults.push({ ...opening(design, d.openings), ...fault, leaves: d.of });
+    if (fault) faults.push({ ...opening(studioCtx, design, d.openings), ...fault, leaves: d.of });
   }
   return { offers, misfits, faults };
 }

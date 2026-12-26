@@ -48,7 +48,7 @@ export const HINGE_SIDES = { left: 'Its hinges are on the left edge, its handle 
 
 /** The door from a space to each other it can reach over: the spaces it closes and its size. */
 const doorTo = (design: EditorDesign, offer: StepOffer, door = '') => Object.fromEntries(spacesOf(design, offer).flatMap(to => {
-  const over = spacesBetween(offer.studioCtx, design, rulesOf(offer, design).widths(), door, to), area = over && areaOf(design, over);
+  const over = spacesBetween(offer.studioCtx, design, rulesOf(offer, design).widths(), door, to), area = over && areaOf(offer.studioCtx, design, over);
   return area ? [[to, `Closes ${over.map(o => leafKey(o.bay, o.row)).join(', ')}: ${r1(area.x1 - area.x0)} × ${r1(area.y1 - area.y0)} cm.`]] : [];
 }));
 

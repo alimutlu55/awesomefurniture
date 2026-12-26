@@ -5,7 +5,7 @@ import { wardrobePanelThickness } from './carcass';
 import type { DoorColumns } from './door-columns';
 import { joinsWithin, rectangular } from './door-groups';
 import { cabinetDoors, cabinetOpenings, doorJoinAcross, doorSpaces, type CabinetDoor, type DoorOpening } from './door-layout';
-import { autoLeafCount, doorTop } from './door-leaf';
+import { autoLeafCount, doorHigh } from './door-leaf';
 import { doorFit } from './door-fit';
 import { sizeProblem } from './door-shaping';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
@@ -33,7 +33,7 @@ function movedWith(studioCtx: StudioContext, before: EditorDesign, after: Editor
 }
 /** A space as far up as the piece goes over it: what stood over a new, lower top stands nowhere now. */
 const underTop = (studioCtx: StudioContext, design: EditorDesign) => (o: DoorOpening): DoorOpening =>
-  Number.isFinite(o.y1) ? o : { ...o, y1: Math.max(...doorTop(studioCtx, design, o.x0, o.x1).map(p => p.y)) };
+  ({ ...o, y1: doorHigh(studioCtx, design, o) });
 /** The doors that close `members` between them where no one door can: each over the most spaces that make a rectangle a door
  * hangs on, from the lowest. */
 function doorsOver(studioCtx: StudioContext, design: EditorDesign, members: readonly DoorOpening[], reach: number): DoorOpening[][] {

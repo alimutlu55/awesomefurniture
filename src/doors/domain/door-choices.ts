@@ -15,19 +15,16 @@ import { doorFit } from '../../furniture/domain/wardrobe/door-fit';
 import { doorBuildProblem } from './door-build';
 import { coverProblem } from '../../furniture/domain/wardrobe/door-contents';
 import { leafWidthProblem, tooWideForDoors } from './door-offers';
-import { areaOf, chunks, columns, halves, hang, keptDoor, type Block } from './door-plans';
+import { areaOf, chunks, columns, halves, hang, keptDoor, topOver, type Block, type TopEdge } from './door-plans';
 import type { DoorShapeResult } from '../../furniture/domain/wardrobe/door-shaping';
 import { leafKey, resolveFronts } from '../../furniture/domain/wardrobe/front-styles';
 import { slides } from '../../furniture/domain/wardrobe/sliding-doors';
-import { outerPolyline, resolveShape } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
-import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
 
 type Design = EditorDesign;
 /** Part of the front one choice closes: the spaces one above another, or all a door joined over a partition covers. */
 export interface DoorColumn {
   readonly key: string; readonly openings: readonly DoorOpening[]; readonly area: DoorArea;
-  /** Its upper edge, left to right: level, or the piece's own top where that slopes or steps down into it. */
-  readonly top: readonly { readonly x: number; readonly y: number }[];
+  readonly top: TopEdge;
 }
 export type ColumnDoors = 'none' | 'left' | 'right' | 'pair' | 'split';
 /** A way to close a column: the fronts it makes of the piece, and whether the piece has them now. */
@@ -46,16 +43,6 @@ const hungOn = (studioCtx: StudioContext, design: Design, widths: readonly numbe
   design.doors === 'none' ? [] : cabinetDoors(studioCtx, design, widths).filter(d => d.of > 0);
 const signature = (doors: readonly (readonly DoorOpening[])[]) => doors.map(d => d.map(keyOf).sort().join('+')).sort().join(' ');
 
-/** The upper edge of `area`, never over the piece's own top. */
-function topOf(studioCtx: StudioContext, design: Design, { x0, x1, y1 }: DoorArea): DoorColumn['top'] {
-  const line = outerPolyline(resolveShape(studioCtx, design), x0, x1, wardrobePanelThickness(studioCtx, design));
-  return line.flatMap((p, i) => {
-    const q = line[i + 1], at = { x: p.x, y: Math.min(p.y, y1) };
-    // Where the piece's top passes the area's own upper edge, the edge turns.
-    return q && (p.y - y1) * (q.y - y1) < 0 ? [at, { x: p.x + (q.x - p.x) * (y1 - p.y) / (q.y - p.y), y: y1 }] : [at];
-  });
-}
-
 /** How high a column's upper edge is at `x`. */
 export function topAt({ top }: Pick<DoorColumn, 'top'>, x: number): number {
   const i = top.findIndex((p, k) => k > 0 && x <= p.x), a = top[Math.max(0, i - 1)]!, b = top[i]!;
@@ -73,8 +60,8 @@ export function doorColumns(studioCtx: StudioContext, design: Design, widths: re
   const rest = runs.flatMap(run => columns(run.filter(o => !joined.some(d => covers(d, o))), across));
   return [...joined, ...rest].map(openings => {
     const lead = [...openings].sort((a, b) => a.bay - b.bay || a.row - b.row)[0]!;
-    const area = areaOf(design, openings);
-    return { key: keyOf(lead), openings, area, top: topOf(studioCtx, design, area) };
+    const area = areaOf(studioCtx, design, openings);
+    return { key: keyOf(lead), openings, area, top: topOver(studioCtx, design, area) };
   }).filter(({ openings, area }) => hung.some(d => d.openings.some(o => covers(openings, o)))
     || (!tooWideForDoors(area.x1 - area.x0, reveal) && chunks(studioCtx, design, openings).length > 0))
     .sort((a, b) => a.area.x0 - b.area.x0 || a.area.y0 - b.area.y0);
@@ -86,7 +73,7 @@ function blocksOf(studioCtx: StudioContext, design: Design, { openings }: DoorCo
   const one = columns(openings, doorJoinAcross(studioCtx, design)).length === 1;
   if (id !== 'split') return one ? chunks(studioCtx, design, openings) : [[...openings]];
   if (!one || openings.length < 2) return undefined;
-  const [lower, upper] = halves(design, openings).map(half => half.length ? chunks(studioCtx, design, half) : []) as [DoorOpening[][], DoorOpening[][]];
+  const [lower, upper] = halves(studioCtx, design, openings).map(half => half.length ? chunks(studioCtx, design, half) : []) as [DoorOpening[][], DoorOpening[][]];
   return lower.length && upper.length ? [...lower, ...upper] : undefined;
 }
 

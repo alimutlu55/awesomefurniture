@@ -1,5 +1,5 @@
 import type { DoorArea } from '../../furniture/domain/wardrobe/door-leaf';
-import type { DoorColumn } from '../domain/door-choices';
+import { topAt, type DoorColumn } from '../domain/door-choices';
 import type { ScreenPoint } from './door-mode.ports';
 import type { ViewFollowers } from '../../kit/presentation/view-followers';
 import { icon } from '../../kit/presentation/editor-format.js';
@@ -7,10 +7,12 @@ import { icon } from '../../kit/presentation/editor-format.js';
 const NS = 'http://www.w3.org/2000/svg';
 /** A column whose doors can be chosen, a space too large for doors, a door that has become too large, and a board being placed. */
 export interface ColumnMark extends Pick<DoorColumn, 'key' | 'area' | 'top'> { readonly open: boolean; readonly chosen: boolean }
-export interface MisfitMark { readonly key: string; readonly area: DoorArea; readonly size: string; readonly problem: 'wide' | 'tall'; readonly board: 'divider' | 'shelf' | null; readonly slide: boolean }
-export interface FaultMark { readonly key: string; readonly area: DoorArea; readonly leaves: number; readonly size: string; readonly problem: 'wide' | 'tall' }
-export interface PlacingMark {
-  readonly kind: 'divider' | 'shelf'; readonly at: number; readonly area: DoorArea; readonly stopped: boolean;
+/** A stretch of the front and its upper edge, as the piece's top runs over it. */
+type Outlined = Pick<DoorColumn, 'area' | 'top'>;
+export interface MisfitMark extends Outlined { readonly key: string; readonly size: string; readonly problem: 'wide' | 'tall'; readonly board: 'divider' | 'shelf' | null; readonly slide: boolean }
+export interface FaultMark extends Outlined { readonly key: string; readonly leaves: number; readonly size: string; readonly problem: 'wide' | 'tall' }
+export interface PlacingMark extends Outlined {
+  readonly kind: 'divider' | 'shelf'; readonly at: number; readonly stopped: boolean;
   readonly sides: readonly { readonly size: string; readonly leaves: number; readonly problem?: 'wide' | 'tall' | undefined }[];
 }
 export interface DoorMarksShown { readonly columns: readonly ColumnMark[]; readonly misfits: readonly MisfitMark[]; readonly faults: readonly FaultMark[]; readonly placing: PlacingMark | null }
@@ -34,6 +36,8 @@ export interface DoorMarksPorts {
 const doors = (n: number) => n === 1 ? '1 door' : n + ' doors';
 /** How far in front of the carcass the marks lie: on the doors' faces. */
 const FACE = -2;
+/** The narrowest a label on a bay gets, and from where a button on it has room for its words beside its picture (px). */
+const LEAST_LABEL = 46, WIDE_LABEL = 150;
 
 /**
  * What Fronts draws over the chosen piece: the outline of each column still open, and the column chosen lit; on a space too
@@ -54,24 +58,37 @@ export function createDoorMarks(ports: DoorMarksPorts) {
   const path = (cls: string) => { const el = doc.createElementNS(NS, 'path'); el.setAttribute('class', cls); svg.append(el); return el; };
   const at = (el: HTMLElement, x: number, y: number) => { el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; };
   const line = (points: readonly ScreenPoint[], closed = false) => points.some(p => p.behind) ? '' : 'M' + points.map(p => p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join('L') + (closed ? 'Z' : '');
-  const corners = (a: DoorArea, by = 0) => [[a.x0 + by, a.y0 + by], [a.x1 - by, a.y0 + by], [a.x1 - by, a.y1 - by], [a.x0 + by, a.y1 - by]].map(([x, y]) => ports.frontScreen(x!, y!, FACE));
-  /** The outline of a column: its foot and sides, and its upper edge as the piece's top runs. */
-  const around = ({ area: a, top }: ColumnMark, by: number) => [{ x: a.x1 - by, y: a.y0 + by }, { x: a.x0 + by, y: a.y0 + by },
-    ...top.map(p => ({ x: Math.min(a.x1 - by, Math.max(a.x0 + by, p.x)), y: p.y - by }))].map(p => ports.frontScreen(p.x, p.y, FACE));
+  /** The outline of a stretch of the front, `by` inside it: its foot and sides, and its upper edge as the piece's top runs. */
+  const around = ({ area: a, top }: Outlined, by: number) => {
+    const x0 = a.x0 + by, x1 = a.x1 - by, under = (x: number, y = topAt({ top }, x)) => ({ x, y: Math.min(y, a.y1) - by });
+    return [{ x: x1, y: a.y0 + by }, { x: x0, y: a.y0 + by }, under(x0), ...top.filter(p => p.x > x0 && p.x < x1).map(p => under(p.x, p.y)), under(x1)]
+      .map(p => ports.frontScreen(p.x, p.y, FACE));
+  };
   /** The middle of the part of an area in view, over the toolbar, and how wide it is there. */
   function middle(a: DoorArea) {
     const x = (a.x0 + a.x1) / 2, top = ports.frontScreen(x, a.y1, FACE), low = ports.frontScreen(x, a.y0, FACE), box = view.getBoundingClientRect();
     const keep = (v: number) => Math.min(box.height - ports.foot() - 40, Math.max(64, v)), y = (keep(top.y) + keep(low.y)) / 2;
     const part = low.y === top.y ? .5 : (y - top.y) / (low.y - top.y), h = a.y1 - (a.y1 - a.y0) * part;
     const left = ports.frontScreen(a.x0, h, FACE), right = ports.frontScreen(a.x1, h, FACE);
-    return { x: (left.x + right.x) / 2, y };
+    return { x: (left.x + right.x) / 2, y, wide: Math.abs(right.x - left.x) };
   }
+  /** A label in the middle of its own stretch of the front, no wider than that: two side by side never cover each other. */
+  function label(el: HTMLElement, { area, top }: Outlined) {
+    const m = middle({ ...area, y1: Math.min(area.y1, topAt({ top }, (area.x0 + area.x1) / 2)) }), wide = Math.max(LEAST_LABEL, Math.floor(m.wide - 6));
+    el.style.maxWidth = wide + 'px'; el.classList.toggle('narrow', wide < WIDE_LABEL);
+    at(el, m.x, m.y);
+  }
+  /** The line where the two doors of an area meet. */
+  const seamOf = ({ area, top }: Outlined, by: number) => {
+    const x = (area.x0 + area.x1) / 2;
+    return line([ports.frontScreen(x, area.y0 + by, FACE), ports.frontScreen(x, Math.min(topAt({ top }, x), area.y1) - by, FACE)]);
+  };
   /** The outline of an area's doors: dashed, a line where two of them meet. */
-  function outline(area: DoorArea, leaves: number) {
+  function outline(area: DoorArea, top: Outlined['top'], leaves: number) {
     const edge = path('fd-edge'), seam = leaves > 1 ? path('fd-seam') : null;
     placers.push(() => {
-      edge.setAttribute('d', line(corners(area, 1), true));
-      seam?.setAttribute('d', line(Array.from({ length: 2 }, (_, i) => ports.frontScreen((area.x0 + area.x1) / 2, i ? area.y1 - 1 : area.y0 + 1, FACE))));
+      edge.setAttribute('d', line(around({ area, top }, 1), true));
+      seam?.setAttribute('d', seamOf({ area, top }, 1));
     });
   }
   function draw(now: DoorMarksShown) {
@@ -88,33 +105,33 @@ export function createDoorMarks(ports: DoorMarksPorts) {
       nodes.push(button);
       placers.push(() => { const m = middle(area); at(button, m.x, m.y); face.setAttribute('d', line(around(column, chosen ? .8 : 2.5), true)); });
     });
-    for (const { key, area, size, problem, board, slide } of now.misfits) {
+    for (const { key, area, top, size, problem, board, slide } of now.misfits) {
       const card = doc.createElement('div');
       card.className = 'fd-misfit'; card.dataset.key = key;
       const tag = doc.createElement('span');
-      tag.className = 'fd-tag'; tag.append(text('b', '', size), ' ', text('span', '', problem === 'wide' ? 'too wide for doors' : 'too tall for doors'));
+      tag.className = 'fd-tag'; tag.append(text('b', '', size), ' ', text('span', '', problem === 'wide' ? 'too wide for doors' : 'too tall for one door'));
       card.append(tag);
       const pill = (name: string, art: string, words: string, run: () => void) => {
         const button = doc.createElement('button');
         button.type = 'button'; button.className = 'fd-pill'; button.dataset.doorHelp = name; button.innerHTML = icon(art);
-        button.append(text('span', '', words)); button.onclick = run;
+        button.append(text('span', '', words)); button.setAttribute('aria-label', words); button.onclick = run;
         card.append(button);
       };
       if (board) pill(board, 'add-' + board, board === 'divider' ? 'Add divider' : 'Add shelf', () => ports.board(key, board));
       if (slide) pill('sliding', 'slide-doors', 'Sliding doors', () => ports.slide());
       nodes.push(card);
       const edge = path('fd-edge faint');
-      placers.push(() => { const m = middle(area); at(card, m.x, m.y); edge.setAttribute('d', line(corners(area, 1), true)); });
+      placers.push(() => { label(card, { area, top }); edge.setAttribute('d', line(around({ area, top }, 1), true)); });
     }
-    for (const { area, leaves, size, problem } of now.faults) {
+    for (const { area, top, leaves, size, problem } of now.faults) {
       const face = path('fd-fault'), seam = leaves > 1 ? path('fd-fault-seam') : null, tag = doc.createElement('span');
       tag.className = 'fd-tag bad';
       tag.append(text('b', '', size), ' ', ...(leaves > 1 && problem === 'wide' ? [text('span', '', 'each'), ' '] : []), text('span', '', problem === 'wide' ? 'too wide' : 'too tall'));
       nodes.push(tag);
       placers.push(() => {
-        face.setAttribute('d', line(corners(area, .4), true));
-        seam?.setAttribute('d', line([ports.frontScreen((area.x0 + area.x1) / 2, area.y0, FACE), ports.frontScreen((area.x0 + area.x1) / 2, area.y1, FACE)]));
-        const m = middle(area); at(tag, m.x, m.y);
+        face.setAttribute('d', line(around({ area, top }, .4), true));
+        seam?.setAttribute('d', seamOf({ area, top }, 0));
+        label(tag, { area, top });
       });
     }
     if (now.placing) nodes.push(...drawBoard(now.placing));
@@ -125,11 +142,11 @@ export function createDoorMarks(ports: DoorMarksPorts) {
     if (now.placing && !grip.isConnected) layer.append(grip);
   }
   /** The board while it is placed: its front edge and side in blue, its grip, and each side's size and doors. */
-  function drawBoard({ kind, at: place, area, sides, stopped }: PlacingMark): HTMLElement[] {
+  function drawBoard({ kind, at: place, area, top, sides, stopped }: PlacingMark): HTMLElement[] {
     const across = kind === 'divider';
     sides.forEach((side, i) => {
       if (side.problem || !side.leaves) return;
-      outline(across ? { ...area, ...(i ? { x0: place } : { x1: place }) } : { ...area, ...(i ? { y0: place } : { y1: place }) }, side.leaves);
+      outline(across ? { ...area, ...(i ? { x0: place } : { x1: place }) } : { ...area, ...(i ? { y0: place } : { y1: place }) }, top, side.leaves);
     });
     const plane = path('fd-board-side'), edge = path('fd-board-edge');
     if (stopped) for (const el of [plane, edge]) el.classList.add('bad');

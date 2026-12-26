@@ -335,35 +335,41 @@ const thicknessCm = (studioCtx: StudioContext, id: string) => { try { return get
 /** Infill thickness in an aluminium frame: glass or mirror, else the frame's board. Centimetres. */
 export const infillCm = (studioCtx: StudioContext, decorId: string) => isGlass(studioCtx, decorId) ? FRAME.infill.glass : FRAME.infill.board;
 
-/** Why a design cannot have sliding doors as `change` would set them, in a sentence; undefined when it can. */
-export function slidingProblem(studioCtx: StudioContext, design: SlidingDesign, change: SlidingFronts = {}): string | undefined {
-  if (!takesSlidingDoors(design)) return 'Kitchen units take hinged or lift-up fronts, not sliding doors.';
-  if (!isRegularShape(design.shape)) return 'Sliding doors run on a straight track: they need a flat top, and this piece\'s top is shaped.';
-  if (hasRoundedCorner(design)) return 'Sliding doors run on a straight track past square corners: make the piece\'s corners square first.';
-  if (design.d < SLIDING_LIMITS.depth - 1e-9) return `A sliding track needs a piece at least ${SLIDING_LIMITS.depth} cm deep; this one is ${round(design.d)} cm.`;
+/** Why a design cannot have sliding doors as `change` would set them: in a sentence, and what it needs in the few words a card holds. */
+interface SlidingRefusal { readonly why: string; readonly needs: string }
+function refusal(studioCtx: StudioContext, design: SlidingDesign, change: SlidingFronts = {}): SlidingRefusal | undefined {
+  const no = (needs: string, why: string): SlidingRefusal => ({ needs, why });
+  if (!takesSlidingDoors(design)) return no('Not on kitchen units', 'Kitchen units take hinged or lift-up fronts, not sliding doors.');
+  if (!isRegularShape(design.shape)) return no('Needs a flat top', 'Sliding doors run on a straight track: they need a flat top, and this piece\'s top is shaped.');
+  if (hasRoundedCorner(design)) return no('Needs square corners', 'Sliding doors run on a straight track past square corners: make the piece\'s corners square first.');
+  if (design.d < SLIDING_LIMITS.depth - 1e-9) return no('Needs a deeper piece', `A sliding track needs a piece at least ${SLIDING_LIMITS.depth} cm deep; this one is ${round(design.d)} cm.`);
   const { x0, x1 } = slidingSpan(studioCtx, design);
-  if (x1 - x0 > SLIDING_LIMITS.span + 1e-9) return `A sliding track runs ${SLIDING_LIMITS.span} cm at most; this front is ${round(x1 - x0)} cm. Split it into two pieces.`;
+  if (x1 - x0 > SLIDING_LIMITS.span + 1e-9) return no('Too wide for one track', `A sliding track runs ${SLIDING_LIMITS.span} cm at most; this front is ${round(x1 - x0)} cm. Split it into two pieces.`);
   const counts = slidingLeafCounts(studioCtx, design);
-  if (!counts.length) return `Two sliding leaves need a front at least ${round(2 * SLIDING_LIMITS.leafWidth.min - SLIDING_LIMITS.overlap + 2 * (wardrobePanelThickness(studioCtx, design) + SLIDING_LIMITS.side))} cm wide.`;
+  if (!counts.length) return no('Needs a wider piece', `Two sliding leaves need a front at least ${round(2 * SLIDING_LIMITS.leafWidth.min - SLIDING_LIMITS.overlap + 2 * (wardrobePanelThickness(studioCtx, design) + SLIDING_LIMITS.side))} cm wide.`);
   const setup = slidingSetup(studioCtx, design, change), { y0, y1 } = slidingHeights(studioCtx, design, setup);
   if (leafDepthOf(studioCtx, design, setup) + .3 > setup.system.lane + 1e-9 && design.construction?.panelThicknessMm !== undefined) {
-    return 'The sliding tracks need clearance between the leaves. Choose a thinner board or aluminium frames.';
+    return no('Needs thinner doors', 'The sliding tracks need clearance between the leaves. Choose a thinner board or aluminium frames.');
   }
-  if (y1 - y0 > SLIDING_LIMITS.leafHeight + 1e-9) return `A sliding leaf is ${SLIDING_LIMITS.leafHeight} cm tall at most; these would be ${round(y1 - y0)} cm. Make the piece lower.`;
-  if (y1 - y0 < 30) return 'This piece is too low for sliding doors.';
+  if (y1 - y0 > SLIDING_LIMITS.leafHeight + 1e-9) return no('Needs a lower piece', `A sliding leaf is ${SLIDING_LIMITS.leafHeight} cm tall at most; these would be ${round(y1 - y0)} cm. Make the piece lower.`);
+  if (y1 - y0 < 30) return no('Needs a taller piece', 'This piece is too low for sliding doors.');
   const g = setup.system.grooves, deepest = Math.max(g.head.depth, g.floor.depth);
   // The head track is let into the top, which may be a board of its own; the floor track into the base.
   if (topThickness(studioCtx, design) - g.head.depth < g.minBoard - 1e-9 || wardrobePanelThickness(studioCtx, design) - g.floor.depth < g.minBoard - 1e-9)
-    return `The tracks are let into ${round(deepest * 10)} mm grooves in the top and base: they need boards at least ${round((deepest + g.minBoard) * 10)} mm thick.`;
+    return no('Needs thicker boards', `The tracks are let into ${round(deepest * 10)} mm grooves in the top and base: they need boards at least ${round((deepest + g.minBoard) * 10)} mm thick.`);
   const leaves = change.leaves ?? design.fronts?.sliding?.leaves;
   if (leaves !== undefined && !counts.includes(leaves)) {
     const each = slidingLeafWidth(x1 - x0, leaves);
-    return `${leaves} leaves would each be ${round(each)} cm wide; a sliding leaf is ${SLIDING_LIMITS.leafWidth.min} to ${SLIDING_LIMITS.leafWidth.max} cm. This front takes ${counts.join(', ')}.`;
+    return no('Needs another number of doors', `${leaves} leaves would each be ${round(each)} cm wide; a sliding leaf is ${SLIDING_LIMITS.leafWidth.min} to ${SLIDING_LIMITS.leafWidth.max} cm. This front takes ${counts.join(', ')}.`);
   }
   const tracks = change.tracks ?? design.fronts?.sliding?.tracks;
-  if (tracks === 3 && setup.leaves !== 3) return 'Three tracks carry three leaves, one on each. Choose 3 leaves first.';
+  if (tracks === 3 && setup.leaves !== 3) return no('Needs 3 doors', 'Three tracks carry three leaves, one on each. Choose 3 leaves first.');
   return undefined;
 }
+/** Why a design cannot have sliding doors as `change` would set them, in a sentence; undefined when it can. */
+export const slidingProblem = (studioCtx: StudioContext, design: SlidingDesign, change?: SlidingFronts): string | undefined => refusal(studioCtx, design, change)?.why;
+/** The same in the few words its card holds ("Needs a flat top"). */
+export const slidingNeeds = (studioCtx: StudioContext, design: SlidingDesign): string | undefined => refusal(studioCtx, design)?.needs;
 const round = (v: number) => Math.round(v * 10) / 10;
 
 /** Where each leaf stands when the piece is shown open, as a shift along the front from where it closes (cm): every

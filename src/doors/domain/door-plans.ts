@@ -6,13 +6,15 @@
 import type { LeafSettings } from '../../design/domain/wardrobe/front-settings';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { doorSpaces, cabinetDoors, doorJoinAcross, type CabinetDoor, type DoorOpening } from '../../furniture/domain/wardrobe/door-layout';
-import { autoLeafCount, type DoorArea } from '../../furniture/domain/wardrobe/door-leaf';
+import { autoLeafCount, doorHigh, type DoorArea } from '../../furniture/domain/wardrobe/door-leaf';
 import { doorFit } from '../../furniture/domain/wardrobe/door-fit';
 import { groupOf, groupOpenings, joinsWithin, neighbourOpening } from '../../furniture/domain/wardrobe/door-groups';
 import { coverProblem } from '../../furniture/domain/wardrobe/door-contents';
 import { doorsHung, look, noDoorProblem, sagProblem, shortProblem, sizeProblem, type DoorShapeResult } from '../../furniture/domain/wardrobe/door-shaping';
 import { leafKey, parseLeafKey, resolveFronts } from '../../furniture/domain/wardrobe/front-styles';
 import { doorBuildProblem } from './door-build';
+import { outerPolyline, resolveShape } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
+import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
 import { interiorOf } from '../../furniture/domain/interior/interior';
 import { hasTrait } from '../../design/domain/wardrobe/fittings';
 
@@ -23,7 +25,6 @@ type Leaves = Record<string, LeafSettings>;
 export interface Block { readonly openings: readonly DoorOpening[]; readonly kept?: LeafSettings }
 
 const first = (a: DoorOpening, b: DoorOpening) => a.bay - b.bay || a.row - b.row;
-const topOf = (design: Design, y: number) => Number.isFinite(y) ? y : design.h;
 
 /** The fronts with exactly these doors. Every space keeps its look (hinge kind, decor); a new door takes its first
  * space's and is hung with the leaves its width needs; a kept door keeps its count, hinge side and leaves' own settings. */
@@ -73,12 +74,12 @@ export function chunks(studioCtx: StudioContext, design: Design, run: readonly D
     const best: Plan[] = [{ covered: 0, square: 0, blocks: [] }];
     for (let end = 1; end <= run.length; end++) {
         let winner = best[end - 1]!, clear = 0;
-        const top = topOf(design, run[end - 1]!.y1);
+        const top = doorHigh(studioCtx, design, run[end - 1]!);
         for (let start = end - 1; start >= 0; start--) {
             const bottom = run[start]!, edges = [bottom, run[end - 1]!];
             if (sagProblem(studioCtx, design, edges)) break;
-            clear += topOf(design, bottom.y1) - bottom.y0;
-            if (shortProblem(design, edges)) continue;
+            clear += doorHigh(studioCtx, design, bottom) - bottom.y0;
+            if (shortProblem(studioCtx, design, edges)) continue;
             const prev = best[start]!, covered = prev.covered + clear, square = prev.square + (top - bottom.y0) ** 2;
             const fewer = prev.blocks.length + 1 - winner.blocks.length;
             if (covered > winner.covered + 1e-6 || (Math.abs(covered - winner.covered) < 1e-6
@@ -91,21 +92,21 @@ export function chunks(studioCtx: StudioContext, design: Design, run: readonly D
     return best[run.length]!.blocks;
 }
 /** A column split in two at the board nearest its middle: the spaces below it and above it. */
-export function halves(design: Design, run: readonly DoorOpening[]): [DoorOpening[], DoorOpening[]] {
-    if (run.length < 2) return (run[0]!.y0 + topOf(design, run[0]!.y1)) / 2 <= design.h / 2 ? [[...run], []] : [[], [...run]];
-    const mid = (run[0]!.y0 + topOf(design, run[run.length - 1]!.y1)) / 2;
+export function halves(studioCtx: StudioContext, design: Design, run: readonly DoorOpening[]): [DoorOpening[], DoorOpening[]] {
+    if (run.length < 2) return (run[0]!.y0 + doorHigh(studioCtx, design, run[0]!)) / 2 <= design.h / 2 ? [[...run], []] : [[], [...run]];
+    const mid = (run[0]!.y0 + doorHigh(studioCtx, design, run[run.length - 1]!)) / 2;
     let at = 1;
     for (let i = 2; i < run.length; i++) if (Math.abs(run[i]!.y0 - mid) < Math.abs(run[at]!.y0 - mid)) at = i;
     return [run.slice(0, at), run.slice(at)];
 }
 
 export type DoorLayoutId = 'none' | 'bay' | 'split' | 'lower' | 'space';
-const LAYOUTS: readonly { readonly id: DoorLayoutId; readonly name: string; readonly means: string; readonly plan: (design: Design, runs: DoorOpening[][]) => DoorOpening[][] }[] = [
+const LAYOUTS: readonly { readonly id: DoorLayoutId; readonly name: string; readonly means: string; readonly plan: (studioCtx: StudioContext, design: Design, runs: DoorOpening[][]) => DoorOpening[][] }[] = [
     { id: 'none', name: 'No doors', means: 'No doors: every space is open.', plan: () => [] },
-    { id: 'bay', name: '1 per bay', means: 'One door (or a pair) over each bay from bottom to top, its shelves behind it.', plan: (_design, runs) => runs },
-    { id: 'split', name: 'Top & bottom', means: 'An upper and a lower door on each bay, meeting at the board nearest its middle.', plan: (design, runs) => runs.flatMap(run => halves(design, run).filter(h => h.length)) },
-    { id: 'lower', name: 'Lower only', means: 'A door on the lower part of each bay, up to the board nearest its middle; the upper part stays open.', plan: (design, runs) => runs.map(run => halves(design, run)[0]) },
-    { id: 'space', name: '1 per space', means: 'A door of its own on every space between two boards.', plan: (_design, runs) => runs.flat().map(o => [o]) },
+    { id: 'bay', name: '1 per bay', means: 'One door (or a pair) over each bay from bottom to top, its shelves behind it.', plan: (_studioCtx, _design, runs) => runs },
+    { id: 'split', name: 'Top & bottom', means: 'An upper and a lower door on each bay, meeting at the board nearest its middle.', plan: (studioCtx, design, runs) => runs.flatMap(run => halves(studioCtx, design, run).filter(h => h.length)) },
+    { id: 'lower', name: 'Lower only', means: 'A door on the lower part of each bay, up to the board nearest its middle; the upper part stays open.', plan: (studioCtx, design, runs) => runs.map(run => halves(studioCtx, design, run)[0]) },
+    { id: 'space', name: '1 per space', means: 'A door of its own on every space between two boards.', plan: (_studioCtx, _design, runs) => runs.flat().map(o => [o]) },
 ];
 
 /** What each layout hangs, in words. */
@@ -113,8 +114,19 @@ export const DOOR_LAYOUT_MEANS = Object.fromEntries(LAYOUTS.map(l => [l.id, l.me
 
 /** A layout offered for a cabinet: its doors' outlines, and whether the cabinet has these doors now. */
 export interface DoorLayoutOption { readonly id: DoorLayoutId; readonly name: string; readonly doors: readonly DoorArea[]; readonly current: boolean }
-export const areaOf = (design: Design, members: readonly DoorOpening[]): DoorArea => ({ x0: Math.min(...members.map(o => o.x0)),
-    x1: Math.max(...members.map(o => o.x1)), y0: Math.min(...members.map(o => o.y0)), y1: Math.max(...members.map(o => topOf(design, o.y1))) });
+export const areaOf = (studioCtx: StudioContext, design: Design, members: readonly DoorOpening[]): DoorArea => ({ x0: Math.min(...members.map(o => o.x0)),
+    x1: Math.max(...members.map(o => o.x1)), y0: Math.min(...members.map(o => o.y0)), y1: Math.max(...members.map(o => doorHigh(studioCtx, design, o))) });
+/** The upper edge of a front, left to right: level, or the piece's own top where that slopes or steps down into it. */
+export type TopEdge = readonly { readonly x: number; readonly y: number }[];
+/** The upper edge of `area`, never over the piece's own top. */
+export function topOver(studioCtx: StudioContext, design: Design, { x0, x1, y1 }: DoorArea): TopEdge {
+  const line = outerPolyline(resolveShape(studioCtx, design), x0, x1, wardrobePanelThickness(studioCtx, design));
+  return line.flatMap((p, i) => {
+    const q = line[i + 1], at = { x: p.x, y: Math.min(p.y, y1) };
+    // Where the piece's top passes the area's own upper edge, the edge turns.
+    return q && (p.y - y1) * (q.y - y1) < 0 ? [at, { x: p.x + (q.x - p.x) * (y1 - p.y) / (q.y - p.y), y: y1 }] : [at];
+  });
+}
 const signature = (blocks: readonly (readonly DoorOpening[])[]) => blocks.map(b => b.map(o => leafKey(o.bay, o.row)).sort().join('+')).sort().join(' ');
 
 /** A layout's doors on this cabinet: the doors it plans, less any over spaces that take no door (a drawer's own front
@@ -124,7 +136,7 @@ function planned(studioCtx: StudioContext, design: Design, widths: readonly numb
     const built = interiorOf(studioCtx, design), across = doorJoinAcross(studioCtx, design);
     // Pick the lower half on the original column. Removing drawer faces first
     // would move the split up the cabinet and close the wrong compartment.
-    const runs = layout.plan(design, columns(doorSpaces(studioCtx, design, widths), across));
+    const runs = layout.plan(studioCtx, design, columns(doorSpaces(studioCtx, design, widths), across));
     return runs.flatMap(run => {
         const spaces = run.filter(o => !coverProblem(studioCtx, design, widths, [o], built));
         return columns(spaces, across).flatMap(part => chunks(studioCtx, design, part));
@@ -189,8 +201,8 @@ export const canHangDoors = (studioCtx: StudioContext, design: Design, widths: r
 
 const doorsNow = (studioCtx: StudioContext, design: Design, widths: readonly number[]) =>
     signature(cabinetDoors(studioCtx, design, widths).filter(d => d.of > 0).map(d => [...d.openings]));
-const option = (design: Design, layout: typeof LAYOUTS[number], blocks: readonly DoorOpening[][], current: boolean): DoorLayoutOption =>
-    ({ id: layout.id, name: layout.name, doors: blocks.map(b => areaOf(design, b)), current });
+const option = (studioCtx: StudioContext, design: Design, layout: typeof LAYOUTS[number], blocks: readonly DoorOpening[][], current: boolean): DoorLayoutOption =>
+    ({ id: layout.id, name: layout.name, doors: blocks.map(b => areaOf(studioCtx, design, b)), current });
 
 /** The layouts that give this cabinet different doors, in order, each listed once (the first of any that match). */
 export function doorLayouts(studioCtx: StudioContext, design: Design, widths: readonly number[]): DoorLayoutOption[] {
@@ -200,7 +212,7 @@ export function doorLayouts(studioCtx: StudioContext, design: Design, widths: re
         if (seen.has(sig)) return [];
         if ('reason' in trial(studioCtx, design, widths, blocks)) return [];
         seen.add(sig);
-        return [option(design, layout, blocks, sig === now)];
+        return [option(studioCtx, design, layout, blocks, sig === now)];
     });
 }
 /** The one of `doorLayouts` with this id, if it is among them. Only it is proved, and those before it that give the same
@@ -210,7 +222,7 @@ export function doorLayout(studioCtx: StudioContext, design: Design, widths: rea
     if (at < 0) return undefined;
     const plans = LAYOUTS.slice(0, at + 1).map(layout => planned(studioCtx, design, widths, layout)), blocks = plans[at]!, sig = signature(blocks);
     const offered = plans.find(plan => signature(plan) === sig && !('reason' in trial(studioCtx, design, widths, plan)));
-    return offered === blocks ? option(design, LAYOUTS[at]!, blocks, sig === doorsNow(studioCtx, design, widths)) : undefined;
+    return offered === blocks ? option(studioCtx, design, LAYOUTS[at]!, blocks, sig === doorsNow(studioCtx, design, widths)) : undefined;
 }
 
 /** Why each layout `doorLayouts` does not offer is not offered: what stops its doors (the first space's own reason where
@@ -248,9 +260,9 @@ export function spacesBetween(studioCtx: StudioContext, design: Design, widths: 
     const pick = (at: typeof a) => at && openings.find(o => o.bay === at.bay && o.row === at.row);
     const p = pick(a), q = pick(b);
     if (!p || !q) return undefined;
-    const box = { x0: Math.min(p.x0, q.x0), x1: Math.max(p.x1, q.x1), y0: Math.min(p.y0, q.y0), y1: Math.max(topOf(design, p.y1), topOf(design, q.y1)) };
-    const touching = openings.filter(o => o.x0 < box.x1 - .05 && o.x1 > box.x0 + .05 && o.y0 < box.y1 - .05 && topOf(design, o.y1) > box.y0 + .05);
-    const inside = (o: DoorOpening) => o.x0 >= box.x0 - .05 && o.x1 <= box.x1 + .05 && o.y0 >= box.y0 - .05 && topOf(design, o.y1) <= box.y1 + .05;
+    const box = { x0: Math.min(p.x0, q.x0), x1: Math.max(p.x1, q.x1), y0: Math.min(p.y0, q.y0), y1: Math.max(doorHigh(studioCtx, design, p), doorHigh(studioCtx, design, q)) };
+    const touching = openings.filter(o => o.x0 < box.x1 - .05 && o.x1 > box.x0 + .05 && o.y0 < box.y1 - .05 && doorHigh(studioCtx, design, o) > box.y0 + .05);
+    const inside = (o: DoorOpening) => o.x0 >= box.x0 - .05 && o.x1 <= box.x1 + .05 && o.y0 >= box.y0 - .05 && doorHigh(studioCtx, design, o) <= box.y1 + .05;
     return touching.every(inside) ? touching : undefined;
 }
 
@@ -265,7 +277,7 @@ export const keptDoor = (settings: Leaves, door: CabinetDoor): Block => {
 export function doorOver(studioCtx: StudioContext, design: Design, widths: readonly number[], from: string, to: string): DoorShapeResult {
     const spaces = spacesBetween(studioCtx, design, widths, from, to);
     if (!spaces?.length) return { reason: 'A door covers a rectangle of spaces side by side or one above another.' };
-    const problem = sizeProblem(studioCtx, design, spaces.map(o => ({ ...o, y1: topOf(design, o.y1) }))) ?? coverProblem(studioCtx, design, widths, spaces);
+    const problem = sizeProblem(studioCtx, design, spaces) ?? coverProblem(studioCtx, design, widths, spaces);
     if (problem) return { reason: problem };
     const inBlock = (o: DoorOpening) => spaces.some(s => s.bay === o.bay && s.row === o.row), before = resolveFronts(studioCtx, design).leaves;
     const blocks: Block[] = [], built = interiorOf(studioCtx, design);
@@ -283,5 +295,5 @@ export function doorOver(studioCtx: StudioContext, design: Design, widths: reado
 /** The outline of the rectangle of spaces from one space to another, as a drag shows it. */
 export const spaceArea = (studioCtx: StudioContext, design: Design, widths: readonly number[], keys: readonly [string, string]): DoorArea | undefined => {
     const spaces = spacesBetween(studioCtx, design, widths, keys[0], keys[1]);
-    return spaces?.length ? areaOf(design, spaces) : undefined;
+    return spaces?.length ? areaOf(studioCtx, design, spaces) : undefined;
 };

@@ -1,7 +1,7 @@
 import { doorBuildProblem } from '../domain/door-build';
 import { findDecor } from '../../catalogue/domain/materials/decor-catalog';
-import { SLIDING_CARRIAGES, SLIDING_LIMITS, offeredSlidingGear, panelLayoutOf, slides, slidingLeafCounts, slidingSetup, slidingProblem, slidingStart } from '../../furniture/domain/wardrobe/sliding-doors';
-import { pulloutNotice, slidingAccess } from '../../furniture/domain/geometry/wardrobe-rules/sliding-access';
+import { SLIDING_CARRIAGES, SLIDING_LIMITS, offeredSlidingGear, panelLayoutOf, slides, slidingLeafCounts, slidingSetup, slidingNeeds, slidingProblem, slidingStart } from '../../furniture/domain/wardrobe/sliding-doors';
+import { slidingAccess } from '../../furniture/domain/geometry/wardrobe-rules/sliding-access';
 import { depthForHangers } from '../../furniture/domain/wardrobe/interior-values';
 import { hasTrait } from '../../design/domain/wardrobe/fittings';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
@@ -27,8 +27,9 @@ export interface SlidingChoices {
   readonly glasses: readonly SlidingChoice[];
 }
 
-/** What stands between a piece and sliding doors: nothing, a depth it would need (cm), or a `problem` no depth mends. */
-export interface SlidingStart { readonly offered: boolean; readonly depth?: number; readonly problem?: string }
+/** What stands between a piece and sliding doors: nothing, a depth it would need (cm), or, where no depth mends it, what it
+ * `needs` in the few words its card holds. */
+export interface SlidingStart { readonly offered: boolean; readonly depth?: number; readonly needs?: string }
 const hangsSideways = (design: EditorDesign) => design.secs.slice(0, design.n).some(items => items.some(it => hasTrait(it.k, 'hanging') && !it.front));
 
 /** The offered choices, the piece's own first and marked where the business no longer offers it (`keptFirst`). */
@@ -76,14 +77,12 @@ export function createSlidingDoorsChoices({ studioCtx }: { readonly studioCtx: S
     const candidate: EditorDesign = { ...design, doors: design.doors === 'none' ? 'hinged' : design.doors, fronts: { ...design.fronts, sliding } };
     if (!systems.some(s => s.key === slidingSetup(studioCtx, candidate).system.key)) return { offered: false };
     const problemOf = (piece: EditorDesign) => slidingProblem(studioCtx, piece) ?? doorBuildProblem(studioCtx, piece);
-    const problem = problemOf(candidate);
-    if (!problem) return { offered: true };
+    if (!problemOf(candidate)) return { offered: true };
     const depth = Math.max(SLIDING_LIMITS.depth, hangsSideways(candidate) ? depthForHangers(studioCtx, candidate) : 0);
     if (depth > candidate.d && !problemOf({ ...candidate, d: depth })) return { offered: true, depth };
-    // What the doors would keep shut is said as the doors themselves say it (syncAccess).
-    const shut = slidingProblem(studioCtx, candidate) ? undefined : slidingAccess(studioCtx, candidate)?.pullouts.find(p => !p.opens);
-    return { offered: true, problem: shut ? pulloutNotice(shut) : problem };
+    const shut = () => slidingAccess(studioCtx, candidate)?.pullouts.some(p => !p.opens);
+    return { offered: true, needs: slidingNeeds(studioCtx, candidate) ?? (shut() ? 'A drawer would stay shut' : 'Does not fit this piece') };
   }
-  const canStartSliding = (design: EditorDesign): boolean => { const { offered, problem, depth } = slidingStartOf(design); return offered && !problem && !depth; };
+  const canStartSliding = (design: EditorDesign): boolean => { const { offered, needs, depth } = slidingStartOf(design); return offered && !needs && !depth; };
   return { slidingChoices, slidingStartOf, canStartSliding };
 }
