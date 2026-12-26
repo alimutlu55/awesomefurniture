@@ -89,7 +89,7 @@
     "build": "Construire en 3D",
     "hint": "Tracez une ligne en travers pour une étagère, ou de haut en bas pour une séparation.",
     "undo": "Annuler la dernière ligne",
-    "invalid": "Saisissez une {name} entre {min} et {max} cm.",
+    "invalid": "Saisissez une {name} entre {min} et {max} {unit}.",
     "caption": "Fig. 01 — Votre armoire, dessinée de face. Chaque ligne s’accroche aux panneaux qu’elle rencontre.",
     "more": "Voir ce que fait encore le studio",
     "drawingLabel": "03 — Le dessin",

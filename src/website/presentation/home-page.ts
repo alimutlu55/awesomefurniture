@@ -8,7 +8,7 @@ import { homeCopy, type HomeCopy } from './home-copy';
 import { languageMenu } from './language-menu';
 import { FEATURES, footerHtml, stageHtml } from './page';
 import { pagesInLanguage } from './translated-pages';
-import { hookFields, hookSketch, wardrobeStartHref } from './wardrobe-hero';
+import { hookFields, hookSketch, hookStatus, wardrobeStartHref } from './wardrobe-hero';
 import { DOOR_STUDY, doorSwing } from './door-swing';
 import { FIGURE_FACTS, doorSvg, elevationSvg, figureSize } from './home-figures';
 import type { SpecOffer } from '../../spec/application/spec-offer';
@@ -51,8 +51,8 @@ function hero(c: MarketingCopy, h: HomeCopy): string {
       <p class="eyebrow" data-arrive>${e(first)} ${e(second)} <em>${e(third)}</em></p>
       <h1 class="display" id="hero-title" data-arrive>${e(h.headline)}</h1>
       <p class="lede" data-arrive>${e(h.intro)}</p>
-      <div class="hero-hook" data-arrive>${hookFields(s, c.lang)}
-        <p class="wardrobe-planner-status" role="status" data-nosnippet data-hint="${e(s.hint)}" data-invalid="${e(s.invalid)}">${e(s.hint)}</p>
+      <div class="hero-hook" data-arrive>${hookFields(s, c.units)}
+        ${hookStatus(s)}
       </div>
       <div class="hero-actions" data-arrive>
         <a class="btn" data-wardrobe-open rel="nofollow" href="${e(wardrobeStartHref(c.lang))}">${e(s.build)} <span aria-hidden="true">→</span></a>

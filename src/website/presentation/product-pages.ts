@@ -12,6 +12,7 @@ export const productPages: readonly Guide[] = [
     heading: 'Design a custom built-in wardrobe online.\nFree 3D wardrobe planner.',
     intro: 'Enter your exact wall dimensions and what you need to store. FurniDraw builds custom, built-in and fitted wardrobes in 3D with rails, drawers, sliding or hinged doors and cutlists.',
     shape: 'regular',
+    rooms: ['bedroom', 'dressing'],
     sections: [
       {
         title: 'How to design your own wardrobe online.',
@@ -117,6 +118,7 @@ export const productPages: readonly Guide[] = [
     intro: 'Plan custom and modular kitchen cabinets free in 3D in your browser. '
       + 'Arrange base, wall and tall pantry units with continuous worktops and plinths, preview AI renders, and export workshop drawings.',
     shape: 'regular',
+    rooms: ['kitchen', 'dining'],
     sections: [
       {
         title: '2D and 3D kitchen room layout planner.',
@@ -193,6 +195,7 @@ export const productPages: readonly Guide[] = [
     intro: 'Design custom built-in furniture to the exact millimetre. '
       + 'Generate dimensioned shop elevations, section views, parts schedules, and cutting lists directly in your browser.',
     shape: 'regular', starter: { kind: 'piece', preset: 'chest' }, // makers start from a piece small enough for a weekend
+    rooms: ['bedroom', 'kitchen', 'garage'],
     sections: [
       {
         title: 'Parametric 3D furniture design to exact millimetres.',
@@ -257,6 +260,7 @@ export const productPages: readonly Guide[] = [
     intro: 'Turn the awkward space beneath your staircase into fitted storage. '
       + 'Set the exact stair slope, plan cupboards for coats, shoes and pull-out drawers, and get dimensioned drawings for that exact angle.',
     shape: 'under-stairs',
+    rooms: ['under-stairs', 'hallway'],
     sections: [
       {
         title: 'Design a wardrobe under the stairs that follows the real slope.',
@@ -336,6 +340,7 @@ export const productPages: readonly Guide[] = [
     intro: 'Design custom wardrobes, closets, sideboards and modular cabinetry in 3D with real-time parametric controls. '
       + 'Tailor exact dimensions, wood finishes, door styles and hardware free in your browser.',
     shape: 'regular',
+    rooms: ['bedroom', 'living', 'kitchen'],
     sections: [
       {
         title: 'Parametric 3D furniture configuration in real time.',

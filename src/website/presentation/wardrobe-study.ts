@@ -1,7 +1,5 @@
 import { STARTER_WARDROBE_SHAPES, starterDesignHref } from '../../ideas/domain/project/starter-design';
-import { studyMeasure, studySvg, type StudyFinish } from './study';
-
-const FINISHES: readonly StudyFinish[] = ['oak', 'smoked', 'chalk'];
+import { STUDY_FINISHES, studyMeasure, studySvg } from './study';
 
 export function mountWardrobeStudy(doc: Document) {
   const width = doc.querySelector<HTMLInputElement>('#study-width');
@@ -17,7 +15,7 @@ export function mountWardrobeStudy(doc: Document) {
 
   const render = () => {
     const shape = STARTER_WARDROBE_SHAPES.find(id => id === room.dataset.shape) ?? 'regular';
-    const finish = FINISHES.find(id => id === room.dataset.finish) ?? 'oak';
+    const finish = STUDY_FINISHES.find(id => id === room.dataset.finish) ?? 'oak';
     const inches = room.dataset.units === 'in';
     const cm = width.valueAsNumber;
     const measure = studyMeasure(cm, inches, lang);

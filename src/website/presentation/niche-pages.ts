@@ -12,6 +12,7 @@ export const nichePages: readonly Guide[] = [
     heading: '2D & 3D room and floor planner.\nFit custom cabinetry into your real space.',
     intro: 'Draw walls, define room dimensions, place doors and windows, and design custom-fitted furniture in one synchronized 2D/3D workspace.',
     shape: 'regular',
+    rooms: ['bedroom', 'kitchen', 'office'],
     sections: [
       {
         title: 'Interactive 2D floor plan with real-time 3D synchronisation.',
@@ -73,6 +74,7 @@ export const nichePages: readonly Guide[] = [
     intro: 'Turn awkward loft angles into beautiful storage. '
       + 'Design fitted wardrobes for sloped ceilings with parametric raked doors, custom shelving, and workshop cut lists.',
     shape: 'under-stairs',
+    rooms: ['bedroom', 'under-stairs'],
     sections: [
       {
         title: 'Design fitted wardrobes for angled walls and roof slopes.',
@@ -133,6 +135,7 @@ export const nichePages: readonly Guide[] = [
     intro: 'Plan small walk-in closets or luxury dressing rooms in 3D—in inches or centimetres. '
       + 'Compare U-shaped, L-shaped and galley layouts with hanging bays, shoe shelves and drawers.',
     shape: 'regular',
+    rooms: ['dressing', 'bedroom'],
     sections: [
       {
         title: 'Design U-shaped, L-shaped and galley walk-in closets in 3D.',
@@ -193,6 +196,7 @@ export const nichePages: readonly Guide[] = [
     intro: 'Turn bedroom chimney breast alcoves into seamless built-in storage. '
       + 'Design fitted cupboards that fit recesses perfectly, complete with scribing infills, plinths, and cut lists.',
     shape: 'alcove',
+    rooms: ['bedroom', 'living'],
     sections: [
       {
         title: 'Measure and design fitted wardrobes for recesses and alcoves.',
@@ -256,6 +260,7 @@ export const nichePages: readonly Guide[] = [
     intro: 'Transform 3D wardrobe, closet and kitchen designs into accurate workshop cutlists. '
       + 'Generate part-by-part dimensions, board thicknesses, grain direction and hardware counts ready for your saw or cutlist optimizer.',
     shape: 'regular',
+    rooms: ['bedroom', 'kitchen'],
     sections: [
       {
         title: 'Convert 3D cabinet designs into accurate workshop cut lists.',
@@ -319,6 +324,7 @@ export const nichePages: readonly Guide[] = [
     intro: 'Design wardrobes, storage furniture and kitchen cabinets in 3D, and FurniDraw draws the full set a workshop builds and '
       + 'fits from: plans, elevations, shop drawings and schedules, dimensioned in millimetres, as one A3 PDF.',
     shape: 'regular',
+    rooms: ['bedroom', 'kitchen'],
     sections: [
       {
         title: 'Drawings made from the model, not drawn by hand.',

@@ -3,15 +3,15 @@ import { guides, type Guide } from './guides';
 import { informationPages } from './information-pages';
 import { homePath, languages } from './translations';
 import { escapeHtml as e } from './seo';
-import { studyMeasure, studySvg, type StudyFinish, type StudyShape } from './study';
-import { STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH, starterDesignHref } from '../../ideas/domain/project/starter-design';
+import { STUDY_FINISHES, studyMeasure, studySvg } from './study';
+import { STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH, starterDesignHref, type StarterWardrobeShape } from '../../ideas/domain/project/starter-design';
 import { stageSvg } from './stage-art';
 import { homeCopy } from './home-copy';
 import { assistantsPath } from './assistants-copy';
 import { languageMenu } from './language-menu';
 import { wardrobeHero, wardrobeStartHref } from './wardrobe-hero';
 import { pageVersions, pagesInLanguage, type PageVersion } from './translated-pages';
-import { categoryPath, roomCopy, type Category } from './room-catalog';
+import { categoryPath, roomCopy } from './room-catalog';
 
 const arrow = '<span aria-hidden="true">↗</span>';
 
@@ -94,9 +94,7 @@ export const FEATURES: readonly FeaturePillar[] = [
   },
 ];
 
-const STUDY_FINISHES: readonly StudyFinish[] = ['oak', 'smoked', 'chalk'];
-
-function fittingRoom(c: MarketingCopy, shape: StudyShape = 'regular'): string {
+function fittingRoom(c: MarketingCopy, shape: StarterWardrobeShape = 'regular'): string {
   const { initial, min, max, step } = STARTER_WARDROBE_WIDTH;
   const measure = studyMeasure(initial, false, c.lang);
   const href = starterDesignHref(c.lang, { kind: 'wardrobe', width: initial, shape });
@@ -190,29 +188,6 @@ export function siteHeader(c: MarketingCopy, guide: Guide, studio: { href: strin
     + `<a class="btn sm"${studio.wardrobe ? ' data-wardrobe-open' : ''} rel="nofollow" href="${e(studio.href)}">${e(h.page.openStudio)} ↗</a></nav></div></header>`;
 }
 
-/** Maps commercial & guide pages to matching visual /designs/<category>/ room galleries for stronger internal linking. */
-const RELATED_ROOMS: Readonly<Record<string, readonly Category[]>> = {
-  'wardrobe-designer': ['bedroom', 'dressing'],
-  'custom-closet-designer': ['dressing', 'bedroom'],
-  'walk-in-closet-planner': ['dressing', 'bedroom'],
-  'sliding-door-wardrobe-designer': ['bedroom', 'dressing'],
-  'alcove-wardrobe-designer': ['bedroom', 'living'],
-  'sloped-ceiling-wardrobe-designer': ['bedroom', 'under-stairs'],
-  'under-stairs-wardrobe': ['under-stairs', 'hallway'],
-  'kitchen-cabinet-design-software': ['kitchen', 'dining'],
-  'guides/kitchen-layout-planning': ['kitchen', 'laundry'],
-  'custom-cabinet-designer': ['living', 'hallway', 'dining'],
-  '3d-furniture-configurator': ['bedroom', 'living', 'kitchen'],
-  '2d-3d-room-planner': ['bedroom', 'kitchen', 'office'],
-  'cabinet-cut-list-generator': ['bedroom', 'kitchen'],
-  'furniture-making-software': ['bedroom', 'kitchen', 'garage'],
-  'furniture-technical-drawings': ['bedroom', 'kitchen'],
-  'guides/measure-for-a-fitted-wardrobe': ['bedroom', 'dressing'],
-  'guides/standard-wardrobe-dimensions': ['bedroom', 'dressing'],
-  'guides/closet-vs-wardrobe': ['dressing', 'bedroom'],
-  'guides/custom-wardrobe-vs-modular-systems': ['bedroom', 'dressing', 'under-stairs'],
-};
-
 export function guideBody(c: MarketingCopy, guide: Guide): string {
   const informational = informationPages.some(page => page.slug === guide.slug);
   // A translated page is laid out as the English page it translates (`translationOf`).
@@ -240,7 +215,7 @@ export function guideBody(c: MarketingCopy, guide: Guide): string {
       + `</div></section>`
     : '';
 
-  const roomCategories = RELATED_ROOMS[base] ?? [];
+  const roomCategories = guides.find(g => g.slug === base)?.rooms ?? [];
   const rooms = roomCopy(c.lang);
   const roomLinksHtml = roomCategories.length
     ? `<section class="related related-rooms"><div class="eyebrow">${e(h.studio.workTitle)}</div><div class="related-links">`

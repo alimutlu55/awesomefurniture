@@ -89,7 +89,7 @@
     "build": "Zbuduj w 3D",
     "hint": "Narysuj linię w poprzek, by dodać półkę, albo z góry na dół, by dodać przegrodę.",
     "undo": "Cofnij ostatnią linię",
-    "invalid": "Wpisz wartość ({name}) od {min} do {max} cm.",
+    "invalid": "Wpisz wartość ({name}) od {min} do {max} {unit}.",
     "caption": "Rys. 01 — Twoja szafa narysowana od frontu. Każda linia przyciąga się do płyt, które napotyka.",
     "more": "Zobacz, co jeszcze potrafi",
     "drawingLabel": "03 — Rysunek",

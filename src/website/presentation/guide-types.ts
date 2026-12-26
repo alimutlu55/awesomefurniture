@@ -1,4 +1,5 @@
-import type { StarterDesign } from '../../ideas/domain/project/starter-design';
+import type { StarterDesign, StarterWardrobeShape } from '../../ideas/domain/project/starter-design';
+import type { Category } from './room-catalog';
 
 export interface GuideSection {
   title: string;
@@ -14,7 +15,9 @@ export interface Guide {
   eyebrow: string;
   heading: string;
   intro: string;
-  shape: 'regular' | 'alcove' | 'under-stairs';
+  shape: StarterWardrobeShape;
+  /** The galleries of finished rooms (/designs/<category>/) the page links to, the nearest first; its translations do too. */
+  rooms?: readonly Category[];
   /** What the page's buttons open in the editor, when not a wardrobe of `shape` (a kitchen, a chest of drawers...). */
   starter?: StarterDesign;
   sections: readonly GuideSection[];

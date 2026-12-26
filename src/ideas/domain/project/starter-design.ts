@@ -2,9 +2,10 @@ import type { ReadyMadeOffer } from '../ready-made-offer';
 
 export const STARTER_WARDROBE_WIDTH = { min: 140, max: 320, step: 5, initial: 240 } as const;
 export const STARTER_WARDROBE_SHAPES = ['regular', 'alcove', 'under-stairs'] as const;
+export type StarterWardrobeShape = typeof STARTER_WARDROBE_SHAPES[number];
 
 export type StarterDesign =
-  | { kind: 'wardrobe'; width: number; shape: typeof STARTER_WARDROBE_SHAPES[number] }
+  | { kind: 'wardrobe'; width: number; shape: StarterWardrobeShape }
   | { kind: 'kitchen' }
   /** A storage piece the business offers: a chest of drawers, a sideboard, a TV unit, a shoe cabinet, or its own. */
   | { kind: 'piece'; preset: string }
