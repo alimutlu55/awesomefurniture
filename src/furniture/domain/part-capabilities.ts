@@ -7,7 +7,6 @@ import { FRONT_TYPES, fittingFrontType } from './wardrobe/front-types';
 import { hasTrait } from '../../design/domain/wardrobe/fittings';
 import { hangsItsFront } from './kitchen/fitting-fronts';
 import { frontsBehindDoors } from './wardrobe/door-contents';
-import { createWardrobeGeometry } from './geometry/wardrobe-geometry.js';
 import { pieceForm } from '../../design/domain/kitchen/kitchen-units';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';
@@ -51,8 +50,6 @@ export function pieceCapabilities(studioCtx: StudioContext, design: EditorDesign
   if (form === 'appliance') return { size: true, duplicate: true, remove: true };
   return { ...moduleCapabilities(furnitureTraits(design)), open: opensAFront(studioCtx, design) ? true : blocked('Nothing on it opens') };
 }
-
-export const widthsOf = (studioCtx: StudioContext, design: EditorDesign) => createWardrobeGeometry(studioCtx, () => design).widths();
 
 /** Open on a front that does not move (a fixed panel): shown, as on every front, with why it cannot be used. */
 export const STAYS_SHUT = blocked('A fixed panel does not open');

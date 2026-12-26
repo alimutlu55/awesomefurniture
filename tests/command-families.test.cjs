@@ -5,7 +5,6 @@ const assert=require('node:assert/strict');
 test('appearance and door commands change only their editor and publish one undoable change',()=>{
  const {createAppearanceCommands}=require('../src/furniture/application/commands/appearance-commands.js');
  const {createFrontCommands}=require('../src/doors/application/commands/front-commands.ts');
- const {sectionWidths}=require('../src/furniture/domain/wardrobe/shape/wardrobe-shape.ts');
  const {studioContext}=require('../src/catalogue/domain/studio-context.ts');
  const { platformCatalog }=require('../src/setup/domain/platform-catalog.ts');
  const platform=studioContext(platformCatalog());

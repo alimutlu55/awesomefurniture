@@ -7,6 +7,11 @@ import { doorAt, joinableSides, joinProblem } from '../../furniture/domain/wardr
 import { leafKey, parseLeafKey } from '../../furniture/domain/wardrobe/front-styles';
 import type { StepOffer, StepRun } from './spec-step-types';
 
+/*
+ * What can be done to the door on the space a step names, as it hangs now: whether one hangs there at all, which side it
+ * can be joined on, how far one can reach over from there. Read by the actions tool and before a step runs.
+ */
+
 type Fits = (design: EditorDesign, at: StepRun['at'], offer: StepOffer) => true | string;
 
 /** Every place of the piece a door goes, as an action names each: a space, or the first of those one door covers. */
