@@ -2,7 +2,7 @@ import { addPoint, findPoint, flipProfile, healProfile, movePoint, profileProble
   type ProfileVertex, type Vec } from '../../basics/domain/geometry/profile-polygon';
 import { profileMessage, type SurfaceProfile, type SurfaceRef, type SurfaceView } from '../domain/surface-profile';
 import { EDGE_LABEL_ROOM, drawingBox, drawingMarkup, rectangularWardrobe, type ShapeGuide, type ShapePick } from './surface-shape-drawing';
-import { SHAPE_ALIGN_CM, hitShape, snapCorner, snapMove, snapSlide, profileSmartGuides, autoProfileValue, SHAPE_PX } from './surface-shape-snap';
+import { hitShape, snapCorner, snapMove, snapSlide, profileSmartGuides, autoProfileValue, SHAPE_PX } from './surface-shape-snap';
 import { applyShapeField } from './surface-shape-fields';
 import { createSurfaceShapeBackend } from './shape-editor-backend';
 import { createShapeSession } from './surface-shape-session';
@@ -30,7 +30,7 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
   const root = document.createElement('div');
   root.className = 'surface-shape';
   root.setAttribute('data-sheet-scroll', '');
-  root.innerHTML = `<p class="surface-shape-hint">${HINT}</p>`
+  root.innerHTML = `<p class="surface-shape-hint small-note">${HINT}</p>`
     + `<div class="surface-shape-stage"><div class="surface-shape-views" role="group" aria-label="Seen from"><button type="button" data-shape-view="front" aria-pressed="true">Front</button>`
     + `<button type="button" data-shape-view="side" aria-pressed="false">Side</button><span class="surface-shape-zoom">`
     + `<button type="button" data-shape-act="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>`
@@ -38,7 +38,7 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
     + `<svg class="surface-shape-svg" tabindex="0" role="application" preserveAspectRatio="xMidYMid meet" `
     + `aria-label="Shape drawing. Drag corners and edges; arrow keys move what is picked"></svg>`
     + `<div class="surface-shape-pill" role="toolbar" aria-label="Edit what is picked" hidden></div><div class="surface-shape-badge" role="status" hidden></div></div>`
-    + `<p class="surface-shape-reference-key" hidden></p>`
+    + `<p class="surface-shape-reference-key small-note" hidden>Dashed: adjoining walls</p>`
     + `<div class="surface-shape-fields"></div><div class="surface-shape-actions bar-options"><button type="button" data-shape-act="undo" aria-label="Undo">Undo</button>`
     + `<button type="button" data-shape-act="redo" aria-label="Redo">Redo</button><button type="button" data-shape-act="flip">Flip</button>`
     + `<button type="button" data-shape-act="reset">Full wall</button></div>`;
@@ -84,7 +84,6 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
     const plain = !!backend.oneView?.(s);
     const key = $<HTMLElement>('.surface-shape-reference-key');
     key.hidden = plain || !s.adjoining?.length;
-    key.textContent = 'Dashed: adjoining walls · Aligns within ' + measureNumber(SHAPE_ALIGN_CM) + unitSuffix();
     $<HTMLElement>('.surface-shape-hint').hidden = plain;
     for (const view of root.querySelectorAll<HTMLElement>('[data-shape-view]')) view.hidden = plain;
     renderViews(s);

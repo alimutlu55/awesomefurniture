@@ -204,7 +204,7 @@
 @media (max-width:900px) {
 .handles-picker .door-grid.door-styles button:not(:disabled):is(:hover,:active,:focus) { background:#fff; color:#302d27; }
 }
-.hp-note { margin:0 0 12px; font-size:12px; line-height:1.4; color:var(--mute,#7d725f); }
+.hp-note { margin:0 0 12px; }
 .hp-note[hidden], .hp-mixed[hidden] { display:none; }
 /* Fronts for several pieces (doors-scope.ts): Mixed where the pieces differ, and what is
    one piece's own business (its layout, drawing doors, opening it, the handle's side, sliding) gives way,
@@ -248,7 +248,7 @@
 .sd-gear summary small { min-width:0; color:var(--mute,#7d725f); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .sd-gear .door-hang-seg { flex-wrap:wrap; }
 .sd-deepen:not([hidden]) { display:block; margin:0 0 12px; }
-.sd-note { margin:4px 0 10px; font-size:12px; line-height:1.4; color:var(--mute,#7d725f); }
+.sd-note { margin:4px 0 10px; }
 .sd-access { display:grid; gap:6px; font-size:12px; }
 .sd-blocked { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 10px; border-radius:12px; background:#f6e7d8; color:var(--ink); }
 .sd-blocked p { flex-basis:100%; margin:0; line-height:1.4; }

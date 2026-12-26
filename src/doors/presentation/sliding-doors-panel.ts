@@ -80,7 +80,7 @@ export function createSlidingDoorsPanel({ studioCtx }: { readonly studioCtx: Stu
       + seg('Tracks', 'sd-tracks', SLIDING_TRACKS.map(t => ({ value: String(t), text: String(t), title: t === 3 ? 'Three leaves, one on each track: any one passes the other two' : 'Leaves alternate back and front' })))
       + '<div class="door-hang" role="group" aria-label="Carriage"><span>Carriage</span><div class="door-hang-seg" data-sd-carriages></div></div>'
       + seg('Soft close', 'sd-soft', [{ value: 'on', text: 'On', title: 'A damper at each end of every leaf\'s run' }, { value: 'off', text: 'Off' }])
-      + '<p class="sd-note" data-sd-depth></p></details>'
+      + '<p class="sd-note small-note" data-sd-depth></p></details>'
       + '<div class="sd-access" data-sd-access aria-live="polite"></div>';
     const deepen = document.createElement('button');
     deepen.type = 'button'; deepen.className = 'mp-chip sd-deepen'; deepen.dataset.slidingDeepen = ''; deepen.hidden = true;
@@ -185,7 +185,7 @@ export function syncSlidingDoors(root: HTMLElement, design: EditorDesign) {
     card.disabled = !!start?.offered && !!(start.depth || start.needs);
   }
   offerDepth(mine, start?.offered ? start.depth : undefined);
-  if (card) sayDoors(card, 'sliding', on ? slidingLeaves(mine.studioCtx, design).map(leaf => leaf.x1 - leaf.x0) : undefined,
+  if (card) sayDoors(card, on ? slidingLeaves(mine.studioCtx, design).map(leaf => leaf.x1 - leaf.x0) : undefined,
     start?.depth ? sizeNeeded(start.depth, 'depth') : start?.needs);
   section.hidden = !on;
   if (!on) { mine.pick = null; return; }

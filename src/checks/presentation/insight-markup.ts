@@ -54,7 +54,7 @@ function grouped(e: Evaluation): { finding: EngineFinding; index: number; count:
 
 export function findingsMarkup(e: Evaluation | null): string {
   if (!e) return '';
-  if (!e.findings.length) return '<p class="in-empty">Nothing to fix. Every shelf within its span and load, every hole clear of the next.</p>';
+  if (!e.findings.length) return '<p class="in-empty small-note">Nothing to fix.</p>';
   return '<ul class="in-findings">' + grouped(e).map(({ finding: f, index: i, count }) => `<li class="in-finding ${f.severity}">
     <span class="in-tag">${SEVERITY[f.severity].label}${count > 1 ? ` <em>× ${count}</em>` : ''}</span><b>${escape(f.title)}</b>${meter(f)}
     <small>${escape(f.why)}</small>${f.fixes.length ? `<span class="in-fixes">${f.fixes.map((x, k) => fixButton(x, i, k)).join('')}</span>` : ''}</li>`).join('') + '</ul>';
@@ -72,14 +72,14 @@ export function priceMarkup(quotes: readonly Quote[], chosen: number, currency: 
   return `<div class="in-currency bar-options" role="radiogroup" aria-label="Currency">${currencies.map(c => `<button type="button" role="radio" data-currency="${c}" aria-checked="${c === currency}">${symbols[c]}</button>`).join('')}</div>
     <div class="in-ways" role="radiogroup" aria-label="Who builds it">${quotes.map((x, i) => `<button type="button" role="radio" class="in-way" data-way="${i}" aria-checked="${i === chosen}">
       <span>${escape(x.profile.label)}</span><b>${money(x.total, currency)}</b><small>${x.ownMinutes ? 'about ' + hours(x.ownMinutes) + ' of your time' : 'no time of yours'}</small></button>`).join('')}</div>
-    <p class="in-sub">${escape(q.profile.summary)}</p>${lines}
-    <p class="in-note">Estimate before VAT from a price list dated ${escape(q.asOf)}. Boards are charged by the sheets the cut layout uses, so a design that saves a sheet saves its price.</p>`;
+    <p class="in-sub small-note">${escape(q.profile.summary)}</p>${lines}
+    <p class="in-note small-note">Estimate before VAT, prices of ${escape(q.asOf)}.</p>`;
 }
 
 export function passportMarkup(p: Passport | null): string {
   if (!p || !p.pieces) return '';
   const stat = (value: string, label: string) => `<div class="in-stat"><b>${value}</b><span>${label}</span></div>`;
-  const hardest = p.hardest ? `<p class="in-sub">Hardest working part: ${Math.round(p.hardest.utilisation * 100)}% of its limit (${escape(p.hardest.kind.replace('-', ' '))}).</p>` : '';
+  const hardest = p.hardest ? `<p class="in-sub small-note">Hardest working part: ${Math.round(p.hardest.utilisation * 100)}% of its limit (${escape(p.hardest.kind.replace('-', ' '))}).</p>` : '';
   return `<div class="in-stats">${[
     stat(String(p.parts), p.parts === 1 ? 'part' : 'different parts'), stat(String(p.boards), 'boards'),
     stat(p.sheets + ' · ' + Math.round(p.yield * 100) + '%', 'sheets · yield'), stat(p.edgeBandingM + ' m', 'edge banding'),
@@ -87,11 +87,11 @@ export function passportMarkup(p: Passport | null): string {
     stat(Math.round(p.kg) + ' kg', 'empty weight'), stat(Math.round(p.contentsKg) + ' kg', 'planned contents'),
     ...(p.appliancesKg > 0 ? [stat(Math.round(p.appliancesKg) + ' kg', 'appliances')] : []),
     stat(hours(p.assemblyMinutes), 'to assemble'),
-  ].join('')}</div>${hardest}<p class="in-note">Counted from the parts Make builds: the same boards, holes and hardware as the cutting list and drawings.</p>`;
+  ].join('')}</div>${hardest}`;
 }
 
 export function changesMarkup(entries: readonly ChangeEntry[], now: number): string {
-  if (!entries.length) return '<p class="in-empty">Changes appear here as you design.</p>';
+  if (!entries.length) return '<p class="in-empty small-note">Changes appear here as you design.</p>';
   const ago = (at: number) => { const s = Math.round((now - at) / 1000); return s < 45 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : Math.round(s / 3600) + ' h ago'; };
   return '<ol class="in-changes">' + [...entries].reverse().map(e => `<li><time>${ago(e.at)}</time>${e.changes.map(c => `<span>${escape(c.text)}</span>`).join('')}</li>`).join('') + '</ol>';
 }

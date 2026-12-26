@@ -64,14 +64,14 @@ export function createSurfaceShapeBackend({ model, sceneCommands, redraws, callb
       const all = kind && !pick ? builtInFields(kind, shapeFields(s, points, pick), points) : shapeFields(s, points, pick, outer);
       // A wall stands on the floor. One that does not is a bulkhead or a drop over an opening, and says so.
       const fields = s.ref.kind !== 'wall' ? all : all.map(f => f.key !== 'floor' ? f
-        : { ...f, fold: { title: 'Raised wall', note: 'Lifts the wall and leaves open space under it', open: f.value > .05 } });
+        : { ...f, fold: { title: 'Raised wall', open: f.value > .05 } });
       if (!pick && s.ref.kind === 'wall' && s.view === 'front') {
         // The wall's own length, inside the room, comes first: typing it moves the wall's free end, as dragging the
         // wall does. It stands in for the outline's Width, which looked like the wall's size but only cut the wall
         // short within its face; a wall is shaped narrower by its edges in the drawing.
         const room = model.scene.studio, wall = room?.walls.find(w => w.id === s.ref.id), face = room && wall && wallFace(room, wall);
         const whole = Math.abs(Math.min(...points.map(p => p.x)) - s.bounds.minX) < .05 && Math.abs(Math.max(...points.map(p => p.x)) - s.bounds.maxX) < .05;
-        const length = face && sceneCommands.resizeWallLength ? [{ key: 'length', label: 'Length', value: face.length, hint: 'Inside the room' }] : [];
+        const length = face && sceneCommands.resizeWallLength ? [{ key: 'length', label: 'Length', value: face.length }] : [];
         const own = fields.filter(f => !(length.length && f.key === 'width') && !(whole && f.key === 'left'));
         return [...length, ...own, { key: 'thickness', label: 'Thickness', value: s.depth }];
       }

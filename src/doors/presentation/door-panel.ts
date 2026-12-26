@@ -31,7 +31,7 @@ export function createDoorPanel(studioCtx: StudioContext, ports: DoorPanelPorts)
   back.type = 'button'; back.className = 'mp-pick dm-back bar-link'; back.hidden = true; back.dataset.doorsAll = ''; back.innerHTML = icon('back') + '<span>All doors</span>';
   // Said under the doors' type while one of them is refused: why.
   const why = doc.createElement('p');
-  why.className = 'hp-note hp-why'; why.hidden = true;
+  why.className = 'hp-note small-note hp-why'; why.hidden = true;
   let seen: unknown[] = [];
 
   function render() {
@@ -54,7 +54,7 @@ export function createDoorPanel(studioCtx: StudioContext, ports: DoorPanelPorts)
       }) : []));
     for (const card of row.querySelectorAll<HTMLElement>('[data-d]')) {
       const kind = card.dataset.d as string, own = !several() && kind !== 'none' && piece.doors === kind && !slides(piece);
-      sayDoors(card, kind, own ? cabinetDoorLeaves(studioCtx, piece, widths).map(({ x0, x1 }) => x1 - x0) : undefined);
+      sayDoors(card, own ? cabinetDoorLeaves(studioCtx, piece, widths).map(({ x0, x1 }) => x1 - x0) : undefined);
     }
     if (!column && !several()) refusals(piece, widths, closed, misfits.length > 0);
   }

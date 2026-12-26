@@ -8,7 +8,7 @@ export interface ShapeField { readonly key: string; readonly label: string; read
   /** What few need: it stands under a heading that opens it, with a line on what it does. */
   readonly fold?: ShapeFold }
 /** `open`: it is in use, so it is not left closed. */
-export interface ShapeFold { readonly title: string; readonly note: string; readonly open: boolean }
+export interface ShapeFold { readonly title: string; readonly open: boolean }
 
 const level = (a: ProfileVertex, b: ProfileVertex) => Math.abs(a.y - b.y) < 1e-6 ? 'level' : Math.abs(a.x - b.x) < 1e-6 ? 'upright' : null;
 const fromLabel = (s: SurfaceProfile) => s.fromLabel;
@@ -33,8 +33,8 @@ export function shapeFields(s: SurfaceProfile, points: readonly ProfileVertex[],
     { key: 'left', label: fromLabel(s), value: box.minX - s.origin },
     { key: 'floor', label: 'From the floor', value: box.minY },
   ];
-  if (s.ref.kind === 'ceiling' && s.view === 'front' && s.primary) list.push({ key: 'depth', label: 'Into the room', value: s.depth, hint: 'From the wall' });
-  if (outer !== undefined) list.push({ key: 'outer', label: 'Outer edge height', value: outer, hint: 'The edge at the wall stays' });
+  if (s.ref.kind === 'ceiling' && s.view === 'front' && s.primary) list.push({ key: 'depth', label: 'Into the room', value: s.depth });
+  if (outer !== undefined) list.push({ key: 'outer', label: 'Outer edge height', value: outer });
   return list;
 }
 

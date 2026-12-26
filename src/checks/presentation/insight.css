@@ -14,8 +14,7 @@
 .in-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:3px;margin:0 0 12px;border-radius:12px;background:var(--seg)}
 .in-tabs button{border:0;border-radius:9px;padding:7px 4px;background:transparent;color:var(--mute);font:600 12px system-ui,sans-serif;cursor:pointer}
 .in-tabs button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.in-empty,.in-note,.in-sub{font-size:12px;line-height:1.45;color:var(--mute);margin:8px 2px}
-.in-note{font-size:11px}
+.in-empty,.in-note,.in-sub{margin:8px 2px}
 .in-findings{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .in-finding{display:grid;gap:5px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);border-left-width:3px}
 .in-finding.blocking{border-left-color:var(--bad)}
@@ -76,8 +75,7 @@
  #left-panel .in-status span span{font-size:inherit}
  #app #left-panel .in-tabs{margin-bottom:12px;border-radius:0;background:none}
  #app #left-panel .in-tabs button{box-shadow:none}
- #left-panel :is(.in-empty,.in-sub){margin:12px 0;font-size:13px}
- #left-panel .in-note{margin:12px 0;font-size:12px}
+ #left-panel :is(.in-empty,.in-sub,.in-note){margin:12px 0}
  #left-panel :is(.in-findings,.in-changes){gap:0}
  #left-panel .in-finding{padding:12px 0;border:0;border-radius:0}
  #left-panel :is(.in-finding+.in-finding,.in-changes li+li,.in-stat+.in-stat){border-top:1px solid var(--bar-rule)}

@@ -64,13 +64,13 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
     <div class="hp-handles" id="hp-handles" role="tabpanel" aria-labelledby="hp-tab-handles" hidden>
       <section class="mp-row" data-row="style">
         <div class="hp-handle-heading bar-head"><h4>Handle</h4><button type="button" class="mp-pick sheet-only" data-hp-pick hidden>Select</button></div>
-        <p class="door-style-note" data-grip-note hidden></p><div class="mp-cards bar-cards">${offeredHandles.map(handleCard).join('')}
+        <p class="door-style-note small-note" data-grip-note hidden></p><div class="mp-cards bar-cards">${offeredHandles.map(handleCard).join('')}
         <button type="button" class="mp-card mp-handle bar-card" data-handle-none${pushOffered ? '' : ' hidden'}>${pushArt}<b>Push to open</b></button></div></section>
       <section class="mp-row" data-row="colour"><h4 class="bar-head">Colour</h4><div class="hp-dots bar-cards three">${colours.map(f => dot('handle-finish', f)).join('')}</div></section>
       <section class="mp-row" data-row="size"><h4 class="bar-head">Size</h4><div class="hp-chips bar-options"></div></section>
       <div class="hp-hang bar-group"></div>
       <section class="mp-row" data-row="fittings"><h4 class="bar-head">Fittings inside</h4><div class="hp-dots bar-cards three">${fittings.map(f => dot('accessory-finish', f)).join('')}</div></section>
-      <div data-hp-others hidden>${lowCard({ attributes: 'data-hp-give', art: icon('several'), title: 'Use them on other pieces', text: 'Choose them in the room' })}</div>
+      <div data-hp-others hidden>${lowCard({ attributes: 'data-hp-give', art: icon('several'), title: 'Use them on other pieces' })}</div>
     </div>`;
   const $ = <T extends HTMLElement>(s: string) => panel.querySelector<T>(s)!;
   const all = <T extends HTMLElement>(s: string) => [...panel.querySelectorAll<T>(s)];

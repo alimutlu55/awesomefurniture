@@ -23,7 +23,7 @@ export function createListPage({ document, classes, search, none, page: step, dr
   const host = document.createElement('div');
   host.className = 'list-page bar-only';
   host.hidden = true;
-  host.innerHTML = `<div class="${classes}"></div><button type="button" class="bar-wide" hidden>Load more</button><p class="bar-about" hidden></p>`;
+  host.innerHTML = `<div class="${classes}"></div><button type="button" class="bar-wide" hidden>Load more</button><p class="bar-about small-note" hidden></p>`;
   const grid = host.querySelector<HTMLElement>('div')!, more = host.querySelector<HTMLButtonElement>('button')!, nothing = host.querySelector<HTMLElement>('p')!;
   nothing.textContent = none;
   let list: CardList = () => [], count = step;

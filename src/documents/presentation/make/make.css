@@ -198,7 +198,7 @@
 .make-estimate-way span{font-size:12px;font-weight:600}
 .make-estimate-way small{grid-column:1;font-size:11px;color:var(--mute)}
 .make-estimate-way b{grid-column:2;grid-row:1/span 2;font-size:15px;font-weight:700;letter-spacing:-.3px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.make-estimate-note{margin:6px 0 0;font-size:11px;color:var(--mute)}
+.make-estimate-note{margin:6px 0 0}
 .make-pax-size{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600}
 .make-pax-size select{min-height:44px;background:var(--seg);color:var(--ink);border:0;border-radius:10px;padding:0 10px;font:inherit}
 
@@ -218,7 +218,6 @@
  #left-panel .make-estimate-way span{font-size:13px;font-weight:500}
  #left-panel .make-estimate-way small{font-size:12px}
  #left-panel .make-estimate-way b{font-size:13px;font-weight:600;letter-spacing:0}
- #left-panel .make-estimate-note{font-size:12px}
  #app #left-panel .make-row{padding:7px 0;border-radius:0;background:none}
  #app #left-panel .make-row+.make-row{border-top:1px solid var(--bar-rule)}
  #left-panel .make-row:not(.make-buy,.make-check){grid-template-columns:36px 22px minmax(0,1fr) auto}

@@ -23,15 +23,15 @@ type Commands = Pick<DoorCommands, 'setFrontStyle' | 'setFrontOverlay' | 'setFro
 
 /** How the doors sit on the frame, in a line and drawn from above. A business's own way of seating them says nothing here. */
 const SEATS: Readonly<Record<string, { readonly text: string; readonly door: readonly [x: number, y: number, width: number] }>> = {
-  full: { text: 'The doors cover the front edges of the frame.', door: [6, 21, 52] },
-  half: { text: 'The doors cover half of the frame’s front edges.', door: [9, 21, 46] },
-  inset: { text: 'The doors stand inside the frame, level with its front edges.', door: [13, 14, 38] },
+  full: { text: 'Covers the frame’s front edges.', door: [6, 21, 52] },
+  half: { text: 'Covers half of the frame’s front edges.', door: [9, 21, 46] },
+  inset: { text: 'Inside the frame, level with its edges.', door: [13, 14, 38] },
 };
 const seatArt = ([x, y, width]: readonly [number, number, number]) => '<svg viewBox="0 0 64 30" aria-hidden="true"><path d="M6 2h6v18H6zM52 2h6v18h-6z"/>'
   + `<rect class="door" x="${x}" y="${y}" width="${width}" height="6" rx="1"/></svg>`;
 
 /** The gap's choices: one button for each reveal the piece's range offers. Mm. */
-const revealChoices = (reveals: readonly number[]) => reveals.map(mm => ({ value: String(mm), text: mm + ' mm', title: 'The gap round each front' }));
+const revealChoices = (reveals: readonly number[]) => reveals.map(mm => ({ value: String(mm), text: mm + ' mm' }));
 
 /** The section's markup: the offered styles' cards, the gap's, and the offered overlays' buttons. Each row
  * is found by what it sets (`data-front-row`): its label is translated. */
@@ -42,12 +42,12 @@ export function doorStyleHtml(catalog: Pick<StudioContext, 'offered'>): string {
   // Its tab names it: the heading is there for Mixed, said of several pieces (doors-scope.ts).
   return '<div class="door-hang door-style-title bar-head"><span>Style</span></div>'
     + `<div class="door-grid door-styles bar-cards" role="group" aria-label="Style">${catalog.offered('front-styles').map(s => styleCard(s.item, s.label, 'front-style')).join('')}</div>`
-    + '<p class="door-style-note" hidden></p>'
+    + '<p class="door-style-note small-note" hidden></p>'
     + seg('Gap', 'front-reveal', revealChoices(frontRevealSteps()))
-    + '<p class="door-style-note" data-gap-note>The space left round each closed door.</p>'
+    + '<p class="door-style-note small-note" data-gap-note>The space round each closed door.</p>'
     // An overlay's button reads the first word of its name (Full, Half, Inset).
     + seg('Overlay', 'front-overlay', catalog.offered('front-overlays').map(o => ({ value: o.id, text: o.label.split(' ')[0]!, title: o.label })))
-    + '<p class="door-style-note front-seat" data-seat-note hidden></p>';
+    + '<p class="door-style-note small-note front-seat" data-seat-note hidden></p>';
 }
 
 /**
@@ -99,7 +99,7 @@ export function createDoorStylePicker({ studioCtx }: { readonly studioCtx: Studi
     const reveals = gapChoices(design, limits);
     const gap = section.querySelector<HTMLElement>('[data-front-reveal]')?.parentElement;
     if (gap && [...gap.querySelectorAll<HTMLElement>('[data-front-reveal]')].map(b => b.dataset.frontReveal).join() !== reveals.join()) {
-      gap.innerHTML = revealChoices(reveals).map(v => `<button type="button" data-front-reveal="${v.value}" title="${v.title}">${v.text}</button>`).join('');
+      gap.innerHTML = revealChoices(reveals).map(v => `<button type="button" data-front-reveal="${v.value}">${v.text}</button>`).join('');
     }
     const mark = (b: HTMLElement, on: boolean) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
     for (const b of section.querySelectorAll<HTMLElement>('[data-front-reveal]')) mark(b, Number(b.dataset.frontReveal) === fronts.reveal);

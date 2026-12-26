@@ -94,7 +94,7 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
     ${about('Same as the inside')}
     <p class="mp-only" hidden><span></span><button type="button" class="mp-chip">All finishes</button></p>
     <div class="mp-body"></div>
-    <div data-mp-others hidden>${lowCard({ attributes: 'data-mp-give', art: icon('several'), title: 'Use it on other pieces', text: 'Choose them in the room' })}</div>`;
+    <div data-mp-others hidden>${lowCard({ attributes: 'data-mp-give', art: icon('several'), title: 'Use it on other pieces' })}</div>`;
   const $ = <T extends Element>(s: string) => panel.querySelector<T>(s)!;
   /** It is a section of the left bar, not a sheet. */
   const beside = () => !!panel.closest('[data-left-bar]');
