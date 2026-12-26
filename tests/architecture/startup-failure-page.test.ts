@@ -23,6 +23,8 @@ test('a browser without 3D says what to do, and a design link in it is still che
   const plain = failed(t, '/editor/', NO_3D);
   assert.deepEqual([plain.title, plain.alert, plain.ways, plain.lines.length], [['This browser cannot show the 3D editor'], plain.title, ['Try again'], 3]);
   assert.match(failed(t, '/editor/' + LINK_EXAMPLE_PATH.slice(1), NO_3D).lines[3]!, /^This design link builds: \d+ wardrobe/);
+  assert.match(plain.lines[0]!, /Enable graphics acceleration/);
+  assert.equal(failed(t, '/editor/#spec=' + encodeURIComponent('{"specVersion":1,"wardrobes":"two"}'), NO_3D).lines[3]!.startsWith('This design link cannot be built: wardrobes: '), true, 'its problem is named');
   assert.equal(failed(t, '/editor/#spec=nothing', NO_3D).lines[3], 'This design link cannot be built: it is not a design spec.');
 });
 

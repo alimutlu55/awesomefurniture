@@ -8,7 +8,7 @@ import { browserStorage } from '../kit/infrastructure/browser-storage';
 import { preloadOakTextures } from '../view-3d/presentation/wood-textures';
 import type { mountEditor } from '../editor/presentation/mount-editor';
 import { createAgentApi, registerWebMcpTools } from '../assistants/app/agent-api';
-import { specLinkMade } from '../assistants/app/agent-design';
+import { hasSpec, specLinkMade } from '../assistants/app/agent-design';
 import { designFromLink, hasDesign } from '../assistants/app/design-link';
 import { prepareSession } from './session-bootstrap';
 import { createDesignWorkspace } from './design-workspace';
@@ -25,7 +25,7 @@ import { readyMadeOffer } from '../ideas/domain/ready-made-offer';
 import { buildStarterDesign } from '../ideas/application/projects/build-starter-design';
 import { startupFailureProperties } from './startup-failure';
 import { showStartupFailure } from './startup-failure-page';
-import { hasSpec, specOfLink } from './spec-link';
+import { specOfLink } from './spec-link';
 import { appAgrees, appCatalog, appFeatures, appSpecOffer, appStudio } from './audience';
 import '../kit/presentation/components/loading-state.css';
 

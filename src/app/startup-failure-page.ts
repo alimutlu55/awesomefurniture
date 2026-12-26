@@ -1,3 +1,4 @@
+import { hasSpec } from '../assistants/app/agent-design';
 import { readyMadeOffer } from '../ideas/domain/ready-made-offer';
 import { translate } from '../kit/presentation/i18n/language';
 import lookStyles from '../kit/presentation/look.css?raw';
@@ -5,7 +6,7 @@ import { graphicsFallback } from '../website/presentation/experience/graphics-fa
 import { appAgrees, appCatalog, appFeatures, appSpecOffer, appStudio } from './audience';
 import type { PageCatalog } from './page-catalog';
 import type { SessionPlatform } from './session-bootstrap';
-import { hasSpec, specOfLink } from './spec-link';
+import { specOfLink } from './spec-link';
 import type { startupFailureProperties } from './startup-failure';
 import failureStyles from './startup-failure.css?raw';
 
@@ -62,6 +63,7 @@ export function showStartupFailure(host: HTMLElement, { error, reason, page, pla
   // The 3D editor starts after the page's catalog: a failure of the graphics always has one.
   const flat = reason === 'webgl_unavailable' ? page : null;
   if (flat && showRooms(root, flat, platform, place)) return;
+  console.error(error);
   const oneDesign = !flat && asksForDesign(new URLSearchParams(place.search));
   const { title, lines, alert } = flat ? noGraphics(flat, platform, place.hash) : notStarted(error, oneDesign);
 
@@ -75,5 +77,4 @@ export function showStartupFailure(host: HTMLElement, { error, reason, page, pla
   ways.append(again);
   card.append(heading, ...said, ways);
   root.append(make('style', lookStyles + failureStyles), card);
-  console.error(error);
 }
