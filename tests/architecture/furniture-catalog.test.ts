@@ -11,13 +11,13 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 
 const { document, Event, KeyboardEvent } = page.window as unknown as typeof globalThis & { document: Document };
 const offer = furnitureOffer(PLATFORM_STUDIO), platform = furnitureCatalog(PLATFORM_STUDIO, offer);
-const room = (id: string, label: string, kind: string) => ({ id, label, layer: 'platform', item: { room: kind, label, spec: {} } }) as never;
+const room = (id: string, label: string, kind: string) => ({ id, label, layer: 'platform', item: { room: kind, label, spec: { room: { width: 420, depth: 360 } } } }) as never;
 
 function opened(change: Partial<FurnitureCatalogPorts> = {}) {
   const added: string[] = [], noted: string[] = [];
   const catalogue = createFurnitureCatalog({
     document, catalog: platform, roomLabel: id => offer.rooms.find(entry => entry.id === id)?.label, pictureOf: () => '<img alt="">', add: piece => { added.push(piece.key); },
-    allowSketch: true, roomSize: () => ({ width: 420, depth: 360 }),
+    allowSketch: true,
     ready: { rooms: [room('k1', 'One-wall kitchen', 'kitchen'), room('k2', 'Corner kitchen', 'kitchen'), room('b1', 'Bedroom with a wardrobe wall', 'bedroom')],
       note: (id: string, action: string) => { noted.push(`${action} ${id}`); }, place: async (id: string) => { noted.push(`placed ${id}`); } } as never, ...change,
   });

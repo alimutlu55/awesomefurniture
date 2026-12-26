@@ -4,7 +4,7 @@ import type { SpecOffer } from '../../spec/application/spec-offer';
 import type { ProjectDocument } from '../../design/domain/project/project';
 import type { BuildInBackground } from '../../spec/presentation/spec-worker-client';
 import type { TrackEvent } from '../../usage/application/analytics-port';
-import { BUILT_IN_LAYOUTS } from '../application/projects/built-in-layouts';
+import { roomTemplate } from '../domain/rooms/room-templates';
 
 interface Ports {
   offer: SpecOffer;
@@ -20,7 +20,7 @@ interface Ports {
 }
 
 export function createReadyMade({ offer, buildInBackground, roomsOn, autoDesignOn, snapshot, replace, active, toast, track }: Ports) {
-  const rooms = roomsOn ? starterLayouts(offer, autoDesignOn).filter(r => Object.hasOwn(BUILT_IN_LAYOUTS, r.id)) : [];
+  const rooms = roomsOn ? starterLayouts(offer, autoDesignOn).filter(r => roomTemplate(r.id)) : [];
   let busy = false;
   const seen = new Set<string>();
   function note(id: string, action: 'impression' | 'selected' | 'placed' | 'blocked') {

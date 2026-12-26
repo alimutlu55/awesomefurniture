@@ -17,7 +17,7 @@ import { createEngineReport } from '../../spec/application/engine-report';
 import { keptDesignId, KeptDesignConflict, type AgentDesignStore, type KeptDesign } from '../../spec/application/agent-design-store';
 import { checkSpecFor, specFromLink, type InspectCurrency } from './agent-design';
 import { partActions, type PartRef } from './agent-actions';
-import { roomSpecs } from '../../ideas/application/projects/starter-layouts';
+import type { DesignSpec } from '../../spec/domain/design-spec';
 import { readyRooms } from './agent-catalog-topics';
 import { createProjectCodec } from '../../saving/infrastructure/serialization/project-codec';
 import { hasDesign, projectFromLink, projectLink } from './design-link';
@@ -70,12 +70,12 @@ async function keep(ctx: DesignContext, spec: unknown, planned = false): Promise
   return { value: { ok: true, ...summed(ctx, kept), ...(also?.length ? { also } : {}), next: `actions {"design":"${kept.id}"} lists what can be done to the room; {"design":"${kept.id}","piece":1} to a piece.` } };
 }
 
-/** The specs a `template` starts from, the first that builds: a ready-made room the business offers (the room with its
+/** The spec a `template` starts from: a ready-made room the business offers (the room with its
  * furniture, as the person's gallery opens it), else an empty room of that shape; or why it is neither. */
-function templateSpecs(ctx: DesignContext, id: string): readonly unknown[] | Answer {
+function templateSpec(ctx: DesignContext, id: string): DesignSpec | Answer {
   const ready = ctx.readyRooms ? readyRooms(ctx.studioCtx).find(entry => entry.id === id) : undefined;
-  if (ready) return roomSpecs(ready);
-  if (studioTemplate(id)) return [{ specVersion: 1, room: { template: id } }];
+  if (ready) return { ...ready.item.spec, name: ready.label };
+  if (studioTemplate(id)) return { specVersion: 1, room: { template: id } };
   const shapes = STUDIO_TEMPLATES.map(shape => `"${shape.id}"`).join(', ');
   return problem('template', `There is no room "${id}". ${ctx.readyRooms ? 'A ready-made room: an id from catalog {"topic": "rooms"}. ' : ''}An empty room by its shape: ${shapes}; or give "room": {"width", "depth", "height"}.`);
 }
@@ -83,11 +83,8 @@ function templateSpecs(ctx: DesignContext, id: string): readonly unknown[] | Ans
 export async function startDesign(ctx: DesignContext, args: Readonly<Record<string, unknown>>): Promise<Answer> {
   if (args.spec !== undefined) return keep(ctx, args.spec);
   if (typeof args.template === 'string') {
-    const specs = templateSpecs(ctx, args.template);
-    if (isRefusal(specs)) return specs;
-    let answer = await keep(ctx, specs[0], true);
-    for (const spec of specs.slice(1)) if (isRefusal(answer)) answer = await keep(ctx, spec, true);
-    return answer;
+    const spec = templateSpec(ctx, args.template);
+    return isRefusal(spec) ? spec : keep(ctx, spec, true);
   }
   if (typeof args.from === 'string') {
     let url: URL;

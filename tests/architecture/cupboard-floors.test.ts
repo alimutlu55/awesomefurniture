@@ -2,7 +2,7 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
-import { BUILT_IN_LAYOUTS } from '../../src/ideas/application/projects/built-in-layouts';
+import { ROOM_TEMPLATES } from '../../src/ideas/domain/rooms/room-templates';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { interiorFloorOf, dividerBoardRect, wardrobePanelThickness } from '../../src/furniture/domain/wardrobe/carcass';
@@ -13,7 +13,7 @@ const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
 test('starter cupboards above fittings have a fixed floor, usable openings and one continuous door group', () => {
   const checked = new Set<string>();
-  for (const [room, spec] of Object.entries(BUILT_IN_LAYOUTS)) for (const unit of spec.kitchen ?? []) {
+  for (const { id: room, spec } of ROOM_TEMPLATES) for (const unit of spec.kitchen ?? []) {
     if (!unit.steps?.some(s => s.do === 'add-shelf')) continue;
     const { against, from, panels, ...single } = unit;
     const key = JSON.stringify(single);

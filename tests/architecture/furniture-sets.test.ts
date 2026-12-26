@@ -119,7 +119,7 @@ test('a set stands on the open floor where no wall is given', () => {
   assert.ok(!projectToScene(built.project)!.studio, 'no room');
 });
 
-test('a room template builds: its room, and every set in it standing where it says, every piece buildable', async () => {
+test('a room template builds: its room and what stands in it, every piece buildable', async () => {
   for (const template of ROOM_TEMPLATES.slice(0, 1)) {
     const built = buildFromSpec(createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec(template.spec), 'p', { offer: PLATFORM_OFFER });
     assert.ok(built.ok, `${template.id}: ${JSON.stringify(!built.ok && built.problems)}`);
