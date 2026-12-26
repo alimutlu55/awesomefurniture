@@ -3,7 +3,6 @@ import { FRONT_TYPES } from '../wardrobe/front-types';
 import { fittingFrontSpaces, spaceFrontType } from './fitting-fronts';
 import type { EditorDesign, EditorItem } from '../../../design/domain/wardrobe/editor-design';
 import { cabinetDoors } from '../wardrobe/door-layout';
-import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import { kitchenAlong, kitchenSpans, type UnitPose } from './kitchen-runs';
 import { KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitKey } from '../../../design/domain/kitchen/kitchen-units';
 
@@ -21,7 +20,7 @@ export function kitchenStorage(studioCtx: StudioContext, scene: readonly Unit[],
   const drawers = count(it => hasTrait(it.k, 'pullout') && builtWith(it.k, 'runner') && !hasTrait(it.k, 'appliance') && !hasTrait(it.k, 'cargoPullout') && (fitting(it.k)?.height ?? 0) < 60);
   // The doors hung (door-layout.ts cabinetDoors: one door, a pair or one over joined spaces), and the fronts fittings hang
   // that open as a door (fitting-fronts.ts: a flap; not an appliance's door, a corner mechanism's or a fixed cover).
-  const hung = kitchen.reduce((sum, u) => sum + cabinetDoors(studioCtx, u.state, sectionWidths(studioCtx, u.state)).filter(door => door.of > 0).length, 0);
+  const hung = kitchen.reduce((sum, u) => sum + cabinetDoors(studioCtx, u.state).filter(door => door.of > 0).length, 0);
   const fronted = kitchen.reduce((sum, u) => sum + fittingFrontSpaces(studioCtx, u.state).filter(s => {
     const kind = u.state.secs[s.item[0]]![s.item[1]]!.k;
     return s.part === 0 && FRONT_TYPES[spaceFrontType(studioCtx, u.state, s)].motion !== null && !hasTrait(kind, 'appliance') && !hasTrait(kind, 'pullout');

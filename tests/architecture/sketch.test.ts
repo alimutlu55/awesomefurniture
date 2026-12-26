@@ -62,11 +62,11 @@ test('each space closes as drawn: one leaf hinged as drawn, a pair, or left open
   const { design } = sketchToDesign(PLATFORM_STUDIO, WARDROBE, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
   assert.equal(design.doors, 'hinged');
   assert.deepEqual(design.fronts?.leaves, { '0.0': { leaves: 1, hinge: 'left' }, '0.1': { leaves: 1 }, '1.0': { leaves: 0 }, '1.1': { leaves: 1 } });
-  const hung = cabinetDoorLeaves(PLATFORM_STUDIO, design, sectionWidths(PLATFORM_STUDIO, design));
+  const hung = cabinetDoorLeaves(PLATFORM_STUDIO, design);
   assert.deepEqual(hung.map(l => `${l.bay}.${l.row}`), ['0.0', '0.1', '1.1'], 'no leaf on the open drawers');
   assert.equal(hung[0]!.hinge, 'left');
   const side = sketchToDesign(PLATFORM_STUDIO, SIDEBOARD, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)).design;
-  assert.equal(cabinetDoorLeaves(PLATFORM_STUDIO, side, sectionWidths(PLATFORM_STUDIO, side)).filter(l => l.bay === 1).length, 2, 'a pair');
+  assert.equal(cabinetDoorLeaves(PLATFORM_STUDIO, side).filter(l => l.bay === 1).length, 2, 'a pair');
   assert.equal(sketchToDesign(PLATFORM_STUDIO, newSketch(80, 90, 45), PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item)).design.doors, 'none', 'nothing closes: no doors at all');
 });
 

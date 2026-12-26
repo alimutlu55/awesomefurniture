@@ -5,7 +5,6 @@ import { frontsBehindDoors } from '../../furniture/domain/wardrobe/door-contents
 import { DRAWER_FRONT_LABELS, drawerFrontChoices, drawerFrontForm, type DrawerFrontForm } from '../../furniture/domain/wardrobe/drawer-fronts';
 import { DRAWER_SIZINGS, shownSizing, shownStacks, type DrawerSizing } from '../../furniture/domain/wardrobe/drawer-stacks';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
-import { sectionWidths } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import type { PieceDesignCommands } from '../../furniture/application/commands/piece-design-commands';
 import { boardFill } from './door-choice-art';
 
@@ -53,7 +52,7 @@ export function createDrawersTab({ studioCtx }: { readonly studioCtx: StudioCont
     if (drawerFrontChoices(design).length < 2) return undefined;
     const drawers = design.secs.flatMap((items, bay) => items.flatMap((_, index) => drawerFrontForm(design, bay, index, new Set()) ? [bay + '.' + index] : []));
     if (!drawers.length) return undefined;
-    const behind = frontsBehindDoors(studioCtx, design, sectionWidths(studioCtx, design));
+    const behind = frontsBehindDoors(studioCtx, design);
     return drawers.every(key => behind.has(key)) ? undefined : design.drawerFronts ?? 'inner';
   }
   /** Draws the ways to share the height in the piece's own board. */

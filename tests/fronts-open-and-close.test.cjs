@@ -13,7 +13,6 @@ const { boxDepth } = require('../src/furniture/domain/fit/solid.ts');
 const { common, rectangle, signedArea } = require('../src/basics/domain/geometry/outline-overlap.ts');
 const { frontMotions } = require('../src/build/domain/front-motions.ts');
 const { PIECE_PRESETS } = require('../src/furniture/domain/piece-presets.ts');
-const { createWardrobeGeometry } = require('../src/furniture/domain/geometry/wardrobe-geometry.js');
 const { createKitchenDesign, KITCHEN_PRESETS } = require('../src/furniture/domain/kitchen/kitchen-design.ts');
 const { setCabinetWidths, widestKitchenWidth } = require('../src/furniture/domain/kitchen/kitchen-fit.ts');
 const { kitchenUnit } = require('../src/design/domain/kitchen/kitchen-units.ts');
@@ -33,9 +32,8 @@ const single = state => ({ wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0,
 
 const kitchen = () => KITCHEN_PRESETS.flatMap(p => {
   const at = createKitchenDesign(PLATFORM_STUDIO, p.unit, p.key), [lo, hi] = kitchenUnit(p.unit).sizes.w;
-  const inside = createWardrobeGeometry(PLATFORM_STUDIO, () => at).widths();
   // Waste bins are bought in fixed widths: the editor offers only the cabinet widths one of them goes in.
-  const most = Math.min(hi, widestKitchenWidth(PLATFORM_STUDIO, at, inside)), made = setCabinetWidths(PLATFORM_STUDIO, at, inside);
+  const most = Math.min(hi, widestKitchenWidth(PLATFORM_STUDIO, at)), made = setCabinetWidths(PLATFORM_STUDIO, at);
   return [...new Set(ALL ? [lo, 17, 18.2, 19, 20, 24, 30, 37.3, 45, 60, 75, 90, 120, hi] : [at.w])].filter(w => w >= lo && w <= most && (!made || made.some(m => w >= m.min && w <= m.max)))
     .map(w => [`${p.key} ${w} cm`, () => single({ ...structuredClone(createEditorState(port)), ...structuredClone(at), w })]);
 });

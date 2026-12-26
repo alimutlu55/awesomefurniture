@@ -58,11 +58,11 @@ export function createOpeningBoardCommands({ studioCtx, getDesign, choose, effec
 
   /** The opening named `key` when doors do not fit it, with no doors or with ones that have become too large. */
   function target(state: EditorDesign, key: string): Target | undefined {
-    const widths = rulesOf(state).widths(), { misfits, faults } = doorOffers(studioCtx, state, widths);
+    const { misfits, faults } = doorOffers(studioCtx, state);
     const found = [...misfits, ...faults].find(o => o.key === key);
     if (!found) return undefined;
     // Its spaces as the piece has them now: another space of the bay may be parted at a shelf in what Fronts offers.
-    const openings = doorSpaces(studioCtx, state, widths).filter(o => spaceStandsIn(o, found.area));
+    const openings = doorSpaces(studioCtx, state).filter(o => spaceStandsIn(o, found.area));
     return openings.length && openings.every(o => o.bay === openings[0]!.bay) ? { ...found, openings } : undefined;
   }
 
@@ -110,17 +110,17 @@ export function createOpeningBoardCommands({ studioCtx, getDesign, choose, effec
 
   /** Doors over the opening made into doors over each part of it: their style, handles and decor stay. */
   function partDoors(before: EditorDesign, state: EditorDesign, from: Target, at: number, kind: OpeningBoard): Plan {
-    const old = before.doors === 'none' ? undefined : cabinetDoors(studioCtx, before, rulesOf(before).widths()).find(d => d.of > 0 && d.openings.some(o => o.bay === from.openings[0]!.bay && o.row === from.openings[0]!.row));
+    const old = before.doors === 'none' ? undefined : cabinetDoors(studioCtx, before).find(d => d.of > 0 && d.openings.some(o => o.bay === from.openings[0]!.bay && o.row === from.openings[0]!.row));
     // A bay made two has its doors parted already (leavesOfSplitBay).
     if (!old || state.n !== before.n) return { state };
-    const widths = rulesOf(state).widths(), { leaves } = resolveFronts(studioCtx, state), { reveal } = doorFit(studioCtx, state);
-    const blocks = cabinetDoors(studioCtx, state, widths).filter(d => d.of > 0).flatMap(d => {
+    const { leaves } = resolveFronts(studioCtx, state), { reveal } = doorFit(studioCtx, state);
+    const blocks = cabinetDoors(studioCtx, state).filter(d => d.of > 0).flatMap(d => {
       if (d.bay !== old.bay || d.x0 > at || d.x1 < at || d.y0 > from.area.y1 || d.y1 < from.area.y0) return [keptDoor(leaves, d)];
       const kept = keptDoor(leaves, d).kept, middle = (o: DoorOpening) => kind === 'divider' ? (o.x0 + o.x1) / 2 : (o.y0 + Math.min(o.y1, state.h)) / 2;
       return [d.openings.filter(o => middle(o) < at), d.openings.filter(o => middle(o) >= at)].filter(part => part.length)
         .map(openings => ({ openings, kept: { ...kept, leaves: autoLeafCount(Math.max(...openings.map(o => o.x1)) - Math.min(...openings.map(o => o.x0)), reveal) } }));
     });
-    const made = hang(studioCtx, state, widths, blocks, leafKey(old.bay, old.row) + '.0');
+    const made = hang(studioCtx, state, blocks, leafKey(old.bay, old.row) + '.0');
     return 'reason' in made ? made : { state: { ...state, fronts: made.fronts, doors: made.doors } };
   }
 

@@ -31,7 +31,7 @@ function wardrobe(w: number, boards: Board[]): EditorDesign {
 }
 function closed(w: number, boards: Board[]): EditorDesign {
   const s = wardrobe(w, boards);
-  const made = putDoors(PLATFORM_STUDIO, s, rules(s).widths());
+  const made = putDoors(PLATFORM_STUDIO, s);
   assert.ok(!('reason' in made), 'reason' in made ? made.reason : '');
   return { ...s, fronts: made.fronts, doors: made.doors };
 }
@@ -64,9 +64,9 @@ test('a door beside two dividers standing one on the other hangs on both', () =>
 
 test('a door that stands far over the divider it would hang on is refused, with the reason', () => {
   for (const to of [40, 120, 160]) {
-    const s = wardrobe(150, [upright(75, 0, to)]), made = putDoors(PLATFORM_STUDIO, s, rules(s).widths());
+    const s = wardrobe(150, [upright(75, 0, to)]), made = putDoors(PLATFORM_STUDIO, s);
     assert.match('reason' in made ? made.reason : '', /over the board it hangs on/, `a divider to ${to}`);
-    assert.match(hangDoorsProblem(PLATFORM_STUDIO, s, rules(s).widths(), 'hinged') ?? '', /over the board it hangs on/);
+    assert.match(hangDoorsProblem(PLATFORM_STUDIO, s, 'hinged') ?? '', /over the board it hangs on/);
   }
   assert.equal(doorBuildProblem(PLATFORM_STUDIO, closed(150, [upright(75, 0, 205)])), undefined, 'near the top it is held');
   assert.equal(doorBuildProblem(PLATFORM_STUDIO, closed(110, [upright(55, 0, 120)])), undefined, 'two doors hung on the sides need no divider');
@@ -82,7 +82,7 @@ test('a wardrobe planned with its doors has them over its bays, whole over a div
     assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
     const s = createEditorMapper({ studioCtx: PLATFORM_STUDIO }).projectToScene(built.project)!.wardrobes[0]!.state as EditorDesign;
     assert.ok(s.dividers.some(d => d.orientation === 'vertical' && (d.y0! > 1 || d.y1! < s.h - 20)), 'a divider ends halfway up');
-    assert.equal(cabinetDoors(PLATFORM_STUDIO, s, rules(s).widths()).length, s.n);
+    assert.equal(cabinetDoors(PLATFORM_STUDIO, s).length, s.n);
     assert.deepEqual(defects(s), []);
   }
 });

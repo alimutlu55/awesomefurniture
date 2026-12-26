@@ -11,7 +11,6 @@ import { newSketch, type Sketch } from '../../src/design/domain/sketch/sketch';
 import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
 import { cabinetDoorLeaves } from '../../src/furniture/domain/wardrobe/door-layout';
-import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { alone } from './rule-fixtures';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -95,7 +94,7 @@ test('a space is set to how it closes; the mark stays with its space as boards c
   const r = recognize(d), { design, leaves } = sketchToDesign(PLATFORM_STUDIO, r.sketch!, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
   assert.deepEqual(r.cells.map(c => [c.cell.fill, c.cell.front]), [['drawers', 'open'], ['empty', 'door'], ['empty', 'door']]);
   assert.deepEqual(sketchProblems(PLATFORM_STUDIO, r.sketch!, design, PLATFORM_OFFER.offersFitting, leaves), []);
-  const hung = cabinetDoorLeaves(PLATFORM_STUDIO, design, sectionWidths(PLATFORM_STUDIO, design));
+  const hung = cabinetDoorLeaves(PLATFORM_STUDIO, design);
   assert.equal(hung.length, 2);
   assert.ok(hung.some(l => l.decorId), 'the glass door hangs in a glass decor');
   for (const mp of [makePiece(PLATFORM_STUDIO, alone(design), 1)]) assert.deepEqual(mp && verifyPiece(PLATFORM_STUDIO, mp).map(f => f.kind + ': ' + f.what), []);

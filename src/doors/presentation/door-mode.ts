@@ -33,7 +33,7 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
 
   const active = () => selectionState.placingDoors;
   const size = (cm: number) => lengthWithUnit(unitSuffix().trim() === 'cm' ? Math.round(cm) : cm);
-  const offers = () => { const piece = ports.piece(); return piece ? doorOffers(studioCtx, piece, ports.widths()) : { offers: [], misfits: [], faults: [] }; };
+  const offers = () => { const piece = ports.piece(); return piece ? doorOffers(studioCtx, piece) : { offers: [], misfits: [], faults: [] }; };
   const marks = createDoorMarks({
     view, followers: ports.followers, frontScreen: ports.frontScreen, size: () => ports.piece() ?? { w: 1, h: 1, d: 1 },
     foot: () => {
@@ -53,7 +53,7 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     const piece = ports.piece();
     if (!active() || !piece) { marks.show(null); bar.show(null); delete view.dataset.doorSpaces; return; }
     const { offers: open, misfits, faults } = offers(), empty = new Set(open.flatMap(o => o.openings.map(q => q.bay + '.' + q.row)));
-    columns = doorColumns(studioCtx, piece, ports.widths());
+    columns = doorColumns(studioCtx, piece);
     // A column an edit has taken away is no longer chosen.
     if (selectionState.doorColumn !== null && !columns.some(c => c.key === selectionState.doorColumn)) selectionState.change({ doorColumn: null });
     view.dataset.doorSpaces = String(open.length);
@@ -139,7 +139,7 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
   function act(key: string): boolean {
     const at = (key === 'leaf-divide' || key === 'leaf-shelf') && selectionState.leaf && parseLeafKey(selectionState.leaf.key);
     const piece = ports.piece();
-    return !!at && !!piece && place(partedKey(studioCtx, piece, ports.widths(), at.bay + '.' + at.row), key === 'leaf-divide' ? 'divider' : 'shelf');
+    return !!at && !!piece && place(partedKey(studioCtx, piece, at.bay + '.' + at.row), key === 'leaf-divide' ? 'divider' : 'shelf');
   }
   /** The column under a pointer on the chosen piece's front. */
   function columnAt(event: PointerEvent): string | null {

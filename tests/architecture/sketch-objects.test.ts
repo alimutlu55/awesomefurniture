@@ -18,7 +18,6 @@ import { makePiece } from '../../src/build/domain/make-parts';
 import { verifyPiece } from '../../src/build/domain/make-verify';
 import { leafKey } from '../../src/furniture/domain/wardrobe/front-styles';
 import { cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
-import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { PLATFORM_OFFER } from './platform-offer';
 import { alone } from './rule-fixtures';
 
@@ -265,7 +264,7 @@ test('a shelf added behind a door stays behind that one door, and a redrawn piec
   assert.ok('kept' in shelf);
   const q = pieceOf(done(shelf.kept).drawing), { design, problems } = commands.check(q.seen.sketch!);
   assert.deepEqual(problems, []);
-  const doors = (d: typeof design) => cabinetDoors(PLATFORM_STUDIO, d, sectionWidths(PLATFORM_STUDIO, d)).filter(x => x.of > 0);
+  const doors = (d: typeof design) => cabinetDoors(PLATFORM_STUDIO, d).filter(x => x.of > 0);
   assert.deepEqual(doors(design).map(d => [d.openings.length, d.of]), [[2, 1]], 'one door over the shelf and what is above it');
   // Its own style and handle set in the editor, read back, and built again as it was.
   const key = leafKey(doors(design)[0]!.bay, doors(design)[0]!.row), styled = { ...design, fronts: { ...design.fronts, leaves: { ...design.fronts!.leaves, [key]: { ...design.fronts!.leaves![key], handle: { kind: 'knob' } } } } } as typeof design;

@@ -15,7 +15,7 @@ import type { ToolbarTitle } from '../../kit/presentation/toolbar-head';
  */
 export function createDoorsTitle({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createDoorsTitle');
-  return function doorsTitle(design: EditorDesign, widths: readonly number[], selection: 'placing' | 'leaf', key: string | null, board: PlacingBoard | null): ToolbarTitle {
+  return function doorsTitle(design: EditorDesign, selection: 'placing' | 'leaf', key: string | null, board: PlacingBoard | null): ToolbarTitle {
     // Whole centimetres are what a person calls a door by; in another unit it is said exactly.
     const said = (cm: number) => unitSuffix().trim() === 'cm' ? Math.round(cm) : cm, size = (cm: number) => lengthWithUnit(said(cm));
     if (selection === 'placing' && board) {
@@ -25,7 +25,7 @@ export function createDoorsTitle({ studioCtx }: { readonly studioCtx: StudioCont
     if (!key) return { name: 'Door', up: true };
     const face = doorFace(studioCtx, design, key), sizes = face && lengthText(said(face.x1 - face.x0)) + ' × ' + lengthText(said(face.y1 - face.y0)) + unitSuffix();
     if (key.startsWith('sliding:')) return { name: 'Door', detail: sizes, up: true };
-    const front = hungFrontAt(studioCtx, design, key), of = front ? frontLeafCount(front, key) : 1, door = doorAt(studioCtx, design, widths, key);
+    const front = hungFrontAt(studioCtx, design, key), of = front ? frontLeafCount(front, key) : 1, door = doorAt(studioCtx, design, key);
     const fault = door && (front?.type ?? 'hinged') === 'hinged' ? doorFault(studioCtx, design, door) : undefined;
     if (fault) return { name: of > 1 ? of + ' doors' : 'Door', up: true, bad: true, detail: fault.problem === 'wide'
       ? `${size(fault.size)} ${of > 1 ? 'each' : 'wide'}, ${size(DOOR_LIMITS.width)} at most` : `${size(fault.size)} tall, ${size(DOOR_LIMITS.height)} at most` };

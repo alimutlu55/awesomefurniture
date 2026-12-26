@@ -31,7 +31,7 @@ const SLOPED = { template: 'sloped', top: [{ x: 0, y: 150 }, { x: 110, y: 250 },
 const piece = (over: Partial<EditorDesign> = {}): EditorDesign => ({ ...createEditorState(S), w: 300, h: 250, d: 60, n: 5, doors: 'none', dividers: [],
   secs: [[], [], full(), full(), full(), []], ...over });
 const TOPS = { flat: piece(), sloped: piece({ shape: SLOPED }) };
-const hung = (s: EditorDesign) => cabinetDoors(S, s, widths(s)).filter(d => d.of > 0);
+const hung = (s: EditorDesign) => cabinetDoors(S, s).filter(d => d.of > 0);
 const highest = (s: EditorDesign) => Math.max(...hung(s).map(d => doorHigh(S, s, d) - d.y0));
 const boards = (s: EditorDesign) => interiorOf(S, s).map(b => b.boards.map(q => [q.x0, q.x1, q.y0, q.y1].map(v => Math.round(v * 10) / 10).join()).sort());
 const uses = (s: EditorDesign) => interiorOf(S, s).map(b => b.openings.map(o => [o.y0, o.y1].map(v => Math.round(v * 10) / 10).join()));
@@ -42,13 +42,13 @@ function made(s: EditorDesign, result: ReturnType<typeof putDoors>): EditorDesig
 
 for (const [top, s] of Object.entries(TOPS)) {
   test(`${top}: bays with a shelf two doors can meet at are never too tall`, () => {
-    const { offers, misfits } = doorOffers(S, s, widths(s));
+    const { offers, misfits } = doorOffers(S, s);
     assert.deepEqual(misfits.filter(m => m.area.x0 > 110), []);
     for (const bay of [2, 3, 4]) assert.equal(offers.filter(o => o.openings[0]!.bay === bay).length, 2, `bay ${bay + 1}`);
   });
 
   test(`${top}: the doors come with that shelf made a fixed one, and what is inside stays where it is`, () => {
-    const before = structuredClone(s), next = made(s, putDoors(S, s, widths(s)));
+    const before = structuredClone(s), next = made(s, putDoors(S, s));
     assert.deepEqual(s, before, 'reading and planning change nothing');
     assert.ok(highest(next) <= DOOR_LIMITS.height);
     assert.deepEqual(boards(next), boards(s)); assert.deepEqual(uses(next), uses(s));
@@ -56,18 +56,18 @@ for (const [top, s] of Object.entries(TOPS)) {
     assert.deepEqual(next.dividers.map(d => d.i), [2, 3, 4], 'one shelf a bay, no board more');
     assert.equal(new Set(next.dividers.map(d => d.y)).size, 1, 'the doors meet in one line');
     assert.equal(doorBuildProblem(S, next), undefined);
-    assert.deepEqual(doorOffers(S, next, widths(next)).faults, []);
+    assert.deepEqual(doorOffers(S, next).faults, []);
   });
 
   test(`${top}: Hinged, one door per bay and a column hang the same doors`, () => {
-    const all = made(s, putDoors(S, s, widths(s))), spaces = (d: EditorDesign) => hung(d).map(q => q.openings.map(o => `${o.bay}.${o.row}`).join('+'));
-    assert.deepEqual(spaces(made(s, doorsOfKind(S, s, widths(s), 'hinged'))), spaces(all));
-    assert.deepEqual(spaces(made(s, layDoors(S, s, widths(s), 'bay'))), spaces(all));
-    assert.ok(doorLayouts(S, s, widths(s)).some(l => l.id === 'bay'));
-    const column = doorColumns(S, s, widths(s)).find(c => c.openings[0]!.bay === 3)!;
-    const choices = columnChoices(S, s, widths(s), column.key);
+    const all = made(s, putDoors(S, s)), spaces = (d: EditorDesign) => hung(d).map(q => q.openings.map(o => `${o.bay}.${o.row}`).join('+'));
+    assert.deepEqual(spaces(made(s, doorsOfKind(S, s, 'hinged'))), spaces(all));
+    assert.deepEqual(spaces(made(s, layDoors(S, s, 'bay'))), spaces(all));
+    assert.ok(doorLayouts(S, s).some(l => l.id === 'bay'));
+    const column = doorColumns(S, s).find(c => c.openings[0]!.bay === 3)!;
+    const choices = columnChoices(S, s, column.key);
     assert.deepEqual(choices.map(c => c.id), ['none', 'left', 'right', 'split']);
-    const one = made(s, columnDoors(S, s, widths(s), column.key, 'left' as ColumnDoors));
+    const one = made(s, columnDoors(S, s, column.key, 'left' as ColumnDoors));
     assert.deepEqual(hung(one).map(d => d.bay), [3, 3]);
     assert.deepEqual(one.dividers.map(d => d.i), [3], 'the other bays keep their shelves as they are');
     assert.deepEqual(one.secs[4], s.secs[4]);
@@ -75,31 +75,31 @@ for (const [top, s] of Object.entries(TOPS)) {
 }
 
 test('a bay one door can close keeps its one door, its shelves behind it', () => {
-  const s = piece({ h: 230 }), next = made(s, putDoors(S, s, widths(s)));
+  const s = piece({ h: 230 }), next = made(s, putDoors(S, s));
   assert.equal(hung(next).length, 5); assert.deepEqual(next.dividers, []); assert.deepEqual(next.secs, s.secs);
 });
 
 test('shelves too low or too high for both doors part nothing: the bay is still too tall', () => {
   const s = piece({ h: 285, n: 1, w: 60, secs: [[item('folded', 25, 0)], [], [], [], [], []] });
-  assert.deepEqual(doorOffers(S, s, widths(s)).misfits.map(m => m.problem), ['tall']);
+  assert.deepEqual(doorOffers(S, s).misfits.map(m => m.problem), ['tall']);
 });
 
 test('where the slope leaves the upper door no side to hang on, every bay parts at the lower shelf they share', () => {
   const s = piece({ w: 320, shape: { template: 'sloped', top: [{ x: 0, y: 114.2 }, { x: 161.5, y: 249.7 }, { x: 320, y: 250 }] } as unknown as NonNullable<EditorDesign['shape']>, secs: [[], [], full(), full(), [], []] });
-  const next = made(s, doorsOfKind(S, s, widths(s), 'hinged'));
+  const next = made(s, doorsOfKind(S, s, 'hinged'));
   assert.deepEqual(next.dividers.map(d => [d.i, Math.round(d.y!)]), [[2, 159], [3, 159]]);
   assert.equal(doorBuildProblem(S, next), undefined);
 });
 
 test('a single door under a slope hangs on its higher side where the lower one is too short for hinges', () => {
   const s = piece({ w: 60, h: 80, n: 1, secs: [[], [], [], [], [], []], shape: { template: 'sloped', top: [{ x: 0, y: 30 }, { x: 60, y: 80 }] } as unknown as NonNullable<EditorDesign['shape']> });
-  const next = made(s, putDoors(S, s, widths(s)));
-  assert.deepEqual(cabinetDoorLeaves(S, next, widths(next)).map(l => l.hinge), ['right']);
+  const next = made(s, putDoors(S, s));
+  assert.deepEqual(cabinetDoorLeaves(S, next).map(l => l.hinge), ['right']);
   assert.equal(doorBuildProblem(S, next), undefined);
 });
 
 test('a door grown too tall over a shelf is separated there, not given another shelf', () => {
-  const low = piece({ h: 235 }), s = { ...made(low, putDoors(S, low, widths(low))), h: 250 }, can = frontCapabilities(S, s, '3.0.0'), bare = frontCapabilities(S, s, '0.0.0');
+  const low = piece({ h: 235 }), s = { ...made(low, putDoors(S, low)), h: 250 }, can = frontCapabilities(S, s, '3.0.0'), bare = frontCapabilities(S, s, '0.0.0');
   assert.deepEqual([can.separate, can.shelve], [true, undefined]); assert.deepEqual([bare.separate, bare.shelve], [undefined, true]);
 });
 
@@ -110,7 +110,7 @@ function editing(s: EditorDesign) {
   return { said, steps, commands: createDoorCommands(bench) };
 }
 test('Hinged hangs the doors with their shelves in one step, and taking doors off changes no shelf', () => {
-  const s = piece(), { commands, steps, said } = editing(s), planned = made(s, doorsOfKind(S, s, widths(s), 'hinged'));
+  const s = piece(), { commands, steps, said } = editing(s), planned = made(s, doorsOfKind(S, s, 'hinged'));
   commands.setDoors('hinged');
   assert.deepEqual([steps.length, said], [1, []]);
   assert.deepEqual([s.fronts, s.dividers, s.secs], [planned.fronts, planned.dividers, planned.secs]);
@@ -146,8 +146,8 @@ const leftOf = (s: EditorDesign) => hung(s).map(d => d.x1 < 62 ? 'left' : 'right
 
 test('a space is named as the piece has it, whatever another column of its bay parts at', () => {
   for (const [shelves, door] of [[[60, 170], '0.3'], [[122, 172], '0.2']] as const) {
-    const s = halved(shelves), at = cabinetDoors(S, s, widths(s)).find(d => `${d.bay}.${d.row}` === door)!;
-    assert.ok(at.x1 < 62, 'a space of the left column'); assert.notEqual(partedKey(S, s, widths(s), door), door, 'the right one parts and counts it on');
+    const s = halved(shelves), at = cabinetDoors(S, s).find(d => `${d.bay}.${d.row}` === door)!;
+    assert.ok(at.x1 < 62, 'a space of the left column'); assert.notEqual(partedKey(S, s, door), door, 'the right one parts and counts it on');
     assert.deepEqual(runSpecSteps(s, [{ do: 'door-column', door, doors: 'left' }] as never, PLATFORM_OFFER as never, ''), []);
     assert.ok(hung(s).length); assert.deepEqual([...new Set(leftOf(s))], ['left']);
   }
@@ -170,20 +170,20 @@ test('Separate keeps the look of the door on both', () => {
 
 test('inset doors part at a shelf where both are high enough as they are cut', () => {
   const s = piece({ w: 60, h: 262, n: 1, fronts: { overlay: 'inset' }, secs: [[item('folded', 30, 0), item('long', 150, 30), item('drawer', 24, 180), item('seasonal', 25, 204)], [], [], [], [], []] });
-  assert.equal(doorBuildProblem(S, made(s, putDoors(S, s, widths(s)))), undefined);
-  assert.equal(hangDoorsProblem(S, s, widths(s), 'hinged'), undefined);
+  assert.equal(doorBuildProblem(S, made(s, putDoors(S, s))), undefined);
+  assert.equal(hangDoorsProblem(S, s, 'hinged'), undefined);
 });
 
 test('a drawer is not made lower where another shelf parts the doors', () => {
   const s = piece({ w: 60, n: 1, secs: [[item('folded', 30, 0), item('short', 100, 30), item('drawer', 20, 130)], [], [], [], [], []] });
-  assert.equal(made(s, putDoors(S, s, widths(s))).secs[0]![2]!.h, 20);
+  assert.equal(made(s, putDoors(S, s)).secs[0]![2]!.h, 20);
 });
 
 test('the upper door over an upright that ends below it hangs on the side a board stands at', () => {
   const s = halved([]); s.dividers = [{ ...s.dividers[0]!, y1: 181.2, want: 181.2 }];
   const x = s.dividers[0]!.x!;
   s.secs = [[{ ...item('long', 181.2, 0), x: 0, w: x - .9 } as EditorItem, { ...item('long', 181.2, 0), x: x + .9, w: widths(s)[0]! - x - .9 } as EditorItem], [], [], [], [], []];
-  const shut = made(s, putDoors(S, s, widths(s))), upper = cabinetDoorLeaves(S, shut, widths(shut)).filter(l => l.y0 > 180);
+  const shut = made(s, putDoors(S, s)), upper = cabinetDoorLeaves(S, shut).filter(l => l.y0 > 180);
   assert.deepEqual(upper.map(l => l.hinge), ['left', 'right']);
   assert.equal(doorBuildProblem(S, shut), undefined);
 });

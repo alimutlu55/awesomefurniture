@@ -14,7 +14,7 @@ import { DEFAULT_PLINTH_CM, DEFAULT_PLINTH_SETBACK_CM, interiorFloorOf, plinthOf
 import { plinthSetbackOf } from '../../src/furniture/domain/wardrobe/plinth-setback';
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
 import { cabinetOpenings, cabinetDoorLeaves } from '../../src/furniture/domain/wardrobe/door-layout';
-import { sectionWidths, shapeProblems } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
+import { shapeProblems } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { createFromTemplate } from '../../src/furniture/domain/wardrobe/shape/shape-templates';
 import { designToSketch } from '../../src/furniture/domain/sketch/sketch-read';
 import { sketchToDesign } from '../../src/furniture/domain/sketch/sketch-design';
@@ -95,9 +95,8 @@ for (const cm of [10, 15]) test(`plinth · a wardrobe on a ${cm * 10} mm plinth 
   const boards = cabinetBoards(PLATFORM_STUDIO, design);
   near(boards.find(b => b.name === 'Base')!.y0, cm, 'the base board sits on the plinth');
   for (const rail of boards.filter(b => b.stock === 'plinth')) near(rail.y1 - rail.y0, cm, rail.name + ' height');
-  const widths = sectionWidths(PLATFORM_STUDIO, design);
-  for (const area of cabinetOpenings(PLATFORM_STUDIO, design, widths)) assert.ok(area.y0 > cm && area.y0 < cm + 1, `door starts at ${area.y0}, above the plinth`);
-  for (const leaf of cabinetDoorLeaves(PLATFORM_STUDIO, design, widths)) assert.ok(leaf.y0 > cm, 'leaf above the plinth');
+  for (const area of cabinetOpenings(PLATFORM_STUDIO, design)) assert.ok(area.y0 > cm && area.y0 < cm + 1, `door starts at ${area.y0}, above the plinth`);
+  for (const leaf of cabinetDoorLeaves(PLATFORM_STUDIO, design)) assert.ok(leaf.y0 > cm, 'leaf above the plinth');
   const read = designToSketch(PLATFORM_STUDIO, design, PLATFORM_OFFER.offersFitting);
   assert.ok(read.ok);
   const back = sketchToDesign(PLATFORM_STUDIO, read.sketch, PLATFORM_OFFER.offersFitting, design, platformPort.offered('materials').map(entry => entry.item)).design;

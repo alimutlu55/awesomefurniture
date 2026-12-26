@@ -112,7 +112,7 @@ export function createSelectionTitle({ studioCtx, model, selectionState, inspect
     if (selection === 'make') return { name: 'Make', detail: piece.name };
     const inside = 'In ' + piece.name, bay = geometry.widths()[at.bay];
     if (selection === 'placing' || selection === 'leaf') {
-      return doorsTitle(state, geometry.widths(), selection, selectionState.leaf?.key ?? null, doors.placing());
+      return doorsTitle(state, selection, selectionState.leaf?.key ?? null, doors.placing());
     }
     if (selection === 'divider') return { name: 'Divider', detail: piece.name, up: true };
     if (selection === 'shelf') return { name: 'Shelf', detail: bay ? inside + ' · ' + lengthWithUnit(bay) + ' wide' : piece.name, up: true };

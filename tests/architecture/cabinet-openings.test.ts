@@ -98,7 +98,7 @@ const wardrobes: [string, EditorDesign][] = [
 ];
 // Read as a design was before a divider that stops short parted its doors (door-columns.ts): what a saved one is carried over from.
 for (const [name, design] of wardrobes) test(`${name}: its openings are the leaves it had`, () => {
-  const widths = sectionWidths(PLATFORM_STUDIO, design), now = cabinetOpenings(PLATFORM_STUDIO, design, widths, 'full height'), before = legacyOpenings(design, widths);
+  const widths = sectionWidths(PLATFORM_STUDIO, design), now = cabinetOpenings(PLATFORM_STUDIO, design, 'full height'), before = legacyOpenings(design, widths);
   assert.equal(now.length, before.length);
   now.forEach((o: DoorOpening, i) => { assert.equal(o.bay, before[i]!.bay); assert.equal(o.row, before[i]!.row); near(o, before[i]!, `${name} ${o.bay}.${o.row}`); });
   assert.deepEqual(now, before, `${name}: exactly`);

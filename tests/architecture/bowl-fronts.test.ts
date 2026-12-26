@@ -14,7 +14,6 @@ import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { hangOnBays } from '../../src/furniture/domain/wardrobe/bay-fronts';
 import { cabinetDoorLeaves, doorSpaces } from '../../src/furniture/domain/wardrobe/door-layout';
-import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { createBowlFronts } from '../../src/layout/application/projects/bowl-fronts';
 import { drawingInputOf } from '../../src/layout/application/scene-input';
 import { placePieces } from '../../src/layout/domain/room-pieces';
@@ -52,7 +51,7 @@ test('a new sink closes the open cabinet under it with a fixed front past its bo
   assert.ok(Math.abs(front!.y0 - (seam[1] as number)) < .2, `it starts at ${front!.y0}, the top drawer beside it at ${seam[1]}`);
   const placed = placePieces(studioCtx, drawingInputOf(e.model.scene)).find(piece => piece.id === e.base().id)!, bowl = placed.letIn!.find(body => body.name === "Sink's bowl")!;
   assert.ok(front!.y0 < bowl.y0, 'none of the bowl shows under it');
-  assert.equal(doorSpaces(studioCtx, e.base().state, sectionWidths(studioCtx, e.base().state)).length, 1, 'the room under it is free still');
+  assert.equal(doorSpaces(studioCtx, e.base().state).length, 1, 'the room under it is free still');
 });
 
 test('drawers go under it, and it goes down to them where no door has room between', async () => {
@@ -61,7 +60,7 @@ test('drawers go under it, and it goes down to them where no door has room betwe
   assert.deepEqual(frontsOf(e.base().state).map(([name]) => name), ['Drawer front', 'False front']);
   await e.drawer();
   const { state } = e.base(), [, , front] = frontsOf(state);
-  assert.deepEqual([front![0], front![1], doorSpaces(studioCtx, state, sectionWidths(studioCtx, state))], ['False front', 65.8, []], 'nothing is left open');
+  assert.deepEqual([front![0], front![1], doorSpaces(studioCtx, state)], ['False front', 65.8, []], 'nothing is left open');
   await e.drawer();
   assert.match(e.refused[0]!, /^drawer front opens only [\d.]+ of 370 mm: the sink's bowl is in its way$/);
   assert.equal(frontsOf(e.base().state).length, 3);
@@ -70,7 +69,7 @@ test('drawers go under it, and it goes down to them where no door has room betwe
 test('doors go under it, stay there when anything else is changed, and taking them off leaves it', async () => {
   const e = await withSink();
   await e.doors('hinged');
-  const leaves = () => cabinetDoorLeaves(studioCtx, e.base().state, sectionWidths(studioCtx, e.base().state)).map(leaf => r1(leaf.y1));
+  const leaves = () => cabinetDoorLeaves(studioCtx, e.base().state).map(leaf => r1(leaf.y1));
   assert.deepEqual([leaves(), falseFronts(e.base().state).length], [[66.3, 66.3], 1]);
   await e.edit(() => e.commands.setCabinetSize('w', 100, true, e.base()));
   assert.deepEqual([e.refused, leaves(), falseFronts(e.base().state).map(front => r1(front.x1))], [[], [66.3, 66.3], [100]]);

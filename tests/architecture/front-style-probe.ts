@@ -51,6 +51,6 @@ export function renderFittings(design: EditorDesign, known: StudioContext = PLAT
 export function renderDoorHandles(design: EditorDesign, known: StudioContext = PLATFORM_STUDIO): { x: number; y: number }[] {
   const { renderCabinetDoors } = createDoorRenderer({ studioCtx: known });
   const state = { ...design }, group = new THREE.Group(), materials = createCabinetMaterials(known, { M }, state);
-  renderCabinetDoors(state, createWardrobeGeometry(known, () => state).widths(), group, boxIn(group), () => new THREE.Group(), { M }, materials.front, materials.hardware);
+  renderCabinetDoors(state, group, boxIn(group), () => new THREE.Group(), { M }, materials.front, materials.hardware);
   return handlesIn(group, state.w);
 }

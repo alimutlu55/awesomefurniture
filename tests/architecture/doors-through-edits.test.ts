@@ -33,7 +33,7 @@ const shelf = (s: EditorDesign, x: number, y: number, i = 0) => { at(s, x, y, i)
 const wardrobe = (w: number, more: Partial<EditorDesign> = {}): EditorDesign => ({ ...createEditorState(PLATFORM_STUDIO), w, h: 230, d: 60, n: 1, doors: 'none', secs: [[], [], [], [], [], []], dividers: [], ...more });
 const onDrawer = (w: number) => wardrobe(w, { secs: [[{ k: 'drawer', h: 25 }], [], [], [], [], []] });
 function closed(s: EditorDesign): EditorDesign {
-  const made = putDoors(PLATFORM_STUDIO, s, widths(s));
+  const made = putDoors(PLATFORM_STUDIO, s);
   assert.ok(!('reason' in made), 'reason' in made ? made.reason : '');
   return Object.assign(s, { fronts: made.fronts, doors: made.doors });
 }
@@ -62,7 +62,7 @@ const EDITS: Record<string, (s: EditorDesign) => void> = {
   'its first fitting taken out': s => { inside(s).deleteItem(0, 0); },
   'its first board moved': s => { const d = s.dividers[0]!; inside(s).moveDividerTo(0, (d.orientation === 'vertical' ? d.x! : d.y!) + 4); },
 };
-const hung = (s: EditorDesign) => cabinetDoors(PLATFORM_STUDIO, s, widths(s)).filter(d => d.of > 0);
+const hung = (s: EditorDesign) => cabinetDoors(PLATFORM_STUDIO, s).filter(d => d.of > 0);
 const story = (s: EditorDesign) => hung(s).map(d => `${d.of}@${Math.round(d.x0)}-${Math.round(d.x1)},${Math.round(d.y0)}-${Math.round(Math.min(d.y1, s.h))}`).join(' ');
 
 for (const [name, build] of Object.entries(PIECES)) test(`${name}: its doors stay through every edit that is not about doors`, () => {
@@ -123,17 +123,17 @@ function randomPiece(): EditorDesign | undefined {
   const s = wardrobe(60 + Math.round(random() * 180));
   if (s.w > 120 && random() < .4) s.n = 2;
   for (let k = 0; k < 4; k++) one(Object.values(PUT_IN))(s);
-  const keys = doorOffers(PLATFORM_STUDIO, s, widths(s)).offers.filter(() => random() < .7).map(o => o.key), made = keys.length ? putDoors(PLATFORM_STUDIO, s, widths(s), keys) : undefined;
+  const keys = doorOffers(PLATFORM_STUDIO, s).offers.filter(() => random() < .7).map(o => o.key), made = keys.length ? putDoors(PLATFORM_STUDIO, s, keys) : undefined;
   if (!made || 'reason' in made) return undefined;
   Object.assign(s, { doors: made.doors, fronts: structuredClone(made.fronts) });
   for (let k = 0; k < 2; k++) if (random() < .5) one(Object.values(PUT_IN))(s);
   const leaves = s.fronts!.leaves as Record<string, Marked>;
-  for (const d of cabinetDoors(PLATFORM_STUDIO, s, widths(s))) { const key = leafKey(d.bay, d.row); leaves[key] = { ...leaves[key], mark: key }; }
+  for (const d of cabinetDoors(PLATFORM_STUDIO, s)) { const key = leafKey(d.bay, d.row); leaves[key] = { ...leaves[key], mark: key }; }
   return s;
 }
 /** Every point of the front, a bay's by how far it stands from the bay's left: the door over it, and the space. */
 function front(s: EditorDesign) {
-  const doors = cabinetDoors(PLATFORM_STUDIO, s, widths(s)), spaces = doorSpaces(PLATFORM_STUDIO, s, widths(s)), from = [1.8];
+  const doors = cabinetDoors(PLATFORM_STUDIO, s), spaces = doorSpaces(PLATFORM_STUDIO, s), from = [1.8];
   for (const w of widths(s)) from.push(from.at(-1)! + w + 1.8);
   return { spaces, at: (bay: number, x: number, y: number) => {
     const over = (o: { x0: number; x1: number; y0: number; y1: number }) => from[bay]! + x > o.x0 && from[bay]! + x < o.x1 && y > o.y0 && y < o.y1;

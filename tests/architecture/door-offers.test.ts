@@ -15,10 +15,10 @@ import { createKitchenDesign } from '../../src/furniture/domain/kitchen/kitchen-
 
 const widths = (s: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => s).widths();
 const piece = (over: Partial<EditorDesign> = {}): EditorDesign => ({ ...createEditorState(PLATFORM_STUDIO), w: 160, h: 220, d: 60, n: 2, doors: 'none', secs: [[], [], [], [], [], []], dividers: [], ...over });
-const offersOf = (s: EditorDesign) => doorOffers(PLATFORM_STUDIO, s, widths(s));
-const hung = (s: EditorDesign) => cabinetDoors(PLATFORM_STUDIO, s, widths(s)).filter(d => d.of > 0).map(d => d.openings.map(o => leafKey(o.bay, o.row)).join('+') + ': ' + d.of);
+const offersOf = (s: EditorDesign) => doorOffers(PLATFORM_STUDIO, s);
+const hung = (s: EditorDesign) => cabinetDoors(PLATFORM_STUDIO, s).filter(d => d.of > 0).map(d => d.openings.map(o => leafKey(o.bay, o.row)).join('+') + ': ' + d.of);
 function put(s: EditorDesign, keys?: readonly string[]): EditorDesign {
-  const made = putDoors(PLATFORM_STUDIO, s, widths(s), keys);
+  const made = putDoors(PLATFORM_STUDIO, s, keys);
   assert.ok(!('reason' in made), 'reason' in made ? made.reason : '');
   return { ...s, fronts: made.fronts, doors: made.doors };
 }
@@ -97,17 +97,17 @@ test('sliding doors close the whole front: no opening offers doors of its own', 
 
 test('one door where it would be wider than 60 cm is refused with its width; a pair is not', () => {
   const s = put(piece({ w: 180 }));
-  assert.equal(leafCountProblem(PLATFORM_STUDIO, s, widths(s), '0.0.0', 1), 'One door here would be 90 cm wide. 60 at most.');
-  assert.equal(leafCountProblem(PLATFORM_STUDIO, s, widths(s), '0.0.0', 2), undefined);
+  assert.equal(leafCountProblem(PLATFORM_STUDIO, s, '0.0.0', 1), 'One door here would be 90 cm wide. 60 at most.');
+  assert.equal(leafCountProblem(PLATFORM_STUDIO, s, '0.0.0', 2), undefined);
   const narrow = put(piece({ w: 110 }));
-  assert.equal(leafCountProblem(PLATFORM_STUDIO, narrow, widths(narrow), '0.0.0', 1), undefined);
+  assert.equal(leafCountProblem(PLATFORM_STUDIO, narrow, '0.0.0', 1), undefined);
 });
 
 test('one door over a wide kitchen cabinet is not called too wide: the row round a corner may cover part of it', () => {
   const s = { ...piece(), ...createKitchenDesign(PLATFORM_STUDIO, 'upper', undefined, true), w: 80, doors: 'hinged', fronts: { leaves: { '0.0': { leaves: 1 } } } } as EditorDesign;
   assert.deepEqual(hung(s), ['0.0: 1']);
   assert.deepEqual(offersOf(s).faults, []);
-  assert.equal(leafCountProblem(PLATFORM_STUDIO, { ...s, fronts: {} }, widths(s), '0.0.0', 1), undefined);
+  assert.equal(leafCountProblem(PLATFORM_STUDIO, { ...s, fronts: {} }, '0.0.0', 1), undefined);
   const wide = { ...s, w: 140, fronts: {} } as EditorDesign;
   assert.deepEqual(offersOf(wide).faults.map(f => [f.problem, f.leaves]), [['wide', 2]], 'a pair too wide is too wide everywhere');
 });

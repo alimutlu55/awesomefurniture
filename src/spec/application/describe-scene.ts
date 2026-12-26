@@ -253,7 +253,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     const under = isWorktopFixture(state) ? unitUnder(runsOf(scene).tops, scene.wardrobes, c) : undefined;
     for (const [key, h] of Object.entries(holds)) if (h.holds < h.asked) warnings.push(`Room for ${h.holds} of ${h.asked} ${key}.`);
     if (widths.some((_, i) => !geometry.sectionFits(i))) warnings.push('Some fittings rise into the top.');
-    const doors = cabinetDoors(studioCtx, state, widths), dress = describeDress(state, doors.some(d => d.of > 0));
+    const doors = cabinetDoors(studioCtx, state), dress = describeDress(state, doors.some(d => d.of > 0));
     warnings.push(...styleWarnings(state, dress), ...stepWarnings(scene, c), ...pairWarnings(state, doors), ...notes.filter(one => one.piece.id === c.id).map(one => one.said));
     return {
       wardrobe: k + 1, name: c.name, kind: pieceKind(state),

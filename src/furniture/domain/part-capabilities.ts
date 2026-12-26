@@ -7,7 +7,6 @@ import { FRONT_TYPES, fittingFrontType } from './wardrobe/front-types';
 import { hasTrait } from '../../design/domain/wardrobe/fittings';
 import { hangsItsFront } from './kitchen/fitting-fronts';
 import { frontsBehindDoors } from './wardrobe/door-contents';
-import { createWardrobeGeometry } from './geometry/wardrobe-geometry.js';
 import { pieceForm } from '../../design/domain/kitchen/kitchen-units';
 
 import type { StudioContext } from '../../catalogue/domain/studio-context';
@@ -52,8 +51,6 @@ export function pieceCapabilities(studioCtx: StudioContext, design: EditorDesign
   return { ...moduleCapabilities(furnitureTraits(design)), open: opensAFront(studioCtx, design) ? true : blocked('Nothing on it opens') };
 }
 
-export const widthsOf = (studioCtx: StudioContext, design: EditorDesign) => createWardrobeGeometry(studioCtx, () => design).widths();
-
 /** Open on a front that does not move (a fixed panel): shown, as on every front, with why it cannot be used. */
 export const STAYS_SHUT = blocked('A fixed panel does not open');
 
@@ -64,8 +61,7 @@ export function lookOf(key: FrontTypeKey, shown: Can = true): Pick<FittingCapabi
   return { ...(cut || tools.handle ? { front: shown } : {}), ...(cut ? { style: shown } : {}), ...(tools.handle ? { handle: shown } : {}) };
 }
 
-const behindDoor = (studioCtx: StudioContext, design: EditorDesign, bay: number, index: number) => design.doors !== 'none' && frontsBehindDoors(studioCtx, design,
-  createWardrobeGeometry(studioCtx, () => design).widths()).has(bay + '.' + index);
+const behindDoor = (studioCtx: StudioContext, design: EditorDesign, bay: number, index: number) => design.doors !== 'none' && frontsBehindDoors(studioCtx, design).has(bay + '.' + index);
 
 /** A chosen fitting: open its front when it carries one that moves (a drawer, a pull-out, a dishwasher's door; a front it
  * hangs on the carcass is chosen as a front), the side of a single door or upright handle it carries, its front's own

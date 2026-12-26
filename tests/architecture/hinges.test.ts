@@ -8,7 +8,6 @@ import { DEFAULT_HINGE, HINGES, HINGE_KINDS, HINGE_SOURCE, hinge, hingesCarrying
 import { cabinetDoorLeaves } from '../../src/furniture/domain/wardrobe/door-layout';
 import { leafHingeCount } from '../../src/furniture/domain/wardrobe/door-leaf';
 import { leafClamped, leafKg } from '../../src/furniture/domain/wardrobe/door-fit';
-import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { buildModel } from '../../src/build/domain/build-model';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
@@ -95,7 +94,7 @@ test('hinges · a door takes as many as its height asks for and as many as carry
   for (const [name, s] of cases) {
     const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: s }] }, made = makePiece(PLATFORM_STUDIO, input, 1)!;
     const doors = made.boards.map((b, i) => ({ b, i })).filter(({ b }) => b.stock === 'door').sort((a, b) => a.b.x0 - b.b.x0);
-    const leaves = cabinetDoorLeaves(PLATFORM_STUDIO, s, createWardrobeGeometry(PLATFORM_STUDIO, () => s).widths()).sort((a, b) => a.x0 - b.x0);
+    const leaves = cabinetDoorLeaves(PLATFORM_STUDIO, s).sort((a, b) => a.x0 - b.x0);
     assert.equal(doors.length, leaves.length, name);
     const loads = buildModel(PLATFORM_STUDIO, input).pieces[0]!.loads.filter(l => l.kind === 'hinge-load');
     assert.equal(loads.length, doors.length, `${name}: every door is weighed`);

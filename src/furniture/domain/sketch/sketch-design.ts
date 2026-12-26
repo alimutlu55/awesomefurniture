@@ -96,9 +96,9 @@ function hangFronts(studioCtx: StudioContext, s: Sketch, design: EditorDesign, d
   design.doors = doors;
   // A door drawn on a space hangs on hinges: the piece's sliding doors, were there any, are gone.
   if (design.fronts?.sliding) { const { sliding: _sliding, ...hinged } = design.fronts; design.fronts = hinged; }
-  const widths = sketchGeometry(studioCtx, design).widths(), interior = sketchInterior(s, panel, plinth), floor = interior.floor + panel, top = interior.H;
+  const interior = sketchInterior(s, panel, plinth), floor = interior.floor + panel, top = interior.H;
   const leaves: Record<string, LeafSettings> = {}, owner = new Map<string, PlacedCell>(), shared = new Map<string, DoorOpening[]>();
-  for (const opening of cabinetOpenings(studioCtx, design, widths)) {
+  for (const opening of cabinetOpenings(studioCtx, design)) {
     const cell = coveredCell(cells, (opening.x0 + opening.x1) / 2 - panel, opening.y0 - floor, Math.min(opening.y1 - floor, top));
     if (!cell) continue;
     const key = leafKey(opening.bay, opening.row), { front, hinge, glass, hung } = cell.cell, decor = glass && glassDecor(glass, materials);
@@ -123,7 +123,7 @@ function hangFronts(studioCtx: StudioContext, s: Sketch, design: EditorDesign, d
     }
   }
   design.fronts = savedFronts(studioCtx, { ...design.fronts, leaves }, design);
-  return cabinetDoorLeaves(studioCtx, design, widths).flatMap(l => {
+  return cabinetDoorLeaves(studioCtx, design).flatMap(l => {
     const cell = owner.get(leafKey(l.bay, l.row));
     return cell ? [{ path: cell.path, x0: l.x0, x1: l.x1, y0: l.y0, y1: Number.isFinite(l.y1) ? l.y1 : s.h, bay: l.bay, row: l.row }] : [];
   });

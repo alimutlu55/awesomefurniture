@@ -48,7 +48,7 @@ export const HINGE_SIDES = { left: 'Its hinges are on the left edge, its handle 
 
 /** The door from a space to each other it can reach over: the spaces it closes and its size. */
 const doorTo = (design: EditorDesign, offer: StepOffer, door = '') => Object.fromEntries(spacesOf(design, offer).flatMap(to => {
-  const over = spacesBetween(offer.studioCtx, design, rulesOf(offer, design).widths(), door, to), area = over && areaOf(offer.studioCtx, design, over);
+  const over = spacesBetween(offer.studioCtx, design, door, to), area = over && areaOf(offer.studioCtx, design, over);
   return area ? [[to, `Closes ${over.map(o => leafKey(o.bay, o.row)).join(', ')}: ${r1(area.x1 - area.x0)} × ${r1(area.y1 - area.y0)} cm.`]] : [];
 }));
 
@@ -304,10 +304,10 @@ export const BLOCK_STEPS: readonly SpecStepDef[] = [
     fields: { door: { is: 'door' }, leaves: { is: 'number', what: `How many leaves: a hinged one is at most ${DOOR_LIMITS.width} cm wide to be built`, min: 0, max: MAX_LEAVES, whole: true } },
     tools: ['front:leaves-1', 'front:leaves-2'], sets: true,
     run: ({ design, commands, offer, at, value }) => {
-      const tooWide = leafCountProblem(offer.studioCtx, design, rulesOf(offer, design).widths(), at.door, Number(value.leaves));
+      const tooWide = leafCountProblem(offer.studioCtx, design, at.door, Number(value.leaves));
       if (tooWide) refuse(tooWide);
       commands.setOpeningLeaves(at.leaf, Number(value.leaves));
-      const hung = cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).find(d => d.openings.some(o => leafKey(o.bay, o.row) === at.door))?.of;
+      const hung = cabinetDoors(offer.studioCtx, design).find(d => d.openings.some(o => leafKey(o.bay, o.row) === at.door))?.of;
       if (hung === 0 && Number(value.leaves)) refuse('No door hangs there: put one on with door-on or door-column.');
       if (hung !== Number(value.leaves)) refuse(hung === undefined ? 'There is no door space there: the report lists them (`doors`).' : `It hangs ${hung} there and cannot hang ${value.leaves}.`);
     } },
@@ -315,7 +315,7 @@ export const BLOCK_STEPS: readonly SpecStepDef[] = [
     fields: { door: { is: 'door' }, side: oneOf('The side its hinges are on', HINGE_SIDES) },
     tools: ['front:leaf-hinge'], fits: hasSingleLeaf,
     run: ({ design, commands, offer, at, value }) => {
-      const leaf = cabinetDoorLeaves(offer.studioCtx, design, rulesOf(offer, design).widths()).find(l => leafKey(l.bay, l.row) === at.door);
+      const leaf = cabinetDoorLeaves(offer.studioCtx, design).find(l => leafKey(l.bay, l.row) === at.door);
       if (leaf!.hinge !== value.side && !commands.flipLeafHinge(at.leaf)) refuse('That door\'s side cannot be changed: it hangs with its fitting.');
     } },
   { key: 'sliding-leaf-finish', does: 'Gives one sliding leaf its own finish (a mirror leaf among wood ones), or "leaf" as decor to follow the piece\'s fronts.', sets: true,

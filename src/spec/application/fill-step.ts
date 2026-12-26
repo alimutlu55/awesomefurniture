@@ -45,7 +45,7 @@ export const FILL_STEP: SpecStepDef = {
     ?? (stands && holdsBowl(offer.studioCtx, stands.scene.wardrobes, stands.cabinet, at.bay) ? 'It stands under the sink: it stays empty for the bowl and the pipes. Keep this in the cabinet beside it.' : true),
   run: step => {
     const { design, offer, at, commands, piece } = step, purpose = step.value.purpose as Purpose;
-    const doorIn = () => cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).find(d => d.of > 0 && d.openings.some(o => o.bay === at.bay)), hung = doorIn();
+    const doorIn = () => cabinetDoors(offer.studioCtx, design).find(d => d.of > 0 && d.openings.some(o => o.bay === at.bay)), hung = doorIn();
     const plan = keepIn(offer.studioCtx, design, at.bay, purpose, placeOf(design, offer, at.bay, piece));
     if ('refused' in plan) return refuse(plan.refused);
     for (const f of plan.fittings) {

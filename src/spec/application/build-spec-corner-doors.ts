@@ -2,7 +2,6 @@ import type { EditorCabinet, EditorScene } from '../../editing/application/proje
 import { createMisfit } from '../../build/application/projects/misfit';
 import type { SpecProblem } from '../domain/design-spec';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
-import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import { cornerCabinetWidths } from '../../furniture/domain/kitchen/corner-widths';
 import { cabinetDoors } from '../../furniture/domain/wardrobe/door-layout';
 import { DOOR_LIMITS, autoLeafCount } from '../../furniture/domain/wardrobe/door-leaf';
@@ -22,8 +21,8 @@ export function createSpecCornerDoors({ studioCtx }: { readonly studioCtx: Studi
   function coveredDoors(cabinet: EditorCabinet, scene: EditorScene) {
     const design = cabinet.state, face = cornerCabinetWidths(studioCtx, cabinet, scene.wardrobes);
     if (design.doors === 'none' || !face.some(s => s.covered)) return [];
-    const rules = createWardrobeGeometry(studioCtx, () => design), leaves = design.fronts?.leaves ?? {}, joint = doorFit(studioCtx, design).reveal;
-    return cabinetDoors(studioCtx, design, rules.widths()).flatMap(door => {
+    const leaves = design.fronts?.leaves ?? {}, joint = doorFit(studioCtx, design).reveal;
+    return cabinetDoors(studioCtx, design).flatMap(door => {
       const key = leafKey(door.bay, door.row), own = leaves[key], free = face.find(s => !s.covered && !s.strip && s.to > door.x0 && s.from < door.x1);
       const left = !!free && free.from > door.x0, right = !!free && free.to < door.x1;
       if (!door.of || own?.type && own.type !== 'hinged' || left === right) return [];

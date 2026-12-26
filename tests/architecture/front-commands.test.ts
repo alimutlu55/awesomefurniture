@@ -29,7 +29,7 @@ const platform = studioContext(platformCatalog());
  * saved with the design. */
 
 const hinged = (): EditorDesign => ({ ...createEditorState(platform), w: 50, doors: 'hinged' });
-const leaves = (state: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, state, createWardrobeGeometry(PLATFORM_STUDIO, () => state).widths()).map(l => [leafKey(l.bay, l.row, l.leaf), l.hinge]);
+const leaves = (state: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, state).map(l => [leafKey(l.bay, l.row, l.leaf), l.hinge]);
 const scene = (state: EditorDesign): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state, chosen: nothingChosen() }], activeWardrobe: 1, nextWardrobeId: 2 });
 const save = (s: EditorScene) => createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('p', 'P'), s));
 
@@ -108,7 +108,7 @@ const kitchenCommands = (state: EditorDesign) => {
     { checkpoint: () => { out.steps++; }, report: (m: string) => { out.said.push(m); } }, { fittings: undefined, items: platform, limits: platform.limits });
   return { commands, out };
 };
-const doorsOf = (state: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, state, createWardrobeGeometry(PLATFORM_STUDIO, () => state).widths()).map(l => `${leafKey(l.bay, l.row, l.leaf)} ${l.hinge}`);
+const doorsOf = (state: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, state).map(l => `${leafKey(l.bay, l.row, l.leaf)} ${l.hinge}`);
 
 test('a base unit\'s door: hinge side, 2 doors, take off and put on, each one undo step; nothing covers its inside when it is off', () => {
   const state = kitchen('base', 'base'), { commands, out } = kitchenCommands(state);

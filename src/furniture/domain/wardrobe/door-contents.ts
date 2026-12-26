@@ -92,14 +92,14 @@ export function stayShutProblem(studioCtx: StudioContext, design: Design, spaces
  * show, whatever doors the rest of the piece has: it keeps its handle and its style. A kitchen unit's own fronts never
  * stand behind its doors: its door spaces leave them out (door-layout.ts doorSpaces).
  */
-export function frontsBehindDoors(studioCtx: StudioContext, design: Design, widths: readonly number[], built?: readonly InteriorBay[]): ReadonlyMap<string, string | undefined> {
+export function frontsBehindDoors(studioCtx: StudioContext, design: Design, built?: readonly InteriorBay[]): ReadonlyMap<string, string | undefined> {
     const behind = new Map<string, string | undefined>();
     if (design.doors === 'none') return behind;
     if (slides(design)) {
         design.secs.forEach((items, bay) => items.forEach((item, index) => { if (fitting(item.k)?.innerFront) behind.set(bay + '.' + index, undefined); }));
         return behind;
     }
-    const doors = cabinetDoors(studioCtx, design, widths).filter(door => door.of > 0);
+    const doors = cabinetDoors(studioCtx, design).filter(door => door.of > 0);
     if (!doors.length) return behind;
     const inside = built ?? interiorOf(studioCtx, design);
     for (const door of doors) for (const [bay, index] of doorContents(studioCtx, design, door.openings, inside).ownFronts) behind.set(bay + '.' + index, leafKey(door.bay, door.row));

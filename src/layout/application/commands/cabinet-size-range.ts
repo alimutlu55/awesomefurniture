@@ -4,7 +4,6 @@ import { sceneKey } from '../../../editing/application/projects/scene-key';
 import { createSceneCommands } from './scene-commands';
 import { furnitureModule } from '../../../furniture/domain/furniture';
 import { setCabinetWidths } from '../../../furniture/domain/kitchen/kitchen-fit';
-import { sectionWidths } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 
 type Axis = 'w' | 'h' | 'd';
@@ -23,7 +22,7 @@ export function createCabinetSizeRange(studioCtx: StudioContext, getScene: () =>
         const original = structuredClone(scene);
         let probe = original;
         const commands = createSceneCommands(() => probe, { studioCtx }), catalogue = furnitureModule(cabinet.state).sizes(studioCtx, cabinet.state);
-        const setWidths = (setCabinetWidths(studioCtx, cabinet.state, sectionWidths(studioCtx, cabinet.state)) ?? []).map(s => s.usual);
+        const setWidths = (setCabinetWidths(studioCtx, cabinet.state) ?? []).map(s => s.usual);
         const result = {} as Ranges;
         for (const axis of ['w', 'h', 'd'] as const) {
             const start = cabinet.state[axis];

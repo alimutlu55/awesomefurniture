@@ -8,7 +8,6 @@ import { defaultMaterials } from '../../src/catalogue/domain/materials/configure
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createCabinetMaterials } from '../../src/view-3d/presentation/cabinet-materials';
 import { createDoorRenderer } from '../../src/view-3d/presentation/door-renderer';
-import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
@@ -23,8 +22,8 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number, m
 function doors(style: FrontStyle, frontDecorId = 'egger-u702-st9') {
   const design = { ...createEditorState(platform), doors: 'hinged' as const, fronts: { style } };
   design.materials = { ...defaultMaterials(), frontDecorId, linkedDecors: false };
-  const materials = createCabinetMaterials(PLATFORM_STUDIO, { M }, design), geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => design);
-  return renderCabinetDoors(design, geometry.widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware) as THREE.Object3D[];
+  const materials = createCabinetMaterials(PLATFORM_STUDIO, { M }, design);
+  return renderCabinetDoors(design, new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware) as THREE.Object3D[];
 }
 const kinds = (pivot: THREE.Object3D) => pivot.children.map(c => c instanceof THREE.LineSegments ? 'line' : c instanceof THREE.Mesh ? 'mesh' : 'group');
 
@@ -101,8 +100,8 @@ test('a handle-rail leaf its grip does not fit (a sloped top) is made as a slab 
   const design = { ...createEditorState(platform), w: 100, h: 220, n: 1, wt: [1], secs: [[]], doors: 'hinged' as const, fronts: { style: 'rail' as const },
     shape: { template: 'sloped' as const, top: [{ x: 0, y: 220 }, { x: 100, y: 160 }] } };
   design.materials = { ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false };
-  const materials = createCabinetMaterials(PLATFORM_STUDIO, { M }, design), geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => design);
-  const pivots = renderCabinetDoors(design, geometry.widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware) as THREE.Object3D[];
+  const materials = createCabinetMaterials(PLATFORM_STUDIO, { M }, design);
+  const pivots = renderCabinetDoors(design, new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware) as THREE.Object3D[];
   const drawn = pivots.filter(p => p.children.some(c => c.userData.handle)).length;
   const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] };
   const drilled = makePiece(PLATFORM_STUDIO, input, 1)!.fittings.filter(f => f.kind === 'handle').length;

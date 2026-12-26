@@ -12,7 +12,6 @@ import { drawingInputOf } from '../../src/layout/application/scene-input';
 import { createEngineService } from '../../src/checks/application/engine-service';
 import { createOfferedFixes } from '../../src/checks/application/offered-fixes';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
-import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
 import { swing } from '../../src/checks/domain/drawings/manufacturing-rules/swing';
 import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
@@ -56,7 +55,7 @@ function read(scene: EditorScene) {
   const mat = new THREE.MeshStandardMaterial(), box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, g?: THREE.Object3D) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); g?.add(mesh); return mesh;
   };
-  const pivots = renderCabinetDoors(design as never, createWardrobeGeometry(S, () => design as never).widths(), new THREE.Group(),
+  const pivots = renderCabinetDoors(design as never, new THREE.Group(),
     box as never, (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat, undefined, [], [], piece.sides);
   const degrees = (angle: number) => Math.round(angle * 180 / Math.PI);
   return {

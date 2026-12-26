@@ -7,7 +7,6 @@ import { createProject } from '../../src/design/domain/project/project';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { cabinetDoorLeaves, cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
 import { isLegacyKitchenUnit, migrateKitchenDoors } from '../../src/furniture/domain/kitchen/kitchen-migration';
-import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { nothingChosen, type EditorScene, startingScene } from '../../src/editing/application/projects/editor-scene';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 import type { ProjectDocument } from '../../src/design/domain/project/project';
@@ -32,7 +31,7 @@ const legacy = (design: EditorDesign): EditorDesign => {
   const { fronts: _fronts, ...rest } = design;
   return { ...rest, doors: 'none' };
 };
-const leavesOf = (d: EditorDesign) => cabinetDoorLeaves(known, d, sectionWidths(known, d));
+const leavesOf = (d: EditorDesign) => cabinetDoorLeaves(known, d);
 
 /** A saved kitchen: a sink unit hinged right, a drawer unit and an empty base unit, as saved before. */
 function savedKitchen() {
@@ -71,7 +70,7 @@ test('an appliance keeps its own front: an oven tower saved before doors is give
   const tower = legacy(createKitchenDesign(known, 'tall', 'oven-tower'));
   assert.ok(isLegacyKitchenUnit(tower));
   assert.equal(migrateKitchenDoors(known, tower), tower, 'nothing to close');
-  assert.equal(cabinetDoors(known, tower, sectionWidths(known, tower)).filter(d => d.of > 0).length, 0, 'no door');
+  assert.equal(cabinetDoors(known, tower).filter(d => d.of > 0).length, 0, 'no door');
   assert.deepEqual(piecefronts(known, tower).fronts.flatMap(f => f.item ? [tower.secs[f.item[0]]![f.item[1]]!.k] : []), ['drawer', 'drawer', 'oven', 'microwave'], 'the pan drawers, the oven and the microwave keep their own fronts');
 });
 
@@ -161,9 +160,9 @@ test('a fitting\'s hung front is in the fronts model: a fridge\'s doors, a flap,
   assert.deepEqual(doc('a right corner hinged right'), { '0.0': { hinge: 'right', type: 'hinged' }, '0.0.0': { type: 'fixed' } });
   // A unit's own doors keep their keys: the fitting's openings are numbered after them.
   const mixed: EditorDesign = { ...closedKitchen('upper', known), h: 110, secs: [[{ k: 'flap', h: 36.4, y: 70 }], [], [], [], [], []] };
-  assert.equal(cabinetDoors(known, mixed, sectionWidths(known, mixed)).length, 1, 'a door on the room under the flap');
+  assert.equal(cabinetDoors(known, mixed).length, 1, 'a door on the room under the flap');
   const spaces = fittingFrontSpaces(known, mixed);
-  assert.deepEqual(spaces.map(s => [s.bay, s.row]), [[0, cabinetDoors(known, mixed, sectionWidths(known, mixed)).length]]);
+  assert.deepEqual(spaces.map(s => [s.bay, s.row]), [[0, cabinetDoors(known, mixed).length]]);
 });
 
 test('a hung front\'s settings move with the model: Hinge side writes the opening, a door hang for all clears it', () => {

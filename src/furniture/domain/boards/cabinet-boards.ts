@@ -190,7 +190,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
   const lines = partitionLines(studioCtx, design), materials = resolveMaterials(design), carcass = materials.carcassDecorId, shelfDecor = materials.shelfDecorId;
   const innerFit = innerFrontFit(design), sheet = stockSheetOf(design);
   // The drawers a door covers, drawer by drawer: one in a space with no door is on show, whatever the rest has.
-  const behindDoors = frontsBehindDoors(studioCtx, design, widths);
+  const behindDoors = frontsBehindDoors(studioCtx, design);
   const stockBackedCarcassOrShelf = hasStockBackedRole(design, 'carcass') || hasStockBackedRole(design, 'shelf');
   const partStockDecorId = (studioCtx: StudioContext, part: { thicknessMm?: number | undefined; decorId?: string | undefined }, fallbackDecor?: string): string | undefined => {
     if (part.decorId) return part.decorId;

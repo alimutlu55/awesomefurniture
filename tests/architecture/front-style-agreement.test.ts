@@ -89,7 +89,6 @@ test('a drawer front at the grip\'s threshold is a rail or has a handle alike in
 test('every kitchen preset: Make and 3D agree on every front hung on the carcass, leaf by leaf (where, how many, which side or edge, the handle); a wall unit\'s handle is at its bottom', async () => {
   const { createDoorRenderer } = await import('../../src/view-3d/presentation/door-renderer');
   const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
-  const { createWardrobeGeometry } = await import('../../src/furniture/domain/geometry/wardrobe-geometry.js');
   const THREE = await import('three');
   let doors = 0, fittings = 0;
   for (const p of KITCHEN_PRESETS) {
@@ -106,7 +105,7 @@ test('every kitchen preset: Make and 3D agree on every front hung on the carcass
     const state = { ...design }, group = new THREE.Group(), m = new THREE.MeshStandardMaterial();
     const box = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material, parent: THREE.Object3D = group) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
-    const pivots = renderCabinetDoors(state as never, createWardrobeGeometry(PLATFORM_STUDIO, () => state).widths(), group, box as never, (() => new THREE.Group()) as never, { M: () => m } as never, m, m);
+    const pivots = renderCabinetDoors(state as never, group, box as never, (() => new THREE.Group()) as never, { M: () => m } as never, m, m);
     assert.equal(pivots.length, leaves.length, `${p.key}: as many leaves in 3D as Make hangs`);
     assert.ok(pivots.every(q => typeof q.userData.leaf === 'string'), `${p.key}: each a leaf of the fronts model, chosen as one`);
     const handles = renderDoorHandles(design);

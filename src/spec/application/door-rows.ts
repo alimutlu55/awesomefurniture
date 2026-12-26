@@ -26,11 +26,11 @@ const rulesOf = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorDesign) => c
 /** A piece higher than a door hangs: the two rows are a layout to choose on it, needed or not (doorTooTall says that). */
 export const higherThanADoor = (design: EditorDesign): boolean => leafTooTall(design.h);
 /** Whether doors hang on it now. */
-export const hasDoors = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>): boolean => cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).some(d => d.of > 0);
+export const hasDoors = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>): boolean => cabinetDoors(offer.studioCtx, design).some(d => d.of > 0);
 
 /** Whether a door hangs on it that is too tall to hang. */
 export const doorTooTall = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>): boolean =>
-  cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).some(d => d.of > 0 && leafTooTall(doorHigh(offer.studioCtx, design, d) - d.y0));
+  cabinetDoors(offer.studioCtx, design).some(d => d.of > 0 && leafTooTall(doorHigh(offer.studioCtx, design, d) - d.y0));
 
 interface Line { readonly under: number; readonly blocked: readonly string[] }
 /** The heights the line could stand at, its underside above the inside floor, the highest first, each with what is in its way. */
@@ -52,7 +52,7 @@ function lines(design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>, board:
 
 /** One door over all a bay has under the line, and one over all it has above it, whatever other boards or uprights part them. */
 function doorPerHalf({ design, commands, offer }: StepRun, line: number): void {
-  const widths = rulesOf(offer, design).widths(), hung = (bay: number) => cabinetDoors(offer.studioCtx, design, widths).filter(d => d.bay === bay && d.of > 0);
+  const hung = (bay: number) => cabinetDoors(offer.studioCtx, design).filter(d => d.bay === bay && d.of > 0);
   for (let bay = 0; bay < design.n; bay++) {
     for (const upper of [false, true]) {
       const doors = hung(bay), spaces = doors.flatMap(d => [...d.openings]).filter(o => (o.y0 > line) === upper).sort((a, b) => a.x0 - b.x0 || a.y0 - b.y0), first = spaces[0];
@@ -94,7 +94,7 @@ function hungAt(step: StepRun, under: number, board: number): string | undefined
     Object.assign(design, { secs: made.secs, dividers: made.dividers });
   }
   commands.layOutDoors('bay');
-  if (!hasDoors(design, offer)) return doorLayoutRefusals(offer.studioCtx, design, rulesOf(offer, design).widths()).bay ?? 'No doors hang on it.';
+  if (!hasDoors(design, offer)) return doorLayoutRefusals(offer.studioCtx, design).bay ?? 'No doors hang on it.';
   doorPerHalf(step, interiorFloorOf(offer.studioCtx, design) + under);
   return undefined;
 }
@@ -111,7 +111,7 @@ export function hangInRows(step: StepRun): void {
     const refused = hungAt(step, under, board);
     if (refused) { why ??= refused; continue; }
     const holds = countRoom(design).roomFor ?? {}, lost = POSSESSION_KEYS.reduce((sum, key) => sum + Math.max(0, (held[key] ?? 0) - (holds[key] ?? 0)), 0);
-    const short = cabinetDoors(studioCtx, design, rulesOf(offer, design).widths()).filter(d => d.of === 0).length * 1000 + lost;
+    const short = cabinetDoors(studioCtx, design).filter(d => d.of === 0).length * 1000 + lost;
     if (!best || short < best.short) best = { state: structuredClone(design), short };
     if (!short) break;
   }

@@ -4,7 +4,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { buildHingeConfig, hingeFixedBox, hingeLinkagePose, verifyHingeClearance } from '../../src/furniture/domain/wardrobe/hinge-kinematics';
 import { doorFit } from '../../src/furniture/domain/wardrobe/door-fit';
 import { frontSolids, solveFrontTravel } from '../../src/build/domain/wardrobe/front-travel';
@@ -128,14 +127,13 @@ test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, moves
   assert.equal(piece.size.d, 60);
 
   // 2. Editor viewport: the drawer cannot move through a closed door.
-  const widths = createWardrobeGeometry(PLATFORM_STUDIO, () => design).widths();
   const group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial();
   const items = [
     { it: d0, group: makeDrawerItemGroup(-118, -1.1, 10, 30, 27.9, 29.7) },
     { it: d1, group: makeDrawerItemGroup(1.1, 118, 10, 30, 27.9, 29.7) },
   ];
-  const pivots = renderCabinetDoors(design, widths, group, box as never, (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat, undefined, items);
+  const pivots = renderCabinetDoors(design, group, box as never, (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat, undefined, items);
   assert.equal(pivots.length, 6, '2 drawers + 4 hinged leaves');
 
   // Verify visible hinge assemblies were added for every door leaf (matching Make's 5 hinges per 240 cm door = 20 total).
@@ -197,7 +195,7 @@ test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, moves
   assert.deepEqual(doorPivots.map(travel), before, 'closing the drawer never moves a door or retries blocked motion');
 
   // A new mesh list after a selection change keeps the same front positions.
-  const next = renderCabinetDoors(design, widths, new THREE.Group(), box as never,
+  const next = renderCabinetDoors(design, new THREE.Group(), box as never,
     (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat, undefined, items.map(({ it }, i) => ({
       it, group: makeDrawerItemGroup(i ? 1.1 : -118, i ? 118 : -1.1, 10, 30, 27.9, 29.7),
     })));
@@ -301,7 +299,7 @@ test('engine fixes: thick door preserves 3 mm gap, hinged partition is flush, hi
   dMesh.position.set(60, 8.2 + 28.8, 0);
   dGroup.add(dMesh);
   g.add(dGroup);
-  const pivots = renderCabinetDoors(staggeredDesign, createWardrobeGeometry(PLATFORM_STUDIO, () => staggeredDesign).widths(), g, bx as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat, undefined, [{ it: { k: 'drawer' }, group: dGroup }]);
+  const pivots = renderCabinetDoors(staggeredDesign, g, bx as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat, undefined, [{ it: { k: 'drawer' }, group: dGroup }]);
   const bay1Hinges = pivots.filter(p => p.userData.bay === 1).flatMap(p => (p.userData.hingeBoxes ?? []) as { y0: number; y1: number }[]);
   assert.ok(bay1Hinges.length > 0, 'bay 1 has visible hinges');
   for (const hb of bay1Hinges) {
@@ -315,7 +313,7 @@ test('engine fixes: thick door preserves 3 mm gap, hinged partition is flush, hi
   const gSym = new THREE.Group(), dCopy = dGroup.clone();
   gSym.add(dCopy);
   const shelf = makePiece(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'Shelved', x: 0, y: 0, z: 0, angle: 0, design: shelved }] }, 1)!.boards.find(b => b.y0 > 100 && b.y1 < 200 && b.y1 - b.y0 < 3 && b.x1 - b.x0 > 100)!;
-  const pivotsSym = renderCabinetDoors(shelved, createWardrobeGeometry(PLATFORM_STUDIO, () => shelved).widths(), gSym, bx as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat, undefined, [{ it: { k: 'drawer' }, group: dCopy }]);
+  const pivotsSym = renderCabinetDoors(shelved, gSym, bx as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat, undefined, [{ it: { k: 'drawer' }, group: dCopy }]);
   const bay1Doors = pivotsSym.filter(p => p.userData.bay === 1 && p.userData.leaf);
   assert.equal(bay1Doors.length, 2, 'bay 1 has a 2-door pair');
   const leftYs = ((bay1Doors[0]!.userData.hingeBoxes ?? []) as { y0: number; y1: number }[]).map(b => Math.round((b.y0 + b.y1) * 5));

@@ -15,7 +15,6 @@ import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/ward
 import { wardrobePanelThickness } from '../../src/furniture/domain/wardrobe/carcass';
 import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-design';
 
-const ws = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => d).widths() as number[];
 const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} against ${b}`);
 
 test("a wardrobe's doors take the piece's handle height", () => {
@@ -26,7 +25,7 @@ test("a wardrobe's doors take the piece's handle height", () => {
 test("a kitchen door's handle is at the edge nearest a hand's reach", () => {
   const handle = resolveLeafHandle(PLATFORM_STUDIO, resolveMaterials(createKitchenDesign(PLATFORM_STUDIO, 'upper')), undefined);
   for (const [unit, edge] of [['upper', 'bottom'], ['base', 'top']] as const) {
-    const design = { ...createKitchenDesign(PLATFORM_STUDIO, unit, unit), doors: 'hinged' as const }, [leaf] = cabinetDoorLeaves(PLATFORM_STUDIO, design, ws(design));
+    const design = { ...createKitchenDesign(PLATFORM_STUDIO, unit, unit), doors: 'hinged' as const }, [leaf] = cabinetDoorLeaves(PLATFORM_STUDIO, design);
     const top = Math.max(...doorTop(PLATFORM_STUDIO, design, leaf!.x0, leaf!.x1).map(p => p.y));
     const at = handlePlacement({ ...leaf!, y1: top, door: true }, handle, doorHandleHeight(design));
     assert.ok(edge === 'bottom' ? at.y - leaf!.y0 < 10 : top - at.y < 10, `${unit}: handle at ${at.y} on ${leaf!.y0}..${top}`);
@@ -37,7 +36,7 @@ test("a kitchen door's handle is at the edge nearest a hand's reach", () => {
 });
 
 test("a plain 60 × 72 base unit's door is the front a fitting filling the unit would have", () => {
-  const empty = { ...createKitchenDesign(PLATFORM_STUDIO, 'base', 'base'), doors: 'hinged' as const }, [leaf, more] = cabinetDoorLeaves(PLATFORM_STUDIO, empty, ws(empty));
+  const empty = { ...createKitchenDesign(PLATFORM_STUDIO, 'base', 'base'), doors: 'hinged' as const }, [leaf, more] = cabinetDoorLeaves(PLATFORM_STUDIO, empty);
   assert.ok(leaf && !more, 'one leaf');
   // A fitting with a front of its own (a drawer) over the whole inside: where its front stands is where the door stands.
   const h = kitchenInside(empty.h, 'base'), filled = { ...createKitchenDesign(PLATFORM_STUDIO, 'base'), secs: [[{ k: 'drawer', h }]] } as EditorDesign;

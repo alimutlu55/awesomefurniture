@@ -54,7 +54,7 @@ function contentProblem(studioCtx: StudioContext, design: EditorDesign, bay: num
   if (standing >= 0) return `its ${fitting(items[standing]!.k)!.name.toLowerCase()} needs a floor board to stand on`;
   if (design.dividers.some(d => d.i === bay && d.orientation === 'vertical' && (d.y0 ?? 0) < FOOT)) return 'its divider needs a floor board to stand on';
   const foot = interiorFloorOf(studioCtx, design) + FOOT;
-  if (cabinetDoors(studioCtx, design, widths).some(door => door.of > 0 && door.openings.some(o => o.bay === bay && o.y0 < foot))) return 'its door needs a floor board to close on';
+  if (cabinetDoors(studioCtx, design).some(door => door.of > 0 && door.openings.some(o => o.bay === bay && o.y0 < foot))) return 'its door needs a floor board to close on';
   return undefined;
 }
 

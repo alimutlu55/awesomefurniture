@@ -34,7 +34,7 @@ export const spaceStandsIn = (o: DoorArea, { x0, x1, y0, y1 }: DoorArea): boolea
  * over it. Of several such shelves, one that brings its room no change before a drawer's own (its front gives up the board's
  * thickness), the one at the height most bays part or can part at, so the doors meet in one line;
  * then the highest. */
-function findPartings(studioCtx: StudioContext, design: Design, widths: readonly number[], tall: readonly DoorOpening[]): Parting[] {
+function findPartings(studioCtx: StudioContext, design: Design, tall: readonly DoorOpening[]): Parting[] {
   const built = interiorOf(studioCtx, design), stock = wardrobePanelThickness(studioCtx, design), floor = interiorFloorOf(studioCtx, design), origins = sectionOrigins(studioCtx, design);
   // Measured with the doors it gets: inset ones are smaller than the opening an open piece shows.
   const closed = (piece: Design): Design => ({ ...piece, doors: doorsHung(studioCtx, piece) }), drawers = new Set<ShelfLine>();
@@ -47,7 +47,7 @@ function findPartings(studioCtx: StudioContext, design: Design, widths: readonly
       const { thicknessMm, decorId } = design.secs[bay]![b.owner.item]!, shelf = { bay, under: b.y0 - floor, x0: b.x0, x1: b.x1, thicknessMm, decorId };
       const made = withShelfAcross(studioCtx, design, shelf);
       if ('lacks' in made) return [];
-      const shut = closed(made), parts = doorSpaces(studioCtx, shut, widths).filter(o => spaceStandsIn(o, space));
+      const shut = closed(made), parts = doorSpaces(studioCtx, shut).filter(o => spaceStandsIn(o, space));
       if (hasTrait(design.secs[bay]![b.owner.item]!.k, 'drawerBox')) drawers.add(shelf);
       const hangs = (o: DoorOpening) => {
         const { left, right } = hingeSides(studioCtx, shut, o);
@@ -66,14 +66,14 @@ function findPartings(studioCtx: StudioContext, design: Design, widths: readonly
 /** The last pieces read, by all that is in them (as door-build.ts keeps its proofs): one look at Fronts asks many times over. */
 const KEPT = 12;
 const read = new WeakMap<StudioContext, Map<string, Parting[]>>();
-function partingsOf(studioCtx: StudioContext, design: Design, widths: readonly number[]): Parting[] {
-  const tall = doorSpaces(studioCtx, design, widths).filter(o => leafTooTall(doorHigh(studioCtx, design, o) - o.y0));
+function partingsOf(studioCtx: StudioContext, design: Design): Parting[] {
+  const tall = doorSpaces(studioCtx, design).filter(o => leafTooTall(doorHigh(studioCtx, design, o) - o.y0));
   if (!tall.length) return [];
   const known = read.get(studioCtx) ?? new Map<string, Parting[]>(), key = JSON.stringify(design);
   read.set(studioCtx, known);
   let found = known.get(key);
   if (!found) {
-    known.set(key, found = findPartings(studioCtx, design, widths, tall));
+    known.set(key, found = findPartings(studioCtx, design, tall));
     if (known.size > KEPT) known.delete(known.keys().next().value!);
   }
   return found;
@@ -94,17 +94,17 @@ function parted(studioCtx: StudioContext, design: Design, partings: readonly Par
 
 /** The piece with every space too tall for one door parted at a shelf already in it (findPartings); a space no such shelf
  * parts stays as it is. The same design where nothing is to part. */
-export const partedAtShelves = (studioCtx: StudioContext, design: Design, widths: readonly number[]): PartedDesign => parted(studioCtx, design, partingsOf(studioCtx, design, widths));
+export const partedAtShelves = (studioCtx: StudioContext, design: Design): PartedDesign => parted(studioCtx, design, partingsOf(studioCtx, design));
 
 /** Whether the space `at` is in is too tall for one door and has a shelf in it two can meet at. */
-export const partsAtShelf = (studioCtx: StudioContext, design: Design, widths: readonly number[], at: Pick<DoorOpening, 'bay' | 'row'>): boolean =>
-  partingsOf(studioCtx, design, widths).some(({ space }) => space.bay === at.bay && space.row === at.row);
+export const partsAtShelf = (studioCtx: StudioContext, design: Design, at: Pick<DoorOpening, 'bay' | 'row'>): boolean =>
+  partingsOf(studioCtx, design).some(({ space }) => space.bay === at.bay && space.row === at.row);
 
 /** The key `key` (bay.row, or bay.row.leaf) of the piece as it is, on the piece as `partedAtShelves` gives it: a space parted in
  * two counts the ones over it in its bay on. Its lowest part, where it is the one parted. */
-export function partedKey(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string): string {
-  const at = parseLeafKey(key), space = at && doorSpaces(studioCtx, design, widths).find(o => o.bay === at.bay && o.row === at.row);
-  const [part] = space ? doorSpaces(studioCtx, partedAtShelves(studioCtx, design, widths).design, widths).filter(o => spaceStandsIn(o, space)).sort((a, b) => a.y0 - b.y0) : [];
+export function partedKey(studioCtx: StudioContext, design: Design, key: string): string {
+  const at = parseLeafKey(key), space = at && doorSpaces(studioCtx, design).find(o => o.bay === at.bay && o.row === at.row);
+  const [part] = space ? doorSpaces(studioCtx, partedAtShelves(studioCtx, design).design).filter(o => spaceStandsIn(o, space)).sort((a, b) => a.y0 - b.y0) : [];
   return part ? leafKey(part.bay, part.row, at!.leaf) : key;
 }
 
@@ -114,10 +114,10 @@ export const withDoors = (design: Design, made: Exclude<DoorShapeResult, { reado
 
 /** What `plan` makes of the piece's doors, planned with its shelves as `partedAtShelves` has them. Only the shelves a door
  * ends at are made fixed ones, and come with the doors (`inside`): every other stays its fitting's. */
-export function planOnShelves(studioCtx: StudioContext, design: Design, widths: readonly number[], plan: (design: Design) => DoorShapeResult): DoorShapeResult {
-  const { design: base, partings } = partedAtShelves(studioCtx, design, widths), made = plan(base);
+export function planOnShelves(studioCtx: StudioContext, design: Design, plan: (design: Design) => DoorShapeResult): DoorShapeResult {
+  const { design: base, partings } = partedAtShelves(studioCtx, design), made = plan(base);
   if ('reason' in made || !partings.length) return made;
-  const hung = withDoors(base, made), doors = cabinetDoors(studioCtx, hung, widths).filter(d => d.of > 0);
+  const hung = withDoors(base, made), doors = cabinetDoors(studioCtx, hung).filter(d => d.of > 0);
   const met = partings.filter(({ space }) => doors.some(d => d.openings.filter(o => spaceStandsIn(o, space)).length === 1));
   if (met.length === partings.length) return { ...made, inside: { secs: hung.secs, dividers: hung.dividers } };
   const { secs, dividers } = parted(studioCtx, { ...design, doors: 'none', fronts: undefined }, met).design;

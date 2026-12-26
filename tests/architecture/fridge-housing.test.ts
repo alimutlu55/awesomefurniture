@@ -13,7 +13,6 @@ import { createEditorState } from '../../src/furniture/application/projects/edit
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createDoorRenderer } from '../../src/view-3d/presentation/door-renderer';
-import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import type { BoxBuilder } from '../../src/view-3d/presentation/frame-geometry';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
 import { platformCatalog } from '../../src/setup/domain/platform-catalog';
@@ -50,8 +49,7 @@ test('the 3D fridge doors are hung by the door renderer at the same housing top 
     mesh.position.set(x, y, z); parent.add(mesh);
     return mesh;
   };
-  const widths = createWardrobeGeometry(PLATFORM_STUDIO, () => state).widths();
-  const pivots = renderCabinetDoors(state, widths, group, box, (() => new THREE.Group()) as never, { M: () => material } as never, material, material);
+  const pivots = renderCabinetDoors(state, group, box, (() => new THREE.Group()) as never, { M: () => material } as never, material, material);
   // Its fridge and freezer doors (each a pair this wide), leaves of the fronts model under their openings' keys, the upper
   // reaching the housing's top less half the reveal.
   assert.deepEqual(pivots.map(p => p.userData.leaf).sort(), ['0.0.0', '0.0.1', '0.1.0', '0.1.1']);

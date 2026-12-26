@@ -25,7 +25,6 @@ import type { EditorDesign, EditorItem } from '../../src/design/domain/wardrobe/
 import { leafKey } from '../../src/furniture/domain/wardrobe/front-styles';
 import { hingeStations } from '../../src/furniture/domain/wardrobe/hinges';
 import { HINGE_LEAST_EDGE } from '../../src/furniture/domain/wardrobe/hinge-rules';
-import { sectionWidths } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
 import { slides } from '../../src/furniture/domain/wardrobe/sliding-doors';
 import { sketchToDesign } from '../../src/furniture/domain/sketch/sketch-design';
 import { sketchProblems } from '../../src/furniture/domain/sketch/sketch-rules';
@@ -42,9 +41,8 @@ const base = { w: 104, h: 220, d: 60, n: 1, wt: [1], doors: 'none' as const };
 const board = (underside: number) => ({ i: 0, orientation: 'horizontal' as const, x0: 0, x1: 100.4, y: horizontalDividerOrdinate(underside) });
 /** One bay with fixed boards whose undersides are at `boards` cm over the inside floor, holding `secs`. */
 const piece = (secs: EditorItem[], boards: number[], over: Partial<EditorDesign> = {}) => wardrobe({ ...base, secs: [secs], dividers: boards.map(board), ...over });
-const ws = (design: EditorDesign) => sectionWidths(PLATFORM_STUDIO, design);
-const space = (design: EditorDesign, row: number) => cabinetOpenings(PLATFORM_STUDIO, design, ws(design)).find(a => a.bay === 0 && a.row === row)!;
-const hung = (design: EditorDesign) => cabinetDoors(PLATFORM_STUDIO, design, ws(design)).filter(d => d.of > 0).map(d => d.openings.map(o => leafKey(o.bay, o.row)).join('+'));
+const space = (design: EditorDesign, row: number) => cabinetOpenings(PLATFORM_STUDIO, design).find(a => a.bay === 0 && a.row === row)!;
+const hung = (design: EditorDesign) => cabinetDoors(PLATFORM_STUDIO, design).filter(d => d.of > 0).map(d => d.openings.map(o => leafKey(o.bay, o.row)).join('+'));
 const applied = (design: EditorDesign, r: ReturnType<typeof layDoors>): EditorDesign => {
   assert.ok(!('reason' in r), 'reason' in r ? r.reason : '');
   return { ...design, fronts: r.fronts, doors: r.doors };
@@ -90,39 +88,39 @@ test('what counts as room follows the heights set for the piece, never a number 
 });
 
 test('no layout hangs a door over a single drawer, and a layout that then matches another is not offered twice', () => {
-  const design = chest(), offered = doorLayouts(PLATFORM_STUDIO, design, ws(design));
+  const design = chest(), offered = doorLayouts(PLATFORM_STUDIO, design);
   for (const option of offered) {
-    const made = applied(design, layDoors(PLATFORM_STUDIO, design, ws(design), option.id));
+    const made = applied(design, layDoors(PLATFORM_STUDIO, design, option.id));
     assert.ok(!hung(made).some(group => group.split('+').includes('0.0')), `${option.id}: ${hung(made)}`);
     assert.deepEqual(findings(made, 'door-cover'), [], option.id);
   }
-  const each = applied(design, layDoors(PLATFORM_STUDIO, design, ws(design), 'space'));
+  const each = applied(design, layDoors(PLATFORM_STUDIO, design, 'space'));
   assert.deepEqual(hung(each), ['0.1', '0.2'], 'one per space: the drawer\'s space is left to its front');
   assert.equal(each.fronts?.leaves?.['0.0']?.leaves, undefined, 'and nothing is written on it: spaces start open');
   // A low piece that is all drawers, one to a space: no layout but No doors is left to offer.
   const drawers = piece([{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22, y: 23.8 }], [22], { h: 60 });
-  const ids = (d: EditorDesign) => doorLayouts(PLATFORM_STUDIO, d, ws(d)).map(o => o.id);
+  const ids = (d: EditorDesign) => doorLayouts(PLATFORM_STUDIO, d).map(o => o.id);
   assert.deepEqual(ids(drawers).filter(id => id === 'space' || id === 'lower'), [], `${ids(drawers)}`);
 });
 
 test('a tap, a drag and Separate doors leave drawers alone without a door, with the reason said', () => {
-  const design = chest(), put = addDoor(PLATFORM_STUDIO, design, ws(design), '0.0');
+  const design = chest(), put = addDoor(PLATFORM_STUDIO, design, '0.0');
   assert.ok('reason' in put && /A drawer alone takes no door: its own front closes the space/.test(put.reason), JSON.stringify(put));
   // Two drawers, each in its own space or both in one: no door on either space, nor over both.
   const stack = piece([{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'drawer', h: 22, y: 45.8 }], [44, 68]);
-  const two = addDoor(PLATFORM_STUDIO, stack, ws(stack), '0.0'), over = doorOver(PLATFORM_STUDIO, stack, ws(stack), '0.0', '0.1');
+  const two = addDoor(PLATFORM_STUDIO, stack, '0.0'), over = doorOver(PLATFORM_STUDIO, stack, '0.0', '0.1');
   assert.ok('reason' in two && /Drawers alone take no door: their own fronts close the space/.test(two.reason), JSON.stringify(two));
   assert.ok('reason' in over && /Drawers alone take no door/.test(over.reason), JSON.stringify(over));
-  assert.ok(!('reason' in addDoor(PLATFORM_STUDIO, design, ws(design), '0.1')), 'the shelf room takes one');
-  const dragged = doorOver(PLATFORM_STUDIO, design, ws(design), '0.0', '0.0');
+  assert.ok(!('reason' in addDoor(PLATFORM_STUDIO, design, '0.1')), 'the shelf room takes one');
+  const dragged = doorOver(PLATFORM_STUDIO, design, '0.0', '0.0');
   assert.ok('reason' in dragged && /own front closes the space/.test(dragged.reason));
   // Over the drawer and the room above it together it is one compartment with an inner drawer.
-  const both = applied(design, doorOver(PLATFORM_STUDIO, design, ws(design), '0.0', '0.1'));
+  const both = applied(design, doorOver(PLATFORM_STUDIO, design, '0.0', '0.1'));
   assert.deepEqual(hung(both), ['0.0+0.1']);
-  const apart = applied(both, separateDoor(PLATFORM_STUDIO, both, ws(both), '0.0.0'));
+  const apart = applied(both, separateDoor(PLATFORM_STUDIO, both, '0.0.0'));
   assert.deepEqual(hung(apart), ['0.1'], 'separated, the drawer\'s space is left open');
   // A drag that takes part of a door: what is left of it hangs only where a door goes.
-  const top = applied(both, doorOver(PLATFORM_STUDIO, both, ws(both), '0.1', '0.2'));
+  const top = applied(both, doorOver(PLATFORM_STUDIO, both, '0.1', '0.2'));
   assert.deepEqual(hung(top), ['0.1+0.2']);
 });
 
@@ -133,9 +131,9 @@ test('Hinged and Glass on a piece without doors hang one door over each opening 
   assert.equal(s.doors, 'hinged');
   assert.deepEqual(hung(s), ['0.1+0.2'], 'one door over the shelf; the drawer\'s space stays open');
   assert.deepEqual(findings(s, 'door-cover'), []);
-  assert.deepEqual(openDoorSpaces(PLATFORM_STUDIO, s, ws(s)).map(d => leafKey(d.bay, d.row)), [], 'and it is not offered as an open space');
+  assert.deepEqual(openDoorSpaces(PLATFORM_STUDIO, s).map(d => leafKey(d.bay, d.row)), [], 'and it is not offered as an open space');
   const plain = piece([{ k: 'shelf', h: 30 }], [60]);
-  assert.deepEqual(hung(applied(plain, doorsEverywhere(PLATFORM_STUDIO, plain, ws(plain), 'glass'))), ['0.0+0.1']);
+  assert.deepEqual(hung(applied(plain, doorsEverywhere(PLATFORM_STUDIO, plain, 'glass'))), ['0.0+0.1']);
 });
 
 test('a door a design already has over a single drawer stays, and Design check says so', () => {
@@ -153,9 +151,9 @@ test('a door a design already has over a single drawer stays, and Design check s
 
 test('a drawer no door covers is on show, drawer by drawer: its handle in Make, the hardware list and the piece\'s hardware', () => {
   // Hinged on the chest: doors on the shelf room and the top; the drawer's space stays open.
-  const open = chest(), mixed = applied(open, doorsEverywhere(PLATFORM_STUDIO, open, ws(open), 'hinged'));
+  const open = chest(), mixed = applied(open, doorsEverywhere(PLATFORM_STUDIO, open, 'hinged'));
   assert.deepEqual(hung(mixed), ['0.1+0.2']);
-  assert.deepEqual([...frontsBehindDoors(PLATFORM_STUDIO, mixed, ws(mixed)).keys()], [], 'no drawer stands behind a door');
+  assert.deepEqual([...frontsBehindDoors(PLATFORM_STUDIO, mixed).keys()], [], 'no drawer stands behind a door');
   const fronts = drawerFronts(PLATFORM_STUDIO, mixed);
   assert.deepEqual(fronts.map(b => [b.behindDoor, b.note]), [[false, undefined]], 'cut as a front on show, no finger grip');
   const made = makePiece(mixed), handles = made.fittings.filter(f => f.kind === 'handle');
@@ -169,8 +167,8 @@ test('a drawer no door covers is on show, drawer by drawer: its handle in Make, 
   assert.equal(bought(mixed), handles.length);
   assert.equal(listed(mixed), handles.length, 'the hardware list buys the same');
   // A door over the drawer and the shelf room together: now the drawer stands behind it, and loses its handle.
-  const covered = applied(open, doorOver(PLATFORM_STUDIO, open, ws(open), '0.0', '0.1'));
-  assert.deepEqual([...frontsBehindDoors(PLATFORM_STUDIO, covered, ws(covered))], [['0.0', '0.0']], 'told with the door over it');
+  const covered = applied(open, doorOver(PLATFORM_STUDIO, open, '0.0', '0.1'));
+  assert.deepEqual([...frontsBehindDoors(PLATFORM_STUDIO, covered)], [['0.0', '0.0']], 'told with the door over it');
   assert.deepEqual(drawerFronts(PLATFORM_STUDIO, covered).map(b => [b.behindDoor, b.note]), [[true, 'finger grip']]);
   const inner = makePiece(covered), innerDrawer = inner.boards.findIndex(b => b.name === 'Drawer front');
   assert.ok(!inner.fittings.some(f => f.kind === 'handle' && f.boards.includes(innerDrawer)), 'no handle through the door');
@@ -179,7 +177,7 @@ test('a drawer no door covers is on show, drawer by drawer: its handle in Make, 
   assert.ok(pieceHardware(PLATFORM_STUDIO, mixed).includes(HANDLE_ENTRY));
   // Sliding doors run across the whole front: every drawer is behind them.
   const two = piece([{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }], [44]);
-  assert.deepEqual([...frontsBehindDoors(PLATFORM_STUDIO, { ...two, doors: 'hinged', fronts: { sliding: {} } } as EditorDesign, ws(two)).keys()], ['0.0', '0.1']);
+  assert.deepEqual([...frontsBehindDoors(PLATFORM_STUDIO, { ...two, doors: 'hinged', fronts: { sliding: {} } } as EditorDesign).keys()], ['0.0', '0.1']);
 });
 
 test('no door is shorter than its two hinges need: the least comes from the hinge\'s own insets', () => {
@@ -193,14 +191,14 @@ test('no door is shorter than its two hinges need: the least comes from the hing
   // A space 18 cm high between two boards: no door by tap, drag or layout; an old one is advice.
   const low = piece([], [18, 80]);
   assert.match(sizeProblem(PLATFORM_STUDIO, low, [space(low, 0)]) ?? '', /too short for its two hinges: the least is 22 cm/);
-  const put = addDoor(PLATFORM_STUDIO, low, ws(low), '0.0');
+  const put = addDoor(PLATFORM_STUDIO, low, '0.0');
   assert.ok('reason' in put && /too short/.test(put.reason));
   for (const id of ['bay', 'split', 'lower', 'space'] as DoorLayoutId[]) {
-    const made = applied(low, layDoors(PLATFORM_STUDIO, low, ws(low), id));
+    const made = applied(low, layDoors(PLATFORM_STUDIO, low, id));
     assert.deepEqual(findings(made, 'leaf-short'), [], id);
   }
-  assert.ok(!hung(applied(low, layDoors(PLATFORM_STUDIO, low, ws(low), 'space'))).includes('0.0'));
-  assert.ok(hung(applied(low, layDoors(PLATFORM_STUDIO, low, ws(low), 'bay'))).some(k => k.startsWith('0.0+')), 'joined with the space over it, it is a door');
+  assert.ok(!hung(applied(low, layDoors(PLATFORM_STUDIO, low, 'space'))).includes('0.0'));
+  assert.ok(hung(applied(low, layDoors(PLATFORM_STUDIO, low, 'bay'))).some(k => k.startsWith('0.0+')), 'joined with the space over it, it is a door');
   const old = findings({ ...low, doors: 'hinged' }, 'leaf-short');
   assert.deepEqual(old.map(f => [f.severity, f.limit, f.measured! < 220]), [['warning', 220, true], ['warning', 220, true]], 'both leaves of the old door over it');
 });
@@ -228,12 +226,12 @@ test('every piece the app builds itself: no door over a single drawer, none too 
     if (isKitchen(design)) { kitchens++; continue; }
     if (slides(design)) continue;
     // Doors on every space (the Hinged button), then each layout.
-    const kind = doorsHung(PLATFORM_STUDIO, design) as 'hinged' | 'glass', all = doorsEverywhere(PLATFORM_STUDIO, { ...design, doors: 'none' }, ws(design), kind);
+    const kind = doorsHung(PLATFORM_STUDIO, design) as 'hinged' | 'glass', all = doorsEverywhere(PLATFORM_STUDIO, { ...design, doors: 'none' }, kind);
     if (!('reason' in all)) {
       clean(name + ', doors everywhere', applied(design, all));
       doors += hung(applied(design, all)).length;
     }
-    for (const option of doorLayouts(PLATFORM_STUDIO, design, ws(design))) clean(`${name}, ${option.id}`, applied(design, layDoors(PLATFORM_STUDIO, design, ws(design), option.id)));
+    for (const option of doorLayouts(PLATFORM_STUDIO, design)) clean(`${name}, ${option.id}`, applied(design, layDoors(PLATFORM_STUDIO, design, option.id)));
   }
   assert.ok(pieces > 40 && kitchens > 10 && doors > 60, `${pieces} pieces, ${kitchens} kitchen units, ${doors} doors`);
 });

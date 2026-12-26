@@ -46,7 +46,7 @@ export function designToSketch(studioCtx: StudioContext, design: EditorDesign, o
   for (let i = design.n - 2; i >= 0; i--) root = { axis: 'v', at: mm(insides[i]!.x1 - panel + half), a: bays[i]!, b: root };
   // Its rounded corners, by frame corner, as the piece has them (D13).
   const sketch: Sketch = { version: SKETCH_VERSION, w: design.w, h: design.h, d: design.d, root, ...(design.corners ? { corners: design.corners } : {}) };
-  return { ok: true, sketch: readFronts(studioCtx, design, sketch, widths, panel, shelf) };
+  return { ok: true, sketch: readFronts(studioCtx, design, sketch, panel, shelf) };
 }
 
 /** A bay's tree with the space at its foot open to the floor. */
@@ -120,13 +120,13 @@ function filled(studioCtx: StudioContext, design: EditorDesign, bay: number, oth
 }
 
 /** Each space's door, from the opening that covers it. */
-function readFronts(studioCtx: StudioContext, design: EditorDesign, sketch: Sketch, widths: readonly number[], panel: number, shelf: number): Sketch {
+function readFronts(studioCtx: StudioContext, design: EditorDesign, sketch: Sketch, panel: number, shelf: number): Sketch {
   if (design.doors === 'none') return sketch;
   const plinth = plinthOf(design), cells = layoutSketch(sketch, panel, shelf, plinth).cells, interior = sketchInterior(sketch, panel, plinth);
   const floor = interior.floor + panel, { leaves } = resolveFronts(studioCtx, design);
   let root = sketch.root;
   // A door over several spaces is one door in each of them, under the same name.
-  const openings = groupOpenings(cabinetOpenings(studioCtx, design, widths), leaves, doorJoinAcross(studioCtx, design)).flatMap((door, k) => door.openings.map(o => ({ ...o, door, shared: door.openings.length > 1 ? `d${k}` : undefined })));
+  const openings = groupOpenings(cabinetOpenings(studioCtx, design), leaves, doorJoinAcross(studioCtx, design)).flatMap((door, k) => door.openings.map(o => ({ ...o, door, shared: door.openings.length > 1 ? `d${k}` : undefined })));
   for (const { door, shared, ...o } of openings) {
     const x = (o.x0 + o.x1) / 2 - panel, y0 = o.y0 - floor, y1 = Math.min(o.y1 - floor, interior.H);
     const cell = cells.filter(c => x > c.rect.x0 && x < c.rect.x1).sort((a, b) => overlap(b.rect, y0, y1) - overlap(a.rect, y0, y1))[0];

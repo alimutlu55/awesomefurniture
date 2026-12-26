@@ -47,7 +47,7 @@ function render(d: EditorDesign, neighbours: Neighbours, handleless = false) {
   const editing = { ...d }, geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => editing);
   for (const [j, pos] of geometry.computeLayout(0).entries()) renderer.kitchenFitting(d.secs[0]![j]!, -d.w / 2 + PANEL + pos.off + pos.w / 2,
     pos.y0, pos.w, { bottom: interiorFloorOf(PLATFORM_STUDIO, d), top: d.h - PANEL }, { left: -d.w / 2 + PANEL, right: d.w / 2 - PANEL });
-  renderCabinetDoors({ ...editing, open: false } as never, geometry.widths(), group, box as never, prism as never, { M: () => material } as never, material, material, undefined, [], widths);
+  renderCabinetDoors({ ...editing, open: false } as never, group, box as never, prism as never, { M: () => material } as never, material, material, undefined, [], widths);
   group.updateMatrixWorld(true);
   const handles: number[] = [];
   group.traverse(o => {

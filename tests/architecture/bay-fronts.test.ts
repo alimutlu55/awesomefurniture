@@ -9,7 +9,6 @@ import { createSceneCommands } from '../../src/layout/application/commands/scene
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { nothingChosen, bayAlone, type ChosenInside, type EditorScene } from '../../src/editing/application/projects/editor-scene';
 import { createCabinetStates, createEditorState } from '../../src/furniture/application/projects/editor-state';
-import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { createProject } from '../../src/design/domain/project/project';
 import type { EditorDesign, EditorItem } from '../../src/design/domain/wardrobe/editor-design';
 import { cabinetDoorLeaves, cabinetDoors } from '../../src/furniture/domain/wardrobe/door-layout';
@@ -18,7 +17,6 @@ import { createProjectCodec } from '../../src/saving/infrastructure/serializatio
 
 /** Doors go with their bays when bays are added, taken out or laid out anew (bay-fronts.ts), and the design can be saved. */
 const { sceneToProject } = createEditorMapper({ studioCtx: S }), { serializeProject } = createProjectCodec({ studioCtx: S });
-const widths = (s: EditorDesign): number[] => createWardrobeGeometry(S, () => s).widths();
 const rail: EditorItem = { k: 'long', h: 150, y: 0 };
 const piece = (leaves: Record<string, LeafSettings>, over: Partial<EditorDesign> = {}): EditorDesign => ({ ...createEditorState(S), w: 300, h: 230, d: 60, n: 3, wt: [100, 100, 100, 100, 100, 100],
   secs: [[], [], [], [], [], []], dividers: [], doors: 'hinged', fronts: { leaves }, ...over });
@@ -33,7 +31,7 @@ function editor(state: EditorDesign, chosen: Partial<ChosenInside> = {}) {
     design: createDesignCommands(S, () => scene.wardrobes[0]!, effects, { fittings: undefined, items: S, limits: S.limits }) };
 }
 /** Each bay's doors from left to right: the leaves that hang on it, 0 where it is open. */
-const doorsOf = (s: EditorDesign) => cabinetDoors(S, s, widths(s)).map(d => d.of);
+const doorsOf = (s: EditorDesign) => cabinetDoors(S, s).map(d => d.of);
 
 test('an empty wardrobe takes a section more or less, and its open section stays the open one', () => {
   const e = editor(piece({ '0.0': PAIR, '1.0': OPEN, '2.0': PAIR }));
@@ -101,7 +99,7 @@ test('a copy of a fitting that needs a floor board passes a section open to the 
 
 /** No leaf wider than one that hangs true. */
 const hangs = (s: EditorDesign, text: string) => {
-  for (const leaf of cabinetDoorLeaves(S, s, widths(s))) assert.ok(leaf.x1 - leaf.x0 < DOOR_LIMITS.width + 1e-6, `${text}: ${leaf.bay}.${leaf.row} is ${(leaf.x1 - leaf.x0).toFixed(1)} cm wide`);
+  for (const leaf of cabinetDoorLeaves(S, s)) assert.ok(leaf.x1 - leaf.x0 < DOOR_LIMITS.width + 1e-6, `${text}: ${leaf.bay}.${leaf.row} is ${(leaf.x1 - leaf.x0).toFixed(1)} cm wide`);
 };
 /** A piece whose doors were all put on in Fronts, which writes down how many leaves each has. */
 const closed = (w: number, n: number) => { const e = editor(piece({}, { w, n, doors: 'none' })); assert.ok(e.design.putAllDoors()); return e; };
@@ -137,7 +135,7 @@ test('a door that is a pair now is made on both leaves as the one was', () => {
   e.design.setLeafHandle('3.0.0', { kind: 'knob' });
   e.chooseBay(0);
   e.design.changeSections(-1);
-  const last = cabinetDoorLeaves(S, e.state(), widths(e.state())).filter(leaf => leaf.bay === 2);
+  const last = cabinetDoorLeaves(S, e.state()).filter(leaf => leaf.bay === 2);
   assert.deepEqual(last.map(leaf => leaf.handle?.kind), ['knob', 'knob']);
 });
 
@@ -152,7 +150,7 @@ test('a door over two sections still closes the one left to it when the other is
   const open = editor(piece({ '0.0': OPEN, '1.0': { ...PAIR, join: ['right'] }, '2.0': {} }, { w: 120 }));
   open.chooseBay(0);
   open.design.changeSections(-1);
-  assert.deepEqual(cabinetDoors(S, open.state(), widths(open.state())).map(d => [d.of, d.openings.length]), [[2, 2]], 'joined with an open one it is that door still, over both');
+  assert.deepEqual(cabinetDoors(S, open.state()).map(d => [d.of, d.openings.length]), [[2, 2]], 'joined with an open one it is that door still, over both');
 });
 
 test('a door over every section stays a pair when they are fewer, and is a door on each once it is too wide for one', () => {
@@ -168,7 +166,7 @@ test('a door over every section stays a pair when they are fewer, and is a door 
   wide.design.changeSections(-1);
   assert.deepEqual([wide.state().n, doorsOf(wide.state())], [3, [2, 2, 2]]);
   hangs(wide.state(), 'the two doors made of one');
-  assert.deepEqual(cabinetDoorLeaves(S, wide.state(), widths(wide.state())).map(leaf => leaf.handle?.kind), [undefined, undefined, 'knob', 'knob', 'knob', 'knob']);
+  assert.deepEqual(cabinetDoorLeaves(S, wide.state()).map(leaf => leaf.handle?.kind), [undefined, undefined, 'knob', 'knob', 'knob', 'knob']);
   wide.save();
 });
 

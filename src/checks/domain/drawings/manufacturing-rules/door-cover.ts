@@ -3,7 +3,6 @@ import { fittingsShowFronts } from '../../../../design/domain/furniture/furnitur
 
 import { closedByOwnFront, doorContents } from '../../../../furniture/domain/wardrobe/door-contents';
 import { cabinetDoorLeaves, cabinetDoors } from '../../../../furniture/domain/wardrobe/door-layout';
-import { sectionWidths } from '../../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { interiorOf } from '../../../../furniture/domain/interior/interior';
 import { isFrontBoard } from '../../../../furniture/domain/drawings/fronts';
 import type { ManufacturingFinding } from '../manufacturing-validation';
@@ -20,9 +19,9 @@ export const doorCover: Rule = (studioCtx: StudioContext, _input, pieces) => {
   const out: ManufacturingFinding[] = [];
   for (const p of pieces) {
     if (p.fixture || fittingsShowFronts(p.design) || p.design.doors === 'none') continue;
-    const widths = sectionWidths(studioCtx, p.design), doors = cabinetDoors(studioCtx, p.design, widths).filter(d => d.of > 0);
+    const doors = cabinetDoors(studioCtx, p.design).filter(d => d.of > 0);
     if (!doors.length) continue;
-    const built = interiorOf(studioCtx, p.design), leaves = cabinetDoorLeaves(studioCtx, p.design, widths), boards = pieceBoards(studioCtx, p, pieces);
+    const built = interiorOf(studioCtx, p.design), leaves = cabinetDoorLeaves(studioCtx, p.design), boards = pieceBoards(studioCtx, p, pieces);
     for (const door of doors) {
       const contents = doorContents(studioCtx, p.design, door.openings, built), [at] = contents.ownFronts;
       if (!closedByOwnFront(contents) || !at) continue;

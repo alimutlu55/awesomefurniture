@@ -39,32 +39,32 @@ export function createDoorPanel(studioCtx: StudioContext, ports: DoorPanelPorts)
     if (!piece || !row) return;
     if (!cards.isConnected) { row.append(cards); row.after(why); row.querySelector('.hp-handle-heading')?.prepend(back); }
     // A piece its drawers and appliances close takes no door: nothing to choose.
-    const widths = ports.widths(), closed = takesNoDoors(studioCtx, piece, widths), { offers, misfits, faults } = doorOffers(studioCtx, piece, widths);
+    const closed = takesNoDoors(studioCtx, piece), { offers, misfits, faults } = doorOffers(studioCtx, piece);
     ports.offerDoors(several() || slides(piece) || piece.doors !== 'none' || offers.length + misfits.length + faults.length > 0);
-    const column = several() ? undefined : doorColumns(studioCtx, piece, widths).find(c => c.key === ports.column());
+    const column = several() ? undefined : doorColumns(studioCtx, piece).find(c => c.key === ports.column());
     row.dataset.of = column ? 'column' : 'piece';
     cards.hidden = back.hidden = !column;
     if (!several()) row.hidden = closed;
     why.hidden = true;
-    cards.replaceChildren(...(column ? columnChoices(studioCtx, piece, widths, column.key).map(choice => {
+    cards.replaceChildren(...(column ? columnChoices(studioCtx, piece, column.key).map(choice => {
         const card = doc!.createElement('button');
         card.type = 'button'; card.className = 'bar-card'; card.dataset.columnDoors = choice.id; card.setAttribute('aria-pressed', String(choice.current)); card.classList.toggle('on', choice.current);
-        card.innerHTML = `<span class="door-art bar-pic">${doorChoiceArt(piece, widths, column, choice)}</span><span>${choice.name}</span>`;
+        card.innerHTML = `<span class="door-art bar-pic">${doorChoiceArt(piece, column, choice)}</span><span>${choice.name}</span>`;
         return card;
       }) : []));
     for (const card of row.querySelectorAll<HTMLElement>('[data-d]')) {
       const kind = card.dataset.d as string, own = !several() && kind !== 'none' && piece.doors === kind && !slides(piece);
-      sayDoors(card, own ? cabinetDoorLeaves(studioCtx, piece, widths).map(({ x0, x1 }) => x1 - x0) : undefined);
+      sayDoors(card, own ? cabinetDoorLeaves(studioCtx, piece).map(({ x0, x1 }) => x1 - x0) : undefined);
     }
-    if (!column && !several()) refusals(piece, widths, closed, misfits.length > 0);
+    if (!column && !several()) refusals(piece, closed, misfits.length > 0);
   }
   /** Hinged and Glass faint where the piece takes none, and why under the row unless the space itself says it (`marked`). */
-  function refusals(piece: EditorDesign, widths: readonly number[], closed: boolean, marked: boolean) {
+  function refusals(piece: EditorDesign, closed: boolean, marked: boolean) {
     const said: [name: string, problem: string][] = [];
     for (const button of slot!.querySelectorAll<HTMLButtonElement>('[data-d]')) {
       const kind = button.dataset.d;
       if (kind !== 'hinged' && kind !== 'glass') continue;
-      const problem = closed ? undefined : hangDoorsProblem(studioCtx, piece, widths, kind);
+      const problem = closed ? undefined : hangDoorsProblem(studioCtx, piece, kind);
       button.disabled = !!problem;
       if (problem) said.push([kind === 'glass' ? 'Glass' : 'Hinged', problem]);
     }
@@ -95,7 +95,7 @@ export function createDoorPanel(studioCtx: StudioContext, ports: DoorPanelPorts)
     const type = (e.target as Element).closest<HTMLElement>('[data-d]'), piece = ports.piece();
     if (!type || several() || !piece || type.getAttribute('aria-pressed') !== 'true') return;
     e.stopPropagation();
-    if (type.dataset.d !== 'none' && doorOffers(studioCtx, piece, ports.widths()).offers.length) ports.commands.putAllDoors();
+    if (type.dataset.d !== 'none' && doorOffers(studioCtx, piece).offers.length) ports.commands.putAllDoors();
   }, true);
   settings.listen(sync);
   const deaf = edits.listen(sync);

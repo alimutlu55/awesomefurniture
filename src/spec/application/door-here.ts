@@ -1,6 +1,5 @@
 import { hungFrontAt } from '../../furniture/domain/drawings/fronts';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
-import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
 import type { DoorSide } from '../../furniture/domain/wardrobe/door-groups';
 import { cabinetDoorLeaves, cabinetDoors } from '../../furniture/domain/wardrobe/door-layout';
 import { doorOver } from '../../doors/domain/door-plans';
@@ -8,19 +7,19 @@ import { doorAt, joinableSides, joinProblem } from '../../furniture/domain/wardr
 import { leafKey, parseLeafKey } from '../../furniture/domain/wardrobe/front-styles';
 import type { StepOffer, StepRun } from './spec-step-types';
 
-/**
+/*
  * What can be done to the door on the space a step names, as it hangs now: whether one hangs there at all, which side it
  * can be joined on, how far one can reach over from there. Read by the actions tool and before a step runs.
  */
-const widthsOf = (offer: StepOffer, design: EditorDesign) => createWardrobeGeometry(offer.studioCtx, () => design).widths();
+
 type Fits = (design: EditorDesign, at: StepRun['at'], offer: StepOffer) => true | string;
 
 /** Every place of the piece a door goes, as an action names each: a space, or the first of those one door covers. */
-export const spacesOf = (design: EditorDesign, offer: StepOffer) => cabinetDoors(offer.studioCtx, design, widthsOf(offer, design)).map(d => leafKey(d.bay, d.row));
+export const spacesOf = (design: EditorDesign, offer: StepOffer) => cabinetDoors(offer.studioCtx, design).map(d => leafKey(d.bay, d.row));
 
 const leavesOn = (design: EditorDesign, offer: StepOffer, key: string) => {
   const at = parseLeafKey(key);
-  return !at || design.doors === 'none' ? [] : cabinetDoorLeaves(offer.studioCtx, design, widthsOf(offer, design)).filter(l => l.bay === at.bay && l.row === at.row);
+  return !at || design.doors === 'none' ? [] : cabinetDoorLeaves(offer.studioCtx, design).filter(l => l.bay === at.bay && l.row === at.row);
 };
 /** A door hangs on the space: one of the piece's, or the one a fitting there brings. */
 export const hasDoor: Fits = (design, at, offer) => {
@@ -38,10 +37,10 @@ export const hasSingleLeaf: Fits = (design, at, offer) => {
 const SIDES: readonly DoorSide[] = ['up', 'down', 'left', 'right'];
 /** Why the door cannot be joined on each side it cannot be, by the side. */
 export function notJoined(design: EditorDesign, offer: StepOffer, key = ''): Record<string, string> {
-  const widths = widthsOf(offer, design), door = doorAt(offer.studioCtx, design, widths, key);
-  return door ? Object.fromEntries(SIDES.flatMap(side => { const why = joinProblem(offer.studioCtx, design, widths, door, side); return why ? [[side, why]] : []; })) : {};
+  const door = doorAt(offer.studioCtx, design, key);
+  return door ? Object.fromEntries(SIDES.flatMap(side => { const why = joinProblem(offer.studioCtx, design, door, side); return why ? [[side, why]] : []; })) : {};
 }
-export const joinedSides = (design: EditorDesign, offer: StepOffer, key: string) => joinableSides(offer.studioCtx, design, widthsOf(offer, design), key);
+export const joinedSides = (design: EditorDesign, offer: StepOffer, key: string) => joinableSides(offer.studioCtx, design, key);
 /** The door can be joined with one beside it. */
 export const hasNeighbour: Fits = (design, at, offer) => {
   const hung = hasDoor(design, at, offer);
@@ -50,10 +49,10 @@ export const hasNeighbour: Fits = (design, at, offer) => {
 
 /** Why one door cannot hang from the space to each other it cannot reach over, by that space. */
 export function notAcross(design: EditorDesign, offer: StepOffer, key = ''): Record<string, string> {
-  const widths = widthsOf(offer, design), own = cabinetDoors(offer.studioCtx, design, widths).some(d => d.of > 0 && d.openings.length === 1 && leafKey(d.bay, d.row) === key);
+  const own = cabinetDoors(offer.studioCtx, design).some(d => d.of > 0 && d.openings.length === 1 && leafKey(d.bay, d.row) === key);
   return Object.fromEntries(spacesOf(design, offer).flatMap(to => {
     if (to === key && own) return [[to, 'This space has a door of its own already.']];
-    const result = doorOver(offer.studioCtx, design, widths, key, to);
+    const result = doorOver(offer.studioCtx, design, key, to);
     return 'reason' in result ? [[to, result.reason]] : [];
   }));
 }

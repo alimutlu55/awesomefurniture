@@ -70,7 +70,7 @@ export function frontStacks(studioCtx: StudioContext, design: EditorDesign, form
     });
   }
   if (!design.secs.some(items => items.filter(it => fitting(it.k)?.innerFront).length > 1)) return [];
-  const behind = frontsBehindDoors(studioCtx, design, widths);
+  const behind = frontsBehindDoors(studioCtx, design);
   return geometry.origins().flatMap((at, bay) => {
     const items = design.secs[bay] ?? [], { lay, panels } = bayPanels(studioCtx, design, geometry, bay);
     const shows = (j: number) => drawerFrontForm(design, bay, j, behind) === form && !behind.has(bay + '.' + j);

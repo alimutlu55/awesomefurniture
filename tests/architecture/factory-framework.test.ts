@@ -10,7 +10,6 @@ import type { EditorDesign } from '../../src/design/domain/wardrobe/editor-desig
 import { cabinetBoards } from '../../src/furniture/domain/boards/cabinet-boards';
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
 import { placePieces } from '../../src/layout/domain/room-pieces';
-import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry.js';
 import { makePiece, cutWithBand } from '../../src/build/domain/make-parts';
 import { partOperations } from '../../src/build/domain/part-operations';
 import { tapedSides } from '../../src/build/domain/contour-parts';
@@ -247,11 +246,10 @@ test('Construction Triangle parity · 3D Editor Viewport doors match Make hinge 
   };
   const mp = makePiece(PLATFORM_STUDIO, asInput(heavyDoorDesign), 1)!;
   const boards = cabinetBoards(PLATFORM_STUDIO, heavyDoorDesign);
-  const widths = createWardrobeGeometry(PLATFORM_STUDIO, () => heavyDoorDesign).widths();
   const group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial();
   const pivots = renderCabinetDoors(
-    heavyDoorDesign as never, widths,
+    heavyDoorDesign as never,
     group,
     ((w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, p: THREE.Object3D = group) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);

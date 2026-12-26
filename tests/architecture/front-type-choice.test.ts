@@ -54,7 +54,7 @@ const pieces = (): [string, EditorDesign][] => [
 test('every hung type of door on every kind: built where its opening fits it, said why where not, and buildable', () => {
   const built = new Map<FrontTypeKey, Set<string>>();
   for (const [name, design] of pieces()) {
-    const doors = cabinetDoorLeaves(PLATFORM_STUDIO, design, widths(design)).filter(l => l.leaf === 0);
+    const doors = cabinetDoorLeaves(PLATFORM_STUDIO, design).filter(l => l.leaf === 0);
     assert.ok(doors.length, `${name}: has doors`);
     for (const door of doors) for (const type of HUNG_FRONT_TYPES) {
       const key = leafKey(door.bay, door.row, 0), can = frontCapabilities(PLATFORM_STUDIO, design, key)[`type-${type}`];
@@ -74,7 +74,7 @@ test('every hung type of door on every kind: built where its opening fits it, sa
   assert.ok(built.get('lift-up')?.has('wardrobe with a top box'), 'a wardrobe top box takes a lift-up front');
   assert.ok(built.get('lift-up')?.has('kitchen wall 60 cm'), 'a 60 cm wall cabinet takes a lift-up front');
   // A standard 70 cm wall door is past the registry's lift fitting: a business adds its own lift fitting for it.
-  const tall = closedKitchen('upper', PLATFORM_STUDIO, 'upper'), door = cabinetDoorLeaves(PLATFORM_STUDIO, tall, widths(tall))[0]!;
+  const tall = closedKitchen('upper', PLATFORM_STUDIO, 'upper'), door = cabinetDoorLeaves(PLATFORM_STUDIO, tall)[0]!;
   const no = frontCapabilities(PLATFORM_STUDIO, tall, leafKey(door.bay, door.row, 0))['type-lift-up'];
   assert.ok(no !== true && /60 cm high at most/.test(no!.blocked), JSON.stringify(no));
   for (const name of pieces().map(([n]) => n)) assert.ok(built.get('fixed')?.has(name) && built.get('hinged')?.has(name), `${name}: hinged and fixed`);
@@ -84,7 +84,7 @@ test('a wardrobe opening 40 cm high takes a lift-up front; one 120 cm high canno
   // The first bay parted by fixed shelves into a door 120 cm high at the bottom and one 40 cm high at the top.
   const [, g] = goldenWardrobes()[0]!, w = widths(g)[0]!, base: EditorDesign = { ...g, doors: 'hinged' };
   const at = (y: number) => ({ i: 0, orientation: 'horizontal' as const, x0: 0, x1: w, y });
-  const probe = (d: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, d, widths(d)).filter(l => l.bay === 0 && l.leaf === 0);
+  const probe = (d: EditorDesign) => cabinetDoorLeaves(PLATFORM_STUDIO, d).filter(l => l.bay === 0 && l.leaf === 0);
   // Place the shelves so the doors as hung (with their overlay) are 120 and 40 cm high.
   const first = probe({ ...base, dividers: [...g.dividers, at(120), at(g.h - 40)] });
   const low0 = first[0]!, top0 = first[first.length - 1]!, lowShift = 120 - (low0.y1 - low0.y0), topShift = 40 - (Math.min(top0.y1, g.h) - top0.y0);
@@ -100,7 +100,7 @@ test('a 60 cm wall cabinet door made lift-up: one undo step, it tilts up, the li
   const state = shortWall() as EditorDesign;
   const key = piecefronts(PLATFORM_STUDIO, state).fronts.find(f => f.leaf && !f.item)!.leaf!;
   let steps = 0;
-  const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => widths(state), run: (fn: () => void) => { steps++; fn(); }, step: (fn: () => void) => { steps++; fn(); }, report: (m: string) => assert.fail(m), items: platform, limits: platform.limits } as never);
+  const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, run: (fn: () => void) => { steps++; fn(); }, step: (fn: () => void) => { steps++; fn(); }, report: (m: string) => assert.fail(m), items: platform, limits: platform.limits } as never);
   assert.equal(commands.setFrontType(key, 'lift-up'), leafKey(+key.split('.')[0]!, +key.split('.')[1]!, 0));
   assert.equal(steps, 1);
   const front = piecefronts(PLATFORM_STUDIO, state).fronts.find(f => f.leaf === key)!;
@@ -138,7 +138,7 @@ test('a kitchen wall cabinet\'s door made glass with the tool a wardrobe door us
   const state = closedKitchen('upper', PLATFORM_STUDIO, 'upper') as EditorDesign;
   const key = piecefronts(PLATFORM_STUDIO, state).fronts.find(f => f.leaf && !f.item)!.leaf!, glass = 'agc-glass-planibel-grey-float';
   let steps = 0;
-  const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => widths(state), run: (fn: () => void) => { steps++; fn(); }, step: (fn: () => void) => { steps++; fn(); }, report: (m: string) => assert.fail(m), items: platform, limits: platform.limits } as never);
+  const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, run: (fn: () => void) => { steps++; fn(); }, step: (fn: () => void) => { steps++; fn(); }, report: (m: string) => assert.fail(m), items: platform, limits: platform.limits } as never);
   const before = make(state).fittings.filter(f => f.kind === 'hinge').map(f => f.item);
   assert.ok(commands.setLeafDecor(key, glass), 'the door takes a glass material');
   assert.equal(steps, 1, 'one undo step');

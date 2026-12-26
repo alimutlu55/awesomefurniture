@@ -150,8 +150,8 @@ const splitsPastItsFront = (design: EditorDesign, { item, rect }: FittingFront) 
   hasTrait(item.k, 'splitDoor') && !!design.fridgeSplit && design.fridgeSplit >= rect.y1 - rect.y0;
 /** Doors: each door space's leaves (cabinetDoorLeaves), single leaves hinged nearer the piece's end unless set; on a
  * kitchen unit over the spaces its fittings' own fronts leave (door-layout.ts doorSpaces). */
-function doorFronts(studioCtx: StudioContext, design: EditorDesign, widths: readonly number[]): Front[] {
-  return cabinetDoorLeaves(studioCtx, design, widths).map((a): Front => {
+function doorFronts(studioCtx: StudioContext, design: EditorDesign): Front[] {
+  return cabinetDoorLeaves(studioCtx, design).map((a): Front => {
     const set = { ...(a.hingeKind ? { hingeKind: a.hingeKind } : {}), ...(a.decorId ? { decorId: a.decorId } : {}), ...(a.style ? { style: a.style } : {}), ...(a.handle ? { handle: a.handle } : {}) };
     const type = a.type ?? 'hinged';
     return { x0: a.x0, x1: a.x1, y0: a.y0, y1: a.y1, opens: FRONT_TYPES[type].opens ?? 'side', type, hinge: a.hinge, name: type === 'hinged' ? 'Door' : FRONT_TYPES[type].name, of: a.of, bay: a.bay, leaf: leafKey(a.bay, a.row, a.leaf),
@@ -183,7 +183,7 @@ export function piecefronts(studioCtx: StudioContext, design: EditorDesign, face
 function readFronts(studioCtx: StudioContext, design: EditorDesign, faceWidths: readonly FaceWidth[]): PiecefrontsResult {
   const geometry = createWardrobeGeometry(studioCtx, () => design), widths = geometry.widths(), origins = geometry.origins();
   const found: FrontLists = { fronts: [], inside: [], cornerPullouts: [], cargoPullouts: [] }, overlay = overlaysFronts(design), stock = wardrobePanelThickness(studioCtx, design);
-  const openings = overlay ? fittingFrontSpaces(studioCtx, design, widths) : [];
+  const openings = overlay ? fittingFrontSpaces(studioCtx, design) : [];
   let invalidFridgeSplit = false;
   widths.forEach((sw, index) => {
     const left = origins[index]!, bay: FrontBay = { index, left, layout: geometry.computeLayout(index) };
@@ -203,7 +203,7 @@ function readFronts(studioCtx: StudioContext, design: EditorDesign, faceWidths: 
     }
   });
   const covered = design.doors !== 'none', { fronts, inside, cornerPullouts, cargoPullouts } = found;
-  if (covered) fronts.push(...doorFronts(studioCtx, design, widths), ...slidingFronts(studioCtx, design));
+  if (covered) fronts.push(...doorFronts(studioCtx, design), ...slidingFronts(studioCtx, design));
   fronts.push(...falseFronts(studioCtx, design));
   const installed = overlay ? clipToFaceWidths(fronts, faceWidths, doorFit(studioCtx, design).reveal) : fronts;
   if (overlay) for (const s of faceWidths.filter(s => s.strip)) installed.push({ x0: s.from, x1: s.to,

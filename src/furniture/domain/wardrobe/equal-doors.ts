@@ -60,7 +60,7 @@ const isHinged = (studioCtx: StudioContext, design: EditorDesign) => {
 function doorsAcross(studioCtx: StudioContext, design: EditorDesign): CabinetDoor[] {
   const top = (d: CabinetDoor) => Math.min(d.y1, design.h), across: CabinetDoor[] = [];
   const met = (doors: readonly CabinetDoor[]) => sum(doors.map(wide)), face = (doors: readonly CabinetDoor[]) => sum(doors.map(d => wide(d) * (top(d) - d.y0)));
-  let rest = cabinetDoors(studioCtx, design, sectionWidths(studioCtx, design)).filter(d => d.of > 0 && top(d) > d.y0 && isHinged(studioCtx, design)(d));
+  let rest = cabinetDoors(studioCtx, design).filter(d => d.of > 0 && top(d) > d.y0 && isHinged(studioCtx, design)(d));
   while (rest.length) {
     const lines = rest.map(d => (d.y0 + top(d)) / 2).map(y => rest.filter(d => d.y0 < y && top(d) > y));
     across.push(...lines.reduce((best, line) => met(line) > met(best) + SEAMS || met(line) > met(best) - SEAMS && face(line) > face(best) + 1e-6 ? line : best));
@@ -129,7 +129,7 @@ function moved(studioCtx: StudioContext, design: EditorDesign, clear: readonly C
 }
 
 /** Every hinged leaf of the piece, as cut. */
-const hungLeaves = (studioCtx: StudioContext, design: EditorDesign) => cabinetDoorLeaves(studioCtx, design, sectionWidths(studioCtx, design)).filter(isHinged(studioCtx, design));
+const hungLeaves = (studioCtx: StudioContext, design: EditorDesign) => cabinetDoorLeaves(studioCtx, design).filter(isHinged(studioCtx, design));
 const rulesOf = (studioCtx: StudioContext, design: EditorDesign) => createWardrobeGeometry(studioCtx, () => design);
 const say = (n: number) => String(Math.round(n * 10) / 10);
 

@@ -50,7 +50,7 @@ test('a selected drawer requests only its own motion and uses the achieved posit
 test('per-leaf contextual actions: Open/Close, Style, Handle and Material act only on the selected door leaf', () => {
   const d0 = { k: 'drawer' as const, h: 22 };
   const state = { ...createEditorState(platform), w: 120, h: 240, d: 60, n: 1, doors: 'hinged' as const, secs: [[d0], [], [], [], [], []] as never };
-  const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => [116.4], run: fn => fn(), step: fn => fn(), items: platform, limits: platform.limits });
+  const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, run: fn => fn(), step: fn => fn(), items: platform, limits: platform.limits });
   const selectionState = { focusOn: true, deep: true, leaf: { wardrobe: 1, bay: 0, key: '0.0.0' } } as never;
   const model = { scene: { wardrobes: [{ id: 1, state, chosen: nothingChosen() }], activeWardrobe: 1 }, activeCabinet: () => ({ state, chosen: nothingChosen() }) } as never;
   const frontMotion = createFrontMotionState(), door = doorFrontKey(1, '0.0.0'), drawer = frontMotion.itemKey(1, d0);
@@ -184,7 +184,7 @@ test('a door taken off is let go before the bar is drawn again: it never speaks 
   const piece = { id: 1, state, chosen: nothingChosen() } as unknown as EditorCabinet, model = { scene: { wardrobes: [piece], activeWardrobe: 1 } as unknown as EditorScene, activeCabinet: () => piece };
   const changes = createChanges(), selectionState = selectionOf(model, { focusOn: true, deep: true, leaf: { wardrobe: 1, bay: 0, key: '0.0.0' } }, changes), heldWhenDrawn: unknown[] = [];
   changes.listen(() => heldWhenDrawn.push(selectionState.leaf));
-  const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => [56.4], run: fn => { fn(); changes.tell(); }, step: fn => { fn(); changes.tell(); }, items: platform, limits: platform.limits });
+  const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, run: fn => { fn(); changes.tell(); }, step: fn => { fn(); changes.tell(); }, items: platform, limits: platform.limits });
   const ports = { selectionState, changes, model, commands, openControls() {}, $: () => null, frontMotion: createFrontMotionState(), studioCtx: platform } as never;
   assert.ok(leafAction('leaf-remove', ports));
   assert.deepEqual([state.doors, heldWhenDrawn, selectionState.leaf], ['none', [null], null]);

@@ -29,7 +29,7 @@ export function isLegacyKitchenUnit(design: Pick<EditorDesign, 'product' | 'door
 
 export function migrateKitchenDoors<T extends EditorDesign>(studioCtx: StudioContext, design: T, cupboards: readonly RetiredCupboard[] = []): T {
   if (!isLegacyKitchenUnit(design)) return design;
-  const widths = sectionWidths(studioCtx, design), spaces = doorSpaces(studioCtx, design, widths);
+  const widths = sectionWidths(studioCtx, design), spaces = doorSpaces(studioCtx, design);
   if (!spaces.length) return design;
   const secs = design.secs.map(items => items.map(it => ({ ...it })));
   // The rectangles the items' own fronts had: a cupboard's or a sink's door was there; and the rooms of the cupboards

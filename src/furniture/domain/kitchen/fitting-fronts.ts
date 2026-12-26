@@ -5,7 +5,6 @@ import { FRONT_TYPES, fittingFrontType } from '../wardrobe/front-types';
 import { leafKey, resolveFronts } from '../wardrobe/front-styles';
 import { doorSpaces, type DoorOpening } from '../wardrobe/door-layout';
 import type { DoorColumns } from '../wardrobe/door-columns';
-import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import { cornerDoorSide, fridgeSplit, itemHingeSide } from './kitchen-fronts';
 import { kitchenItemFrontRects } from './owned-fronts';
 
@@ -39,10 +38,10 @@ export interface FittingFrontSpace extends DoorOpening {
   readonly part: number;
 }
 
-export function fittingFrontSpaces(studioCtx: StudioContext, design: EditorDesign, widths: readonly number[] = sectionWidths(studioCtx, design), columns?: DoorColumns): FittingFrontSpace[] {
+export function fittingFrontSpaces(studioCtx: StudioContext, design: EditorDesign, columns?: DoorColumns): FittingFrontSpace[] {
   const rects = kitchenItemFrontRects(studioCtx, design).filter(r => hangsItsFront(design.secs[r.bay]?.[r.index]?.k));
   if (!rects.length) return [];
-  const doors = doorSpaces(studioCtx, design, widths, columns), out: FittingFrontSpace[] = [];
+  const doors = doorSpaces(studioCtx, design, columns), out: FittingFrontSpace[] = [];
   for (const bay of [...new Set(rects.map(r => r.bay))].sort((a, b) => a - b)) {
     let row = doors.filter(d => d.bay === bay).length;
     for (const r of rects.filter(q => q.bay === bay).sort((p, q) => p.y0 - q.y0 || p.x0 - q.x0)) {
