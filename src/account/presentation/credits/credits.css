@@ -80,7 +80,9 @@
   color: var(--cr-ink); font: inherit; text-align: left; cursor: pointer;
   transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
-.cr-pack:hover { transform: translateY(-2px); box-shadow: var(--bar-shadow); }
+/* Only the chosen one has the black edge. */
+.cr-pack:hover { transform: translateY(-2px); }
+.cr-pack:hover:not([aria-checked="true"]) { border-color: var(--cr-line); box-shadow: var(--bar-shadow); }
 .cr-pack[aria-checked="true"] { border-color: var(--bar-on); box-shadow: inset 0 0 0 1px var(--bar-on); }
 .cr-pack:focus-visible { outline: 2px solid var(--bar-on); outline-offset: 2px; }
 .cr-ribbon {
