@@ -5,6 +5,7 @@ import type { SketchDrawing } from '../../ideas/domain/sketch/sketch-panels';
 import { readInk } from '../../ideas/domain/sketch/ink/ink-read';
 import { drawingFromSketch, recognize, tidyFrame } from '../../ideas/domain/sketch/sketch-recognize';
 import { mm } from '../../design/domain/sketch/sketch';
+import { lengthUnit, toCm } from '../../basics/domain/geometry/length-units';
 import { sketchCanvasMarkup } from '../../ideas/presentation/sketch/sketch-canvas';
 import { createSketchView } from '../../ideas/presentation/sketch/sketch-view';
 import type { DrawnLine } from './early-lines';
@@ -13,9 +14,6 @@ import { WARDROBE_START, landingEditorHref } from './wardrobe-planner-spec';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
 type Size = { w: number; h: number; d: number };
-const ENGLISH_HINT = 'Draw a line across for a shelf, or up and down for a divider.';
-const ENGLISH_INVALID = 'Enter a {name} between {min} and {max} cm.';
-const CM_PER_INCH = 2.54;
 
 /** The marketing page's wardrobe planner, built with the studio's items. */
 export function createWardrobePlanner({ studioCtx }: { readonly studioCtx: StudioContext }) {
@@ -38,18 +36,17 @@ export function createWardrobePlanner({ studioCtx }: { readonly studioCtx: Studi
     const card = root.querySelector<HTMLElement>('[data-wardrobe-sketch]')!;
     const undo = root.querySelector<HTMLButtonElement>('[data-wardrobe-undo]')!;
     const links = doc.querySelectorAll<HTMLAnchorElement>('[data-wardrobe-open]');
-    // The page's own language, where it gives one (the home page in every language; the wardrobe page is English).
-    const HINT = status.dataset.hint || ENGLISH_HINT, INVALID = status.dataset.invalid || ENGLISH_INVALID;
+    // In the page's own language, which it writes into the page.
+    const { hint: HINT = '', invalid: INVALID = '' } = status.dataset;
     const { check } = createSketchCommands({ active: () => { throw new Error('No piece on this page.'); }, checkpoint: () => {}, studioCtx });
     const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.classList.add('sk-svg');
     svg.setAttribute('role', 'img');
     const view = createSketchView(svg, fn => requestAnimationFrame(() => fn()));
     let unit: 'cm' | 'in' = 'cm';
-    const round1 = (n: number) => Math.round(n * 10) / 10;
-    const toCm = (value: number) => unit === 'in' ? mm(value * CM_PER_INCH) : mm(value);
-    const fromCm = (cm: number) => unit === 'in' ? round1(cm / CM_PER_INCH) : mm(cm);
-    const typed = (): Size => Object.fromEntries(inputs.map(input => [input.name, toCm(input.valueAsNumber)])) as Size;
+    /** A field holds one decimal, in either unit. */
+    const read = (value: number) => mm(toCm(value, unit)), shown = (cm: number) => mm(cm * lengthUnit(unit).perCm);
+    const typed = (): Size => Object.fromEntries(inputs.map(input => [input.name, read(input.valueAsNumber)])) as Size;
     let drawing: SketchDrawing = drawingFromSketch(emptyWardrobe(WARDROBE_START));
     let past: SketchDrawing[] = [], said = HINT, pending = 0;
     let stroke: { path: { x: number; y: number }[]; touch: boolean; id: number } | null = null;
@@ -115,15 +112,14 @@ export function createWardrobePlanner({ studioCtx }: { readonly studioCtx: Studi
 
     const setUnit = (nextUnit: 'cm' | 'in') => {
       if (nextUnit === unit) return;
-      const currentCm = Object.fromEntries(inputs.map(input => [input.name, Number.isFinite(input.valueAsNumber) ? toCm(input.valueAsNumber) : WARDROBE_START[input.name as keyof Size]])) as Size;
+      const currentCm = Object.fromEntries(inputs.map(input => [input.name, Number.isFinite(input.valueAsNumber) ? read(input.valueAsNumber) : WARDROBE_START[input.name as keyof Size]])) as Size;
       unit = nextUnit;
       for (const input of inputs) {
         const minCm = Number(input.dataset.minCm ?? input.min), maxCm = Number(input.dataset.maxCm ?? input.max);
-        input.min = String(unit === 'in' ? round1(minCm / CM_PER_INCH) : minCm);
-        input.max = String(unit === 'in' ? round1(maxCm / CM_PER_INCH) : maxCm);
-        input.value = String(fromCm(currentCm[input.name as keyof Size]));
-        const baseName = input.dataset.name ?? input.name;
-        input.setAttribute('aria-label', `${baseName} (${unit})`);
+        input.min = String(shown(minCm));
+        input.max = String(shown(maxCm));
+        input.value = String(shown(currentCm[input.name as keyof Size]));
+        input.setAttribute('aria-label', `${input.dataset.label} (${unit})`);
       }
       suffixes.forEach(el => { el.textContent = unit; });
       unitButtons.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.unitChoice === unit)));
@@ -134,8 +130,8 @@ export function createWardrobePlanner({ studioCtx }: { readonly studioCtx: Studi
       const invalid = inputs.find(input => !input.validity.valid);
       inputs.forEach(input => input.setAttribute('aria-invalid', String(!input.validity.valid)));
       if (invalid) {
-        const message = INVALID.replace('{name}', invalid.dataset.name ?? '').replace('{min}', invalid.min).replace('{max}', invalid.max);
-        status.textContent = unit === 'in' ? message.replace(/\bcm\b/, 'in') : message;
+        const says: Readonly<Record<string, string>> = { name: invalid.dataset.label!.toLowerCase(), min: invalid.min, max: invalid.max, unit };
+        status.textContent = INVALID.replace(/\{(\w+)\}/g, (gap, word: string) => says[word] ?? gap);
         status.classList.add('is-bad');
         return;
       }

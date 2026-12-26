@@ -89,7 +89,7 @@
     "build": "Constrúyelo en 3D",
     "hint": "Traza una línea horizontal para un estante, o vertical para un divisor.",
     "undo": "Deshacer la última línea",
-    "invalid": "Introduce un {name} entre {min} y {max} cm.",
+    "invalid": "Introduce un {name} entre {min} y {max} {unit}.",
     "caption": "Fig. 01 — Tu armario, dibujado de frente. Cada línea se ajusta a los tableros que toca.",
     "more": "Mira qué más hace",
     "drawingLabel": "03 — El plano",

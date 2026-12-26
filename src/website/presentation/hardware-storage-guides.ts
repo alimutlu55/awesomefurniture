@@ -96,6 +96,7 @@ export const closetGuide: Guide = {
     + 'a piece of furniture with its own sides, top and back, standing free or fitted wall to wall. Both are planned the same way: '
     + 'from the space and what you store.',
   shape: 'regular',
+  rooms: ['dressing', 'bedroom'],
   sections: [
     {
       title: 'The difference between a closet and a wardrobe.',

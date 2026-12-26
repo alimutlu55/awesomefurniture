@@ -89,7 +89,7 @@
     "build": "Construir em 3D",
     "hint": "Trace uma linha na horizontal para uma prateleira, ou na vertical para uma divisória.",
     "undo": "Desfazer a última linha",
-    "invalid": "Indique uma {name} entre {min} e {max} cm.",
+    "invalid": "Indique uma {name} entre {min} e {max} {unit}.",
     "caption": "Fig. 01 — O seu roupeiro, desenhado de frente. Cada linha encaixa nas placas que encontra.",
     "more": "Veja o que mais faz",
     "drawingLabel": "03 — O desenho",

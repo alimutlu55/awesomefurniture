@@ -20,6 +20,7 @@ export const guideArticles: readonly Guide[] = [
     intro: 'Record clear widths, heights, depths and obstructions before planning a fitted wardrobe. '
       + 'Use this checklist to prepare site measurements for design and carpentry review.',
     shape: 'alcove',
+    rooms: ['bedroom', 'dressing'],
     sections: [
       {
         title: '01. Find the smallest clear dimensions.',
@@ -103,6 +104,7 @@ export const guideArticles: readonly Guide[] = [
     intro: 'Plan your wardrobe layout around standard ergonomic dimensions. '
       + 'Learn required carcass depths, hanging rail drops, and shelf spacing for every clothing category.',
     shape: 'regular',
+    rooms: ['bedroom', 'dressing'],
     sections: [
       {
         title: 'Carcass depth requirements: reach-in vs walk-in.',
@@ -171,6 +173,7 @@ export const guideArticles: readonly Guide[] = [
     intro: 'Prepare a room sketch, appliance information and storage requirements before arranging kitchen units. '
       + 'Use 3D layouts to verify workflow ergonomics and service clearances.',
     shape: 'regular',
+    rooms: ['kitchen', 'laundry'],
     sections: [
       {
         title: 'Record the room perimeter and existing utility services.',
@@ -302,6 +305,7 @@ export const guideArticles: readonly Guide[] = [
     intro: 'Flat-pack modular wardrobe systems like IKEA PAX are quick to price, but fixed widths and heights leave '
       + 'dead space in alcoves, under stairs and beneath sloped ceilings. Compare exact dimensions before you commit.',
     shape: 'alcove',
+    rooms: ['bedroom', 'dressing', 'under-stairs'],
     sections: [
       {
         title: 'Fixed module widths (50 / 75 / 100 cm) vs. exact wall-to-wall sizing.',

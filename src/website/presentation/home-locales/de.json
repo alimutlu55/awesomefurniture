@@ -89,7 +89,7 @@
     "build": "In 3D bauen",
     "hint": "Ziehen Sie eine Linie quer für einen Boden, senkrecht für eine Trennwand.",
     "undo": "Letzte Linie zurücknehmen",
-    "invalid": "Geben Sie für {name} einen Wert zwischen {min} und {max} cm ein.",
+    "invalid": "Geben Sie für {name} einen Wert zwischen {min} und {max} {unit} ein.",
     "caption": "Abb. 01 — Ihr Schrank, von vorn gezeichnet. Jede Linie rastet an den Platten ein, die sie trifft.",
     "more": "Was das Studio noch kann",
     "drawingLabel": "03 — Die Zeichnung",

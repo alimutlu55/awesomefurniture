@@ -13,6 +13,7 @@ export const storagePages: readonly Guide[] = [
     intro: 'Design a custom closet system tailored to your exact wall measurements—in inches or centimetres. '
       + 'Plan double hanging, drawers, shoe shelves and doors free in your browser with no signup.',
     shape: 'regular',
+    rooms: ['dressing', 'bedroom'],
     sections: [
       {
         title: 'Free online closet design tool for reach-in and walk-in spaces.',
@@ -89,6 +90,7 @@ export const storagePages: readonly Guide[] = [
     intro: 'Plan custom sliding wardrobes that save floor space in small bedrooms. '
       + 'Set exact wall dimensions, configure 2-track or 3-track sliding wardrobe doors with wood or mirror panels, and check drawer access in 3D.',
     shape: 'regular',
+    rooms: ['bedroom', 'dressing'],
     sections: [
       {
         title: 'Sliding wardrobe designs for small bedrooms and tight walkways.',
@@ -157,6 +159,7 @@ export const storagePages: readonly Guide[] = [
     intro: 'Design bespoke storage cabinets to your exact wall dimensions—from bedroom chests of drawers and living-room sideboards '
       + 'to low TV units and slim hallway shoe cabinets—free in your browser.',
     shape: 'regular',
+    rooms: ['living', 'hallway', 'dining'],
     starter: { kind: 'piece', preset: 'chest' },
     sections: [
       {

@@ -89,7 +89,7 @@
     "build": "3D'de oluştur",
     "hint": "Raf için yatay, bölme için dikey bir çizgi çizin.",
     "undo": "Son çizgiyi geri al",
-    "invalid": "{name} için {min} ile {max} cm arasında bir değer girin.",
+    "invalid": "{name} için {min} ile {max} {unit} arasında bir değer girin.",
     "caption": "Şekil 01 — Dolabınız, önden çizilmiş. Her çizgi değdiği panellere oturur.",
     "more": "Başka neler yaptığını görün",
     "drawingLabel": "03 — Çizim",

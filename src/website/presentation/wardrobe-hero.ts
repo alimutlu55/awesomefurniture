@@ -35,23 +35,20 @@ export function wardrobeDrawing(sketch: Sketch, screen = { w: 1130, h: 540 }): s
 }
 
 export interface HookLabels { readonly width: string; readonly height: string; readonly depth: string; readonly undo: string }
-const ENGLISH_HOOK: HookLabels = { width: 'Width', height: 'Height', depth: 'Depth', undo: 'Undo the last line' };
 
-/** What the choice between cm and in is called, in the page's language. */
-const UNITS: Readonly<Record<string, string>> = { en: 'Units', de: 'Einheiten', fr: 'Unités', es: 'Unidades', pl: 'Jednostki', pt: 'Unidades', tr: 'Birimler' };
-
-/** The size fields of the drawing: width, height and depth in centimetres (or inches via toggle), within Sketch bounds. */
-export function hookFields(labels: HookLabels = ENGLISH_HOOK, lang = 'en'): string {
+/** The size fields of the drawing: width, height and depth in centimetres (or inches via toggle), within Sketch bounds. `units`: what the
+ * choice between the two is called. */
+export function hookFields(labels: HookLabels, units: string): string {
   const field = (key: keyof typeof WARDROBE_START, label: string) => {
     const [min, max] = SKETCH_FRAME[key];
     return `<label><span>${e(label)}</span><input name="${key}" type="number" inputmode="decimal" min="${min}" max="${max}" step="0.1"`
-      + ` value="${WARDROBE_START[key]}" data-min-cm="${min}" data-max-cm="${max}" required data-name="${e(label.toLowerCase())}" aria-label="${e(label)} (cm)"><i data-unit-suffix aria-hidden="true">cm</i></label>`;
+      + ` value="${WARDROBE_START[key]}" data-min-cm="${min}" data-max-cm="${max}" required data-label="${e(label)}" aria-label="${e(label)} (cm)"><i data-unit-suffix aria-hidden="true">cm</i></label>`;
   };
   return `<div class="wardrobe-hook-controls" data-nosnippet>`
     + `<fieldset class="wardrobe-measurements"><legend class="sr-only">${e(labels.width)} × ${e(labels.height)} × ${e(labels.depth)}</legend>`
     + `${field('w', labels.width)}${field('h', labels.height)}${field('d', labels.depth)}</fieldset>`
     + `<div class="wardrobe-quickbar">`
-    + `<div class="unit-toggle" role="group" aria-label="${e(UNITS[lang] ?? UNITS.en!)}">`
+    + `<div class="unit-toggle" role="group" aria-label="${e(units)}">`
     + `<button type="button" data-unit-choice="cm" aria-pressed="true">cm</button>`
     + `<button type="button" data-unit-choice="in" aria-pressed="false">in</button>`
     + `</div>`
@@ -59,7 +56,7 @@ export function hookFields(labels: HookLabels = ENGLISH_HOOK, lang = 'en'): stri
 }
 
 /** The drawing itself, written into the page so it shows before any script runs, with its Undo. */
-export function hookSketch(labels: HookLabels = ENGLISH_HOOK): string {
+export function hookSketch(labels: Pick<HookLabels, 'undo'>): string {
   return `<div class="wardrobe-sketch" data-wardrobe-sketch data-nosnippet>${wardrobeDrawing(emptyWardrobe(WARDROBE_START))}`
     + `<button type="button" class="wardrobe-undo" data-wardrobe-undo aria-label="${e(labels.undo)}" title="${e(labels.undo)}" hidden>`
     + `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button></div>`;
@@ -77,7 +74,7 @@ export function wardrobeHero(c: MarketingCopy, h: HomeCopy, guide: Guide, breadc
       <p class="sub">${e(p.wardrobeSub)}</p>
     </div>
     <div class="wardrobe-hero-bar">
-      ${hookFields(s, c.lang)}
+      ${hookFields(s, c.units)}
       <a class="btn wardrobe-build" data-wardrobe-open rel="nofollow" href="${e(wardrobeStartHref(c.lang))}">${e(s.build)} <span aria-hidden="true">→</span></a>
     </div>
     ${hookSketch(s)}

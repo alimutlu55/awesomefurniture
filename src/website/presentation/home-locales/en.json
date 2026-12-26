@@ -89,7 +89,7 @@
     "build": "Build it in 3D",
     "hint": "Draw a line across for a shelf, or up and down for a divider.",
     "undo": "Undo the last line",
-    "invalid": "Enter a {name} between {min} and {max} cm.",
+    "invalid": "Enter a {name} between {min} and {max} {unit}.",
     "caption": "Fig. 01 — Your wardrobe, drawn from the front. Each line snaps to the boards it meets.",
     "more": "See what else it does",
     "drawingLabel": "03 — The drawing",

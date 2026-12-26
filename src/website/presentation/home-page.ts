@@ -51,7 +51,7 @@ function hero(c: MarketingCopy, h: HomeCopy): string {
       <p class="eyebrow" data-arrive>${e(first)} ${e(second)} <em>${e(third)}</em></p>
       <h1 class="display" id="hero-title" data-arrive>${e(h.headline)}</h1>
       <p class="lede" data-arrive>${e(h.intro)}</p>
-      <div class="hero-hook" data-arrive>${hookFields(s, c.lang)}
+      <div class="hero-hook" data-arrive>${hookFields(s, c.units)}
         <p class="wardrobe-planner-status" role="status" data-nosnippet data-hint="${e(s.hint)}" data-invalid="${e(s.invalid)}">${e(s.hint)}</p>
       </div>
       <div class="hero-actions" data-arrive>

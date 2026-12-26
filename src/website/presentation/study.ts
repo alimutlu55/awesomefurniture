@@ -1,14 +1,20 @@
-export type StudyShape = 'regular' | 'alcove' | 'under-stairs';
-export type StudyFinish = 'oak' | 'smoked' | 'chalk';
-export interface StudyState { width: number; shape: StudyShape; finish: StudyFinish; inches: boolean }
+import { lengthUnit } from '../../basics/domain/geometry/length-units';
 
+export type StudyShape = 'regular' | 'alcove' | 'under-stairs';
 const palettes = {
   oak: { face: '#c8a678', side: '#a17c51', top: '#dfc69f', back: '#b59670' },
   smoked: { face: '#77604d', side: '#4c3c30', top: '#a38b71', back: '#6d5744' },
   chalk: { face: '#e5e2d8', side: '#c0bcb0', top: '#faf8f1', back: '#d2cec2' },
 };
-export const studyMeasure = (cm: number, inches: boolean, lang = 'en') =>
-  `${new Intl.NumberFormat(lang, { maximumFractionDigits: inches ? 1 : 0 }).format(inches ? cm / 2.54 : cm)} ${inches ? 'in' : 'cm'}`;
+export type StudyFinish = keyof typeof palettes;
+/** The finishes to choose from, in their order. */
+export const STUDY_FINISHES = Object.keys(palettes) as readonly StudyFinish[];
+export interface StudyState { width: number; shape: StudyShape; finish: StudyFinish; inches: boolean }
+
+export function studyMeasure(cm: number, inches: boolean, lang = 'en') {
+  const { perCm, short } = lengthUnit(inches ? 'in' : 'cm');
+  return `${new Intl.NumberFormat(lang, { maximumFractionDigits: inches ? 1 : 0 }).format(cm * perCm)} ${short}`;
+}
 
 /** A small, illustrative material study. The actual editor remains the source of manufacturing geometry. */
 export function studySvg(state: StudyState, lang = 'en'): string {
