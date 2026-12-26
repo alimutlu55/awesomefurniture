@@ -9,7 +9,7 @@ import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design
 import { getDecor } from '../../../catalogue/domain/materials/decor-catalog';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import { doorSpaces, cabinetDoors, doorJoinAcross, type CabinetDoor, type DoorOpening } from './door-layout';
-import { DOOR_LIMITS, autoLeafCount, doorHigh, doorSides, type DoorArea } from './door-leaf';
+import { DOOR_LIMITS, autoLeafCount, doorHigh, doorSides, hangsByBothSides, leafTooTall, tooWideForDoors, type DoorArea } from './door-leaf';
 import { doorFit } from './door-fit';
 import { groupOf, openingsBeside, type DoorSide } from './door-groups';
 
@@ -62,8 +62,8 @@ const heightOver = (studioCtx: StudioContext, design: Design, areas: readonly Do
 /** Why one door over these areas would not hang true (too tall to carry, or too wide for a pair), or nothing. */
 export function sagProblem(studioCtx: StudioContext, design: Design, areas: readonly DoorArea[]): string | undefined {
     const reveal = doorFit(studioCtx, design).reveal, w = Math.max(...areas.map(a => a.x1)) - Math.min(...areas.map(a => a.x0)), h = heightOver(studioCtx, design, areas);
-    if (h > DOOR_LIMITS.height + 1e-9) return `A door ${Math.round(h)} cm tall would sag: the most a hinged door hangs is ${DOOR_LIMITS.height} cm.`;
-    if ((w - (MAX_LEAVES - 1) * reveal) / MAX_LEAVES > DOOR_LIMITS.width + 1e-9)
+    if (leafTooTall(h)) return `A door ${Math.round(h)} cm tall would sag: the most a hinged door hangs is ${DOOR_LIMITS.height} cm.`;
+    if (tooWideForDoors(w, reveal))
         return `A door ${Math.round(w)} cm wide needs more than ${MAX_LEAVES} leaves of at most ${DOOR_LIMITS.width} cm: put a partition in it.`;
     return undefined;
 }
@@ -71,17 +71,16 @@ export function sagProblem(studioCtx: StudioContext, design: Design, areas: read
  * HINGE_LEAST_EDGE), or nothing. */
 export function shortProblem(studioCtx: StudioContext, design: Design, areas: readonly DoorArea[]): string | undefined {
     const x0 = Math.min(...areas.map(a => a.x0)), x1 = Math.max(...areas.map(a => a.x1)), foot = Math.min(...areas.map(a => a.y0));
-    // A pair hangs on both its sides, a single door on the higher one (door-layout.ts).
-    const { left, right } = doorSides(studioCtx, design, { x0, x1, y1: Math.max(...areas.map(a => a.y1)) }), pair = autoLeafCount(x1 - x0, doorFit(studioCtx, design).reveal) > 1;
-    const h = (pair ? Math.min(left, right) : Math.max(left, right)) - foot;
+    const { left, right } = doorSides(studioCtx, design, { x0, x1, y1: Math.max(...areas.map(a => a.y1)) });
+    const h = (hangsByBothSides(x1 - x0, doorFit(studioCtx, design).reveal) ? Math.min(left, right) : Math.max(left, right)) - foot;
     return h < HINGE_LEAST_EDGE - 1e-9 ? `A door ${Math.round(h * 10) / 10} cm tall is too short for its two hinges: the least is ${HINGE_LEAST_EDGE} cm.` : undefined;
 }
 /** Why one door over these areas cannot be hung for its size, or nothing. */
 export const sizeProblem = (studioCtx: StudioContext, design: Design, areas: readonly DoorArea[]): string | undefined => sagProblem(studioCtx, design, areas) ?? shortProblem(studioCtx, design, areas);
 /** Why these spaces take no door at all, whatever is hung elsewhere: a drawer's own front closes them already
  * (door-contents.ts), or a door there would be too short for its hinges. Nothing when they take one. */
-export const noDoorProblem = (studioCtx: StudioContext, design: Design, widths: readonly number[], spaces: readonly DoorOpening[], built?: readonly InteriorBay[]): string | undefined =>
-    coverProblem(studioCtx, design, widths, spaces, built) ?? sizeProblem(studioCtx, design, spaces);
+export const noDoorProblem = (studioCtx: StudioContext, design: Design, spaces: readonly DoorOpening[], built?: readonly InteriorBay[]): string | undefined =>
+    coverProblem(studioCtx, design, spaces, built) ?? sizeProblem(studioCtx, design, spaces);
 
 /** The sides `key`'s door can be joined on now. */
 export const joinableSides = (studioCtx: StudioContext, design: Design, widths: readonly number[], key: string): DoorSide[] => {
@@ -142,7 +141,7 @@ export function separateDoor(studioCtx: StudioContext, design: Design, widths: r
     for (const o of door.openings) {
         const k = leafKey(o.bay, o.row), { join: _join, leaves: _count, ...own } = leaves[k] ?? {};
         // A space that takes no door of its own (a drawer's front closes it, or too short to hinge) is left open.
-        const open = !!noDoorProblem(studioCtx, design, widths, [o], built);
+        const open = !!noDoorProblem(studioCtx, design, [o], built);
         leaves[k] = { ...own, ...look(mine), ...(open ? { leaves: 0 } : counted ? { leaves: autoLeafCount(o.x1 - o.x0, reveal) } : {}) };
     }
     return result(design, leaves, leafKey(door.bay, door.row, 0));
@@ -173,7 +172,7 @@ export function addDoor(studioCtx: StudioContext, design: Design, widths: readon
     const opening = design.doors === 'none' ? doorAt(studioCtx, { ...design, doors }, widths, key) : doorAt(studioCtx, design, widths, key);
     if (!opening) return { reason: 'There is no space here for a door.' };
     if (design.doors !== 'none' && opening.of > 0) return { reason: 'This space has a door already.' };
-    const problem = noDoorProblem(studioCtx, design, widths, opening.openings);
+    const problem = noDoorProblem(studioCtx, design, opening.openings);
     if (problem) return { reason: problem };
     const leaves: Leaves = { ...resolveFronts(studioCtx, design).leaves }, k = leafKey(opening.bay, opening.row);
     const extra: Partial<DesignFronts> = resolveFronts(studioCtx, design).openByDefault ? {} : { openByDefault: true };
@@ -211,5 +210,5 @@ export function ownedFrontProblem(studioCtx: StudioContext, design: Design, x: n
  * closes is not among them: it is closed, not open. */
 export function openDoorSpaces(studioCtx: StudioContext, design: Design, widths: readonly number[]): CabinetDoor[] {
     const built = interiorOf(studioCtx, design);
-    return cabinetDoors(studioCtx, design, widths).filter(d => (design.doors === 'none' || d.of === 0) && !noDoorProblem(studioCtx, design, widths, d.openings, built));
+    return cabinetDoors(studioCtx, design, widths).filter(d => (design.doors === 'none' || d.of === 0) && !noDoorProblem(studioCtx, design, d.openings, built));
 }

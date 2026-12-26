@@ -1,5 +1,5 @@
 import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
-import { sectionWidths } from '../../wardrobe/shape/wardrobe-shape';
+import { sectionOrigins, sectionWidths } from '../../wardrobe/shape/wardrobe-shape';
 import { interiorFloorOf } from '../../wardrobe/carcass';
 /** @typedef {ReturnType<typeof import('./ceiling.js').createCeilingRules>} CeilingRules */
 /** Section widths, fitting positions in a section, and used and free height.
@@ -12,10 +12,12 @@ export function createLayoutRules(ctx, deps) {
     const floor = () => interiorFloorOf(studioCtx, getDesign());
     const { ceilingIn, ceilingTop } = deps;
 
-    /** Net bay widths in whole millimetres; they close exactly on the outer width (sectionWidths). */
     /** Where the clear interior starts: the top of the base board over its plinth (a wall unit has none). */
     const interiorFloor = floor;
+    /** Net bay widths in whole millimetres; they close exactly on the outer width (sectionWidths). */
     const widths = () => sectionWidths(studioCtx, getDesign());
+    /** Where each bay's inside starts, from the piece's left outer face (sectionOrigins). */
+    const origins = () => sectionOrigins(studioCtx, getDesign());
     function computeLayout(i, secArg, bwArg) {
         const bw = bwArg !== undefined ? bwArg : widths()[i], sec = secArg !== undefined ? secArg : getDesign().secs[i];
         if (!sec || !sec.length) {
@@ -40,5 +42,5 @@ export function createLayoutRules(ctx, deps) {
         const ws = widths();
         return { sections: ws.map((width, i) => ({ width, items: getDesign().secs[i] || [], role: 'Section ' + (i + 1) })) };
     }
-    return { widths, computeLayout, ih, used, free, currentLayout, interiorFloor };
+    return { widths, origins, computeLayout, ih, used, free, currentLayout, interiorFloor };
 }

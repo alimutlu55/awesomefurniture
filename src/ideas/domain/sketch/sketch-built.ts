@@ -1,6 +1,6 @@
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { interiorOf } from '../../../furniture/domain/interior/interior';
-import { wardrobePanelThickness } from '../../../furniture/domain/wardrobe/carcass';
+import { sectionOrigins } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import type { SketchRect } from '../../../design/domain/sketch/sketch';
 import { isShelf } from './sketch-objects';
 
@@ -16,11 +16,9 @@ export function builtBoards(studioCtx: StudioContext, design: EditorDesign, box:
   const at = (r: SketchRect) => ({ x0: box.x0 + r.x0, x1: box.x0 + r.x1, y0: box.y0 + r.y0, y1: box.y0 + r.y1 });
   let boards = built.get(design);
   if (!boards) {
-    const t = wardrobePanelThickness(studioCtx, design);
-    let left = t;
+    const origins = sectionOrigins(studioCtx, design);
     boards = interiorOf(studioCtx, design).flatMap(bay => {
-      const x = left, items = design.secs[bay.index] ?? [];
-      left += bay.width + t;
+      const x = origins[bay.index]!, items = design.secs[bay.index] ?? [];
       return bay.boards.flatMap(b => 'item' in b.owner && !isShelf({ k: items[b.owner.item]!.k, w: undefined }) ? [{ x0: x + b.x0, x1: x + b.x1, y0: b.y0, y1: b.y1 }] : []);
     });
     built.set(design, boards);

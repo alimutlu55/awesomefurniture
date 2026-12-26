@@ -71,23 +71,19 @@ export function sectionWidths(studioCtx: StudioContext, design: SectionDesign): 
   if (ws.length && Math.abs(residual) > 1e-9) ws[ws.length - 1]! += residual;
   return ws;
 }
-/** Left face of each partition between section k and k+1. */
-export function partitionPositions(studioCtx: StudioContext, design: SectionDesign): number[] {
-  const ws = sectionWidths(studioCtx, design), out: number[] = [], stock = wardrobePanelThickness(studioCtx, design);
+/** The insides of `widths` laid out from the left with a board of `stock` before, between and after them. The one place that
+ * adds widths and boards up: whatever stands in a section, in any view, drawing or check, is placed from here. */
+export function insidesOf(widths: readonly number[], stock: number): Span[] {
   let x = stock;
-  for (let k = 0; k < ws.length - 1; k++) {
-    x += ws[k]!;
-    out.push(x);
-    x += stock;
-  }
-  return out;
+  return widths.map(w => { const inside = { x0: x, x1: x + w }; x += w + stock; return inside; });
 }
+/** Each section's inside, from its left inner face to its right one, measured from the piece's left outer face. */
+export const sectionInsides = (studioCtx: StudioContext, design: SectionDesign): Span[] =>
+  insidesOf(sectionWidths(studioCtx, design), wardrobePanelThickness(studioCtx, design));
 /** Absolute left inner face of each section. */
-export function sectionOrigins(studioCtx: StudioContext, design: SectionDesign): number[] {
-  const ws = sectionWidths(studioCtx, design), stock = wardrobePanelThickness(studioCtx, design);
-  let x = stock;
-  return ws.map(w => { const o = x; x += w + stock; return o; });
-}
+export const sectionOrigins = (studioCtx: StudioContext, design: SectionDesign): number[] => sectionInsides(studioCtx, design).map(({ x0 }) => x0);
+/** Left face of each partition between section k and k+1. */
+export const partitionPositions = (studioCtx: StudioContext, design: SectionDesign): number[] => sectionInsides(studioCtx, design).slice(0, -1).map(({ x1 }) => x1);
 
 /** Stored shape with partition-anchored steps placed on their partition and the
  * width scaled to the cabinet. A step's riser always sits on its higher side, so

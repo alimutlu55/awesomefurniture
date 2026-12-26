@@ -139,7 +139,7 @@ function planned(studioCtx: StudioContext, design: Design, widths: readonly numb
     // would move the split up the cabinet and close the wrong compartment.
     const runs = layout.plan(studioCtx, design, columns(doorSpaces(studioCtx, design, widths), across));
     return runs.flatMap(run => {
-        const spaces = run.filter(o => !coverProblem(studioCtx, design, widths, [o], built));
+        const spaces = run.filter(o => !coverProblem(studioCtx, design, [o], built));
         return columns(spaces, across).flatMap(part => chunks(studioCtx, design, part));
     });
 }
@@ -177,7 +177,7 @@ export function doorsEverywhere(studioCtx: StudioContext, design: Design, widths
     const { sliding: _tracks, ...settings } = design.fronts ?? {}, base: Design = { ...design, doors: 'none', fronts: settings };
     return planOnShelves(studioCtx, base, widths, piece => {
         const blocks = planned(studioCtx, piece, widths, LAYOUTS.find(l => l.id === 'bay')!);
-        if (!blocks.length) return { reason: noDoorProblem(studioCtx, piece, widths, doorSpaces(studioCtx, piece, widths)) ?? 'No space here takes a door.' };
+        if (!blocks.length) return { reason: noDoorProblem(studioCtx, piece, doorSpaces(studioCtx, piece, widths)) ?? 'No space here takes a door.' };
         const made = hang(studioCtx, piece, widths, blocks.map(openings => ({ openings })));
         return 'reason' in made ? made : { ...made, doors: kind };
     });
@@ -195,7 +195,7 @@ export function hangDoorsProblem(studioCtx: StudioContext, design: Design, width
     const base = { ...design, fronts: settings }, made = doorsOfKind(studioCtx, design, widths, doors);
     if ('reason' in made) return made.reason;
     const candidate = { ...withDoors(base, made), doors };
-    if (!cabinetDoors(studioCtx, candidate, widths).some(d => d.of > 0)) return noDoorProblem(studioCtx, base, widths, doorSpaces(studioCtx, base, widths)) ?? 'No space here takes a door.';
+    if (!cabinetDoors(studioCtx, candidate, widths).some(d => d.of > 0)) return noDoorProblem(studioCtx, base, doorSpaces(studioCtx, base, widths)) ?? 'No space here takes a door.';
     // What the build check finds is a workshop's word for it: said after the plain one.
     const built = doorBuildProblem(studioCtx, candidate);
     return built ? 'These doors cannot be built on this piece as it is (' + built.replace(/\.$/, '') + ').' : undefined;
@@ -238,7 +238,7 @@ export function doorLayoutRefusals(studioCtx: StudioContext, piece: Design, widt
     for (const layout of LAYOUTS) {
         const blocks = planned(studioCtx, design, widths, layout), sig = signature(blocks), same = seen.get(sig);
         if (layout.id !== 'none' && !blocks.length) {
-            out[layout.id] = spaces.map(o => noDoorProblem(studioCtx, design, widths, [o])).find(Boolean)
+            out[layout.id] = spaces.map(o => noDoorProblem(studioCtx, design, [o])).find(Boolean)
                 ?? (spaces.length ? 'No space fits this door layout.' : 'Its fittings\' own fronts close it: there is no space a door goes on.');
         } else if (same) out[layout.id] = `It gives the same doors as "${same}" on this piece.`;
         else {
@@ -283,7 +283,7 @@ export const keptDoor = (settings: Leaves, door: CabinetDoor): Block => {
 export function doorOver(studioCtx: StudioContext, design: Design, widths: readonly number[], from: string, to: string): DoorShapeResult {
     const spaces = spacesBetween(studioCtx, design, widths, from, to);
     if (!spaces?.length) return { reason: 'A door covers a rectangle of spaces side by side or one above another.' };
-    const problem = sizeProblem(studioCtx, design, spaces) ?? coverProblem(studioCtx, design, widths, spaces);
+    const problem = sizeProblem(studioCtx, design, spaces) ?? coverProblem(studioCtx, design, spaces);
     if (problem) return { reason: problem };
     const inBlock = (o: DoorOpening) => spaces.some(s => s.bay === o.bay && s.row === o.row), before = resolveFronts(studioCtx, design).leaves;
     const blocks: Block[] = [], built = interiorOf(studioCtx, design);
@@ -291,7 +291,7 @@ export function doorOver(studioCtx: StudioContext, design: Design, widths: reado
         if (!door.openings.some(inBlock)) {
             blocks.push(keptDoor(before, door));
             // What is left of a door it crosses: one door per space, on the spaces that take one of their own.
-        } else blocks.push(...door.openings.filter(o => !inBlock(o) && !noDoorProblem(studioCtx, design, widths, [o], built)).map(o => ({ openings: [o] })));
+        } else blocks.push(...door.openings.filter(o => !inBlock(o) && !noDoorProblem(studioCtx, design, [o], built)).map(o => ({ openings: [o] })));
     }
     blocks.push({ openings: spaces });
     const lead = [...spaces].sort(first)[0]!;

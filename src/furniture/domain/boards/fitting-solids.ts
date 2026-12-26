@@ -2,7 +2,7 @@ import type { Board } from './cabinet-boards';
 import { fittingsShowFronts } from '../../../design/domain/furniture/furniture-traits';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { installationKind } from '../../../design/domain/kitchen/kitchen-units';
-import { backFaceOf, interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';
+import { backFaceOf, interiorFloorOf } from '../wardrobe/carcass';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import type { FittingKind } from '../../../design/domain/wardrobe/fittings';
 import { fittingBody, type BodyOpening } from '../fit/fitting-bodies';
@@ -27,11 +27,10 @@ export interface FittingSolids {
  * clear of a fitting (a door's hinges, the fit proof) reads it here. */
 export function fittingSolids(studioCtx: StudioContext, design: EditorDesign, boards: readonly Board[]): FittingSolids[] {
   if (installationKind(design) || !design.secs?.length) return [];
-  const geometry = createWardrobeGeometry(studioCtx, () => design as never), stock = wardrobePanelThickness(studioCtx, design);
+  const geometry = createWardrobeGeometry(studioCtx, () => design as never);
   const floor = interiorFloorOf(studioCtx, design), showsFront = fittingsShowFronts(design), out: FittingSolids[] = [];
   const front = Math.min(design.d + .2, ...boards.filter(b => b.stock === 'front' && b.z0 >= design.d - .01).map(b => b.z0));
-  let left = stock;
-  geometry.widths().forEach((width, i) => {
+  geometry.origins().forEach((left, i) => {
     geometry.computeLayout(i).forEach((pos, j) => {
       const item = design.secs[i]?.[j], fit = item && geometry.itemFit(i, pos, item);
       const body = item && fittingBody(item.k as FittingKind);
@@ -44,7 +43,6 @@ export function fittingSolids(studioCtx: StudioContext, design: EditorDesign, bo
       const opening: BodyOpening = { x0, x1, y0, y1, depth: design.d, rear: backFaceOf(studioCtx, design), front, item, design, showsFront, studioCtx };
       out.push({ item: i + '.' + j, opening, body: body.solids(opening) });
     });
-    left += width + stock;
   });
   return out;
 }

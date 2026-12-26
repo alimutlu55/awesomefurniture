@@ -2,7 +2,7 @@ import { sketchGeometry } from '../../../furniture/domain/sketch/sketch-layout';
 import { hasTrait } from '../../../design/domain/wardrobe/fittings';
 import type { OffersFitting } from '../../../furniture/domain/wardrobe/fitting-offer';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
-import { horizontalDividerUnderside, wardrobePanelThickness } from '../../../furniture/domain/wardrobe/carcass';
+import { horizontalDividerUnderside } from '../../../furniture/domain/wardrobe/carcass';
 import { overlaysDrawers } from '../../../furniture/domain/wardrobe/drawer-fronts';
 import { mm, type SketchBoard, type SketchItem, type SketchPath, type SketchRect } from '../../../design/domain/sketch/sketch';
 import { boardOf, markSpace, panelId, type SketchDrawing, type SketchPanel } from './sketch-panels';
@@ -49,8 +49,8 @@ export const itemsOf = (studioCtx: StudioContext, piece: SketchPiece, cell: Reco
  * such drawers there (it was built before the drawing changed). */
 function drawersAsBuilt(studioCtx: StudioContext, { design, seen: { box } }: SketchPiece, { cell, room }: RecognizedCell): readonly SketchItem[] | undefined {
   if (cell.fill !== 'drawers' || !box || !overlaysDrawers(design)) return undefined;
-  const rules = sketchGeometry(studioCtx, design), panel = wardrobePanelThickness(studioCtx, design), widths = rules.widths(), floor = box.y0 + rules.interiorFloor();
-  const from = widths.map((_, i) => widths.slice(0, i).reduce((x, w) => x + w + panel, box.x0 + panel)), bay = from.filter(x => room.x0 > x - E).length - 1, left = from[bay];
+  const rules = sketchGeometry(studioCtx, design), floor = box.y0 + rules.interiorFloor();
+  const from = rules.origins().map(x => box.x0 + x), bay = from.filter(x => room.x0 > x - E).length - 1, left = from[bay];
   if (left === undefined) return undefined;
   const space: SketchRect = { x0: room.x0 - left, x1: room.x1 - left, y0: room.y0 - floor, y1: room.y1 - floor }, within = standsIn(space);
   const items = rules.computeLayout(bay).flatMap((p, k) => within(p) ? [keptItem(design.secs[bay]![k]!, { x0: p.x0, x1: p.x1, y0: p.relY0 }, space)] : []).sort(byPlace);

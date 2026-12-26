@@ -1,35 +1,25 @@
 import { type DesignFronts, type DoorJoin, type LeafSettings, MAX_LEAVES } from '../../../design/domain/wardrobe/front-settings';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
-import { wardrobePanelThickness } from './carcass';
 import { coverProblem } from './door-contents';
 import { groupOf } from './door-groups';
 import { cabinetDoors, type CabinetDoor } from './door-layout';
-import { DOOR_LIMITS, autoLeafCount } from './door-leaf';
+import { autoLeafCount, leafTooWide, leafWidth, tooWideForDoors } from './door-leaf';
 import { doorFit } from './door-fit';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { leafKey, parseLeafKey, resolveFronts } from './front-styles';
 import { frontsKept, leavesOfSplitBay } from './fronts-kept';
-import { sectionWidths } from './shape/wardrobe-shape';
+import { sectionInsides, sectionWidths, type Span } from './shape/wardrobe-shape';
 
-/** A section's inside, from where to where across the piece. */
-interface Inside { readonly x0: number; readonly x1: number }
 /** The section `x` is in, by its place from the left, or the nearest one: the left one where `x` is on a partition. */
-function sectionAt(sections: readonly Inside[], x: number): number {
-  const off = (bay: Inside) => Math.max(0, bay.x0 - x, x - bay.x1);
+function sectionAt(sections: readonly Span[], x: number): number {
+  const off = (bay: Span) => Math.max(0, bay.x0 - x, x - bay.x1);
   return sections.reduce((near, bay, i) => off(bay) < off(sections[near]!) - .11 ? i : near, 0);
 }
-/** Each section's inside, from the piece's left face: `widths` between uprights `stock` thick. Centimetres. */
-const sectionInsides = (widths: readonly number[], stock: number): Inside[] => {
-  let x = stock;
-  return widths.map(width => { const x0 = x; x += width + stock; return { x0, x1: x0 + width }; });
-};
 
 type Leaves = Record<string, LeafSettings>;
 type Space = { readonly bay: number; readonly row: number };
 const first = (a: Space, b: Space) => a.bay - b.bay || a.row - b.row;
 const covers = (door: CabinetDoor | undefined, bay: number) => !!door?.openings.some(o => o.bay === bay);
-const tooWide = (width: number, leaves: number, reveal: number) => (width - (leaves - 1) * reveal) / leaves > DOOR_LIMITS.width + 1e-9;
-const insides = (studioCtx: StudioContext, design: EditorDesign) => sectionInsides(sectionWidths(studioCtx, design), wardrobePanelThickness(studioCtx, design));
 
 /** Sets in `leaves` the door on space `to`, `width` wide, as `settings` had the door of `of` leaves on space `from`: with the
  * leaves its width needs, where it had a count of its own. A pair made of one door is made on both leaves as the one was; a
@@ -55,7 +45,7 @@ const setJoin = (leaves: Leaves, { bay, row }: Space, join: readonly DoorJoin[])
  * the one the joined bay keeps, it closes the bays it has left.
  */
 function leavesOfJoinedBays(studioCtx: StudioContext, before: EditorDesign, after: EditorDesign, bay: number): Leaves {
-  const { leaves: settings } = resolveFronts(studioCtx, before), { reveal } = doorFit(studioCtx, before), leaves: Leaves = {}, now = insides(studioCtx, after);
+  const { leaves: settings } = resolveFronts(studioCtx, before), { reveal } = doorFit(studioCtx, before), leaves: Leaves = {}, now = sectionInsides(studioCtx, after);
   const doors = cabinetDoors(studioCtx, before, sectionWidths(studioCtx, before)), numbered = (b: number) => b > bay ? b - 1 : b;
   const doorAt = (b: number, row: number) => groupOf(doors, b, row);
   const source = (row: number) => { const [l, r] = [doorAt(bay, row), doorAt(bay + 1, row)]; return !l || (l.of === 0 && !!r && r.of > 0) ? bay + 1 : bay; };
@@ -82,8 +72,8 @@ function leavesOfJoinedBays(studioCtx: StudioContext, before: EditorDesign, afte
  * each has what closed the bay now where its middle is, from the floor. A door over two bays is a door on each. */
 function leavesByPlace(studioCtx: StudioContext, before: EditorDesign, after: EditorDesign): Leaves {
   const { leaves: settings } = resolveFronts(studioCtx, before), { reveal } = doorFit(studioCtx, before), leaves: Leaves = {};
-  const doors = cabinetDoors(studioCtx, before, sectionWidths(studioCtx, before)), spaces = doors.flatMap(d => d.openings).sort(first), was = insides(studioCtx, before);
-  insides(studioCtx, after).forEach(({ x0, x1 }, bay) => {
+  const doors = cabinetDoors(studioCtx, before, sectionWidths(studioCtx, before)), spaces = doors.flatMap(d => d.openings).sort(first), was = sectionInsides(studioCtx, before);
+  sectionInsides(studioCtx, after).forEach(({ x0, x1 }, bay) => {
     const at = sectionAt(was, (x0 + x1) / 2), space = spaces.find(o => o.bay === at), door = space && groupOf(doors, at, space.row);
     if (door) setDoor(leaves, { bay, row: 0 }, settings, door, door.of, x1 - x0, reveal);
   });
@@ -98,14 +88,14 @@ function hangTrue(studioCtx: StudioContext, design: EditorDesign): void {
   const { reveal } = doorFit(studioCtx, design), widths = sectionWidths(studioCtx, design), leaves: Leaves = { ...design.fronts?.leaves };
   for (const door of cabinetDoors(studioCtx, design, widths)) {
     const was = { ...leaves }, wide = door.x1 - door.x0, bays = [...new Set(door.openings.map(o => o.bay))];
-    if (!door.of || !tooWide(wide, door.of, reveal) || (was[leafKey(door.bay, door.row)]?.type ?? 'hinged') !== 'hinged') continue;
-    if (bays.length === 1 || !tooWide(wide, MAX_LEAVES, reveal)) { setDoor(leaves, door, was, door, door.of, wide, reveal); continue; }
+    if (!door.of || !leafTooWide(leafWidth(wide, door.of, reveal)) || (was[leafKey(door.bay, door.row)]?.type ?? 'hinged') !== 'hinged') continue;
+    if (bays.length === 1 || !tooWideForDoors(wide, reveal)) { setDoor(leaves, door, was, door, door.of, wide, reveal); continue; }
     for (const o of door.openings) setJoin(leaves, o, (was[leafKey(o.bay, o.row)]?.join ?? []).filter(side => side !== 'right'));
     for (const bay of bays) {
       const own = door.openings.filter(o => o.bay === bay), lead = own[0]!;
       setDoor(leaves, lead, was, door, door.of, Math.max(...own.map(o => o.x1)) - Math.min(...own.map(o => o.x0)), reveal);
       // A bay that only drawers with fronts of their own fill takes no door by itself.
-      if (coverProblem(studioCtx, design, widths, own)) leaves[leafKey(lead.bay, lead.row)] = { ...leaves[leafKey(lead.bay, lead.row)], leaves: 0 };
+      if (coverProblem(studioCtx, design, own)) leaves[leafKey(lead.bay, lead.row)] = { ...leaves[leafKey(lead.bay, lead.row)], leaves: 0 };
     }
   }
   design.fronts = { ...design.fronts, leaves };

@@ -167,8 +167,10 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             group: renderState.Gr, getRenderDesign, garment, handbag, trouserPullOut, faceWidths: getWidthSegments(), boards });
         const itemDims = (i, j) => drawItemDims(i, j, w, d, h, maxReach());
         const stock = wardrobePanelThickness(studioCtx, getRenderDesign()), open = openFloorsOf(getRenderDesign());
-        let x = -w / 2 + stock, noFreeSpace = false;
+        const origins = geometry.origins();
+        let noFreeSpace = false;
         ws.forEach((sw, i) => {
+            const x = origins[i] - w / 2;
             // While the skeleton is edited on a phone, the model shows only the panels and their handles.
             const shapeFocus = shapeSheetOpen();
             const selected = !shapeFocus && renderState.renderActive && selectionState.focusOn && i === getChosen().bay;
@@ -327,14 +329,13 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
                 glow.userData.highlight = true;
                 renderState.Gr.add(glow);
             }
-            x += sw;
             if (i < n - 1) {
+                const from = x + sw, to = origins[i + 1] - w / 2;
                 // Partitions render directly from compiled `boards` when not rear-sloped so stock-sheet split seams match Make.
-                const standing = boards.find(b => b.name === 'Partition' && Math.abs(b.x0 - (x + w / 2)) < .05), cutPart = !resolveShape(studioCtx, rd).back ? standing : null, along = standing ?? pd;
+                const standing = boards.find(b => b.name === 'Partition' && Math.abs(b.x0 - (from + w / 2)) < .05), cutPart = !resolveShape(studioCtx, rd).back ? standing : null, along = standing ?? pd;
                 if (cutPart?.outline) panel(cutPart.outline.map(p => ({ x: p.x - w / 2, y: p.y })), cutPart.z1 - cutPart.z0, (cutPart.z0 + cutPart.z1 - d) / 2, mp);
                 else if (cutPart) box(cutPart.x1 - cutPart.x0, cutPart.y1 - cutPart.y0, cutPart.z1 - cutPart.z0, (cutPart.x0 + cutPart.x1 - w) / 2, (cutPart.y0 + cutPart.y1) / 2, (cutPart.z0 + cutPart.z1 - d) / 2, mp);
-                else renderUpright(getRenderDesign(), x + w / 2, x + w / 2 + stock, standing?.y0 ?? iy, along.z1 - along.z0, mp, box, prism, (along.z0 + along.z1 - d) / 2);
-                x += stock;
+                else renderUpright(getRenderDesign(), from + w / 2, to + w / 2, standing?.y0 ?? iy, along.z1 - along.z0, mp, box, prism, (along.z0 + along.z1 - d) / 2);
             }
         });
         if (renderState.renderActive && ((!selectionState.placingDoors && selectionState.focusOn && getChosen().item < 0 && (!inspector.inside() || noFreeSpace)) || selectionState.editingSize)) {

@@ -1,5 +1,5 @@
 import { fittingDepthOf } from '../../wardrobe/door-fit';
-import { interiorFloorOf, wardrobePanelThickness } from '../../wardrobe/carcass';
+import { interiorFloorOf } from '../../wardrobe/carcass';
 /** @typedef {ReturnType<typeof import('./ceiling.js').createCeilingRules>} CeilingRules */
 /** @typedef {ReturnType<typeof import('./layout.js').createLayoutRules>} LayoutRules */
 /** @typedef {ReturnType<typeof import('./fit.js').createFitRules>} FitRules */
@@ -13,14 +13,14 @@ export function createMeasurementsRules(ctx, deps) {
     const { getDesign, studioCtx } = ctx;
     /** The plinth under this design's carcass (none under a wall unit). */
     const floor = () => interiorFloorOf(studioCtx, getDesign());
-    const { ceilingTop, computeLayout, itemFit, itemFreeAbove, itemGaps, widths } = deps;
+    const { ceilingTop, computeLayout, itemFit, itemFreeAbove, itemGaps, origins, widths } = deps;
 
     function itemGeom(i, j) {
-        const ws = widths(), sec = getDesign().secs[i], it = sec && sec[j];
+        const sec = getDesign().secs[i], it = sec && sec[j];
         if (!it) {
             return null;
         }
-        const bw = ws[i], stock = wardrobePanelThickness(studioCtx, getDesign()), bayL = stock + ws.slice(0, i).reduce((a, b) => a + b + stock, 0);
+        const bw = widths()[i], bayL = /** @type {number} */ (origins()[i]);
         const lay = computeLayout(i), pos = lay[j];
         if (!pos) {
             return null;

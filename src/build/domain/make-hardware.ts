@@ -20,7 +20,7 @@ import {
   SHELF_PIN_ENTRY, WALL_BRACKET_ENTRY, isPlaced,
 } from '../../catalogue/domain/hardware/hardware-registry';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
-import { hasPlinth, wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
+import { hasPlinth } from '../../furniture/domain/wardrobe/carcass';
 import { hasTrait } from '../../design/domain/wardrobe/fittings';
 import { setIn } from '../../furniture/domain/wardrobe/fitting-sets';
 import { uprightsAround } from '../../furniture/domain/boards/door-hinges';
@@ -263,9 +263,7 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
   // mechanisms): one for each fitting that names it, on the uprights of its bay, with its screws from the registry.
   // The layout's `y0` is already from the floor (wardrobe-rules/layout.js), in a wardrobe as in a kitchen unit.
   const geometry = createWardrobeGeometry(studioCtx, () => design);
-  const stock = wardrobePanelThickness(studioCtx, design);
-  let bayLeft = stock;
-  if (!installationKind(design) && !piece.fixture) geometry.widths().forEach((sw: number, i: number) => {
+  if (!installationKind(design) && !piece.fixture) geometry.origins().forEach((bayLeft, i) => {
     geometry.computeLayout(i).forEach((pos: { off: number; w: number; y0: number }, j: number) => {
       const it = design.secs[i]?.[j];
       for (const entry of fittingHardware(it?.k)) {
@@ -283,7 +281,6 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
         fittings.push({ kind, at: [x, y, design.d / 2], axis: kind === 'cornerMechanism' ? 1 : 0, boards: on, size: set?.sizeLabel ?? 'for ' + Math.round(pos.w * 10) + ' wide', ...(set ? { item: set.key } : {}) });
       }
     });
-    bayLeft += sw + stock;
   });
   // An integrated appliance's door is carried by the appliance, on the fixing kit that comes with it.
   boards.forEach((b, i) => {
@@ -322,13 +319,8 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
   // A wall shelf stands on its brackets (below); only a cabinet hangs on hangers.
   // A pair of hangers over each bay, the weight of what it holds shared between them, as a maker hangs a wide piece (one
   // bay: one pair, in the middle).
-  if (piece.hung && piece.fixture !== 'shelf') {
-    let left = stock;
-    for (const sw of geometry.widths() as number[]) {
-      fittings.push({ kind: 'hanger', at: [left + sw / 2, design.h - hangerDrop, 0], axis: 2, boards: [], size: CABINET_HANGER_ENTRY.display.listLine.defaultSpec });
-      left += sw + stock;
-    }
-  }
+  if (piece.hung && piece.fixture !== 'shelf') geometry.widths().forEach((width, i) =>
+    fittings.push({ kind: 'hanger', at: [geometry.origins()[i]! + width / 2, design.h - hangerDrop, 0], axis: 2, boards: [], size: CABINET_HANGER_ENTRY.display.listLine.defaultSpec }));
   const bracketInset = WALL_BRACKET_ENTRY.rules.edgeInsetMm / 10;
   if ((!kitchen && !hangsOnWall(design)) || (unit && !unit.worktop && hasPlinth(design))) for (const x of [bracketInset, design.w - bracketInset]) {
     const roof = boards.findIndex(b => b.name === 'Top' && b.x0 <= x && b.x1 >= x);

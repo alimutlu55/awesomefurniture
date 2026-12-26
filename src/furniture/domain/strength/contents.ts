@@ -6,6 +6,7 @@ import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import type { DrawerBox } from '../boards/drawer-box';
 import { seatHeight } from '../kitchen/kitchen-seats';
 import { interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';
+import { sectionInsides } from '../wardrobe/shape/wardrobe-shape';
 import { applianceKg, fitting, hardwareKeysOf, hasTrait } from '../../../design/domain/wardrobe/fittings';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { setIn } from '../wardrobe/fitting-sets';
@@ -101,16 +102,8 @@ function drawerInside(d: DrawerBox, boards: readonly Board[]): { areaM2: number;
   return { areaM2: Math.max(0, across) * Math.max(0, deep) / 1e4, clearCm: Math.max(0, l.y1 - bottom.y1) };
 }
 
-/** Where each bay starts, from the piece's left face, and how wide it is inside. Centimetres. */
-export function bayExtents(studioCtx: StudioContext, design: EditorDesign): { x0: number; x1: number }[] {
-  const widths: number[] = createWardrobeGeometry(studioCtx, () => design).widths();
-  const stock = wardrobePanelThickness(studioCtx, design);
-  let x = stock;
-  return widths.map(w => { const bay = { x0: x, x1: x + w }; x += w + stock; return bay; });
-}
-
 /** The bay a point `x` across the piece is in (from 0 on the left), or -1 when it is on no bay (a side, a partition). */
-export const bayAt = (studioCtx: StudioContext, design: EditorDesign, x: number) => bayExtents(studioCtx, design).findIndex(b => x >= b.x0 - .01 && x <= b.x1 + .01);
+export const bayAt = (studioCtx: StudioContext, design: EditorDesign, x: number) => sectionInsides(studioCtx, design).findIndex(b => x >= b.x0 - .01 && x <= b.x1 + .01);
 
 /**
  * Everything kept in `design`, fitting by fitting, with what carries it. `boards` is the piece's board list; `built` is
@@ -119,12 +112,10 @@ export const bayAt = (studioCtx: StudioContext, design: EditorDesign, x: number)
 export function piecesContents(studioCtx: StudioContext, design: EditorDesign, boards: readonly Board[], built: Built = {}): Content[] {
   if (!design.secs?.length) return [];
   const geometry = createWardrobeGeometry(studioCtx, () => design);
-  const widths: number[] = geometry.widths(), out: Content[] = [], stock = wardrobePanelThickness(studioCtx, design), floor = interiorFloorOf(studioCtx, design);
+  const origins = geometry.origins(), out: Content[] = [], stock = wardrobePanelThickness(studioCtx, design), floor = interiorFloorOf(studioCtx, design);
   const drawers = built.drawers ?? [], frames = (built.fittings ?? []).flatMap(f => f.cargo && f.kind === 'support' ? [{ at: f.at, cargo: f.cargo }] : []);
   const mass = (load: StorageLoad, areaM2: number, metres: number, clearCm: number) => storedMass(load, areaM2, metres, clearCm);
-  // Bays start after the left side and each partition, as cabinetBoards lays them.
-  let bayL = stock;
-  widths.forEach((sw, i) => {
+  origins.forEach((bayL, i) => {
     const items = design.secs[i] ?? [];
     geometry.computeLayout(i).forEach((pos: { y0: number; y1: number; off: number; w: number }, j: number) => {
       const it = items[j];
@@ -200,7 +191,6 @@ export function piecesContents(studioCtx: StudioContext, design: EditorDesign, b
       const loose = seated ? 0 : mass(load, pos.w * (deep || design.d) / 1e4, pos.w / 100, roomOver(pos.y0, box.x0, box.x1));
       out.push({ ...base, kg: loose + shares.reduce((s, q) => s + q.kg, 0), carried: { kind: 'boards', shares } });
     });
-    bayL += sw + stock;
   });
   return out;
 }

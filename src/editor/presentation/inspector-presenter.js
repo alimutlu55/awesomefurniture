@@ -19,7 +19,6 @@ import { createMeasurementInspector } from './measurement-inspector.js';
 import { createItemActions } from './item-actions.js';
 import { createInspectorPanels } from './inspector-panels.js';
 import { MODS, PURPOSE, compatiblePurposes, itemName } from '../../furniture/domain/wardrobe/catalog.js';
-import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
 import { measureNumber, capWord, esc, icon, ICONP, RANKS, unitSuffix } from '../../kit/presentation/editor-format.js';
 import { scoreLayout } from '../../planner/domain/layout-score';
 import { WardrobePlanner } from '../../furniture/domain/planner/wardrobe-planner.js';
@@ -44,7 +43,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             }, get divWord() {
                 return divWord;
             } } });
-    const { showInside, sideFor, dockPop, foldPanel, unfoldPanels, placePop, showPop, popUI, swapPop } = createInspectorPanels({ studioCtx, dom, geometry, model, resources, cameraState, camera, callbacks: { get hidePop() {
+    const { showInside, sideFor, dockPop, foldPanel, unfoldPanels, placePop, showPop, popUI, swapPop } = createInspectorPanels({ dom, geometry, model, resources, cameraState, camera, callbacks: { get hidePop() {
                 return hidePop;
             }, renderAddChoices, syncAddChoices, get itemUI() {
                 return itemUI;
@@ -102,8 +101,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
     }
     /** The space of bay `i` that `point` of the active piece is in, as it is chosen. */
     function spaceUnder(i, point) {
-        const s = model.activeCabinet().state, t = wardrobePanelThickness(studioCtx, s);
-        return { i, x: point.x - (-s.w / 2 + t + geometry.widths().slice(0, i).reduce((a, b) => a + b + t, 0)), y: point.y };
+        return { i, x: point.x + model.activeCabinet().state.w / 2 - geometry.origins()[i], y: point.y };
     }
     function movementUI() {
         const mobileCancel = document.querySelector('.mobile-cancel-move');

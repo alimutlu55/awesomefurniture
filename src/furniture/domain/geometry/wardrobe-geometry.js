@@ -44,7 +44,7 @@ export function createWardrobeGeometry(studioCtx, getDesign, getBudget = () => 9
     const plannerConfigRules = createPlannerConfigRules(ctx, { ...ceilingRules, ...layoutRules });
     const {
         itemMinW, effectiveMin, effectiveMax, holdsMin, usualHeight, itemFeasible, fitShortfall, newItem, splitFor, okItem, bayMinW, minTotal, maxN, shapeInfo,
-        floor2, ceilingIn, ceilingTop, ceilingOutline, floorOutline, clearSpans, boardUnder, windowClear, cutOutline, widths,
+        floor2, ceilingIn, ceilingTop, ceilingOutline, floorOutline, clearSpans, boardUnder, windowClear, cutOutline, widths, origins,
         computeLayout, ih, used, free, currentLayout, interiorFloor, itemFit, fitsCeiling, itemOverflow, overflow,
         sectionFits, fittingFit, dividerRect, visibleRect, sectionDividers, dividerBounds, boardFit, clampDivider,
         dividerValid, dividerOrientation, dividerOverlaps, dividerMeasurements, boardCopy, fittingCopy, isBoxed,
@@ -59,7 +59,7 @@ export function createWardrobeGeometry(studioCtx, getDesign, getBudget = () => 9
     return {
         spaceCentre, clampDivider, shapeInfo, ceilingIn, ceilingTop, ceilingOutline, floorOutline, clearSpans, boardUnder, windowClear,
         itemFit, fittingFit, cutOutline, boardFit, fitsCeiling, overflow, sectionFits, spaceSpan, narrowToFit,
-        widths, interiorFloor, computeLayout, planItemMove, planFreeMove, verticalNeighbor, itemFreeAbove, ih, used, free,
+        widths, origins, interiorFloor, computeLayout, planItemMove, planFreeMove, verticalNeighbor, itemFreeAbove, ih, used, free,
         maxN, cost, stats, itemGeom, itemMeasurements, dividerRect, visibleRect, dividerMeasurements, dividerBounds,
         dividerValid, dividerOrientation, itemYBounds, sectionDividers, dividerOverlaps, sectionLayoutValid,
         sectionSpaces, spaceAt, sectionSpaceMeasurements, itemMinW, isBoxed, boxCapped, boxSupported, planCfg,

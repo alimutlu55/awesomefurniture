@@ -1,9 +1,9 @@
-import { horizontalDividerCenterOffset, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { horizontalDividerCenterOffset, wardrobeDividerThickness } from '../../domain/wardrobe/carcass';
 import { resolveAlignment, type AlignTarget } from '../../../basics/domain/geometry/alignment';
 import { boardAlignTargets, type BayRect, type BayView, type BoardTarget } from '../../domain/geometry/board-alignment';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 type Rules = Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>,
-    'widths' | 'computeLayout' | 'dividerRect' | 'clampDivider' | 'ceilingTop' | 'interiorFloor'>;
+    'widths' | 'origins' | 'computeLayout' | 'dividerRect' | 'clampDivider' | 'ceilingTop' | 'interiorFloor'>;
 interface Ports {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
@@ -34,9 +34,8 @@ export function createDividerAlign({ getDesign, rules, moveDividerTo, studioCtx 
     }
     /** The guide for line `t` of board `index`, in the wardrobe's frame. */
     function guideFor(index: number, t: BoardTarget): BoardSnapGuide {
-        const d = getDesign().dividers![index]!, ws = rules.widths(), floor = rules.interiorFloor();
-        const stock = wardrobePanelThickness(studioCtx, getDesign()), g = t.src!;
-        const left = (i: number) => stock + ws.slice(0, i).reduce((x, w) => x + w + stock, 0);
+        const d = getDesign().dividers![index]!, origins = rules.origins(), floor = rules.interiorFloor(), g = t.src!;
+        const left = (i: number) => origins[i]!;
         // Centred is drawn where the board now stands; anything else at the line it meets.
         const r = rules.dividerRect(rules.clampDivider(d)) as BayRect, o = g.rect, at = g.at;
         if (d.orientation === 'vertical') {
