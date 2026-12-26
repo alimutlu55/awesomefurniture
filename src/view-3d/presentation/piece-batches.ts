@@ -74,7 +74,8 @@ export function batchPiece(piece: THREE.Object3D, moving: ReadonlySet<THREE.Obje
     holder.add(mesh); out.drawn.push(mesh); out.parts.push(...parts);
     for (const part of parts) part.layers.set(PARTS_LAYER);
   };
-  for (const { holder, parts } of fixed.values()) if (parts.length > 1) add(holder, new THREE.Mesh(merged(holder, parts), parts[0]!.material), parts);
+  const only = (globalThis as unknown as { __trial?: { only?: string } }).__trial?.only === 'hinges';
+  if (!only) for (const { holder, parts } of fixed.values()) if (parts.length > 1) add(holder, new THREE.Mesh(merged(holder, parts), parts[0]!.material), parts);
   for (const parts of hinges.values()) {
     const mesh = new THREE.InstancedMesh(parts[0]!.geometry, parts[0]!.material, parts.length); mesh.frustumCulled = false;
     add(piece, mesh, parts); out.moving.push({ mesh, parts });
