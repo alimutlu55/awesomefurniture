@@ -21,6 +21,7 @@ import type { ProjectDocument } from '../../design/domain/project/project';
 import type { DesignSpec, SpecProblem } from '../../spec/domain/design-spec';
 import type { RoomTemplate } from '../../ideas/domain/rooms/room-template';
 import { createDesignSpecCodec } from '../../spec/infrastructure/serialization/design-spec-codec';
+import { withoutRetiredUnits } from '../../spec/infrastructure/serialization/retired-units';
 import { STUDIO_TEMPLATES } from '../../design/domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../../room/domain/studio-ceiling';
 import { SHAPE_TEMPLATES } from '../../furniture/domain/wardrobe/shape/shape-templates';
@@ -60,7 +61,7 @@ export function specFromLink(hash: string): unknown {
   const value = new URLSearchParams(hash.replace(/^#/, '')).get('spec');
   if (!value) return null;
   const text = value.trim();
-  return JSON.parse(text.startsWith('{') ? text : fromBase64Url(mendedCode(text)));
+  return withoutRetiredUnits(JSON.parse(text.startsWith('{') ? text : fromBase64Url(mendedCode(text))));
 }
 
 /** Who wrote a design link, read from its form: the site's own pages add `edit=` to the address

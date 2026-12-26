@@ -39,7 +39,7 @@ const fromAbove=new Set(['kitchen-sink-top','kitchen-hob-top','kitchen-laundry-s
     for(const category of await page.locator('.fc-tile[data-fc-category]').evaluateAll(tiles=>tiles.map(t=>t.dataset.fcCategory))){
       await press(`.fc-tile[data-fc-category="${category}"]`);
       for(const key of await page.locator('.fc-pieces [data-fc-add]').evaluateAll(cards=>cards.filter(c=>c.querySelector('img')).map(c=>c.dataset.fcAdd))) found.push([category,key]);
-      await press('.fc-way [data-fc-category=""]');
+      await press('.fc-back');
     }
     const asked=process.argv.slice(2), made=new Set();
     for(const [category,key] of found){

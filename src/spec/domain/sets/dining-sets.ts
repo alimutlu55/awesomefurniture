@@ -9,10 +9,10 @@ import { closed, ends, hung, over, slot, storage, top, unit } from './set-pieces
  */
 export const DINING_SETS = [
   {
-    id: 'home-bar', name: 'Home bar', description: 'A bar sink, a wine cooler and drawers, an open shelf and cupboards above',
+    id: 'home-bar', name: 'Home bar', description: 'A bar sink, an under-counter fridge and drawers, an open shelf and cupboards above',
     category: 'kitchen', rooms: ['dining', 'living'], shape: 'straight',
     legs: [{
-      floor: [slot(unit('drawers', ends('left')), true), slot(unit('wine-cooler', { width: 60 })), slot(closed('base', { width: 80, ...ends('right') }))],
+      floor: [slot(unit('drawers', ends('left')), true), slot(unit('fridge-under')), slot(closed('base', { width: 80, ...ends('right') }))],
       tops: [top('sink-top', 2, 60)],
       wall: [over(unit('shelf'), 0), over(closed('upper'), 1), over(closed('upper', { width: 80, ...ends('right') }), 2)],
     }],
@@ -36,23 +36,23 @@ export const DINING_SETS = [
     legs: [{ floor: [slot(storage('display-cabinet')), slot(storage('sideboard', { depth: 40, width: 160 }), true), slot(storage('display-cabinet'))] }],
   },
   {
-    id: 'bar-alcove', name: 'Bar for an alcove', description: 'A wine cooler and a drawer unit under a worktop, open shelves for glasses over them',
+    id: 'bar-alcove', name: 'Bar for an alcove', description: 'An under-counter fridge and a drawer unit under a worktop, open shelves for glasses over them',
     category: 'kitchen', rooms: ['dining', 'living'], shape: 'straight',
     legs: [{
-      floor: [slot(unit('wine-cooler', { width: 60, ...ends('left') })), slot(unit('drawers', ends('right')), true)],
+      floor: [slot(unit('fridge-under', ends('left'))), slot(unit('drawers', ends('right')), true)],
       wall: [over(unit('shelf'), 0), over(unit('shelf'), 1)],
     }],
   },
   {
-    id: 'bar-corner', name: 'Corner bar', description: 'A bar round a corner: a wine cooler, a sink and drawers, a bar-height counter to stand at round the corner',
+    id: 'bar-corner', name: 'Corner bar', description: 'A bar round a corner: an under-counter fridge, a sink and drawers, a cupboard round the corner',
     category: 'kitchen', rooms: ['dining', 'living'], shape: 'l',
     legs: [
       {
-        floor: [slot(unit('wine-cooler', { width: 60, ...ends('left') })), slot(closed('base', { width: 80 }), true), slot(unit('drawers', ends('right')))],
+        floor: [slot(unit('fridge-under', ends('left'))), slot(closed('base', { width: 80 }), true), slot(unit('drawers', ends('right')))],
         tops: [top('sink-top', 1, 60)],
         wall: [over(unit('shelf'), 0), over(unit('shelf'), 1)],
       },
-      { turn: 'left', clear: [60, 0], floor: [slot(closed('bar-counter', { width: 120, ...ends('left', 'right') }), true)] },
+      { turn: 'left', clear: [60, 0], floor: [slot(closed('base', { width: 120, ...ends('left', 'right') }), true)] },
     ],
   },
   {
