@@ -6,6 +6,7 @@ import { productCamera, productSubject } from '../../src/website/presentation/vi
 
 import { backdrop } from '../../src/view-3d/presentation/stage-floor';
 import { productContact } from '../../src/view-3d/presentation/product-contact';
+import { shadeSection } from '../../src/view-3d/presentation/section-shade';
 
 test('a door cut stays inside its scan without stretching or mirroring even in hinge coordinates', () => {
   for (const grainAxis of ['u', 'v'] as const) for (const seed of [0, .731, 13, 61]) {
@@ -93,9 +94,39 @@ test('live shadow uniforms follow the cabinet, preserve existing shaders and omi
   const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' } as Parameters<typeof mat.onBeforeCompile>[0];
   mat.onBeforeCompile(shader, {} as T.WebGLRenderer);
   assert.equal(shader.uniforms.swatch!.value,1);
-  assert.equal(shader.uniforms.panelMin!.value.length,1);
+  assert.equal(shader.uniforms.panelCount!.value,1);
   assert.equal(shader.uniforms.panelMin!.value[0].x,-50);
   cabinet.position.x = 45;
   cabinet.updateMatrixWorld();
   assert.equal(shader.uniforms.studioFrame!.value.elements[12],45);
+});
+
+test('a cabinet is drawn by one and the same program however many boards it has: a new one holds the view up as it is made', () => {
+  type Shader = Parameters<T.Material['onBeforeCompile']>[0];
+  const drawnBy = (mat: T.Material) => {
+    const shader = { uniforms: {}, vertexShader: T.ShaderLib.standard.vertexShader, fragmentShader: T.ShaderLib.standard.fragmentShader } as Shader;
+    mat.onBeforeCompile(shader, {} as T.WebGLRenderer);
+    return { key: mat.customProgramCacheKey(), vertex: shader.vertexShader, fragment: shader.fragmentShader, uniforms: shader.uniforms };
+  };
+  const cabinet = (boards: number) => {
+    const group = new T.Group(), mat = new T.MeshStandardMaterial();
+    mat.userData.board = true;
+    for (let i = 0; i < boards; i++) { const board = new T.Mesh(new T.BoxGeometry(60,1.8,40),mat); board.position.y = i*10; group.add(board); }
+    productContact(group,null,new T.Vector3(),100);
+    return drawnBy(mat);
+  };
+  const back = (boards: number) => {
+    const mat = new T.MeshBasicMaterial({transparent:true});
+    shadeSection(mat,60,200,Array.from({length:boards},(_,i) => ({x0:0,y0:i*10,x1:60,y1:i*10+1.8})));
+    return drawnBy(mat);
+  };
+  for (const [made, most, name, count] of [[cabinet,20,'panelMin','panelCount'],[back,20,'cuts','cutCount']] as const) {
+    const one = made(1);
+    for (const boards of [2,7,8,20,33]) {
+      const { key, vertex, fragment, uniforms } = made(boards);
+      assert.deepEqual([key,vertex,fragment],[one.key,one.vertex,one.fragment],`${name}: ${boards} boards`);
+      assert.equal(uniforms[count]!.value,Math.min(boards,most));
+      assert.equal(uniforms[name]!.value.length,most,'three.js fills the whole list of the program');
+    }
+  }
 });
