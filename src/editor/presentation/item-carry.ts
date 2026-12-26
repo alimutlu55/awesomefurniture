@@ -24,19 +24,15 @@ interface MoveRules {
 
 /** The pointer is held inside the wardrobe interior, so the item stops at the borders instead of following the pointer out.
  * More than 30 cm outside is the cancel zone (`to` is -1). The gaps between sections snap to the nearest section.
- * @param widths how wide each of the piece's `bays` sections is, with a board of `stock` between two of them */
-export function pointerPlace(p: Point | null, { xL, xR, yB, yT }: Inside, widths: readonly number[], bays: number, stock: number): PointerPlace {
+ * @param sections each section's inside, from the piece's middle */
+export function pointerPlace(p: Point | null, { xL, xR, yB, yT }: Inside, sections: readonly Pick<Rect, 'x0' | 'x1'>[]): PointerPlace {
   const px = p ? Math.max(xL, Math.min(xR, p.x)) : 0, py = p ? Math.max(yB, Math.min(yT, p.y)) : 0;
   let to = -1, bayL = xL, best = Infinity;
   if (!p || Math.max(xL - p.x, p.x - xR, yB - p.y, p.y - yT) > 30) return { px, py, to, bayL };
-  for (let i = 0, l = xL; i < bays; l += widths[i]! + stock, i++) {
-    const gap = Math.max(l - px, px - (l + widths[i]!), 0);
-    if (gap < best - 1e-9) {
-      best = gap;
-      to = i;
-      bayL = l;
-    }
-  }
+  sections.forEach(({ x0, x1 }, i) => {
+    const gap = Math.max(x0 - px, px - x1, 0);
+    if (gap < best - 1e-9) { best = gap; to = i; bayL = x0; }
+  });
   return { px, py, to, bayL };
 }
 

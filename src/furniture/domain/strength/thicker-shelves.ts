@@ -2,8 +2,9 @@ import { NEAR } from './shelf-sag';
 import { type Board, cabinetBoards } from '../boards/cabinet-boards';
 import { shelfStocks, withBayShelves } from '../boards/bay-shelves';
 import { shelfSpanFor } from '../wardrobe/carcass';
+import { sectionOrigins } from '../wardrobe/shape/wardrobe-shape';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
-import { bayAt, bayExtents, piecesContents } from './contents';
+import { bayAt, piecesContents } from './contents';
 import { type ShelfLoad, shelfLoads } from './shelf-loads';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
@@ -40,7 +41,7 @@ export const thickerProblem = (studioCtx: StudioContext, design: EditorDesign, b
 /** `design` with the shelves of bay `bay` cut from the thinnest stock that holds what stands on them; null where no
  * stock the business allows does, or the bay has no room for it. */
 export function thickerShelves<Design extends EditorDesign>(studioCtx: StudioContext, design: Design, bay: number): Design | null {
-  const materials = studioCtx.offered('materials').map(entry => entry.item), left = bayExtents(studioCtx, design)[bay]?.x0 ?? 0;
+  const materials = studioCtx.offered('materials').map(entry => entry.item), left = sectionOrigins(studioCtx, design)[bay] ?? 0;
   const loaded = shelvesByBay(studioCtx, design).filter(s => s.bay === bay).map(s => s.board);
   const carries = (q: { readonly x0: number; readonly x1: number; readonly y0: number }) =>
     loaded.some(b => Math.abs(b.y0 - q.y0) < SAME && b.x0 < left + q.x1 - SAME && b.x1 > left + q.x0 + SAME);

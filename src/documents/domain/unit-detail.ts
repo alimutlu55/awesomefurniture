@@ -168,8 +168,9 @@ function insideView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly M
     { ...note(at((f.x0 + f.x1) / 2, (f.y0 + topOf(studioCtx, f)) / 2), f.name.replace(/ (door|front)$/, '')), small: true });
   const geometry = createWardrobeGeometry(studioCtx, () => d), widths = geometry.widths(), stock = wardrobePanelThickness(studioCtx, d), lift = plinthOf(d), iy = lift + stock;
   const clearWidths: Item[] = [], openFloors = openFloorsOf(d);
-  let bayL = stock;
+  const origins = geometry.origins();
   widths.forEach((sw, i) => {
+    const bayL = origins[i]!;
     const bayCorners = cornerPullouts.filter(c => c.bayIndex === i);
     // Across each section: its clear width between the boards, split where a corner pull-out's parts stand.
     const cornerEdges = bayCorners.flatMap(c => [c.trays[0]!.base.x0, c.post.x, c.trays[0]!.base.x1]);
@@ -181,7 +182,6 @@ function insideView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly M
     if (inBay.length || trays.length || openFloors.has(i)) {
       out.push(...chain((v, q) => vertical(bayL, v, -1, 0, q), clearSpaces([...inBay.map(b => [b.y0, b.y1] as const), ...trays], openFloors.has(i) ? 0 : iy, iy + geometry.ceilingTop(i, 0, sw))));
     }
-    bayL += sw + stock;
   });
   const top = Math.max(...resolveShape(studioCtx, d).top.map(q => q.y)), cut = stock + widths[0]! / 2;
   out.push(...clearWidths, ...overallWidths(studioCtx, p, 1, [0, d.w]), ...chain((v, q) => vertical(0, v, 1, 0, q), [[0, lift], [iy, top - topThickness(studioCtx, d)]]), vertical(0, [0, top], 1, 1));

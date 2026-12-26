@@ -181,12 +181,12 @@ export function piecefronts(studioCtx: StudioContext, design: EditorDesign, face
   });
 }
 function readFronts(studioCtx: StudioContext, design: EditorDesign, faceWidths: readonly FaceWidth[]): PiecefrontsResult {
-  const geometry = createWardrobeGeometry(studioCtx, () => design), widths = geometry.widths();
+  const geometry = createWardrobeGeometry(studioCtx, () => design), widths = geometry.widths(), origins = geometry.origins();
   const found: FrontLists = { fronts: [], inside: [], cornerPullouts: [], cargoPullouts: [] }, overlay = overlaysFronts(design), stock = wardrobePanelThickness(studioCtx, design);
   const openings = overlay ? fittingFrontSpaces(studioCtx, design, widths) : [];
-  let invalidFridgeSplit = false, left = stock;
+  let invalidFridgeSplit = false;
   widths.forEach((sw, index) => {
-    const bay: FrontBay = { index, left, layout: geometry.computeLayout(index) };
+    const left = origins[index]!, bay: FrontBay = { index, left, layout: geometry.computeLayout(index) };
     if (overlay) {
       for (const j of bay.layout.keys()) {
         // A fitting that is only an inside (shelves, a sink) shows no front: the unit's door closes it (doorSpaces).
@@ -201,7 +201,6 @@ function readFronts(studioCtx: StudioContext, design: EditorDesign, faceWidths: 
       // The partition beside it, up to the top.
       if (index < widths.length - 1) found.inside.push({ kind: 'box', x0: left + sw, x1: left + sw + stock, y0: interiorFloorOf(studioCtx, design), y1: Infinity });
     }
-    left += sw + stock;
   });
   const covered = design.doors !== 'none', { fronts, inside, cornerPullouts, cargoPullouts } = found;
   if (covered) fronts.push(...doorFronts(studioCtx, design, widths), ...slidingFronts(studioCtx, design));

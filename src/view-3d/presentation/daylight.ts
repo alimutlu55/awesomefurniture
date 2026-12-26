@@ -78,10 +78,10 @@ export function createDaylight({ studioCtx }: { readonly studioCtx: StudioContex
   function lampSpots(cabinet: Pick<EditorCabinet, 'state'>): { x: number; y: number; z: number; width: number }[] {
     const state = cabinet.state;
     if (isKitchen(state)) return [];
-    const geometry = createWardrobeGeometry(studioCtx, () => state), widths: number[] = geometry.widths(), { origins } = geometry.shapeInfo();
-    return widths.map((width, i) => {
+    const geometry = createWardrobeGeometry(studioCtx, () => state), origins = geometry.origins();
+    return geometry.widths().map((width, i) => {
       const top = geometry.interiorFloor() + geometry.ceilingIn(i, 0, width);
-      return { x: -state.w / 2 + (origins[i] ?? 0) + width / 2, y: top - 1.2, z: state.d / 2 - 5, width: Math.max(10, width - 6) };
+      return { x: -state.w / 2 + origins[i]! + width / 2, y: top - 1.2, z: state.d / 2 - 5, width: Math.max(10, width - 6) };
     }).filter(s => Number.isFinite(s.y) && s.y > 20);
   }
   return { lampSpots };

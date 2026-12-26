@@ -1,7 +1,6 @@
 import { sceneMeasurementBadge } from '../../view-3d/presentation/scene-measurement-badge';
 import { tags } from '../../kit/presentation/storage-tags.js';
 import { syncResizeFields } from '../../kit/presentation/size-control';
-import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
 import { fittingDepthOf } from '../../furniture/domain/wardrobe/door-fit';
 import { measureNumber, capWord, esc, unitSuffix } from '../../kit/presentation/editor-format.js';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
@@ -52,8 +51,7 @@ export function createMeasurementInspector({ studioCtx, dom, geometry, model, ca
         {
             const m = geometry.dividerMeasurements(model.activeCabinet().chosen.divider);
             if (m) {
-                const stock = wardrobePanelThickness(studioCtx, model.activeCabinet().state);
-                const w = callbacks.divWord(model.activeCabinet().chosen.divider), hor = m.hor, f = measureNumber, names = hor ? ['Gap below', 'Gap above'] : ['Gap left', 'Gap right'], ws = geometry.widths(), bayL = stock + ws.slice(0, d.i).reduce((a, b) => a + b + stock, 0);
+                const w = callbacks.divWord(model.activeCabinet().chosen.divider), hor = m.hor, f = measureNumber, names = hor ? ['Gap below', 'Gap above'] : ['Gap left', 'Gap right'], bayL = geometry.origins()[d.i];
                 [0, 1].forEach(k => {
                     const input = $('#dgap' + k);
                     $('#dgap' + k + '-l').textContent = names[k];

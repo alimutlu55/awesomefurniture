@@ -1,9 +1,9 @@
-import { wardrobeDividerThickness, wardrobePanelThickness } from '../domain/wardrobe/carcass';
+import { wardrobeDividerThickness } from '../domain/wardrobe/carcass';
 import { boardAlignTargets, type BayView } from '../domain/geometry/board-alignment';
 import { axisGuide, type GuideFrame, type SmartGuide } from '../../kit/presentation/smart-guides';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 type Geometry = Pick<ReturnType<typeof import('../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>,
-    'widths' | 'interiorFloor' | 'ceilingTop' | 'computeLayout' | 'dividerRect' | 'clampDivider'>;
+    'widths' | 'origins' | 'interiorFloor' | 'ceilingTop' | 'computeLayout' | 'dividerRect' | 'clampDivider'>;
 type State = import('../../design/domain/wardrobe/editor-design').EditorDesign;
 export interface GuideRect { x0: number; x1: number; y0: number; y1: number }
 
@@ -16,8 +16,8 @@ export function createInteriorSmartGuides({ studioCtx }: { readonly studioCtx: S
    * another part's middle reads as a mistake, so it is never offered. */
   function fittingSmartGuides(state: State, geometry: Geometry, section: number,
       index: number, rect: GuideRect, frame: GuideFrame, axis?: 'x' | 'y', edge?: string, ownBoard = -1): SmartGuide[] {
-      const widths = geometry.widths(), stock = wardrobePanelThickness(studioCtx, state), left = (i: number) => stock + widths.slice(0, i).reduce((a, w) => a + w + stock, 0);
-      const base = left(section), floor = geometry.interiorFloor(), out: SmartGuide[] = [];
+      const widths = geometry.widths(), origins = geometry.origins();
+      const base = origins[section]!, floor = geometry.interiorFloor(), out: SmartGuide[] = [];
       const add = (key: string, label: string, a: 'x' | 'y', value: number, target: number, span: [number, number]) => {
           if (!axis || axis === a) out.push(axisGuide(key, label, a, value, target, span, frame));
       };
@@ -52,11 +52,11 @@ export function createInteriorSmartGuides({ studioCtx }: { readonly studioCtx: S
               others.push({ ...r, y0: floor + r.y0, y1: floor + r.y1 });
           }
           others.forEach((o: GuideRect, j: number) => {
-              const id = `other:${i}:${j}`;
-              horizontal(id, 'Aligned with neighbour', marks(o.y0, o.y1), left(i) + o.x0, left(i) + o.x1);
+              const id = `other:${i}:${j}`, left = origins[i]!;
+              horizontal(id, 'Aligned with neighbour', marks(o.y0, o.y1), left + o.x0, left + o.x1);
               if (i === section) vertical(id, 'Aligned with neighbour', marks(o.x0, o.x1), o);
-              if (edge === 'top') horizontal(id + ':size', 'Same height', edges(rect.y0 + o.y1 - o.y0), left(i) + o.x0, left(i) + o.x1);
-              if (edge === 'bottom') horizontal(id + ':size', 'Same height', edges(rect.y1 - (o.y1 - o.y0)), left(i) + o.x0, left(i) + o.x1);
+              if (edge === 'top') horizontal(id + ':size', 'Same height', edges(rect.y0 + o.y1 - o.y0), left + o.x0, left + o.x1);
+              if (edge === 'bottom') horizontal(id + ':size', 'Same height', edges(rect.y1 - (o.y1 - o.y0)), left + o.x0, left + o.x1);
               if (i === section && edge === 'right') vertical(id + ':size', 'Same width', edges(rect.x0 + o.x1 - o.x0), o);
               if (i === section && edge === 'left') vertical(id + ':size', 'Same width', edges(rect.x1 - (o.x1 - o.x0)), o);
           });
@@ -77,9 +77,8 @@ export function createInteriorSmartGuides({ studioCtx }: { readonly studioCtx: S
   function boardSmartGuides(state: State, geometry: Geometry, index: number, frame: GuideFrame): SmartGuide[] {
       const d = state.dividers?.[index];
       if (!d) return [];
-      const ws = geometry.widths(), floor = geometry.interiorFloor(), stock = wardrobePanelThickness(studioCtx, state);
-      const left = (i: number) => stock + ws.slice(0, i).reduce((a, w) => a + w + stock, 0);
-      const bays: BayView[] = ws.map((width: number, i: number) => ({ width, top: geometry.ceilingTop(i, 0, width),
+      const origins = geometry.origins(), floor = geometry.interiorFloor(), left = (i: number) => origins[i]!;
+      const bays: BayView[] = geometry.widths().map((width: number, i: number) => ({ width, top: geometry.ceilingTop(i, 0, width),
           items: geometry.computeLayout(i).map((q: GuideRect & { relY0: number; relY1: number }) => ({ ...q, y0: q.relY0, y1: q.relY1 })),
           boards: (state.dividers ?? []).flatMap((b, k) => b.i === i
               ? [{ index: k, orientation: b.orientation, rect: geometry.dividerRect(geometry.clampDivider(b)) }] : []) }));

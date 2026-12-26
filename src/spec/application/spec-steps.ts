@@ -255,7 +255,7 @@ function columnOf(design: EditorDesign, offer: StepOffer, door: string): string 
   const ws = widths(offer, design), key = partedKey(offer.studioCtx, design, ws, door), column = doorColumns(offer.studioCtx, design, ws).find(c => c.openings.some(o => leafKey(o.bay, o.row) === key));
   if (column) return column.key;
   const space = doorSpaces(offer.studioCtx, design, ws).find(o => leafKey(o.bay, o.row) === door);
-  throw new Error((space && noDoorProblem(offer.studioCtx, design, ws, [space])) ?? 'No door closes that space.');
+  throw new Error((space && noDoorProblem(offer.studioCtx, design, [space])) ?? 'No door closes that space.');
 }
 const inRows = (design: EditorDesign, offer: Pick<StepOffer, 'studioCtx'>) => higherThanADoor(design) && !shutByFittings(design, offer);
 /** The fronts of its drawers, pull-outs and appliances close all of it: doors asked of it are there as they can be. */

@@ -5,7 +5,7 @@ import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../../../design/domain/wardrobe/cabinet-limits';
 import { MAX_OUTER_HEIGHT } from '../wardrobe/shape/wardrobe-shape';
 import { cabinetDoors } from '../wardrobe/door-layout';
-import { DOOR_LIMITS } from '../wardrobe/door-leaf';
+import { DOOR_LIMITS, leafTooTall, leafTooWide } from '../wardrobe/door-leaf';
 import { noDoorProblem } from '../wardrobe/door-shaping';
 import { openFloorsProblem } from '../wardrobe/open-floor-rules';
 import { interiorOf } from '../interior/interior';
@@ -107,13 +107,13 @@ export function sketchProblems(studioCtx: StudioContext, s: Sketch, design: Edit
     else if (wrong?.bay === foot.bay) out.push({ path, message: `This space cannot be open to the floor: ${wrong.reason}.` });
   }
   for (const leaf of leaves) {
-    const wide = leaf.x1 - leaf.x0 > DOOR_LIMITS.width + 1e-6, tall = leaf.y1 - leaf.y0 > DOOR_LIMITS.height + 1e-6;
+    const wide = leafTooWide(leaf.x1 - leaf.x0), tall = leafTooTall(leaf.y1 - leaf.y0);
     if (wide || tall) out.push({ path: leaf.path, message: `A door leaf is at most ${DOOR_LIMITS.width} cm wide and ${DOOR_LIMITS.height} cm tall: ${wide ? 'use a pair or add an upright' : 'add a board across'}.` });
   }
   // A door on a space that takes none (door-shaping.ts noDoorProblem): one drawer its own front closes, or too low to hinge.
   const widths = rules.widths() as number[], built = leaves.length ? interiorOf(studioCtx, design) : [];
   for (const door of leaves.length ? cabinetDoors(studioCtx, design, widths).filter(d => d.of > 0) : []) {
-    const leaf = leaves.find(l => l.bay === door.bay && l.row === door.row), problem = leaf && noDoorProblem(studioCtx, design, widths, door.openings, built);
+    const leaf = leaves.find(l => l.bay === door.bay && l.row === door.row), problem = leaf && noDoorProblem(studioCtx, design, door.openings, built);
     if (leaf && problem) out.push({ path: leaf.path, message: problem + ' Leave this space open.' });
   }
   return out.filter((p, k) => out.findIndex(q => q.path === p.path && q.message === p.message) === k);

@@ -3,8 +3,7 @@ import type { ChosenBoard } from '../../editing/application/board-selection';
 import type { Selection } from '../../editing/application/selection';
 import type { WorkedPiece } from '../../editing/application/projects/editor-scene';
 import { shelfBoardAt, shelfBoardsOf, type ShelfBoardRef } from '../domain/interior/shelf-boards';
-import { createWardrobeGeometry } from '../domain/geometry/wardrobe-geometry.js';
-import { wardrobePanelThickness } from '../domain/wardrobe/carcass';
+import { sectionOrigins } from '../domain/wardrobe/shape/wardrobe-shape';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 
@@ -22,10 +21,7 @@ export function createBoardFocus({ studioCtx }: { readonly studioCtx: StudioCont
   requireStudioCtx(studioCtx, 'createBoardFocus');
 
   /** Bay `bay`'s left inside face, from the middle of the piece. */
-  function bayLeft(state: EditorDesign, bay: number): number {
-    const stock = wardrobePanelThickness(studioCtx, state), widths: number[] = createWardrobeGeometry(studioCtx, () => state).widths();
-    return -state.w / 2 + stock + widths.slice(0, bay).reduce((a, b) => a + b + stock, 0);
-  }
+  const bayLeft = (state: EditorDesign, bay: number): number => sectionOrigins(studioCtx, state)[bay]! - state.w / 2;
 
   /** The shelf board of an opening under a point on the piece's front (the piece's frame), if one is within reach. */
   function boardUnder(state: EditorDesign, bay: number, point: { x: number; y: number }): ShelfBoardRef | null {

@@ -6,8 +6,8 @@ import { doorSpaces } from '../wardrobe/door-layout';
 import { doorsHung } from '../wardrobe/door-shaping';
 import { leafKey } from '../wardrobe/front-styles';
 import { kitchenItemFrontRect, kitchenItemFrontRects } from './owned-fronts';
-import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
-import { interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';
+import { sectionOrigins, sectionWidths } from '../wardrobe/shape/wardrobe-shape';
+import { interiorFloorOf } from '../wardrobe/carcass';
 import type { RetiredCupboard } from './retired-cupboards';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
@@ -37,10 +37,9 @@ export function migrateKitchenDoors<T extends EditorDesign>(studioCtx: StudioCon
   type Held = { bay: number; x0: number; x1: number; y0: number; y1: number; hinge: 'left' | 'right' | undefined; clear?: () => void };
   const items: Held[] = kitchenItemFrontRects(studioCtx, design).filter(r => !ownsFront(design.secs[r.bay]?.[r.index]?.k))
     .map(r => ({ ...r, hinge: secs[r.bay]![r.index]!.hinge, clear: () => { delete secs[r.bay]![r.index]!.hinge; } }));
-  const stock = wardrobePanelThickness(studioCtx, design), floor = interiorFloorOf(studioCtx, design);
-  const bayLeft = (bay: number) => widths.slice(0, bay).reduce((x, w) => x + w + stock, stock);
+  const floor = interiorFloorOf(studioCtx, design), origins = sectionOrigins(studioCtx, design);
   const rooms: Held[] = cupboards.filter(c => c.bay < widths.length).map(c => ({ bay: c.bay, hinge: c.hinge,
-    ...kitchenItemFrontRect(studioCtx, design, bayLeft(c.bay), { off: c.x ?? 0, w: c.w ?? widths[c.bay]!, y0: floor + c.y }, c.h) }));
+    ...kitchenItemFrontRect(studioCtx, design, origins[c.bay]!, { off: c.x ?? 0, w: c.w ?? widths[c.bay]!, y0: floor + c.y }, c.h) }));
   const held = [...items, ...rooms];
   const leaves: Record<string, LeafSettings> = { ...design.fronts?.leaves };
   let any = false;

@@ -2,13 +2,10 @@ import { framedExtent } from './framed-extent';
 import * as THREE from "three";
 import { studioBounds } from '../../design/domain/studio/studio';
 import { zoomOutTarget } from './zoom-out';
-import { createCameraFocus, cameraAnchoredTarget, aimCamera, cameraFitDistance } from './camera-focus';
-import { requireStudioCtx } from '../../catalogue/domain/studio-context';
+import { selectionFocusBox as calculateFocusBox, cameraAnchoredTarget, aimCamera, cameraFitDistance } from './camera-focus';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./camera-controller.ports').CreateCameraControllerPorts} ports */
-export function createCameraController({ studioCtx, dom, clock = performance, inspector, picking, cameraState, interactionState, renderState, geometry, cabinetGeometry, resources, model, viewport }) {
-    requireStudioCtx(studioCtx, 'createCameraController');
-    const { selectionFocusBox: calculateFocusBox } = createCameraFocus({ studioCtx });
+export function createCameraController({ dom, clock = performance, inspector, picking, cameraState, interactionState, renderState, geometry, cabinetGeometry, resources, model, viewport }) {
     const { $, document } = dom;
     /** A box being framed (the whole room): fitted again when the view changes size, as a sheet closes. */
     let boxFraming = null;

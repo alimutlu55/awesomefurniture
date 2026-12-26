@@ -20,7 +20,7 @@ function fixture(kind = 'drawer') {
     const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'W', x: 0, z: 0, y: 0, angle: 0, state, chosen: { ...nothingChosen(), item: 0 } }], activeWardrobe: 1, nextWardrobeId: 2 });
     const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => model.activeCabinet().state), commands = createDesignCommands(PLATFORM_STUDIO, () => model.activeCabinet(), {}, { fittings: undefined, items: platform, limits: platform.limits });
     const { history, changes, steps: checkpoints } = editsOf(model);
-    const resize = createItemResize({ studioCtx: PLATFORM_STUDIO, model, history, changes, geometry, commands, inspector: { itemUI() {} }, shellState: { G: {} } });
+    const resize = createItemResize({ model, history, changes, geometry, commands, inspector: { itemUI() {} }, shellState: { G: {} } });
     const range = { min: '25', max: '90', value: '60', step: '.1', get valueAsNumber() { return Number(this.value); }, handlers: {} };
     const show = () => {
         const g = geometry.itemGeom(0, 0), edge = geometry.widthEdgeFor(g);

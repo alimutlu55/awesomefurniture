@@ -23,8 +23,8 @@ export function applianceAllocations(studioCtx: StudioContext, p: PlacedPiece): 
   if (!isKitchen(p.design) || p.fixture) return [];
   const geometry = createWardrobeGeometry(studioCtx, () => p.design);
   const stock = wardrobePanelThickness(studioCtx, p.design);
-  const out: ApplianceAllocation[] = []; let left = stock;
-  geometry.widths().forEach((width, bay) => {
+  const out: ApplianceAllocation[] = [];
+  geometry.origins().forEach((left, bay) => {
     geometry.computeLayout(bay).forEach((pos, index) => {
       const item = p.design.secs[bay]![index]!;
       if (!hasTrait(item.k, 'appliance')) return;
@@ -33,7 +33,6 @@ export function applianceAllocations(studioCtx: StudioContext, p: PlacedPiece): 
       out.push({ reference: applianceReference(p, bay, index), name: fitting(item.k)!.zone.label ?? fitting(item.k)!.name,
         x: left + pos.off, y: pos.y0 + seat, width: pos.w, height: pos.y1 - pos.y0 - seat, depth: interiorDepth(studioCtx, p.design) });
     });
-    left += width + stock;
   });
   return out;
 }

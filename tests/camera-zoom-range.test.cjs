@@ -14,7 +14,7 @@ function fixture(width, height, reducedMotion, assembly = false) {
   const dom = { width, $: () => element, document: { querySelector: () => null } };
   const scene = { wardrobes: [], studio: createStudio('wall') };
   const cameraState = createCameraState({ reducedMotion: { matches: reducedMotion } });
-  const camera = createCameraController({studioCtx: PLATFORM_STUDIO, 
+  const camera = createCameraController({
     dom, cameraState, model: { scene }, cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => scene.wardrobes),
     picking: { cast: () => ({ point: cameraState.tgt.clone() }) },
     inspector: {}, resources: {}, renderState: {}, interactionState: {}, geometry: {},

@@ -34,7 +34,7 @@ function fixture(width=375,context) {
  const state=createEditorState(platform),wardrobes=[{id:1,x:0,y:0,z:0,angle:0,state,chosen:nothingChosen()}];
  const model={scene:{wardrobes,activeWardrobe:1},activeCabinet:()=>wardrobes[0]};
  const geometry=createWardrobeGeometry(PLATFORM_STUDIO, ()=>state),cameraState=createCameraState({reducedMotion:{matches:true}});
- const camera=createCameraController({studioCtx: PLATFORM_STUDIO, dom,model,geometry,cameraState,inspector:{},resources:{},renderState:{},interactionState:{},
+ const camera=createCameraController({dom,model,geometry,cameraState,inspector:{},resources:{},renderState:{},interactionState:{},
   cabinetGeometry:createCabinetGeometry(PLATFORM_STUDIO, ()=>wardrobes),viewport:{resize(){}},clock:{now:()=>0}});
  const inspector=createInspectorPresenter({ studioCtx: platformPort, offer: furnitureOffer(platformPort), dom,model,geometry,cameraState,camera,studioPanel:{},elements:{app:$('#app')},commands:{},changes:createChanges()});
  cameraState.dist=700;camera.resize();

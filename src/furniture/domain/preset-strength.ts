@@ -9,7 +9,7 @@ import type { BoardDecorSKU } from '../../catalogue/domain/materials/decor-types
 import { isSplit, mm, SKETCH_BOARD, type SketchCell, type SketchNode } from '../../design/domain/sketch/sketch';
 import { MAX_BAYS } from '../../design/domain/wardrobe/bays';
 import { wardrobePanelThickness } from './wardrobe/carcass';
-import { DOOR_LIMITS } from './wardrobe/door-leaf';
+import { leafTooWide, tooWideForDoors } from './wardrobe/door-leaf';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { fitting } from '../../design/domain/wardrobe/fittings';
 import { frontRailNeeds, railFacesFront } from './wardrobe/interior-values';
@@ -47,13 +47,13 @@ const hingeAt = (i: number, of: number): SketchCell['hinge'] => i < of / 2 ? 'le
 const frontOver = (width: number) => mm(width + 2 * SKETCH_BOARD);
 /** Whether what closes in a bay `width` clear can: a pair at most. */
 const closes = (node: SketchNode, width: number): boolean => isSplit(node) ? closes(node.a, width) && closes(node.b, width)
-  : node.front === 'open' || frontOver(width) <= 2 * DOOR_LIMITS.width;
+  : node.front === 'open' || !tooWideForDoors(frontOver(width), 0);
 
 /** One of the `of` bays a column became, `width` clear: a space that closes keeps a door, one leaf where a leaf may be that
- * wide (DOOR_LIMITS), else a pair. */
+ * wide, else a pair. */
 function bayOf(node: SketchNode, i: number, of: number, width: number): SketchNode {
   if (isSplit(node)) return { ...node, a: bayOf(node.a, i, of, width), b: bayOf(node.b, i, of, width) };
-  const wide = frontOver(width) > DOOR_LIMITS.width;
+  const wide = leafTooWide(frontOver(width));
   if (node.front === 'open' || of === 1 && !(node.front === 'door' && wide)) return node;
   const { hinge: _hinge, ...cell } = node;
   return wide ? { ...cell, front: 'pair' } : { ...cell, front: 'door', hinge: hingeAt(i, of) };

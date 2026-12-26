@@ -21,6 +21,15 @@ export const DOOR_LIMITS = {
   width: HINGE_ENTRY.rules.maxLeafMm.width / 10,
   height: HINGE_ENTRY.rules.maxLeafMm.height / 10,
 } as const;
+const OVER = 1e-9;
+/** Whether a leaf this wide is more than hangs true. */
+export const leafTooWide = (width: number): boolean => width > DOOR_LIMITS.width + OVER;
+/** Whether a leaf this tall is more than hangs true. */
+export const leafTooTall = (height: number): boolean => height > DOOR_LIMITS.height + OVER;
+/** How wide each of `leaves` equal leaves across `width` is, a reveal apart. */
+export const leafWidth = (width: number, leaves: number, reveal: number): number => (width - (leaves - 1) * reveal) / leaves;
+/** Whether an opening this wide is more than its widest pair closes. */
+export const tooWideForDoors = (width: number, reveal: number): boolean => leafTooWide(leafWidth(width, MAX_LEAVES, reveal));
 
 /** The hinges a leaf takes along `length` cm of its hinge edge, on `hinge`: by that length and by the leaf's weight
  * (hinge-rules.ts hingesCarrying), weighed as the blank it is cut from, up to the highest point of its top (a full-height
@@ -112,6 +121,8 @@ export interface DoorArea { x0: number; x1: number; y0: number; y1: number }
  * Centimetres. */
 export function autoLeafCount(width: number, reveal: number): number {
     let n = 1;
-    while (n < MAX_LEAVES && (width - (n - 1) * reveal) / n > DOOR_LIMITS.width + 1e-9) n++;
+    while (n < MAX_LEAVES && leafTooWide(leafWidth(width, n, reveal))) n++;
     return n;
 }
+/** Whether the door of an opening `width` wide hangs by both its sides, as a pair does; a single leaf hangs by the one that holds it. */
+export const hangsByBothSides = (width: number, reveal: number): boolean => autoLeafCount(width, reveal) > 1;

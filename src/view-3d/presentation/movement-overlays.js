@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
 import { fittingDepthOf } from '../../furniture/domain/wardrobe/door-fit';
 import { measureNumber, unitSuffix } from '../../kit/presentation/editor-format.js';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry.js';
@@ -94,7 +93,7 @@ export function createMovementOverlays({ studioCtx, dom, geometry, callbacks, re
         }
     }
 
-    function updatePreviewOutlines({ plan, it, to, px, py, ws, xL, xR, yB, yT, offsetX, offsetY, itemWidth }) {
+    function updatePreviewOutlines({ plan, it, to, px, py, xL, xR, yB, yT, offsetX, offsetY, itemWidth }) {
         if (!resources?.scene) return;
         const group = ensurePreviewGroup();
         if (renderState.Gr) {
@@ -118,11 +117,11 @@ export function createMovementOverlays({ studioCtx, dom, geometry, callbacks, re
             m.visible = true;
             boxCount++;
         };
-        const d = getRenderDesign().d, stock = wardrobePanelThickness(studioCtx, getRenderDesign());
+        const d = getRenderDesign().d, origins = geometry.origins();
         if (plan.valid) {
             for (const [iStr, lay] of Object.entries(plan.layouts)) {
                 const i = +iStr, old = geometry.computeLayout(i);
-                const left = -getRenderDesign().w / 2 + stock + ws.slice(0, i).reduce((a, b) => a + b + stock, 0);
+                const left = origins[i] - getRenderDesign().w / 2;
                 lay.forEach((q, j) => {
                     const isTarget = i === plan.to && j === plan.index;
                     const isChanged = !old[j] || Math.abs(old[j].y0 - q.y0) > .01 || Math.abs(old[j].x0 - q.x0) > .01;
@@ -146,12 +145,11 @@ export function createMovementOverlays({ studioCtx, dom, geometry, callbacks, re
     }
 
     function drawClearances(plan, it, keep) {
-        const ws = geometry.widths(), i = plan.to, q = plan.layouts[i]?.[plan.index];
+        const i = plan.to, q = plan.layouts[i]?.[plan.index];
         if (!q) {
             return;
         }
-        const stock = wardrobePanelThickness(studioCtx, getRenderDesign());
-        const left = -getRenderDesign().w / 2 + stock + ws.slice(0, i).reduce((a, b) => a + b + stock, 0), bw = ws[i];
+        const left = geometry.origins()[i] - getRenderDesign().w / 2, bw = geometry.widths()[i];
         const zf = fittingDepthOf(studioCtx, getRenderDesign()).z1 - getRenderDesign().d / 2, f = measureNumber;
         const x0 = left + q.x0, x1 = left + q.x1, midY = (q.y0 + q.y1) / 2;
         const lab = (key, x, y, text, cls = 'lbl dim clearance preview') => {

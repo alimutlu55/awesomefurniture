@@ -187,7 +187,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
   const stock = wardrobePanelThickness(studioCtx, design), back = wardrobeBackThickness(studioCtx, design);
   const sidesFrom = pieceSidesFrom(design), part = baseDepthOf(studioCtx, design), inside = frontInside(studioCtx, design), fit = fittingDepthOf(studioCtx, design);
   const geometry = createWardrobeGeometry(studioCtx, () => design), widths = geometry.widths(), iy = lift + stock;
-  const lines = partitionLines(widths, stock), materials = resolveMaterials(design), carcass = materials.carcassDecorId, shelfDecor = materials.shelfDecorId;
+  const lines = partitionLines(studioCtx, design), materials = resolveMaterials(design), carcass = materials.carcassDecorId, shelfDecor = materials.shelfDecorId;
   const innerFit = innerFrontFit(design), sheet = stockSheetOf(design);
   // The drawers a door covers, drawer by drawer: one in a space with no door is on show, whatever the rest has.
   const behindDoors = frontsBehindDoors(studioCtx, design, widths);
@@ -249,8 +249,9 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
     (x0, x1) => backUpright(studioCtx, design, x0, x1, sidesFrom, back, depthSlope, g.open)));
   // The base the piece's methods build (method-parts.ts): a plinth frame's rails and bearers, legs' own plinth board.
   out.push(...pieceMethodBoards(methods));
-  let bayL = stock;
+  const origins = geometry.origins();
   widths.forEach((sw, i) => {
+    const bayL = origins[i]!;
     if (i < widths.length - 1) {
       // A partition a split base or top stops at runs through it: down to the base's underside, up to the top's face. One
       // beside a bay open to the floor starts where the sides do.
@@ -335,7 +336,6 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
         { x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1, z0: fit.z0, z1 }, 'L1', shelf ? 'x' : 'y',
         { cutFor, ...(dividerDecor ? { decorId: dividerDecor } : {}), ...(openEnds.length ? { openEnds } : {}) }));
     }
-    bayL += sw + stock;
   });
   const { fronts } = piecefronts(studioCtx, design, faceWidths);
   // A door hinged where no upright is in reach hangs on a hinge post set there (hinge-posts.ts).

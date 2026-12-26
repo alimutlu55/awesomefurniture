@@ -23,9 +23,8 @@ export const fittingSeat: Rule = (studioCtx: StudioContext, _input, pieces) => {
   for (const p of pieces) {
     if (p.fixture || !isKitchen(p.design) || !p.design.secs?.length) continue;
     const boards = pieceBoards(studioCtx, p, pieces), stock = wardrobePanelThickness(studioCtx, p.design), floor = interiorFloorOf(studioCtx, p.design);
-    const geometry = createWardrobeGeometry(studioCtx, () => p.design), widths: number[] = geometry.widths();
-    let left = stock;
-    widths.forEach((width, bay) => {
+    const geometry = createWardrobeGeometry(studioCtx, () => p.design);
+    geometry.origins().forEach((left, bay) => {
       geometry.computeLayout(bay).forEach((pos: { y0: number; y1: number; off: number; w: number }, j: number) => {
         const it = p.design.secs[bay]?.[j], def = fitting(it?.k);
         if (!it || !def || !hasTrait(it.k, 'seated')) return;
@@ -40,7 +39,6 @@ export const fittingSeat: Rule = (studioCtx: StudioContext, _input, pieces) => {
           message: at + ' has ' + measured + ' mm over its shelf', rule: 'Its space is at least ' + limit + ' mm high over the shelf it stands on',
           limit, measured, fix: 'Make its space ' + (limit - measured) + ' mm higher', at: { mark: p.mark } });
       });
-      left += width + stock;
     });
   }
   return out;

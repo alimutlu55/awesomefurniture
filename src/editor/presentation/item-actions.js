@@ -1,6 +1,5 @@
 import { createItemTypeChoices } from '../../furniture/presentation/item-type-choices';
 import * as THREE from "three";
-import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
 import { barPlace, barWords } from './item-bar';
 import { requireStudioCtx } from '../../catalogue/domain/studio-context';
 /** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'studioCtx' | 'dom' | 'changes' | 'itemMenus' | 'selectionState' | 'model' | 'commands' | 'interactions' | 'interactionState' | 'renderState' | 'geometry' | 'resources' | 'offer'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'inside' | 'divWord'> }} ports */
@@ -60,7 +59,7 @@ export function createItemActions({ studioCtx, dom, changes, itemMenus, selectio
                 return;
             }
             const { divider } = part, { g, canDup } = measuresOf(piece, renderState.buildStamp,
-                () => divider ? dividerMeasures(geometry, piece.chosen.divider, divider, wardrobePanelThickness(studioCtx, state)) : fittingMeasures(geometry, piece.chosen));
+                () => divider ? dividerMeasures(geometry, piece.chosen.divider, divider) : fittingMeasures(geometry, piece.chosen));
             if (!g || !renderState.Gr) {
                 bar.hidden = true;
                 return;
@@ -117,10 +116,10 @@ function keepMeasures() {
         return kept.measures;
     };
 }
-/** The edges of divider `index` from the piece's left side and its floor (`stock`: how thick the boards beside its section are).
- * @param {Geometry} geometry @param {number} index @param {{ i: number }} divider @param {number} stock */
-function dividerMeasures(geometry, index, divider, stock) {
-    const m = geometry.dividerMeasurements(index), bayL = stock + geometry.widths().slice(0, divider.i).reduce((a, b) => a + b + stock, 0);
+/** The edges of divider `index` from the piece's left side and its floor.
+ * @param {Geometry} geometry @param {number} index @param {{ i: number }} divider */
+function dividerMeasures(geometry, index, divider) {
+    const m = geometry.dividerMeasurements(index), bayL = geometry.origins()[divider.i];
     return { g: m && { x0: bayL + m.x0, x1: bayL + m.x1, y0: geometry.interiorFloor() + m.y0, y1: geometry.interiorFloor() + m.y1 }, canDup: geometry.boardCopy(index) != null };
 }
 /** @param {Geometry} geometry @param {WorkedPiece['chosen']} chosen */

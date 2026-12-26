@@ -2,11 +2,11 @@ import type { FrontStyle, FrontTypeKey, LeafHandleOverride } from '../../../desi
 import { leafRect, type FrontEdge, type FrontEdges } from './front-rect';
 import { HINGE_LEAST_EDGE } from './hinge-rules';
 import { doorFit } from './door-fit';
-import { autoLeafCount, doorSides, type DoorArea } from './door-leaf';
+import { autoLeafCount, doorSides, leafWidth, type DoorArea } from './door-leaf';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { dividerBoardRect, interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness, type PanelStockDesign } from './carcass';
-import { ceilingMin, ceilingPieces, resolveShape } from './shape/wardrobe-shape';
+import { ceilingMin, ceilingPieces, resolveShape, sectionInsides, sectionOrigins } from './shape/wardrobe-shape';
 import { leafKey, resolveFronts } from './front-styles';
 import { handleOnEdge, resolveLeafHandle } from '../../../catalogue/domain/wardrobe/handles';
 import { groupOpenings, type OpeningGroup } from './door-groups';
@@ -51,10 +51,10 @@ function openingsAtBoards(studioCtx: StudioContext, design: EditorDesign, widths
     const pieces = ceilingPieces(resolveShape(studioCtx, design), stock), result: DoorOpening[] = [], fit = doorFit(studioCtx, design);
     // Each edge of a door is the piece's outer side, base or top, or a board it meets (front-rect.ts): its leaf stands
     // off it as the overlay and reveal say.
-    let origin = stock;
+    const origins = sectionOrigins(studioCtx, design);
     widths.forEach((width, section) => {
-        const boards = design.dividers.filter(d => d.i === section), bay: DoorArea[] = [], left0 = origin;
-        const roof = (r: { x0: number; x1: number }) => ceilingMin(pieces, left0 + r.x0, left0 + r.x1) - floor;
+        const boards = design.dividers.filter(d => d.i === section), bay: DoorArea[] = [], origin = origins[section]!;
+        const roof = (r: { x0: number; x1: number }) => ceilingMin(pieces, origin + r.x0, origin + r.x1) - floor;
         const uprights = uprightsOf(studioCtx, design, section, width, origin, roof, owned, columns);
         const visit = (clear: Clear, front: FrontEdges, remaining: typeof boards): void => {
             const index = remaining.findIndex(d => {
@@ -91,7 +91,6 @@ function openingsAtBoards(studioCtx: StudioContext, design: EditorDesign, widths
         const right: FrontEdge = section === widths.length - 1 ? { outer: true, face: origin + width + stock } : { board: origin + width + stock / 2, thickness: stock };
         visit({ x0: 0, x1: width, y0: 0, y1: Infinity }, { left, right, bottom: outer, top: outer }, boards);
         bay.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0).forEach((area, row) => result.push({ ...area, bay: section, row }));
-        origin += width + stock;
     });
     return result;
 }
@@ -186,14 +185,14 @@ export function cabinetDoors(studioCtx: StudioContext, design: EditorDesign, wid
 /** Whether each side of a door over `area` holds its hinges: long enough for them (under a slope the lower one may not be),
  * and with a board standing at it up to near its top. An outer side and a partition always stand there; an upright inside a bay
  * only over its own height, so a door over it has none on that side. */
-export function hingeSides(studioCtx: StudioContext, design: EditorDesign, widths: readonly number[], area: DoorArea): { readonly left: boolean; readonly right: boolean } {
+export function hingeSides(studioCtx: StudioContext, design: EditorDesign, area: DoorArea): { readonly left: boolean; readonly right: boolean } {
     const stock = wardrobePanelThickness(studioCtx, design), floor = interiorFloorOf(studioCtx, design), high = doorSides(studioCtx, design, area);
-    const origins = widths.map((_, bay) => widths.slice(0, bay).reduce((x, w) => x + w + stock, stock)), end = origins.at(-1)! + widths.at(-1)!;
+    const insides = sectionInsides(studioCtx, design), end = insides.at(-1)!.x1;
     const beside = (x: number, board: number) => Math.abs(x - board) < stock;
     const holds = (x: number, y: number) => {
         if (y - area.y0 < HINGE_LEAST_EDGE - 1e-9) return false;
-        if ([...origins.map(o => o - stock / 2), end + stock / 2].some(board => beside(x, board))) return true;
-        const line = design.dividers.filter(d => d.orientation !== 'horizontal' && origins[d.i] !== undefined && beside(x, origins[d.i]! + d.x!)).map(d => dividerBoardRect(studioCtx, design, d));
+        if ([...insides.map(({ x0 }) => x0 - stock / 2), end + stock / 2].some(board => beside(x, board))) return true;
+        const line = design.dividers.filter(d => d.orientation !== 'horizontal' && insides[d.i] !== undefined && beside(x, insides[d.i]!.x0 + d.x!)).map(d => dividerBoardRect(studioCtx, design, d));
         return line.some(r => Math.min(y, floor + r.y1) - Math.max(area.y0, floor + r.y0) >= HINGE_LEAST_EDGE) && y - Math.max(...line.map(r => floor + r.y1)) <= HINGE_LEAST_EDGE;
     };
     return { left: holds(area.x0, high.left), right: holds(area.x1, high.right) };
@@ -207,11 +206,11 @@ export function cabinetDoorLeaves(studioCtx: StudioContext, design: EditorDesign
     const auto = design.doorHang !== 'left' && design.doorHang !== 'right';
     const sideOf = (opening: DoorOpening) => {
         const side = doorHingeSide(opening, design, widths.length), other = side === 'left' ? 'right' : 'left';
-        const holds = hingeSides(studioCtx, design, widths, opening);
+        const holds = hingeSides(studioCtx, design, opening);
         return !holds[side] && holds[other] ? other : side;
     };
     const leaves = cabinetDoors(studioCtx, design, widths).flatMap(({ openings: _covered, of, ...opening }) => {
-        const key = leafKey(opening.bay, opening.row), width = opening.x1 - opening.x0, each = (width - (of - 1) * fit.reveal) / of;
+        const key = leafKey(opening.bay, opening.row), width = opening.x1 - opening.x0, each = leafWidth(width, of, fit.reveal);
         return Array.from({ length: of }, (_, leaf): DoorLeaf => {
             const x0 = opening.x0 + leaf * (each + fit.reveal), x1 = leaf === of - 1 ? opening.x1 : x0 + each;
             // Only a single-leaf opening has uprights on both edges; in a 2-door pair each leaf can only hinge on its outer upright.
@@ -232,6 +231,6 @@ export function cabinetDoorLeaves(studioCtx: StudioContext, design: EditorDesign
         if (h.none || !handleOnEdge(h.kind)) return l;
         const handleX = l.hinge === 'left' ? l.x1 : l.x0, otherX = l.hinge === 'left' ? l.x0 : l.x1;
         const hitsHinge = (x: number) => leaves.some(o => o !== l && o.y0 < l.y1 && o.y1 > l.y0 && Math.abs((o.hinge === 'left' ? o.x0 : o.x1) - x) < 1.5);
-        return hitsHinge(handleX) && !hitsHinge(otherX) && hingeSides(studioCtx, design, widths, l)[l.hinge === 'left' ? 'right' : 'left'] ? { ...l, hinge: l.hinge === 'left' ? 'right' : 'left' } : l;
+        return hitsHinge(handleX) && !hitsHinge(otherX) && hingeSides(studioCtx, design, l)[l.hinge === 'left' ? 'right' : 'left'] ? { ...l, hinge: l.hinge === 'left' ? 'right' : 'left' } : l;
     });
 }

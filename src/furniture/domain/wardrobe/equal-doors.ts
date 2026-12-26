@@ -5,7 +5,7 @@ import { recutToFaces } from '../make/panel-thickness';
 import { interiorFloorOf, wardrobeDividerThickness } from './carcass';
 import { itemName } from './catalog.js';
 import { cabinetDoorLeaves, cabinetDoors, doorLeafCount, type CabinetDoor } from './door-layout';
-import { autoLeafCount, DOOR_LIMITS } from './door-leaf';
+import { autoLeafCount, DOOR_LIMITS, leafTooWide, leafWidth } from './door-leaf';
 import { doorFit } from './door-fit';
 import type { EditorDesign, EditorDivider } from '../../../design/domain/wardrobe/editor-design';
 import { fitting, hasTrait } from '../../../design/domain/wardrobe/fittings';
@@ -72,7 +72,7 @@ function doorsAcross(studioCtx: StudioContext, design: EditorDesign): CabinetDoo
 /** The width of each leaf of these doors, a gap apart in a pair. */
 const leafWidths = (studioCtx: StudioContext, design: EditorDesign, doors: readonly CabinetDoor[]) => {
   const gap = doorFit(studioCtx, design).reveal;
-  return doors.map(d => (wide(d) - (d.of - 1) * gap) / d.of);
+  return doors.map(d => leafWidth(wide(d), d.of, gap));
 };
 const alike = (widths: readonly number[]) => Math.max(...widths) - Math.min(...widths) <= ALIKE;
 
@@ -209,7 +209,7 @@ export function equalDoors(studioCtx: StudioContext, design: EditorDesign, recou
   const uniform = (): Way[] => {
     for (let of = 1; of <= MAX_LEAVES; of++) {
       const counts = doors.map(() => of), by = shifts(studioCtx, design, doors, clear, counts);
-      if (widthsBy(by).every(width => (width - (of - 1) * gap) / of <= DOOR_LIMITS.width + 1e-9))
+      if (!widthsBy(by).some(width => leafTooWide(leafWidth(width, of, gap))))
         return doors.every(d => d.of === of || d.of === autoLeafCount(wide(d), gap)) ? [{ by, counts }] : [];
     }
     return [];

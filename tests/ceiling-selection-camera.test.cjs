@@ -56,7 +56,7 @@ function fixture(t, width, shape = 'landing', wall = 'w1') {
         groundPoint: e => ({ x: e.clientX, z: e.clientY }), screenPoint: p => ({ x: p.x + p.z * .4, y: -p.y + p.z * .3 }) };
     const inspector = { inside: () => false, hidePop() {},
         clearFocus() { selectionState.change({ focusOn: false, deep: false }); } };
-    const camera = createCameraController({ studioCtx: PLATFORM_STUDIO, dom, inspector, picking, cameraState, interactionState, renderState, resources, model,
+    const camera = createCameraController({ dom, inspector, picking, cameraState, interactionState, renderState, resources, model,
         geometry: createWardrobeGeometry(PLATFORM_STUDIO, () => model.activeCabinet().state), cabinetGeometry: createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes),
         viewport: { resize() {} }, clock: { now: () => 0 } });
     let frames = 0;

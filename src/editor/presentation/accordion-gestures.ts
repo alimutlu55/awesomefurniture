@@ -1,4 +1,3 @@
-import { wardrobePanelThickness } from '../../furniture/domain/wardrobe/carcass';
 import { createWardrobeGeometry } from '../../furniture/domain/geometry/wardrobe-geometry';
 import type { Object3D } from 'three';
 import { createTactileFeedback } from '../../kit/presentation/tactile-feedback';
@@ -46,10 +45,9 @@ export function createAccordionGestures({ studioCtx }: { readonly studioCtx: Stu
           if (!groups.includes(group) || group.worldToLocal(resources.cam.position.clone()).z < state.d / 2) return null;
           const p = group.worldToLocal(hit.point.clone());
           if (picking.frontBlocks(cabinet, p.x, p.y)) return null;
-          const widths = (cabinet.id === model.scene.activeWardrobe ? geometry : createWardrobeGeometry(studioCtx, () => state)).widths(), stock = wardrobePanelThickness(studioCtx, state);
-          const left = -state.w / 2 + stock + widths.slice(0, data.i).reduce((sum, w) => sum + w + stock, 0);
-          const x = p.x - left;
-          return x >= 0 && x <= widths[data.i]! ? { cabinet: cabinet.id, section: data.i, x, y: p.y } : null;
+          const rules = cabinet.id === model.scene.activeWardrobe ? geometry : createWardrobeGeometry(studioCtx, () => state);
+          const x = p.x + state.w / 2 - rules.origins()[data.i]!;
+          return x >= 0 && x <= rules.widths()[data.i]! ? { cabinet: cabinet.id, section: data.i, x, y: p.y } : null;
       }
       function flush() {
           if (!gesture || pointers.size !== 2) return;

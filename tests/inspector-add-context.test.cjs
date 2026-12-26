@@ -27,7 +27,7 @@ function fixture(width=375) {
  const geometry = createWardrobeGeometry(PLATFORM_STUDIO, ()=>state);
  const renders=[],frames=[],releases=[],opened=[];
  const cameraState={vz:1.4,vzT:1.4};
- const panels=createInspectorPanels({studioCtx: PLATFORM_STUDIO, dom:{width,$,document:{querySelector:$}},geometry,model,resources:{},cameraState,
+ const panels=createInspectorPanels({dom:{width,$,document:{querySelector:$}},geometry,model,resources:{},cameraState,
   camera:{frameBox:()=>frames.push('box'),frameScene:()=>frames.push('scene'),frameWardrobe:()=>frames.push('wardrobe'),camRelease:()=>releases.push(true)},
   callbacks:{hidePop:()=>['#pop2','#pop3','#pop4'].forEach(id=>$(id).classList.remove('show')),
    renderAddChoices:()=>{renders.push($('#pop2').dataset.addContext);},syncAddChoices(){},itemUI(){},dividerUI(){},openDoors:still=>opened.push(still)}});
