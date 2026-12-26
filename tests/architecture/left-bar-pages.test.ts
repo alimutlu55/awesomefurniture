@@ -223,7 +223,7 @@ test('Legs & top: what the piece stands on is one card', { timeout }, async t =>
   const open = await wardrobes(t);
   await choose(open, 0);
   await page.press('Legs & top');
-  await page.press(/^LegsThe floor/);
+  await pressIn('[data-stand-cards]', /^Legs/);
   assert.deepEqual(chosen(open, '[data-stand-cards]'), ['Legs']);
   assert.deepEqual(open.errors, []);
 });
