@@ -73,3 +73,11 @@ test('doors too wide for one opening are all right after one tap, however wide t
     assert.deepEqual(leaves(after), [], `${w} cm: no door is too wide after it`);
   }
 });
+
+test('where some partitions go in but not enough of them, it says so', () => {
+  const wide = scene(600, [], [], [], [], []), design = wide.wardrobes[0]!.state;
+  Object.assign(design, { doors: 'hinged', wt: [86, 86, 86, 86, 256, 100] });
+  const [finding] = findings(wide).filter(f => f.id.includes('leaf-width'));
+  assert.equal(finding!.fixes.some(f => f.action.kind === 'split-bay'), false);
+  assert.match(finding!.why, /\. The partitions it takes do not fit here: A piece has at most 6 bays\.$/);
+});

@@ -1885,6 +1885,7 @@
   "{0:mark}: {1:ui}": "{0}: {1}",
   "{0:mark}, {1:mark}: {2:ui}": "{0}, {1}: {2}",
   "A partition from top to bottom does not go here: {0:ui}": "Przegroda na całą wysokość tu nie wejdzie: {0}",
+  "The partitions it takes do not fit here: {0:ui}": "Tyle przegród, ile trzeba, tu nie wejdzie: {0}",
   "{0:mark} stands in front of the {1:ui} on wall {2}": "{0} zasłania: {1}, ściana {2}",
   "{0:mark} stands in front of the window on wall {1}": "{0} zasłania okno na ścianie {1}",
   "{0:mark} stands in front of the door on wall {1}": "{0} zasłania drzwi na ścianie {1}",

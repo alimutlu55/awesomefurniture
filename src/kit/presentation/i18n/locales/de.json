@@ -1885,6 +1885,7 @@
   "{0:mark}: {1:ui}": "{0}: {1}",
   "{0:mark}, {1:mark}: {2:ui}": "{0}, {1}: {2}",
   "A partition from top to bottom does not go here: {0:ui}": "Eine durchgehende Trennwand passt hier nicht: {0}",
+  "The partitions it takes do not fit here: {0:ui}": "So viele Trennwände, wie nötig sind, passen hier nicht: {0}",
   "{0:mark} stands in front of the {1:ui} on wall {2}": "{0} steht vor: {1}, Wand {2}",
   "{0:mark} stands in front of the window on wall {1}": "{0} steht vor dem Fenster in Wand {1}",
   "{0:mark} stands in front of the door on wall {1}": "{0} steht vor der Tür in Wand {1}",

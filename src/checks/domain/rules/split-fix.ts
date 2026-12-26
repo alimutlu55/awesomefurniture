@@ -7,6 +7,7 @@ import { bayAt } from '../../../furniture/domain/strength/contents';
 import type { PartitionClears } from '../drawings/manufacturing-validation';
 import { leafSizeOf } from '../drawings/manufacturing-rules/leaf-size';
 import { shelfSpanOf } from '../drawings/manufacturing-rules/shelf-span';
+import { derivingOnce } from '../../../kit/domain/drawings/derive-once';
 import type { Fix } from './engine-rules';
 
 /** The bay a board of the piece spans; -1 where it is over none. */
@@ -31,14 +32,19 @@ function problemsIn(studioCtx: StudioContext, built: BuiltPiece, placed: BuildMo
   return found;
 }
 
-/** How a bay is split: in `parts` equal bays, or `refused`, why it cannot be. */
+/** Said of a finding whose bay takes no partition, in place of the button. */
+export const noPartition = (why: string) => `A partition from top to bottom does not go here: ${why}`;
+/** Said where some partitions go in the bay, but not enough of them to solve the finding. */
+const tooFewPartitions = (why: string) => `The partitions it takes do not fit here: ${why}`;
+
+/** How a bay is split: in `parts` equal bays, or `refused`, the words why it is not. */
 export type Split = { readonly parts: number } | { readonly refused: string };
 export type SplitFor = (built: BuiltPiece, bay: number, problem: Problem) => Split;
 
 /**
  * In how many bays a bay is split so that one tap solves a finding: the fewest that leave nothing in them a partition would
  * help, else the fewest that solve the finding itself. Tried on the piece as it would be built, once for all the findings of a
- * bay. Refused where what is in the bay goes in none (a rail too short in each, a seventh bay): the button would only say so.
+ * bay. Refused where that many do not go in (a rail too short in each, a seventh bay): the button would only say so.
  */
 export function splitOnce(studioCtx: StudioContext, model: BuildModel): SplitFor {
   interface Tried { readonly splits: readonly { readonly parts: number; readonly left: ReadonlySet<Problem> }[]; readonly refused: string }
@@ -48,7 +54,10 @@ export function splitOnce(studioCtx: StudioContext, model: BuildModel): SplitFor
     for (let parts = 2; parts <= MAX_BAYS + 1; parts++) {
       const plan = planBayParts(studioCtx, piece.design, bay, parts);
       if (plan.ok === false) return { splits, refused: plan.reason };
-      const built = buildPiece(studioCtx, { ...piece, design: plan.design }, model.placed), left = built ? problemsIn(studioCtx, built, model.placed, bay, bay + parts - 1) : new Set<Problem>();
+      const left = derivingOnce(() => {
+        const built = buildPiece(studioCtx, { ...piece, design: plan.design }, model.placed);
+        return built ? problemsIn(studioCtx, built, model.placed, bay, bay + parts - 1) : new Set<Problem>();
+      });
       splits.push({ parts, left });
       if (!left.size) break;
     }
@@ -58,17 +67,15 @@ export function splitOnce(studioCtx: StudioContext, model: BuildModel): SplitFor
     const at = built.piece.id + ':' + bay;
     if (!known.has(at)) known.set(at, tryOn(built, bay));
     const { splits, refused } = known.get(at)!;
-    return splits.find(({ left }) => !left.size) ?? splits.find(({ left }) => !left.has(problem)) ?? (OF_TOP.has(problem) ? splits[0] : undefined) ?? { refused };
+    return splits.find(({ left }) => !left.size) ?? splits.find(({ left }) => !left.has(problem)) ?? (OF_TOP.has(problem) ? splits[0] : undefined)
+      ?? { refused: (splits.length ? tooFewPartitions : noPartition)(refused) };
   };
 }
-
-/** Said of a finding whose bay takes no partition, in place of the button. */
-export const noPartition = (why: string) => `A partition from top to bottom does not go here: ${why}`;
 
 /** The fix that splits a bay with partitions, as a button; or in words why there is none. */
 export function splitFix(splitFor: SplitFor, built: BuiltPiece, bay: number, problem: Problem): { readonly fixes: readonly Fix[]; readonly why?: string } {
   if (bay < 0) return { fixes: [] };
   const split = splitFor(built, bay, problem);
-  if ('refused' in split) return { fixes: [], why: noPartition(split.refused) };
+  if ('refused' in split) return { fixes: [], why: split.refused };
   return { fixes: [{ label: 'Split the bay', action: { kind: 'split-bay', piece: built.piece.id, bay, ...(split.parts > 2 ? { parts: split.parts } : {}) } }] };
 }

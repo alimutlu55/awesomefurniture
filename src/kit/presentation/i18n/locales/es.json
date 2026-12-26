@@ -1885,6 +1885,7 @@
   "{0:mark}: {1:ui}": "{0}: {1}",
   "{0:mark}, {1:mark}: {2:ui}": "{0}, {1}: {2}",
   "A partition from top to bottom does not go here: {0:ui}": "Aquí no cabe una división de arriba abajo: {0}",
+  "The partitions it takes do not fit here: {0:ui}": "Aquí no caben las divisiones necesarias: {0}",
   "{0:mark} stands in front of the {1:ui} on wall {2}": "{0} está delante de {1} en la pared {2}",
   "{0:mark} stands in front of the window on wall {1}": "{0} tapa la ventana de la pared {1}",
   "{0:mark} stands in front of the door on wall {1}": "{0} tapa la puerta de la pared {1}",
