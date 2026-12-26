@@ -140,7 +140,7 @@ export const FABRIC = {
 } as const satisfies { readonly [K in keyof Studio]?: (studio: Studio) => readonly Collidable[] };
 
 /** Everything hard that the room itself is made of. */
-export const roomFabric = (studio: Studio | undefined): Collidable[] => studio ? Object.values(FABRIC).flatMap(parts => parts(studio)) : [];
+export const roomFabric = (studio: Studio | undefined): Collidable[] => studio ? Object.values<(studio: Studio) => readonly Collidable[]>(FABRIC).flatMap(parts => parts(studio)) : [];
 /** Every wall as the box a piece is kept out of, and every part of a shape that stands on the floor. */
 export const wallObstacles = (studio: Studio): Obstacle[] => boxesOf(FABRIC.walls(studio), studio);
 export const groundedShapes = (studio: Studio): Obstacle[] => boxesOf(FABRIC.ceilings(studio), studio);

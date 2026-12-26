@@ -145,7 +145,7 @@ function leafUnder(hinge: 'left' | 'right', slope: number, drop: number) {
   const front: MovingFront = { boxes: [{ x0: 0, x1: 60, y0: 0, y1: 200 + 60 * slope, z0: 0, z1: 1.8, outline }], owner: 1, pose: { x: 0, y: 0, z: 0, angle: 0 },
     motion: { kind: 'swing', dir: hinge === 'left' ? 1 : -1, angle: Math.PI / 2, pivot: [hinge === 'left' ? 0 : 60, 1.8] } };
   const at = (x: number) => 200 + drop + x * slope, corners = [[-100, -100], [200, -100], [200, 200], [-100, 200]] as const, bottoms = corners.map(([x]) => at(x));
-  const over = { key: 'c', group: 'c', owners: [], points: corners.map(([x, z]) => ({ x: x * 10, y: -z * 10 })), bottom: Math.min(...bottoms), top: Infinity, bottoms };
+  const over = { of: { family: 'ceiling', id: 'c' }, name: 'ceiling', group: 'c', owners: [], points: corners.map(([x, z]) => ({ x: x * 10, y: -z * 10 })), bottom: Math.min(...bottoms), top: Infinity, bottoms } as const;
   return solveFrontTravel([front], [], [over], [1])(1)[0]!;
 }
 
