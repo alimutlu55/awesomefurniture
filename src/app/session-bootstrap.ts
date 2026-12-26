@@ -37,14 +37,19 @@ export async function accountToken(client: Client | null): Promise<string | null
   return (await client?.auth.getSession())?.data.session?.access_token ?? null;
 }
 
-/** Whether someone is signed in to an account here, and no guest. When that cannot be found out (the session could not be
- * renewed, say) the answer is yes: nobody who is signed in is taken for a guest. */
-export async function hasAccount(client: Client | null): Promise<boolean> {
+/** What Auth answers when a session is over for good; any other failure to renew one can pass. */
+const SESSION_OVER = new Set<number | undefined>([400, 401, 403]);
+
+/** The server did not take who asks for an account: whether there is one, with a session that has just been renewed. False
+ * when nobody is signed in here, only a guest, or the session is over. Throws when that cannot be found out now. */
+export async function renewAccount(client: Client | null): Promise<boolean> {
+  const over = (error: { status?: number | undefined }) => { if (SESSION_OVER.has(error.status)) return false; throw error; };
   if (!client) return false;
-  try {
-    const { data, error } = await client.auth.getSession();
-    return !!error || !!data.session?.user.email && !data.session.user.is_anonymous;
-  } catch { return true; }
+  const known = await client.auth.getSession();
+  if (known.error) return over(known.error);
+  if (!known.data.session?.user.email || known.data.session.user.is_anonymous) return false;
+  const renewed = await client.auth.refreshSession();
+  return renewed.error ? over(renewed.error) : !!renewed.data.session;
 }
 
 /** The person this browser knows already, or a new guest: no account is required to design. */
