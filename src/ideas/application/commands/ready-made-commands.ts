@@ -1,9 +1,7 @@
-import { readyMadeOffer } from '../../domain/ready-made-offer';
 import { unitAxes } from '../../../basics/domain/geometry/turned';
 import { buildFromSpec, type SpecBuild } from '../../../spec/application/build-from-spec';
 import type { SpecOffer } from '../../../spec/application/spec-offer';
-import { buildRoom } from '../../../spec/application/build-spec-plan';
-import { setFootprints, type SetFootprint } from '../../../spec/application/build-spec-sets';
+import { setFootprints } from '../../../spec/application/build-spec-sets';
 import { DESIGN_SPEC_VERSION, type DesignSpec, type SpecSet } from '../../../spec/domain/design-spec';
 import { boundedRoomPolygons, insideFloor } from '../../../room/domain/room-polygons';
 import type { ProjectDocument } from '../../../design/domain/project/project';
@@ -12,9 +10,8 @@ import { createEditorMapper } from '../../../saving/application/editor-mapper';
 import { coveredOpenings } from '../../../layout/domain/opening-cover';
 
 /**
- * Ready-made furniture and rooms in the editor (the `furniture-sets` and `room-templates` collections): a set added to
- * the design shown, built by the design spec's own commands on a copy, so the editor puts the result in as one undo
- * step; and what each looks like from above, laid out without building anything, for its card.
+ * Ready-made furniture in the editor (the `furniture-sets` collection): a set added to the design shown, built by the
+ * design spec's own commands on a copy, so the editor puts the result in as one undo step.
  */
 
 /** Where a set is tried in the design shown, in order: against each wall of its room from the wall's left end; with no
@@ -88,26 +85,4 @@ export async function addFurnitureSet(scene: EditorScene, set: string, offer: Sp
   if (covering) return covering;
   const where = scene.studio ? 'along any wall of this room' : 'here';
   return { ok: false, message: `${entry.label} does not fit ${where}${last ? ': ' + last : candidates.length ? '.' : ': no wall is long enough for it.'}` };
-}
-
-/** A ready-made set or room seen from above: the room's corners (none for a set alone) and each piece's footprint. */
-export interface ReadyPlan {
-  readonly outline: readonly { readonly x: number; readonly z: number }[] | null;
-  readonly pieces: readonly SetFootprint[];
-}
-
-/** A set on its own, laid out on the open floor. */
-export function setPlan(set: string, offer: SpecOffer): ReadyPlan | null {
-  const pieces = setFootprints({ wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, { set }, offer);
-  return pieces ? { outline: null, pieces } : null;
-}
-
-/** A ready-made room: its walls and its sets where it stands them (its loose furniture is placed only when it is built). */
-export function roomPlan(room: string, offer: SpecOffer): ReadyPlan | null {
-  const template = readyMadeOffer(offer.studioCtx).roomTemplates.find(entry => entry.id === room)?.item;
-  const studio = template ? buildRoom(offer, template.spec, []) : null;
-  if (!template || !studio) return null;
-  const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio };
-  const pieces = (template.spec.sets ?? []).flatMap(placement => setFootprints(scene, placement, offer) ?? []);
-  return { outline: studio.corners.map(({ x, z }) => ({ x, z })), pieces };
 }

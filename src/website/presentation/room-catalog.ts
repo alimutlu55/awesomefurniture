@@ -1,7 +1,6 @@
 import { roomSize, starterLayouts } from '../../ideas/application/projects/starter-layouts';
-import { BUILT_IN_LAYOUTS } from '../../ideas/application/projects/built-in-layouts';
 import type { SpecOffer } from '../../spec/application/spec-offer';
-import type { RoomTemplateId } from '../../ideas/domain/rooms/room-templates';
+import { roomTemplate, type RoomTemplateId } from '../../ideas/domain/rooms/room-templates';
 import { homePath } from './translations';
 import en from './room-locales/en.json';
 import de from './room-locales/de.json';
@@ -36,8 +35,9 @@ export interface Layout {
 export function roomGroups(offer: SpecOffer) {
   const groups = new Map<Category, Layout[]>();
   for (const entry of starterLayouts(offer, true)) {
-    if (!Object.hasOwn(BUILT_IN_LAYOUTS, entry.id)) continue;
-    const id = entry.id as RoomTemplateId, key = entry.item.room as Category;
+    const id = roomTemplate(entry.id)?.id;
+    if (!id) continue;
+    const key = entry.item.room as Category;
     const { width, depth } = roomSize(entry.item.spec.room ?? {});
     if (!width || !depth || !Object.hasOwn(enPages.categories, key)) throw new Error('Missing room page data for ' + id);
     const group = groups.get(key) ?? [];

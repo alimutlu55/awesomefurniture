@@ -2,13 +2,13 @@ import { defineCollection } from '../../../catalogue/domain/collection-registry'
 import type { FieldDescriptor } from '../../../catalogue/domain/construction/field-descriptors';
 import type { RoomKey } from '../../../design/domain/furniture/furniture-taxonomy';
 import type { SpecSet } from '../../../spec/domain/design-spec';
-import { ROOM_TEMPLATES, type RoomTemplate } from './room-templates';
+import { ROOM_TEMPLATES, roomTemplate, type RoomTemplate } from './room-templates';
 
 /**
  * A business's own room (B84 own items): a platform room's walls, doors and windows, paint, fixtures and loose furniture
- * (`basedOn`), under its own name and layout, with the sets it places, its own included (`sets`), else its base's. It is
- * shown only where its room type and every set in it are offered (`readyMadeOffer`), and its sets are laid out when it is
- * opened, as a platform room's are.
+ * (`basedOn`), under its own name and layout, with the sets it places, its own included (`sets`), else its base's
+ * furniture as drawn. It is shown only where its room type and everything in it are offered (`readyMadeOffer`), and its
+ * sets are laid out when it is opened.
  */
 /** The walls a set may stand against, by number: 1 the back, then round the room, as the design spec numbers them. */
 const WALLS = Array.from({ length: 12 }, (_, k) => k + 1);
@@ -21,7 +21,7 @@ const OWN_ROOM_FIELDS: readonly FieldDescriptor[] = [
     from: { options: ROOM_TEMPLATES.map(room => ({ value: room.id, label: room.name })) } },
   { kind: 'choice', key: 'room', label: 'Room type', optional: true, from: { collection: 'rooms' }, help: 'Absent: its base\'s.' },
   { kind: 'text', key: 'layout', label: 'Layout', maxLength: 40, optional: true, help: 'How its card names its layout beside the other rooms of its type (One wall, L-shaped...). Absent: its base\'s.' },
-  { kind: 'list', key: 'sets', label: 'Sets', optional: true, help: 'The furniture it places, in order. Absent: its base\'s.', fields: [
+  { kind: 'list', key: 'sets', label: 'Sets', optional: true, help: 'The furniture sets it places, in order, in place of its base\'s furniture. Absent: its base\'s furniture, as drawn.', fields: [
     { kind: 'choice', key: 'set', label: 'Set', from: { collection: 'furniture-sets' } },
     { kind: 'choice', key: 'against', label: 'Wall', optional: true, help: 'The wall its first leg stands against. Absent: the open floor.',
       from: { options: WALLS.map(n => ({ value: String(n), label: n === 1 ? 'Wall 1, the back' : `Wall ${n}` })) } },
@@ -33,8 +33,6 @@ const OWN_ROOM_FIELDS: readonly FieldDescriptor[] = [
   ] },
 ];
 
-const baseRoom = (id: unknown) => (ROOM_TEMPLATES as readonly RoomTemplate[]).find(room => room.id === id)!;
-
 /** A row of `sets` as the spec places a set. */
 function placement(row: Readonly<Record<string, unknown>>): SpecSet {
   return { set: row['set'] as string, ...(typeof row['against'] === 'string' ? { against: Number(row['against']) } : {}),
@@ -42,16 +40,19 @@ function placement(row: Readonly<Record<string, unknown>>): SpecSet {
     ...(row['fill'] === 'wall' ? { fill: true } : {}), ...(row['hand'] === 'mirrored' ? { mirrored: true } : {}) };
 }
 
+/** A room without the furniture that is built in it. */
+const emptyRoom = ({ kitchen, wardrobes, storage, sets, ...room }: RoomTemplate['spec']): RoomTemplate['spec'] => room;
+
 function buildOwnRoom(values: Readonly<Record<string, unknown>>, id: string): RoomTemplate {
-  const base = baseRoom(values['basedOn']), rows = values['sets'] as readonly Readonly<Record<string, unknown>>[] | undefined;
+  const base = roomTemplate(values['basedOn'] as string)!, rows = values['sets'] as readonly Readonly<Record<string, unknown>>[] | undefined;
   return {
     id, name: values['name'] as string, description: (values['description'] as string | undefined) ?? base.description,
     room: (values['room'] as RoomKey | undefined) ?? base.room, layout: (values['layout'] as string | undefined) ?? base.layout,
-    spec: rows ? { ...base.spec, sets: rows.map(placement) } : base.spec,
+    spec: rows ? { ...emptyRoom(base.spec), sets: rows.map(placement) } : base.spec,
   };
 }
 
-/** The ready-made rooms a business offers. One is shown only where its room type, and every set and piece in it, is
+/** The ready-made rooms a business offers. One is shown only where its room type, and everything in it, is
  * offered too (`readyMadeOffer`). Renamable: a business names them its way. */
 export const ROOM_TEMPLATES_COLLECTION = defineCollection<RoomTemplate, 'room-templates'>({
   key: 'room-templates', label: 'Ready-made rooms',

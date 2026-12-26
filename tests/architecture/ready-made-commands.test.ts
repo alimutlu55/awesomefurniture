@@ -1,10 +1,9 @@
-import { readyMadeOffer } from '../../src/ideas/domain/ready-made-offer';
 import type { ProjectDocument } from '../../src/design/domain/project/project';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
-import { addFurnitureSet, roomPlan, setCandidates, setPlacements, setPlan } from '../../src/ideas/application/commands/ready-made-commands';
+import { addFurnitureSet, setCandidates, setPlacements } from '../../src/ideas/application/commands/ready-made-commands';
 import { buildStarterDesign } from '../../src/ideas/application/projects/build-starter-design';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import type { EditorScene } from '../../src/editing/application/projects/editor-scene';
@@ -14,7 +13,7 @@ import { DESIGN_SPEC_VERSION } from '../../src/spec/domain/design-spec';
 import { coveredOpenings } from '../../src/layout/domain/opening-cover';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 
-/** Ready-made furniture and rooms in Add furniture: a set goes along the first wall it fits, each card has a plan. */
+/** Ready-made furniture and rooms in Add furniture: a set goes along the first wall it fits. */
 
 const EMPTY: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
 const roomScene = (room: string) => {
@@ -74,18 +73,6 @@ test('only the walls a set\'s layout fits on are built, and a room with none is 
   const none = await addFurnitureSet(cramped, 'kitchen-l', PLATFORM_OFFER, (spec, onto) => { built++; return buildFromSpec(spec, 'ready-made', { offer: PLATFORM_OFFER, onto }); });
   assert.equal(built, 0);
   assert.ok(!none.ok && /no wall is long enough/.test(none.message), !none.ok ? none.message : '');
-});
-
-test('every set and room card has a plan with pieces, a room with its outline', () => {
-  for (const { id } of PLATFORM_OFFER.furnitureSets) {
-    const plan = setPlan(id, PLATFORM_OFFER);
-    assert.ok(plan && plan.pieces.length, id);
-    assert.equal(plan.outline, null);
-  }
-  for (const { id } of readyMadeOffer(PLATFORM_OFFER.studioCtx).roomTemplates) {
-    const plan = roomPlan(id, PLATFORM_OFFER);
-    assert.ok(plan && plan.pieces.length && plan.outline && plan.outline.length >= 3, id);
-  }
 });
 
 test('a set goes along the first wall where it leaves the doors and windows clear', async () => {

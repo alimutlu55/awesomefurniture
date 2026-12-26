@@ -26,7 +26,7 @@ const FROM_LEFT = new Set([]);
       await route.fulfill({ response, body: was.replace(at, 'window.roomView = (az, el, padding) => { const box = sceneBox(); cameraApply(fittedCamera(az, el, padding, { ...box, x: box.x - box.w * .06, y: box.h * .4 })); };\n    ' + at) });
     });
     await page.goto(base + '/editor.html');
-    const rooms = await page.evaluate(async () => Object.keys((await import('/src/ideas/application/projects/built-in-layouts.ts')).BUILT_IN_LAYOUTS));
+    const rooms = await page.evaluate(async () => (await import('/src/ideas/domain/rooms/room-templates.ts')).ROOM_TEMPLATES.map(room => room.id));
     for (const room of rooms.filter(id => process.argv.length <= 2 || process.argv.slice(2).includes(id))) {
       await page.goto(`${base}/editor.html?starter=room&room=${room}`);
       await page.waitForFunction(() => window.roomView && window.furnidraw?.build, null, { timeout: 60000 });

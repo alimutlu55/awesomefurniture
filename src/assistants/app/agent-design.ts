@@ -19,7 +19,6 @@ import { PERSON_HEIGHT, WORKING_HEIGHTS, workingHeight } from '../../design/doma
 import type { StudioContext } from '../../catalogue/domain/studio-context';
 import type { ProjectDocument } from '../../design/domain/project/project';
 import type { DesignSpec, SpecProblem } from '../../spec/domain/design-spec';
-import type { RoomTemplate } from '../../ideas/domain/rooms/room-template';
 import { createDesignSpecCodec } from '../../spec/infrastructure/serialization/design-spec-codec';
 import { STUDIO_TEMPLATES } from '../../design/domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../../room/domain/studio-ceiling';
@@ -73,15 +72,12 @@ export function specLinkMade(search: string, hash: string): 'site' | 'tool' | 'w
 }
 
 /** Ready-made furniture (\`sets[]\`) and ready-made rooms, as the business offers them with their features on (the
- * \`furniture-sets\` and \`room-templates\` collections). A room is written out as the spec it is, to start from and change. */
-/** A room template's spec as an agent writes it: its name (the business's for it) beside its version. */
-const roomSpec = ({ specVersion, ...rest }: RoomTemplate['spec'], name: string) => ({ specVersion, name, ...rest });
-
+ * \`furniture-sets\` and \`room-templates\` collections). A room is named beside the link that opens it, never written out. */
 function readyGuide(studioCtx: StudioContext, sets: boolean, rooms: boolean, listed: boolean): string {
   const offeredSets = sets ? studioCtx.offered('furniture-sets') : [], offeredRooms = sets && rooms ? studioCtx.offered('room-templates') : [];
   if (!offeredSets.length) return '';
   const setLines = offeredSets.map(entry => `  - \`${entry.id}\` (${entry.label}): ${entry.item.description}`).join('\n');
-  const roomLines = offeredRooms.map(entry => `- \`${entry.id}\` (${entry.label}): ${entry.item.description}. \`${JSON.stringify(roomSpec(entry.item.spec, entry.label))}\``).join('\n');
+  const roomLines = offeredRooms.map(entry => `- \`${entry.id}\` (${entry.label}): ${entry.item.description}`).join('\n');
   return `\n\n## Ready-made furniture (\`sets[]\`)
 \`{ "set": "kitchen-l", "against": 1, "from": 0 }\`: a set of pieces laid out together (a kitchen run, a wardrobe wall, a desk
 between bookcases), each piece built by the same commands as one written out. Its first row stands along the wall
@@ -92,8 +88,8 @@ builds it the other way round (an L turning at the right end instead of the left
 - \`set\`:${listed ? '\n' + setLines : ' catalog {"topic": "sets"} lists them'}${!listed && roomLines ? '\n- A ready-made room with its sets in it: catalog {"topic": "rooms"}.' : roomLines ? `
 
 ## Ready-made rooms
-Each is a spec: start from it and change what the person wants (the room's sizes, a set's \`lengths\`, a finish, a piece).
-The gallery's own room of the same layout, furnished down to its shelves, opens at \`/editor/?starter=room&room=<id>\`.
+Each opens as its picture shows it, furnished down to its shelves, at \`/editor/?starter=room&room=<id>\`. For a room of other
+sizes, write the \`room\` and place \`sets\` in it.
 ${roomLines}` : ''}`;
 }
 
