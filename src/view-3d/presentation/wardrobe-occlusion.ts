@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 
 const GHOST_OPACITY = 0.22;
+/** TRIAL: one see-through copy of a material for all that is drawn with it. */
+const ghosts = new WeakMap<THREE.Material, { material: THREE.Material & { opacity: number; transparent: boolean; depthWrite: boolean }; users: number }>();
 
 /** Makes everything under `root` see-through, or gives it back its own materials: also before it is taken down, so that it
  * is its own materials that are disposed of with it. A mirror is left out meanwhile: it draws its reflection over all. */
@@ -16,7 +18,9 @@ export function stepBack(root: THREE.Object3D, transparent: boolean) {
     if (transparent) {
       if (mesh.userData.ghostMaterial) return;
       const orig = mat;
-      const ghost = orig.clone() as THREE.Material & { opacity: number; transparent: boolean; depthWrite: boolean };
+      const shared = ghosts.get(orig) ?? { material: orig.clone() as THREE.Material & { opacity: number; transparent: boolean; depthWrite: boolean }, users: 0 };
+      ghosts.set(orig, shared); shared.users++;
+      const ghost = shared.material;
       ghost.transparent = true;
       ghost.opacity = Math.min(orig.opacity ?? 1, GHOST_OPACITY);
       ghost.depthWrite = false;
@@ -24,11 +28,11 @@ export function stepBack(root: THREE.Object3D, transparent: boolean) {
       mesh.userData.ghostMaterial = ghost;
       mesh.material = ghost;
     } else if (mesh.userData.origMaterial) {
-      const ghost = mesh.userData.ghostMaterial as THREE.Material | undefined;
+      const shared = ghosts.get(mesh.userData.origMaterial as THREE.Material);
       mesh.material = mesh.userData.origMaterial;
       delete mesh.userData.origMaterial;
       delete mesh.userData.ghostMaterial;
-      ghost?.dispose();
+      if (shared && !--shared.users) { ghosts.delete(mesh.material as THREE.Material); shared.material.dispose(); }
     }
   });
 }

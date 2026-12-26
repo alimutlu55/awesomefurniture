@@ -1,4 +1,5 @@
 import { poseFronts } from './front-animation';
+import { batchPiece, batched, followMoving, unbatchPiece } from './piece-batches';
 import { createRoomBeside } from './room-beside';
 import { drawingInputOf } from '../../layout/application/scene-input';
 import { placedKey } from '../../editing/application/projects/scene-key';
@@ -73,8 +74,25 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         syncFurnitureTransparency(renderState.wardrobeGroups, () => false, resources?.scene);
         try { return draw(); } finally { syncFading(); }
     };
+    /** TRIAL: every piece that has stood still for a moment is drawn in batches; one a hand is on is drawn part by part. */
+    let builtAt = 0, stampSeen = -1;
+    const trial = globalThis.__trial ??= { batch: true, hits: true };
+    const batchPieces = () => {
+        resources.HM.visible = !trial.hits;
+        if (stampSeen !== renderState.buildStamp) { stampSeen = renderState.buildStamp; builtAt = performance.now(); }
+        const hand = interactionState.drag || interactionState.wardrobeGesture || renderState.settling.length || performance.now() - builtAt < 250;
+        const moving = new Set([...renderState.pivots, ...renderState.itemGroups.map(g => g.group)]);
+        const travels = renderState.pivots.map(p => p.userData.frontMotion.travel.toFixed(3)).join();
+        for (const g of renderState.wardrobeGroups) {
+            const wanted = trial.batch && !(hand && g === renderState.Gr);
+            if (wanted === batched(g)) { if (wanted) followMoving(g, travels); continue; }
+            const faded = g.userData.furnitureTransparent;
+            if (faded) syncFurnitureTransparency([g], () => false);
+            if (wanted) batchPiece(g, moving, new Set(renderState.garments.map(x => x.pivot))); else unbatchPiece(g);
+        }
+    };
     const sceneFrame = { shadowKey, frame: (cam, dt) => {
-        kitchenRuns?.sync(model.scene.wardrobes); syncFading(); smartGuides?.draw();
+        kitchenRuns?.sync(model.scene.wardrobes); batchPieces(); syncFading(); smartGuides?.draw();
         if (cutaway) cutaway.frame(cam, dt); else studio?.frame(cam, dt);
     } };
     // Room editing: handles, rulers and guides for the selected wall or opening.

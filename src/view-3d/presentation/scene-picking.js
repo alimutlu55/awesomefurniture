@@ -170,6 +170,7 @@ export function createScenePicking({ studioCtx, dom, interactionState, renderSta
         const origin = group.localToWorld(new THREE.Vector3(x, y, depth + distance));
         const end = group.localToWorld(new THREE.Vector3(x, y, depth - inset));
         const ray = new THREE.Raycaster(origin, end.clone().sub(origin).normalize(), 0, end.distanceTo(origin));
+        ray.layers.enable(7);
         return ray.intersectObjects(fronts, true).some(hit => onShow(hit.object));
     }
     const frontsOf = cabinet => renderState.pivots.filter(pivot => pivot.userData.wardrobe === cabinet.id);

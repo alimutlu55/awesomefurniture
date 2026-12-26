@@ -2,6 +2,8 @@ import * as THREE from 'three';
 /** A resting finger shifts farther than a mouse click. Selection and furniture
  * movement must agree on when that press becomes a drag. */
 export const pointerTapSlop = e => e.pointerType === 'touch' ? 10 : 5;
+/** TRIAL: the parts drawn in batches stand in layer 7 (view-3d piece-batches.ts), where only the ray meets them. */
+function layersOf(...at) { const l = new THREE.Layers(); for (const n of at) l.enable(n); return l; }
 export function createInteractionState() {
     return {
         rotationGesture: null,
@@ -25,6 +27,6 @@ export function createInteractionState() {
          * @type {{ id: number; x: number; y: number } | null} */
         panGesture: null,
         panelWasOpen: false,
-        ray: new THREE.Raycaster()
+        ray: Object.assign(new THREE.Raycaster(), { layers: layersOf(0, 7) })
     };
 }

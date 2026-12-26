@@ -400,6 +400,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             if (cameraPerspective === 'front') camera.frameFront({ instant: true });
             else camera.frameScene({ instant: true });
         }
+        (globalThis as Record<string, unknown>).__fd = { resources, model, renderState, rendering, redraws, changes, selectionState, camera, cameraState, history, sceneCommands, inspector, lifetime, catalog, picking };
         return {
             // While the welcome previews a space, the design saved and reported is still the one it opened over.
             snapshot: model.snapshot, viewport, replaceDesign, playAssembly: experience.playAssembly, scene: () => experience.persisted() ?? model.scene,
