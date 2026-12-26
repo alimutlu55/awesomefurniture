@@ -1,4 +1,4 @@
-import { roomSpecs, starterLayouts } from './starter-layouts';
+import { starterLayouts } from './starter-layouts';
 import { createProject } from '../../../design/domain/project/project';
 import type { StarterDesign } from '../../domain/project/starter-design';
 import { DESIGN_SPEC_VERSION } from '../../../spec/domain/design-spec';
@@ -23,12 +23,9 @@ import { createEditorState } from '../../../furniture/application/projects/edito
  * a storage piece's and a kitchen's starter is made in. */
 export function buildStarterDesign(starter: StarterDesign, id: string, offer: SpecOffer, startingRoom?: BuiltInStudioId, autoDesign = true) {
   if (starter.kind === 'room') {
-    const template = starterLayouts(offer, autoDesign).find(entry => entry.id === starter.room);
-    for (const spec of template ? roomSpecs(template) : []) {
-      const result = buildFromSpec(spec, id, { offer });
-      if (result.ok) return result.project;
-    }
-    return null;
+    const room = starterLayouts(offer, autoDesign).find(entry => entry.id === starter.room);
+    const result = room && buildFromSpec({ ...room.item.spec, name: room.label }, id, { offer });
+    return result?.ok ? result.project : null;
   }
   if (starter.kind === 'set') return setStarter(starter.set, id, offer, startingRoom);
   if (starter.kind === 'wardrobe') {

@@ -8,7 +8,7 @@ import type { DrawingInput } from '../../src/furniture/domain/placed-piece';
 import type { ShapeTemplateId } from '../../src/design/domain/wardrobe/shape/outline';
 import { PLATFORM_OFFER } from '../../tests/architecture/platform-offer';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
-import { BUILT_IN_LAYOUTS } from '../../src/ideas/application/projects/built-in-layouts';
+import { ROOM_TEMPLATES } from '../../src/ideas/domain/rooms/room-templates';
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { nothingChosen, type EditorScene } from '../../src/editing/application/projects/editor-scene';
@@ -157,6 +157,6 @@ export function fitCases(fine?: number): FitCase[] {
     ...(FITTINGS as readonly FittingDef[]).flatMap(f => [140, 200, 300].flatMap(w => [1, 2].map(n => behindDoors(f, w, 60, 'sliding ', n)))),
     ...(FURNITURE_SETS as readonly FurnitureSet[]).slice(0, 1).map(s => fromSpec('sets', s.id, { room: { width: 520, depth: 420 }, sets: [{ set: s.id, against: 1, from: 0 }] })),
     ...SPACES.slice(0, 1).map(s => fromSpec('welcome', s.id + ' for ' + PERSONAS[0]!.id, spaceSpec(s, personaBelongings(PERSONAS[0]!.id)))),
-    ...Object.entries(BUILT_IN_LAYOUTS).slice(0, 1).map(([id, spec]) => fromSpec('rooms', id, spec)),
+    ...ROOM_TEMPLATES.slice(0, 1).map(({ id, spec }) => fromSpec('rooms', id, spec)),
   ];
 }

@@ -44,8 +44,8 @@ const BY_SPEC: Readonly<Record<string, string>> = {
   'studio:new': 'room', 'wall:new': 'room.openings', 'wall:wall-size': 'room.height',
   'opening:opening-size': 'room.openings', 'opening:remove': 'room.openings', 'ceiling:ceiling-size': 'ceilings', 'ceiling:remove': 'ceilings',
   'feature:sketch': 'wardrobes.layout', 'feature:studio': 'room',
-  // Ready-made furniture: a set by id, laid out by the same commands; a ready-made room is a room and its sets (the guide lists both).
-  'feature:furniture-sets': 'sets', 'feature:room-templates': 'sets',
+  // Ready-made furniture: a set by id, laid out by the same commands; a ready-made room is a room with its furniture written out (the guide lists both).
+  'feature:furniture-sets': 'sets', 'feature:room-templates': 'room',
   // Storage pieces and kitchen units, each from its preset; a kitchen's standalone parts (a sink, a hob, a filler, an end
   // panel: an installation) are units of the same list.
   'add:storage-piece': 'storage', 'add:kitchen': 'kitchen',

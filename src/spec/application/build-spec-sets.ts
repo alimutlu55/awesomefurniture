@@ -147,13 +147,13 @@ function placeOf(laid: LaidPiece, frame: Frame) {
 }
 
 /** One piece of a set seen from above where it would stand: its centre, turn, width and depth, and its row. */
-export interface SetFootprint {
+interface SetFootprint {
   readonly x: number; readonly z: number; readonly turn: number; readonly w: number; readonly d: number; readonly row: SetRow
   /** Its end panels on its own left and right, outside `w`. */
   readonly ends?: readonly [number, number] | undefined;
 }
 
-/** A set's pieces seen from above as `placement` would stand them in `scene`, without building any (a card's picture);
+/** A set's pieces seen from above as `placement` would stand them in `scene`, without building any;
  * null where the set is not offered or does not lay out there. */
 export function setFootprints(scene: EditorScene, placement: SpecSet, offer: SpecOffer): readonly SetFootprint[] | null {
   const set = offer.furnitureSets.find(entry => entry.id === placement.set)?.item;

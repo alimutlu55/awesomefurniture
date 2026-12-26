@@ -10,10 +10,10 @@ import { swing } from '../../src/checks/domain/drawings/manufacturing-rules/swin
 import { hardwareList } from '../../src/build/domain/drawings/hardware-list';
 import { makePlacedPiece } from '../../src/build/domain/make-parts';
 import { STOP_90 } from '../../src/furniture/domain/wardrobe/hinges';
-import { BUILT_IN_LAYOUTS } from '../../src/ideas/application/projects/built-in-layouts';
+import { roomTemplate } from '../../src/ideas/domain/rooms/room-templates';
 import { createProjectCodec } from '../../src/saving/infrastructure/serialization/project-codec';
 
-const kitchen = BUILT_IN_LAYOUTS['kitchen-one-wall'];
+const kitchen = roomTemplate('kitchen-one-wall')!.spec;
 const build = (stopped: boolean) => {
   const spec = stopped ? kitchen : { ...kitchen, kitchen: kitchen.kitchen!.map(({ openingStops, ...unit }) => unit) };
   const built = buildFromSpec(spec, 'stops', { offer: PLATFORM_OFFER });

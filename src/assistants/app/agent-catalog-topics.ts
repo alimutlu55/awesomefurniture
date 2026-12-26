@@ -6,7 +6,7 @@ import { HARDWARE_COLLECTIONS } from '../../catalogue/domain/hardware/hardware-c
 import { leastHoodGap } from '../../layout/domain/kitchen/hood-over-hob';
 import { createEditorState } from '../../furniture/application/projects/editor-state';
 import { createSpecOffer } from '../../spec/application/spec-offer';
-import { roomSize, starterLayouts } from '../../ideas/application/projects/starter-layouts';
+import { starterLayouts } from '../../ideas/application/projects/starter-layouts';
 import { setExtent } from '../../spec/application/build-spec-sets';
 import { STUDIO_TEMPLATES } from '../../design/domain/studio/studio-templates';
 import { furnitureModule } from '../../furniture/domain/furniture';
@@ -136,7 +136,7 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
       ...setExtent(e.item, createSpecOffer(studioCtx)) })) },
   { key: 'rooms', title: 'Ready-made rooms, each a room with its furniture in it: start_design `{"template": id}`. `size`: the room from wall to wall. '
       + `An empty room by its shape (${STUDIO_TEMPLATES.map(t => t.id).join(', ')}) is \`template\` too`, collections: ['room-templates'], filters: ['type'],
-    items: studioCtx => readyRooms(studioCtx).map(e => ({ ...base(e), type: e.item.room, layout: e.item.layout, description: e.item.description, size: roomSize(e.item.spec.room ?? {}) })) },
+    items: studioCtx => readyRooms(studioCtx).map(e => ({ ...base(e), type: e.item.room, layout: e.item.layout, description: e.item.description, size: { width: e.item.spec.room?.width, depth: e.item.spec.room?.depth } })) },
   { key: 'shapes', title: 'Wardrobe shapes (a sloped top, under stairs…): `wardrobes[].shape`', collections: ['wardrobe-shapes'],
     items: studioCtx => offered(studioCtx, 'wardrobe-shapes').map(e => ({ ...base(e), description: e.item.description })) },
   { key: 'sketches', title: 'Ready-made sketches a piece can start from', collections: ['sketch-templates'], filters: ['type'],

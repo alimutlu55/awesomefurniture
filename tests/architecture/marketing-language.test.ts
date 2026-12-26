@@ -48,8 +48,8 @@ test('localized routes render the Sketch hook, the studio sheets and all six fea
 });
 
 test('every ready-made layout has a localized card, matching preview and editor link before JavaScript', async () => {
-  const { BUILT_IN_LAYOUTS } = await import('../../src/ideas/application/projects/built-in-layouts');
-  const ids = Object.keys(BUILT_IN_LAYOUTS).sort();
+  const { ROOM_TEMPLATES } = await import('../../src/ideas/domain/rooms/room-templates');
+  const ids = ROOM_TEMPLATES.map(room => room.id as string).sort();
   const byRoom = new Map<string, Set<string>>();
   for (const { lang } of languages) {
     const html = renderMarketing(template, homePath(lang));
