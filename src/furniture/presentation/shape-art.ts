@@ -31,4 +31,4 @@ export function createShapeArt({ studioCtx }: { readonly studioCtx: StudioContex
   return { templateArt };
 }
 
-export const shapeTemplates = () => SHAPE_TEMPLATES.map(t => ({ id: t.id, name: t.name, description: t.description, note: t.note }));
+export const shapeTemplates = () => SHAPE_TEMPLATES.map(t => ({ id: t.id, name: t.name, description: t.description }));

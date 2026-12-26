@@ -44,6 +44,6 @@ export const row = ({ attributes, icon: sign, title, note }: Row) => `<button ty
   + `${icon('next')}</button>`;
 
 /** A line on what follows it. */
-export const about = (text: string) => `<p class="bar-about bar-only">${esc(text)}</p>`;
+export const about = (text: string) => `<p class="bar-about small-note bar-only">${esc(text)}</p>`;
 /** Nothing to show, and what a person can do about it. */
 export const nothingHere = (text: string, action = '') => `<div class="bar-nothing bar-only"><p>${esc(text)}</p>${action}</div>`;

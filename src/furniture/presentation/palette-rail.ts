@@ -20,7 +20,7 @@ export interface PaletteRailPorts {
 /** The boards and the metal of a piece that are chosen to go together, a card each: beside the room. */
 export function createPaletteRail({ studioCtx, document, palettes, use }: PaletteRailPorts) {
   requireStudioCtx(studioCtx, 'createPaletteRail');
-  const group = createCardGroup(document, { title: 'Palettes', about: 'Body, fronts and metal chosen to go together', first: 2 }), { host } = group;
+  const group = createCardGroup(document, { title: 'Palettes', first: 2 }), { host } = group;
   host.classList.add('palette-rail');
   let drawn: string | undefined;
   const half = (id: string) => {

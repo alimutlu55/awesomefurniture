@@ -38,7 +38,7 @@ export function bindCabinetDimensions(ports) {
         // A cabinet for waste bins: the widths there is a set for (resize-fields.js). A kitchen unit with a gap beside it,
         // between the wall or its neighbours: one tap widens it to fill the room.
         if (id === 'w') {
-            $('#sliders').insertAdjacentHTML('beforeend', '<small id="made-widths" class="room-field-hint" hidden></small><button type="button" id="fill-gap" class="fill-gap" hidden></button>');
+            $('#sliders').insertAdjacentHTML('beforeend', '<small id="made-widths" class="room-field-hint small-note" hidden></small><button type="button" id="fill-gap" class="fill-gap" hidden></button>');
             lifetime.listen($('#fill-gap'), 'click', () => sceneCommands.fillSpace());
         }
         const el = $('#' + id);

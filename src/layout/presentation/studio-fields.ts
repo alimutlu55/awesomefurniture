@@ -85,7 +85,7 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
                 ...(c.outline ? boundaryFields(studio, 'ceiling', c.id) : c.profile.map((p, k) => ({ key: 'p' + k, label: 'Height ' + (k + 1),
                     value: Math.min(roomHeight(studio), edgeHeight(c, p.y)), min: L.minCeilingHeight, max: roomHeight(studio),
                     hint: where(p.t) }))),
-                { key: 'outer', label: 'Outer edge height', value: outerEdgeHeight(c), min: L.minCeilingHeight, max: roomHeight(studio), hint: 'Wall edge stays fixed' },
+                { key: 'outer', label: 'Outer edge height', value: outerEdgeHeight(c), min: L.minCeilingHeight, max: roomHeight(studio) },
                 { key: 'depth', label: 'Into the room', value: c.depth, min: L.minCeilingDepth, max: L.maxWallLength },
             ];
         }
@@ -95,8 +95,8 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
             const face = place.face, limits = pieceOf(studioCtx, f).limits();
             return [
                 { key: 'width', label: 'Width', value: f.width, min: limits.width[0], max: limits.width[1] },
-                { key: 'depth', label: 'Depth', value: f.depth, min: limits.depth[0], max: limits.depth[1], hint: place.back > 0 ? 'From the boxing' : 'From the wall' },
-                { key: 'height', label: k.height.label, value: f.height, min: limits.height[0], max: limits.height[1], hint: k.height.hint },
+                { key: 'depth', label: 'Depth', value: f.depth, min: limits.depth[0], max: limits.depth[1] },
+                { key: 'height', label: k.height.label, value: f.height, min: limits.height[0], max: limits.height[1] },
                 { key: 'left', label: 'From left end', value: fixtureFromEnd(studio, f, 'left') ?? 0, min: 0, max: face.length },
                 { key: 'right', label: 'From right end', value: fixtureFromEnd(studio, f, 'right') ?? 0, min: 0, max: face.length },
             ];
@@ -114,7 +114,7 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
             const w = studio.walls.find(x => x.id === s.id), face = w && wallFace(studio, w);
             if (!w || !face) return [];
             return [
-                { key: 'length', label: 'Length', value: face.length, min: L.minWallLength, max: L.maxWallLength, hint: 'Inside the room' },
+                { key: 'length', label: 'Length', value: face.length, min: L.minWallLength, max: L.maxWallLength },
                 { key: 'height', label: 'Height', value: w.height, min: L.minHeight, max: L.maxHeight },
                 { key: 'thickness', label: 'Thickness', value: w.thickness, min: L.minThickness, max: L.maxThickness },
                 ...boundaryFields(studio, 'wall', w.id),

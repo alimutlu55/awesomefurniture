@@ -80,11 +80,11 @@ export function createSlidingDoorsPanel({ studioCtx }: { readonly studioCtx: Stu
       + seg('Tracks', 'sd-tracks', SLIDING_TRACKS.map(t => ({ value: String(t), text: String(t), title: t === 3 ? 'Three leaves, one on each track: any one passes the other two' : 'Leaves alternate back and front' })))
       + '<div class="door-hang" role="group" aria-label="Carriage"><span>Carriage</span><div class="door-hang-seg" data-sd-carriages></div></div>'
       + seg('Soft close', 'sd-soft', [{ value: 'on', text: 'On', title: 'A damper at each end of every leaf\'s run' }, { value: 'off', text: 'Off' }])
-      + '<p class="sd-note" data-sd-depth></p></details>'
+      + '<p class="sd-note small-note" data-sd-depth></p></details>'
       + '<div class="sd-access" data-sd-access aria-live="polite"></div>';
     // Why the piece takes none as it is, and what makes it take them, one tap.
     const why = document.createElement('div');
-    why.className = 'hp-note hp-why sd-why'; why.hidden = true;
+    why.className = 'hp-note small-note hp-why sd-why'; why.hidden = true;
     const mounted: Mounted = { section, why, commands, studioCtx, pick: null, design: null };
     const set = (change: SlidingFronts) => commands.setSlidingDoors(change);
     for (const b of section.querySelectorAll<HTMLButtonElement>('[data-sd-tracks]')) b.onclick = () => set(b.dataset.sdTracks === '3' ? { tracks: 3, leaves: 3 } : { tracks: 2 });
@@ -194,7 +194,7 @@ export function syncSlidingDoors(root: HTMLElement, design: EditorDesign) {
     card.disabled = !!start?.offered && !!(start.depth || start.problem);
   }
   sayWhy(mine, start);
-  if (card) sayDoors(card, 'sliding', on ? slidingLeaves(mine.studioCtx, design).map(leaf => leaf.x1 - leaf.x0) : undefined,
+  if (card) sayDoors(card, on ? slidingLeaves(mine.studioCtx, design).map(leaf => leaf.x1 - leaf.x0) : undefined,
     start?.depth ? sizeNeeded(start.depth, 'depth') : undefined);
   section.hidden = !on;
   if (!on) { mine.pick = null; return; }

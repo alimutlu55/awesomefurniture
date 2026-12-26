@@ -40,7 +40,10 @@ interface RoomProduct {
   readonly attributes: string;
   readonly name: string;
   readonly description: string;
-  readonly note: string;
+  /** Its size, or what its name does not say. */
+  readonly note?: string | undefined;
+  /** What the search finds it by too. */
+  readonly words?: string | undefined;
   readonly art: string;
   /** Why it cannot be added now. */
   readonly blocked?: string | undefined;
@@ -59,9 +62,9 @@ const ROOM_GROUPS: readonly { readonly id: string; readonly label: string; reado
 ];
 
 const sizeNote = (width: number, other: number) => `${measureNumber(width)} × ${measureNumber(other)}${unitSuffix()}`;
-/** What there is to choose of a kind, or how large the only one is. */
+/** How large a kind is that there is only one of. */
 const kindNote = (types: readonly { readonly size: { readonly width: number; readonly depth: number } }[]) =>
-  types.length > 1 ? types.length + ' kinds' : sizeNote(types[0]!.size.width, types[0]!.size.depth);
+  types.length > 1 ? undefined : sizeNote(types[0]!.size.width, types[0]!.size.depth);
 
 /** What can be added to the room: its walls and whole plans, and what goes on, under and between them. */
 export function createStudioPanel({ dom, model, sceneCommands, getSelection, callbacks }: StudioPanelPorts) {
@@ -70,20 +73,20 @@ export function createStudioPanel({ dom, model, sceneCommands, getSelection, cal
   const room = () => !!model.scene.studio;
 
   /** The parts of a room: its walls, and what goes in them. */
-  const parts = (): RoomProduct[] => ROOM_PARTS.map(({ kind, name, description, note }) => ({
-    category: isWallUtility(kind) ? 'utilities' : kind === 'wall' ? 'room' : 'openings', attributes: `data-add-room="${kind}"`, name, description,
-    note: note ?? sizeNote(STUDIO_DEFAULTS[kind].width, STUDIO_DEFAULTS[kind].height), art: pickerPreview(kind, () => roomPartArt(kind)),
+  const parts = (): RoomProduct[] => ROOM_PARTS.map(({ kind, name, description, ...part }) => ({
+    category: isWallUtility(kind) ? 'utilities' : kind === 'wall' ? 'room' : 'openings', attributes: `data-add-room="${kind}"`, name, description, words: 'words' in part ? part.words : undefined,
+    note: kind === 'door' || kind === 'window' ? sizeNote(STUDIO_DEFAULTS[kind].width, STUDIO_DEFAULTS[kind].height) : undefined, art: pickerPreview(kind, () => roomPartArt(kind)),
     blocked: kind !== 'wall' && !room() ? 'Add a room first' : undefined,
   }));
   /** What stands under its ceiling, on its walls and on its floor. */
   const pieces = (): RoomProduct[] => [
-    ...CEILING_SHAPES.map((shape): RoomProduct => ({ category: 'ceilings', attributes: `data-add-ceiling="${shape.id}"`, name: shape.name, description: shape.description, note: shape.note, art: pickerPreview(shape.id, () => ceilingArt(shape)) })),
+    ...CEILING_SHAPES.map((shape): RoomProduct => ({ category: 'ceilings', attributes: `data-add-ceiling="${shape.id}"`, name: shape.name, description: shape.description, note: 'note' in shape ? shape.note : undefined, art: pickerPreview(shape.id, () => ceilingArt(shape)) })),
     ...FIXTURES.map(({ key, name, description, types }): RoomProduct => ({ category: 'fixtures', attributes: `data-add-fixture="${key}"`, name, description, note: kindNote(types), art: pickerPreview(key, () => fixtureCardArt(key)) })),
     ...FURNISHINGS.map(({ key, name, description, types }): RoomProduct => ({ category: 'furnishings', attributes: `data-add-furnishing="${key}"`, name, description, note: kindNote(types), art: pickerPreview(key, () => furnishingCardArt(key)) })),
   ];
   /** The shapes a room can have, each with its picture. */
   const rooms = () => choices ??= studioChoices('product-art studio-plan-art').map(({ art, ...shape }) => ({ ...shape, art: pickerPreview('plan-' + shape.id, () => art) }));
-  const wholeRooms = (): RoomProduct[] => rooms().map(({ id, name, description, art }) => ({ category: 'rooms', attributes: `data-studio="${id}"`, name, description, note: description, art }));
+  const wholeRooms = (): RoomProduct[] => rooms().map(({ id, name, description, art }) => ({ category: 'rooms', attributes: `data-studio="${id}"`, name, description, words: description, art }));
 
   const button = ({ attributes, name, description, art, blocked }: RoomProduct, extra = '') =>
     `<button type="button" class="room-product${blocked ? ' no' : ''}" ${attributes}${blocked ? ' aria-disabled="true"' : ''}${extra} title="${esc(blocked ?? description)}">${art}<span>${esc(name)}</span></button>`;
@@ -112,7 +115,7 @@ export function createStudioPanel({ dom, model, sceneCommands, getSelection, cal
     const all = [...parts(), ...pieces(), ...wholeRooms()], onWall = getSelection()?.kind === 'wall';
     const inOrder = room() ? ROOM_GROUPS : [...ROOM_GROUPS].sort((a, b) => Number(b.id === ROOMS) - Number(a.id === ROOMS));
     return inOrder.map(({ id, label, holds, ...of }) => ({ id, label, products: all.filter(({ category }) => (onWall ? of.onWall : holds).includes(category))
-      .map(({ attributes, name, note, art, blocked }) => ({ attributes, name, note: blocked ?? note, art, off: !!blocked })) })).filter(group => group.products.length);
+      .map(({ attributes, name, note, words, art, blocked }) => ({ attributes, name, words, note: blocked ?? note, art, off: !!blocked })) })).filter(group => group.products.length);
   }
 
   function bind(listen: (target: EventTarget, type: string, handler: (e: Event) => void) => void) {

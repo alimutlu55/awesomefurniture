@@ -275,7 +275,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         // What the workshop needs, by its tool; what is made further down is there once a person can press it.
         const workshop: Workshop = {
             ...(make ? { make: { open: () => { selectionState.toFurniture(); make.open(); } } } : {}),
-            ...(designCheckOn ? { check: { ...(priceEstimatesOn ? { note: 'Weights, safety and price' } : {}), open: () => insight?.open(), tag: line => insight?.count(line) } } : {}),
+            ...(designCheckOn ? { check: { open: () => insight?.open(), tag: line => insight?.count(line) } } : {}),
             storage: { open: () => { dom.$('#fitchip').click(); } },
             ...(drawingsOn ? { drawings: { open: trigger => drawings?.open(trigger), tag: line => { credits?.badge(line, 'technical-drawings'); } } } : {}),
             ...(features.on('moods') ? { pictures: { open: () => experience.pictures?.open() } } : {}),

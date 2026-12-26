@@ -50,9 +50,9 @@ export function pieceTabs(view: PanelView) {
     : view.tab === 'cutting' ? cuttingTab(view.cut(), stockSheetOf(view.piece.piece.design), view.material, allowDrawings, hasMachining) : partsList(view);
   // The film and the guide are about the parts: over the hardware and the sheets they would only stand in the way.
   const studioShortcut = allowAssembly && view.tab === 'parts'
-    ? lowCard({ attributes: 'data-assembly', art: PLAY, title: 'Assembly Studio', text: 'Watch and explore, step by step.' })
+    ? lowCard({ attributes: 'data-assembly', art: PLAY, title: 'Assembly Studio' })
       + '<button type="button" class="make-studio-shortcut sheet-only" data-assembly><span class="make-studio-symbol">▷</span>'
-      + '<span><b>Assembly Studio</b><small>Watch and explore, step by step.</small></span><span>›</span></button>'
+      + '<span><b>Assembly Studio</b></span><span>›</span></button>'
       + paxKitPicker(view.piece)
     : '';
   return tabsHtml(view.tab) + studioShortcut + body;
@@ -98,7 +98,7 @@ function estimateCard(quotes: readonly Quote[], designCheck = true) {
     + '</div><div class="make-estimate-ways">'
     + quotes.map(q => `<div class="make-estimate-way"><span>${esc(q.profile.label)}</span><b>${money(q.total, currency)}</b>`
       + `<small>${q.ownMinutes ? 'about ' + hours(q.ownMinutes) + ' of your time' : 'no time of yours'}</small></div>`).join('')
-    + `</div><p class="make-estimate-note">Estimate before VAT, prices of ${esc(quotes[0]!.asOf)}.</p></section>`;
+    + `</div><p class="make-estimate-note small-note">Estimate before VAT, prices of ${esc(quotes[0]!.asOf)}.</p></section>`;
 }
 
 /** One part: its size, its cut size after edge banding and its decor, its flat drawing, and the banding to take off. */

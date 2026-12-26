@@ -14,7 +14,6 @@
 /* The ceiling shapes a wall can take: small side views with their names. */
 .room-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
 .room-fields .shape-field{font-size:11px}
-.room-field-hint{font-size:11px;opacity:.55}
 /* Wall paint (studio-paint-panel.ts) wears the Finish panel's parts (decor-picker.css): the title row with search, the
    walls as tiles, large samples by colour family, More last. Its own pieces are the sheen chips and Show more. */
 #app #left[data-context-section="wall-paint"] [data-wardrobe-controls="wall-paint"] > h2{display:none!important}
@@ -139,7 +138,7 @@ svg.studio-plan-art{color:#6f6250;padding:14px 22px;box-sizing:border-box;filter
 #left[data-room-resize][data-context-section="surface-shape"] [data-studio-resize][data-wardrobe-controls="surface-shape"]{display:block!important}
 #app[data-view-mode="studio"].props-open #left[data-room-resize]{display:block!important;pointer-events:auto;visibility:visible}
 #left[data-room-resize] .room-fields{display:block}
-#left[data-room-resize] .room-field-hint{display:block;font-size:11px;font-weight:400;margin-top:3px}
+#left[data-room-resize] .room-field-hint{display:block;margin-top:3px}
 
 /* More is a compact action menu, sized to its labels rather than an editing panel. */
 .contextual-popover[role="menu"]:not([hidden]){width:max-content;min-width:160px;max-width:calc(100% - 24px);padding:4px;border-radius:16px;background:var(--glass);box-shadow:0 3px 12px #45392312}

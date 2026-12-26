@@ -1,7 +1,7 @@
 /* The Shape editor: a wall or ceiling shape face on, in the room panel (a sheet on phones). Strokes keep their
    screen width whatever the drawing's scale; dots and text are sized by the editor in the same way. */
-.surface-shape-hint{margin:-2px 0 10px;color:var(--mute);font-size:12px;line-height:16px}
-.surface-shape-reference-key{margin:7px 0 0;color:var(--mute);font-size:11px;line-height:16px}
+.surface-shape-hint{margin:-2px 0 10px}
+.surface-shape-reference-key{margin:7px 0 0}
 /* Front and Side, on the drawing's top: which way the part is seen. Fit shows the whole drawing after zooming in. */
 .surface-shape-views{position:absolute;z-index:2;top:8px;left:8px;right:8px;display:flex;align-items:center;gap:4px;pointer-events:none}
 @media (max-width:900px){

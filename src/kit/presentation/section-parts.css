@@ -3,6 +3,9 @@
    them, stated here and nowhere else. A panel that is a phone's sheet too gives its parts these classes beside its own, whose
    look is the sheet's (up to 900px). The colours are the bar's (left-bar.css). `bar-only` and `sheet-only` are what the one and
    the other show. */
+/* A line that explains, in a panel and in a sheet: small and quiet. There is one only for what a person cannot see, never for
+   what its heading, picture or button says already. */
+.small-note{color:var(--bar-mute,var(--mute));font-size:11px;font-weight:400;line-height:1.4;letter-spacing:0}
 @media (max-width:900px){.bar-only{display:none!important}}
 .bar-away{display:none!important}
 
@@ -59,7 +62,7 @@
  #app[data-left-bar] #left-panel .bar-tabs button:focus-visible{outline-offset:-2px}
 
  /* What a group is called, and at its end what opens it out. */
- .bar-about{margin:0 0 12px;font-size:13px;line-height:1.4;color:var(--bar-mute)}
+ .bar-about{margin:0 0 12px}
  #app[data-left-bar] #left-panel .bar-head{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:30px;margin:0 0 8px;padding:0;border:0;color:var(--ink);font-size:15px;font-weight:650;letter-spacing:-.01em}
  #app[data-left-bar] #left-panel .bar-head>:is(b,span,h4,h5){margin:0;color:inherit;font:inherit;letter-spacing:inherit}
  #app[data-left-bar] #left-panel .bar-head>small{min-width:0;color:var(--bar-mute);font-size:12px;font-weight:400;line-height:15px;letter-spacing:0}

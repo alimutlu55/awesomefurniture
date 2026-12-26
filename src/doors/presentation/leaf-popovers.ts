@@ -131,7 +131,7 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
         + styleSection
         + '<div class="door-hang bar-head"><span>Panel</span></div>'
         + `<div class="door-grid bar-cards" role="group" aria-label="Panel">${typeCards}</div>`
-        + (design.doors === 'glass' ? '<p class="door-style-note">Switch the cabinet to hinged doors to use solid panels.</p>' : '')
+        + (design.doors === 'glass' ? '<p class="door-style-note small-note">Switch the cabinet to hinged doors to use solid panels.</p>' : '')
         + finishStrip
         + (setFrontType ? leafFrontTypeSection(leafFrontTypes(design, leafKey)) : '');
 
@@ -214,10 +214,10 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
       const glass = glazing(), body = panel.querySelector<HTMLElement>('.mp-body')!;
       if (glass) {
         body.innerHTML = `<section class="mp-row">${familyHead(glass.heading)}<div class="${samplesClass(true)}">${glass.finishes.map(cardHtml).join('')}</div></section>`
-          + `<p class="door-style-note">${glass.note}</p>`;
+          + `<p class="door-style-note small-note">${glass.note}</p>`;
       } else if (query.trim()) {
         const hits = find(query.trim());
-        body.innerHTML = hits.length ? `<div class="${samplesClass(true)}">${hits.map(cardHtml).join('')}</div>` : `<p class="door-style-note">${none}</p>`;
+        body.innerHTML = hits.length ? `<div class="${samplesClass(true)}">${hits.map(cardHtml).join('')}</div>` : `<p class="door-style-note small-note">${none}</p>`;
       } else body.innerHTML = currentRow(decors, zone, current(), cardHtml) + familyRows(decors, zone, opened, cardHtml);
     }
     function draw() {

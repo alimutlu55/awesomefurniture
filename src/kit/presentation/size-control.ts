@@ -18,7 +18,7 @@ export function sizeControlMarkup({ label, min, max, hint, hintKey, valueLabelId
 }) {
   const attrs = (values: Record<string, string>) => Object.entries(values).map(([key, value]) => ` ${key}="${esc(value)}"`).join('');
   const { inputmode = 'decimal', ...numberAttributes } = inputAttributes;
-  const note = hint ? `<small class="room-field-hint"${hintKey ? ` data-room-hint="${esc(hintKey)}"` : ''}>${esc(hint)}</small>` : '';
+  const note = hint ? `<small class="room-field-hint small-note"${hintKey ? ` data-room-hint="${esc(hintKey)}"` : ''}>${esc(hint)}</small>` : '';
   const value = valueLabelId ? `<b id="${esc(valueLabelId)}"></b>` : '';
   return `<div class="size-control resize-field-control"><label class="size-row"${inputAttributes.id ? ` for="${esc(inputAttributes.id)}"` : ''}>`
     + `<span>${esc(label)}${value}${note}</span><span class="size-field"><input type="number" inputmode="${esc(inputmode)}" min="${min}" max="${max}" step="0.1"`

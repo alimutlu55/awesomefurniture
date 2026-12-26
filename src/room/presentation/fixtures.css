@@ -4,7 +4,7 @@
 #left[data-room-resize][data-context-section="fixture"] [data-studio-resize][data-wardrobe-controls="fixture"]{display:block!important}
 .fixture-panel{display:block}
 .fixture-lead{margin:0 0 10px;color:var(--mute);font-size:12px}
-.fixture-note{margin:12px 0 0;color:var(--mute);font-size:11px;line-height:1.4}
+.fixture-note{margin:12px 0 0}
 @media (max-width:900px){
 .fixture-label{display:block;margin:16px 0 8px;font-size:12px}
 .fixture-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}

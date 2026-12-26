@@ -9,8 +9,8 @@ import { shapeTemplates } from './shape-art';
 /** The cards of the shapes a wardrobe can have: the offered ones under the business's names, and its own where that is no
  * longer offered (a saved sloped wardrobe keeps its card, under the registry's name), in the registry's order. */
 export function shapeCards(offer: Pick<FurnitureOffer, 'shapes' | 'offersShape'>, active: string): string[] {
-  return shapeTemplates().filter(({ id }) => offer.offersShape(id) || id === active).map(({ id, name, note }) => card({
-    attributes: `data-template="${esc(id)}"`, art: catalogPhoto('shape-' + id), name: offer.shapes.find(entry => entry.id === id)?.label ?? name, note, on: id === active,
+  return shapeTemplates().filter(({ id }) => offer.offersShape(id) || id === active).map(({ id, name }) => card({
+    attributes: `data-template="${esc(id)}"`, art: catalogPhoto('shape-' + id), name: offer.shapes.find(entry => entry.id === id)?.label ?? name, on: id === active,
   }));
 }
 
