@@ -1,4 +1,5 @@
 import type { createEditorLifetime } from '../../kit/presentation/viewport/editor-lifetime.js';
+import type { PicturesUnderway } from './pictures-underway';
 
 /** Seconds the view is drawn on after the last cause: what a cause set going has shown itself by then. */
 const LINGER = 2;
@@ -20,6 +21,8 @@ interface DrawPacePorts {
   readonly canvas: EventTarget;
   /** Whoever tells of changes to what the view shows, or draws something else on its canvas. */
   readonly signals: readonly { listen(heard: () => void): () => void }[];
+  /** What the graphics card still works on. */
+  readonly underway: Pick<PicturesUnderway, 'enough'>;
   /** Draws the view as it is at `now` (ms), `dt` seconds after the last time. `calm`: it rests soon. Answers whether anything
    * in it moved, or still will. */
   draw(now: number, dt: number, calm: boolean): boolean;
@@ -32,9 +35,12 @@ interface DrawPacePorts {
  * is drawn without knowing of this; what goes on by itself says so in the answer of `draw`. Where in doubt, the view is drawn:
  * a frame too many costs a little, a change that does not show is a fault.
  *
+ * A graphics card slower than the page gets a picture when it is ready for one. Given one at every frame it would fall behind
+ * without end, also under a page that covers the view, and what a person does next would show only after all of them.
+ *
  * Made before anyone else listens to the window: a tool that keeps a key to itself keeps it from those who came after it.
  */
-export function createDrawPace({ lifetime, clock = performance, window, canvas, signals, draw }: DrawPacePorts) {
+export function createDrawPace({ lifetime, clock = performance, window, canvas, signals, underway, draw }: DrawPacePorts) {
   let left = 0, last: number | null = null, asked = false, resting = false, drawing = false;
   function ask() {
     if (asked) return;
@@ -54,6 +60,7 @@ export function createDrawPace({ lifetime, clock = performance, window, canvas, 
   function wake() { left = LINGER; resume(); }
   function frame() {
     asked = false;
+    if (underway.enough()) { ask(); return; }
     const now = clock.now(), dt = Math.min(LONGEST, (now - (last ?? now)) / 1000);
     last = now;
     left -= dt;

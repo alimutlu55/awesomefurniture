@@ -1,11 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDrawPace } from '../../src/view-3d/presentation/draw-pace';
+import { createPicturesUnderway } from '../../src/view-3d/presentation/pictures-underway';
 import { createEditorLifetime } from '../../src/kit/presentation/viewport/editor-lifetime.js';
 
-/** A page whose time passes a sixtieth of a second at a time, and a view in it that `moves` or not. */
-function page() {
+/** A graphics card that works on the pictures it is given one after the other, each for `takes` milliseconds. */
+function graphicsCard(clock: () => number, takes: number) {
+  let free = 0, lost = false;
+  const finishedAt = new Map<object, number>();
+  const gl = { SYNC_GPU_COMMANDS_COMPLETE: 1, SYNC_STATUS: 2, SIGNALED: 3, UNSIGNALED: 4, flush() {}, deleteSync: (mark: object) => { finishedAt.delete(mark); },
+    fenceSync: () => { if (lost) return null; const mark = {}; free = Math.max(free, clock()) + takes; finishedAt.set(mark, free); return mark; },
+    getSyncParameter: (mark: object) => lost ? null : finishedAt.get(mark)! <= clock() ? 3 : 4 };
+  return { underway: createPicturesUnderway(gl as unknown as Parameters<typeof createPicturesUnderway>[0]), waits: () => Math.max(0, free - clock()),
+    takeAway: () => { lost = true; } };
+}
+
+/** A page whose time passes a sixtieth of a second at a time, and a view in it that `moves` or not. Its graphics card needs
+ * `takes` milliseconds for a picture. */
+function page(takes = 5) {
   let now = 0, made = 0, moves = false, told: (() => void) | null = null;
+  const card = graphicsCard(() => now, takes);
   const frames = new Map<number, () => void>(), timers = new Map<number, { at: number; run(): void }>(), drawn: { now: number; dt: number; calm: boolean }[] = [];
   const lifetime = createEditorLifetime({
     requestFrame: run => { frames.set(++made, () => run(now)); return made as never; }, cancelFrame: id => { frames.delete(id as never); },
@@ -13,8 +27,8 @@ function page() {
   });
   const signal = () => { const heard = new Set<() => void>(); return { listen(hear: () => void) { heard.add(hear); return () => { heard.delete(hear); }; }, tell() { for (const hear of heard) hear(); } }; };
   const window = new EventTarget(), canvas = new EventTarget(), edits = signal(), renders = signal();
-  const start = () => createDrawPace({ lifetime, clock: { now: () => now }, window, canvas, signals: [edits, renders],
-    draw(time, dt, calm) { drawn.push({ now: time, dt, calm }); renders.tell(); told?.(); return moves; } });
+  const start = () => createDrawPace({ lifetime, clock: { now: () => now }, window, canvas, signals: [edits, renders], underway: card.underway,
+    draw(time, dt, calm) { drawn.push({ now: time, dt, calm }); card.underway.given(); renders.tell(); told?.(); return moves; } });
   /** Lets `seconds` pass; answers how many times the view was drawn in them. */
   function pass(seconds: number, frame = 1000 / 60) {
     const before = drawn.length, end = now + seconds * 1000;
@@ -26,7 +40,7 @@ function page() {
     }
     return drawn.length - before;
   }
-  return { start, pass, window, canvas, edits, renders, lifetime, drawn, move: (on: boolean) => { moves = on; }, tellInDrawing: (tell: (() => void) | null) => { told = tell; } };
+  return { start, pass, card, window, canvas, edits, renders, lifetime, drawn, move: (on: boolean) => { moves = on; }, tellInDrawing: (tell: (() => void) | null) => { told = tell; } };
 }
 /** The same page, its view at rest. */
 function resting() { const shown = page(); shown.start(); shown.pass(5); return shown; }
@@ -126,6 +140,33 @@ test('a view that fails to draw once is drawn again in the next frame', () => {
   assert.throws(() => pass(1 / 60), /once/);
   tellInDrawing(null);
   assert.equal(pass(1), 60);
+});
+
+test('a graphics card slower than the page is given no more pictures than it finishes, so none stands long in line', () => {
+  const { start, pass, move, card } = page(75);
+  start();
+  move(true);
+  for (let second = 1; second <= 20; second++) {
+    const often = pass(1);
+    assert.ok(often >= 11 && often <= 15, `${often} pictures in second ${second}: as many as it finishes`);
+    assert.ok(card.waits() <= 150, `a picture given now waits ${card.waits()} ms in second ${second}`);
+  }
+});
+
+test('a graphics card that lags half a picture behind still gets one at every frame', () => {
+  const { start, pass, move } = page(16);
+  start();
+  move(true);
+  pass(1);
+  assert.equal(pass(5), 300);
+});
+
+test('pictures under way on a graphics card that was taken away are not waited for', () => {
+  const { start, pass, card } = page(1000);
+  start(); pass(.1);
+  assert.equal(pass(.1), 0, 'it is behind');
+  card.takeAway();
+  assert.equal(pass(.1), 6);
 });
 
 test('an editor that is closed draws no more and listens to nothing', () => {

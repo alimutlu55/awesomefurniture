@@ -9,6 +9,7 @@ import { createStageFloor } from './stage-floor';
 import { createDecorTextureLoader } from './decor-textures';
 import { createWebGLContext } from './webgl-context';
 import { createAmbientShade } from './ambient-shade';
+import { createPicturesUnderway } from './pictures-underway';
 /** Three.js owns its renderer, lights, materials and reusable textures here. */
 export function createViewportResources(cv) {
     const context = createWebGLContext(cv);
@@ -105,12 +106,14 @@ export function createViewportResources(cv) {
     const hearing = new Set(), render = R.render;
     R.render = (shown, eye) => { render.call(R, shown, eye); for (const heard of hearing) heard(); };
     const renders = { /** @param {() => void} heard */ listen(heard) { hearing.add(heard); return () => { hearing.delete(heard); }; } };
+    const underway = createPicturesUnderway(context);
     /** Draws the scene as the editor shows it. */
     const draw = () => {
         // A shadow redrawn means something in the scene moved: the shade is found again with it.
         const changed = R.shadowMap.needsUpdate;
         R.render(scene, cam);
         ambientShade.draw(changed);
+        underway.given();
     };
     function dispose() {
         frameHooks.clear();
@@ -122,5 +125,5 @@ export function createViewportResources(cv) {
         R.dispose();
         R.forceContextLoss();
     }
-    return { cv, R, scene, cam, draw, ambientShade, contact, aoTexture, HM, M, wood, decorTexture, boardLight: lighting.boardLight, fabric, softArea, shade, lighting, ground: stage.mesh, stage, frameHooks, followers, renders, dispose };
+    return { cv, R, scene, cam, draw, ambientShade, contact, aoTexture, HM, M, wood, decorTexture, boardLight: lighting.boardLight, fabric, softArea, shade, lighting, ground: stage.mesh, stage, frameHooks, followers, renders, underway, dispose };
 }

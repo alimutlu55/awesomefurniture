@@ -142,7 +142,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const redraws = createRedraws();
         redraws.listen(only => { if (only === 'room') rendering.redrawStudio(); else rendering.build(); });
         createDrawPace({ lifetime, window: dom.host.ownerDocument.defaultView!, canvas: resources.cv, signals: [changes, redraws, resources.renders],
-            draw: (now, dt, calm) => rendering.frame(now, dt, calm) });
+            underway: resources.underway, draw: (now, dt, calm) => rendering.frame(now, dt, calm) });
         const interactionsPort = createModulePort<ReturnType<typeof createEditorGestures>>();
         const interactions = interactionsPort.api;
         const inspectorPort = createModulePort<ReturnType<typeof createInspectorPresenter>>();
