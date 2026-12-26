@@ -11,7 +11,7 @@ export function createDimensionRenderer({ studioCtx, dom, renderState, resources
         const el = document.createElement('div');
         el.className = cls;
         el.textContent = text;
-        decorateDimensionScrubber(el, renderState.renderCabinet?.state);
+        if (el.classList.contains('dimension-scrubber')) decorateDimensionScrubber(el, renderState.renderCabinet.state);
         if (renderState.renderActive) {
             $('#labels').appendChild(el);
             renderState.labs.push({ p, el, owner: renderState.Gr });

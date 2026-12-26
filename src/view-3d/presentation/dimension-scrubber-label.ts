@@ -1,33 +1,26 @@
 import type { FurnitureDesign } from '../../design/domain/furniture/furniture-traits';
-import { MIN_CABINET_DEPTH } from '../../design/domain/wardrobe/cabinet-limits';
-import { furnitureModule, type FurnitureModule } from '../../furniture/domain/furniture';
+import { furnitureModule } from '../../furniture/domain/furniture';
 import { resolveShape } from '../../furniture/domain/wardrobe/shape/wardrobe-shape';
-import { currentLengthUnit } from '../../kit/presentation/length-unit-state';
-import { plainNumber } from '../../kit/presentation/figures';
-import { toCm } from '../../basics/domain/geometry/length-units';
 import { decorateMeasurementBadge } from '../../kit/presentation/components/measurement-badge';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
 /** A dimension label that can be dragged, within the studio's limits. */
 export function createDimensionScrubberLabel({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createDimensionScrubberLabel');
-  /** Cabinet metadata adapts its rulers to the shared measurement control, within the limits of the furniture it
-   * measures (a wall cabinet's width is not a wardrobe's). Without a design: a wardrobe's. Depth only reads, so taps
-   * reach the model: seen from the front its label lies across the fittings, and it is set in Size. */
-  function decorateDimensionScrubber(el: HTMLElement, design?: FurnitureDesign & { d: number }) {
-      if (!el.classList.contains('dimension-scrubber')) return;
+  /** The label of one of a piece's own sizes becomes the shared measurement control, within the limits of the furniture it
+   * measures (a wall cabinet's width is not a wardrobe's). Depth only reads, so taps reach the model: seen from the front
+   * its label lies across the fittings, and it is set in Size. */
+  function decorateDimensionScrubber(el: HTMLElement, design: FurnitureDesign & { d: number }) {
       const key = ['w', 'd', 'h', 'h-left', 'h-right'].find(k => el.classList.contains('scrub-' + k));
       if (!key) return;
-      const height = key.startsWith('h'), top = design && height ? resolveShape(studioCtx, design).top : null;
-      const value = design ? key === 'h-left' ? top![0]!.y : key === 'h-right' ? top![top!.length - 1]!.y
-          : design[key as 'w' | 'h' | 'd'] : toCm(Number(plainNumber(el.textContent?.match(/[\d.,]+/)?.[0] ?? '')), currentLengthUnit());
-      const module: FurnitureModule | null = design ? furnitureModule(design) : null, sizes = design && module ? module.sizes(studioCtx, design) : null;
-      const noun = module ? module.noun.charAt(0).toUpperCase() + module.noun.slice(1) : 'Wardrobe';
-      const [min, max] = sizes ? sizes[height ? 'h' : key as 'w' | 'd'] : key === 'w' ? [80, 400] : key === 'd' ? [MIN_CABINET_DEPTH, 80] : [40, 280];
+      const { top } = resolveShape(studioCtx, design), ends: Partial<Record<string, number>> = { 'h-left': top[0]!.y, 'h-right': top[top.length - 1]!.y };
+      const size = key.charAt(0) as 'w' | 'h' | 'd', value = ends[key] ?? design[size];
+      const module = furnitureModule(design), [min, max] = module.sizes(studioCtx, design)[size];
+      const noun = module.noun.charAt(0).toUpperCase() + module.noun.slice(1);
       el.dataset.scrubDimension = key;
-      decorateMeasurementBadge(el, { id: key, value, orientation: height ? 'vertical' : 'horizontal',
+      decorateMeasurementBadge(el, { id: key, value, orientation: size === 'h' ? 'vertical' : 'horizontal',
           label: key === 'w' ? noun + ' width' : key === 'd' ? noun + ' depth'
               : key === 'h-left' ? noun + ' left height' : key === 'h-right' ? noun + ' right height' : noun + ' height',
-          min: height && !sizes ? 40 : min, max, readOnly: key === 'd' });
+          min, max, readOnly: key === 'd' });
   }
   return { decorateDimensionScrubber };
 }

@@ -1885,6 +1885,7 @@
   "{0:mark}: {1:ui}": "{0}: {1}",
   "{0:mark}, {1:mark}: {2:ui}": "{0}, {1}: {2}",
   "A partition from top to bottom does not go here: {0:ui}": "Buraya boydan boya dikme olmaz: {0}",
+  "The partitions it takes do not fit here: {0:ui}": "Gereken sayıda dikme buraya sığmaz: {0}",
   "{0:mark} stands in front of the {1:ui} on wall {2}": "{0}, {2} duvarındaki şunun önünde: {1}",
   "{0:mark} stands in front of the window on wall {1}": "{0}, {1} duvarındaki pencerenin önünde",
   "{0:mark} stands in front of the door on wall {1}": "{0}, {1} duvarındaki kapının önünde",

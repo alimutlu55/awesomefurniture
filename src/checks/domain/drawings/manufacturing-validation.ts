@@ -33,6 +33,8 @@ import { RULES, type Rule } from './manufacturing-rules/index';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 export type FindingArea = 'geometry' | 'assembly' | 'drawing' | 'export';
+/** What a rule finds that more partitions clear: a shelf longer than its board spans, a door wider than its leaves may be. */
+export type PartitionClears = 'shelf-span' | 'leaf-width';
 export interface ManufacturingFinding {
   readonly id: string;
   readonly severity: 'critical' | 'warning';
@@ -46,8 +48,8 @@ export interface ManufacturingFinding {
   readonly measured?: number;
   /** For an engineering rule: the change that clears it, as a short label ("Add a partition"). */
   readonly fix?: string;
-  /** A partition under the board clears it too, where `fix` is another change (a thicker board). */
-  readonly partition?: true;
+  /** More partitions clear it: what they clear, and whether that is the change `fix` names or another beside it (a thicker board). */
+  readonly partition?: { readonly clears: PartitionClears; readonly only: boolean };
   /** For an engineering rule: the part it is on, by piece mark and the board's index in `pieceBoards`. */
   readonly at?: { readonly mark: string; readonly board?: number };
   /** A pull-out behind sliding doors that does not open all the way: which one, and the changes that free it, best first
