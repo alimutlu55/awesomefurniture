@@ -84,9 +84,7 @@
   "piece-preset:toy-storage": "69dca77d97a7aeb89343d1dad809a1cc37dfe6b98d226a3a08d0a9b926919ae2",
   "piece-preset:changing-unit": "bf64214bddf397438c65778016cb100a79514f667848ae20515ab3b03e892127",
   "piece-preset:bathroom-tall": "a7bf42de64adc565d3898cb7440cacaadb782ad6b925f8c2afcbe5fa035805ec",
-  "piece-preset:mirror-cabinet": "2ce37b61feb86bbbd144787743ba5399acbf152065cfc2b8ca0fbba36e9f2a8b",
-  "kitchen-preset:wine-cooler": "a6468cea86ff6263148d41b51bfbae2bd8151fb96607b25499f4b19364cbc68f",
-  "kitchen-preset:bar-counter": "eb13e4044080f7b44881806c842546bce00ad87a7ee861c2fbb6bc2825e5508e"
+  "piece-preset:mirror-cabinet": "2ce37b61feb86bbbd144787743ba5399acbf152065cfc2b8ca0fbba36e9f2a8b"
  },
  "cases": {
   "front thinner than any board": {

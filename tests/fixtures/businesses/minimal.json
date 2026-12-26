@@ -1198,20 +1198,6 @@
         "wardrobe": 200
       }
     },
-    "wineCoolerPresetWidth": {
-      "min": 150,
-      "max": 1500,
-      "defaults": {
-        "kitchen": 300
-      }
-    },
-    "barCounterPresetHeight": {
-      "min": 700,
-      "max": 1000,
-      "defaults": {
-        "kitchen": 1000
-      }
-    },
     "liftPresetWidth": {
       "min": 300,
       "max": 1500,
@@ -3294,8 +3280,6 @@
         "laundry-wall"
       ],
       "declined": [
-        "wine-cooler",
-        "bar-counter",
         "bins"
       ],
       "defaults": {

@@ -52,10 +52,7 @@ export interface FurnitureCatalog {
 }
 
 /** Made for ready-made rooms and by an assistant, and not in the catalogue yet: no picture of them has been taken. */
-const NOT_SHOWN: { readonly categories: readonly FurnitureCategoryId[]; readonly presets: readonly string[] } = {
-  categories: ['display-cabinets', 'bookcases', 'desks', 'benches', 'cupboards', 'kids-storage', 'bathroom-cabinets'],
-  presets: ['wine-cooler', 'bar-counter', 'oven-tower'],
-};
+const NOT_SHOWN: readonly FurnitureCategoryId[] = ['display-cabinets', 'bookcases', 'desks', 'benches', 'cupboards', 'kids-storage', 'bathroom-cabinets'];
 /** What says most about its category, where that is not the first piece in it. */
 const FACES: readonly string[] = ['kitchen-drawers', 'kitchen-laundry-tower', 'piece-dressing-double'];
 
@@ -71,7 +68,7 @@ function offeredPieces(studioCtx: StudioContext, offer: FurnitureOffer): Catalog
   const shapes = !offer.offersKind('wardrobe') ? [] : offer.shapes.map(({ id, label, item }): CatalogPiece => ({
     key: 'shape-' + id, photo: 'shape-' + id, name: label === item.name ? item.asPiece ?? label : label, description: item.description, category: 'wardrobe', empty: true, start: { shape: id },
   }));
-  const storage = offer.storagePresets.filter(preset => !NOT_SHOWN.categories.includes(preset.category));
+  const storage = offer.storagePresets.filter(preset => !NOT_SHOWN.includes(preset.category));
   const pieces = storage.map((preset): CatalogPiece => ({
     key: 'piece-' + preset.id, ...photo('piece-' + preset.id, !!preset.basedOn), name: preset.name, description: preset.description, category: preset.category, size: storagePieceSize(studioCtx, preset.id), empty: false, start: { preset },
   }));
@@ -81,7 +78,7 @@ function offeredPieces(studioCtx: StudioContext, offer: FurnitureOffer): Catalog
 }
 
 function kitchenPieces(studioCtx: StudioContext, offer: FurnitureOffer): CatalogPiece[] {
-  const presets = offer.kitchenPresets.map(entry => entry.item).filter(preset => !NOT_SHOWN.presets.includes(preset.key));
+  const presets = offer.kitchenPresets.map(entry => entry.item);
   const piece = (preset: CabinetPreset, empty: boolean): CatalogPiece => {
     const { w, h, d } = stampNewPiece(studioCtx, createKitchenDesign(studioCtx, preset.unit, preset.key, empty), kitchenUnitStart(studioCtx, preset).own).design;
     const own = isOwnUnitPreset(preset), key = 'kitchen-' + preset.key + (empty ? '-empty' : '');

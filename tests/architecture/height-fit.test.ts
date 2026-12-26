@@ -52,8 +52,9 @@ test('a cabinet made higher for a bar stays', () => {
   const { scene, commands } = editor();
   const base = commands.addKitchenUnit('base', { beside: false })!;
   commands.addKitchenUnit('drawers');
-  const bar = commands.addKitchenUnit('bar-counter', { beside: false })!;
+  const bar = commands.addKitchenUnit('base', { beside: false })!;
   bar.x = 300;
+  bar.state.h = 100;
   const { step, scene: now } = fitted(scene, base, 91);
   assert.equal(step.pieces.length, 2);
   assert.equal(now.wardrobes.find(piece => piece.id === bar.id)!.state.h, 100);

@@ -39,11 +39,11 @@ const shape = (p: typeof STARTING_PARAMETERS[number]) => ({
   read: p.readAtCreation ?? false,
 });
 
-test('starting sizes · a hundred parameters: eighty-one starting sizes, twelve preset sizes, one wall unit height, six hanging heights', () => {
+test('starting sizes · ninety-eight parameters: eighty-one starting sizes, ten preset sizes, one wall unit height, six hanging heights', () => {
   // B81's four dressing presets brought three starting sizes each: 35 became 47; C5's hung sideboard and TV unit two more;
   // the ready-made rooms' fifteen storage pieces three each and four hanging heights (wall shelves, wall cupboard, tall
-  // bathroom cabinet, mirror cabinet): 98; the wine cooler's width and the bar-height cabinet's height: 100.
-  assert.equal(STARTING_PARAMETERS.length, 100);
+  // bathroom cabinet, mirror cabinet): 98.
+  assert.equal(STARTING_PARAMETERS.length, 98);
   const wardrobe = createInitialDesign();
   // Starting sizes: from each size kind, its platform, today's new wardrobe, the unit's registry size or the storage
   // preset's size (B53).
@@ -77,7 +77,7 @@ test('starting sizes · a hundred parameters: eighty-one starting sizes, twelve 
       fallback: own * 10, read: true };
   }) : []);
   assert.deepEqual(PRESET_SIZE_PARAMETERS.map(shape), sized);
-  assert.deepEqual(PRESET_SIZE_PARAMETERS.map(p => `${p.key} ${p.fallback(wardrobe, PLATFORM_STUDIO)}`), ['wineCoolerPresetWidth 300', 'barCounterPresetHeight 1000', 'liftPresetWidth 800', 'liftPresetHeight 400',
+  assert.deepEqual(PRESET_SIZE_PARAMETERS.map(p => `${p.key} ${p.fallback(wardrobe, PLATFORM_STUDIO)}`), ['liftPresetWidth 800', 'liftPresetHeight 400',
     'microwavePresetWidth 600', 'microwavePresetHeight 480', 'hoodPresetWidth 600', 'hoodPresetHeight 400', 'cargoPresetWidth 300',
     'cornerPresetWidth 1000', 'cargoTallPresetWidth 400', 'fridgeTallPresetHeight 1900']);
   // The wall unit's height: 1000–2000 mm, today's 142 cm.
@@ -376,8 +376,7 @@ test('starting sizes · every preset at its unit\'s lowest and highest height la
     }));
   assert.deepEqual(table.filter(row => row.result === 'broken'), []);
   assert.deepEqual(table.filter(row => row.result === 'refused').map(row => `${row.preset} ${row.h}`),
-    // The wine cooler, like the dishwasher, is an appliance of a usual height that does not fit the lowest base unit.
-    ['oven-under 70', 'dishwasher 70', 'fridge-under 70', 'wine-cooler 70', 'microwave 35',
+    ['oven-under 70', 'dishwasher 70', 'fridge-under 70', 'microwave 35',
       // B80: a washer or dryer under the worktop, and the tower's two machines, do not fit their unit's lowest inside.
       'laundry-washer 70', 'laundry-dryer 70', 'laundry-tower 150']);
 });
