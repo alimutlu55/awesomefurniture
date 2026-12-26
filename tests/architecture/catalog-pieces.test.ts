@@ -19,7 +19,7 @@ const withCategories = (change: (own: { id: string; item: object }[]) => object[
 
 test('every category that has pieces to show, with how many, and the groups of the kitchen', () => {
   assert.deepEqual(catalog.pages.map(said), ['Wardrobes 8', 'Chests of drawers 2', 'Sideboards and TV units 3', 'Shoe cabinets 2',
-    'Kitchen cabinets 25 (Base cabinets 10, Wall cabinets 5, Tall cabinets 5, Strips and panels 2, Empty carcasses 3)', 'Laundry 8', 'Dressings 5']);
+    'Kitchen cabinets 26 (Base cabinets 10, Wall cabinets 5, Tall cabinets 6, Strips and panels 2, Empty carcasses 3)', 'Laundry 8', 'Dressings 5']);
 });
 
 test('the rooms to filter by are those a category is made for, by itself', () => {
@@ -46,8 +46,8 @@ test('a group in a group needs one entry in the tree: its pieces count in every 
   // The tall cabinets a level further down.
   const nested = catalogOf(withCategories(own => own.map(category => category.id !== 'kitchen-tall' ? category : entry('kitchen-tall', 'Tall cabinets', { parent: 'kitchen-high', rooms: [] }))
     .concat(entry('kitchen-high', 'High cabinets', { parent: 'kitchen', rooms: [] }))));
-  assert.match(said(pageOf('kitchen', nested)), /High cabinets 5 \(Tall cabinets 5\)/);
-  assert.equal(pageOf('kitchen', nested).pieces.length, 25);
+  assert.match(said(pageOf('kitchen', nested)), /High cabinets 6 \(Tall cabinets 6\)/);
+  assert.equal(pageOf('kitchen', nested).pieces.length, 26);
 });
 
 test('a category that is not offered: a group\'s pieces go to the one over it, a tile\'s are not shown', () => {
@@ -56,7 +56,7 @@ test('a category that is not offered: a group\'s pieces go to the one over it, a
     return key === 'furniture-categories' ? offered.filter(category => !ids.includes(category.id)) : offered;
   } }) as unknown as StudioContext;
   const kitchen = pageOf('kitchen', catalogOf(without('kitchen-wall')));
-  assert.deepEqual([kitchen.pieces.length, kitchen.groups.length], [25, 4]);
+  assert.deepEqual([kitchen.pieces.length, kitchen.groups.length], [26, 4]);
   assert.ok(!catalogOf(without('chests')).pages.some(page => page.pieces.some(piece => piece.key === 'piece-chest')));
 });
 

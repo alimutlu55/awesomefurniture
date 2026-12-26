@@ -88,7 +88,7 @@ try {
   assert.deepEqual(await catalog.locator('[data-fc-category]').evaluateAll(nodes=>nodes.map(n=>n.dataset.fcCategory)),
     ['wardrobe','chests','sideboards','shoe-cabinets','kitchen','laundry','dressings']);
   await catalog.locator('[data-fc-category=kitchen]').click();
-  assert.equal(await page.locator('[data-add-kitchen=oven-tower]:visible').count(),0);
+  assert.equal(await page.locator('[data-fc-add=kitchen-oven-tower]:visible').count(),1);
   assert.deepEqual(errors,[]);
   console.log('Gallery, editable room, Skip and Add furniture passed.');
 } finally { await browser.close(); }

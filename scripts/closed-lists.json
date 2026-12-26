@@ -701,11 +701,8 @@
     }
   },
   "src/furniture/domain/catalog-pieces.ts": {
-    "categories": {
+    "NOT_SHOWN": {
       "platform": "The platform categories whose pieces have no picture in Add furniture yet. A business narrows what is offered through furniture-categories and piece-presets (B23, B24)."
-    },
-    "presets": {
-      "platform": "The platform's kitchen presets that have no picture in Add furniture yet. A business narrows what is offered through kitchen-presets."
     }
   }
 }

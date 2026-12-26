@@ -37,8 +37,6 @@ export const KITCHEN_PRESETS = [
   { key: 'hob-top', unit: 'hob-top', name: 'Hob', parts: [] },
   { key: 'dishwasher', unit: 'base', name: 'Dishwasher', parts: [['dishwasher', 1]] },
   { key: 'fridge-under', unit: 'base', name: 'Under-counter fridge', parts: [['fridge', 1]] },
-  { key: 'wine-cooler', unit: 'base', name: 'Wine cooler', parts: [['wine', 1]], size: { w: 30 } },
-  { key: 'bar-counter', unit: 'base', name: 'Bar-height cabinet', parts: [], size: { h: 100 } },
   { key: 'upper', unit: 'upper', name: 'Wall cabinet', parts: [] },
   { key: 'shelf', unit: 'shelf', name: 'Wall shelf', parts: [] },
   { key: 'lift', unit: 'upper', name: 'Lift-up wall cabinet', parts: [['flap', 1]], size: { w: 80, h: 40 } },
@@ -105,10 +103,11 @@ export function createKitchenFiller(studioCtx: StudioContext, from: EditorDesign
 
 
 
-/** Whether a unit stands at a height its preset gave it for a reason of its own (a bar), not at its kind's usual one: read
- * from the unit as it is, which does not keep the preset it came from. */
-export const atPresetHeight = (design: Pick<EditorDesign, 'unit' | 'h' | 'secs'>) => KITCHEN_PRESETS.some(preset => preset.unit === design.unit
-  && presetSize(preset).h === design.h && (preset.parts as readonly (readonly [string, ...unknown[]])[]).map(([kind]) => kind).join() === design.secs.flat().map(item => item.k).join());
+/** The height a base cabinet is made to for a counter to stand at, cm. */
+const BAR_HEIGHT = 100;
+/** Whether a unit is a bar: an empty base cabinet at bar height, made higher than the worktop on purpose. Read from the
+ * unit as it is. */
+export const atBarHeight = (design: Pick<EditorDesign, 'unit' | 'h' | 'secs'>) => design.unit === 'base' && design.h === BAR_HEIGHT && !design.secs.flat().length;
 
 /** A new kitchen unit with the contents of a preset (or the unit's plain storage), or `empty`. */
 export function createKitchenDesign(studioCtx: StudioContext, unitKey: KitchenUnitKey, presetKey?: string, empty = false): EditorDesign {
