@@ -4,6 +4,7 @@ import type { ChosenLeaf, SelectionChange } from '../../editing/application/sele
 import { type DoorArea } from '../../furniture/domain/wardrobe/door-leaf';
 import { doorColumns, topAt, type DoorColumn } from '../domain/door-choices';
 import { doorOffers } from '../domain/door-offers';
+import { partedKey } from '../domain/door-shelves';
 import { ownedFrontProblem } from '../../furniture/domain/wardrobe/door-shaping';
 import { parseLeafKey } from '../../furniture/domain/wardrobe/front-styles';
 import { requireStudioCtx, type StudioContext } from '../../catalogue/domain/studio-context';
@@ -137,7 +138,8 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
   /** The boards a chosen door too large asks for; false when `key` is neither. */
   function act(key: string): boolean {
     const at = (key === 'leaf-divide' || key === 'leaf-shelf') && selectionState.leaf && parseLeafKey(selectionState.leaf.key);
-    return !!at && place(at.bay + '.' + at.row, key === 'leaf-divide' ? 'divider' : 'shelf');
+    const piece = ports.piece();
+    return !!at && !!piece && place(partedKey(studioCtx, piece, ports.widths(), at.bay + '.' + at.row), key === 'leaf-divide' ? 'divider' : 'shelf');
   }
   /** The column under a pointer on the chosen piece's front. */
   function columnAt(event: PointerEvent): string | null {

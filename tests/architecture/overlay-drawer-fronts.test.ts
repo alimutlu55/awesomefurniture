@@ -57,7 +57,7 @@ test('overlay drawer fronts · a door put over a drawer makes it an inner front 
   assert.ok(behind().behindDoor && !behind().overlay && behind().note === 'finger grip', 'behind its door: an inner front with a finger grip');
   assert.ok(behind().z1 <= state.d, 'set inside the carcass');
   clean(state);
-  const doors = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => widths(state), run: (fn: () => void) => fn(), report: (m: string) => said.push(m), items: platform, limits: platform.limits } as never);
+  const doors = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => widths(state), run: (fn: () => void) => fn(), step: (fn: () => void) => fn(), report: (m: string) => said.push(m), items: platform, limits: platform.limits } as never);
   const leaf = cabinetDoorLeaves(PLATFORM_STUDIO, state, widths(state)).find(l => l.bay === bay)!, key = leafKey(leaf.bay, leaf.row, 0);
   assert.notEqual(doors.takeDoorOff(key), null, said.join('; '));
   assert.ok(!behind().behindDoor && behind().overlay, 'on show: an overlay front');
