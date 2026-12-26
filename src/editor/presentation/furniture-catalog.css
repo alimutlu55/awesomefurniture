@@ -19,10 +19,10 @@
   display:flex;flex:none;gap:7px;overflow-x:auto;padding:2px;scroll-padding:2px;scrollbar-width:thin;scrollbar-color:#91887660 transparent
  }
  #app .fc-rooms button{
-  order:var(--at,0);flex:none;min-height:38px;height:auto;padding:0 13px;border:0;border-radius:22px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);
-  color:inherit;font:inherit;font-size:13px;font-weight:550;cursor:pointer
+  order:var(--at,0);flex:none;min-height:38px;height:auto;padding:0 13px;border:0;border-radius:var(--bar-round);background:none;
+  color:var(--bar-mute);font:inherit;font-size:13px;font-weight:500;cursor:pointer
  }
- #app .fc-rooms button[aria-pressed="true"]{background:var(--ink);box-shadow:none;color:var(--panel)}
+ #app .fc-rooms button[aria-pressed="true"]{background:var(--bar-seen);color:var(--bar-seen-ink)}
  :is(.fc-title,.card-rail>b){font-size:15px;font-weight:650;letter-spacing:-.02em}
  .fc-title{margin:4px 0 0}
  .fc-path{margin-top:-8px;font-size:11px;color:var(--mute,#76736c)}
