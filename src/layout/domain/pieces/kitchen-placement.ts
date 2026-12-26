@@ -3,7 +3,7 @@ import { boxesOverlap } from '../../../basics/domain/geometry/box-collision';
 import { wallFace } from '../../../design/domain/studio/studio';
 import { roomOfWall } from '../../../room/domain/room-polygons';
 import { placeAgainstWall } from '../../../room/domain/studio/studio-placement';
-import { studioPlacementObstacles } from '../../../room/domain/studio-obstacles';
+import { studioPlacementObstacles } from './room-things';
 import type { CabinetData } from './cabinet-piece';
 import type { Room } from './piece-model';
 
@@ -33,12 +33,12 @@ export function placeNearKitchenRun<T extends CabinetData>(studioCtx: StudioCont
  * the wall in view first, nearest the point in view, then the others from the longest, from their middle outwards. Null
  * when no wall has a place. `fits` works out every board of every piece, so it is asked only where the plain boxes of what
  * stands there leave the place free: asked everywhere, it froze a full kitchen for many seconds. */
-export function placeOnFreeWall<T extends CabinetData>(room: Room, cabinet: T, fits: (candidate: T) => boolean, view: { readonly wallId?: string | undefined; readonly near?: number | undefined } = {}): T | null {
+export function placeOnFreeWall<T extends CabinetData>(studioCtx: StudioContext, room: Room, cabinet: T, fits: (candidate: T) => boolean, view: { readonly wallId?: string | undefined; readonly near?: number | undefined } = {}): T | null {
   const studio = room.studio;
   if (!studio) return null;
   const inView = roomOfWall(studio, view.wallId), y = cabinet.y ?? 0, length = (wall: typeof studio.walls[number]) => wall.id === view.wallId ? Infinity : wallFace(studio, wall)?.length ?? 0;
   const walls = studio.walls.filter(wall => !inView || inView.walls.includes(wall.id)).sort((a, b) => length(b) - length(a));
-  const standing = [...studioPlacementObstacles(studio), ...room.cabinets ?? []];
+  const standing = [...studioPlacementObstacles(studioCtx, studio), ...room.cabinets ?? []];
   const at = (pose: Pose | { x: number; z: number; angle: number }): T => ({ ...cabinet, ...pose, y });
   for (const wall of walls) {
     const pose = placeAgainstWall(studio, cabinet.state, spot => {

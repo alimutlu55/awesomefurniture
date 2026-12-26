@@ -1,5 +1,4 @@
-import { obstacles } from '../../../layout/domain/drawings/obstacles';
-import { thingsInRoom } from '../drawings/walking-space';
+import { inTheWay } from '../../../layout/domain/drawings/obstacles';
 import { type PracticeFinding, practiceFindings, PRACTICE_RULES, toldOnce } from '../practice/practice-rules';
 import { outlineRoom, type RoomOutline } from '../practice/read-room';
 import { hobPlacesAlong } from '../../../layout/domain/kitchen/hob-along';
@@ -22,7 +21,7 @@ const WHY = new Map(PRACTICE_RULES.map(rule => [rule.key, rule.why]));
 
 /** What makes room for a front that has none: the piece, or the one facing it, moved back where it stands free. */
 function roomFor(studioCtx: StudioContext, model: BuildModel, room: RoomOutline, pieces: readonly number[]): Fix[] {
-  const solids = [...obstacles(studioCtx, model.input.studio, model.placed), ...thingsInRoom(model.input.studio)];
+  const solids = inTheWay(studioCtx, 'person', model.input.studio, model.placed);
   for (const id of pieces) {
     const facts = room.pieces.find(p => p.id === id), piece = model.placed.find(p => p.id === id), by = facts?.stopped?.by ?? facts?.inFrontBy;
     const fix = piece && by !== undefined && moveClear(studioCtx, model, solids, piece, by);

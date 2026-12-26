@@ -1,4 +1,4 @@
-import { obstacles } from '../../src/layout/domain/drawings/obstacles';
+import { inTheWay } from '../../src/layout/domain/drawings/obstacles';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { createFrontMotionState } from '../../src/view-3d/presentation/front-motion-state';
 import { test } from 'node:test';
@@ -26,7 +26,7 @@ test('Make stops a drawer before the cabinet across the aisle', () => {
   assert.ok(motion?.kind === 'slide');
   const frontZ = piece.boards[index]!.z1 - design.d / 2;
   const neighborZ = neighbor.z - neighbor.design.d / 2;
-  const path = makeFrontTravel(piece, obstacles(PLATFORM_STUDIO, undefined, placePieces(PLATFORM_STUDIO, input)));
+  const path = makeFrontTravel(piece, inTheWay(PLATFORM_STUDIO, 'front', undefined, placePieces(PLATFORM_STUDIO, input)));
   const travel = path(1)[index]!;
   assert.ok(travel > 0 && travel < 1);
   assert.ok(Math.abs(frontZ + motion.by * travel - neighborZ) < .1, 'the drawer stops at the neighboring cabinet');
@@ -70,7 +70,7 @@ test('a drawer stops at its own door when a room obstacle limits the swing', () 
   const piece = makePiece(PLATFORM_STUDIO, { pieces: [hinged] }, hinged.id)!;
   const drawer = piece.boards.findIndex(b => b.name === 'Drawer front'), door = piece.boards.findIndex(b => b.name === 'Door');
   const [blocker] = frontSolids([{ x0: 20, x1: 25, y0: 100, y1: 140, z0: 36, z1: 41 }], cabinet);
-  const end = makeFrontTravel(piece, [{ ...blocker!, key: 'wall', group: 'wall', owners: [] }])(1);
+  const end = makeFrontTravel(piece, [{ ...blocker!, of: { family: 'wall', id: 'w1' }, name: 'wall', group: 'w1', owners: [] }])(1);
   assert.ok(end[door]! > 0 && end[door]! < .15, 'the door only opens partway');
   assert.ok(end[drawer]! > 0 && end[drawer]! < .15, 'the drawer stops at the door below the wall obstruction');
 });

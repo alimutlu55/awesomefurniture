@@ -1,14 +1,7 @@
 import type { DrawingInput, PlacedPiece } from '../../../furniture/domain/placed-piece';
 import { unitAxes } from '../../../basics/domain/geometry/turned';
-import { footprint, group, type Obstacle, obstacles } from '../../../layout/domain/drawings/obstacles';
+import { group, inTheWay, type Obstacle } from '../../../layout/domain/drawings/obstacles';
 import { local } from '../../../basics/domain/drawings/plan-point';
-import type { Studio } from '../../../design/domain/studio/studio';
-import { fixtureKind } from '../../../design/domain/studio/fixtures/fixture-kinds';
-import { fixturePlace } from '../../../room/domain/fixtures/fixture-place';
-import { furnishingKind } from '../../../design/domain/studio/furnishings/furnishing-kinds';
-import { furnishingSolid, isFlat } from '../../../room/domain/furnishings/furnishing-place';
-import { wallAgainst } from '../../../room/domain/scene-gaps';
-import type { Obstacle as SolidBox } from '../../../room/domain/studio-obstacles';
 import { standsInRuns } from '../../../design/domain/furniture/furniture-traits';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { type P, mm } from '../../../basics/domain/drawings/drawing';
@@ -42,25 +35,6 @@ export const floorNeeded = (a: Turned, b: Turned | undefined) => workedBetween(a
 
 export interface Clearance { piece: PlacedPiece; target: Obstacle; from: P; to: P; distance: number }
 
-/** What stands in the room beside the pieces: furnishings that stand up (not a rug) and fixtures. One a person moves aside
- * (a stool) is in the way of a front, never of walking. */
-export function thingsInRoom(studio: Studio | undefined): Obstacle[] {
-  if (!studio) return [];
-  const thing = (key: string, name: string, solid: SolidBox, rest: Pick<Obstacle, 'circulation' | 'endsAtWall'>): Obstacle => ({ key, group: key, name, owners: [],
-    points: footprint(solid, solid.state.w, solid.state.d), bottom: solid.y, top: solid.y + solid.state.h, facing: unitAxes(solid.angle).v, ...rest });
-  return [
-    ...(studio.furnishings ?? []).filter(f => !isFlat(f)).map(f => {
-      const kind = furnishingKind(f.kind), solid = furnishingSolid(f);
-      return thing(solid.id, (kind?.name ?? 'furnishing').toLowerCase(), solid, { circulation: !kind?.movesAside,
-        endsAtWall: !kind?.use.sides && !!wallAgainst({ x: f.x, z: f.z, angle: f.angle, d: f.depth }, studio) });
-    }),
-    ...(studio.fixtures ?? []).flatMap(f => {
-      const place = fixturePlace(studio, f);
-      return place ? [thing('fixture:' + f.id, (fixtureKind(f.kind)?.name ?? 'fixture').toLowerCase(), place.solid, { circulation: place.solid.y < .5, endsAtWall: true })] : [];
-    }),
-  ];
-}
-
 /** Clip a convex polygon against a half-plane. Distances and vertices are in drawing millimetres. */
 function clip(points: readonly P[], distance: (p: P) => number): P[] {
   const out: P[] = [];
@@ -90,7 +64,8 @@ export function nearestAhead(shape: readonly P[], half: number, least = 0): P | 
   return polygon.length ? polygon.reduce((a, b) => b.y < a.y ? b : a) : undefined;
 }
 
-/** Minimum over the entire front width, including obstacle corners between the old three sample rays. */
+/** Minimum over the entire front width, including obstacle corners between the old three sample rays. `solids`: what is in a
+ * person's way (inTheWay). */
 export function clearance(p: PlacedPiece, solids: readonly Obstacle[], bounds: Bounds = facesBack): Clearance | undefined {
   const { u, v } = unitAxes(p.angle), front = local(p, 0, p.design.d / 2), half = mm(p.design.w) / 2 - 1;
   const overhang = Math.max(0, ...solids.filter(s => s.owners.includes(p.id)).flatMap(s => s.points)
@@ -101,7 +76,7 @@ export function clearance(p: PlacedPiece, solids: readonly Obstacle[], bounds: B
   const world = (q: P): P => ({ x: origin.x + q.x * u.x + q.y * v.x, y: origin.y - q.x * u.z - q.y * v.z });
   let best: Clearance | undefined;
   for (const target of solids) {
-    if (target.owners.includes(p.id) || target.group === group(p) || !target.circulation) continue;
+    if (target.owners.includes(p.id) || target.group === group(p)) continue;
     if (!bounds(p, target)) continue;
     const nearest = nearestAhead(target.points.map(project), half);
     if (!nearest) continue;
@@ -145,6 +120,6 @@ export const narrowWays = (pieces: readonly PlacedPiece[], solids: readonly Obst
 export function tightInFront(studioCtx: StudioContext, input: DrawingInput, id: number): boolean {
   const pieces = placePieces(studioCtx, input), piece = pieces.find(p => p.id === id);
   if (!piece || !stoodAt(piece)) return false;
-  const gap = clearance(piece, [...obstacles(studioCtx, input.studio, pieces), ...thingsInRoom(input.studio)], walkedPast);
+  const gap = clearance(piece, inTheWay(studioCtx, 'person', input.studio, pieces), walkedPast);
   return !!gap && tooNarrow(pieces, gap);
 }

@@ -1,6 +1,6 @@
 import type { DrawingInput } from '../../furniture/domain/placed-piece';
 import { unitAxes } from '../../basics/domain/geometry/turned';
-import { obstacles } from '../../layout/domain/drawings/obstacles';
+import { inTheWay } from '../../layout/domain/drawings/obstacles';
 import { pieceBoards } from '../../furniture/domain/boards/piece-boards';
 import type { Object3D } from 'three';
 import { meshBoundsIn } from './frame-geometry';
@@ -140,7 +140,7 @@ export function createFrontAnimation(studioCtx: StudioContext, fronts: FrontMoti
         const owner = byId.get(pivot.userData.wardrobe);
         return boxes && owner ? frontSolids(boxes, owner) : [];
       });
-      path = solveFrontTravel(parts, [...fixed, ...hingeSolids], obstacles(studioCtx, input.studio, placed), desired, from);
+      path = solveFrontTravel(parts, [...fixed, ...hingeSolids], inTheWay(studioCtx, 'front', input.studio, placed), desired, from);
     }
     elapsed = advance >= 1 || elapsed + advance > end - .001 ? end : elapsed + advance;
     const values = path(eased(Math.min(1, elapsed)));

@@ -44,7 +44,8 @@ test('a 1000 mm sloping wardrobe door retains its roof polygon, not the bounding
   const design: EditorDesign = { ...createInitialDesign(), w: 100, h: 220, n: 1, wt: [1], secs: [[]], doors: 'hinged', shape: { template: 'sloped', top: [{x:0,y:220},{x:100,y:160}] } };
   const doors = make(design)!.boards.filter(b => b.stock === 'door');
   assert.ok(doors.length);
-  doors.forEach((b,i) => doorTop(PLATFORM_STUDIO,design,b.x0, b.x1).forEach((p,j) => exact(p.y*10, [[2197.4,1898.6],[1897.4,1598.6]][i]![j]!, 'literal door roof')));
+  // 2.6 mm under the top, and 18 more at 60 in 100: a door's corner comes 30 mm over as it opens (opening-shape.ts).
+  doors.forEach((b,i) => doorTop(PLATFORM_STUDIO,design,b.x0, b.x1).forEach((p,j) => exact(p.y*10, [[2179.4,1880.6],[1879.4,1580.6]][i]![j]!, 'literal door roof')));
   for (const b of doors) {
     assert.ok(b.outline, 'sloping door has a machinable outline');
     for (const p of doorTop(PLATFORM_STUDIO, design, b.x0, b.x1)) exact(heightsAt(b, p.x)[1]*10, p.y*10, 'door roof');

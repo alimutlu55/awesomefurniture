@@ -7,7 +7,7 @@ import type { SlidingRemedy } from '../../../furniture/domain/geometry/wardrobe-
 import { makePlacedPiece } from '../../../build/domain/make-parts';
 import { installationSolid, localSolid } from '../../../furniture/domain/kitchen/installation-parts';
 import { createCabinetGeometry } from '../../../layout/domain/geometry/cabinet-geometry.js';
-import { studioObstacles } from '../../../room/domain/studio-obstacles';
+import { studioObstacles } from '../../../layout/domain/pieces/room-things';
 import { piecefronts } from '../../../furniture/domain/drawings/fronts';
 import { ventilationGrille } from '../../../furniture/domain/kitchen/ventilation';
 import { cornerFaceStrips, cornerFaceWidths } from '../../../furniture/domain/boards/corner-widths';
@@ -33,8 +33,9 @@ import { RULES, type Rule } from './manufacturing-rules/index';
 
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
 export type FindingArea = 'geometry' | 'assembly' | 'drawing' | 'export';
-/** What a rule finds that more partitions clear: a shelf longer than its board spans, a door wider than its leaves may be. */
-export type PartitionClears = 'shelf-span' | 'leaf-width';
+/** What a rule finds that more partitions clear: a shelf longer than its board spans, a door wider than its leaves may be, a
+ * leaf with no side to open on under a slope. */
+export type PartitionClears = 'shelf-span' | 'leaf-width' | 'overhead';
 export interface ManufacturingFinding {
   readonly id: string;
   readonly severity: 'critical' | 'warning';
@@ -57,6 +58,8 @@ export interface ManufacturingFinding {
   readonly sliding?: { readonly bay: number; readonly item: number; readonly remedies: readonly SlidingRemedy[] };
   /** A door that meets something: the whole degrees it opens first. */
   readonly opens?: number;
+  /** The door that opens hung on its other side: its key (front-styles.ts leafKey), and that side. */
+  readonly hang?: { readonly leaf: string; readonly side: 'left' | 'right' };
   /** The size (cm) that clears it, where the fix is resizing the piece (a deeper wardrobe for hangers). */
   readonly resize?: { readonly d: number };
   /** The filler strip (cm) that clears it, on the side of the piece it goes on (wardrobe/wall-strips.ts). */
@@ -80,7 +83,7 @@ const finite = (...values: number[]) => values.every(v => Number.isFinite(v));
 /** Pieces in the same place, taller than their room, or with a size that is not a real length. */
 function geometryFindings(studioCtx: StudioContext, studio: Studio | undefined, pieces: readonly PlacedPiece[]): ManufacturingFinding[] {
   const out: ManufacturingFinding[] = [];
-  const walls = createCabinetGeometry(studioCtx, () => [], () => studioObstacles(studio));
+  const walls = createCabinetGeometry(studioCtx, () => [], () => studioObstacles(studioCtx, studio));
   for (const p of pieces) {
     if (p.id < 0 && walls.cabinetCollides(installationSolid(studioCtx, { ...p, state: p.design }))) out.push({
       id: 'panel-room:' + p.mark, severity: 'critical', area: 'geometry', marks: [p.mark],

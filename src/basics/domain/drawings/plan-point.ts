@@ -10,6 +10,10 @@ export function local(p: { readonly x: number; readonly z: number; readonly angl
   return plan(p.x + u.x * s + v.x * t, p.z + u.z * s + v.z * t);
 }
 
+/** The corners of what is `w` wide and `d` deep about that middle: back left, back right, front right, front left. */
+export const footprint = (p: { readonly x: number; readonly z: number; readonly angle: number }, w: number, d: number): P[] =>
+  [local(p, -w / 2, -d / 2), local(p, w / 2, -d / 2), local(p, w / 2, d / 2), local(p, -w / 2, d / 2)];
+
 /** An arc from the closed position to `degrees` open, sampled every 5 degrees (and at its end); the same polyline reaches
  * SVG and vector PDF. Past 90 degrees it swings back behind the hinge. */
 export function swingArc(at: (s: number, t: number) => P, hinge: number, front: number, radius: number, sign: 1 | -1, degrees: number): P[] {

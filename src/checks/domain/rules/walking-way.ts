@@ -1,13 +1,17 @@
 import type { PlacedPiece } from '../../../furniture/domain/placed-piece';
 import { unitAxes } from '../../../basics/domain/geometry/turned';
-import { footprint, group, type Obstacle } from '../../../layout/domain/drawings/obstacles';
+import { group, inTheWay, type Obstacle } from '../../../layout/domain/drawings/obstacles';
 import { overlapDepth } from '../../../basics/domain/drawings/overlap';
-import { local } from '../../../basics/domain/drawings/plan-point';
+import { footprint, local } from '../../../basics/domain/drawings/plan-point';
+import { common } from '../../../basics/domain/geometry/outline-overlap';
+import { heightOver } from '../../../basics/domain/geometry/height-over';
+import { sameKey } from '../../../layout/domain/pieces/piece-model';
 import { mm } from '../../../basics/domain/drawings/drawing';
 import { type Clearance, clearance, floorNeeded, narrowWays, pieceAcross, turnBetween, walkedPast, workedBetween } from '../drawings/walking-space';
 import { standsInRuns, takesSlidingDoors } from '../../../design/domain/furniture/furniture-traits';
 import { kitchenRuns } from '../../../furniture/domain/kitchen/kitchen-runs';
-import { studioPlacementObstacles } from '../../../room/domain/studio-obstacles';
+import { studioPlacementObstacles } from '../../../layout/domain/pieces/room-things';
+import { boxSolid, type Solid } from '../../../room/domain/collidable';
 import { wallAgainst } from '../../../room/domain/scene-gaps';
 import type { BuildModel } from '../../../build/domain/build-model';
 import { type EngineFinding, type Fix, showPiece } from './engine-rules';
@@ -27,9 +31,9 @@ export interface Opening { readonly what: 'door' | 'drawer' | 'shelves'; readonl
 const cm = (millimetres: number) => String(Math.round(millimetres) / 10), whole = (millimetres: number) => String(Math.round(millimetres / 10));
 const pairOf = (gap: Clearance) => [group(gap.piece), gap.target.group].sort().join('|');
 /** A furnishing or a fixture: neither a piece nor part of the room itself. */
-const isThing = (target: Obstacle) => /^(furnishing|fixture):/.test(target.key);
+const isThing = (target: Obstacle) => target.of.family === 'furnishing' || target.of.family === 'fixture';
 /** What a person calls it: a piece by its mark, anything else by its name ("the bed"). */
-export const called = (model: BuildModel, target: Obstacle, from: PlacedPiece): string => pieceAcross(model.placed, { target, to: local(from, 0, 0) })?.mark ?? 'the ' + (target.name ?? 'wall');
+export const called = (model: BuildModel, target: Obstacle, from: PlacedPiece): string => pieceAcross(model.placed, { target, to: local(from, 0, 0) })?.mark ?? 'the ' + target.name;
 
 /** The pieces that move as one with `piece`: a kitchen run's units with their panels and what stands on the worktop. */
 function movesWith(studioCtx: StudioContext, model: BuildModel, piece: PlacedPiece): PlacedPiece[] {
@@ -45,11 +49,12 @@ function movesWith(studioCtx: StudioContext, model: BuildModel, piece: PlacedPie
 function moveBack(studioCtx: StudioContext, model: BuildModel, solids: readonly Obstacle[], piece: PlacedPiece, by: number): Fix | null {
   const { studio } = model.input, members = movesWith(studioCtx, model, piece), ids = new Set(members.map(p => p.id)), { v } = unitAxes(piece.angle);
   if (members.some(p => p.wall !== null)) return null;
-  const inTheRoom = [...solids.filter(s => !s.owners.some(id => ids.has(id))), ...studioPlacementObstacles(studio)
-    .map(o => ({ points: footprint(o, o.state.w, o.state.d), bottom: o.y, top: o.y + o.state.h }))];
+  // Whatever is hard at all there, and the room kept free in front of a door.
+  const inTheRoom: Solid[] = [...inTheWay(studioCtx, 'front', studio, model.placed).filter(s => !s.owners.some(id => ids.has(id))), ...studioPlacementObstacles(studioCtx, studio).map(o => boxSolid(o))];
   const free = members.every(p => {
     const { w, d, h } = p.design, behind = [local(p, -w / 2, -d / 2 - by), local(p, w / 2, -d / 2 - by), local(p, w / 2, -d / 2), local(p, -w / 2, -d / 2)];
-    return !inTheRoom.some(s => s.bottom < p.y + h && s.top > p.y && overlapDepth(behind, s.points) > 1);
+    return !inTheRoom.some(s => s.bottom < p.y + h && s.top > p.y && overlapDepth(behind, s.points) > 1
+      && common(behind, s.points).some(q => heightOver(s.points, s.bottoms, s.bottom)(q) < p.y + h));
   });
   if (!free) return null;
   const shift = { x: -v.x * by, z: -v.z * by }, moved = model.placed.map(p => !ids.has(p.id) ? p
@@ -57,7 +62,7 @@ function moveBack(studioCtx: StudioContext, model: BuildModel, solids: readonly 
   const after = solids.map(s => s.owners.some(id => ids.has(id)) ? { ...s, group: moved.find(p => p.id === s.owners[0])!.wall ?? s.group,
     points: s.points.map(q => ({ x: q.x + mm(shift.x), y: q.y - mm(shift.z) })) } : s);
   const before = narrowWays(model.placed, solids);
-  if (narrowWays(moved, after).some(g => !before.some(b => b.piece.id === g.piece.id && b.target.key === g.target.key && b.distance <= g.distance))) return null;
+  if (narrowWays(moved, after).some(g => !before.some(b => b.piece.id === g.piece.id && sameKey(b.target.of, g.target.of) && b.distance <= g.distance))) return null;
   const tenth = (n: number) => Math.round(n * 10) / 10;
   return { label: `Move ${members.length > 1 ? 'the island' : piece.mark} back ${by} cm`, action: { kind: 'move-pieces', piece: piece.id,
     to: moved.filter(p => ids.has(p.id) && p.id > 0).map(p => ({ piece: p.id, x: tenth(p.x), z: tenth(p.z), angle: p.angle })) } };
@@ -83,7 +88,7 @@ export function inFront(studioCtx: StudioContext, model: BuildModel, solids: rea
 
 /** The move that clears the floor before `piece` of what faces it there: a piece by its scene id, or a wall. */
 export function moveClear(studioCtx: StudioContext, model: BuildModel, solids: readonly Obstacle[], piece: PlacedPiece, by: number | 'wall'): Fix | undefined {
-  const facing = solids.filter(s => by === 'wall' ? s.name === 'wall' : s.owners.includes(by)), gap = clearance(piece, facing, walkedPast);
+  const facing = solids.filter(s => by === 'wall' ? s.of.family === 'wall' : s.owners.includes(by)), gap = clearance(piece, facing, walkedPast);
   const other = gap && pieceAcross(model.placed, gap);
   return gap && widened(studioCtx, model, solids, gap, other, floorNeeded(piece, other).width)?.fix;
 }
@@ -105,7 +110,7 @@ export function tightWays(studioCtx: StudioContext, model: BuildModel, solids: r
       : ` Shallower ${standsInRuns(piece.design) ? 'cabinets' : 'furniture'}${sliding} would leave more of it free.`;
     return {
       id: 'walking:' + pairOf(gap), pack: 'clearance' as const, severity: 'advice' as const,
-      title: `${cm(distance)} cm between ${both[0]!.mark} and ${other ? both[1]!.mark : 'the ' + (target.name ?? 'wall')}: `
+      title: `${cm(distance)} cm between ${both[0]!.mark} and ${other ? both[1]!.mark : 'the ' + target.name}: `
         + `${whole(need.width)} cm lets a person ${workedBetween(piece, other) ? 'work there' : 'pass'}`,
       why: (need.two ? `Someone who works between two rows of kitchen cabinets needs about ${whole(need.width)} cm to bend and open them, two cooks about ${whole(need.two)} cm.`
         : `A person needs about ${whole(need.width)} cm of free floor to walk past.`) + opened + help,

@@ -1,7 +1,7 @@
 import type { DrawingInput, PlacedPiece } from '../../../furniture/domain/placed-piece';
-import { group, type Obstacle, obstacles } from '../../../layout/domain/drawings/obstacles';
+import { group, inTheWay, type Obstacle } from '../../../layout/domain/drawings/obstacles';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
-import { type Clearance, clearance, floorNeeded, narrowWays, pieceAcross, stoodAt, thingsInRoom, walkedPast, workedBetween } from '../drawings/walking-space';
+import { type Clearance, clearance, floorNeeded, narrowWays, pieceAcross, stoodAt, walkedPast, workedBetween } from '../drawings/walking-space';
 import { r1 } from '../../../room/domain/wall-place';
 
 /**
@@ -22,14 +22,14 @@ export interface RoomWays { readonly narrow: readonly NarrowWay[]; /** The way i
 
 /** One way, from either of its two rows. */
 export const pairOf = (gap: Clearance): string => [group(gap.piece), gap.target.group].sort().join('|');
-const kindOf = ({ owners, name }: Obstacle): WayAhead['across'] => owners.length ? 'piece' : name === 'wall' ? 'wall' : 'thing';
+const kindOf = ({ owners, of }: Obstacle): WayAhead['across'] => owners.length ? 'piece' : of.family === 'wall' ? 'wall' : 'thing';
 
 export function readWays(studioCtx: StudioContext, { studio }: DrawingInput, placed: readonly (PlacedPiece & { readonly n: number })[]): RoomWays {
-  const solids = [...obstacles(studioCtx, studio, placed), ...thingsInRoom(studio)], number = new Map(placed.map(p => [p.id, p.n]));
+  const solids = inTheWay(studioCtx, 'person', studio, placed), number = new Map(placed.map(p => [p.id, p.n]));
   const ahead = placed.filter(stoodAt).flatMap((p): [number, WayAhead][] => { const gap = clearance(p, solids, walkedPast); return gap ? [[p.id, { between: r1(gap.distance / 10), pair: pairOf(gap), across: kindOf(gap.target) }]] : []; });
   const narrow = narrowWays(placed, solids).map((gap): NarrowWay => {
     const other = pieceAcross(placed, gap);
-    return { pieces: [gap.piece, ...(other ? [other] : [])].map(p => number.get(p.id)!), ...(other ? {} : { across: gap.target.name ?? 'wall' }),
+    return { pieces: [gap.piece, ...(other ? [other] : [])].map(p => number.get(p.id)!), ...(other ? {} : { across: gap.target.name }),
       between: r1(gap.distance / 10), needs: Math.round(floorNeeded(gap.piece, other).width / 10), worked: workedBetween(gap.piece, other), pair: pairOf(gap) };
   });
   return { narrow, ahead: new Map(ahead) };

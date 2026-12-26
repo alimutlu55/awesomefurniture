@@ -17,5 +17,5 @@ export function planExtent(studioCtx: StudioContext, design: EditorDesign): Plan
 }
 
 /** Its corners on the plan: back left, back right, front right, front left. */
-export const extentCorners = (p: PlacedPiece, { half, back, front }: PlanExtent): [P, P, P, P] =>
+export const extentCorners = (p: Pick<PlacedPiece, 'x' | 'z' | 'angle'>, { half, back, front }: PlanExtent): [P, P, P, P] =>
   [local(p, -half, back), local(p, half, back), local(p, half, front), local(p, -half, front)];

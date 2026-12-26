@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createStudio, rectangleStudio } from '../../src/design/domain/studio/studio-templates';
-import { studioObstacles } from '../../src/room/domain/studio-obstacles';
+import { studioObstacles } from '../../src/layout/domain/pieces/room-things';
 import { standsAgainst } from '../../src/room/domain/studio/studio-placement';
 import { removeWall, splitWall } from '../../src/room/domain/studio-edit';
 import { wallLine } from '../../src/design/domain/studio/studio';
@@ -30,7 +30,7 @@ test('a wardrobe added to a narrow prepared studio stays inside its walls and be
     profile: [{ t: 6, y: 245 }, { t: 56, y: 190 }, { t: 156, y: 190 }] }] };
   const f = fixture(studio), before = f.model.snapshot(), added = f.commands.addCabinet();
   assert.ok(added);
-  assert.equal(createCabinetGeometry(PLATFORM_STUDIO, () => f.model.scene.wardrobes, () => studioObstacles(studio)).cabinetCollides(added), false);
+  assert.equal(createCabinetGeometry(PLATFORM_STUDIO, () => f.model.scene.wardrobes, () => studioObstacles(PLATFORM_STUDIO, studio)).cabinetCollides(added), false);
   assert.ok(added.state.w <= 150, 'default width adapts to the room');
   assert.ok(Math.abs(added.x) + added.state.w / 2 <= 75 + .01);
   assert.equal(ceilingClearance(studio, { ...added, w: added.state.w, d: added.state.d })(resolveShape(PLATFORM_STUDIO, added.state)), false);
@@ -44,7 +44,7 @@ test('a room too small for a wardrobe refuses creation without changing scene or
 });
 
 function assertPhysics(f: ReturnType<typeof fixture>) {
-  const room = f.model.scene.studio!, collision = createCabinetGeometry(PLATFORM_STUDIO, () => f.model.scene.wardrobes, () => studioObstacles(room));
+  const room = f.model.scene.studio!, collision = createCabinetGeometry(PLATFORM_STUDIO, () => f.model.scene.wardrobes, () => studioObstacles(PLATFORM_STUDIO, room));
   for (const c of f.model.scene.wardrobes) {
     assert.equal(collision.cabinetCollides(c), false, 'wardrobe stays out of walls and neighbours');
     assert.equal(ceilingClearance(room, { ...c, w: c.state.w, d: c.state.d })(resolveShape(PLATFORM_STUDIO, c.state)), false, 'full-depth top stays under all ceilings');
@@ -146,10 +146,10 @@ test('flat room ceilings constrain creation even without a ceiling feature', () 
 });
 
 test('placement preserves access to a doorway in the narrow studio', async () => {
-  const { studioPlacementObstacles } = await import('../../src/room/domain/studio-obstacles');
+  const { studioPlacementObstacles } = await import('../../src/layout/domain/pieces/room-things');
   const studio = { ...rectangleStudio(150, 115), openings: [{ id: 'o1', wall: 'w4', kind: 'door' as const, offset: 63.5, width: 80, height: 205, sill: 0 }] };
   const f = fixture(studio), added = f.commands.addCabinet(); assert.ok(added);
-  assert.equal(createCabinetGeometry(PLATFORM_STUDIO, () => f.model.scene.wardrobes, () => studioPlacementObstacles(studio)).cabinetCollides(added), false);
+  assert.equal(createCabinetGeometry(PLATFORM_STUDIO, () => f.model.scene.wardrobes, () => studioPlacementObstacles(PLATFORM_STUDIO, studio)).cabinetCollides(added), false);
   assert.ok(added.state.w <= 100, 'width leaves a doorway access strip');
   assertPhysics(f);
 });

@@ -7,10 +7,10 @@ const { resolveShape, regularShape } = require('../src/furniture/domain/wardrobe
 const { surfaceProfile, withSurfaceProfile } = require('../src/room/domain/surface-profile.ts');
 const { wallLine } = require('../src/design/domain/studio/studio.ts');
 const { createCabinetGeometry } = require('../src/layout/domain/geometry/cabinet-geometry.js');
-const { studioObstacles } = require('../src/room/domain/studio-obstacles.ts');
+const { studioObstacles } = require('../src/layout/domain/pieces/room-things.ts');
 
 function fits(f) {
-    const collision = createCabinetGeometry(PLATFORM_STUDIO, () => f.model.scene.wardrobes, () => studioObstacles(f.model.scene.studio));
+    const collision = createCabinetGeometry(PLATFORM_STUDIO, () => f.model.scene.wardrobes, () => studioObstacles(PLATFORM_STUDIO, f.model.scene.studio));
     for (const c of f.model.scene.wardrobes) {
         assert.equal(collision.cabinetCollides(c), false, 'wardrobes remain outside every wall and each other');
         assert.equal(ceilingClearance(f.model.scene.studio, { ...c, w: c.state.w, d: c.state.d })(resolveShape(PLATFORM_STUDIO, c.state)), false,

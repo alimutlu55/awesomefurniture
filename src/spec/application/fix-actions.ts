@@ -40,6 +40,8 @@ export function fixAsActions(action: FixAction, piece: number, numberOf: (id: nu
     case 'hang-at': return [{ do: 'hang-height', piece, height: action.y }];
     case 'fit-height': return [{ do: 'working-height', piece, height: action.to }];
     case 'wall-strip': return [{ do: 'filler-strip', piece, side: action.side, width: action.width }];
+    // The same doors an agent reads in the report: by their opening.
+    case 'hang-door': return [{ do: 'door-hinge', piece, door: action.leaf.split('.').slice(0, 2).join('.'), side: action.side }];
     case 'bay-floor': return [{ do: action.kind, piece, bay: action.bay + 1, floor: 'open' }];
     case 'fit-between-walls': return [{ do: 'fit-to-wall', piece }];
     case 'over-hob': return [{ do: 'move', piece, place: action.place, ...(action.y === undefined ? {} : { bottom: action.y }) }];

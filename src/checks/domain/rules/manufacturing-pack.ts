@@ -20,6 +20,7 @@ function fromFinding(studioCtx: StudioContext, model: BuildModel, splitFor: Spli
   const split = f.partition && built ? splitFix(splitFor, built, bayUnder(studioCtx, built, boards[board!]), f.partition.clears) : { fixes: [] }, fixes: Fix[] = [];
   if (where.piece !== undefined) {
     if (f.resize) fixes.push({ label: f.fix ?? 'Make it ' + f.resize.d + ' cm deep', action: { kind: 'set-size', piece: where.piece, axis: 'd', value: f.resize.d } });
+    if (f.hang) fixes.push({ label: f.fix ?? 'Hang it on the other side', action: { kind: 'hang-door', piece: where.piece, ...f.hang } });
     if (f.strip) fixes.push({ label: f.fix ?? 'Add a filler strip', action: { kind: 'wall-strip', piece: where.piece, ...f.strip } });
     // A pull-out behind sliding doors: the changes that free it, each one tap.
     for (const r of f.sliding?.remedies ?? []) fixes.push({ label: r.label, action: r.kind === 'bay-widths' ? { kind: 'set-bay-widths', piece: where.piece, widths: r.widths }

@@ -1,7 +1,7 @@
 import { unitAxes } from '../../basics/domain/geometry/turned';
 import type { EditorDesign } from '../../design/domain/wardrobe/editor-design';
 import { createCabinetGeometry } from '../../layout/domain/geometry/cabinet-geometry';
-import { studioObstacles, studioPlacementObstacles } from '../../room/domain/studio-obstacles';
+import { studioObstacles, studioPlacementObstacles } from '../../layout/domain/pieces/room-things';
 import { flushAgainst } from '../../room/domain/studio/studio-placement';
 import { roomHeight, type Studio, type WallSide } from '../../design/domain/studio/studio';
 import type { StudioContext } from '../../catalogue/domain/studio-context';
@@ -79,7 +79,7 @@ export function createPlaceRefusal({ studioCtx }: { readonly studioCtx: StudioCo
   function fitsOn({ scene }: Room, asked: Pick<AskedPlace, 'wall' | 'side' | 'bottom'>, cabinet: EditorCabinet, there: readonly EditorCabinet[]): Fits {
     const studio = scene.studio!, { d } = cabinet.state;
     // A piece that is not in the room yet keeps clear of what a new one keeps clear of (a door's own room beside it).
-    const solids = scene.wardrobes.includes(cabinet) ? studioObstacles(studio) : studioPlacementObstacles(studio);
+    const solids = scene.wardrobes.includes(cabinet) ? studioObstacles(studioCtx, studio) : studioPlacementObstacles(studioCtx, studio);
     return (from, w, others = there) => {
       const pose = flushAgainst(studio, wallId(asked.wall), from, { w, d }, asked.side), { u } = unitAxes(pose?.angle ?? 0);
       const { cabinetCollides } = createCabinetGeometry(studioCtx, () => others, () => solids);
@@ -172,7 +172,7 @@ export function createPlaceRefusal({ studioCtx }: { readonly studioCtx: StudioCo
     // One that stands clear of this wall, or on the next: what is on this one is named by its stretch.
     for (const things of ['fixtures', 'furnishings'] as const) {
       const n = studio[things]?.findIndex((_, i) => without({ [things]: studio[things]!.filter((_, k) => k !== i) })) ?? -1;
-      if (n >= 0) return inTheWay(roomSolids({ ...studio, fixtures: [], furnishings: [], [things]: [studio[things]![n]!] })[0]?.what ?? 'furniture');
+      if (n >= 0) return inTheWay(roomSolids(studioCtx, { ...studio, fixtures: [], furnishings: [], [things]: [studio[things]![n]!] })[0]?.what ?? 'furniture');
     }
     const o = studio.openings.find(q => q.wall !== own && without({ openings: studio.openings.filter(x => x !== q) }));
     if (!o) return null;

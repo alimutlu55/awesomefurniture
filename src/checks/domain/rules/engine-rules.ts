@@ -50,6 +50,8 @@ export type FixAction =
   | { readonly kind: 'fit-height'; readonly piece: number; readonly what: HeightFor; readonly to: number }
   /** Put a filler strip `width` cm wide on one side of the piece (wardrobe/wall-strips.ts). */
   | { readonly kind: 'wall-strip'; readonly piece: number; readonly side: 'left' | 'right'; readonly width: number }
+  /** Hang the door `leaf` (front-styles.ts leafKey) on its other side: its hinges go to `side`, its handle to the edge they left. */
+  | { readonly kind: 'hang-door'; readonly piece: number; readonly leaf: string; readonly side: 'left' | 'right' }
   /** Leave out the floor board of bay `bay`: open to the room's floor. */
   | { readonly kind: 'bay-floor'; readonly piece: number; readonly bay: number }
   /** Stand the piece, with what moves as one with it (an island's cabinets), at these places on the floor (cm, degrees). */

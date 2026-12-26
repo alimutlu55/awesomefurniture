@@ -8,7 +8,7 @@ const { liftCeilingOuterEdge } = require('../src/room/domain/ceiling-edge.ts');
 const { setWallSize } = require('../src/room/domain/studio-edit.ts');
 const { surfaceProfile, withSurfaceProfile, primaryView } = require('../src/room/domain/surface-profile.ts');
 const { studioProblems } = require('../src/layout/domain/studio/studio-validation.ts');
-const { studioObstacles } = require('../src/room/domain/studio-obstacles.ts');
+const { studioObstacles } = require('../src/layout/domain/pieces/room-things.ts');
 const { ceilingClearance } = require('../src/layout/domain/studio/studio-clearance.ts');
 const { regularShape } = require('../src/furniture/domain/wardrobe/shape/wardrobe-shape.ts');
 const { createProject } = require('../src/design/domain/project/project.ts');
@@ -66,7 +66,7 @@ test('a pillar narrowed from the side is a smaller obstacle', () => {
   const s = addCeiling(rectangleStudio(400, 300), 'w1', 'pillar'), side = surfaceProfile(s, ref, 'side');
   assert.equal(side.points.length, 4);
   const slim = withSurfaceProfile(s, ref, [{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 20, y: 260 }, { x: 0, y: 260 }], 'side');
-  const box = studioObstacles(slim).find(o => o.id.startsWith('shape:'));
+  const box = studioObstacles(PLATFORM_STUDIO, slim).find(o => o.id.startsWith('shape:'));
   close(box.state.d, 20); assert.equal(slim.ceilings[0].depth, 20);
 });
 

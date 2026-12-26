@@ -7,6 +7,8 @@ import { bayAt } from '../../../furniture/domain/strength/contents';
 import type { PartitionClears } from '../drawings/manufacturing-validation';
 import { leafSizeOf } from '../drawings/manufacturing-rules/leaf-size';
 import { shelfSpanOf } from '../drawings/manufacturing-rules/shelf-span';
+import { overheadOf } from '../drawings/manufacturing-rules/overhead';
+import type { Studio } from '../../../design/domain/studio/studio';
 import { derivingOnce } from '../../../kit/domain/drawings/derive-once';
 import type { Fix } from './engine-rules';
 
@@ -22,12 +24,13 @@ const HELPED: ReadonlySet<Problem> = new Set(['shelf-sag', ...OF_TOP, 'rail-span
 export const splitHelps = (kind: LoadCheckKind) => HELPED.has(kind);
 
 /** What more partitions would help in these bays of a piece as it is built, among the others placed with it. */
-function problemsIn(studioCtx: StudioContext, built: BuiltPiece, placed: BuildModel['placed'], from: number, to: number): ReadonlySet<Problem> {
+function problemsIn(studioCtx: StudioContext, studio: Studio | undefined, built: BuiltPiece, placed: BuildModel['placed'], from: number, to: number): ReadonlySet<Problem> {
   const { boards } = built.make, inside = (bay: number) => bay >= from && bay <= to, found = new Set<Problem>();
   for (const l of built.loads) if (l.utilisation > 1 && HELPED.has(l.kind)
     && (OF_TOP.has(l.kind) || inside(l.bay ?? bayUnder(studioCtx, built, l.board === undefined ? undefined : boards[l.board])))) found.add(l.kind);
   // Make's board list starts with the piece's cut boards in `pieceBoards` order, the order the rules name boards by.
-  for (const rule of [shelfSpanOf, leafSizeOf]) for (const f of rule(studioCtx, built.piece, placed))
+  const broken = [...shelfSpanOf(studioCtx, built.piece, placed), ...leafSizeOf(studioCtx, built.piece, placed), ...overheadOf(studioCtx, studio, built.piece, placed)];
+  for (const f of broken)
     if (f.partition && inside(bayUnder(studioCtx, built, boards[f.at!.board!]))) found.add(f.partition.clears);
   return found;
 }
@@ -56,7 +59,7 @@ export function splitOnce(studioCtx: StudioContext, model: BuildModel): SplitFor
       if (plan.ok === false) return { splits, refused: plan.reason };
       const left = derivingOnce(() => {
         const built = buildPiece(studioCtx, { ...piece, design: plan.design }, model.placed);
-        return built ? problemsIn(studioCtx, built, model.placed, bay, bay + parts - 1) : new Set<Problem>();
+        return built ? problemsIn(studioCtx, model.input.studio, built, model.placed, bay, bay + parts - 1) : new Set<Problem>();
       });
       splits.push({ parts, left });
       if (!left.size) break;

@@ -7,7 +7,7 @@ import { createCabinetGeometry } from '../geometry/cabinet-geometry.js';
 import { wallAgainst } from '../../../room/domain/scene-gaps';
 import type { Studio } from '../../../design/domain/studio/studio';
 import { ceilingClearance } from '../studio/studio-clearance';
-import { studioObstacles } from '../../../room/domain/studio-obstacles';
+import { studioObstacles } from '../pieces/room-things';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { resolveShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { holdsHood } from '../../../design/domain/kitchen/hob-kinds';
@@ -29,7 +29,7 @@ const EPS = .01;
 
 /** Whether a piece has room where it hangs: nothing in its way, under the ceiling. */
 export function hasRoomAt(studioCtx: StudioContext, { units, studio }: HoodRoom, piece: HoodUnit): boolean {
-  return !createCabinetGeometry(studioCtx, () => units, () => studioObstacles(studio)).cabinetCollides(piece)
+  return !createCabinetGeometry(studioCtx, () => units, () => studioObstacles(studioCtx, studio)).cabinetCollides(piece)
     && !ceilingClearance(studio, { ...piece, w: piece.state.w, d: piece.state.d })(resolveShape(studioCtx, piece.state));
 }
 
@@ -92,7 +92,7 @@ export interface HoodPlace {
  * still under the hood; no pose where nothing over the hob is free. */
 export function placeOver(studioCtx: StudioContext, room: HoodRoom, hob: Hob, hood: HoodUnit, usual: number): HoodPlace | { readonly pose: null; readonly inWay: HoodUnit | null } {
   const ys = heights(studioCtx, room, hob, hood, usual), w = hood.state.w;
-  const { cabinetHit } = createCabinetGeometry(studioCtx, () => room.units, () => studioObstacles(room.studio));
+  const { cabinetHit } = createCabinetGeometry(studioCtx, () => room.units, () => studioObstacles(studioCtx, room.studio));
   const hit = cabinetHit({ ...hood, ...poseOver(hob, hood, 0, ys[0]!) }) as { readonly id?: unknown; readonly ownerId?: unknown; readonly units?: readonly unknown[] } | null;
   const ids = hit ? [hit.ownerId, hit.id, ...hit.units ?? []] : [], inWay = room.units.find(unit => ids.includes(unit.id)) ?? null;
   const beside = wallUnits(room, hob, hood).flatMap(unit => { const s = alongFrom(hob, unit), reach = (unit.state.w + w) / 2; return [s - reach, s + reach]; });

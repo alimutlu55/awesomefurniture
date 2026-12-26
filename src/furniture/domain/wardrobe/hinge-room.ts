@@ -13,3 +13,8 @@ export function hingeReach(cranking: HingeCranking, plateHeightMm: number, spec:
  * door on one of those stands clear of it): the hinge's throw, or the door's own thickness inside the carcass. */
 export const doorStandsIn = (overlayMm: number, doorThicknessMm: number, plateHeightMm: number, spec: HingeGeometrySpec): number =>
   Math.max(doorThicknessMm - overlayMm, spec.standardProtrusion90Mm + plateHeightMm);
+
+/** How far the corner of a door at its hinges comes over toward its other side as it opens, mm: off the upright it covers,
+ * and as far into the bay as the open door stands. The hinge that comes over most is meant, so a door has the room on any. */
+export const hingeThrow = (overlayMm: number, doorThicknessMm: number, spec: HingeGeometrySpec): number =>
+  overlayMm + doorStandsIn(overlayMm, doorThicknessMm, 0, spec);

@@ -42,7 +42,7 @@ const fixtures = (FIXTURES as readonly FixtureKind[]).map(source => ({
   blocks: true, needs: { front: source.use, sides: 0 },
 }));
 const furnishings = (FURNISHINGS as readonly FurnishingKind[]).map(source => ({
-  family: 'furnishing' as const, id: source.key, source, mobility: 'floor' as const, placing: source.placing, blocks: !source.flat, needs: source.use,
+  family: 'furnishing' as const, id: source.key, source, mobility: 'floor' as const, placing: source.placing, blocks: source.stands !== 'flat', needs: source.use,
 }));
 
 /** Every room-piece kind, derived from the catalogues that own its sizes, variants and finishes. */

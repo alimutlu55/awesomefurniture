@@ -8,7 +8,7 @@ const { createSceneCommands } = require('../src/layout/application/commands/scen
 const { editsOf } = require('./helpers/edits.ts');
 const { createCabinetGeometry } = require('../src/layout/domain/geometry/cabinet-geometry.js');
 const { rectangleStudio } = require('../src/design/domain/studio/studio-templates.ts');
-const { studioObstacles } = require('../src/room/domain/studio-obstacles.ts');
+const { studioObstacles } = require('../src/layout/domain/pieces/room-things.ts');
 const { ceilingClearance, CEILING_CLEARANCE_TOLERANCE } = require('../src/layout/domain/studio/studio-clearance.ts');
 const { resolveShape } = require('../src/furniture/domain/wardrobe/shape/wardrobe-shape.ts');
 const { resizeHeightMinimum } = require('../src/furniture/domain/wardrobe/cabinet-size-limits.ts');
@@ -36,7 +36,7 @@ function fixture({ x = 0, y = 0, z = 30, angle = 0, w = 200, h = 230, d = 60, ro
     const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, checkpoint: () => history.checkpoint(model.snapshot()),
         discardCheckpoint: () => history.discardCheckpoint(), report: message => messages.push(message) });
     const cabinet = () => model.activeCabinet();
-    const collision = createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
+    const collision = createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes, () => studioObstacles(PLATFORM_STUDIO, model.scene.studio));
     const local = () => ({ x: c * cabinet().x - s * cabinet().z, z: s * cabinet().x + c * cabinet().z });
     const fits = () => {
         assert.equal(collision.cabinetCollides(cabinet()), false);

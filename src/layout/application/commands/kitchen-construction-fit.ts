@@ -15,7 +15,7 @@ import { kitchenUnit } from '../../../design/domain/kitchen/kitchen-units';
 import { sidePanelThickness } from '../../../furniture/domain/kitchen/panel-values';
 import { worktopThickness } from '../../../catalogue/domain/materials/configured-materials';
 import { ceilingClearance } from '../../domain/studio/studio-clearance';
-import { studioObstacles } from '../../../room/domain/studio-obstacles';
+import { studioObstacles } from '../../domain/pieces/room-things';
 import { resolveShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { isPanelKey, sidesOf, type ConstructionChange } from './kitchen-construction-change';
 
@@ -32,7 +32,7 @@ export function createConstructionFit({ studioCtx }: { readonly studioCtx: Studi
   /** Whether the changed unit stands in something. What it stood in already as deep (a corner saved narrower than its handles
    * need) is not this change's doing. */
   function collidesAnew({ scene, cabinet, next, planned }: ConstructionChange) {
-    const solidsOf = (pieces: readonly EditorCabinet[]) => createCabinetGeometry(studioCtx, () => pieces.filter(takesRoom), () => studioObstacles(scene.studio));
+    const solidsOf = (pieces: readonly EditorCabinet[]) => createCabinetGeometry(studioCtx, () => pieces.filter(takesRoom), () => studioObstacles(studioCtx, scene.studio));
     const hits = solidsOf(planned).cabinetHits(next);
     if (!hits.length) return false;
     const before = solidsOf(scene.wardrobes).cabinetHits(cabinet);
@@ -44,7 +44,7 @@ export function createConstructionFit({ studioCtx }: { readonly studioCtx: Studi
     const ownerIds = new Set<number | string>([panel.ownerId, ...('owners' in panel ? panel.owners.map(o => o.id) : [])]);
     const owners = planned.filter(p => ownerIds.has(p.id)), nonOwners = planned.filter(p => !ownerIds.has(p.id) && takesRoom(p));
     const others = [...installationCollisionSolids(studioCtx, nonOwners, planned),
-      ...parts.filter(p => p !== panel && !ownerIds.has(p.ownerId)), ...studioObstacles(studio)];
+      ...parts.filter(p => p !== panel && !ownerIds.has(p.ownerId)), ...studioObstacles(studioCtx, studio)];
     return others.some(other => boxesOverlap(panel, other) && !owners.some(owner => boxesOverlap(owner, other)));
   }
   /** Whether a panel made thicker, or added, runs into something. Thinner, it cannot. */

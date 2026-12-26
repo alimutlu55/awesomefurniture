@@ -5,7 +5,10 @@
  */
 import { MAX_LEAVES } from '../../../design/domain/wardrobe/front-settings';
 import { hingesCarrying, type HingeDef } from './hinge-rules';
-import { leafKg, doorFit } from './door-fit';
+import { doorFit, doorThickness, leafKg } from './door-fit';
+import { DEFAULT_HINGE_SPEC } from './hinge-kinematics';
+import { hingeThrow } from './hinge-room';
+import { openingShape } from './shape/opening-shape';
 import { HINGE_ENTRY } from '../../../catalogue/domain/hardware/hinges-hardware';
 import { interiorFloorOf, wardrobePanelThickness } from './carcass';
 import { ceilingPieces, ceilingPolyline, outerPolyline, resolveShape } from './shape/wardrobe-shape';
@@ -22,6 +25,8 @@ export const DOOR_LIMITS = {
   height: HINGE_ENTRY.rules.maxLeafMm.height / 10,
 } as const;
 const OVER = 1e-9;
+/** A top that rises less than this over a door is level: less than the gap over it. Centimetres. */
+const LEVEL = .1;
 /** Whether a leaf this wide is more than hangs true. */
 export const leafTooWide = (width: number): boolean => width > DOOR_LIMITS.width + OVER;
 /** Whether a leaf this tall is more than hangs true. */
@@ -51,10 +56,12 @@ function besideRisers(line: readonly { x: number; y: number }[], stock: number):
 
 /** A door leaf's top edge between x0 and x1 (from the left outer face), left to right: one reveal under the outer top
  * plus any board an overlay leaves showing, or for an inset leaf one reveal under the top boards' underside, as under a
- * top that stands out over the fronts. It follows a
- * sloped or stepped top. */
+ * top that stands out over the fronts. It follows a sloped or stepped top; under a slope it is as far below as a door
+ * needs to open under a ceiling lying on that top (opening-shape.ts). */
 export function doorTop(studioCtx: StudioContext, design: EditorDesign, x0: number, x1: number): { x: number; y: number }[] {
-    const fit = doorFit(studioCtx, design), shape = resolveShape(studioCtx, design), stock = wardrobePanelThickness(studioCtx, design);
+    const fit = doorFit(studioCtx, design), stock = wardrobePanelThickness(studioCtx, design);
+    const reach = hingeThrow((stock - fit.showing) * 10, doorThickness(studioCtx, design) * 10, DEFAULT_HINGE_SPEC) / 10;
+    const shape = openingShape(resolveShape(studioCtx, design), reach);
     // Under a level top standing out over it: as far below its underside as below its upper face where it covers it.
     if (fit.underTop) return [x0, x1].map(x => ({ x, y: design.h - topThickness(studioCtx, design) - fit.ends }));
     return fit.inset ? ceilingPolyline(ceilingPieces(shape, stock), x0, x1).map(p => ({ x: p.x, y: p.y - fit.reveal }))
@@ -73,6 +80,15 @@ export function doorSides(studioCtx: StudioContext, design: EditorDesign, { x0, 
     if (Number.isFinite(y1)) return { left: y1, right: y1 };
     const top = doorTop(studioCtx, design, x0, x1);
     return { left: top[0]!.y, right: top.at(-1)!.y };
+}
+
+/** The side a door between x0 and x1 is higher on: the one nearer the high end of the sloped top over it; none under a top
+ * that ends as high as it starts. Hung on it a door turns away from the slope, on the other it meets the ceiling that slope
+ * lies under as soon as it moves. A rounded corner is the piece's own and lies under nothing. */
+export function higherSide(studioCtx: StudioContext, design: EditorDesign, { x0, x1 }: Pick<DoorArea, 'x0' | 'x1'>): 'left' | 'right' | null {
+    const { corners: _own, ...shape } = resolveShape(studioCtx, design), stock = wardrobePanelThickness(studioCtx, design);
+    const line = besideRisers(outerPolyline(shape, x0, x1, stock), stock), rise = line.at(-1)!.y - line[0]!.y;
+    return Math.abs(rise) < LEVEL ? null : rise > 0 ? 'right' : 'left';
 }
 
 /** A door leaf's lower edge between its sides, left to right: flat at its foot, or, on a door at the piece's foot, the

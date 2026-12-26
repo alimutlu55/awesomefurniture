@@ -2,7 +2,7 @@ import type { FrontStyle, FrontTypeKey, LeafHandleOverride } from '../../../desi
 import { leafRect, type FrontEdge, type FrontEdges } from './front-rect';
 import { HINGE_LEAST_EDGE } from './hinge-rules';
 import { doorFit } from './door-fit';
-import { autoLeafCount, doorSides, leafWidth, type DoorArea } from './door-leaf';
+import { autoLeafCount, doorSides, higherSide, leafWidth, type DoorArea } from './door-leaf';
 import { resolveMaterials } from '../../../catalogue/domain/materials/configured-materials';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { dividerBoardRect, interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness, type PanelStockDesign } from './carcass';
@@ -200,13 +200,14 @@ export function hingeSides(studioCtx: StudioContext, design: EditorDesign, area:
 }
 
 /** The leaves hung in a cabinet's doors: each door (one opening, or several joined) split into its leaf count, equal
- * leaves a reveal apart. A single leaf hinges as set, or as the cabinet hangs its doors (doorHingeSide); a pair hinges
+ * leaves a reveal apart. A single leaf hinges as set, else under a slope on its higher side, the one it can open on
+ * (higherSide), else as the cabinet hangs its doors (doorHingeSide); a pair hinges
  * outward and meets in the middle, so the handles meet there too. A leaf is named by its door's first opening. */
 export function cabinetDoorLeaves(studioCtx: StudioContext, design: EditorDesign): DoorLeaf[] {
     const fit = doorFit(studioCtx, design), { leaves: settings } = resolveFronts(studioCtx, design), materials = resolveMaterials(design);
     const auto = design.doorHang !== 'left' && design.doorHang !== 'right', bays = sectionWidths(studioCtx, design).length;
     const sideOf = (opening: DoorOpening) => {
-        const side = doorHingeSide(opening, design, bays), other = side === 'left' ? 'right' : 'left';
+        const side = (auto ? higherSide(studioCtx, design, opening) : null) ?? doorHingeSide(opening, design, bays), other = side === 'left' ? 'right' : 'left';
         const holds = hingeSides(studioCtx, design, opening);
         return !holds[side] && holds[other] ? other : side;
     };
@@ -227,7 +228,7 @@ export function cabinetDoorLeaves(studioCtx: StudioContext, design: EditorDesign
     if (!auto) return leaves;
     return leaves.map(l => {
         const key = leafKey(l.bay, l.row), lkey = leafKey(l.bay, l.row, l.leaf);
-        if (l.of !== 1 || settings[lkey]?.hinge || settings[key]?.hinge) return l;
+        if (l.of !== 1 || settings[lkey]?.hinge || settings[key]?.hinge || higherSide(studioCtx, design, l)) return l;
         const h = resolveLeafHandle(studioCtx, materials, l.handle);
         if (h.none || !handleOnEdge(h.kind)) return l;
         const handleX = l.hinge === 'left' ? l.x1 : l.x0, otherX = l.hinge === 'left' ? l.x0 : l.x1;

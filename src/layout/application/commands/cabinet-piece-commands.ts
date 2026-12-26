@@ -11,7 +11,7 @@ import { carriesWorktop, isWorktopFixture } from '../../../design/domain/kitchen
 import { setCabinetWidths } from '../../../furniture/domain/kitchen/kitchen-fit';
 import { pieceMobility } from '../../domain/pieces/piece-kinds';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
-import { studioObstacles } from '../../../room/domain/studio-obstacles';
+import { studioObstacles } from '../../domain/pieces/room-things';
 import { applyMaxReach } from '../../../furniture/domain/wardrobe/max-reach';
 import { friendlyProblem } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { createPiecePresetCommands } from '../../../furniture/application/commands/piece-preset-commands';
@@ -100,7 +100,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         if (state[size.key] === requested) return size.key === 'w' && requested !== size.asked && !!setCabinetWidths(studioCtx, state);
         // The sinks and hobs on its worktop go with it (projects/worktop-settling.ts): they are not in its way.
         const scene = getScene(), around = carriesWorktop(state) ? scene.wardrobes.filter(one => !isWorktopFixture(one.state)) : scene.wardrobes;
-        const inTheWay = createCabinetGeometry(studioCtx, () => around, () => studioObstacles(scene.studio)).cabinetCollides;
+        const inTheWay = createCabinetGeometry(studioCtx, () => around, () => studioObstacles(studioCtx, scene.studio)).cabinetCollides;
         const fitted = piece.resize(room(around), { [size.axis]: requested }).value;
         if (!fitted) {
             report(blockedMessage('That size', { ...cabinet, state: { ...state, [size.key]: requested } }));

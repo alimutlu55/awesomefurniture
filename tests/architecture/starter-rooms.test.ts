@@ -118,7 +118,7 @@ for (const { businesses: [business], file } of profileFiles()) test(`every room 
 test('where Auto design is off, the rooms it plans are left out, and no other', () => {
   const offer = offerOf('furnidraw', 'businesses/furnidraw/profile.json'), off = new Set(starterLayouts(offer, false).map(room => room.id));
   assert.deepEqual(starterLayouts(offer, true).map(room => room.id).filter(id => !off.has(id)),
-    ['bedroom-slope', 'walk-in-slope-room', 'under-stairs-room', 'under-stairs-drawers-room', 'under-stairs-shoes-room', 'under-stairs-coats-room', 'under-stairs-desk-room']);
+    ['bedroom-slope', 'walk-in-slope-room', 'under-stairs-drawers-room', 'under-stairs-shoes-room', 'under-stairs-coats-room', 'under-stairs-desk-room']);
 });
 
 test('a studio with numbers of its own: a link, an assistant and the guide open the same room, and only what it offers', async () => {

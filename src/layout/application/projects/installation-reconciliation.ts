@@ -2,7 +2,7 @@ import { rememberEndPanels } from '../../domain/kitchen/end-panels';
 import { planInstallationLayout } from '../../domain/kitchen/installation-layout';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { automaticInstallationParts } from '../../domain/kitchen/automatic-installation';
-import { studioObstacles } from '../../../room/domain/studio-obstacles';
+import { studioObstacles } from '../../domain/pieces/room-things';
 import { ceilingClearance } from '../../domain/studio/studio-clearance';
 import { resolveShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { kitchenSpans } from '../../../furniture/domain/kitchen/kitchen-runs';
@@ -20,13 +20,13 @@ export function createInstallationReconciliation({ studioCtx }: { readonly studi
   function reconcileInstallation(scene: EditorScene): boolean {
     const requested = structuredClone(scene.wardrobes);
     rememberEndPanels(studioCtx, requested);
-    const plan = planInstallationLayout(studioCtx, requested, studioObstacles(scene.studio));
+    const plan = planInstallationLayout(studioCtx, requested, studioObstacles(studioCtx, scene.studio));
     if (!plan.valid) return false;
     const originals = new Map(scene.wardrobes.map(p => [p.id, p]));
     const moved = plan.boxes.filter(p => { const old = originals.get(p.id)!; return Math.hypot(p.x - old.x, p.z - old.z) > 1e-7
       || !!installationKind(p.state) && JSON.stringify(p.state) !== JSON.stringify(old.state); });
     const solids = plan.boxes.filter(p => !isFixture(p.state));
-    const collision = createCabinetGeometry(studioCtx, () => solids, () => studioObstacles(scene.studio));
+    const collision = createCabinetGeometry(studioCtx, () => solids, () => studioObstacles(studioCtx, scene.studio));
     const spans = kitchenSpans(studioCtx, [...solids, ...automaticInstallationParts(studioCtx, solids)]);
     if (collision.anyCollides()) return false;
     for (const p of moved.filter(p => !isFixture(p.state))) {
@@ -35,7 +35,7 @@ export function createInstallationReconciliation({ studioCtx }: { readonly studi
         top: shape.top.map(q => ({ ...q, y: q.y + extra })), ...(shape.back ? { back: shape.back.map(y => y + extra) } : {}) })) return false;
     }
     // Also protect attached ends whose owner remains still after a separator merge.
-    const walls = createCabinetGeometry(studioCtx, () => [], () => studioObstacles(scene.studio));
+    const walls = createCabinetGeometry(studioCtx, () => [], () => studioObstacles(studioCtx, scene.studio));
     const oldParts = automaticInstallationParts(studioCtx, scene.wardrobes);
     if (automaticInstallationParts(studioCtx, plan.boxes).some(p => ceilingClearance(scene.studio, { ...p, w: p.state.w, d: p.state.d }, 1e-5)(resolveShape(studioCtx, p.state)))) return false;
     if (automaticInstallationParts(studioCtx, plan.boxes).some(p => walls.cabinetCollides(p)

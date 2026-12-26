@@ -13,7 +13,7 @@ import { worktopThickness } from '../../../catalogue/domain/materials/configured
 import { planRooms, roomHolding } from '../../../room/domain/room-polygons';
 import { roomHeight } from '../../../design/domain/studio/studio';
 import { ceilingClearance } from '../studio/studio-clearance';
-import { studioObstacles } from '../../../room/domain/studio-obstacles';
+import { studioObstacles } from '../pieces/room-things';
 import type { EditorDesign } from '../../../design/domain/wardrobe/editor-design';
 import { resolveShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { canStand, hungAt, nearestHeight, nearestStand, worktopOn } from '../../../furniture/domain/catalog/suited-height';
@@ -104,7 +104,7 @@ function hasRoom(studioCtx: StudioContext, input: DrawingInput, step: Pick<Heigh
     const h = heightUnder(studioCtx, design, step.to);
     return { ...piece, state: atHeight(studioCtx, design, h) ?? { ...design, h }, moved: true };
   });
-  const moved = all.filter(piece => piece.moved), { cabinetCollides } = createCabinetGeometry(studioCtx, () => all, () => studioObstacles(input.studio));
+  const moved = all.filter(piece => piece.moved), { cabinetCollides } = createCabinetGeometry(studioCtx, () => all, () => studioObstacles(studioCtx, input.studio));
   return moved.every(piece => boardsStay(studioCtx, piece.state) && !cabinetCollides(piece)
     && !ceilingClearance(input.studio, { ...piece, w: piece.state.w, d: piece.state.d })(resolveShape(studioCtx, piece.state)));
 }

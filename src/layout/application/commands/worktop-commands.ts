@@ -10,7 +10,7 @@ import { leastBoard, turnOn, unitUnder, worktopsOf } from '../../domain/kitchen/
 import { newPlaces, placedAt, placeFor, putAt, WIDTH_STEP } from '../../domain/kitchen/worktop-places';
 import { worktopOverhangOf } from '../../../furniture/domain/kitchen/worktop-values';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
-import { studioObstacles } from '../../../room/domain/studio-obstacles';
+import { studioObstacles } from '../../domain/pieces/room-things';
 import type { EditorCabinet, EditorScene } from '../../../editing/application/projects/editor-scene';
 import type { RoomUnder } from '../projects/room-under';
 
@@ -40,7 +40,7 @@ interface WorktopCommandOptions {
 export function createWorktopCommands(getScene: () => EditorScene, { studioCtx, checkpoint, report, add, fresh, placeNear, placeAlone, roomUnder, presets }: WorktopCommandOptions) {
   /** Whether a piece clears the room and every other piece, `except` those named. */
   const clear = (piece: EditorCabinet, except: readonly number[] = [], units: readonly EditorCabinet[] = getScene().wardrobes) =>
-    !createCabinetGeometry(studioCtx, () => units.filter(unit => !except.includes(unit.id)), () => studioObstacles(getScene().studio)).cabinetCollides(piece);
+    !createCabinetGeometry(studioCtx, () => units.filter(unit => !except.includes(unit.id)), () => studioObstacles(studioCtx, getScene().studio)).cabinetCollides(piece);
   const noun = (fixture: EditorCabinet) => kitchenUnit(fixture.state.unit).name.toLowerCase();
 
   /** The run a piece is in: beside a sink or hob, the run of the cabinet under it. */

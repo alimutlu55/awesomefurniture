@@ -13,7 +13,7 @@ import { studioProblems } from '../../src/layout/domain/studio/studio-validation
 import { fixturePiece, roomOf } from '../../src/layout/domain/pieces/pieces';
 import { addFurnishing, moveFurnishing } from '../../src/layout/domain/studio/furnishings/furnishing-edit';
 import { createFixtureMeasures, fixtureMeasureText } from '../../src/layout/presentation/fixture-measures';
-import { studioObstacles } from '../../src/room/domain/studio-obstacles';
+import { studioObstacles } from '../../src/layout/domain/pieces/room-things';
 import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry';
 import { BOXING, FINISHES, FIXTURES, TAPS } from '../../src/design/domain/studio/fixtures/fixture-kinds';
 import type { FixtureKind } from '../../src/design/domain/studio/fixtures/fixture-kinds';
@@ -142,7 +142,7 @@ test('a fixture across the room runs into the opposite wall', () => {
 
 test('wardrobes stop at fixtures, and a fixture is not added where a wardrobe stands', () => {
   const e = editor(), id = e.commands.addStudioFixture('toilet', 'w1')!;
-  const solids = createCabinetGeometry(PLATFORM_STUDIO, () => [], () => studioObstacles(e.studio()));
+  const solids = createCabinetGeometry(PLATFORM_STUDIO, () => [], () => studioObstacles(PLATFORM_STUDIO, e.studio()));
   const place = fixturePlace(e.studio(), e.fixture(id))!;
   const wardrobe = { id: 1, x: place.solid.x, z: place.solid.z, angle: 0, state: { w: 60, d: 60, h: 200 } };
   assert.equal(solids.cabinetCollides(wardrobe), true);

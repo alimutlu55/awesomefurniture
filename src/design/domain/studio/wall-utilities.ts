@@ -20,15 +20,18 @@ export interface WallUtilitySpec {
   readonly sill: number;
   /** How far the fixture stands proud of the wall's room face, in centimetres. */
   readonly depth: number;
+  /** Whether it stands out into the room, in the way of a door that opens and of a person walking past (a radiator), or is no
+   * more than a plate or a pipe on the wall. */
+  readonly standsOut: boolean;
 }
 
 export const WALL_UTILITIES: readonly WallUtilitySpec[] = [
-  { kind: 'water', name: 'Water pipes', description: 'Hot and cold supply valves and waste pipe on a wall', finds: 'For a sink', width: 24, height: 20, sill: 50, depth: 5 },
-  { kind: 'socket', name: 'Electrical point', description: 'Power socket outlet on a wall', finds: 'A socket', width: 16, height: 10, sill: 110, depth: 2 },
-  { kind: 'duct', name: 'Extractor vent', description: 'Air duct outlet for an extractor hood or fan', finds: 'For a hood', width: 18, height: 18, sill: 215, depth: 3 },
-  { kind: 'gas', name: 'Gas point', description: 'Gas shut-off valve and connection point', finds: 'For a hob', width: 12, height: 16, sill: 65, depth: 4 },
-  { kind: 'radiator', name: 'Radiator', description: 'Wall-mounted heating radiator panel', width: 80, height: 60, sill: 15, depth: 10 },
-  { kind: 'switch', name: 'Light switch', description: 'Wall switch plate', width: 10, height: 10, sill: 105, depth: 2 },
+  { kind: 'water', name: 'Water pipes', description: 'Hot and cold supply valves and waste pipe on a wall', finds: 'For a sink', width: 24, height: 20, sill: 50, depth: 5, standsOut: false },
+  { kind: 'socket', name: 'Electrical point', description: 'Power socket outlet on a wall', finds: 'A socket', width: 16, height: 10, sill: 110, depth: 2, standsOut: false },
+  { kind: 'duct', name: 'Extractor vent', description: 'Air duct outlet for an extractor hood or fan', finds: 'For a hood', width: 18, height: 18, sill: 215, depth: 3, standsOut: false },
+  { kind: 'gas', name: 'Gas point', description: 'Gas shut-off valve and connection point', finds: 'For a hob', width: 12, height: 16, sill: 65, depth: 4, standsOut: false },
+  { kind: 'radiator', name: 'Radiator', description: 'Wall-mounted heating radiator panel', width: 80, height: 60, sill: 15, depth: 10, standsOut: true },
+  { kind: 'switch', name: 'Light switch', description: 'Wall switch plate', width: 10, height: 10, sill: 105, depth: 2, standsOut: false },
 ];
 
 export const WALL_UTILITY_KINDS = WALL_UTILITIES.map(u => u.kind) as readonly WallUtilityKind[];

@@ -79,10 +79,10 @@ test('starting over from another shape keeps the ceiling where it was', () => {
 });
 
 test('a pillar is an obstacle where it stands on the floor; ceilings that hang are not', () => {
-  const { studioObstacles } = require('../src/room/domain/studio-obstacles.ts');
-  const s = room('pillar'), shapes = studioObstacles(s).filter(o => o.id.startsWith('shape:'));
+  const { studioObstacles } = require('../src/layout/domain/pieces/room-things.ts');
+  const s = room('pillar'), shapes = studioObstacles(PLATFORM_STUDIO, s).filter(o => o.id.startsWith('shape:'));
   assert.equal(shapes.length, 1);
   const xs = s.ceilings[0].outline.map(p => p.t);
   close(shapes[0].state.w, Math.max(...xs) - Math.min(...xs)); close(shapes[0].state.d, s.ceilings[0].depth);
-  for (const id of ['stairs', 'landing', 'slope', 'box', 'stepped']) assert.equal(studioObstacles(room(id)).filter(o => o.id.startsWith('shape:')).length, 0, id);
+  for (const id of ['stairs', 'landing', 'slope', 'box', 'stepped']) assert.equal(studioObstacles(PLATFORM_STUDIO, room(id)).filter(o => o.id.startsWith('shape:')).length, 0, id);
 });

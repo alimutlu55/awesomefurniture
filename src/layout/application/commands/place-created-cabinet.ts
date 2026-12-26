@@ -3,7 +3,7 @@ import { furnitureModule } from '../../../furniture/domain/furniture';
 import { chooseInside, type EditorCabinet, type EditorScene } from '../../../editing/application/projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry';
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry';
-import { studioPlacementObstacles, studioObstacles } from '../../../room/domain/studio-obstacles';
+import { studioPlacementObstacles, studioObstacles } from '../../domain/pieces/room-things';
 import type { Pose } from '../../domain/pieces/piece-model';
 import { roomHeight } from '../../../design/domain/studio/studio';
 import { ceilingClearance } from '../../domain/studio/studio-clearance';
@@ -46,9 +46,9 @@ export function createCabinetPlacement({ studioCtx }: { readonly studioCtx: Stud
     const studio = scene.studio;
     const targetWall = wall ?? size.placementWall;
     const roomFallback = size.fallbackToRoom && !copy && !wall && size.from === undefined;
-    const placementObstacles = studioPlacementObstacles(studio);
+    const placementObstacles = studioPlacementObstacles(studioCtx, studio);
     const collision = createCabinetGeometry(studioCtx, () => scene.wardrobes, () => placementObstacles);
-    const obstacles = studioObstacles(studio);
+    const obstacles = studioObstacles(studioCtx, studio);
     const wallsOnly = createCabinetGeometry(studioCtx, () => [], () => obstacles);
     // follow(…, false) never refits, so no command here sets an item id or a setting.
     const ceilings = createCeilingCommands(studioCtx, () => scene, () => {}, { fittings: [], items: NOTHING_OFFERED, limits: NOTHING_ALLOWED });
