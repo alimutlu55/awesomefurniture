@@ -5,12 +5,12 @@
 @media (min-width:901px){
  #app #toolbar[data-context]{
   --head:0px;--tool-pad:16px;position:absolute;z-index:40;left:calc(50% + var(--left-bar,0px)/2);right:auto;top:auto;bottom:16px;transform:translateX(-50%);
-  box-sizing:border-box;width:max-content;height:var(--over-high);max-width:calc(100% - var(--left-bar,0px) - 24px);margin:0;padding:4px;align-items:center;gap:0
+  box-sizing:border-box;width:max-content;height:var(--bar-high);max-width:calc(100% - var(--left-bar,0px) - 24px);margin:0;padding:4px;align-items:center;gap:0
  }
  #app #toolbar[data-tight="closer"]{--tool-pad:10px}
  #app #toolbar[data-tight="words"]{--tool-pad:9px}
  #app #toolbar[data-context]::before{
-  inset:-1px;border:1px solid var(--over-edge);border-radius:999px;background:var(--over-ground);box-shadow:var(--over-shadow);-webkit-backdrop-filter:none;backdrop-filter:none
+  inset:-1px;border:1px solid var(--bar-edge);border-radius:var(--bar-round);background:var(--bar-ground);box-shadow:var(--bar-shadow);-webkit-backdrop-filter:none;backdrop-filter:none
  }
  #toolbar :is(.contextual-defaults,.contextual-suggestion,.th-title){display:none!important}
  #toolbar .contextual-head{display:contents}
@@ -21,23 +21,23 @@
  /* The line between what is done to the chosen thing and what takes it back. */
  #app #toolbar:has(.contextual-actions:not(:empty)) .contextual-history{margin-left:13px!important}
  #app #toolbar:has(.contextual-actions:not(:empty)) .contextual-head .contextual-history::before{
-  content:"";display:block!important;position:absolute;left:-7px;top:50%;width:1px;height:20px;margin-top:-10px;background:var(--over-rule)
+  content:"";display:block!important;position:absolute;left:-7px;top:50%;width:1px;height:20px;margin-top:-10px;background:var(--bar-rule)
  }
  #app .contextual-control-popover{max-width:460px}
 
  #app #toolbar :is(.contextual-actions .tb,.contextual-head #undo2,.contextual-head #redo2){
-  flex:none!important;box-sizing:border-box;width:auto!important;min-width:44px!important;max-width:none!important;height:34px!important;min-height:0!important;margin:0!important;padding:0 var(--tool-pad)!important;
-  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;border:0!important;border-radius:999px!important;background:none!important;box-shadow:none!important;color:var(--over-off);
-  font:var(--over-font);letter-spacing:-.01em;transition:color .2s ease,transform .14s var(--over-ease)
+  flex:none!important;box-sizing:border-box;width:auto!important;min-width:44px!important;max-width:none!important;height:var(--bar-press)!important;min-height:0!important;margin:0!important;padding:0 var(--tool-pad)!important;
+  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;border:0!important;border-radius:var(--bar-round)!important;background:none!important;box-shadow:none!important;color:var(--bar-mute);
+  font:var(--bar-font);letter-spacing:-.01em;transition:color .2s ease,transform .14s var(--bar-ease)
  }
  #app #toolbar .contextual-head :is(#undo2,#redo2){width:38px!important;min-width:38px!important;padding:0!important}
  #app #toolbar :is(.contextual-actions .tb,#undo2,#redo2)[hidden]{display:none!important}
  #app #toolbar .contextual-actions .tb>span{display:block!important;max-width:none;padding:0;font:inherit;letter-spacing:inherit;white-space:nowrap}
- #app #toolbar :is(.contextual-actions .tb,.contextual-head #undo2,.contextual-head #redo2) .ic{flex:none;width:16px!important;height:16px!important;stroke-width:2.3}
+ #app #toolbar :is(.contextual-actions .tb,.contextual-head #undo2,.contextual-head #redo2) .ic{flex:none;width:var(--bar-icon)!important;height:var(--bar-icon)!important;stroke-width:var(--bar-stroke)}
  #app #toolbar[data-tight="words"] .contextual-actions .tb .ic{display:none}
  #app #toolbar :is(.contextual-actions .tb,.contextual-head #undo2,.contextual-head #redo2):enabled:hover{color:var(--ink)}
  #app #toolbar :is(.contextual-actions .tb,.contextual-head #undo2,.contextual-head #redo2):enabled:active{transform:scale(.96)}
- #app #toolbar .contextual-actions .tb:is([aria-expanded="true"],[aria-pressed="true"]):not(:disabled){background:var(--over-on)!important;color:var(--over-on-ink)}
+ #app #toolbar .contextual-actions .tb:is([aria-expanded="true"],[aria-pressed="true"]):not(:disabled){background:var(--bar-on)!important;color:var(--bar-on-ink)}
  #app #toolbar .contextual-actions .tb.removes:enabled{color:var(--bad)}
  #app #toolbar :is(.contextual-actions .tb,.contextual-head #undo2,.contextual-head #redo2):disabled{opacity:.35;color:var(--ink)}
  #app #toolbar :is(.contextual-actions .tb,#undo2,#redo2):focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
@@ -45,5 +45,5 @@
  /* What ends placing a board stands in the same line. */
  #app #toolbar[data-context]:has(.door-row:not([hidden])){flex-wrap:nowrap}
  #app #toolbar .door-row{order:3;flex:none;gap:4px;padding:0 0 0 4px}
- #app #toolbar .door-row .door-act{height:34px!important;min-height:0!important;padding:0 16px!important;font:var(--over-font)!important}
+ #app #toolbar .door-row .door-act{height:var(--bar-press)!important;min-height:0!important;padding:0 16px!important;font:var(--bar-font)!important}
 }
