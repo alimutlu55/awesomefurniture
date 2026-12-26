@@ -8,14 +8,14 @@ import { startFurnishingType } from '../../../design/domain/studio/furnishings/f
 import { fixtureType } from '../../../design/domain/studio/fixtures/fixture-kinds';
 import { startType } from '../studio/fixtures/fixture-edit';
 import { fixturePieceKind, furnishingPieceKind, pieceMobility } from './piece-kinds';
-import { Furnishing, Rug } from './furnishing-piece';
+import { Furnishing, furnishingPiece, Rug } from './furnishing-piece';
 import { Fixture } from './fixture-piece';
 import { Cabinet, KitchenUnit, WallUnit, WorktopPiece, type CabinetData } from './cabinet-piece';
 
 import { bodyBox } from './piece';
 import type { Body, PieceFamily, PieceKey, Room } from './piece-model';
 
-export { Furnishing, Rug, Fixture, Cabinet, KitchenUnit, WallUnit };
+export { Furnishing, furnishingPiece, Rug, Fixture, Cabinet, KitchenUnit, WallUnit };
 export type { CabinetData };
 
 export { PIECE_KINDS } from './piece-kinds';
@@ -38,10 +38,9 @@ export function pieceOf(studioCtx: StudioContext, data: CabinetData | StudioFixt
   if ('wall' in data) return new Fixture(studioCtx, data);
   // Catalogue-only callers may read fixture capabilities before a wall is assigned.
   if (fixturePieceKind(data.kind) && !furnishingPieceKind(data.kind)) return new Fixture(studioCtx, data as unknown as StudioFixture);
-  return furnishingPieceKind(data.kind)?.blocks === false ? new Rug(studioCtx, data) : new Furnishing(studioCtx, data);
+  return furnishingPiece(studioCtx, data);
 }
 
-export const furnishingPiece = (studioCtx: StudioContext, f: StudioFurnishing) => pieceOf(studioCtx, f);
 export const fixturePiece = (studioCtx: StudioContext, f: StudioFixture) => pieceOf(studioCtx, f);
 export const cabinetPiece = (studioCtx: StudioContext, c: CabinetData) => pieceOf(studioCtx, c);
 

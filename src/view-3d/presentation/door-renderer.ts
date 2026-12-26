@@ -291,7 +291,7 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
           if (onHinges && !hasUpright) return;
           registerFront(pivot, group, { kind: 'swing', dir, angle, pivot: [hingeX, pivot.position.z], hinge: hingeCfg }, [{
               x0: area.x0 - design.w / 2, x1: area.x1 - design.w / 2, y0: base, y1: Math.max(...top.map(p => p.y)),
-              z0: pivot.position.z - t, z1: pivot.position.z,
+              z0: pivot.position.z - t, z1: pivot.position.z, outline: outline.map(p => ({ x: p.x + hingeX, y: p.y })),
           }, ...(pull ? meshBoundsIn(pull, group) : [])]);
           pivots.push(pivot);
       };

@@ -6,7 +6,7 @@ import { createMakeCommands } from '../../build/application/commands/make-comman
 import { edgeEdit } from '../../furniture/application/commands/item-edge-resize';
 import { thickerProblem } from '../../furniture/domain/strength/thicker-shelves';
 import { PARTITION_LEAST } from '../../furniture/domain/interior/shelf-boards';
-import { cabinetDoors, cabinetDoorLeaves } from '../../furniture/domain/wardrobe/door-layout';
+import { cabinetDoors } from '../../furniture/domain/wardrobe/door-layout';
 import { DOOR_LIMITS } from '../../furniture/domain/wardrobe/door-leaf';
 import { leafCountProblem } from '../../doors/domain/door-offers';
 import type { ItemMovePlan } from '../../furniture/application/commands/command-types';
@@ -314,9 +314,8 @@ export const BLOCK_STEPS: readonly SpecStepDef[] = [
   { key: 'door-hinge', does: 'Hangs a single-leaf door on its `left` or `right` side: its hinges move to that upright, its handle to the other edge.', sets: true,
     fields: { door: { is: 'door' }, side: oneOf('The side its hinges are on', HINGE_SIDES) },
     tools: ['front:leaf-hinge'], fits: hasSingleLeaf,
-    run: ({ design, commands, offer, at, value }) => {
-      const leaf = cabinetDoorLeaves(offer.studioCtx, design).find(l => leafKey(l.bay, l.row) === at.door);
-      if (leaf!.hinge !== value.side && !commands.flipLeafHinge(at.leaf)) refuse('That door\'s side cannot be changed: it hangs with its fitting.');
+    run: ({ commands, at, value }) => {
+      if (!commands.hangLeaf(at.leaf, value.side as 'left' | 'right')) refuse('That door\'s side cannot be changed: it hangs with its fitting.');
     } },
   { key: 'sliding-leaf-finish', does: 'Gives one sliding leaf its own finish (a mirror leaf among wood ones), or "leaf" as decor to follow the piece\'s fronts.', sets: true,
     fields: { leaf: leafField, decor: { is: 'choice', what: 'Its finish, a decor id', of: frontDecors, topic: 'finishes' } }, tools: ['piece:handles'], applies: slides,

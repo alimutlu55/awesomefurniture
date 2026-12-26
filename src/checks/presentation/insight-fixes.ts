@@ -13,7 +13,8 @@ import { lengthWithUnit } from '../../kit/presentation/length-unit-state';
 export interface InsightFixPorts {
   readonly model: { readonly scene: EditorScene };
   readonly studioCtx: StudioContext;
-  readonly commands: PieceDesignCommands;
+  /** The piece's own commands, with its doors' (doors/application/commands/front-commands.ts). */
+  readonly commands: PieceDesignCommands & { readonly hangLeaf: (leaf: string, side: 'left' | 'right') => boolean };
   readonly sceneCommands: ReturnType<typeof createSceneCommands>;
   readonly makeCommands: ReturnType<typeof createMakeCommands>;
   readonly selectionState: Pick<Selection, 'toFurniture'>;
@@ -42,7 +43,7 @@ export const createInsightFixes = ({ model, studioCtx, commands, sceneCommands, 
     resize: (axis, value) => !!sceneCommands.setCabinetSize(axis, value, true),
     comfort: { lowerFittings: commands.lowerFittings, toPullDownRail: commands.toPullDownRail, setBayFloor: commands.setBayFloor,
       hangAt: y => sceneCommands.setCabinetPose('y', y) },
-    setWallStrip: sceneCommands.setWallStrip,
+    setWallStrip: sceneCommands.setWallStrip, hangDoor: commands.hangLeaf,
     fitHeight, movePieces: sceneCommands.movePieces,
     moveOntoWorktop: sceneCommands.moveOntoWorktop, putCabinetUnder: sceneCommands.putCabinetUnder,
     fitBetweenWalls: () => sceneCommands.fillSpace(),

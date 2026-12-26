@@ -15,7 +15,7 @@ import { Fixture } from '../../domain/pieces/fixture-piece';
 import { FloorPiece } from '../../domain/pieces/floor-piece';
 import type { Studio, StudioFixture } from '../../../design/domain/studio/studio';
 import { studioProblems } from '../../domain/studio/studio-validation';
-import { studioObstacles } from '../../../room/domain/studio-obstacles';
+import { studioObstacles } from '../../domain/pieces/room-things';
 import { fixtureKind } from '../../../design/domain/studio/fixtures/fixture-kinds';
 import { addFixture, duplicateFixture, removeFixture, setFixtureFinish, setFixtureSize, setFixtureType } from '../../domain/studio/fixtures/fixture-edit';
 import { applySetup } from '../../domain/studio/fixtures/fixture-setup';
@@ -92,7 +92,7 @@ export function createPieceCommands(studioCtx: StudioContext, getScene: () => Ed
     const first = studioProblems(studioCtx, next)[0];
     if (first) return first;
     const piece = studioPiece(studioCtx, next, key) ?? studioPiece(studioCtx, before, key);
-    const solids = createCabinetGeometry(studioCtx, () => [], () => studioObstacles(next));
+    const solids = createCabinetGeometry(studioCtx, () => [], () => studioObstacles(studioCtx, next));
     const blocked = getScene().wardrobes.find(c => solids.cabinetCollides(c));
     if (!blocked) return null;
     const other = cabinetPiece(studioCtx, blocked).body(next);

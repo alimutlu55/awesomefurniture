@@ -7,6 +7,7 @@
  * a concrete kind only says what it is. Centimetres and degrees; at angle 0 a piece's back is at -z, its front faces +z.
  */
 import type { Studio } from '../../../design/domain/studio/studio';
+import type { HardFamily, HardKey } from '../../../room/domain/collidable';
 import type { Pose as FloorPose } from '../../../room/domain/studio/studio-placement';
 import type { CabinetData } from './cabinet-piece';
 import type { AlignTarget } from '../../../basics/domain/geometry/alignment';
@@ -16,10 +17,10 @@ export interface Pose extends FloorPose { readonly y?: number | undefined }
 export interface Size { readonly width: number; readonly depth: number; readonly height: number }
 export type SizeLimits = { readonly [K in keyof Size]: readonly [number, number] };
 
-/** Which family a piece belongs to: where its data is kept and which concrete class reads it. */
-export type PieceFamily = 'cabinet' | 'fixture' | 'furnishing';
+/** Which family of hard things a piece belongs to: where its data is kept and which concrete class reads it. */
+export type PieceFamily = Extract<HardFamily, 'cabinet' | 'fixture' | 'furnishing'>;
 export interface PieceKey { readonly family: PieceFamily; readonly id: string }
-export const sameKey = (a: PieceKey | undefined, b: PieceKey | undefined) => !!a && !!b && a.family === b.family && a.id === b.id;
+export const sameKey = (a: HardKey | undefined, b: HardKey | undefined) => !!a && !!b && a.family === b.family && a.id === b.id;
 
 /** A piece as every rule sees it: where it is, how big, whether it is in anything's way, and what to call it. `y` is its
  * underside (a wall cabinet hangs). */
@@ -97,8 +98,14 @@ export interface PieceFinish { readonly id: string; readonly name: string }
 export interface PieceFinishGroup { readonly id: string; readonly choices: readonly PieceFinish[] }
 export interface WallPlacement extends Pose { readonly wall: string; readonly offset: number }
 
-export interface Placeable { body(studio: Studio | undefined): Body; place(room: Room, hint?: PlaceHint): Placement | null }
-export interface Collidable { readonly blocks: boolean; obstruction(room: Room): Obstruction | null; clashes(room: Room): string[] }
+/** What is put somewhere in the room: where it is, where it goes, and what stops it there. That it is hard to everything else
+ * is what every hard thing says of itself (room/domain/collidable.ts). */
+export interface Placeable {
+  body(studio: Studio | undefined): Body;
+  place(room: Room, hint?: PlaceHint): Placement | null;
+  obstruction(room: Room): Obstruction | null;
+  clashes(room: Room): string[];
+}
 export interface Measurable { readonly needs: Needs; gaps(room: Room): PieceGap[] }
 export interface Resizable {
   limits(): SizeLimits;

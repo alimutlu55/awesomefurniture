@@ -6,7 +6,7 @@ import { createTactileEdits } from '../../src/layout/application/commands/tactil
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { rectangleStudio } from '../../src/design/domain/studio/studio-templates';
 import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry';
-import { studioObstacles } from '../../src/room/domain/studio-obstacles';
+import { studioObstacles } from '../../src/layout/domain/pieces/room-things';
 import { createWardrobeGeometry } from '../../src/furniture/domain/geometry/wardrobe-geometry';
 import { createAccordionShelves } from '../../src/furniture/application/commands/accordion-shelves';
 import { studioContext } from '../../src/catalogue/domain/studio-context';
@@ -41,7 +41,7 @@ test('scrubbing stops at a studio wall and stays there instead of resetting to t
     f.edits.beginDimension('w'); const value = f.edits.previewDimension(100)!;
     assert.ok(value > 200 && value <= 220);
     assert.equal(f.edits.previewDimension(200), value);
-    const collision = createCabinetGeometry(PLATFORM_STUDIO, () => f.model.scene.wardrobes, () => studioObstacles(f.model.scene.studio));
+    const collision = createCabinetGeometry(PLATFORM_STUDIO, () => f.model.scene.wardrobes, () => studioObstacles(PLATFORM_STUDIO, f.model.scene.studio));
     assert.equal(collision.cabinetCollides(f.model.activeCabinet()), false); f.edits.finish();
     assert.equal(f.history.undoCount, 1);
 });

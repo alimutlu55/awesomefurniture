@@ -6,7 +6,7 @@ import type { PiecePreset } from '../../furniture/domain/piece-presets';
 import { furnitureModule } from '../../furniture/domain/furniture';
 import { createCabinetGeometry } from '../../layout/domain/geometry/cabinet-geometry.js';
 import type { Studio } from '../../design/domain/studio/studio';
-import { studioObstacles } from '../../room/domain/studio-obstacles';
+import { studioObstacles } from '../../layout/domain/pieces/room-things';
 import { hasTrait } from '../../design/domain/wardrobe/fittings';
 import { SHAPE_TEMPLATES } from '../../furniture/domain/wardrobe/shape/shape-templates';
 import type { EditorCabinet } from '../../editing/application/projects/editor-scene';
@@ -113,6 +113,6 @@ export function putWhereAsked(build: RoomBuild, cabinet: EditorCabinet, { w, pat
   if (unhung) return [unhung];
   const misplaced = w.place ? standAt(build, cabinet, placePose(w.place)) : null;
   if (misplaced) return [{ path: path + '.place', message: `The ${noun} does not fit there: ${misplaced}` }];
-  const collides = createCabinetGeometry(studioCtx, () => scene.wardrobes, () => studioObstacles(scene.studio)).cabinetCollides(cabinet);
+  const collides = createCabinetGeometry(studioCtx, () => scene.wardrobes, () => studioObstacles(studioCtx, scene.studio)).cabinetCollides(cabinet);
   return collides ? [{ path, message: 'It would run into a wall or another wardrobe. Give it a place on a wall with room for it.' }] : [];
 }

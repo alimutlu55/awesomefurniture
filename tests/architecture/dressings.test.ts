@@ -22,7 +22,7 @@ import { hasDesignWork } from '../../src/account/application/guest-work';
 import { createProject } from '../../src/design/domain/project/project';
 import { createStudio } from '../../src/design/domain/studio/studio-templates';
 import { setInsideLength } from '../../src/room/domain/studio-edit';
-import { studioObstacles } from '../../src/room/domain/studio-obstacles';
+import { studioObstacles } from '../../src/layout/domain/pieces/room-things';
 import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry';
 import { designToSketch } from '../../src/furniture/domain/sketch/sketch-read';
 import { makePiece } from '../../src/build/domain/make-parts';
@@ -103,7 +103,7 @@ test('minimal: a session with nothing in it starts in the walk-in, its first off
   assert.equal(scene.wardrobes.length, 2);
   assert.equal(added.state.piecePreset, 'dressing-hanging');
   assert.ok(added.state.secs.flat().length > 0, 'furnished');
-  const walls = createCabinetGeometry(PLATFORM_STUDIO, () => [], () => studioObstacles(scene.studio));
+  const walls = createCabinetGeometry(PLATFORM_STUDIO, () => [], () => studioObstacles(PLATFORM_STUDIO, scene.studio));
   assert.ok(!walls.cabinetCollides(added), 'inside the room');
 });
 

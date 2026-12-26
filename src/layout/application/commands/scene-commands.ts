@@ -23,7 +23,7 @@ import { createFillCommands } from './fill-commands';
 import { createReachCommands } from '../../../furniture/application/commands/reach-commands';
 import { createPaintCommands } from './paint-commands';
 import { createKitchenCommands } from './kitchen-commands';
-import { studioObstacles } from '../../../room/domain/studio-obstacles';
+import { studioObstacles } from '../../domain/pieces/room-things';
 import { createStudioRoomEdits } from './studio-room-edits';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry.js';
@@ -70,7 +70,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         const cabinet = getScene().wardrobes.find(w => w.id === getScene().activeWardrobe); if (!cabinet)
         throw new Error('Active wardrobe is missing.'); return cabinet; };
     const offer = furnitureOffer(studioCtx), fittings = offer.fittingLimit;
-    const collision = createCabinetGeometry(studioCtx, () => getScene().wardrobes, () => studioObstacles(getScene().studio));
+    const collision = createCabinetGeometry(studioCtx, () => getScene().wardrobes, () => studioObstacles(studioCtx, getScene().studio));
     const geometry = createWardrobeGeometry(studioCtx, () => active().state, undefined, { fittings });
     const keepFronts = createKeepFronts({ studioCtx, getDesign: () => active().state });
     const design = createPieceDesignCommands(createPieceWorkbench(studioCtx, active, { report, announce }, { fittings, items: studioCtx, limits: studioCtx.limits }));

@@ -8,15 +8,18 @@
  */
 import type { Studio } from '../../../design/domain/studio/studio';
 import { wallLine } from '../../../design/domain/studio/studio';
+import { unitAxes } from '../../../basics/domain/geometry/turned';
 import { beforeBoxContact, boxesOverlap, firstBoxContact } from '../../../basics/domain/geometry/box-collision';
 import { gapsAround, type PlacedBox } from '../../../room/domain/scene-gaps';
-import { groundedShapes, wallObstacles, type Obstacle } from '../../../room/domain/studio-obstacles';
+import { boxSolid, type Collidable, type Mover, type Solid } from '../../../room/domain/collidable';
+import { groundedShapes, wallObstacles } from '../../../room/domain/room-fabric';
+import type { Obstacle } from '../../../room/domain/studio-obstacles';
 import { placeAgainstWall, placeOnRoomFloor, pushOutOfWalls } from '../../../room/domain/studio/studio-placement';
 import { isWallUtility } from '../../../design/domain/studio/wall-utilities';
 import { furthestValid, piecePoint, steadyLine } from '../../../kit/domain/pieces/piece-motion';
 import { sameKey } from './piece-model';
 import type {
-  Aim, Body, Capabilities, Collidable, Duplicable, Finishable, Measurable, Mobility, MoveOptions, MoveOutcome, Needs, Obstruction, Outcome,
+  Aim, Body, Capabilities, Duplicable, Finishable, Measurable, Mobility, MoveOptions, MoveOutcome, Needs, Obstruction, Outcome,
   PieceFinishGroup, PieceGap, PieceKey, PieceType, Placeable, PlaceHint, Placement, Pose, Resizable, ResizeAnchor, Room, Size, SizedPose, SizeLimits, Typed,
 } from './piece-model';
 import type { StudioContext } from '../../../catalogue/domain/studio-context';
@@ -78,6 +81,15 @@ export abstract class Piece<D> implements Placeable, Collidable, Measurable, Res
 
   /** In other pieces' way. A rug is not. */
   get blocks() { return true; }
+  /** What of it is in the way of `mover`: its box in the room. */
+  solids(mover: Mover, studio: Studio | undefined): readonly Solid[] {
+    const body = this.body(studio);
+    return this.stops(mover, body) ? [boxSolid(bodyObstacle(body), mover === 'person' ? this.walkedPast(body, studio) : {})] : [];
+  }
+  /** Whether it is in the way of `mover`, standing as `body`. A person walks under what hangs. */
+  protected stops(mover: Mover, body: Body) { return this.blocks && (mover !== 'person' || body.y < .5); }
+  /** What it is to who walks past it. */
+  protected walkedPast(body: Body, _studio: Studio | undefined): Pick<Solid, 'facing' | 'row' | 'endsAtWall'> { return { facing: unitAxes(body.angle).v, endsAtWall: true }; }
   /** Its collision rule checks the doorways too (a fixture checks the doors on its own wall itself). */
   protected get keepsDoorwaysClear() { return true; }
   /** Lined up by the rules here while it is moved: squared against a wall, centred on a window. A rug goes where it is

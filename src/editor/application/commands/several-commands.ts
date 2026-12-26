@@ -1,6 +1,6 @@
 import type { EditorCabinet, EditorScene } from '../../../editing/application/projects/editor-scene';
 import { createCabinetGeometry } from '../../../layout/domain/geometry/cabinet-geometry.js';
-import { studioObstacles } from '../../../room/domain/studio-obstacles';
+import { studioObstacles } from '../../../layout/domain/pieces/room-things';
 import { createMisfit } from '../../../build/application/projects/misfit';
 import { createSceneCommands } from '../../../layout/application/commands/scene-commands';
 import { requireStudioCtx, type StudioContext } from '../../../catalogue/domain/studio-context';
@@ -25,7 +25,7 @@ export function createSeveralCommands({ studioCtx }: { readonly studioCtx: Studi
     const scene = structuredClone(source), picked = ids.map(id => scene.wardrobes.find(w => w.id === id)).filter((p): p is EditorCabinet => !!p);
     const anchor = picked[0];
     if (!anchor || picked.length < 2) return { ok: false, message: 'Select two or more pieces to line up.' };
-    const collision = createCabinetGeometry(studioCtx, () => scene.wardrobes, () => studioObstacles(scene.studio));
+    const collision = createCabinetGeometry(studioCtx, () => scene.wardrobes, () => studioObstacles(studioCtx, scene.studio));
     const f = front(anchor), frontAt = (piece: EditorCabinet) => piece.x * f.x + piece.z * f.z + piece.state.d / 2;
     const facing = (piece: EditorCabinet) => Math.abs(((piece.angle - anchor.angle) % 360 + 540) % 360 - 180) <= .5;
     const line = Math.max(...picked.filter(facing).map(frontAt));

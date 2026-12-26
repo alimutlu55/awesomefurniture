@@ -124,7 +124,7 @@ function readWall(studioCtx: StudioContext, studio: Studio, w: StudioWall, side:
     const a = along(o.offset - o.width / 2), b = along(o.offset + o.width / 2);
     return { o, span: [Math.min(a, b), Math.max(a, b)] as Span, height: [o.sill, o.sill + o.height] as Span };
   }).sort((a, b) => a.span[0] - b.span[0]);
-  const standing = roomSolids(studio).flatMap(q => { const span = taken(q); return span ? [{ what: q.what, span, height: [q.y, q.y + q.h] as Span }] : []; }).sort((a, b) => a.span[0] - b.span[0]);
+  const standing = roomSolids(studioCtx, studio).flatMap(q => { const span = taken(q); return span ? [{ what: q.what, span, height: [q.y, q.y + q.h] as Span }] : []; }).sort((a, b) => a.span[0] - b.span[0]);
   const row = (band: Span): RowPiece[] => pieces.filter(q => overlaps(q.height, band)).sort((a, b) => a.span[0] - b.span[0] || a.height[0] - b.height[0])
     .map(q => ({ piece: q.p.n, from: r1(q.span[0]), to: r1(q.span[1]), bottom: r1(q.height[0]), top: r1(q.height[1]), ...(q.facing ? {} : { sideOn: true as const }) }));
   const all = [...onWall.filter(q => q.p.fixture !== 'sink' && q.p.fixture !== 'hob'), ...openings, ...standing];

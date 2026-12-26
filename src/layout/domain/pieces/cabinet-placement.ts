@@ -1,5 +1,5 @@
 import { MIN_CABINET_DEPTH } from '../../../design/domain/wardrobe/cabinet-limits';
-import { studioPlacementObstacles } from '../../../room/domain/studio-obstacles';
+import { studioPlacementObstacles } from './room-things';
 import { flushAgainst, placeAgainstWall, placeOnRoomFloor, wallSpot } from '../../../room/domain/studio/studio-placement';
 import { wallFace, wallLine, type StudioWall, type WallSide } from '../../../design/domain/studio/studio';
 import { roomOfWall } from '../../../room/domain/room-polygons';
@@ -31,7 +31,7 @@ export function placeCabinet(studioCtx: StudioContext, room: Room, original: Cab
   const studio = room.studio, targetWall = hint.wallId, wall = hint.fillWall, copy = hint.copy, side: WallSide = targetWall ? hint.side ?? 'front' : 'front';
   const size = { w: hint.specifiedSize?.width, d: hint.specifiedSize?.depth, from: hint.from, placementWall: wall ? undefined : targetWall, placementAlong: hint.near };
   const roomFallback = hint.fallback && !copy && !wall && size.from === undefined;
-  const collision = createCabinetGeometry(studioCtx, () => room.cabinets ?? [], () => studioPlacementObstacles(studio));
+  const collision = createCabinetGeometry(studioCtx, () => room.cabinets ?? [], () => studioPlacementObstacles(studioCtx, studio));
   const prepare = (pose: Pose, w: number, d: number): Placement | null => {
     if (!Number.isFinite(w) || w < minW || w > maxW || !Number.isFinite(d) || d < minD || d > maxD) return null;
     const placement = { x: pose.x, y: original.y, z: pose.z, angle: pose.angle, size: { width: w, depth: d, height: original.state.h } };

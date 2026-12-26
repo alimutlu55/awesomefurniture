@@ -6,7 +6,7 @@ const { createStudio } = require('../src/design/domain/studio/studio-templates.t
 const { paintWalls, wallAppearance } = require('../src/room/domain/studio-paint.ts');
 const { splitWall, moveWall } = require('../src/room/domain/studio-edit.ts');
 const { createCabinetGeometry } = require('../src/layout/domain/geometry/cabinet-geometry.js');
-const { studioObstacles } = require('../src/room/domain/studio-obstacles.ts');
+const { studioObstacles } = require('../src/layout/domain/pieces/room-things.ts');
 const { createEditorModel } = require('../src/ideas/application/projects/session-start.ts');
 const { createSceneHistory } = require('../src/editing/application/history/scene-history.ts');
 const { createSceneCommands } = require('../src/layout/application/commands/scene-commands.ts');
@@ -71,7 +71,7 @@ test('painting supports Undo/Redo without changing wardrobe dimensions or conten
 
 for (const all of [false, true]) test(`paint and sheen work behind overlapping furniture (${all ? 'all walls' : 'selected wall'})`, () => {
     const model = createEditorModel(platform); model.scene.studio = createStudio('bedroom');
-    const collision = createCabinetGeometry(PLATFORM_STUDIO, () => [], () => studioObstacles(model.scene.studio));
+    const collision = createCabinetGeometry(PLATFORM_STUDIO, () => [], () => studioObstacles(PLATFORM_STUDIO, model.scene.studio));
     assert.equal(collision.cabinetCollides(model.activeCabinet()), true, 'reproduce an existing wall overlap');
     const before = model.snapshot(), wardrobe = JSON.stringify(model.activeCabinet()), messages = [];
     const history = createSceneHistory(model.snapshot, model.restore);

@@ -7,7 +7,7 @@ import { createShapeInspector } from '../../src/furniture/presentation/shape-ins
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry.js';
-import { studioObstacles } from '../../src/room/domain/studio-obstacles';
+import { studioObstacles } from '../../src/layout/domain/pieces/room-things';
 import { addCeiling, moveCeilingPoint } from '../../src/room/domain/studio-ceiling';
 import { moveWall } from '../../src/room/domain/studio-edit';
 import { maxHeight, shapeProblems } from '../../src/furniture/domain/wardrobe/shape/wardrobe-shape';
@@ -28,7 +28,7 @@ function scene(wardrobes: Partial<EditorCabinet>[] = [{}]) {
   const { history, redraws, steps } = editsOf(model);
   const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, report: m => messages.push(m), checkpoint: () => { history.checkpoint(); } });
   const overlapping = () => {
-    const c = createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
+    const c = createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes, () => studioObstacles(PLATFORM_STUDIO, model.scene.studio));
     return model.scene.wardrobes.filter(w => c.cabinetCollides(w)).map(w => w.id);
   };
   return { model, commands, messages, overlapping, history, redraws, checkpoints: () => steps.length, w: (id = 1) => model.scene.wardrobes.find(x => x.id === id)! };

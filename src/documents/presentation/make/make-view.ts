@@ -1,4 +1,4 @@
-import { obstacles } from '../../../layout/domain/drawings/obstacles';
+import { inTheWay } from '../../../layout/domain/drawings/obstacles';
 import { placePieces } from '../../../layout/domain/room-pieces';
 import { drawingInputOf } from '../../../layout/application/scene-input';
 import * as THREE from 'three';
@@ -280,7 +280,7 @@ export function createMakeView(studioCtx: StudioContext, ports: MakeViewPorts) {
     const input = drawingInputOf(s);
     return { cabinet, piece: cabinet ? makePiece(studioCtx, input, cabinet.id) : null, input };
   }
-  const roomSolids = (input: ReturnType<typeof drawingInputOf>) => obstacles(studioCtx, input.studio, placePieces(studioCtx, input));
+  const roomSolids = (input: ReturnType<typeof drawingInputOf>) => inTheWay(studioCtx, 'front', input.studio, placePieces(studioCtx, input));
   /** Takes the active piece apart; its list of parts then opens on `tab`. */
   function open() {
     const { cabinet, piece, input } = pieceOf(ports.scene().activeWardrobe);

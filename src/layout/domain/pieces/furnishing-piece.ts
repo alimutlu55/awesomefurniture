@@ -3,9 +3,12 @@
 import type { Studio, StudioFurnishing } from '../../../design/domain/studio/studio';
 import { FURNISHING_FINISHES, furnishingType, type FurnishingFinishGroup } from '../../../design/domain/studio/furnishings/furnishing-kinds';
 import { newFurnishingPose } from '../../../room/domain/furnishings/furnishing-place';
+import { wallAgainst } from '../../../room/domain/scene-gaps';
+import type { Mover } from '../../../room/domain/collidable';
 import { furnishingPieceKind } from './piece-kinds';
 import { changePieceLook, roundPiece } from './piece';
 import { FloorPiece } from './floor-piece';
+import type { StudioContext } from '../../../catalogue/domain/studio-context';
 import type { Body, Needs, PieceKey, PlaceHint, Placement, Pose, ResizeAnchor, Room, Size, SizeLimits } from './piece-model';
 
 export class Furnishing extends FloorPiece<StudioFurnishing> {
@@ -15,6 +18,14 @@ export class Furnishing extends FloorPiece<StudioFurnishing> {
   body(_studio: Studio | undefined): Body {
     const f = this.data;
     return { key: this.key, noun: this.noun, blocks: this.blocks, x: f.x, y: 0, z: f.z, angle: f.angle, width: f.width, depth: f.depth, height: f.height };
+  }
+  /** A person moves a stool aside as they pass. */
+  protected override stops(mover: Mover, body: Body) {
+    return super.stops(mover, body) && (mover !== 'person' || furnishingPieceKind(this.data.kind)?.source.stands !== 'aside');
+  }
+  /** One that is used from its sides (a bed) has floor to walk on beside it, at a wall too. */
+  protected override walkedPast(body: Body, studio: Studio | undefined) {
+    return { ...super.walkedPast(body, studio), endsAtWall: !this.needs.sides && !!wallAgainst({ x: body.x, z: body.z, angle: body.angle, d: body.depth }, studio) };
   }
   withPose(pose: Pose, size?: Size): StudioFurnishing {
     return { ...this.data, x: pose.x, z: pose.z, angle: pose.angle, ...size };
@@ -61,3 +72,6 @@ export class Rug extends Furnishing {
   protected override get linesUp() { return false; }
   protected override get keepsDoorwaysClear() { return false; }
 }
+
+export const furnishingPiece = (studioCtx: StudioContext, f: StudioFurnishing): Furnishing =>
+  furnishingPieceKind(f.kind)?.blocks === false ? new Rug(studioCtx, f) : new Furnishing(studioCtx, f);

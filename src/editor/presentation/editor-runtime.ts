@@ -12,7 +12,7 @@ import { viewedPlacement } from '../../room/presentation/viewed-placement';
 import { bindLengthUnits } from '../../kit/presentation/length-units-menu';
 import { bindMaxReachMenu } from '../../furniture/presentation/max-reach-menu';
 import { bindDrawingsViewer } from '../../documents/presentation/drawings-viewer';
-import { studioObstacles } from '../../room/domain/studio-obstacles';
+import { studioObstacles } from '../../layout/domain/pieces/room-things';
 import type { EditorCabinet, EditorScene } from '../../editing/application/projects/editor-scene';
 import type { ProjectDocument } from '../../design/domain/project/project';
 import type { createEditorDom } from '../../kit/presentation/editor-dom';
@@ -130,7 +130,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         // The size a new storage piece starts at under this business (B53), for the Add sheet's cards and Sketch.
         const startOf = (preset: string) => storagePieceSize(catalog, preset);
         const geometry = createWardrobeGeometry(specOffered.studioCtx, () => model.activeCabinet().state, () => settings.budget, fittings);
-        const cabinetGeometry = createCabinetGeometry(specOffered.studioCtx, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
+        const cabinetGeometry = createCabinetGeometry(specOffered.studioCtx, () => model.scene.wardrobes, () => studioObstacles(catalog, model.scene.studio));
         const plannerService = createPlannerService(specOffered.studioCtx);
         // Each explicit controller port is connected exactly once before events can run.
         const picking = createScenePicking({ studioCtx: specOffered.studioCtx, dom, interactionState, renderState, resources, model });

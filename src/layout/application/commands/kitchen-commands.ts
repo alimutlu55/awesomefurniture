@@ -9,7 +9,7 @@ import { resolveShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-
 import { endPanelDesign, rememberEndPanels } from '../../domain/kitchen/end-panels';
 import { bayAlone, nothingChosen, type EditorCabinet, type EditorScene } from '../../../editing/application/projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
-import { studioObstacles } from '../../../room/domain/studio-obstacles';
+import { studioObstacles } from '../../domain/pieces/room-things';
 import { createKitchenCover, createKitchenDesign, createKitchenFiller } from '../../../furniture/domain/kitchen/kitchen-design';
 import { installationKind, isFixture, isSingleBoardUnit, isWorktopFixture, kitchenUnit, unitHangsOnWall } from '../../../design/domain/kitchen/kitchen-units';
 import { isOwnUnitPreset, unitTypeName, unitTypeOf, type CabinetPreset, type UnitTypeDesign } from '../../../furniture/domain/kitchen/kitchen-unit-types';
@@ -60,7 +60,7 @@ interface KitchenCommandOptions {
  * hangs over a base unit, and duplicates line up along the run. Each add is one undo step.
  */
 export function createKitchenCommands(getScene: () => EditorScene, { checkpoint = () => {}, report = () => {}, announce = report, placeAlone, presetOf, offered = () => [], roomUnder, studioCtx }: KitchenCommandOptions) {
-  const collision = createCabinetGeometry(studioCtx, () => getScene().wardrobes, () => studioObstacles(getScene().studio));
+  const collision = createCabinetGeometry(studioCtx, () => getScene().wardrobes, () => studioObstacles(studioCtx, getScene().studio));
   const active = () => getScene().wardrobes.find(w => w.id === getScene().activeWardrobe);
   const maxTop = () => Math.max(
     getScene().studio ? roomHeight(getScene().studio!) + CEILING_CLEARANCE_TOLERANCE : Infinity,

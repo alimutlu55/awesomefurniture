@@ -10,7 +10,7 @@ import { MAX_ARRAY_COPIES, kitchenAlong, runOf } from '../../../furniture/domain
 import { fitRun, type RunFitPiece } from '../../domain/kitchen/run-fit';
 import { rememberEndPanels } from '../../domain/kitchen/end-panels';
 import { sidePanelClearance } from '../../domain/kitchen/panel-clearance';
-import { studioObstacles } from '../../../room/domain/studio-obstacles';
+import { studioObstacles } from '../../domain/pieces/room-things';
 import { comesInSets } from '../../../furniture/domain/wardrobe/fitting-sets';
 import { hasTrait } from '../../../design/domain/wardrobe/fittings';
 import { createSceneCommands } from './scene-commands';
@@ -213,7 +213,7 @@ export function createRunFit({ studioCtx }: { readonly studioCtx: StudioContext 
       Object.assign(unit, pose);
     }
     scene.activeWardrobe = piece.id;
-    const collision = createCabinetGeometry(studioCtx, () => scene.wardrobes, () => studioObstacles(scene.studio));
+    const collision = createCabinetGeometry(studioCtx, () => scene.wardrobes, () => studioObstacles(studioCtx, scene.studio));
     const blocked = [...row, ...over].find(unit => collision.cabinetCollides(unit));
     if (blocked) return { ok: false, message: 'There is no room for ' + blocked.name + ' once the kitchen is fitted.' };
     const across = free.find(unit => beforeOpening(scene, unit));

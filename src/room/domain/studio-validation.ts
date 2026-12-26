@@ -8,7 +8,7 @@ import { skirtingProblem } from './skirting';
 import { PAINT_ID } from './paints/paint-catalogue';
 import { isWallUtility, openingLimits, openingNoun, openingsOverlap } from '../../design/domain/studio/wall-utilities';
 import { fixtureClashes, fixtureProblems } from './fixtures/fixture-validation';
-import { groundedShapes, wallObstacles } from './studio-obstacles';
+import { groundedShapes, wallObstacles } from './room-fabric';
 
 /** Why the room itself is not buildable (its walls, openings, ceilings and fixtures), worded as what to do about it. Empty when
  * it is fine. What stands in the room is judged by the layout (`studioProblems`). */

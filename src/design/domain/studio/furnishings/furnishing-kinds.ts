@@ -59,10 +59,10 @@ export interface FurnishingKind {
   readonly use: { readonly front: number; readonly sides: number };
   readonly finishes: readonly FurnishingFinishGroup[];
   readonly placing: FurnishingPlacing;
-  /** Lies flat on the floor (a rug): furniture stands on it, so it is never in anything's way. */
-  readonly flat?: boolean;
-  /** A person moves it aside as they pass (a stool): it takes no walking space, though a front can still open into it. */
-  readonly movesAside?: boolean;
+  /** How it is in the way: it stands `firm`; a person moves it `aside` as they pass (a stool), so it takes no walking space,
+   * though a front can still open into it; or it lies `flat` on the floor (a rug) and furniture stands on it, so it is in
+   * nothing's way. */
+  readonly stands: 'firm' | 'aside' | 'flat';
 }
 
 const bed = (id: string, name: string, mattress: number): FurnishingType => ({
@@ -77,7 +77,7 @@ export const FURNISHINGS = [
     types: [bed('single', 'Single', 90), bed('double', 'Double', 140), bed('king', 'King', 160), bed('super-king', 'Super king', 180)],
     start: 'king',
     labels: { width: 'Width', depth: 'Length', height: 'Headboard height' },
-    use: { front: 60, sides: 60 }, finishes: ['fabric', 'wood'], placing: 'wall',
+    use: { front: 60, sides: 60 }, finishes: ['fabric', 'wood'], placing: 'wall', stands: 'firm',
   },
   {
     key: 'bedside', name: 'Bedside table', description: 'A small table with a drawer beside a bed',
@@ -85,7 +85,7 @@ export const FURNISHINGS = [
     types: [{ id: 'bedside', name: 'Bedside table', size: { width: 45, depth: 40, height: 52 },
       limits: { width: [30, 80], depth: [25, 60], height: [35, 80] } }],
     labels: { width: 'Width', depth: 'Depth', height: 'Height' },
-    use: { front: 0, sides: 0 }, finishes: ['wood'], placing: 'bedside',
+    use: { front: 0, sides: 0 }, finishes: ['wood'], placing: 'bedside', stands: 'firm',
   },
   {
     key: 'desk', name: 'Desk and chair', description: 'A desk against a wall with its chair tucked under it',
@@ -93,7 +93,7 @@ export const FURNISHINGS = [
     types: [{ id: 'desk', name: 'Desk', size: { width: 120, depth: 60, height: 75 },
       limits: { width: [70, 200], depth: [45, 90], height: [65, 90] } }],
     labels: { width: 'Width', depth: 'Depth', height: 'Height' },
-    use: { front: 80, sides: 0 }, finishes: ['wood', 'fabric'], placing: 'wall',
+    use: { front: 80, sides: 0 }, finishes: ['wood', 'fabric'], placing: 'wall', stands: 'firm',
   },
   {
     key: 'armchair', name: 'Armchair', description: 'An upholstered armchair',
@@ -101,7 +101,7 @@ export const FURNISHINGS = [
     types: [{ id: 'armchair', name: 'Armchair', size: { width: 80, depth: 85, height: 85 },
       limits: { width: [60, 120], depth: [60, 110], height: [65, 110] } }],
     labels: { width: 'Width', depth: 'Depth', height: 'Height' },
-    use: { front: 50, sides: 0 }, finishes: ['fabric', 'wood'], placing: 'wall',
+    use: { front: 50, sides: 0 }, finishes: ['fabric', 'wood'], placing: 'wall', stands: 'firm',
   },
   {
     key: 'sofa', name: 'Sofa', description: 'An upholstered sofa for two or three, its back to a wall or to the room',
@@ -112,7 +112,7 @@ export const FURNISHINGS = [
     ],
     start: 'three',
     labels: { width: 'Width', depth: 'Depth', height: 'Height' },
-    use: { front: 60, sides: 0 }, finishes: ['fabric', 'wood'], placing: 'wall',
+    use: { front: 60, sides: 0 }, finishes: ['fabric', 'wood'], placing: 'wall', stands: 'firm',
   },
   {
     key: 'dining-table', name: 'Dining table', description: 'A dining table with its chairs tucked in: they need room to be pulled out on both sides',
@@ -123,7 +123,7 @@ export const FURNISHINGS = [
     ],
     start: 'four',
     labels: { width: 'Length', depth: 'Width with chairs', height: 'Height' },
-    use: { front: 60, sides: 60 }, finishes: ['wood', 'fabric'], placing: 'floor',
+    use: { front: 60, sides: 60 }, finishes: ['wood', 'fabric'], placing: 'floor', stands: 'firm',
   },
   {
     key: 'stools', name: 'Bar stools', description: 'A row of stools at a counter or a bar: counter height (65 cm seat) or bar height (75 cm seat)',
@@ -134,7 +134,7 @@ export const FURNISHINGS = [
     ],
     start: 'counter',
     labels: { width: 'Row length', depth: 'Depth', height: 'Seat height' },
-    use: { front: 40, sides: 0 }, finishes: ['wood', 'fabric'], placing: 'wall', movesAside: true,
+    use: { front: 40, sides: 0 }, finishes: ['wood', 'fabric'], placing: 'wall', stands: 'aside',
   },
   {
     key: 'rug', name: 'Rug', description: 'A rug on the floor: furniture stands on it',
@@ -146,7 +146,7 @@ export const FURNISHINGS = [
     ],
     start: 'medium',
     labels: { width: 'Width', depth: 'Length', height: 'Thickness' },
-    use: { front: 0, sides: 0 }, finishes: ['fabric'], placing: 'floor', flat: true,
+    use: { front: 0, sides: 0 }, finishes: ['fabric'], placing: 'floor', stands: 'flat',
   },
 ] as const satisfies readonly FurnishingKind[];
 

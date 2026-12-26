@@ -3,7 +3,7 @@ import { installationCollisionSolids, installationPair } from '../kitchen/instal
 import { automaticInstallationParts } from '../kitchen/automatic-installation';
 import { cornerSweepSolids } from '../kitchen/corner-sweep';
 import { SCENE_EXTENT } from '../../../furniture/domain/piece-envelope';
-import { worktopSolids } from '../kitchen/worktop-solids';
+import { worktopSolids } from '../kitchen/run-slabs';
 import { topSolids } from '../../../furniture/domain/wardrobe/top-solids';
 import { BOX_CONTACT as CONTACT, beforeBoxContact, boxAxes as cabinetAxes, boxGap as cabinetGap,
     boxRadius as cabinetRadius, boxesOverlap as cabinetOverlaps, firstBoxContact } from '../../../basics/domain/geometry/box-collision';

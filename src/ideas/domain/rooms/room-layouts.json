@@ -1473,10 +1473,9 @@
         "handle": {"kind": "recessed", "size": 160},
         "for": {"short": 28, "long": 12, "folded": 36, "small": 24},
         "height": 236,
-        "width": 390,
+        "width": 350,
         "from": 0,
-        "steps": [{"do": "equal-doors"}],
-        "openingStops": ["0.0.0"]
+        "steps": [{"do": "equal-doors"}]
       }
     ]
   },
@@ -6323,15 +6322,25 @@
         "doors": "hinged",
         "fronts": {"style": "slab", "overlay": "full"},
         "handle": {"kind": "recessed", "size": 160},
-        "for": {"short": 28, "long": 12, "folded": 36},
         "height": 236,
         "steps": [
-          {"do": "change-fitting", "bay": 3, "fitting": 5, "kind": "shelf"},
-          {"do": "change-fitting", "bay": 3, "fitting": 3, "kind": "shelf"},
-          {"do": "change-fitting", "bay": 3, "fitting": 2, "kind": "shelf"},
-          {"do": "change-fitting", "bay": 3, "fitting": 1, "kind": "shelf"}
-        ],
-        "openingStops": ["2.0.1"]
+          {"do": "bays", "count": 6},
+          {"do": "equal-doors"},
+          {"do": "place-fitting", "bay": 1, "kind": "long", "from": 0, "height": 150},
+          {"do": "place-fitting", "bay": 1, "kind": "shelf", "from": 150, "height": 40},
+          {"do": "place-fitting", "bay": 2, "kind": "long", "from": 0, "height": 150},
+          {"do": "place-fitting", "bay": 2, "kind": "shelf", "from": 150, "height": 40},
+          {"do": "place-fitting", "bay": 3, "kind": "shelf", "from": 0, "height": 30},
+          {"do": "place-fitting", "bay": 3, "kind": "shelf", "from": 30, "height": 30},
+          {"do": "place-fitting", "bay": 3, "kind": "short", "from": 60, "height": 100},
+          {"do": "place-fitting", "bay": 4, "kind": "shelf", "from": 0, "height": 24},
+          {"do": "place-fitting", "bay": 4, "kind": "short", "from": 24, "height": 100},
+          {"do": "place-fitting", "bay": 5, "kind": "shelf", "from": 0, "height": 28},
+          {"do": "place-fitting", "bay": 5, "kind": "shelf", "from": 28, "height": 28},
+          {"do": "place-fitting", "bay": 5, "kind": "shelf", "from": 56, "height": 28},
+          {"do": "place-fitting", "bay": 6, "kind": "shelf", "from": 0, "height": 37},
+          {"do": "place-fitting", "bay": 6, "kind": "shelf", "from": 37, "height": 37}
+        ]
       }
     ]
   },

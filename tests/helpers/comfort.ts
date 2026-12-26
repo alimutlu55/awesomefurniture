@@ -35,7 +35,7 @@ export function tap(source: EditorScene, action: FixAction) {
   const { held, said, undo, scenes, design } = editing(structuredClone(source)), { heightStep, fitHeight } = createHeightFit({ studioCtx });
   const refuse = () => { throw new Error('not a comfort fix'); };
   const done = applyFix(action, { scene: () => held.scene, select: id => { held.scene.activeWardrobe = id; }, splitSelectedBay: parts => design.splitBay(parts), thickerShelves: refuse, setConstruction: refuse,
-    setSliding: refuse, raiseItem: refuse, setBayWidths: design.setBayWidths, setWallStrip: scenes.setWallStrip,
+    setSliding: refuse, raiseItem: refuse, setBayWidths: design.setBayWidths, setWallStrip: scenes.setWallStrip, hangDoor: design.hangLeaf,
     comfort: { lowerFittings: design.lowerFittings, toPullDownRail: design.toPullDownRail, setBayFloor: design.setBayFloor, hangAt: y => scenes.setCabinetPose('y', y) },
     fitBetweenWalls: () => scenes.fillSpace(),
     fitHeight: (id, to) => {

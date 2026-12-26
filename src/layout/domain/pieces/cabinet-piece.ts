@@ -12,7 +12,11 @@ import { type FurnitureDesign, furnitureTraits, standsInRuns } from '../../../de
 import { knownDecors } from '../../../catalogue/domain/materials/decor-catalog';
 import { boardFinishGroups, withBoardFinish, type LegacyFinish } from '../../../catalogue/domain/materials/configured-materials';
 import { createCabinetGeometry } from '../geometry/cabinet-geometry';
-import { studioObstacles } from '../../../room/domain/studio-obstacles';
+import type { Mover, Solid } from '../../../room/domain/collidable';
+import { extentCorners, planExtent } from '../../../furniture/domain/drawings/plan-extent';
+import { unitAxes } from '../../../basics/domain/geometry/turned';
+import { mm } from '../../../basics/domain/drawings/drawing';
+import { studioObstacles } from './room-things';
 import { cabinetPieceKind } from './piece-kinds';
 import { placeNearKitchenRun, placeOnFreeWall } from './kitchen-placement';
 import { placeCabinet, type CabinetPlaceHint } from './cabinet-placement';
@@ -31,6 +35,8 @@ import type { StudioContext } from '../../../catalogue/domain/studio-context';
 /** A cabinet as the room sees it: the fields of the editor's cabinet that say where it is and how big. */
 export interface CabinetData {
   readonly id: number; readonly x: number; readonly y?: number; readonly z: number; readonly angle: number;
+  /** The wall it stands against, where that is worked out already (a placed piece): an end panel's is its cabinet's. */
+  readonly wall?: string | null | undefined;
   readonly state: FurnitureDesign & {
     readonly w: number; readonly d: number; readonly h: number; readonly unit?: string | undefined;
     readonly fin?: LegacyFinish | undefined; readonly materials?: ConfiguredMaterialsState | undefined;
@@ -45,9 +51,15 @@ export { hangsOnWall } from '../../../design/domain/furniture/piece-stand';
 
 const dimension = { width: 'w', depth: 'd', height: 'h' } as const;
 
+/** What pieces standing free are in a row with: those turned the same way with their backs in one line. */
+export const freeRow = (p: Pick<CabinetData, 'x' | 'z' | 'angle'> & { readonly state: { readonly d: number } }) => {
+  const { v } = unitAxes(p.angle);
+  return `run:${mm(p.angle)}:${mm(p.x * v.x + p.z * v.z + p.state.d / 2)}`;
+};
+
 /** The room's solids and every cabinet in it, as the cabinet collision rules see them. */
 function solidsOf(studioCtx: StudioContext, room: Room) {
-  const obstacles = studioObstacles(room.studio);
+  const obstacles = studioObstacles(studioCtx, room.studio);
   return createCabinetGeometry(studioCtx, () => room.cabinets ?? [], () => obstacles);
 }
 
@@ -66,6 +78,20 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
     body(_studio: Studio | undefined): Body {
       const c = this.data;
       return { key: this.key, noun: this.noun, blocks: true, x: c.x, y: c.y || 0, z: c.z, angle: c.angle, width: outerWidthOf(this.studioCtx, c.state as never), depth: c.state.d, height: c.state.h };
+    }
+    /** To a front and to a person it goes to its top's front edge too; a piece is kept off its sides alone (`topSolids`). */
+    override solids(mover: Mover, studio: Studio | undefined): readonly Solid[] {
+      const body = this.body(studio), { state } = this.data;
+      if (mover === 'piece' || !this.stops(mover, body)) return super.solids(mover, studio);
+      return [{ ...this.walkedPast(body, studio), points: extentCorners(this.data, planExtent(this.studioCtx, state as never)), bottom: body.y, top: body.y + body.height }];
+    }
+    protected override walkedPast(body: Body, studio: Studio | undefined) {
+      const { wall = this.against(studio)?.id ?? null } = this.data;
+      return { facing: unitAxes(body.angle).v, row: wall ?? freeRow(this.data), endsAtWall: wall !== null };
+    }
+    protected against(studio: Studio | undefined) {
+      const c = this.data;
+      return wallAgainst({ x: c.x, z: c.z, angle: c.angle, d: c.state.d }, studio);
     }
     override size(_room: Room): Size { const s = this.data.state; return { width: s.w, depth: s.d, height: s.h }; }
     limits(): SizeLimits {
@@ -89,8 +115,8 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
     placeNear<T extends CabinetData>(room: Room, candidate: T, anchor: CabinetData, fits: (piece: T) => boolean) {
       return placeNearKitchenRun(this.studioCtx, room, candidate, anchor, fits);
     }
-    placeOnFreeWall<T extends CabinetData>(room: Room, candidate: T, fits: (piece: T) => boolean, view?: Parameters<typeof placeOnFreeWall>[3]) {
-      return placeOnFreeWall(room, candidate, fits, view);
+    placeOnFreeWall<T extends CabinetData>(room: Room, candidate: T, fits: (piece: T) => boolean, view?: Parameters<typeof placeOnFreeWall>[4]) {
+      return placeOnFreeWall(this.studioCtx, room, candidate, fits, view);
     }
 
     override obstruction(room: Room): Obstruction | null {
@@ -107,7 +133,7 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
       return { what: 'piece', other, ...(other || key.family !== 'cabinet' ? {} : { part: 'installation parts' }) };
     }
     protected override meetsFabric(room: Room, piece: this) {
-      return createCabinetGeometry(this.studioCtx, () => [], () => studioObstacles(room.studio)).cabinetCollides(piece.data);
+      return createCabinetGeometry(this.studioCtx, () => [], () => studioObstacles(this.studioCtx, room.studio)).cabinetCollides(piece.data);
     }
     /** The exact sweep of its parts: it stops where the first one touches. */
     protected override sweep(room: Room, from: Pose, to: Pose): Pose {
@@ -186,10 +212,6 @@ export class WorktopPiece extends KitchenUnit {
 /** Kitchen wall units and shelves: cabinets hung on the wall they stand against. */
 export class WallUnit extends cabinetPiece(HangingPiece<CabinetData>) {
   readonly side = 0;
-  private against(studio: Studio | undefined) {
-    const c = this.data;
-    return wallAgainst({ x: c.x, z: c.z, angle: c.angle, d: c.state.d }, studio);
-  }
   wallId(studio: Studio | undefined) { return this.against(studio)?.id ?? null; }
   offset(studio: Studio | undefined) { return this.against(studio)?.t ?? 0; }
 }

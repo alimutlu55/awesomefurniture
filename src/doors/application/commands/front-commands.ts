@@ -61,16 +61,19 @@ export function createFrontCommands({ getDesign, run, step, report, items, limit
         edit(leaves);
         design.fronts = { ...design.fronts, leaves };
     });
-    /** Hangs a single-leaf door on its other side: its hinges move to the other upright, its handle to the edge they left.
+    /** Hangs a single-leaf door on `side`: its hinges move to that upright, its handle to the other edge.
      * A leaf in a 2-door pair only has an upright on its outer edge, so it cannot flip into mid-air. */
-    function flipLeafHinge(key: string) {
+    function hangLeaf(key: string, side: 'left' | 'right') {
         const leaf = leafOf(key);
         if (!leaf || leaf.of > 1 || (leaf.item && !hingedFront(key))) return false;
+        if (leaf.hinge === side) return true;
         // A fitting's doors hang on one side together (a fridge's over its freezer's): set on each of its openings.
-        if (leaf.item) run(() => setFittingHinge(studioCtx, getDesign(), leaf.item![0], leaf.item![1], leaf.hinge === 'left' ? 'right' : 'left'));
-        else write(leaves => { leaves[key] = { ...leaves[key], hinge: leaf.hinge === 'left' ? 'right' : 'left' }; });
+        if (leaf.item) run(() => setFittingHinge(studioCtx, getDesign(), leaf.item![0], leaf.item![1], side));
+        else write(leaves => { leaves[key] = { ...leaves[key], hinge: side }; });
         return true;
     }
+    /** Hangs a single-leaf door on its other side. */
+    const flipLeafHinge = (key: string) => hangLeaf(key, leafOf(key)?.hinge === 'left' ? 'right' : 'left');
     /** A door shaped (door-shaping.ts) as one undo step: the key of the leaf to keep chosen, or null with the reason
      * reported. */
     const shape = (made: DoorShapeResult): string | null => {
@@ -247,6 +250,6 @@ export function createFrontCommands({ getDesign, run, step, report, items, limit
         const fronts = Object.keys(made.fronts).length ? { fronts: made.fronts } : {};
         step(() => { Object.assign(getDesign(), { ...made.inside, ...fronts, doors }); });
     }
-    return { flipLeafHinge, setOpeningLeaves, setFrontType, setLeafStyle, setLeafHandle, setLeafDecor, joinDoor, separateDoors, takeDoorOff, putDoorOn,
+    return { hangLeaf, flipLeafHinge, setOpeningLeaves, setFrontType, setLeafStyle, setLeafHandle, setLeafDecor, joinDoor, separateDoors, takeDoorOff, putDoorOn,
         setColumnDoors, putAllDoors, layOutDoors, doorAcross, setFrontStyle, setFrontOverlay, setFrontReveal, setDoors };
 }

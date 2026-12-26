@@ -1,9 +1,9 @@
-import { group, type Obstacle, obstacles } from '../../../layout/domain/drawings/obstacles';
+import { group, inTheWay, type Obstacle } from '../../../layout/domain/drawings/obstacles';
+import { toldBy } from '../drawings/told-by';
 import { overlapDepth } from '../../../basics/domain/drawings/overlap';
 import { local, quarterArc } from '../../../basics/domain/drawings/plan-point';
 import { installationKind } from '../../../design/domain/kitchen/kitchen-units';
 import { type P, mm } from '../../../basics/domain/drawings/drawing';
-import { thingsInRoom } from '../drawings/walking-space';
 import { REACH } from '../practice/front-room';
 import { accessPairs } from '../practice/practice-rules';
 import type { BuildModel, BuiltPiece } from '../../../build/domain/build-model';
@@ -54,7 +54,7 @@ const blocks = (s: Sweep, o: Obstacle) => Math.min(s.top, o.top) - Math.max(s.bo
 /** Every front something loose stands in the way of (one finding for each piece and what is in its way), then every way
  * between two runs that is too narrow to walk, but not where a front that has no room there is said already. */
 export function clearanceFindings(studioCtx: StudioContext, model: BuildModel): EngineFinding[] {
-  const things = thingsInRoom(model.input.studio), solids = [...obstacles(studioCtx, model.input.studio, model.placed), ...things];
+  const { studio } = model.input, things = toldBy('clearance', inTheWay(studioCtx, 'front', studio, model.placed)), solids = inTheWay(studioCtx, 'person', studio, model.placed);
   const findings: EngineFinding[] = [], said = new Set(accessPairs(roomOutline(studioCtx, model))), openings = new Map<number, readonly Opening[]>();
   for (const p of model.pieces) {
     if (installationKind(p.piece.design)) continue;
@@ -68,7 +68,7 @@ export function clearanceFindings(studioCtx: StudioContext, model: BuildModel): 
       said.add([group(p.piece), solid.group].sort().join('|'));
       const name = called(model, solid, p.piece), { away, fixes } = inFront(studioCtx, model, solids, p.piece, solid);
       findings.push({
-        id: 'clearance:' + p.piece.mark + ':' + solid.key, pack: 'clearance', severity: 'warning',
+        id: 'clearance:' + p.piece.mark + ':' + solid.of.family + ':' + solid.of.id, pack: 'clearance', severity: 'warning',
         title: hit.what === 'shelves' ? `${p.piece.mark} Shelves can't be reached: ${name} stands in front of them` : `${p.piece.mark} A ${hit.what} can't open: ${name} stands in its way`,
         why: 'A door needs the quarter circle its leaf sweeps, a drop-down door its height and a drawer the depth it comes out; '
           + `open shelves need about ${REACH} cm to reach in.${away} Move ${name} or the piece.`,

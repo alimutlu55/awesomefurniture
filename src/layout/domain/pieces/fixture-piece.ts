@@ -4,7 +4,8 @@
 import type { Studio, StudioFixture, wallLine } from '../../../design/domain/studio/studio';
 import { FINISHES, fixtureKind, fixtureType, type FinishGroup } from '../../../design/domain/studio/fixtures/fixture-kinds';
 import { fixtureProblems, fixtureClashes } from '../../../room/domain/fixtures/fixture-validation';
-import { groundedShapes, wallObstacles } from '../../../room/domain/studio-obstacles';
+import type { Mover } from '../../../room/domain/collidable';
+import { groundedShapes, wallObstacles } from '../../../room/domain/room-fabric';
 import { fixturePlace } from '../../../room/domain/fixtures/fixture-place';
 import { slideFixture, standingAgainst, standsOnFloor } from '../studio/fixtures/fixture-boxing';
 import { fixturePieceKind } from './piece-kinds';
@@ -50,6 +51,8 @@ export class Fixture extends WallPiece<StudioFixture> {
     return { key: this.key, noun: this.noun, blocks: true, x: solid.x, y: solid.y, z: solid.z, angle: solid.angle,
       width: solid.state.w, depth: solid.state.d, height: solid.state.h };
   }
+  /** One whose wall is gone is nowhere. */
+  override solids(mover: Mover, studio: Studio | undefined) { return studio && fixturePlace(studio, this.data) ? super.solids(mover, studio) : []; }
   protected override poseOnWall(studio: Studio, wallId: string, offset: number) {
     const placed = fixturePlace(studio, { ...this.data, wall: wallId, offset });
     return placed ? { wall: wallId, offset, x: placed.solid.x, z: placed.solid.z, y: placed.solid.y, angle: placed.solid.angle } : null;

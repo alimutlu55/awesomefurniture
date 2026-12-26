@@ -41,7 +41,7 @@ function thingsOf(studioCtx: StudioContext, { pieces, studio }: DrawingInput): T
     const box = { id: p.id, x: p.x, y: p.y, z: p.z, angle: p.angle, w: p.design.w, d: p.design.d, h: p.design.h };
     things.push({ ref: { piece: number.get(p.id) ?? 0 }, what: p.fixture ?? pieceKind(p.design), box, opens: p.fixture ? null : reachedBox(studioCtx, p, all) });
   }
-  for (const { ref, what, ...box } of studio ? roomSolids(studio) : []) things.push({ ref, what, box: { id: id--, ...box } });
+  for (const { ref, what, ...box } of studio ? roomSolids(studioCtx, studio) : []) things.push({ ref, what, box: { id: id--, ...box } });
   for (const o of studio?.openings ?? []) {
     const w = studio!.walls.find(q => q.id === o.wall), line = w && wallLine(studio!, w);
     if (!w || !line || !wallFace(studio!, w)) continue;

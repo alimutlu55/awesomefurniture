@@ -6,7 +6,7 @@ import { createCabinetGeometry } from '../../../layout/domain/geometry/cabinet-g
 import { createWardrobeGeometry } from '../../../furniture/domain/geometry/wardrobe-geometry.js';
 import { loweredFittings, pullDownRail, railHeight } from '../../../furniture/domain/geometry/wardrobe-rules/lowered-fitting';
 import { WardrobePlanner } from '../../../furniture/domain/planner/wardrobe-planner.js';
-import { studioObstacles } from '../../../room/domain/studio-obstacles';
+import { studioObstacles } from '../../../layout/domain/pieces/room-things';
 import { interiorFloorOf } from '../../../furniture/domain/wardrobe/carcass';
 import { fitting, hasTrait } from '../../../design/domain/wardrobe/fittings';
 import { railDropOf } from '../../../furniture/domain/wardrobe/interior-values';
@@ -74,7 +74,7 @@ function lowerHang({ studioCtx, input }: ComfortContext, { piece: { id, design, 
   const { stamp: { parameters } } = studioCtx, usual = hangingHeight(studioCtx, design, parameters) ?? (design.unit ? startingElevation(studioCtx, design.unit as never, parameters) : undefined) ?? 0;
   const all = input.pieces.map(piece => ({ ...piece, state: piece.design })), piece = all.find(p => p.id === id);
   if (!piece) return null;
-  const { cabinetCollides } = createCabinetGeometry(studioCtx, () => all, () => studioObstacles(input.studio));
+  const { cabinetCollides } = createCabinetGeometry(studioCtx, () => all, () => studioObstacles(studioCtx, input.studio));
   const from = Math.max(0, Math.min(usual, most)), places = Array.from({ length: Math.ceil(y) + 1 }, (_, k) => k ? [from - k, from + k] : [from]).flat();
   return places.map(tenth).find(at => at >= 0 && at <= most && at < y && Math.abs(hungAt(studioCtx, design, at) - at) < .05 && !cabinetCollides({ ...piece, y: at })) ?? null;
 }

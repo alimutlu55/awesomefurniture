@@ -6,10 +6,15 @@ import type { Board } from '../../../furniture/domain/boards/cabinet-boards';
 import type { P } from '../../../basics/domain/drawings/drawing';
 import { tiltPoint, type Motion } from '../front-motions';
 import { swingPose } from '../../../furniture/domain/wardrobe/hinge-kinematics';
+import { common } from '../../../basics/domain/geometry/outline-overlap';
+import { heightOver } from '../../../basics/domain/geometry/height-over';
 
-type Bounds = Pick<Board, 'x0' | 'x1' | 'y0' | 'y1' | 'z0' | 'z1'>;
+/** A board as it moves: its box, and its front outline where it is not one (a door cut to a slope). */
+type Bounds = Pick<Board, 'x0' | 'x1' | 'y0' | 'y1' | 'z0' | 'z1' | 'outline'>;
 type Placement = Pick<DrawingPiece, 'x' | 'y' | 'z' | 'angle'>;
-type Solid = Pick<Obstacle, 'points' | 'bottom' | 'top'>;
+/** An upright solid over its outline on the plan. Where its underside or its top slopes, `bottoms` and `tops` are their
+ * heights over each of its `points`, and `bottom` and `top` the lowest and the highest of them. */
+type Solid = Pick<Obstacle, 'points' | 'bottom' | 'top' | 'bottoms'> & { readonly tops?: readonly number[] };
 export interface MovingFront {
   readonly boxes: readonly Bounds[];
   readonly motion: Motion;
@@ -19,7 +24,31 @@ export interface MovingFront {
 
 export const swingRotation = (motion: Extract<Motion, { kind: 'swing' }>, travel: number) => -motion.dir * motion.angle * travel;
 
-export function frontSolids(boxes: readonly Bounds[], pose: Placement, motion?: Motion, travel = 0): Solid[] {
+/** One stretch of a board across the front: a box, or one whose top and underside slope from its left end to its right. */
+interface Stretch extends Bounds { readonly under?: readonly [number, number]; readonly over?: readonly [number, number]; readonly outline?: undefined }
+/** A board as the stretches its outline is made of: between two of its corners it is as high as the edges over and under
+ * them. A plain box is one stretch. */
+function stretchesOf(b: Bounds): Stretch[] {
+  if (!b.outline) return [b as Stretch];
+  const line = b.outline, xs = [...new Set(line.map(p => p.x))].sort((p, q) => p - q);
+  return xs.slice(1).flatMap((x1, i): Stretch[] => {
+    const x0 = xs[i]!, mid = (x0 + x1) / 2;
+    if (x1 - x0 < 1e-6) return [];
+    const edges = line.flatMap((p, k) => {
+      const q = line[(k + 1) % line.length]!, at = (x: number) => p.y + (q.y - p.y) * (x - p.x) / (q.x - p.x);
+      return (p.x - mid) * (q.x - mid) < 0 ? [{ mid: at(mid), ends: [at(x0), at(x1)] as const }] : [];
+    }).sort((p, q) => p.mid - q.mid);
+    if (edges.length < 2) return [];
+    const under = edges[0]!.ends, over = edges.at(-1)!.ends;
+    return [{ x0, x1, z0: b.z0, z1: b.z1, y0: Math.min(...under), y1: Math.max(...over), under, over }];
+  });
+}
+/** Heights over a box's corners (front left, front right, back right, back left) of an edge that slopes across it. */
+const overCorners = (base: number, ends: readonly [number, number] | undefined) =>
+  ends && Math.abs(ends[1] - ends[0]) > 1e-9 ? [base + ends[0], base + ends[1], base + ends[1], base + ends[0]] : undefined;
+
+export function frontSolids(boards: readonly Bounds[], pose: Placement, motion?: Motion, travel = 0): Solid[] {
+  const boxes = boards.flatMap(stretchesOf);
   const { u, v } = unitAxes(pose.angle);
   if (motion?.kind === 'tilt') return boxes.flatMap(b => tiltedSolids(b, pose, motion, travel));
   const swing = motion?.kind === 'swing' ? swingPose(motion, travel) : null;
@@ -31,9 +60,13 @@ export function frontSolids(boxes: readonly Bounds[], pose: Placement, motion?: 
     const t = px + dx + (x - px) * c + (z - pz) * s, n = pz + dz - (x - px) * s + (z - pz) * c;
     return { x: 10 * (pose.x + u.x * t + v.x * n), y: -10 * (pose.z + u.z * t + v.z * n) };
   };
-  return boxes.map(b => ({
-    bottom: pose.y + b.y0, top: pose.y + b.y1, points: [corner(b.x0, b.z0), corner(b.x1, b.z0), corner(b.x1, b.z1), corner(b.x0, b.z1)],
-  }));
+  return boxes.map(b => {
+    const bottoms = overCorners(pose.y, b.under), tops = overCorners(pose.y, b.over);
+    return {
+      bottom: pose.y + b.y0, top: pose.y + b.y1, ...(bottoms ? { bottoms } : {}), ...(tops ? { tops } : {}),
+      points: [corner(b.x0, b.z0), corner(b.x1, b.z0), corner(b.x1, b.z1), corner(b.x0, b.z1)],
+    };
+  });
 }
 
 /** Slices a tilting board is held as: a slanted board is bounded closely by its slices' boxes, not one box round it all. */
@@ -83,10 +116,19 @@ function sweptPoints(start: readonly P[], end: readonly P[]): P[] {
   return hull;
 }
 
-/** How far two solids stand beside each other in height, mm. */
+/** How far two solids stand beside each other in height, mm, wherever they are on the plan. */
 const levelMm = (a: Solid, b: Solid) => 10 * (Math.min(a.top, b.top) - Math.max(a.bottom, b.bottom));
+const slopes = (s: Solid) => !!s.bottoms || !!s.tops;
+/** How far two solids stand beside each other in height over a part of the plan both are over, mm. */
+function levelOver(area: readonly P[], a: Solid, b: Solid): number {
+  if (!area.length) return 0;
+  const topA = heightOver(a.points, a.tops, a.top), topB = heightOver(b.points, b.tops, b.top);
+  const underA = heightOver(a.points, a.bottoms, a.bottom), underB = heightOver(b.points, b.bottoms, b.bottom);
+  return 10 * Math.min(Math.max(...area.map(p => topA(p) - underB(p))), Math.max(...area.map(p => topB(p) - underA(p))));
+}
 /** How deep two solids stand in each other, mm. */
-const depthOf = (a: Solid, b: Solid) => Math.min(levelMm(a, b), overlapDepth(a.points, b.points));
+const depthOf = (a: Solid, b: Solid) =>
+  Math.min(slopes(a) || slopes(b) ? levelOver(common(a.points, b.points), a, b) : levelMm(a, b), overlapDepth(a.points, b.points));
 
 /** For floating-point noise and common-face contact, mm. */
 const TOLERANCE = .01;
@@ -121,12 +163,14 @@ interface Pair {
   until: number;
   /** Whether that can be told: both are boxes, and the first is no mere line. */
   readonly boxes: boolean;
+  /** Whether both keep their height as they go: neither tilts. */
+  readonly level: boolean;
 }
 /** The pairs of `ours` and `theirs` that may meet. Only what tilts changes its height, so all others of different heights
  * are left out once. What stands in the room (`box` false) may have any outline. */
 const pairsOf = (ours: readonly Solid[], theirs: readonly (Solid & { readonly box?: boolean })[], tilts: boolean): Pair[] => ours.flatMap((a, k) => {
   const [p, q, r] = a.points, thick = between(p!, q!) > 1 && between(q!, r!) > 1;
-  return theirs.flatMap((b, l) => tilts || levelMm(a, b) > TOLERANCE ? [{ k, l, edge: 0, until: -Infinity, boxes: thick && b.box !== false }] : []);
+  return theirs.flatMap((b, l) => tilts || levelMm(a, b) > TOLERANCE ? [{ k, l, edge: 0, until: -Infinity, boxes: thick && b.box !== false, level: !tilts }] : []);
 });
 
 /** What must be left between two outlines for `parted` to be sure of an edge, mm: see there. */
@@ -156,9 +200,25 @@ function parted(a: Leg, b: Leg, padding: number, pair: Pair): boolean {
   return false;
 }
 
+/** Whether a step's solid goes clear under another whose underside slopes (a ceiling), all of it, as if that slope went on
+ * for ever. The slope comes no nearer than it falls over the way gone, so the gap tells how far that stays true. */
+function clearUnder(a: Leg, b: Leg, padding: number, pair: Pair): boolean {
+  const { points, bottoms, bottom } = b.to, gone = a.gone + b.gone;
+  if (!bottoms) return false;
+  if (gone + 2 * padding + NEAR <= pair.until) return true;
+  const under = heightOver(points, bottoms, bottom), gap = Math.min(...a.to.points.map((p, i) => under(p) - (a.to.tops?.[i] ?? a.to.top)));
+  if (gap < 0) return false;
+  const [o, x, y] = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }].map(under) as [number, number, number];
+  // What tilts changes its height as it goes: its gap tells nothing of the next step.
+  if (pair.level) pair.until = gone + gap / Math.hypot(x - o, y - o);
+  return true;
+}
+
 /** Whether a step of two solids is stopped by their meeting. */
 function stopsStep(a: Leg, b: Leg, padding: number, pair: Pair): boolean {
-  if (levelMm(a.to, b.to) <= TOLERANCE || parted(a, b, padding, pair)) return false;
+  if (levelMm(a.to, b.to) <= TOLERANCE || clearUnder(a, b, padding, pair) || parted(a, b, padding, pair)) return false;
+  // One over the other, where either slopes, still clears it: they meet only where the two are level.
+  if ((slopes(a.to) || slopes(b.to)) && levelOver(common(sweptBy(a), sweptBy(b)), a.to, b.to) <= TOLERANCE) return false;
   // A pair that overlaps shut (fit-proof.ts reports it) moves apart and comes back to it, never deeper: what opens closes.
   const allowed = Math.max(depthOf(a.from, b.from), depthOf(a.shut, b.shut));
   return allowed <= TOLERANCE || depthOf(a.to, b.to) > allowed + 1e-6;
@@ -203,8 +263,9 @@ function speed(part: MovingFront): number {
  * path can be played backwards. Check intermediate poses even when the requested final pose is clear.
  * `stepMm`: how far a corner moves between two poses. The room swept between them is checked whole, so a longer step
  * never misses a part; it only finds less exactly where a front stops. */
-export function solveFrontTravel(parts: readonly MovingFront[], fixed: readonly Solid[], room: readonly Obstacle[],
-  desired: readonly number[], from: readonly number[] = parts.map(() => 0), stepMm = .25): (progress: number) => readonly number[] {
+export function solveFrontTravel(fronts: readonly MovingFront[], fixed: readonly Solid[], room: readonly Obstacle[],
+  desired: readonly number[], from: readonly number[] = fronts.map(() => 0), stepMm = .25): (progress: number) => readonly number[] {
+  const parts = fronts.map(f => ({ ...f, boxes: f.boxes.flatMap(stretchesOf) }));
   const current = [...from], samples: number[][] = [[...current]], phases = [0];
   const speeds = parts.map(speed), at = (i: number, t: number) => {
     const p = parts[i]!;
@@ -212,16 +273,18 @@ export function solveFrontTravel(parts: readonly MovingFront[], fixed: readonly 
   };
   const poses = parts.map((_, i) => at(i, current[i]!)), shut = parts.map((_, i) => at(i, 0));
   // Discard pairs which cannot meet at any pose in this run.
-  const ranges = poses.map((boxes, i) => boxes.map(b => ({ ...extent(b.points), bottom: b.bottom, top: b.top,
-    reach: speeds[i]! * Math.abs(desired[i]! - current[i]!) })));
+  const ranges = poses.map((boxes, i) => boxes.map(b => {
+    const reach = speeds[i]! * Math.abs(desired[i]! - current[i]!), rises = parts[i]!.motion.kind === 'tilt' ? reach / 10 : 0;
+    return { ...extent(b.points), bottom: b.bottom - rises, top: b.top + rises, reach };
+  }));
   const canMeet = (i: number, b: ReturnType<typeof extent> & Pick<Solid, 'bottom' | 'top'>, reach = 0) =>
     ranges[i]!.some(a => a.bottom < b.top && b.bottom < a.top
       && a.x0 - a.reach < b.x1 + reach && b.x0 - reach < a.x1 + a.reach
       && a.y0 - a.reach < b.y1 + reach && b.y0 - reach < a.y1 + a.reach);
   const solids = [...fixed, ...room].map((s, i) => ({ ...s, ...extent(s.points), box: i < fixed.length }));
   const blockers = parts.map((p, i) => solids.filter((b, j) => {
-    const obstacle = room[j - fixed.length];
-    return !(obstacle?.key === 'piece:' + p.owner) && canMeet(i, b);
+    const of = room[j - fixed.length]?.of;
+    return !(of?.family === 'cabinet' && of.id === String(p.owner)) && canMeet(i, b);
   }));
   const neighbors = parts.map((_, i) => parts.flatMap((_, j) =>
     i !== j && ranges[j]!.some(b => canMeet(i, b, b.reach)) ? [j] : []));

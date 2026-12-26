@@ -10,7 +10,7 @@ import { atHeight } from '../../../furniture/domain/height-share';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { rememberEndPanels } from '../../domain/kitchen/end-panels';
 import { ceilingClearance } from '../../domain/studio/studio-clearance';
-import { studioObstacles } from '../../../room/domain/studio-obstacles';
+import { studioObstacles } from '../../domain/pieces/room-things';
 import { isRegularShape, resolveShape } from '../../../furniture/domain/wardrobe/shape/wardrobe-shape';
 import { createSceneCommands } from './scene-commands';
 
@@ -77,7 +77,7 @@ export function createHeightFit({ studioCtx }: { readonly studioCtx: StudioConte
     }
     scene.activeWardrobe = chosen;
     for (const piece of above) piece.y = raised.get(piece.id)!;
-    const { cabinetCollides } = createCabinetGeometry(studioCtx, () => scene.wardrobes, () => studioObstacles(scene.studio));
+    const { cabinetCollides } = createCabinetGeometry(studioCtx, () => scene.wardrobes, () => studioObstacles(studioCtx, scene.studio));
     const blocked = [...moved].find(piece => cabinetCollides(piece)
       || ceilingClearance(scene.studio, { ...piece, w: piece.state.w, d: piece.state.d })(resolveShape(studioCtx, piece.state)));
     if (blocked) return { ok: false, piece: blocked.name };

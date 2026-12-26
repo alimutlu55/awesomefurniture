@@ -5,7 +5,7 @@ import { createSceneCommands } from '../../src/layout/application/commands/scene
 import { createEditorModel } from '../../src/ideas/application/projects/session-start';
 import { createEditorState } from '../../src/furniture/application/projects/editor-state';
 import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry.js';
-import { studioObstacles } from '../../src/room/domain/studio-obstacles';
+import { studioObstacles } from '../../src/layout/domain/pieces/room-things';
 import { moveWall, moveCorner } from '../../src/room/domain/studio-edit';
 import { studioBounds } from '../../src/design/domain/studio/studio';
 import { nothingChosen, type EditorCabinet } from '../../src/editing/application/projects/editor-scene';
@@ -23,7 +23,7 @@ function scene(wardrobes: Partial<EditorCabinet>[] = [{}]) {
   let checkpoints = 0;
   const commands = createSceneCommands(() => model.scene, { studioCtx: platformPort, report: m => messages.push(m), checkpoint: () => { checkpoints++; } });
   const overlapping = () => {
-    const c = createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
+    const c = createCabinetGeometry(PLATFORM_STUDIO, () => model.scene.wardrobes, () => studioObstacles(PLATFORM_STUDIO, model.scene.studio));
     return model.scene.wardrobes.filter(w => c.cabinetCollides(w)).map(w => w.id);
   };
   return { model, commands, messages, overlapping, checkpoints: () => checkpoints, w: (id = 1) => model.scene.wardrobes.find(x => x.id === id)! };
@@ -114,8 +114,8 @@ test('a new wardrobe goes flush against a free wall inside the room', () => {
   assert.deepEqual(s.overlapping(), []);
   const b = studioBounds(s.model.scene.studio!)!;
   assert.ok(added.x > b.x0 && added.x < b.x1 && added.z > b.z0 && added.z < b.z1, 'inside the room');
-  const c = createCabinetGeometry(PLATFORM_STUDIO, () => [], () => studioObstacles(s.model.scene.studio));
-  const nearest = Math.min(...studioObstacles(s.model.scene.studio).map(o => c.cabinetGap(added, o)));
+  const c = createCabinetGeometry(PLATFORM_STUDIO, () => [], () => studioObstacles(PLATFORM_STUDIO, s.model.scene.studio));
+  const nearest = Math.min(...studioObstacles(PLATFORM_STUDIO, s.model.scene.studio).map(o => c.cabinetGap(added, o)));
   assert.ok(nearest < .01, 'touching a wall');
 });
 

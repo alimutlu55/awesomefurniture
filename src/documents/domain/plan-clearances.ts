@@ -1,5 +1,7 @@
 import type { PlacedPiece } from '../../furniture/domain/placed-piece';
-import { obstacles } from '../../layout/domain/drawings/obstacles';
+import { inTheWay } from '../../layout/domain/drawings/obstacles';
+import type { Mover } from '../../room/domain/collidable';
+import { toldBy } from '../../checks/domain/drawings/told-by';
 import { roomDoorOperation } from '../../room/domain/door-operation';
 import { intersects } from '../../basics/domain/drawings/overlap';
 import { plan } from '../../basics/domain/drawings/plan-point';
@@ -14,8 +16,10 @@ import type { StudioContext } from '../../catalogue/domain/studio-context';
 export function planClearances(studioCtx: StudioContext, studio: Studio | undefined, pieces: readonly PlacedPiece[], profile: ClearanceProfile = 'project'): { items: Item[]; checks: string[]; issues: DrawingIssue[] } {
   const rule = clearanceRule(profile), issues: DrawingIssue[] = [];
   const operations = new Map(pieces.map(p => [p.id, pieceOperations(studioCtx, p, pieces)]));
-  const solids = obstacles(studioCtx, studio, pieces), items: Item[] = [], checks: string[] = [];
-  for (const gap of tightestPerPair(pieces, solids)) {
+  // The plan is measured to the walls and to the furniture, as a door's swing is; what stands loose is only drawn.
+  const builtIn = (mover: Mover) => toldBy('swing', inTheWay(studioCtx, mover, studio, pieces));
+  const solids = builtIn('front'), items: Item[] = [], checks: string[] = [];
+  for (const gap of tightestPerPair(pieces, builtIn('person'))) {
     const { from, to, distance, piece } = gap, n = Math.hypot(to.x - from.x, to.y - from.y);
     if (distance > 0) items.push({ kind: 'dims', origin: from, dir: { x: (to.x - from.x) / n, y: (to.y - from.y) / n },
       side: 1, row: 0, clear: 0, stops: [0, distance] });
@@ -35,7 +39,7 @@ export function planClearances(studioCtx: StudioContext, studio: Studio | undefi
     const clashes = new Set<string>();
     for (const operation of operations.get(p.id)!) for (const solid of solids) {
       if (solid.owners.includes(p.id) || solid.bottom >= operation.top || solid.top <= operation.bottom) continue;
-      if (intersects(operation.points, solid.points)) clashes.add(solid.owners.length ? pieces.find(q => q.id === solid.owners[0])!.mark : solid.key);
+      if (intersects(operation.points, solid.points)) clashes.add(solid.owners.length ? pieces.find(q => q.id === solid.owners[0])!.mark : solid.of.id);
     }
     for (const target of clashes) {
       const message = p.mark + ' opening envelope meets ' + target;
@@ -65,7 +69,7 @@ export function planClearances(studioCtx: StudioContext, studio: Studio | undefi
       const clashes = new Set<string>();
       for (const solid of solids) {
         if (solid.top <= door.sill || solid.bottom >= door.sill + door.height) continue;
-        if (intersects(operation.points, solid.points)) clashes.add(solid.owners.length ? pieces.find(p => p.id === solid.owners[0])!.mark : solid.key);
+        if (intersects(operation.points, solid.points)) clashes.add(solid.owners.length ? pieces.find(p => p.id === solid.owners[0])!.mark : solid.of.id);
       }
       for (const target of clashes) {
         const message = 'Door ' + door.id + ' opening envelope meets ' + target;

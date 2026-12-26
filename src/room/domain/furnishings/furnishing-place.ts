@@ -15,16 +15,11 @@ const round = (n: number) => Math.round(n * 10) / 10;
 /** A furnishing's axes and floor points are every piece's (kit/domain/pieces/piece-motion.ts). */
 export const furnishingAxes = pieceAxes, furnishingPoint = piecePoint;
 
-export const isFlat = (f: Pick<StudioFurnishing, 'kind'>) => !!furnishingKind(f.kind)?.flat;
+export const isFlat = (f: Pick<StudioFurnishing, 'kind'>) => furnishingKind(f.kind)?.stands === 'flat';
 
 /** Its solid, in the collision rules' box form. */
 export function furnishingSolid(f: StudioFurnishing): Obstacle {
   return { id: 'furnishing:' + f.id, x: f.x, y: 0, z: f.z, angle: f.angle, state: { w: f.width, d: f.depth, h: f.height } };
-}
-
-/** Every furnishing that stands in the way (not a rug): wardrobes, fixtures and other furnishings stop at them. */
-export function furnishingObstacles(studio: Studio | undefined): Obstacle[] {
-  return (studio?.furnishings ?? []).filter(f => !isFlat(f)).map(furnishingSolid);
 }
 
 /** Furnishings that stand up, as the measuring rule's boxes: what a wardrobe's gaps read to (the room in front of it,

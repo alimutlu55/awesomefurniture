@@ -12,7 +12,7 @@ import { addOpening, moveWall, translateStudio } from '../../src/room/domain/stu
 import { furnishingPiece, roomOf } from '../../src/layout/domain/pieces/pieces';
 import { snapTurn } from '../../src/kit/domain/pieces/piece-motion';
 import { studioProblems } from '../../src/layout/domain/studio/studio-validation';
-import { studioObstacles } from '../../src/room/domain/studio-obstacles';
+import { studioObstacles } from '../../src/layout/domain/pieces/room-things';
 import { createCabinetGeometry } from '../../src/layout/domain/geometry/cabinet-geometry';
 import { FURNISHINGS, FURNISHING_FINISHES } from '../../src/design/domain/studio/furnishings/furnishing-kinds';
 import { addFurnishing, moveFurnishing, removeFurnishing, setFurnishingLook, setFurnishingSize, setFurnishingType } from '../../src/layout/domain/studio/furnishings/furnishing-edit';
@@ -61,8 +61,8 @@ test('a bedside table goes beside the bed against the same wall; a rug goes unde
   assert.ok(across < bed.width / 2 + side.width / 2 + 10, 'right beside it');
   const rug = e.item(e.commands.addStudioFurnishing('rug')!);
   assert.ok(Math.hypot(rug.x - bed.x, rug.z - bed.z) < bed.depth / 2, 'under the bed');
-  assert.ok(!studioObstacles(e.studio()).some(o => o.id === 'furnishing:' + rug.id), 'a rug is never an obstacle');
-  assert.ok(studioObstacles(e.studio()).some(o => o.id === 'furnishing:' + bed.id), 'a bed is');
+  assert.ok(!studioObstacles(PLATFORM_STUDIO, e.studio()).some(o => o.id === 'furnishing:' + rug.id), 'a rug is never an obstacle');
+  assert.ok(studioObstacles(PLATFORM_STUDIO, e.studio()).some(o => o.id === 'furnishing:' + bed.id), 'a bed is');
   assert.deepEqual(studioProblems(PLATFORM_STUDIO, e.studio()), []);
 });
 
@@ -92,7 +92,7 @@ test('the furnishing sweep stops at other furniture and keeps rugs able to move 
 
 test('wardrobes stop at a bed, and a bed is refused where a wardrobe stands', () => {
   const e = editor(), bed = e.item(e.commands.addStudioFurnishing('bed', 'w1')!);
-  const solids = createCabinetGeometry(PLATFORM_STUDIO, () => [], () => studioObstacles(e.studio()));
+  const solids = createCabinetGeometry(PLATFORM_STUDIO, () => [], () => studioObstacles(PLATFORM_STUDIO, e.studio()));
   assert.ok(solids.cabinetCollides({ x: bed.x, z: bed.z, y: 0, angle: 0, state: { w: 100, d: 60, h: 220 }, chosen: nothingChosen() }));
   const cabinet = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), w: 100, d: 60, h: 220 }, chosen: nothingChosen() };
   e.model.scene.wardrobes.push(cabinet);
