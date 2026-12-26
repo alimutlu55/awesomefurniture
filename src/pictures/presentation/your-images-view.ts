@@ -11,19 +11,23 @@ interface Ports {
   readonly page: Document;
   readonly lifetime: Pick<ReturnType<typeof createEditorLifetime>, 'listen'>;
   readonly images: YourImages;
+  /** Lets the person sign in and comes back to this page; null where there are no accounts. */
+  readonly signIn: (() => void) | null;
   readonly track?: TrackEvent;
 }
 
 /** "Your images", the page beside the person's designs: a large card for each image they ordered in the last days, being
  * made, ready to open or failed. */
-export function createYourImagesView({ page, lifetime, images, track = noopAnalytics.track }: Ports) {
+export function createYourImagesView({ page, lifetime, images, signIn, track = noopAnalytics.track }: Ports) {
   const element = page.createElement('section');
   element.className = 'ai-images';
-  element.innerHTML = `<style>${styles}</style><p class="ai-kept" tabindex="-1">Kept for ${IMAGE_DAYS} days, then deleted</p>`
+  element.innerHTML = `<style>${styles}</style><p class="ai-kept" hidden>Kept for ${IMAGE_DAYS} days, then deleted</p>`
     + '<div class="ai-trouble" role="status" hidden><p></p><button type="button">Try again</button></div>'
     + '<ul class="ai-cards"></ul>'
-    + '<div class="ai-none" hidden><h2>No images yet.</h2><p>Open a design and tap “AI image” to create one.</p></div>';
+    + '<div class="ai-none" hidden><h2 tabindex="-1">No images yet.</h2><p>Open a design and tap “AI image” to create one.</p></div>'
+    + `<div class="ai-none ai-signed-out" hidden><h2>Sign in to see your images.</h2>${signIn ? '<button type="button" class="primary">Sign in</button>' : ''}</div>`;
   const list = element.querySelector<HTMLElement>('.ai-cards')!, none = element.querySelector<HTMLElement>('.ai-none')!;
+  const kept = element.querySelector<HTMLElement>('.ai-kept')!, out = element.querySelector<HTMLElement>('.ai-signed-out')!;
   const trouble = element.querySelector<HTMLElement>('.ai-trouble')!;
   const saved = ({ style }: DesignImageView) => { track('ai_image_downloaded', { style }); };
   const large = createOneImage({ page, lifetime, images, saved, removed: () => { land(null); } });
@@ -53,7 +57,7 @@ export function createYourImagesView({ page, lifetime, images, track = noopAnaly
   /** Puts the keyboard on the card of an image, or on the first there is. */
   function land(id: string | null) {
     const card = [...list.children].find(item => (item as HTMLElement).dataset.id === id) ?? list.firstElementChild;
-    (card?.querySelector<HTMLElement>('button:not([disabled])') ?? element.querySelector<HTMLElement>('.ai-kept')!).focus();
+    (card?.querySelector<HTMLElement>('button:not([disabled])') ?? none.querySelector('h2')!).focus();
   }
 
   /** Fetches the pictures one after another, for as long as their cards are shown. */
@@ -76,7 +80,8 @@ export function createYourImagesView({ page, lifetime, images, track = noopAnaly
     const cards = images.list.map(card);
     list.replaceChildren(...cards);
     if (focused) land(focused);
-    none.hidden = !!cards.length || !images.known || !!images.problem;
+    kept.hidden = !cards.length; out.hidden = !images.signedOut;
+    none.hidden = !!cards.length || !images.known || images.signedOut || !!images.problem;
     trouble.hidden = !images.problem;
     trouble.querySelector('p')!.textContent = images.problem ?? '';
     void load(cards);
@@ -91,6 +96,7 @@ export function createYourImagesView({ page, lifetime, images, track = noopAnaly
     images.remove(image.id).catch(() => undefined);
   });
   lifetime.listen(trouble.querySelector('button')!, 'click', () => { void images.refresh(); });
+  if (signIn) lifetime.listen(out.querySelector('button')!, 'click', signIn);
   images.subscribe(render);
 
   return {

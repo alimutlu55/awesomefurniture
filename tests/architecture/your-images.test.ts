@@ -75,8 +75,8 @@ async function visit(t: TestContext, images: DesignImageView[] = [], { guest = f
   /** What the credits' own windows were asked, and what became of the balance. */
   const wallet: string[] = [], tracked: string[] = [], track = ((event: string) => { tracked.push(event); }) as never;
   const lifetime = createEditorLifetime(), left = new AbortController();
-  const yours = createYourImages({ requests: createDesignImageRequests(async more => ({ ...more, Authorization: 'Bearer token' }), left.signal), lifetime: lifetime as never, track });
-  const view = createYourImagesView({ page: document, lifetime: lifetime as never, images: yours, track });
+  const yours = createYourImages({ requests: createDesignImageRequests(async more => ({ ...more, Authorization: 'Bearer token' }), left.signal), signedIn: async () => !guest, lifetime: lifetime as never, track });
+  const view = createYourImagesView({ page: document, lifetime: lifetime as never, images: yours, signIn: () => { wallet.push('sign in'); }, track });
   $('#page').append(view.element);
   let editor: ReturnType<typeof createEditorLifetime> | null = null;
   const credits = { needsAccount: () => { if (guest) wallet.push('sign in'); return guest; }, resume() {}, open: () => { wallet.push('buy credits'); }, client: {
@@ -587,4 +587,29 @@ test('an order says which design it is of', async t => {
   t.mock.method(page.window, 'fetch', async (path: string, init: RequestInit = {}) => { if (init.method === 'POST') sent.push(JSON.parse(String(init.body)).designId); return real(path, init); });
   await on.start();
   assert.deepEqual(sent, [DESIGN]);
+});
+
+test('someone who is not signed in is asked to sign in on their images, and hears of no fault', async t => {
+  for (const [status, code] of [[403, 'ACCOUNT_REQUIRED'], [401, 'SIGN_IN_REQUIRED']] as const) await t.test(code, async t => {
+    const on = await visit(t, [], { guest: true });
+    on.server.answer = () => refusal(status, code);
+    on.toImages(); await page.pause(50);
+    const says = () => [...on.$('#page .ai-images').children].filter(part => !(part as HTMLElement).hidden && part.localName !== 'dialog').map(words).filter(Boolean);
+    assert.deepEqual(says(), ['Sign in to see your images. Sign in']);
+    await page.press('Sign in');
+    assert.deepEqual(on.wallet, ['sign in']);
+  });
+});
+
+test('someone who is signed in is never told to sign in: a refusal is said as the fault it is', async t => {
+  for (const code of ['ACCOUNT_REQUIRED', 'SIGN_IN_REQUIRED']) await t.test(code, async t => {
+    const on = await visit(t, [image(1)]);
+    on.server.answer = () => refusal(401, code);
+    on.toImages(); await page.pause(50);
+    assert.equal(words(on.$('.ai-trouble')), 'Your session has ended. Reload the page and try again. Try again');
+    assert.equal(on.$('.ai-signed-out').hidden, true);
+    on.server.answer = null;
+    await page.press('Try again');
+    assert.deepEqual([on.cards.length, on.$('.ai-trouble').hidden], [1, true]);
+  });
 });

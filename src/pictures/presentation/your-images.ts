@@ -13,6 +13,10 @@ const MOST_WAIT = 60_000, ORDER_FOR = 600_000;
 /** What else the server says to an order sent again without telling what became of it. To a new order they are a refusal. */
 const UNDECIDED = new Set<string | null>(['RATE_LIMITED', 'CREDITS_UNAVAILABLE', 'GENERATION_FAILED']);
 
+/** The server knows no account: the request came from a guest, or without a session. */
+const NO_ACCOUNT = new Set<string | null>(['ACCOUNT_REQUIRED', 'SIGN_IN_REQUIRED']);
+const SESSION_ENDED = designImageErrorMessage(new DesignImageUserError('SIGN_IN_REQUIRED'));
+
 /** A fetched picture: an address the page can show and save it from, and what kind it is. */
 export interface Picture { readonly url: string; readonly type: string }
 
@@ -24,6 +28,8 @@ export interface ImageNews { readonly text: string; readonly image: DesignImageV
 
 interface Ports {
   readonly requests: DesignImageRequests;
+  /** Whether the person has an account open here; yes too while that cannot be found out. */
+  readonly signedIn: () => Promise<boolean>;
   /** The page's: an image is made, and waited for, whatever becomes of the editor it was ordered in. */
   readonly lifetime: Pick<ReturnType<typeof createEditorLifetime>, 'timeout' | 'cancelTimeout' | 'cleanup' | 'disposed'>;
   readonly track?: TrackEvent;
@@ -34,8 +40,8 @@ interface Ports {
  * asked now and then; what comes of it is kept as news, and as new, until the person has seen it. Each picture is fetched
  * once, when it is first shown.
  */
-export function createYourImages({ requests, lifetime, track = noopAnalytics.track }: Ports) {
-  let images: readonly DesignImageView[] = [], known = false, problem: string | null = null, asked = 0;
+export function createYourImages({ requests, signedIn, lifetime, track = noopAnalytics.track }: Ports) {
+  let images: readonly DesignImageView[] = [], known = false, signedOut = false, problem: string | null = null, asked = 0;
   let timer: ReturnType<typeof lifetime.timeout> = 0;
   /** The orders the server has not answered yet. */
   let unanswered = 0;
@@ -52,9 +58,9 @@ export function createYourImages({ requests, lifetime, track = noopAnalytics.tra
 
   function tell(text: string, image: DesignImageView | null = null) { news = [...news, { text, image }]; notify(); }
 
-  function set(next: readonly DesignImageView[], trouble: string | null = null) {
-    const same = known && trouble === problem && JSON.stringify(next) === JSON.stringify(images);
-    images = next; problem = trouble; known = true;
+  function set(next: readonly DesignImageView[], trouble: string | null = null, out = false) {
+    const same = known && trouble === problem && out === signedOut && JSON.stringify(next) === JSON.stringify(images);
+    images = next; problem = trouble; signedOut = out; known = true;
     if (!same) notify();
     lifetime.cancelTimeout(timer);
     if (making().length && !problem) timer = lifetime.timeout(() => { void refresh(); }, ASK_EVERY);
@@ -73,26 +79,29 @@ export function createYourImages({ requests, lifetime, track = noopAnalytics.tra
   }
 
   /** Takes the server's list, and tells of each image that was being made and is not any more. */
-  function take(next: readonly DesignImageView[], trouble: string | null = null) {
+  function take(next: readonly DesignImageView[], trouble: string | null = null, out = false) {
     asked++;
     const waited = new Set(making().map(image => image.id));
-    set(next, trouble);
+    set(next, trouble, out);
     for (const image of next) if (waited.has(image.id) && image.status !== 'making') end(image);
   }
 
   /** Asks the server for the images. While one is being made a lost connection or a busy server only delays it. */
   async function refresh() {
     const mine = ++asked;
-    let next = images, trouble: string | null = null;
+    let next = images, trouble: string | null = null, out = false;
     try { next = await requests.list(); }
     catch (error) {
-      if (error instanceof DesignImageUserError) trouble = designImageErrorMessage(error);
+      // Nobody is signed in: not a fault, there are no images to show then. Someone who is signed in is never told so.
+      if (error instanceof DesignImageUserError && NO_ACCOUNT.has(error.code)) {
+        if (await signedIn()) trouble = SESSION_ENDED; else { out = true; next = []; }
+      } else if (error instanceof DesignImageUserError) trouble = designImageErrorMessage(error);
       else if (!making().length) trouble = 'Your images could not be loaded.';
     }
     // Something was ordered or deleted since, or asked again: this answer is out of date.
     if (lifetime.disposed || mine !== asked) return;
     if (trouble && making().length) tell(trouble);
-    take(next, trouble);
+    take(next, trouble, out);
   }
 
   /** Sends an order. One whose answer is lost may have been taken, and is being paid for: it is sent again as the same order
@@ -120,6 +129,8 @@ export function createYourImages({ requests, lifetime, track = noopAnalytics.tra
     get list() { return images; },
     /** Whether the server has answered yet. */
     get known() { return known; },
+    /** Nobody is signed in, so there are no images to show. */
+    get signedOut() { return signedOut; },
     /** Why the images are not up to date, in the page's words. */
     get problem() { return problem; },
     /** Whether an image is being made, or is on its way to be. */
