@@ -31,6 +31,9 @@ const FROM_LEFT = new Set([]);
       await page.goto(`${base}/editor.html?starter=room&room=${room}`);
       await page.waitForFunction(() => window.roomView && window.furnidraw?.build, null, { timeout: 60000 });
       await page.waitForTimeout(2500);
+      // The room as a whole: a start link opens on its main piece, all else faded.
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(700);
       // The 3D view alone: all else in the editor's page is put away.
       await page.locator('[data-editor-id="c"]').evaluate(canvas => {
         const root = canvas.getRootNode();
