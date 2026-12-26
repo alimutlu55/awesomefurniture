@@ -1,0 +1,19 @@
+/* The look of the editor on a computer, said once: the bars over the room (over-bars.css), the left bar (left-bar.css) and all its
+   panels (section-parts.css) read it from here, and none has a colour, an edge, a shadow, a corner or a size of its own.
+   - Ground, edge and shadow are those of every bar. `on` is the one thing that is open or worked on; `seen` a quieter choice, as
+     2D or 3D, a tab, one of a few choices; `soft` a field and what lies under the mouse.
+   - What is pressed or written in has round ends (`round`); a card or a picture has `card-corner`; a bar `corner`.
+   - A picture drawn on 24 has at `icon` the line `stroke`. */
+@media (min-width:901px){
+ #app{
+  --bar-ground:#fff;--bar-edge:#00000014;--bar-rule:#0000001a;--bar-shadow:0 2px 8px #0000000d,0 1px 2px #0000000a;
+  --bar-on:#1a1918;--bar-on-ink:#fff;--bar-mute:#5c5850;--bar-quiet:#7b776e;--bar-seen:#eae6dd;--bar-seen-ink:#1a1918;--bar-soft:#f5f3ee;--bar-tile:#f5f1ea;--bar-shape:#eccfa4;
+  --bar-gap:12px;--bar-high:44px;--bar-press:34px;--bar-corner:22px;--bar-card-corner:12px;--bar-round:999px;
+  --bar-icon:16px;--bar-stroke:2.3;--bar-text:13.5px;--bar-font:500 13.5px/18px system-ui,sans-serif;--bar-ease:cubic-bezier(.22,1,.36,1)
+ }
+ :host([data-theme="dark"]) #app{
+  --bar-ground:#1b1e25;--bar-edge:#ffffff1f;--bar-rule:#ffffff26;
+  --bar-on:#f3efe7;--bar-on-ink:#1c1b19;--bar-mute:#a9a49a;--bar-quiet:#8b877e;--bar-seen:#3a3f4b;--bar-seen-ink:#f3efe7;--bar-soft:#2a2e38;--bar-tile:#2a2e38
+ }
+}
+@media (min-width:901px) and (max-width:1199px){#app{--bar-gap:10px}}

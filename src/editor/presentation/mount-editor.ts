@@ -13,6 +13,7 @@ import stylesheet from './editor.css?raw';
 import decorStylesheet from '../../furniture/presentation/decor-picker.css?raw';
 import mobileStylesheet from './mobile.css?raw';
 import mobileSheetStylesheet from '../../kit/presentation/mobile-sheet.css?raw';
+import lookStylesheet from '../../kit/presentation/look.css?raw';
 import sectionPartsStylesheet from '../../kit/presentation/section-parts.css?raw';
 import leftBarStylesheet from './left-bar.css?raw';
 import leftBarSectionsStylesheet from './left-bar-sections.css?raw';
@@ -118,7 +119,7 @@ export function mountEditor({
     if (studio.accent) root.style.setProperty('--acc', studio.accent);
     const style = root.ownerDocument.createElement('style');
     const controlIds = new Set([...markup.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]!).concat(['item-bar', 'item-type-menu', 'ctx-menu', 'studio-2d-planner']));
-    const styles = scopeEditorStyles([stylesheet, mobileStylesheet, mobileSheetStylesheet,
+    const styles = scopeEditorStyles([lookStylesheet, stylesheet, mobileStylesheet, mobileSheetStylesheet,
         shapeStylesheet, studioStylesheet, studio2DStylesheet, fixturesStylesheet, surfaceShapeStylesheet, toolbarLayoutStylesheet, doorMarksStylesheet, furnitureStylesheet, legsTopStylesheet, focusedEditingStylesheet, tactileStylesheet,
         measurementStylesheet, smartGuideStylesheet, drawingsStylesheet, designImageStylesheet,
         creditsStylesheet, accountStylesheet, decorStylesheet, experienceStylesheet, welcomeStylesheet, firstVisitStyles, wardrobeStepsStyles, loadingStylesheet, languageStylesheet,

@@ -5,23 +5,14 @@
 #left-bar,#left-panel{display:contents}
 #app:not([data-left-bar]) #left-rail{display:none!important}
 
-#app[data-left-bar]{
- --rail-width:80px;--panel-width:300px;--bar-gap:12px;--bar-pad:16px;--button-high:58px;--card-gap:18px 14px;
- --bar-ground:#fff;--bar-soft:#f4f2ed;--bar-rule:#efede8;--bar-hover:#ebe3d4;--bar-on:#22231f;--bar-on-ink:#fff;--bar-quiet:#a29b8e;--bar-line:#e7e0d4;--bar-round:#efe9e0;
- --bar-card:#fff;--bar-tile:#f6efe4;--bar-field:#d9d2c6;--bar-mute:#5f5a51;--bar-tan:#eccfa4;--bar-tan-hover:#e4c18f;
- background:var(--studio-backdrop,var(--scene))
-}
+#app[data-left-bar]{--rail-width:80px;--panel-width:300px;--bar-pad:16px;--button-high:58px;--card-gap:18px 14px;background:var(--studio-backdrop,var(--scene))}
 #app[data-left-bar]{--left-bar:calc(var(--bar-gap) + var(--rail-width))}
 #app[data-left-bar][data-left-panel]{--left-bar:calc(var(--bar-gap) + var(--rail-width) + var(--panel-width))}
-:host([data-theme="dark"]) #app[data-left-bar]{
- --bar-ground:#1b1e25;--bar-soft:#2a2e38;--bar-rule:#2d313b;--bar-hover:#2a2e38;--bar-on:#f3efe7;--bar-on-ink:#1c1b19;--bar-quiet:#6f6b63;--bar-line:#2d313b;--bar-round:#2a2e38;
- --bar-card:#22262f;--bar-tile:#2a2e38;--bar-field:#3a3f4b;--bar-mute:#a9a49a
-}
-@media (max-width:1199px){#app[data-left-bar]{--rail-width:74px;--bar-gap:10px}}
+@media (max-width:1199px){#app[data-left-bar]{--rail-width:74px}}
 
 #app[data-left-bar] #left-bar{
  position:absolute;z-index:50;left:var(--bar-gap);top:var(--bar-gap);bottom:var(--bar-gap);display:flex;overflow:hidden;
- border-radius:22px;background:var(--bar-ground);box-shadow:0 0 0 1px #0000000d,0 8px 30px #3b2f1a14
+ border-radius:var(--bar-corner);background:var(--bar-ground);box-shadow:var(--bar-shadow);outline:1px solid var(--bar-edge);outline-offset:-1px
 }
 
 /* The buttons. On a low window they scroll between the way back and the foot. */
@@ -33,19 +24,25 @@
 }
 #left-sections::-webkit-scrollbar{display:none}
 #left-rail button{
- position:relative;flex:none;box-sizing:border-box;width:68px;min-height:40px;padding:7px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
- border:0;border-radius:12px;background:none;color:var(--bar-mute);font:500 12px/14px system-ui,sans-serif;text-align:center;cursor:pointer
+ position:relative;flex:none;box-sizing:border-box;width:72px;min-height:40px;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;
+ border:0;border-radius:var(--bar-card-corner);background:none;color:var(--bar-mute);font:500 12.5px/15px system-ui,sans-serif;letter-spacing:-.01em;text-align:center;cursor:pointer;transition:color .2s ease
 }
 #left-sections button{min-height:var(--button-high)}
 /* A name breaks between its words only: each has the room of the button (left-bar.test.ts keeps them short enough). */
 #left-rail b{font-weight:inherit}
-#left-rail .ic{width:21px;height:21px;flex:none}
-/* Under the mouse a button is always weaker than the open one. */
-#app[data-left-bar] #left-rail button:hover{background:var(--bar-soft);color:var(--ink)}
-#app[data-left-bar] #left-rail button[aria-expanded="true"]{background:var(--bar-on);color:var(--bar-on-ink)}
-/* How much is to be fixed, at the corner of Drawings' icon. */
+/* The picture stands in a pill with round ends, as every button of a bar: black is the open one, and under the mouse one is always
+   weaker. */
+#left-rail .ic{
+ box-sizing:border-box;flex:none;width:52px;height:32px;padding:8px 18px;border-radius:var(--bar-round);stroke-width:var(--bar-stroke);transition:background-color .2s ease,transform .14s var(--bar-ease)
+}
+#left-rail button:active .ic{transform:scale(.96)}
+#app[data-left-bar] #left-rail button:hover{background:none;color:var(--ink)}
+#app[data-left-bar] #left-rail button:hover .ic{background:var(--bar-soft)}
+#app[data-left-bar] #left-rail button[aria-expanded="true"]{color:var(--ink)}
+#app[data-left-bar] #left-rail button[aria-expanded="true"] .ic{background:var(--bar-on);color:var(--bar-on-ink)}
+/* How much is to be fixed, at the corner of Drawings' picture. */
 #left-rail small{
- position:absolute;top:4px;left:calc(50% + 6px);box-sizing:border-box;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#b9480f;color:#fff;font-size:11px;font-weight:600;line-height:16px
+ position:absolute;top:2px;left:calc(50% + 8px);box-sizing:border-box;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#b9480f;color:#fff;font-size:11px;font-weight:600;line-height:16px
 }
 /* The foot closes the panel or opens it: its arrow points the way it goes. */
 #left-rail #left-panel-turn{margin-top:auto}
@@ -73,42 +70,42 @@
    what is chosen. The mark behind the pressed button slides (view-modes.ts). On a window with less room it stands in the middle
    of what the time and the AI image leave free, and gives up its icons first. */
 #app[data-left-bar] #view-modes{
- --over-pad:16px;--over-view-pad:12px;
+ --switch-pad:16px;--switch-view-pad:12px;
  --top-right:var(--bar-gap);left:calc(var(--left-bar) + var(--bar-gap));right:var(--top-right);top:var(--bar-gap);width:fit-content;margin-inline:auto
 }
 @media (max-width:1439px){#app[data-left-bar] #view-modes{--top-right:264px}}
 #app[data-left-bar] #view-modes :is(.layer-seg,.studio-format-seg){
- position:relative;inset:auto;display:inline-flex;align-items:center;height:100%;padding:0;border:0;border-radius:999px;background:none;box-shadow:none;user-select:none
+ position:relative;inset:auto;display:inline-flex;align-items:center;height:100%;padding:0;border:0;border-radius:var(--bar-round);background:none;box-shadow:none;user-select:none
 }
 #app[data-left-bar] #view-modes .studio-format-seg{margin-left:13px}
-#app[data-left-bar] #view-modes .studio-format-seg::before{content:"";position:absolute;left:-7px;top:50%;width:1px;height:20px;margin-top:-10px;background:var(--over-rule)}
+#app[data-left-bar] #view-modes .studio-format-seg::before{content:"";position:absolute;left:-7px;top:50%;width:1px;height:20px;margin-top:-10px;background:var(--bar-rule)}
 #app[data-left-bar] #view-modes .seg-mark{
- position:absolute;z-index:0;display:block;top:0;left:0;height:100%;border-radius:999px;background:var(--over-on);box-shadow:0 1px 3px #00000038;pointer-events:none;
- transition:transform .34s var(--over-ease),width .34s var(--over-ease)
+ position:absolute;z-index:0;display:block;top:0;left:0;height:100%;border-radius:var(--bar-round);background:var(--bar-on);box-shadow:0 1px 3px #00000038;pointer-events:none;
+ transition:transform .34s var(--bar-ease),width .34s var(--bar-ease)
 }
-#app[data-left-bar] #view-modes .studio-format-seg .seg-mark{background:var(--over-seen);box-shadow:none}
+#app[data-left-bar] #view-modes .studio-format-seg .seg-mark{background:var(--bar-seen);box-shadow:none}
 #app[data-left-bar] #view-modes :is(.layer-seg,.studio-format-seg)>button{
- position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-width:0;height:100%;min-height:0;padding:0 var(--over-pad);
- border:0;border-radius:999px;background:none;color:var(--over-off);font-family:inherit;font-size:13.5px;font-weight:500;letter-spacing:-.01em;white-space:nowrap;cursor:pointer;
- transition:color .2s ease,transform .14s var(--over-ease)
+ position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-width:0;height:100%;min-height:0;padding:0 var(--switch-pad);
+ border:0;border-radius:var(--bar-round);background:none;color:var(--bar-mute);font-family:inherit;font-size:13.5px;font-weight:500;letter-spacing:-.01em;white-space:nowrap;cursor:pointer;
+ transition:color .2s ease,transform .14s var(--bar-ease)
 }
-#app[data-left-bar] #view-modes .studio-format-seg>button{padding:0 var(--over-view-pad);color:var(--over-unseen);font-size:12.5px}
+#app[data-left-bar] #view-modes .studio-format-seg>button{padding:0 var(--switch-view-pad);color:var(--bar-quiet);font-size:12.5px}
 #app[data-left-bar] #view-modes :is(.layer-seg,.studio-format-seg)>button:hover{color:var(--ink)}
 #app[data-left-bar] #view-modes :is(.layer-seg,.studio-format-seg)>button:active{transform:scale(.96)}
-#app[data-left-bar] #view-modes .layer-seg>button[aria-pressed="true"]{background:none;color:var(--over-on-ink)}
-#app[data-left-bar] #view-modes .studio-format-seg>button[aria-pressed="true"]{background:none;color:var(--over-seen-ink)}
+#app[data-left-bar] #view-modes .layer-seg>button[aria-pressed="true"]{background:none;color:var(--bar-on-ink)}
+#app[data-left-bar] #view-modes .studio-format-seg>button[aria-pressed="true"]{background:none;color:var(--bar-seen-ink)}
 #app[data-left-bar] #view-modes :is(.layer-seg,.studio-format-seg) svg{display:block;flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 #app[data-left-bar] #view-modes .studio-format-seg svg{width:14px;height:14px}
 /* The trail: quiet, a sign before each step. A step leads back to what it names. */
 #app[data-left-bar] #view-modes .chosen-trail:not(:empty){
- position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);display:flex;box-sizing:border-box;width:max-content;max-width:420px;height:32px;padding:0 6px;border:1px solid var(--over-edge);border-radius:16px;background:var(--over-ground);box-shadow:var(--over-shadow)
+ position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);display:flex;box-sizing:border-box;width:max-content;max-width:420px;height:32px;padding:0 6px;border:1px solid var(--bar-edge);border-radius:16px;background:var(--bar-ground);box-shadow:var(--bar-shadow)
 }
 #app[data-left-bar] #view-modes .chosen-trail>button{flex:0 1 auto;min-width:52px;display:block;height:100%;min-height:0;padding:0 8px;overflow:hidden;background:none;color:var(--bar-mute);font-size:13px;font-weight:500;white-space:nowrap;text-overflow:ellipsis}
 #app[data-left-bar] #view-modes .chosen-trail>button::before{content:"";display:inline-block;width:5px;height:5px;margin:0 9px 2px 0;border:solid var(--bar-quiet);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
 #app[data-left-bar] #view-modes .chosen-trail>button:hover{color:var(--ink)}
 #app[data-left-bar] #view-modes .chosen-trail>[aria-current="true"]{color:var(--ink);font-weight:600;cursor:default}
-@media (max-width:1199px){#app[data-left-bar] #view-modes{--over-pad:12px;--over-view-pad:9px}#app[data-left-bar] #view-modes :is(.layer-seg,.studio-format-seg) svg{display:none}#app[data-left-bar] #view-modes .chosen-trail:not(:empty){max-width:300px}}
-@media (max-width:1000px){#app[data-left-bar] #view-modes{--over-pad:8px;--over-view-pad:6px}#app[data-left-bar] #view-modes .chosen-trail:not(:empty){max-width:240px}}
+@media (max-width:1199px){#app[data-left-bar] #view-modes{--switch-pad:12px;--switch-view-pad:9px}#app[data-left-bar] #view-modes :is(.layer-seg,.studio-format-seg) svg{display:none}#app[data-left-bar] #view-modes .chosen-trail:not(:empty){max-width:300px}}
+@media (max-width:1000px){#app[data-left-bar] #view-modes{--switch-pad:8px;--switch-view-pad:6px}#app[data-left-bar] #view-modes .chosen-trail:not(:empty){max-width:240px}}
 #app[data-left-bar] .edit-notice{top:calc(var(--bar-gap) + 96px)}
 
 /* What the bar holds stands nowhere else. */
